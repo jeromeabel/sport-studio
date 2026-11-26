@@ -1,0 +1,493 @@
+import { describe, expect, test } from "vitest";
+import { bundleFixture as bundle } from "../test/fixtures/bundle";
+import { SeanceEntry } from "./journal";
+import type { Dose, Step } from "./schema";
+import {
+  PREP_SECONDS,
+  SWITCH_SECONDS,
+  buildPlan,
+  buildSegments,
+  createPlayer,
+  currentSegment,
+  isAtEnd,
+  planEquipment,
+  planPlace,
+  reducePlayer,
+  remainingSeconds,
+  toSeanceEntry,
+  type PlanStep,
+  type PlayerEvent,
+  type PlayerState,
+} from "./player";
+
+const SEC = 1000;
+
+/** Plan d'une étape par dose, sans exercice (texte seul). */
+const planOf = (...doses: (Dose | undefined)[]): PlanStep[] =>
+  doses.map((dose, i) => {
+    const step: Step = { id: `etape-${i + 1}`, label: `Étape ${i + 1}`, dose };
+    return {
+      step,
+      phase: "Corps",
+      dose,
+      adjusted: false,
+      caution: false,
+      segments: buildSegments(dose),
+    };
+  });
+
+const run = (plan: PlanStep[], s: PlayerState, events: PlayerEvent[]): PlayerState =>
+  events.reduce((acc, e) => reducePlayer(plan, acc, e), s);
+
+const entryArgs = (now: number) => ({
+  id: "e1",
+  seance: "mixte",
+  date: "2026-11-23",
+  pain: 1,
+  note: "",
+  now,
+});
+
+describe("buildSegments", () => {
+  test("tenu 2 × 30 s par côté, repos 30 s", () => {
+    const segs = buildSegments({ sets: 2, hold: 30, side: true, rest: 30 });
+    expect(segs.map((s) => s.kind)).toEqual([
+      "start",
+      "prep",
+      "work",
+      "switch",
+      "work",
+      "rest",
+      "work",
+      "switch",
+      "work",
+    ]);
+    expect(segs[1]).toEqual({ kind: "prep", seconds: PREP_SECONDS });
+    expect(segs[2]).toEqual({
+      kind: "work",
+      mode: "timer",
+      seconds: 30,
+      set: 1,
+      sets: 2,
+      side: "G",
+    });
+    expect(segs[3]).toEqual({ kind: "switch", seconds: SWITCH_SECONDS });
+    expect(segs[4]).toMatchObject({ side: "D", set: 1 });
+    expect(segs[5]).toEqual({ kind: "rest", seconds: 30 });
+  });
+
+  test("tenu sans repos : prep entre deux séries", () => {
+    expect(buildSegments({ sets: 2, hold: 20 }).map((s) => s.kind)).toEqual([
+      "start",
+      "prep",
+      "work",
+      "prep",
+      "work",
+    ]);
+  });
+
+  test("durée : un seul long compte à rebours", () => {
+    expect(buildSegments({ duration: 600 })).toEqual([
+      { kind: "start" },
+      { kind: "prep", seconds: PREP_SECONDS },
+      { kind: "work", mode: "timer", seconds: 600, set: 1, sets: 1 },
+    ]);
+  });
+
+  test("répétitions 3 × 10, repos 60 s : manuel puis repos auto", () => {
+    const segs = buildSegments({ sets: 3, reps: 10, rest: 60 });
+    expect(segs.map((s) => s.kind)).toEqual(["work", "rest", "work", "rest", "work"]);
+    expect(segs[0]).toMatchObject({ mode: "manual", label: "Série faite", set: 1, sets: 3 });
+    expect(segs[4]).toMatchObject({ set: 3, sets: 3 });
+  });
+
+  test("répétitions par côté : G puis D, manuelles", () => {
+    const segs = buildSegments({ reps: 8, hold: 3, side: true });
+    expect(segs).toEqual([
+      { kind: "work", mode: "manual", label: "Série faite", set: 1, sets: 1, side: "G" },
+      { kind: "work", mode: "manual", label: "Série faite", set: 1, sets: 1, side: "D" },
+    ]);
+  });
+
+  test("dose absente ou non structurable → « Fait »", () => {
+    const fait = [{ kind: "work", mode: "manual", label: "Fait", set: 1, sets: 1 }];
+    expect(buildSegments(undefined)).toEqual(fait);
+    expect(buildSegments({ rest: 60 })).toEqual(fait);
+    expect(buildSegments({})).toEqual(fait);
+  });
+
+  test("intervalle : borne basse", () => {
+    const segs = buildSegments({ sets: [2, 3], hold: [20, 30] });
+    const work = segs.filter((s) => s.kind === "work");
+    expect(work).toHaveLength(2);
+    expect(work[0]).toMatchObject({ seconds: 20, sets: 2 });
+  });
+});
+
+describe("buildPlan", () => {
+  test("paused masquée, days filtrés, ordre conservé", () => {
+    const plan = buildPlan({ bundle, seance: "mixte", day: "lun", week: null, adjustments: [] });
+    expect(plan.map((p) => p.step.id)).toEqual(["echauffe", "pompes", "etire"]);
+    expect(
+      buildPlan({ bundle, seance: "mixte", day: "mar", week: null, adjustments: [] }).map(
+        (p) => p.step.id,
+      ),
+    ).toEqual(["echauffe", "pompes", "tirage", "etire"]);
+    expect(
+      buildPlan({ bundle, seance: "mixte", day: "mer", week: null, adjustments: [] }).map(
+        (p) => p.step.id,
+      ),
+    ).toEqual(["echauffe", "pompes"]);
+  });
+
+  test("caution affichée avec son avertissement ; exo et phase joints", () => {
+    const plan = buildPlan({ bundle, seance: "mixte", day: "lun", week: null, adjustments: [] });
+    expect(plan.map((p) => p.caution)).toEqual([false, false, true]);
+    expect(plan[0]!.exo).toBeUndefined();
+    expect(plan[1]!.exo?.slug).toBe("pompe");
+    expect(plan.map((p) => p.phase)).toEqual(["Échauffement", "Corps", "Retour au calme"]);
+    expect(plan[2]!.segments).toEqual(buildSegments({ hold: 30, side: true }));
+  });
+
+  test("aucune étape visible → []", () => {
+    expect(
+      buildPlan({ bundle, seance: "tout-en-pause", day: "lun", week: null, adjustments: [] }),
+    ).toEqual([]);
+    expect(
+      buildPlan({ bundle, seance: "inconnue", day: "lun", week: null, adjustments: [] }),
+    ).toEqual([]);
+  });
+
+  test("dose de la semaine (déjà bornée), jamais celle de l'exercice", () => {
+    const w2 = buildPlan({ bundle, seance: "renfo", day: "lun", week: 2, adjustments: [] });
+    expect(w2[0]!.dose).toEqual({ sets: 3, reps: 12, rest: 60 });
+    expect(w2[1]!.dose).toBeUndefined();
+    expect(w2[1]!.segments).toEqual(buildSegments(undefined));
+    const base = buildPlan({
+      bundle: { ...bundle, programme: null },
+      seance: "renfo",
+      day: "lun",
+      week: null,
+      adjustments: [],
+    });
+    expect(base[0]!.dose).toEqual({ sets: 3, reps: 10, rest: 60 });
+  });
+
+  test("ajustement appliqué seulement si sa base est la dose prévue", () => {
+    const dose = { sets: 2, reps: 10, rest: 60 };
+    const ok = buildPlan({
+      bundle,
+      seance: "renfo",
+      day: "lun",
+      week: 1,
+      adjustments: [
+        { seance: "renfo", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose },
+      ],
+    });
+    expect(ok[0]).toMatchObject({ dose, adjusted: true });
+    expect(ok[0]!.segments.filter((s) => s.kind === "work")).toHaveLength(2);
+    const stale = buildPlan({
+      bundle,
+      seance: "renfo",
+      day: "lun",
+      week: 2,
+      adjustments: [
+        { seance: "renfo", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose },
+      ],
+    });
+    expect(stale[0]).toMatchObject({ dose: { sets: 3, reps: 12, rest: 60 }, adjusted: false });
+  });
+});
+
+describe("planEquipment / planPlace", () => {
+  const materiel = buildPlan({
+    bundle,
+    seance: "materiel",
+    day: "lun",
+    week: null,
+    adjustments: [],
+  });
+  const dehors = buildPlan({ bundle, seance: "dehors", day: "lun", week: null, adjustments: [] });
+
+  test("deux exos à élastique et un au mur → union sans doublon, ordre de EQUIPMENT", () => {
+    expect(planEquipment(materiel)).toEqual(["elastique", "mur"]);
+    expect(planEquipment([...dehors, ...materiel])).toEqual(["elastique", "mur", "corde-a-sauter"]);
+  });
+
+  test("intérieur + extérieur → extérieur ; intérieur seul → intérieur", () => {
+    expect(planPlace(materiel)).toBe("interieur");
+    expect(planPlace([...materiel, ...dehors])).toBe("exterieur");
+  });
+
+  test("plan sans exo (texte seul) → [] / undefined", () => {
+    const texte = planOf({ reps: 10 }, undefined);
+    expect(planEquipment(texte)).toEqual([]);
+    expect(planPlace(texte)).toBeUndefined();
+    expect(planEquipment([])).toEqual([]);
+    expect(planPlace([])).toBeUndefined();
+  });
+});
+
+describe("lecteur", () => {
+  test("Démarrer puis enchaînement minuté, endsAt = entrée + secondes", () => {
+    const plan = planOf({ hold: 30 });
+    const s0 = createPlayer(plan, 0);
+    expect(currentSegment(plan, s0)).toEqual({ kind: "start" });
+    expect(remainingSeconds(s0, 0)).toBeNull();
+    const s1 = reducePlayer(plan, s0, { type: "primary", now: 2 * SEC });
+    expect(currentSegment(plan, s1)?.kind).toBe("prep");
+    expect(s1.timer).toEqual({ endsAt: 7 * SEC });
+    expect(remainingSeconds(s1, 2.5 * SEC)).toBe(5); // arrondi au supérieur
+    const s2 = reducePlayer(plan, s1, { type: "tick", now: 8 * SEC });
+    expect(currentSegment(plan, s2)?.kind).toBe("work");
+    expect(s2.timer).toEqual({ endsAt: 37 * SEC }); // depuis l'endsAt précédent, pas depuis now
+  });
+
+  test("tick après une longue absence rattrape les segments minutés (tenu + repos)", () => {
+    const plan = planOf({ sets: 2, hold: 30, rest: 30 });
+    const now = (5 + 30 + 30 + 10) * SEC;
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 }); // Démarrer
+    s = reducePlayer(plan, s, { type: "tick", now });
+    expect(plan[0]!.segments[s.segmentIndex]!.kind).toBe("work");
+    expect(remainingSeconds(s, now)).toBe(20);
+    expect(s.setsDone[0]).toBe(1);
+  });
+
+  test("tick après une longue absence s'arrête sur un segment manuel", () => {
+    const plan = planOf({ hold: 30 }, { reps: 10 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });
+    s = reducePlayer(plan, s, { type: "tick", now: 3600 * SEC });
+    expect(s.stepIndex).toBe(1);
+    expect(currentSegment(plan, s)).toMatchObject({ mode: "manual", label: "Série faite" });
+    expect(s.timer).toBeNull();
+    expect(s.setsDone).toEqual([1, 0]);
+    expect(s.finished).toBe(false);
+  });
+
+  test("tick après une longue absence : fin de séance atteinte, jamais terminée seule", () => {
+    const plan = planOf({ hold: 30 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });
+    s = reducePlayer(plan, s, { type: "tick", now: 3600 * SEC });
+    expect(isAtEnd(plan, s)).toBe(true);
+    expect(s.finished).toBe(false);
+    expect(s.endedAt).toBe(35 * SEC); // fin logique du dernier segment
+    s = reducePlayer(plan, s, { type: "primary", now: 3700 * SEC }); // Terminer
+    expect(s.finished).toBe(true);
+    const entry = toSeanceEntry(plan, s, entryArgs(3800 * SEC));
+    expect(entry.durationSec).toBe(35);
+  });
+
+  test("répétitions : « Série faite » puis repos auto, skipRest termine le repos", () => {
+    const plan = planOf({ sets: 2, reps: 10, rest: 60 });
+    let s = createPlayer(plan, 0);
+    expect(s.timer).toBeNull();
+    s = reducePlayer(plan, s, { type: "primary", now: 20 * SEC });
+    expect(s.setsDone[0]).toBe(1);
+    expect(currentSegment(plan, s)?.kind).toBe("rest");
+    expect(s.timer).toEqual({ endsAt: 80 * SEC });
+    expect(reducePlayer(plan, s, { type: "primary", now: 30 * SEC })).toBe(s); // pas d'action
+    s = reducePlayer(plan, s, { type: "skipRest", now: 30 * SEC });
+    expect(currentSegment(plan, s)).toMatchObject({ kind: "work", set: 2 });
+    expect(reducePlayer(plan, s, { type: "skipRest", now: 31 * SEC })).toBe(s); // pas un repos
+    s = reducePlayer(plan, s, { type: "primary", now: 50 * SEC });
+    expect(s.setsDone[0]).toBe(2);
+    expect(isAtEnd(plan, s)).toBe(true);
+    expect(s.finished).toBe(false);
+  });
+
+  test("par côté : la série compte quand le dernier côté est fini", () => {
+    const plan = planOf({ reps: 8, side: true });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });
+    expect(s.setsDone[0]).toBe(0);
+    s = reducePlayer(plan, s, { type: "primary", now: 1 });
+    expect(s.setsDone[0]).toBe(1);
+  });
+
+  test("pause gèle le temps restant", () => {
+    const plan = planOf({ hold: 30 }, { reps: 10 });
+    // Démarrer à 0, prep finie à 5 s, tenu jusqu'à 35 s ; pause à 15 s (20 s restantes).
+    let s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 0 },
+      { type: "tick", now: 5 * SEC },
+      { type: "pause", now: 15 * SEC },
+    ]);
+    expect(s.timer).toEqual({ remainingMs: 20 * SEC });
+    s = reducePlayer(plan, s, { type: "tick", now: 75 * SEC });
+    expect(remainingSeconds(s, 75 * SEC)).toBe(20);
+    expect(s.stepIndex).toBe(0);
+    s = reducePlayer(plan, s, { type: "resume", now: 75 * SEC });
+    expect(s.timer).toEqual({ endsAt: 95 * SEC });
+    expect(remainingSeconds(s, 85 * SEC)).toBe(10);
+    s = reducePlayer(plan, s, { type: "tick", now: 95 * SEC });
+    expect(s.stepIndex).toBe(1);
+    expect(s.setsDone[0]).toBe(1);
+    // Temps actif : 15 s + 20 s + 5 s = 40 s (les 60 s de pause sont exclues).
+    s = reducePlayer(plan, s, { type: "finish", now: 100 * SEC });
+    expect(toSeanceEntry(plan, s, entryArgs(200 * SEC)).durationSec).toBe(40);
+  });
+
+  test("pause sur un segment manuel : le temps de pause est exclu de la durée", () => {
+    const plan = planOf({ reps: 10 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "pause", now: 10 * SEC },
+      { type: "primary", now: 20 * SEC }, // ignoré en pause
+      { type: "resume", now: 70 * SEC },
+      { type: "primary", now: 80 * SEC },
+      { type: "primary", now: 85 * SEC }, // Terminer
+    ]);
+    expect(s.finished).toBe(true);
+    expect(s.setsDone[0]).toBe(1);
+    expect(toSeanceEntry(plan, s, entryArgs(90 * SEC)).durationSec).toBe(20);
+  });
+
+  test("finish pendant une pause clôt la pause", () => {
+    const plan = planOf({ reps: 10 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "pause", now: 10 * SEC },
+      { type: "finish", now: 50 * SEC },
+    ]);
+    expect(s.finished).toBe(true);
+    expect(s.pausedAt).toBeNull();
+    expect(toSeanceEntry(plan, s, entryArgs(60 * SEC)).durationSec).toBe(10);
+  });
+
+  test("skip avec douleur : étape passée, raison et douleur gardées", () => {
+    const plan = planOf({ sets: 2, reps: 10 }, { reps: 5 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), {
+      type: "skip",
+      now: 5 * SEC,
+      reason: "pain",
+      pain: 5,
+    });
+    expect(s.stepIndex).toBe(1);
+    expect(s.segmentIndex).toBe(0);
+    expect(s.skipped[0]).toEqual({ reason: "pain", pain: 5 });
+    s = run(plan, s, [
+      { type: "primary", now: 10 * SEC },
+      { type: "primary", now: 11 * SEC },
+    ]);
+    const entry = toSeanceEntry(plan, s, entryArgs(12 * SEC));
+    expect(entry.steps[0]).toEqual({
+      id: "etape-1",
+      label: "Étape 1",
+      state: "skipped",
+      planned: { sets: 2, reps: 10 },
+      reason: "pain",
+      pain: 5,
+    });
+    expect(entry.steps[1]).toMatchObject({ state: "done", done: { reps: 5 } });
+    expect(entry.steps[1]).not.toHaveProperty("pain");
+  });
+
+  test("skip sans douleur : aucune clé pain", () => {
+    const plan = planOf({ reps: 5 });
+    const s = reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1, reason: "time" });
+    expect(s.skipped[0]).toEqual({ reason: "time" });
+    expect(isAtEnd(plan, s)).toBe(true);
+  });
+
+  test("toSeanceEntry : dose faite = séries finies, étapes non atteintes passées sans raison", () => {
+    const plan = planOf({ sets: 3, reps: 10, rest: 60 }, { hold: 30 }, undefined);
+    plan[0] = { ...plan[0]!, adjusted: true };
+    let s = createPlayer(plan, 1_000_000);
+    s = run(plan, s, [
+      { type: "primary", now: 1_010_000 },
+      { type: "skipRest", now: 1_011_000 },
+      { type: "primary", now: 1_020_000 },
+      { type: "finish", now: 1_030_400 },
+    ]);
+    const entry = toSeanceEntry(plan, s, {
+      ...entryArgs(1_100_000),
+      programme: "base",
+      week: 2,
+    });
+    expect(SeanceEntry.safeParse(entry).success).toBe(true);
+    expect(entry).toMatchObject({
+      kind: "seance",
+      id: "e1",
+      date: "2026-11-23",
+      startedAt: new Date(1_000_000).toISOString(),
+      seance: "mixte",
+      programme: "base",
+      week: 2,
+      durationSec: 30,
+      pain: 1,
+      note: "",
+    });
+    expect(entry.steps[0]).toEqual({
+      id: "etape-1",
+      label: "Étape 1",
+      state: "done",
+      planned: { sets: 3, reps: 10, rest: 60 },
+      done: { sets: 2, reps: 10, rest: 60 },
+      adjusted: true,
+    });
+    expect(entry.steps[1]).toEqual({
+      id: "etape-2",
+      label: "Étape 2",
+      state: "skipped",
+      planned: { hold: 30 },
+    });
+    expect(entry.steps[2]).toEqual({ id: "etape-3", label: "Étape 3", state: "skipped" });
+  });
+
+  test("toSeanceEntry : étape courante sans série finie → passée sans raison ; étape finie complète", () => {
+    const plan = planOf({ hold: 30 }, { sets: 2, hold: 20 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 0 },
+      { type: "tick", now: 40 * SEC },
+      { type: "primary", now: 41 * SEC },
+      { type: "finish", now: 42 * SEC },
+    ]);
+    const entry = toSeanceEntry(plan, s, entryArgs(50 * SEC));
+    expect(entry.steps[0]).toMatchObject({ state: "done", done: { hold: 30 } });
+    expect(entry.steps[0]!.done).not.toHaveProperty("sets");
+    expect(entry.steps[1]).toEqual({
+      id: "etape-2",
+      label: "Étape 2",
+      state: "skipped",
+      planned: { sets: 2, hold: 20 },
+    });
+    expect(entry).not.toHaveProperty("programme");
+    expect(entry).not.toHaveProperty("week");
+  });
+
+  test("plan vide : état « Aucune étape aujourd'hui », « Fait » termine", () => {
+    const s0 = createPlayer([], 0);
+    expect(isAtEnd([], s0)).toBe(true);
+    expect(currentSegment([], s0)).toBeUndefined();
+    expect(remainingSeconds(s0, 10)).toBeNull();
+    expect(reducePlayer([], s0, { type: "tick", now: 5 })).toBe(s0);
+    const s1 = reducePlayer([], s0, { type: "primary", now: 5 * SEC });
+    expect(s1.finished).toBe(true);
+    expect(toSeanceEntry([], s1, entryArgs(9 * SEC)).steps).toEqual([]);
+  });
+
+  test("dose non structurable : « Fait » puis fin", () => {
+    const plan = planOf({ rest: 60 });
+    const s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 3 * SEC });
+    expect(isAtEnd(plan, s)).toBe(true);
+    expect(toSeanceEntry(plan, s, entryArgs(4 * SEC)).steps[0]).toMatchObject({
+      state: "done",
+      done: { rest: 60 },
+    });
+  });
+
+  test("après finished, plus aucun événement n'agit", () => {
+    const plan = planOf({ reps: 10 });
+    const s = reducePlayer(plan, createPlayer(plan, 0), { type: "finish", now: 1 });
+    for (const type of ["tick", "primary", "pause", "resume", "skipRest", "finish"] as const) {
+      expect(reducePlayer(plan, s, { type, now: 99 })).toBe(s);
+    }
+    expect(reducePlayer(plan, s, { type: "skip", now: 99, reason: "other" })).toBe(s);
+  });
+});
+
+test("« Fait » sur une dose non structurable avec séries : dose prévue gardée", () => {
+  const plan = planOf({ sets: 3, rest: 60 });
+  const s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 1 });
+  expect(toSeanceEntry(plan, s, entryArgs(2)).steps[0]).toMatchObject({
+    state: "done",
+    done: { sets: 3, rest: 60 },
+  });
+});
