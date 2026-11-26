@@ -21,7 +21,9 @@ describe("home", () => {
 
   test("isSessionUnsaved : finie, pas encore au journal", () => {
     expect(isSessionUnsaved(null)).toBe(false);
-    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 1 } })).toBe(false);
+    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 1 } })).toBe(
+      false,
+    );
     expect(isSessionUnsaved({ plan: [1, 2], state: { finished: true, stepIndex: 1 } })).toBe(true);
     expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 2 } })).toBe(true);
   });

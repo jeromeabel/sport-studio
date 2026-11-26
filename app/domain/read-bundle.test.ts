@@ -76,10 +76,9 @@ describe("readBundle", () => {
 
 describe("readBundle : sortie de zod", () => {
   test("exercice sans equipment (bundle lot 1) : défaut [] appliqué, le plan ne plante pas", () => {
-    const exos = withPosture.exos.map((e) => {
-      const { equipment: _, ...rest } = e;
-      return rest;
-    });
+    const exos = withPosture.exos.map((e) =>
+      Object.fromEntries(Object.entries(e).filter(([k]) => k !== "equipment")),
+    );
     const r = readBundle(zipOf({ ...validFiles, "exos.json": json(exos) }));
     expect(r.ok).toBe(true);
     if (!r.ok) return;

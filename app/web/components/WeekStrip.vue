@@ -30,7 +30,11 @@ const textOf = (d: StripDay): string =>
 </script>
 
 <template>
-  <ul data-testid="week-strip" class="grid grid-cols-7 gap-1">
+  <!--
+    ≥ 48 px par jour à 360 px : l'accueil a p-4 (328 px utiles) ; la bande déborde de 10 px de
+    chaque côté (348 px) et l'écart tombe à 2 px : (348 − 6 × 2) / 7 = 48 px.
+  -->
+  <ul data-testid="week-strip" class="-mx-2.5 grid grid-cols-7 gap-0.5">
     <li v-for="d in days" :key="d.date">
       <button
         type="button"

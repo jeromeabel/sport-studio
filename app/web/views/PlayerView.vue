@@ -4,12 +4,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
 import { Ellipsis, TriangleAlert } from "@lucide/vue";
 import { formatKit } from "../../domain/kit";
-import {
-  currentSegment,
-  isAtEnd,
-  toSeanceEntry,
-  type PlayerState,
-} from "../../domain/player";
+import { currentSegment, isAtEnd, toSeanceEntry, type PlayerState } from "../../domain/player";
 import { painLine, sessionFacts } from "../../domain/session-end";
 import {
   announce,

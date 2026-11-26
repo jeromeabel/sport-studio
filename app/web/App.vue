@@ -18,10 +18,13 @@ useEventListener(document, "visibilitychange", () => {
 useEventListener(window, "focus", refresh);
 let midnight: ReturnType<typeof setTimeout> | undefined;
 function armMidnight(): void {
-  midnight = setTimeout(() => {
-    refresh();
-    armMidnight();
-  }, msToNextMidnight(Date.now()) + 1000);
+  midnight = setTimeout(
+    () => {
+      refresh();
+      armMidnight();
+    },
+    msToNextMidnight(Date.now()) + 1000,
+  );
 }
 armMidnight();
 onUnmounted(() => clearTimeout(midnight));

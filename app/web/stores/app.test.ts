@@ -95,10 +95,9 @@ describe("store : aujourd'hui relu", () => {
 describe("store : bundle relu de la base", () => {
   test("exercice sans equipment (import ancien) : défaut [] appliqué", async () => {
     const db = await seeded("2026-11-09");
-    const exos = bundleFixture.exos.map((e) => {
-      const { equipment: _, ...rest } = e;
-      return rest;
-    });
+    const exos = bundleFixture.exos.map((e) =>
+      Object.fromEntries(Object.entries(e).filter(([k]) => k !== "equipment")),
+    );
     await db.bundle.put({
       id: "current",
       bundle: { ...bundleFixture, exos } as never,

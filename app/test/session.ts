@@ -9,7 +9,13 @@ export async function seedSession(
   a: { bundle: Bundle; seance: string; day: Day; date: string; now?: number },
 ): Promise<void> {
   const now = a.now ?? Date.now();
-  const plan = buildPlan({ bundle: a.bundle, seance: a.seance, day: a.day, week: null, adjustments: [] });
+  const plan = buildPlan({
+    bundle: a.bundle,
+    seance: a.seance,
+    day: a.day,
+    week: null,
+    adjustments: [],
+  });
   await db.session.put({
     id: "current",
     seance: a.seance,

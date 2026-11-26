@@ -41,7 +41,12 @@ describe("App", () => {
       bundle: bundleFixture,
       importedAt: "2026-11-01T08:00:00.000Z",
     });
-    await seedSession(db, { bundle: bundleFixture, seance: "renfo", day: "lun", date: "2026-11-23" });
+    await seedSession(db, {
+      bundle: bundleFixture,
+      seance: "renfo",
+      day: "lun",
+      date: "2026-11-23",
+    });
     appDeps.db = db;
     const router = makeRouter(createMemoryHistory());
     router.push("/seance/renfo/go");

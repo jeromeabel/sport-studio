@@ -34,7 +34,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak
 | Commande                    | Rôle                                                                |
 | --------------------------- | ------------------------------------------------------------------- |
 | `pnpm dev`                  | Appli en local sur 127.0.0.1 (le studio-éditeur viendra plus tard) |
-| `pnpm build`                | Typecheck puis build de l'appli (GitHub Pages ; PWA à venir)       |
+| `pnpm build`                | Typecheck puis build de la PWA (GitHub Pages)                       |
 | `pnpm preview`              | Sert le build localement                                            |
 | `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip`                     |
 | `pnpm migrate <dossier>`    | Migration unique depuis les scripts du vault (refuse si déjà fait)  |
