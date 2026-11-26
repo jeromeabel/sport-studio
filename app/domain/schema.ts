@@ -68,11 +68,13 @@ export const SeanceFrontmatter = z
     quick: z.boolean().optional(),
     phases: z
       .array(
-        z.object({
-          title: z.string(),
-          subtitle: z.string().optional(),
-          steps: z.array(Step),
-        }),
+        z
+          .object({
+            title: z.string(),
+            subtitle: z.string().optional(),
+            steps: z.array(Step),
+          })
+          .strict(),
       )
       .min(1),
   })
@@ -105,23 +107,27 @@ const ActivityItem = z
 export const DayItem = z.union([SeanceItem, ActivityItem]);
 export type DayItem = z.infer<typeof DayItem>;
 
-export const DayPlan = z.object({
-  note: z.string().optional(),
-  items: z.array(DayItem).refine((items) => items.filter((i) => i.main).length <= 1, {
-    message: "au plus un élément principal (main) par jour",
-  }),
-});
+export const DayPlan = z
+  .object({
+    note: z.string().optional(),
+    items: z.array(DayItem).refine((items) => items.filter((i) => i.main).length <= 1, {
+      message: "au plus un élément principal (main) par jour",
+    }),
+  })
+  .strict();
 export type DayPlan = z.infer<typeof DayPlan>;
 
 /** Remplace la dose entière de l'étape visée. */
 export const Change = z.object({ seance: z.string(), step: z.string(), dose: Dose }).strict();
 export type Change = z.infer<typeof Change>;
 
-export const Block = z.object({
-  weeks: z.number().int().min(1),
-  days: z.partialRecord(Day, DayPlan),
-  changes: z.array(Change).default([]),
-});
+export const Block = z
+  .object({
+    weeks: z.number().int().min(1),
+    days: z.partialRecord(Day, DayPlan),
+    changes: z.array(Change).default([]),
+  })
+  .strict();
 export type Block = z.infer<typeof Block>;
 
 /** `AAAA-MM-JJ` strict, date réelle, lundi (calcul en UTC). */

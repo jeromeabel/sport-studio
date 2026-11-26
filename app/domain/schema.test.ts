@@ -75,10 +75,10 @@ describe("SeanceFrontmatter", () => {
     expect(r.success).toBe(false);
     expect(messages(r)).toContain("abc123");
   });
-  it("refuse un statut inconnu", () => {
-    expect(SeanceFrontmatter.safeParse(seance([step("abc123", { status: "stop" })])).success).toBe(
-      false,
-    );
+  it("refuse un statut inconnu, au bon chemin", () => {
+    const r = SeanceFrontmatter.safeParse(seance([step("abc123", { status: "stop" })]));
+    if (r.success) throw new Error("attendu : échec");
+    expect(r.error.issues.map((i) => i.path.join("."))).toContain("phases.0.steps.0.status");
   });
   it("refuse un jour inconnu", () => {
     expect(SeanceFrontmatter.safeParse(seance([step("abc123", { days: ["lundi"] })])).success).toBe(
@@ -162,6 +162,22 @@ describe("ProgrammeFrontmatter", () => {
         }),
       ).success,
     ).toBe(true);
+  });
+});
+
+describe("clés inconnues", () => {
+  it("refuse chnages dans un bloc", () => {
+    const r = ProgrammeFrontmatter.safeParse(
+      programme({ blocks: [{ weeks: 4, days: {}, chnages: [] }] }),
+    );
+    expect(r.success).toBe(false);
+  });
+  it("refuse stesp dans une phase", () => {
+    const r = SeanceFrontmatter.safeParse({
+      title: "S",
+      phases: [{ title: "P", steps: [], stesp: [] }],
+    });
+    expect(r.success).toBe(false);
   });
 });
 
