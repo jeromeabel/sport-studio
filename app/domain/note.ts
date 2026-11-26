@@ -1,0 +1,66 @@
+import { Document, isMap, isScalar, isSeq, parse, visit } from "yaml";
+
+export class NoteError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NoteError";
+  }
+}
+
+const FRONTMATTER = /^---\n([\s\S]*?)^---[ \t]*(?:\n|$)/m;
+
+/**
+ * Sépare le frontmatter YAML du corps. Un frontmatter vide donne `{}` ; un YAML qui n'est pas
+ * un objet (scalaire, liste) est refusé.
+ */
+export function parseNote(text: string): { data: unknown; body: string } {
+  const match = text.startsWith("---\n") ? FRONTMATTER.exec(text) : null;
+  if (!match) throw new NoteError("bloc de frontmatter `---` absent en tête de la note");
+  let data: unknown;
+  try {
+    data = parse(match[1]);
+  } catch (e) {
+    throw new NoteError(`YAML invalide : ${e instanceof Error ? e.message : String(e)}`);
+  }
+  if (data === null || data === undefined) data = {};
+  if (typeof data !== "object" || Array.isArray(data)) {
+    throw new NoteError("le frontmatter doit être un objet YAML (clé: valeur)");
+  }
+  return { data, body: text.slice(match[0].length) };
+}
+
+/** `---\n<yaml>---\n<corps>` ; maps de `dose` et items de `postures` en flow, le reste en bloc. */
+export function serializeNote(data: object, body: string): string {
+  const doc = new Document(data);
+  visit(doc, {
+    Pair(_, pair) {
+      const key = isScalar(pair.key) ? pair.key.value : pair.key;
+      if (key === "dose" && isMap(pair.value)) {
+        pair.value.flow = true;
+      } else if (key === "postures" && isSeq(pair.value)) {
+        for (const item of pair.value.items) if (isMap(item)) item.flow = true;
+      }
+    },
+  });
+  return `---\n${doc.toString({ lineWidth: 0 })}---\n${body}`;
+}
+
+/** Liste `- ` en tête du corps (lignes vides initiales ignorées), puis le reste. */
+export function splitCues(body: string): { cues: string[]; rest: string } {
+  const lines = body.split("\n");
+  let i = 0;
+  while (i < lines.length && lines[i].trim() === "") i++;
+  const cues: string[] = [];
+  while (i < lines.length && lines[i].startsWith("- ")) {
+    cues.push(lines[i].slice(2).trim());
+    i++;
+  }
+  if (cues.length === 0) return { cues, rest: body };
+  while (i < lines.length && lines[i].trim() === "") i++;
+  return { cues, rest: lines.slice(i).join("\n") };
+}
+
+export function joinCues(cues: string[], rest: string): string {
+  const list = cues.map((c) => `- ${c}\n`).join("");
+  return cues.length > 0 && rest !== "" ? `${list}\n${rest}` : list + rest;
+}

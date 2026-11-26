@@ -1,0 +1,45 @@
+import { expect, test } from "vitest";
+import { joinCues, NoteError, parseNote, serializeNote, splitCues } from "./note";
+
+test("aller-retour", () => {
+  const data = { name: "Planche", dose: { sets: 3, hold: 30 } };
+  const text = serializeNote(data, "- Coudes sous les épaules\n");
+  expect(text).toContain("dose: { sets: 3, hold: 30 }");
+  expect(parseNote(text)).toEqual({ data, body: "- Coudes sous les épaules\n" });
+});
+test("sans frontmatter → NoteError", () => {
+  expect(() => parseNote("# titre")).toThrow(NoteError);
+});
+test("YAML cassé → NoteError", () => {
+  expect(() => parseNote("---\nname: [\n---\n")).toThrow(NoteError);
+});
+test("cues en tête, puis texte libre", () => {
+  expect(splitCues("\n- A\n- B\n\nNotes libres\n")).toEqual({
+    cues: ["A", "B"],
+    rest: "Notes libres\n",
+  });
+  expect(splitCues("Texte\n- pas une cue\n")).toEqual({
+    cues: [],
+    rest: "Texte\n- pas une cue\n",
+  });
+});
+test("joinCues inverse splitCues", () => {
+  expect(splitCues(joinCues(["A"], "Notes\n"))).toEqual({ cues: ["A"], rest: "Notes\n" });
+});
+test("dose imbriquée et postures en flow, le reste en bloc", () => {
+  const data = {
+    phases: [{ steps: [{ id: "a", dose: { reps: 8 } }] }],
+    postures: [{ image: "a.png", label: "Départ" }],
+    zones: ["dos"],
+  };
+  const text = serializeNote(data, "");
+  expect(text).toContain("dose: { reps: 8 }");
+  expect(text).toContain("- { image: a.png, label: Départ }");
+  expect(text).toContain("zones:\n  - dos");
+  expect(parseNote(text).data).toEqual(data);
+});
+test("frontmatter vide ou scalaire → NoteError ; corps vide accepté", () => {
+  expect(() => parseNote("---\njuste du texte\n---\n")).toThrow(NoteError);
+  expect(parseNote("---\n---\n")).toEqual({ data: {}, body: "" });
+  expect(parseNote("---\na: 1\n---\n")).toEqual({ data: { a: 1 }, body: "" });
+});
