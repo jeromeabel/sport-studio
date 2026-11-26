@@ -1,8 +1,13 @@
 # Formats de données
 
 Toutes les données sont des notes Markdown (frontmatter YAML + corps), lisibles dans Obsidian.
-L'appli les valide avec les schémas de `app/domain/schema.ts` : une clé inconnue ou une valeur
-invalide donne le message `<chemin> : <problème>` et rien n'est écrit.
+L'appli les valide avec les schémas de `app/domain/schema.ts` : une valeur invalide donne le
+message `<chemin> : <problème>` et rien n'est écrit.
+
+Clés inconnues : **refusées** dans les notes d'exercice, les doses, les étapes, les phases, les
+jours, les blocs et les `changes`. **Ignorées sans erreur** au premier niveau d'une note de séance
+ou de programme (et dans `rules[]`) : une faute de frappe sur une clé facultative (`quik`, `gaol`…)
+passe donc inaperçue, à relire. Les noms de fichiers des notes sont en `a-z`, `0-9`, `-`.
 
 ## Règle de partage
 
@@ -37,9 +42,15 @@ private: false
 
 ## Dose
 
-Objet strict, tous champs facultatifs : `sets`, `reps`, `hold`, `duration` (entier ou intervalle
-`[a, b]`), `rest` (entier, secondes), `side` (booléen). `hold`, `rest` et `duration` sont en
-secondes. La dose ne sert qu'au minuteur ; le texte affiché est `detail`.
+Objet strict, tous champs facultatifs : `sets`, `reps`, `hold`, `duration` (entier positif ou
+intervalle `[a, b]` avec a < b), `rest` (entier positif seulement, pas d'intervalle, secondes),
+`side` (booléen). `hold`, `rest` et `duration` sont en secondes. La dose ne sert qu'au minuteur ;
+le texte affiché est `detail`.
+
+**Quelle dose pilote le minuteur** : seule la dose de l'**étape**, résolue par semaine (base de la
+séance + `changes` des blocs), pilote le minuteur. La `dose` d'un exercice est un défaut que le
+studio recopie dans une nouvelle étape, jamais un repli à l'exécution. Une étape sans dose n'a pas
+d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fait ».
 
 ## Séance (`data/seances/<slug>.md`)
 
@@ -63,8 +74,9 @@ phases:
 
 ## Programme (`data/programmes/<slug>.md`)
 
-Frontmatter : `name`, `start` (un lundi, `AAAA-MM-JJ`), `weeks`, `goal`, `rules[]`
-(`{title, items[]}`), `blocks[]`. Un bloc : `weeks` (répétitions de la semaine type), `days`
+Frontmatter : `name`, `start` (un lundi, `AAAA-MM-JJ`), `weeks` (égal à la somme des `weeks` des
+blocs), `goal`, `rules[]` (facultatif, `{title, items[]}`), `blocks[]` (au moins un ; le premier n'a
+pas de `changes`, les suivants en ont facultativement). Un bloc : `weeks` (répétitions de la semaine type), `days`
 (`lun` à `dim`, chacun `{note?, items[]}`) et `changes[]`. Un élément de jour est soit
 `{seance, main?}`, soit `{activity, label, main?}` (`karate` | `velo` | `marche` | `footing`) ; au
 plus un `main` par jour. Un changement `{seance, step, dose}` remplace la dose entière de l'étape
@@ -95,7 +107,9 @@ blocks:
 | ------------------------------- | --------------------------------------------------------------------- |
 | `pnpm compile`                  | Valide les notes et écrit `data/build/bundle.zip` (atomique)          |
 | `pnpm migrate <dossier>`        | Migration unique depuis des scripts sources ; `--start AAAA-MM-JJ` ; refuse si `data/catalogue` ou `data/seances` contient déjà des notes |
-| `pnpm exo:publish <slug>`       | Déplace un exercice (note et PNG) de `data/catalogue/` vers `catalogue/` |
+| `pnpm exo:publish <slug>`       | Déplace un exercice (note et PNG) de `data/catalogue/` vers `catalogue/` ; retire la ligne « Migré du vault le … » et affiche le corps, la dose et `doseNote` publiés |
 | `pnpm leak-guard`               | Refuse un commit touchant `data/` ou une note publique à champ perso (hook pre-commit) |
+
+Le corps d'une note publiée par `exo:publish` devient public : le relire avant de commiter.
 
 Le bundle ne contient jamais le profil, le savoir, les propositions ni le journal.

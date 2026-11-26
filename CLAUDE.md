@@ -26,24 +26,27 @@ bureau, exercices de kiné), et les **exporter en PDF**.
   le comportement du minuteur, le journal et le PDF).
 - Le travail est découpé en **six lots**, un plan par lot (voir le design, § Lots).
 
-## Commandes (prévues)
+## Commandes
 
-| Commande         | Rôle                                                              |
-| ---------------- | ----------------------------------------------------------------- |
-| `pnpm dev`       | Studio local (éditeurs ; écrit les notes via plugin Vite, loopback) |
-| `pnpm build`     | Build PWA (GitHub Pages)                                          |
-| `pnpm compile`   | Valide les notes, écrit `data/build/bundle.zip`                   |
-| `pnpm migrate <dossier>` | Migration unique depuis les scripts du vault (refuse si déjà fait) |
-| `pnpm exo:publish <slug>` | Publie un exercice : `data/catalogue/` → `catalogue/`    |
-| `pnpm leak-guard` | Garde anti-fuite (aussi en pre-commit)                           |
-| `pnpm send`      | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)         |
-| `pnpm pull`      | Ramène les exports de journal du téléphone (USB)                  |
-| `pnpm share`     | Page sur le wifi local + QR : télécharger le bundle, déposer le journal |
-| `pnpm backup`    | Archive datée de `data/` vers un chemin local configuré           |
-| `pnpm pdf`       | Semainier + fiches + suivi en PDF (Chrome headless)               |
-| `pnpm test`      | Vitest                                                            |
-| `pnpm typecheck` | `vue-tsc --noEmit`                                                |
-| `pnpm lint` / `pnpm format` | ESLint / Prettier (pas les `*.md`)                     |
+Existent (lot 1) : `compile`, `migrate`, `exo:publish`, `leak-guard`, `test`, `typecheck`, `lint`,
+`format`. Les autres sont **(prévu)**.
+
+| Commande                    | Rôle                                                                |
+| --------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                  | (prévu) Studio local (éditeurs ; écrit les notes via plugin Vite, loopback) |
+| `pnpm build`                | (prévu) Build PWA (GitHub Pages)                                    |
+| `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip`                     |
+| `pnpm migrate <dossier>`    | Migration unique depuis les scripts du vault (refuse si déjà fait)  |
+| `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
+| `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
+| `pnpm send`                 | (prévu) Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
+| `pnpm pull`                 | (prévu) Ramène les exports de journal du téléphone (USB)            |
+| `pnpm share`                | (prévu) Page wifi local + QR : télécharger le bundle, déposer le journal |
+| `pnpm backup`               | (prévu) Archive datée de `data/` vers un chemin local configuré     |
+| `pnpm pdf`                  | (prévu) Semainier + fiches + suivi en PDF (Chrome headless)         |
+| `pnpm test`                 | Vitest                                                              |
+| `pnpm typecheck`            | `vue-tsc --noEmit`                                                  |
+| `pnpm lint` / `pnpm format` | ESLint / Prettier (pas les `*.md`)                                  |
 
 Un seul test : `pnpm vitest run chemin/du.test.ts` (ou `-t "nom du test"`).
 
@@ -100,8 +103,8 @@ Trois lieux de données, jamais mélangés :
   (exercice, séance, type de phase, jour, semaine de programme), condition optionnelle. Affiché à
   son ancre seulement, une ligne, jamais en popup pendant un minuteur ; désactivable (tout / par
   source). Avertissements `caution` et « consulter » : toujours affichés.
-- **Compilation** : notes → `bundle.zip` `{exos.json, seances.json, programme.json, conseils.json,
-  postures/}`. Le profil n'y entre jamais.
+- **Compilation** : notes → `bundle.zip` `{manifest.json, exos.json, seances.json, programme.json,
+  conseils.json, postures/}`. Le profil n'y entre jamais.
 - **Échange** : USB (`send` / `pull`) ou wifi (`share`). Sur le téléphone : bouton Importer ou
   *Partager → Sport Studio* (`share_target`) ; une PWA ne surveille pas de dossier et ne peut pas
   interroger l'ordinateur en HTTP. Téléphone absent → message « copie à la main : … ».

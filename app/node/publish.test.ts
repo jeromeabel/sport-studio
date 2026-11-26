@@ -42,6 +42,33 @@ describe("publishExercise", () => {
     expect(out).toContain("- Serrer les fessiers");
   });
 
+  it("retire la ligne de provenance de la migration et la ligne vide qu'elle laisse", async () => {
+    await seed(
+      note().replace(
+        "- Serrer les fessiers\n",
+        "- Serrer les fessiers\n\nMigré du vault le 2026-11-26.\n\nNotes.\n",
+      ),
+    );
+    const r = await publishExercise(root, "pont");
+    const out = await readFile(join(root, "catalogue/pont.md"), "utf8");
+    expect(out).not.toContain("Migré du vault");
+    expect(out).toContain("- Serrer les fessiers\n\nNotes.");
+    expect(r.body).not.toContain("Migré");
+  });
+
+  it("retire la ligne de provenance en fin de corps", async () => {
+    await seed(
+      note().replace(
+        "- Serrer les fessiers\n",
+        "- Serrer les fessiers\n\nMigré du vault le 2026-11-26.\n",
+      ),
+    );
+    await publishExercise(root, "pont");
+    const out = await readFile(join(root, "catalogue/pont.md"), "utf8");
+    expect(out).not.toContain("Migré du vault");
+    expect(out.endsWith("- Serrer les fessiers\n")).toBe(true);
+  });
+
   it("refuse un slug déjà public, rien ne bouge", async () => {
     await seed();
     await writeFile(join(root, "catalogue/pont.md"), "déjà là");

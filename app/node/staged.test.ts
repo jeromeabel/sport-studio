@@ -20,7 +20,12 @@ const note = (isPrivate: boolean) =>
   );
 
 let dir: string;
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+const git = (...args: string[]) =>
+  execFileSync("git", args, {
+    cwd: dir,
+    encoding: "utf8",
+    env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
+  });
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "leaks-"));

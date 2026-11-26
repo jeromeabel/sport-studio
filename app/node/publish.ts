@@ -11,11 +11,27 @@ const exists = (path: string) =>
     () => false,
   );
 
+const MIGRATION_LINE = /^Migré du vault le .*$/;
+
+/** Retire la ligne de provenance de la migration (et la ligne vide qu'elle laisse). */
+export function stripMigrationLine(body: string): string {
+  const lines = body.split("\n");
+  const i = lines.findIndex((l) => MIGRATION_LINE.test(l));
+  if (i < 0) return body;
+  const rest = lines.filter((_, j) => j !== i);
+  if (rest[i] === "" && (i === 0 || rest[i - 1] === "")) rest.splice(i, 1);
+  else if (rest[i] === undefined && rest[i - 1] === "") rest.pop();
+  return rest.join("\n");
+}
+
 /**
  * Publie `data/catalogue/<slug>.md` (+ PNG) vers `catalogue/` avec `private: false`.
  * Toutes les vérifications précèdent tout déplacement ; les originaux sont supprimés en dernier.
  */
-export async function publishExercise(root: string, slug: string): Promise<void> {
+export async function publishExercise(
+  root: string,
+  slug: string,
+): Promise<{ body: string; dose?: unknown; doseNote?: unknown }> {
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`slug invalide : ${slug}`);
   const source = `data/catalogue/${slug}.md`;
   const target = `catalogue/${slug}.md`;
@@ -24,7 +40,9 @@ export async function publishExercise(root: string, slug: string): Promise<void>
     throw new Error(`${target} : existe déjà, publication refusée (${source} intact)`);
   }
 
-  const { data, body } = parseNote(await readFile(join(root, source), "utf8"));
+  const note = parseNote(await readFile(join(root, source), "utf8"));
+  const data = note.data;
+  const body = stripMigrationLine(note.body);
   const content = serializeNote({ ...(data as object), private: false }, body);
   const parsed = ExerciseFrontmatter.safeParse(parseNote(content).data);
   if (!parsed.success) throw new Error(formatZodError(source, parsed.error).join("\n"));
@@ -57,4 +75,6 @@ export async function publishExercise(root: string, slug: string): Promise<void>
   }
   await rm(join(root, source));
   for (const image of images) await rm(join(root, "data/catalogue", image));
+  const fm = parsed.data;
+  return { body, dose: fm.dose, doseNote: fm.doseNote };
 }

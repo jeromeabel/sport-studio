@@ -54,11 +54,16 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   const errors: string[] = [];
   const studio: Studio = { exercises: [], seances: [], programmes: [] };
   const exercisePaths = new Map<string, string>();
+  const imageOwners = new Map<string, string>();
 
   for (const { path, text } of files.notes) {
     const folder = folderOf(path);
     if (!folder || !path.endsWith(".md")) continue;
     const slug = slugOf(path);
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      errors.push(`${path} : nom de fichier invalide (a-z, 0-9, - seulement)`);
+      continue;
+    }
 
     if (folder === "catalogue" || folder === "data/catalogue") {
       const r = parseWith(path, text, ExerciseFrontmatter);
@@ -94,6 +99,14 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
           );
         } else if (!files.images.has(`${dir}/${posture.image}`)) {
           errors.push(`${path} : postures.${i}.image : ${dir}/${posture.image} introuvable`);
+        } else {
+          const owner = imageOwners.get(posture.image);
+          if (owner !== undefined && owner !== path) {
+            errors.push(
+              `image « ${posture.image} » revendiquée par deux exercices : ${owner} et ${path}`,
+            );
+          }
+          imageOwners.set(posture.image, owner ?? path);
         }
       }
       const { cues, rest } = splitCues(body);

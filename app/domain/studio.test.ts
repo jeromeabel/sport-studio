@@ -45,6 +45,22 @@ describe("checkStudio", () => {
     expect(errors[0]).toContain("data/catalogue/planche.md");
   });
 
+  it("nom de fichier hors a-z, 0-9, - : erreur claire", () => {
+    const f = withNote(base(), "data/seances/Séance Un.md", seance("planche"));
+    const { errors } = checkStudio(f);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("data/seances/Séance Un.md : nom de fichier invalide");
+  });
+
+  it("une image revendiquée par deux exercices : erreur", () => {
+    const f = withNote(base(), "catalogue/pont-2.md", exo("Pont 2", "pont-2.png"));
+    const { errors } = checkStudio(f);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("pont-2.png");
+    expect(errors[0]).toContain("catalogue/pont.md");
+    expect(errors[0]).toContain("catalogue/pont-2.md");
+  });
+
   it("data/catalogue avec private: false : cite pnpm exo:publish x", () => {
     const { errors } = checkStudio(
       withNote(base(), "data/catalogue/x.md", exo("X", "x.png", false)),

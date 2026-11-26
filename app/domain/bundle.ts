@@ -6,6 +6,15 @@ import type { Studio } from "./studio";
 
 export const BUNDLE_FORMAT = 1;
 
+/** Noms des fichiers JSON du bundle (hors `postures/`). */
+export const BUNDLE_FILES = {
+  manifest: "manifest.json",
+  exos: "exos.json",
+  seances: "seances.json",
+  programme: "programme.json",
+  conseils: "conseils.json",
+} as const;
+
 const ManifestSchema = z.object({ format: z.literal(BUNDLE_FORMAT), compiledAt: z.iso.datetime() });
 
 const BundleExercise = z.object({
@@ -46,12 +55,20 @@ const BundleProgramme = z.object({
   ),
 });
 
-/** Contenu des cinq fichiers JSON du bundle, validable à l'import (lot 2). */
+/**
+ * Contenu des cinq fichiers JSON du bundle, validable à l'import (lot 2).
+ *
+ * Règle de dose : SEULE la dose de l'étape, résolue par semaine (`programme.schedule[].doses`),
+ * pilote le minuteur. La `dose` d'un exercice est un défaut que le studio recopie dans une
+ * nouvelle étape, jamais un repli à l'exécution. Une étape sans dose n'a pas d'entrée dans
+ * `doses` : l'appli affiche « Fait ».
+ */
 export const BundleSchema = z.object({
   manifest: ManifestSchema,
   exos: z.array(BundleExercise),
   seances: z.array(BundleSeance),
   programme: BundleProgramme.nullable(),
+  // Lot 6 : remplir les conseils change le format, donc incrémenter BUNDLE_FORMAT.
   conseils: z.array(z.never()),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
@@ -88,11 +105,11 @@ export function buildBundle(
   today: string,
   now: string,
 ): { files: Record<string, Uint8Array>; postures: Record<string, string>; errors: string[] } {
+  const all = studio.programmes.map((p) => ({ p, r: resolveSchedule(p, studio.seances) }));
+  const scheduleErrors = all.flatMap(({ r }) => r.errors);
+  if (scheduleErrors.length > 0) return { files: {}, postures: {}, errors: scheduleErrors };
   const active = pickActiveProgramme(studio.programmes, today);
-  const resolved = active ? resolveSchedule(active, studio.seances) : null;
-  if (resolved && resolved.errors.length > 0) {
-    return { files: {}, postures: {}, errors: resolved.errors };
-  }
+  const resolved = all.find(({ p }) => p === active)?.r ?? null;
   const programme =
     active && resolved
       ? {
@@ -105,23 +122,28 @@ export function buildBundle(
           schedule: resolved.weeks,
         }
       : null;
-  const postures = Object.fromEntries(
-    studio.exercises.flatMap((e) =>
-      e.postures.map(
-        (p) =>
-          [
-            postureFile(p.image),
-            `${e.private ? "data/catalogue" : "catalogue"}/${p.image}`,
-          ] as const,
-      ),
+  const entries = studio.exercises.flatMap((e) =>
+    e.postures.map(
+      (p) =>
+        [postureFile(p.image), `${e.private ? "data/catalogue" : "catalogue"}/${p.image}`] as const,
     ),
   );
+  const postures: Record<string, string> = {};
+  const errors: string[] = [];
+  for (const [target, source] of entries) {
+    const first = postures[target];
+    if (first !== undefined && first !== source) {
+      errors.push(`${target} : deux sources différentes : ${first} et ${source}`);
+    }
+    postures[target] ??= source;
+  }
+  if (errors.length > 0) return { files: {}, postures: {}, errors };
   const files = {
-    "manifest.json": encode({ format: BUNDLE_FORMAT, compiledAt: now }),
-    "exos.json": encode(studio.exercises.map(toExercise)),
-    "seances.json": encode(studio.seances.map(toSeance)),
-    "programme.json": encode(programme),
-    "conseils.json": encode([]),
+    [BUNDLE_FILES.manifest]: encode({ format: BUNDLE_FORMAT, compiledAt: now }),
+    [BUNDLE_FILES.exos]: encode(studio.exercises.map(toExercise)),
+    [BUNDLE_FILES.seances]: encode(studio.seances.map(toSeance)),
+    [BUNDLE_FILES.programme]: encode(programme),
+    [BUNDLE_FILES.conseils]: encode([]),
   };
   return { files, postures, errors: [] };
 }

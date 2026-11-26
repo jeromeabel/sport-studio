@@ -145,7 +145,10 @@ describe("pickActiveProgramme", () => {
     expect(pickActiveProgramme([], "2026-11-26")).toBeNull();
   });
   it("le dernier jour du programme est exclu", () => {
-    const a = mk("a", "2026-11-02", 1);
-    expect(pickActiveProgramme([a], "2026-11-09")?.slug).toBe("a");
+    const a = mk("a", "2026-11-02", 1); // dernier jour exclu : 2026-11-09
+    const b = mk("b", "2026-10-26", 4); // en cours jusqu'au 2026-11-23
+    // si le 2026-11-09 comptait pour a, a (le plus récent en cours) l'emporterait
+    expect(pickActiveProgramme([a, b], "2026-11-09")?.slug).toBe("b");
+    expect(pickActiveProgramme([a, b], "2026-11-08")?.slug).toBe("a");
   });
 });

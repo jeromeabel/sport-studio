@@ -85,4 +85,50 @@ describe("buildBundle", () => {
     expect(r.errors.length).toBeGreaterThan(0);
     expect(r.errors[0]).toContain("inconnu-1");
   });
+
+  it("règle de dose : une étape sans dose n'a pas d'entrée, même si l'exercice a une dose", async () => {
+    const studio = await load();
+    expect(studio.exercises.find((e) => e.slug === "planche")?.dose).toBeDefined();
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    const prog = parse(r.files, "programme.json") as {
+      schedule: { doses: Record<string, Record<string, unknown>> }[];
+    };
+    for (const week of prog.schedule) {
+      expect(week.doses["renfo-base"]).not.toHaveProperty("planche-1");
+    }
+    const exos = parse(r.files, "exos.json") as { slug: string; dose?: unknown }[];
+    expect(exos.find((e) => e.slug === "planche")?.dose).toBeDefined();
+  });
+
+  it("résout tous les programmes : l'erreur d'un programme inactif bloque aussi", async () => {
+    const studio = await load();
+    const p = studio.programmes[0]!;
+    const old = {
+      ...p,
+      slug: "ancien",
+      start: "2027-01-04",
+      blocks: [
+        ...p.blocks,
+        {
+          weeks: 1,
+          days: {},
+          changes: [{ seance: "renfo-base", step: "fautif-1", dose: { reps: 5 } }],
+        },
+      ],
+    };
+    const current = { ...p, start: "2026-11-23" };
+    const r = buildBundle({ ...studio, programmes: [current, old] }, "2026-11-26", NOW);
+    expect(r.files).toEqual({});
+    expect(r.errors.join("\n")).toContain("ancien");
+    expect(r.errors.join("\n")).toContain("fautif-1");
+  });
+
+  it("même chemin de posture, deux sources : erreur", async () => {
+    const studio = await load();
+    const planche = studio.exercises.find((e) => e.slug === "planche")!;
+    const twin = { ...planche, slug: "planche-bis", private: true };
+    const r = buildBundle({ ...studio, exercises: [...studio.exercises, twin] }, "2026-11-26", NOW);
+    expect(r.files).toEqual({});
+    expect(r.errors.join("\n")).toContain("postures/planche.png");
+  });
 });
