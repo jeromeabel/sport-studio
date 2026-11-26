@@ -1,5 +1,105 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { Backpack } from "@lucide/vue";
+import { formatKit } from "../../domain/kit";
+import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
+import { DAYS, type Day } from "../../domain/schema";
+import { dayOf } from "../../domain/week";
+import { Button } from "@/components/ui/button";
+import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
+import StepCard from "@/components/StepCard.vue";
+import { useStartSession } from "../composables/useStartSession";
+import { useAppStore } from "../stores/app";
+
+const store = useAppStore();
+const route = useRoute();
+const router = useRouter();
+const starter = useStartSession();
+
+const slug = computed(() => String(route.params.slug));
+const day = computed<Day>(() => {
+  const q = route.query.day;
+  return typeof q === "string" && (DAYS as readonly string[]).includes(q)
+    ? (q as Day)
+    : dayOf(store.today);
+});
+const seance = computed(() => store.bundle?.seances.find((s) => s.slug === slug.value));
+const plan = computed<PlanStep[]>(() =>
+  store.bundle && seance.value
+    ? buildPlan({
+        bundle: store.bundle,
+        seance: slug.value,
+        day: day.value,
+        week: store.currentWeek,
+        adjustments: store.adjustments,
+      })
+    : [],
+);
+const kit = computed(() => formatKit(planEquipment(plan.value), planPlace(plan.value)));
+
+/** Phases dans l'ordre de la note ; seules celles qui ont une étape aujourd'hui. */
+const phases = computed(() =>
+  plan.value.reduce<{ title: string; steps: PlanStep[] }[]>((acc, p) => {
+    const last = acc[acc.length - 1];
+    if (last && last.title === p.phase) last.steps.push(p);
+    else acc.push({ title: p.phase, steps: [p] });
+    return acc;
+  }, []),
+);
+
+const inProgress = computed(() => store.session?.seance === slug.value);
+</script>
+
 <template>
-  <section class="p-4">
-    <h1 class="text-xl font-semibold">Séance</h1>
+  <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
+    <template v-if="!seance">
+      <h1 class="text-xl font-semibold">Séance introuvable.</h1>
+      <p class="text-muted-foreground">Elle n'est pas dans le bundle importé.</p>
+      <RouterLink
+        :to="{ name: 'home' }"
+        class="flex min-h-12 items-center underline underline-offset-4"
+      >
+        Accueil
+      </RouterLink>
+    </template>
+
+    <template v-else>
+      <div class="flex flex-col gap-2">
+        <h1 class="text-xl font-semibold">{{ seance.title }}</h1>
+        <p v-if="kit" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">
+          <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
+          <span>À prévoir : {{ kit }}</span>
+        </p>
+      </div>
+
+      <p v-if="plan.length === 0">Aucune étape aujourd'hui.</p>
+
+      <section v-for="(phase, i) in phases" :key="`${i}-${phase.title}`" class="flex flex-col">
+        <h2 class="text-base font-semibold text-muted-foreground">{{ phase.title }}</h2>
+        <ul class="flex flex-col divide-y divide-border">
+          <StepCard v-for="p in phase.steps" :key="p.step.id" :item="p" />
+        </ul>
+      </section>
+
+      <div v-if="plan.length > 0" class="sticky bottom-0 -mx-4 bg-background px-4 pt-2 pb-4">
+        <Button
+          size="primary-action"
+          @click="
+            inProgress
+              ? router.push({ name: 'player', params: { slug } })
+              : starter.request(slug, day)
+          "
+        >
+          {{ inProgress ? "Reprendre" : "Commencer" }}
+        </Button>
+      </div>
+    </template>
+
+    <ReplaceSessionDialog
+      :title="starter.pending.value?.title ?? null"
+      @confirm="starter.confirm"
+      @cancel="starter.cancel"
+    />
   </section>
 </template>

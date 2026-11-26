@@ -2,7 +2,7 @@
  * Direction : outil de séance, lu à 1-2 m, mains occupées, parfois en plein jour.
  * Sombre par défaut (fond #16181d, pas noir pur), clair si le système le demande.
  * Neutres + un seul accent (teal) ; les états ont chacun un jeton (`--state-*`) et ne reposent
- * jamais sur la couleur seule. Police système, échelle fixe 14 / 16 / 20 / 28 + minuteur.
+ * jamais sur la couleur seule. `--state-work/rest/prep` sont des fonds (lecteur), pas des encres. Police système, échelle fixe 14 / 16 / 20 / 28 + minuteur.
  * Contrastes calculés : texte et jetons >= 7:1 sur fond et surface dans les deux thèmes
  * (muted sombre 7,4:1 minimum, clair 8,1:1) ; texte sur accent >= 8:1.
  */
@@ -21,9 +21,15 @@
   --destructive: #ff8a8a;
   --ring: #2dd4bf;
 
-  --state-work: #2dd4bf;
-  --state-rest: #8ab4ff;
-  --state-prep: #f5c451;
+  /*
+   * Fonds plein écran du lecteur (on voit à 2 m si l'on travaille ou récupère ; le libellé dit
+   * la même chose en texte). Contrastes WCAG calculés (luminance relative, script node) :
+   * texte #f2f4f7 sur prep 12,6:1, work 11,7:1, rest 13,0:1 ; --player-muted >= 8,3:1.
+   */
+  --state-work: #0a3833;
+  --state-rest: #142a4d;
+  --state-prep: #3a2a06;
+  --player-muted: #c9d0da;
   --state-caution: #ffa066;
   --state-done: #8fd98f;
 
@@ -45,9 +51,11 @@
     --destructive: #a82020;
     --ring: #085a50;
 
-    --state-work: #085a50;
-    --state-rest: #1d4ba8;
-    --state-prep: #6e4800;
+    /* Texte #14171c sur prep 15,4:1, work 15,0:1, rest 14,6:1 ; --player-muted >= 8,4:1. */
+    --state-work: #d3f1eb;
+    --state-rest: #dfe8fb;
+    --state-prep: #fbeccb;
+    --player-muted: #3a414d;
     --state-caution: #8a3406;
     --state-done: #185a22;
   }
@@ -86,6 +94,7 @@
   --color-state-prep: var(--state-prep);
   --color-state-caution: var(--state-caution);
   --color-state-done: var(--state-done);
+  --color-player-muted: var(--player-muted);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -131,4 +140,22 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Lecteur : fond d'état en fondu 200 ms (coupé par la règle reduced-motion ci-dessus). */
+.player-surface {
+  transition: background-color var(--duration-state) var(--ease-state);
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Chiffres géants : jamais animés, largeur fixe par chiffre. */
+.player-timer {
+  font-size: min(38vw, 30dvh);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition: none;
 }

@@ -15,7 +15,9 @@ import {
   weekDates,
 } from "../../domain/week";
 import { Button } from "@/components/ui/button";
+import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import WeekStrip, { type StripDay } from "@/components/WeekStrip.vue";
+import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -139,8 +141,9 @@ const recentTitle = (e: (typeof store.journal)[number]) =>
 const goSeance = (slug: string) =>
   router.push({ name: "seance", params: { slug }, query: { day: dayKey.value } });
 
-// TODO(Task 9): useSessionPlayer().start puis aller directement à `player`.
-const start = (slug: string) => goSeance(slug);
+/** Commencer : crée la séance en cours puis ouvre le lecteur (confirmation si une autre tourne). */
+const starter = useStartSession();
+const start = (slug: string) => starter.request(slug, dayKey.value);
 
 const busy = ref(false);
 
@@ -348,5 +351,11 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
         </RouterLink>
       </section>
     </template>
+
+    <ReplaceSessionDialog
+      :title="starter.pending.value?.title ?? null"
+      @confirm="starter.confirm"
+      @cancel="starter.cancel"
+    />
   </section>
 </template>

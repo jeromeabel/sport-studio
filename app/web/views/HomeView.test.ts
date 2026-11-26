@@ -97,6 +97,8 @@ async function mountHome(o: {
     await db.session.put({
       id: "current",
       seance: "mixte",
+      date: o.today,
+      week: 1,
       plan,
       state: state(o.session.stepIndex, o.session.startedAt),
       lastSeenAt: o.session.startedAt,
@@ -140,12 +142,15 @@ describe("HomeView", () => {
     expect(primaries(w)[0]!.text()).toBe("Commencer");
   });
 
-  test("Commencer mène à la séance du jour (TODO Task 9)", async () => {
-    const { w, router } = await mountHome({ today: "2026-11-23" });
+  test("Commencer crée la séance en cours et ouvre le lecteur", async () => {
+    const { w, router, store, db } = await mountHome({ today: "2026-11-23" });
     await buttons(w, "Commencer")[0]!.trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe("seance");
-    expect(router.currentRoute.value.query.day).toBe("lun");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
+    expect(router.currentRoute.value.params.slug).toBe("renfo");
+    const row = await db.session.get("current");
+    expect(row).toMatchObject({ seance: "renfo", date: "2026-11-23", week: 4 });
+    expect(row!.plan.length).toBeGreaterThan(0);
+    expect(store.session?.seance).toBe("renfo");
   });
 
   test("activité du jour : Fait ajoute une entrée", async () => {

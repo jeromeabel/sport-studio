@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { createMemoryHistory } from "vue-router";
+import { bundleFixture } from "../test/fixtures/bundle";
 import App from "./App.vue";
 import { makeDb } from "./db";
 import { makeRouter } from "./router";
@@ -33,9 +34,22 @@ describe("App", () => {
   });
 
   test("le lecteur est immersif : ni en-tête ni navigation basse", async () => {
-    const w = await mountAt("/seance/x/go");
+    const db = makeDb(crypto.randomUUID());
+    await db.bundle.put({
+      id: "current",
+      bundle: bundleFixture,
+      importedAt: "2026-11-01T08:00:00.000Z",
+    });
+    appDeps.db = db;
+    const router = makeRouter(createMemoryHistory());
+    router.push("/seance/renfo/go");
+    await router.isReady();
+    const w = mount(App, { global: { plugins: [router, createPinia()] } });
+    await vi.waitFor(() => expect(w.find("[data-testid=primary]").exists()).toBe(true));
+    expect(router.currentRoute.value.name).toBe("player");
     expect(w.find("nav").exists()).toBe(false);
     expect(w.find("header").exists()).toBe(false);
+    w.unmount();
   });
 });
 
