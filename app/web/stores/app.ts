@@ -9,6 +9,7 @@ import {
   db as defaultDb,
   importBundle,
   type ImportResult,
+  type SessionRow,
   type SportDb,
 } from "../db";
 
@@ -29,6 +30,7 @@ export const useAppStore = defineStore("app", () => {
   const importedAt = ref<string | null>(null);
   const journal = ref<JournalEntry[]>([]);
   const adjustments = ref<Adjustment[]>([]);
+  const session = ref<SessionRow | null>(null);
   const status = ref<"loading" | "ready" | "error">("loading");
   const loadError = ref<string | null>(null);
   const importing = ref(false);
@@ -47,6 +49,7 @@ export const useAppStore = defineStore("app", () => {
       importedAt.value = row?.importedAt ?? null;
       journal.value = await db.journal.orderBy("date").toArray();
       adjustments.value = await db.adjustments.toArray();
+      session.value = (await db.session.get("current")) ?? null;
       loadError.value = null;
       status.value = "ready";
     } catch (e) {
@@ -77,6 +80,11 @@ export const useAppStore = defineStore("app", () => {
     journal.value = journal.value.filter((e) => e.id !== id);
   }
 
+  async function discard(): Promise<void> {
+    await appDeps.db.session.delete("current");
+    session.value = null;
+  }
+
   async function setAdjustment(a: Adjustment): Promise<void> {
     await appDeps.db.adjustments.put({ ...a, key: adjustmentKey(a.seance, a.step) });
     adjustments.value = await appDeps.db.adjustments.toArray();
@@ -92,6 +100,7 @@ export const useAppStore = defineStore("app", () => {
     importedAt,
     journal,
     adjustments,
+    session,
     status,
     loadError,
     importing,
@@ -103,5 +112,6 @@ export const useAppStore = defineStore("app", () => {
     removeEntry,
     setAdjustment,
     clearAdjustment,
+    discard,
   };
 });

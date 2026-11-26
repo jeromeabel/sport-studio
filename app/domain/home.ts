@@ -1,0 +1,45 @@
+import { dayOf } from "./week";
+
+const DAY_NAMES = {
+  lun: "Lundi",
+  mar: "Mardi",
+  mer: "Mercredi",
+  jeu: "Jeudi",
+  ven: "Vendredi",
+  sam: "Samedi",
+  dim: "Dimanche",
+} as const;
+
+/** `AAAA-MM-JJ` → `JJ/MM`. */
+export const ddmm = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
+/** « Aujourd'hui » ou « Mercredi 25 ». */
+export function dayHeading(date: string, today: string): string {
+  if (date === today) return "Aujourd'hui";
+  return `${DAY_NAMES[dayOf(date)]} ${Number(date.slice(8, 10))}`;
+}
+
+/** Date locale d'un horodatage (ms). */
+export function dateOfMs(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** « étape 4/12 » : `stepIndex` part de 0 ; borné à la longueur du plan. */
+export function sessionProgress(stepIndex: number, length: number): string {
+  return `étape ${Math.min(stepIndex + 1, length)}/${length}`;
+}
+
+const dayNumber = (date: string): number => {
+  const [y, m, d] = date.split("-").map(Number);
+  return Math.round(Date.UTC(y!, m! - 1, d!) / 86_400_000);
+};
+
+/** `null` si commencée aujourd'hui ; « hier » ou la date sinon. */
+export function startedLabel(startedDate: string, today: string): string | null {
+  if (startedDate >= today) return null;
+  return dayNumber(today) - dayNumber(startedDate) === 1
+    ? "commencée hier"
+    : `commencée le ${ddmm(startedDate)}`;
+}

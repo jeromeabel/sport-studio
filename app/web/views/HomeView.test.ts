@@ -1,0 +1,346 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { describe, expect, test, vi } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import type { JournalEntry } from "../../domain/journal";
+import type { PlayerState } from "../../domain/player";
+import type { DayPlan } from "../../domain/schema";
+import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
+import { makeDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+import HomeView from "./HomeView.vue";
+
+type Days = Partial<Record<"lun" | "mar" | "mer" | "jeu" | "ven" | "sam" | "dim", DayPlan>>;
+
+/** Fixture + séance « kit » (élastique, chaise) + jours choisis par le test. */
+function bundleWith(days?: Days): Bundle {
+  const schedule = programmeFixture.schedule.map((w) => ({ ...w, days: days ?? w.days }));
+  return {
+    ...bundleFixture,
+    exos: [
+      ...bundleFixture.exos,
+      {
+        slug: "assis",
+        name: "Assis",
+        type: "renfo",
+        zones: [],
+        equipment: ["chaise"],
+        cues: [],
+        postures: [],
+      },
+    ],
+    seances: [
+      ...bundleFixture.seances,
+      {
+        slug: "kit",
+        title: "Kit",
+        phases: [
+          {
+            title: "Corps",
+            steps: [
+              { id: "t", slug: "elastique-tirage", label: "Tirage" },
+              { id: "a", slug: "assis", label: "Assis" },
+            ],
+          },
+        ],
+      },
+      { slug: "rapide", title: "Pause bureau", quick: true, phases: [] },
+    ],
+    programme: { ...programmeFixture, schedule },
+  };
+}
+
+const state = (stepIndex: number, startedAt: number): PlayerState => ({
+  stepIndex,
+  segmentIndex: 0,
+  timer: null,
+  setsDone: [],
+  skipped: [],
+  finished: false,
+  startedAt,
+  pausedAt: null,
+  pausedMs: 0,
+  endedAt: null,
+});
+
+async function mountHome(o: {
+  today: string;
+  bundle?: Bundle | null;
+  journal?: JournalEntry[];
+  session?: { stepIndex: number; startedAt: number };
+}) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => o.today;
+  if (o.bundle !== null) {
+    await db.bundle.put({
+      id: "current",
+      bundle: o.bundle ?? bundleWith(),
+      importedAt: "2026-11-01T08:00:00.000Z",
+    });
+  }
+  if (o.journal) await db.journal.bulkPut(o.journal);
+  if (o.session) {
+    const b = o.bundle ?? bundleWith();
+    const { buildPlan } = await import("../../domain/player");
+    const plan = buildPlan({
+      bundle: b,
+      seance: "mixte",
+      day: "mar",
+      week: 1,
+      adjustments: [],
+    });
+    await db.session.put({
+      id: "current",
+      seance: "mixte",
+      plan,
+      state: state(o.session.stepIndex, o.session.startedAt),
+      lastSeenAt: o.session.startedAt,
+    });
+  }
+  setActivePinia(createPinia());
+  const store = useAppStore();
+  await store.load();
+  const router = makeRouter(createMemoryHistory());
+  await router.push("/");
+  await router.isReady();
+  const w = mount(HomeView, { global: { plugins: [router] } });
+  await flushPromises();
+  return { w, store, router, db };
+}
+
+const buttons = (w: VueWrapper, label: string) =>
+  w.findAll("button, a").filter((b) => b.text().includes(label));
+const primaries = (w: VueWrapper) => w.findAll("[data-size=primary-action]");
+
+const seanceEntry = (date: string, seance = "renfo"): JournalEntry => ({
+  kind: "seance",
+  id: `s-${date}`,
+  date,
+  startedAt: `${date}T10:00:00.000Z`,
+  seance,
+  durationSec: 600,
+  pain: 2,
+  note: "",
+  steps: [],
+});
+
+describe("HomeView", () => {
+  test("semaine 4/4 et Commencer sur la séance du jour", async () => {
+    const { w } = await mountHome({ today: "2026-11-23" });
+    expect(w.text()).toContain("semaine 4/4");
+    expect(w.text()).toContain("Aujourd'hui");
+    expect(w.text()).toContain("Renfo");
+    expect(buttons(w, "Commencer")).toHaveLength(1);
+    expect(primaries(w)).toHaveLength(1);
+    expect(primaries(w)[0]!.text()).toBe("Commencer");
+  });
+
+  test("Commencer mène à la séance du jour (TODO Task 9)", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-23" });
+    await buttons(w, "Commencer")[0]!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("seance");
+    expect(router.currentRoute.value.query.day).toBe("lun");
+  });
+
+  test("activité du jour : Fait ajoute une entrée", async () => {
+    const { w, store } = await mountHome({ today: "2026-11-04" });
+    await buttons(w, "Fait")[0]!.trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    expect(store.journal[0]).toMatchObject({
+      kind: "activity",
+      activity: "marche",
+      date: "2026-11-04",
+    });
+    const done = buttons(w, "Fait ✓")[0]!;
+    expect(done.attributes("aria-pressed")).toBe("true");
+  });
+
+  test("activité : second tap sur « Fait ✓ » retire l'entrée", async () => {
+    const { w, store } = await mountHome({ today: "2026-11-04" });
+    await buttons(w, "Fait")[0]!.trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    await buttons(w, "Fait ✓")[0]!.trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+    await flushPromises();
+    expect(buttons(w, "Fait ✓")).toHaveLength(0);
+  });
+
+  test("avant le début : « commence le 02/11 », aucun jour manqué", async () => {
+    const { w } = await mountHome({ today: "2026-10-28" });
+    expect(w.text()).toContain("commence le 02/11");
+    expect(w.text()).toContain("semaine 1/4");
+    expect(w.text()).not.toContain("manqué");
+    expect(buttons(w, "Commencer")).toHaveLength(0); // mercredi : activité
+  });
+
+  test("avant le début : Commencer permis un jour de séance", async () => {
+    const { w } = await mountHome({
+      today: "2026-10-26",
+      bundle: bundleWith({ lun: { items: [{ seance: "renfo", main: true }] } }),
+    });
+    expect(buttons(w, "Commencer")).toHaveLength(1);
+  });
+
+  test("après la fin : programme terminé", async () => {
+    const { w } = await mountHome({ today: "2026-12-14" });
+    expect(w.text()).toContain("programme terminé");
+  });
+
+  test("sans programme : toutes les séances listées, pas de bandeau semaine", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: { ...bundleWith(), programme: null },
+    });
+    expect(w.text()).not.toContain("semaine ");
+    expect(w.find("[data-testid=week-strip]").exists()).toBe(false);
+    const all = w.get("[data-testid=all-seances]");
+    expect(all.text()).toContain("Renfo");
+    expect(all.text()).toContain("Mixte");
+    expect(w.text()).toContain("Pause bureau");
+  });
+
+  test("sans bundle : invitation à importer", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-23", bundle: null });
+    expect(w.text()).toContain("Aucune séance pour l'instant.");
+    expect(w.text()).toContain("bundle.zip");
+    expect(primaries(w)).toHaveLength(1);
+    await primaries(w)[0]!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("data");
+  });
+
+  test("séance en cours : Reprendre est la seule action principale, Abandonner demande confirmation", async () => {
+    const { w, store, db } = await mountHome({
+      today: "2026-11-23",
+      session: { stepIndex: 3, startedAt: new Date(2026, 10, 22, 10).getTime() },
+    });
+    expect(w.text()).toContain("Mixte");
+    expect(w.text()).toContain("étape 4/");
+    expect(w.text()).toContain("commencée hier");
+    expect(primaries(w)).toHaveLength(1);
+    expect(primaries(w)[0]!.text()).toBe("Reprendre");
+
+    await buttons(w, "Abandonner")[0]!.trigger("click");
+    await flushPromises();
+    expect(w.text()).toContain("Abandonner cette séance ? Rien ne sera enregistré.");
+    expect(store.session).not.toBeNull();
+
+    await w.get("[data-testid=confirm-discard]").trigger("click");
+    await vi.waitFor(() => expect(store.session).toBeNull());
+    await flushPromises();
+    expect(await db.session.get("current")).toBeUndefined();
+    expect(buttons(w, "Reprendre")).toHaveLength(0);
+  });
+
+  test("sélectionner un autre jour montre ses éléments sans « Commencer »", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-04" });
+    const lun = w.get("[data-testid=day-lun]");
+    expect(w.get("[data-testid=day-mer]").attributes("aria-pressed")).toBe("true");
+    await lun.trigger("click");
+    expect(lun.attributes("aria-pressed")).toBe("true");
+    expect(w.text()).toContain("Lundi 2");
+    expect(w.text()).toContain("Renfo");
+    expect(buttons(w, "Commencer")).toHaveLength(0);
+    expect(primaries(w)).toHaveLength(0);
+    await buttons(w, "Voir la séance")[0]!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("seance");
+    expect(router.currentRoute.value.query.day).toBe("lun");
+  });
+
+  test("jour de repos", async () => {
+    const { w } = await mountHome({ today: "2026-11-24" });
+    expect(w.text()).toContain("Repos.");
+  });
+
+  test("manqué : texte accessible présent, aucune classe de couleur d'alerte", async () => {
+    const { w } = await mountHome({ today: "2026-11-04" });
+    const lun = w.get("[data-testid=day-lun]");
+    expect(lun.text()).toContain("manqué");
+    expect(lun.html()).not.toMatch(/destructive|red|rose|orange/);
+  });
+
+  test("jour tenu : « Faite ✓ » et « Refaire »", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-02",
+      journal: [seanceEntry("2026-11-02")],
+    });
+    expect(w.get("[data-testid=day-lun]").text()).toContain("tenu");
+    expect(buttons(w, "Faite ✓")).toHaveLength(1);
+    expect(buttons(w, "Commencer")).toHaveLength(0);
+    expect(buttons(w, "Refaire")).toHaveLength(1);
+  });
+
+  test("note du jour sur une ligne", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-02",
+      bundle: bundleWith({
+        lun: { note: "Jambes lourdes ? Léger.", items: [{ seance: "renfo", main: true }] },
+      }),
+    });
+    expect(w.text()).toContain("Jambes lourdes ? Léger.");
+  });
+
+  test("À prévoir : séance du jour avec élastique et chaise", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-02",
+      bundle: bundleWith({ lun: { items: [{ seance: "kit", main: true }] } }),
+    });
+    expect(w.get("[data-testid=kit]").text()).toContain("À prévoir : élastique, chaise");
+  });
+
+  test("À prévoir : footing → chaussures ; karaté → aucune ligne", async () => {
+    const foot = await mountHome({
+      today: "2026-11-02",
+      bundle: bundleWith({
+        lun: { items: [{ activity: "footing", label: "Footing", main: true }] },
+      }),
+    });
+    expect(foot.w.get("[data-testid=kit]").text()).toContain("chaussures de jogging");
+    const karate = await mountHome({
+      today: "2026-11-02",
+      bundle: bundleWith({ lun: { items: [{ activity: "karate", label: "Karaté", main: true }] } }),
+    });
+    expect(karate.w.find("[data-testid=kit]").exists()).toBe(false);
+  });
+
+  test("séance sans matériel ni lieu : aucune ligne « À prévoir »", async () => {
+    const { w } = await mountHome({ today: "2026-11-02" });
+    expect(w.find("[data-testid=kit]").exists()).toBe(false);
+  });
+
+  test("plan vide : pas de Commencer", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-02",
+      bundle: bundleWith({ lun: { items: [{ seance: "tout-en-pause", main: true }] } }),
+    });
+    expect(w.text()).toContain("Aucune étape aujourd'hui.");
+    expect(buttons(w, "Commencer")).toHaveLength(0);
+  });
+
+  test("accès rapide et derniers jours", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-04",
+      journal: [
+        seanceEntry("2026-11-01"),
+        seanceEntry("2026-11-02"),
+        seanceEntry("2026-11-03"),
+        seanceEntry("2026-11-04"),
+      ],
+    });
+    expect(w.get("[data-testid=quick]").text()).toContain("Pause bureau");
+    const recent = w.get("[data-testid=recent]");
+    expect(recent.findAll("li")).toHaveLength(3);
+    expect(recent.text()).toContain("04/11");
+    expect(recent.text()).not.toContain("01/11");
+    expect(recent.text()).toContain("Tout le journal");
+  });
+});

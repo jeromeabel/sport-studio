@@ -1,0 +1,27 @@
+import { describe, expect, test } from "vitest";
+import { dateOfMs, dayHeading, ddmm, sessionProgress, startedLabel } from "./home";
+
+describe("home", () => {
+  test("ddmm", () => expect(ddmm("2026-11-02")).toBe("02/11"));
+
+  test("dayHeading : Aujourd'hui ou jour + numéro", () => {
+    expect(dayHeading("2026-11-25", "2026-11-25")).toBe("Aujourd'hui");
+    expect(dayHeading("2026-11-25", "2026-11-23")).toBe("Mercredi 25");
+  });
+
+  test("dateOfMs : date locale", () => {
+    expect(dateOfMs(new Date(2026, 10, 9, 23, 30).getTime())).toBe("2026-11-09");
+  });
+
+  test("sessionProgress : étape courante bornée au plan", () => {
+    expect(sessionProgress(3, 12)).toBe("étape 4/12");
+    expect(sessionProgress(12, 12)).toBe("étape 12/12");
+    expect(sessionProgress(0, 0)).toBe("étape 0/0");
+  });
+
+  test("startedLabel : hier si la date est antérieure", () => {
+    expect(startedLabel("2026-11-09", "2026-11-10")).toBe("commencée hier");
+    expect(startedLabel("2026-11-05", "2026-11-10")).toBe("commencée le 05/11");
+    expect(startedLabel("2026-11-10", "2026-11-10")).toBeNull();
+  });
+});
