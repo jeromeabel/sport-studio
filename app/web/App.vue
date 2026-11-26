@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { BookOpen, Database, House } from "@lucide/vue";
+import { useAppStore } from "./stores/app";
 
 const route = useRoute();
+const store = useAppStore();
+onMounted(() => void store.load());
 const immersive = computed(() => route.meta.immersive === true);
 
 const tabs = [
@@ -19,7 +22,8 @@ const tabs = [
       <p class="text-base font-semibold">Sport Studio</p>
     </header>
     <main class="flex-1">
-      <RouterView />
+      <p v-if="store.status === 'loading'" role="status" class="p-4">Chargement…</p>
+      <RouterView v-else />
     </main>
     <nav
       v-if="!immersive"

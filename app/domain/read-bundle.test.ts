@@ -1,0 +1,102 @@
+import { strToU8, zipSync } from "fflate";
+import { describe, expect, test } from "vitest";
+import { bundleFixture } from "../test/fixtures/bundle";
+import type { Bundle } from "./bundle";
+import { readBundle, summarize } from "./read-bundle";
+
+const PNG = new Uint8Array([137, 80, 78, 71]);
+
+const withPosture: Bundle = {
+  ...bundleFixture,
+  exos: bundleFixture.exos.map((e) =>
+    e.slug === "pompe" ? { ...e, postures: [{ image: "postures/pompe.png", label: "Départ" }] } : e,
+  ),
+};
+
+const json = (v: unknown) => strToU8(JSON.stringify(v));
+
+const filesOf = (b: Bundle): Record<string, Uint8Array> => ({
+  "manifest.json": json(b.manifest),
+  "exos.json": json(b.exos),
+  "seances.json": json(b.seances),
+  "programme.json": json(b.programme),
+  "conseils.json": json(b.conseils),
+  "postures/pompe.png": PNG,
+});
+
+const validFiles = filesOf(withPosture);
+const zipOf = (files: Record<string, Uint8Array>) => zipSync(files);
+const omit = (files: Record<string, Uint8Array>, key: string) =>
+  Object.fromEntries(Object.entries(files).filter(([k]) => k !== key));
+
+describe("readBundle", () => {
+  test("bundle valide : bundle et octets des postures", () => {
+    const r = readBundle(zipOf(validFiles));
+    expect(r.ok && r.bundle.seances[0]?.slug).toBe("renfo");
+    expect(r.ok && Object.keys(r.postures)).toEqual(["postures/pompe.png"]);
+    expect(r.ok && Array.from(r.postures["postures/pompe.png"]!)).toEqual(Array.from(PNG));
+  });
+
+  test.each([
+    ["pas un zip", strToU8("bonjour"), "fichier illisible : ce n'est pas un zip"],
+    [
+      "fichier manquant",
+      zipOf(omit(validFiles, "seances.json")),
+      "seances.json : absent du bundle",
+    ],
+    [
+      "format inconnu",
+      zipOf({ ...validFiles, "manifest.json": json({ ...bundleFixture.manifest, format: 2 }) }),
+      "format de bundle 2 non pris en charge (attendu : 1)",
+    ],
+    [
+      "posture manquante",
+      zipOf(omit(validFiles, "postures/pompe.png")),
+      "postures/pompe.png : image absente du bundle",
+    ],
+    [
+      "JSON mal formé",
+      zipOf({ ...validFiles, "exos.json": strToU8("[{") }),
+      "exos.json : JSON invalide",
+    ],
+  ])("%s : erreur claire", (_, bytes, message) => {
+    const r = readBundle(bytes);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.errors).toContain(message);
+  });
+
+  test("schéma invalide : le message nomme le fichier et le champ", () => {
+    const exos = withPosture.exos.map((e, i) => (i === 0 ? { ...e, type: "yoga" } : e));
+    const r = readBundle(zipOf({ ...validFiles, "exos.json": json(exos) }));
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.errors.some((m) => m.startsWith("exos.json : 0.type : "))).toBe(true);
+  });
+});
+
+describe("summarize", () => {
+  test("compte, programme et semaine", () => {
+    const s = summarize(bundleFixture, "2026-11-10");
+    expect(s.exos).toBe(bundleFixture.exos.length);
+    expect(s.seances).toBe(bundleFixture.seances.length);
+    expect(s.programme).toEqual({
+      name: "Programme de base",
+      start: "2026-11-02",
+      weeks: 4,
+      week: 2,
+    });
+    expect(s.compiledAt).toBe("2026-11-01T08:00:00.000Z");
+    expect(s.text).toBe("6 exercices, 5 séances, programme « Programme de base » (semaine 2/4)");
+  });
+
+  test("sans programme, singulier", () => {
+    const b: Bundle = {
+      ...bundleFixture,
+      exos: [],
+      seances: bundleFixture.seances.slice(0, 1),
+      programme: null,
+    };
+    const s = summarize(b, "2026-11-10");
+    expect(s.programme).toBeNull();
+    expect(s.text).toBe("0 exercice, 1 séance, aucun programme");
+  });
+});

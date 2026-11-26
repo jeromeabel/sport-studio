@@ -1,0 +1,91 @@
+import { strFromU8, unzipSync } from "fflate";
+import { BUNDLE_FILES, BUNDLE_FORMAT, BundleSchema, type Bundle } from "./bundle";
+import { formatZodError } from "./schema";
+import { programmeWeek } from "./week";
+
+export type ReadResult =
+  | { ok: true; bundle: Bundle; postures: Record<string, Uint8Array> }
+  | { ok: false; errors: string[] };
+
+const FIELDS = ["manifest", "exos", "seances", "programme", "conseils"] as const;
+
+/** Lit un bundle.zip : valide chaque fichier séparément, les messages nomment le fichier. */
+export function readBundle(zip: Uint8Array): ReadResult {
+  let files: Record<string, Uint8Array>;
+  try {
+    files = unzipSync(zip);
+  } catch {
+    return { ok: false, errors: ["fichier illisible : ce n'est pas un zip"] };
+  }
+
+  const errors: string[] = [];
+  const parsed: Record<string, unknown> = {};
+  for (const field of FIELDS) {
+    const name = BUNDLE_FILES[field];
+    const bytes = files[name];
+    if (!bytes) {
+      errors.push(`${name} : absent du bundle`);
+      continue;
+    }
+    try {
+      parsed[field] = JSON.parse(strFromU8(bytes));
+    } catch {
+      errors.push(`${name} : JSON invalide`);
+    }
+  }
+  if (errors.length > 0) return { ok: false, errors };
+
+  const format = (parsed.manifest as { format?: unknown } | null)?.format;
+  if (format !== undefined && format !== BUNDLE_FORMAT) {
+    return {
+      ok: false,
+      errors: [
+        `format de bundle ${String(format)} non pris en charge (attendu : ${BUNDLE_FORMAT})`,
+      ],
+    };
+  }
+
+  for (const field of FIELDS) {
+    const r = BundleSchema.shape[field].safeParse(parsed[field]);
+    if (!r.success) errors.push(...formatZodError(BUNDLE_FILES[field], r.error));
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  const bundle = parsed as Bundle;
+
+  const postures: Record<string, Uint8Array> = {};
+  for (const path of new Set(bundle.exos.flatMap((e) => e.postures.map((p) => p.image)))) {
+    const bytes = files[path];
+    if (!bytes) errors.push(`${path} : image absente du bundle`);
+    else postures[path] = bytes;
+  }
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, bundle, postures };
+}
+
+export type BundleSummary = {
+  exos: number;
+  seances: number;
+  programme: { name: string; start: string; weeks: number; week: number } | null;
+  compiledAt: string;
+  text: string;
+};
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
+
+/** Ce que l'écran Données affiche d'un bundle ; `today` situe la semaine du programme. */
+export function summarize(bundle: Bundle, today: string): BundleSummary {
+  const p = bundle.programme;
+  const programme = p
+    ? { name: p.name, start: p.start, weeks: p.weeks, week: programmeWeek(p, today).week }
+    : null;
+  const counts = `${plural(bundle.exos.length, "exercice")}, ${plural(bundle.seances.length, "séance")}`;
+  const text = programme
+    ? `${counts}, programme « ${programme.name} » (semaine ${programme.week}/${programme.weeks})`
+    : `${counts}, aucun programme`;
+  return {
+    exos: bundle.exos.length,
+    seances: bundle.seances.length,
+    programme,
+    compiledAt: bundle.manifest.compiledAt,
+    text,
+  };
+}

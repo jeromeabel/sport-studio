@@ -1,0 +1,99 @@
+import { defineStore } from "pinia";
+import { computed, ref, shallowRef } from "vue";
+import type { Bundle } from "../../domain/bundle";
+import type { Adjustment } from "../../domain/dose-view";
+import type { JournalEntry } from "../../domain/journal";
+import { programmeWeek } from "../../domain/week";
+import {
+  adjustmentKey,
+  db as defaultDb,
+  importBundle,
+  type ImportResult,
+  type SportDb,
+} from "../db";
+
+/** Date locale `AAAA-MM-JJ` : seule source de « aujourd'hui » pour l'interface. */
+export function localToday(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Dépendances injectables (les tests remplacent `db` et `today`). */
+export const appDeps: { db: SportDb; today: () => string } = {
+  db: defaultDb,
+  today: () => localToday(),
+};
+
+export const useAppStore = defineStore("app", () => {
+  const bundle = shallowRef<Bundle | null>(null);
+  const importedAt = ref<string | null>(null);
+  const journal = ref<JournalEntry[]>([]);
+  const adjustments = ref<Adjustment[]>([]);
+  const status = ref<"loading" | "ready">("loading");
+  const importing = ref(false);
+  const today = ref(appDeps.today());
+
+  const currentWeek = computed<number | null>(() =>
+    bundle.value?.programme ? programmeWeek(bundle.value.programme, today.value).week : null,
+  );
+
+  async function load(): Promise<void> {
+    const { db } = appDeps;
+    today.value = appDeps.today();
+    const row = await db.bundle.get("current");
+    bundle.value = row?.bundle ?? null;
+    importedAt.value = row?.importedAt ?? null;
+    journal.value = await db.journal.orderBy("date").toArray();
+    adjustments.value = await db.adjustments.toArray();
+    status.value = "ready";
+  }
+
+  async function importFile(file: File | Blob): Promise<ImportResult> {
+    importing.value = true;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const result = await importBundle(appDeps.db, bytes, today.value);
+      if (result.ok) await load();
+      return result;
+    } finally {
+      importing.value = false;
+    }
+  }
+
+  async function addEntry(e: JournalEntry): Promise<void> {
+    await appDeps.db.journal.put(e);
+    journal.value = await appDeps.db.journal.orderBy("date").toArray();
+  }
+
+  async function removeEntry(id: string): Promise<void> {
+    await appDeps.db.journal.delete(id);
+    journal.value = journal.value.filter((e) => e.id !== id);
+  }
+
+  async function setAdjustment(a: Adjustment): Promise<void> {
+    await appDeps.db.adjustments.put({ ...a, key: adjustmentKey(a.seance, a.step) });
+    adjustments.value = await appDeps.db.adjustments.toArray();
+  }
+
+  async function clearAdjustment(seance: string, step: string): Promise<void> {
+    await appDeps.db.adjustments.delete(adjustmentKey(seance, step));
+    adjustments.value = adjustments.value.filter((a) => !(a.seance === seance && a.step === step));
+  }
+
+  return {
+    bundle,
+    importedAt,
+    journal,
+    adjustments,
+    status,
+    importing,
+    today,
+    currentWeek,
+    load,
+    importFile,
+    addEntry,
+    removeEntry,
+    setAdjustment,
+    clearAdjustment,
+  };
+});

@@ -1,0 +1,87 @@
+import Dexie, { type EntityTable } from "dexie";
+import type { Bundle } from "../domain/bundle";
+import { pruneAdjustments, type Adjustment } from "../domain/dose-view";
+import type { JournalEntry } from "../domain/journal";
+import type { PlanStep, PlayerState } from "../domain/player";
+import { readBundle, summarize } from "../domain/read-bundle";
+import { programmeWeek } from "../domain/week";
+
+export type BundleRow = { id: "current"; bundle: Bundle; importedAt: string };
+/** Posture : octets + type MIME ; l'URL d'affichage est créée à la demande. */
+export type PostureRow = { path: string; bytes: Uint8Array; mime: string };
+export type AdjustmentRow = Adjustment & { key: string };
+/** Séance en cours : son propre plan figé, jamais touché par un import. */
+export type SessionRow = {
+  id: "current";
+  seance: string;
+  plan: PlanStep[];
+  state: PlayerState;
+  lastSeenAt: number;
+};
+
+export const adjustmentKey = (seance: string, step: string) => `${seance}/${step}`;
+
+export class SportDb extends Dexie {
+  bundle!: EntityTable<BundleRow, "id">;
+  postures!: EntityTable<PostureRow, "path">;
+  journal!: EntityTable<JournalEntry, "id">;
+  adjustments!: EntityTable<AdjustmentRow, "key">;
+  session!: EntityTable<SessionRow, "id">;
+
+  constructor(name: string) {
+    super(name);
+    this.version(1).stores({
+      bundle: "id",
+      postures: "path",
+      journal: "id, date",
+      adjustments: "key",
+      session: "id",
+    });
+  }
+}
+
+export const makeDb = (name = "sport-studio"): SportDb => new SportDb(name);
+export const db = makeDb();
+
+export type ImportResult =
+  { ok: true; summary: string; droppedAdjustments: number } | { ok: false; errors: string[] };
+
+/** Tout ou rien : bundle, postures et ajustements dans une transaction ; journal et séance intacts. */
+export async function importBundle(
+  target: SportDb,
+  zip: Uint8Array,
+  today: string,
+  now: () => string = () => new Date().toISOString(),
+): Promise<ImportResult> {
+  const read = readBundle(zip);
+  if (!read.ok) return read;
+  const { bundle, postures } = read;
+  const week = bundle.programme ? programmeWeek(bundle.programme, today).week : null;
+
+  try {
+    const dropped = await target.transaction(
+      "rw",
+      target.bundle,
+      target.postures,
+      target.adjustments,
+      async () => {
+        const before = await target.adjustments.toArray();
+        const kept = pruneAdjustments(before, bundle, week);
+        await target.bundle.put({ id: "current", bundle, importedAt: now() });
+        await target.postures.clear();
+        await target.postures.bulkPut(
+          Object.entries(postures).map(([path, bytes]) => ({ path, bytes, mime: "image/png" })),
+        );
+        await target.adjustments.clear();
+        await target.adjustments.bulkPut(
+          kept.map((a) => ({ ...a, key: adjustmentKey(a.seance, a.step) })),
+        );
+        return before.length - kept.length;
+      },
+    );
+    void navigator.storage?.persist?.()?.catch(() => undefined);
+    return { ok: true, summary: summarize(bundle, today).text, droppedAdjustments: dropped };
+  } catch {
+    return { ok: false, errors: ["écriture impossible dans le stockage du téléphone"] };
+  }
+}

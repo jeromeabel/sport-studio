@@ -1,16 +1,22 @@
 // @vitest-environment jsdom
-import { describe, expect, test } from "vitest";
+import "fake-indexeddb/auto";
+import { describe, expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { createMemoryHistory } from "vue-router";
 import App from "./App.vue";
+import { makeDb } from "./db";
 import { makeRouter } from "./router";
+import { appDeps } from "./stores/app";
 
 async function mountAt(path: string) {
+  appDeps.db = makeDb(crypto.randomUUID());
   const router = makeRouter(createMemoryHistory());
   router.push(path);
   await router.isReady();
-  return mount(App, { global: { plugins: [router, createPinia()] } });
+  const w = mount(App, { global: { plugins: [router, createPinia()] } });
+  await vi.waitFor(() => expect(w.text()).not.toContain("Chargement"));
+  return w;
 }
 
 describe("App", () => {
@@ -30,5 +36,18 @@ describe("App", () => {
     const w = await mountAt("/seance/x/go");
     expect(w.find("nav").exists()).toBe(false);
     expect(w.find("header").exists()).toBe(false);
+  });
+});
+
+describe("App : lecture d'IndexedDB", () => {
+  test("rien d'autre que « Chargement… » avant la fin de la lecture", async () => {
+    appDeps.db = makeDb(crypto.randomUUID());
+    const router = makeRouter(createMemoryHistory());
+    router.push("/donnees");
+    await router.isReady();
+    const w = mount(App, { global: { plugins: [router, createPinia()] } });
+    expect(w.text()).toContain("Chargement");
+    expect(w.text()).not.toContain("Aucun bundle");
+    await vi.waitFor(() => expect(w.text()).toContain("Aucun bundle"));
   });
 });
