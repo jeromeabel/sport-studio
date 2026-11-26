@@ -100,7 +100,12 @@ export const useAppStore = defineStore("app", () => {
   async function importFile(file: File | Blob): Promise<ImportResult> {
     importing.value = true;
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await file.arrayBuffer());
+      } catch {
+        return { ok: false, errors: ["Le fichier n'a pas pu être lu."] };
+      }
       const result = await importBundle(appDeps.db, bytes, today.value);
       if (result.ok) await load();
       return result;

@@ -131,6 +131,27 @@ async function onPick(e: Event) {
     <p v-if="store.status === 'loading'" role="status">Lecture des données…</p>
 
     <template v-else>
+      <p v-if="notice" role="status" data-testid="notice">{{ notice }}</p>
+
+      <!-- Arrivé par « Partager » : la confirmation passe avant tout, seule action principale. -->
+      <div
+        v-if="received"
+        class="flex flex-col gap-2 rounded-lg border border-border p-4"
+        data-testid="received"
+      >
+        <h2 class="text-base font-semibold">Fichier reçu</h2>
+        <p>{{ received.summary.text }}</p>
+        <p class="text-sm text-muted-foreground">
+          Compilé le {{ fmt(received.summary.compiledAt) }}
+        </p>
+        <Button size="primary-action" data-testid="confirm-import" @click="confirmImport">
+          Importer
+        </Button>
+        <Button size="xl" variant="outline" data-testid="cancel-import" @click="cancelImport">
+          Annuler
+        </Button>
+      </div>
+
       <div v-if="current" class="rounded-lg border border-border p-4" data-testid="current-bundle">
         <h2 class="text-base font-semibold">Bundle actuel</h2>
         <p class="mt-1">{{ current.text }}</p>
@@ -148,7 +169,12 @@ async function onPick(e: Event) {
         </ol>
       </div>
 
-      <Button size="primary-action" :disabled="store.importing" @click="input?.click()">
+      <Button
+        v-if="!received"
+        size="primary-action"
+        :disabled="store.importing"
+        @click="input?.click()"
+      >
         {{ store.importing ? "Import en cours…" : "Importer un bundle" }}
       </Button>
       <input
@@ -186,26 +212,6 @@ async function onPick(e: Event) {
           <span>Vibration</span>
           <input v-model="vibration" type="checkbox" class="size-6" data-testid="vibration" />
         </label>
-      </div>
-
-      <p v-if="notice" role="status" data-testid="notice">{{ notice }}</p>
-
-      <div
-        v-if="received"
-        class="flex flex-col gap-2 rounded-lg border border-border p-4"
-        data-testid="received"
-      >
-        <h2 class="text-base font-semibold">Fichier reçu</h2>
-        <p>{{ received.summary.text }}</p>
-        <p class="text-sm text-muted-foreground">
-          Compilé le {{ fmt(received.summary.compiledAt) }}
-        </p>
-        <Button size="primary-action" data-testid="confirm-import" @click="confirmImport">
-          Importer
-        </Button>
-        <Button size="xl" variant="outline" data-testid="cancel-import" @click="cancelImport">
-          Annuler
-        </Button>
       </div>
 
       <div

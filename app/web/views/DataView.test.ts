@@ -84,6 +84,18 @@ describe("DataView", () => {
     expect(w.find("[data-testid=empty]").exists()).toBe(false);
   });
 
+  test("fichier choisi illisible (arrayBuffer rejeté) : message clair, rien d'écrasé", async () => {
+    const { w } = await mountView();
+    await pick(w, fileOf(validZip()), "[role=status]");
+    const bad = fileOf(validZip());
+    bad.arrayBuffer = () => Promise.reject(new Error("NotReadableError"));
+    await pick(w, bad, "[role=alert]");
+    expect(w.get("[role=alert]").text()).toContain("Import refusé. Rien n'a été modifié.");
+    expect(w.get("[role=alert]").text()).toContain("Le fichier n'a pas pu être lu.");
+    expect(await appDeps.db.bundle.count()).toBe(1);
+    expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
+  });
+
   describe("réception d'un partage", () => {
     function fakeCaches(blob?: Blob) {
       const store = new Map<string, Response>();
@@ -117,6 +129,21 @@ describe("DataView", () => {
       await vi.waitFor(() => expect(w.text()).toContain("Bundle importé."));
       expect(await appDeps.db.bundle.count()).toBe(1);
       expect(w.find("[data-testid=received]").exists()).toBe(false);
+    });
+
+    test("fichier reçu : carte en tête, une seule action principale, celle d'Importer", async () => {
+      fakeCaches(new Blob([validZip() as BlobPart]));
+      const { w } = await mountView("/donnees?shared=1");
+      await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
+      const primaries = w.findAll("[data-size=primary-action]");
+      expect(primaries).toHaveLength(1);
+      expect(primaries[0]!.attributes("data-testid")).toBe("confirm-import");
+      const importBtn = () => w.findAll("button").filter((b) => b.text() === "Importer un bundle");
+      expect(importBtn()).toHaveLength(0);
+      const cards = w.findAll("section > div");
+      expect(cards[0]!.attributes("data-testid")).toBe("received");
+      await w.get("[data-testid=cancel-import]").trigger("click");
+      expect(importBtn()).toHaveLength(1);
     });
 
     test("shared=1 puis « Annuler » : rien d'écrit", async () => {
