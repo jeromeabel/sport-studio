@@ -22,8 +22,27 @@ describe("parseDose", () => {
     expect(parseDose(detail, subtitle)).toEqual(expected);
   });
 
+  it("rejette les valeurs nulles", () => {
+    expect(parseDose("0 rép.")).toBeUndefined();
+    expect(parseDose("0-5 × 30 s")).toBeUndefined();
+    expect(parseDose("3 × 12", "repos 0 s")).toEqual({ sets: 3, reps: 12 });
+  });
+
+  it("réduit une plage inversée à sa borne basse", () => {
+    expect(parseDose("5-3 × 10")).toEqual({ sets: 5, reps: 10 });
+  });
+
   it("ne produit que des doses valides", () => {
-    for (const [detail, subtitle] of table) {
+    const adversarial: [string, string | undefined][] = [
+      ["0 rép.", undefined],
+      ["0-5 × 30 s", undefined],
+      ["3 × 12", "repos 0 s"],
+      ["5-3 × 10", undefined],
+      ["3 × 2 min / côté", undefined],
+      ["0 min", undefined],
+    ];
+    const inputs = [...table.map(([d, sub]) => [d, sub] as const), ...adversarial];
+    for (const [detail, subtitle] of inputs) {
       const dose = parseDose(detail, subtitle);
       if (dose !== undefined) expect(Dose.safeParse(dose).success).toBe(true);
     }

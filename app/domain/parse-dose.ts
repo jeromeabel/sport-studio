@@ -1,4 +1,4 @@
-import type { Dose, Range } from "./schema";
+import { Dose, type Range } from "./schema";
 
 const NUM = String.raw`(\d+)(?:\s*(?:–|-|à)\s*(\d+))?`;
 const UNIT = String.raw`(s|min)(?![a-zà-ÿ])`;
@@ -51,5 +51,7 @@ export const parseDose = (detail: string, phaseSubtitle?: string): Dose | undefi
     .find((d) => d !== undefined);
   if (!dose) return undefined;
   const rest = phaseSubtitle ? REST_RE.exec(phaseSubtitle) : null;
-  return dose.sets !== undefined && rest ? { ...dose, rest: Number(rest[1]) } : dose;
+  const restSeconds = rest ? Number(rest[1]) : 0;
+  const full = dose.sets !== undefined && restSeconds > 0 ? { ...dose, rest: restSeconds } : dose;
+  return Dose.safeParse(full).success ? full : undefined;
 };
