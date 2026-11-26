@@ -1,0 +1,180 @@
+import { z } from "zod";
+
+z.config(z.locales.fr());
+
+const posInt = z.number().int().positive();
+
+/** Entier > 0, ou intervalle `[a, b]` avec a < b. */
+export const Range = z.union([
+  posInt,
+  z
+    .tuple([posInt, posInt])
+    .refine(([a, b]) => a < b, { message: "l'intervalle doit être croissant (a < b)" }),
+]);
+export type Range = z.infer<typeof Range>;
+
+/** Dose structurée ; `hold`, `rest` et `duration` en secondes. */
+export const Dose = z
+  .object({
+    sets: Range.optional(),
+    reps: Range.optional(),
+    hold: Range.optional(),
+    rest: posInt.optional(),
+    side: z.boolean().optional(),
+    duration: Range.optional(),
+  })
+  .strict();
+export type Dose = z.infer<typeof Dose>;
+
+export const DAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const;
+export const Day = z.enum(DAYS);
+export type Day = z.infer<typeof Day>;
+
+export const EXERCISE_TYPES = ["renfo", "mobilite", "souplesse", "bureau", "kine"] as const;
+
+/** Frontmatter d'un exercice. Strict : une clé inconnue (champ perso) est refusée. */
+export const ExerciseFrontmatter = z
+  .object({
+    name: z.string(),
+    type: z.enum(EXERCISE_TYPES),
+    zones: z.array(z.string()).default([]),
+    dose: Dose.optional(),
+    doseNote: z.string().optional(),
+    postures: z.array(z.object({ image: z.string(), label: z.string() })).min(1),
+    private: z.boolean(),
+  })
+  .strict();
+export type ExerciseFrontmatter = z.infer<typeof ExerciseFrontmatter>;
+export type Exercise = ExerciseFrontmatter & { slug: string; cues: string[]; notes: string };
+
+export const Step = z
+  .object({
+    id: z
+      .string()
+      .regex(/^[a-z0-9-]{3,}$/, "identifiant invalide (a-z, 0-9, -, 3 caractères min.)"),
+    slug: z.string().optional(),
+    label: z.string(),
+    detail: z.string().optional(),
+    dose: Dose.optional(),
+    days: z.array(Day).optional(),
+    status: z.enum(["paused", "caution"]).optional(),
+  })
+  .strict();
+export type Step = z.infer<typeof Step>;
+
+export const SeanceFrontmatter = z
+  .object({
+    title: z.string(),
+    quick: z.boolean().optional(),
+    phases: z
+      .array(
+        z.object({
+          title: z.string(),
+          subtitle: z.string().optional(),
+          steps: z.array(Step),
+        }),
+      )
+      .min(1),
+  })
+  .superRefine((seance, ctx) => {
+    const seen = new Set<string>();
+    seance.phases.forEach((phase, pi) =>
+      phase.steps.forEach((step, si) => {
+        if (seen.has(step.id)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `identifiant d'étape en double : ${step.id}`,
+            path: ["phases", pi, "steps", si, "id"],
+          });
+        }
+        seen.add(step.id);
+      }),
+    );
+  });
+export type SeanceFrontmatter = z.infer<typeof SeanceFrontmatter>;
+export type Seance = SeanceFrontmatter & { slug: string; notes: string };
+
+const SeanceItem = z.object({ seance: z.string(), main: z.boolean().optional() }).strict();
+const ActivityItem = z
+  .object({
+    activity: z.enum(["karate", "velo", "marche", "footing"]),
+    label: z.string(),
+    main: z.boolean().optional(),
+  })
+  .strict();
+export const DayItem = z.union([SeanceItem, ActivityItem]);
+export type DayItem = z.infer<typeof DayItem>;
+
+export const DayPlan = z.object({
+  note: z.string().optional(),
+  items: z.array(DayItem).refine((items) => items.filter((i) => i.main).length <= 1, {
+    message: "au plus un élément principal (main) par jour",
+  }),
+});
+export type DayPlan = z.infer<typeof DayPlan>;
+
+/** Remplace la dose entière de l'étape visée. */
+export const Change = z.object({ seance: z.string(), step: z.string(), dose: Dose }).strict();
+export type Change = z.infer<typeof Change>;
+
+export const Block = z.object({
+  weeks: z.number().int().min(1),
+  days: z.partialRecord(Day, DayPlan),
+  changes: z.array(Change).default([]),
+});
+export type Block = z.infer<typeof Block>;
+
+/** `AAAA-MM-JJ` strict, date réelle, lundi (calcul en UTC). */
+function isMondayIso(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  const real =
+    date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+  return real && date.getUTCDay() === 1;
+}
+
+export const ProgrammeFrontmatter = z
+  .object({
+    name: z.string(),
+    start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "format attendu : AAAA-MM-JJ"),
+    weeks: z.number().int().min(1),
+    goal: z.string(),
+    rules: z.array(z.object({ title: z.string(), items: z.array(z.string()) })).default([]),
+    blocks: z.array(Block).min(1),
+  })
+  .superRefine((p, ctx) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.start) && !isMondayIso(p.start)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "doit être un lundi (date réelle AAAA-MM-JJ)",
+        path: ["start"],
+      });
+    }
+    const total = p.blocks.reduce((sum, b) => sum + b.weeks, 0);
+    if (total !== p.weeks) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${total} semaines au lieu de ${p.weeks}`,
+        path: ["blocks"],
+      });
+    }
+    if (p.blocks[0] && p.blocks[0].changes.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "le premier bloc ne peut pas avoir de changes",
+        path: ["blocks", 0, "changes"],
+      });
+    }
+  });
+export type ProgrammeFrontmatter = z.infer<typeof ProgrammeFrontmatter>;
+export type Programme = ProgrammeFrontmatter & { slug: string; notes: string };
+
+/** Une ligne par problème : `fichier : chemin.du.champ : message`. */
+export function formatZodError(file: string, e: z.ZodError): string[] {
+  return e.issues.map((issue) => {
+    const path = issue.path.length === 0 ? "(racine)" : issue.path.join(".");
+    return `${file} : ${path} : ${issue.message}`;
+  });
+}

@@ -1,0 +1,181 @@
+import { describe, expect, it } from "vitest";
+import {
+  Dose,
+  ExerciseFrontmatter,
+  ProgrammeFrontmatter,
+  SeanceFrontmatter,
+  formatZodError,
+} from "./schema";
+
+const exercise = {
+  name: "Pompe",
+  type: "renfo",
+  postures: [{ image: "pompe.png", label: "Position haute" }],
+  private: false,
+};
+
+const step = (id: string, extra: object = {}) => ({ id, label: "Étape", ...extra });
+const seance = (steps: object[]) => ({ title: "Séance", phases: [{ title: "Corps", steps }] });
+
+const programme = (over: object = {}) => ({
+  name: "Programme",
+  start: "2026-11-23",
+  weeks: 4,
+  goal: "",
+  blocks: [{ weeks: 4, days: {} }],
+  ...over,
+});
+
+const messages = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
+  (r.error?.issues ?? []).map((i) => i.message).join(" | ");
+
+describe("ExerciseFrontmatter", () => {
+  it("accepte un exercice minimal", () => {
+    const r = ExerciseFrontmatter.safeParse(exercise);
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.zones).toEqual([]);
+  });
+  it("refuse une clé inconnue", () => {
+    expect(ExerciseFrontmatter.safeParse({ ...exercise, status: "paused" }).success).toBe(false);
+  });
+  it("refuse postures vide", () => {
+    expect(ExerciseFrontmatter.safeParse({ ...exercise, postures: [] }).success).toBe(false);
+  });
+  it("exige private", () => {
+    const rest: Record<string, unknown> = { ...exercise };
+    delete rest.private;
+    expect(ExerciseFrontmatter.safeParse(rest).success).toBe(false);
+  });
+});
+
+describe("Dose", () => {
+  it("refuse [5, 4]", () => {
+    expect(Dose.safeParse({ reps: [5, 4] }).success).toBe(false);
+  });
+  it("accepte [4, 5]", () => {
+    expect(Dose.safeParse({ reps: [4, 5] }).success).toBe(true);
+  });
+  it("refuse 0 et les non-entiers", () => {
+    expect(Dose.safeParse({ sets: 0 }).success).toBe(false);
+    expect(Dose.safeParse({ hold: 1.5 }).success).toBe(false);
+  });
+  it("refuse une clé inconnue", () => {
+    expect(Dose.safeParse({ reps: 5, foo: 1 }).success).toBe(false);
+  });
+});
+
+describe("SeanceFrontmatter", () => {
+  it("accepte une séance valide", () => {
+    expect(SeanceFrontmatter.safeParse(seance([step("abc123"), step("def456")])).success).toBe(
+      true,
+    );
+  });
+  it("refuse deux étapes de même id, message avec l'id", () => {
+    const r = SeanceFrontmatter.safeParse(seance([step("abc123"), step("abc123")]));
+    expect(r.success).toBe(false);
+    expect(messages(r)).toContain("abc123");
+  });
+  it("refuse un statut inconnu", () => {
+    expect(SeanceFrontmatter.safeParse(seance([step("abc123", { status: "stop" })])).success).toBe(
+      false,
+    );
+  });
+  it("refuse un jour inconnu", () => {
+    expect(SeanceFrontmatter.safeParse(seance([step("abc123", { days: ["lundi"] })])).success).toBe(
+      false,
+    );
+  });
+  it("refuse un id trop court", () => {
+    expect(SeanceFrontmatter.safeParse(seance([step("ab")])).success).toBe(false);
+  });
+  it("ignore les clés inconnues du haut niveau", () => {
+    expect(SeanceFrontmatter.safeParse({ ...seance([step("abc123")]), tags: ["x"] }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe("ProgrammeFrontmatter", () => {
+  it("accepte un programme valide", () => {
+    expect(ProgrammeFrontmatter.safeParse(programme()).success).toBe(true);
+  });
+  it("refuse une somme de semaines fausse", () => {
+    const r = ProgrammeFrontmatter.safeParse(
+      programme({
+        blocks: [
+          { weeks: 2, days: {} },
+          { weeks: 1, days: {} },
+        ],
+      }),
+    );
+    expect(r.success).toBe(false);
+    expect(messages(r)).toContain("3 semaines au lieu de 4");
+  });
+  it("refuse un start qui n'est pas un lundi", () => {
+    const r = ProgrammeFrontmatter.safeParse(programme({ start: "2026-11-24" }));
+    expect(r.success).toBe(false);
+    expect(messages(r)).toContain("lundi");
+  });
+  it("refuse une date impossible", () => {
+    expect(ProgrammeFrontmatter.safeParse(programme({ start: "2026-02-30" })).success).toBe(false);
+  });
+  it("refuse deux main le même jour", () => {
+    const day = {
+      items: [
+        { seance: "a", main: true },
+        { seance: "b", main: true },
+      ],
+    };
+    expect(
+      ProgrammeFrontmatter.safeParse(programme({ blocks: [{ weeks: 4, days: { lun: day } }] }))
+        .success,
+    ).toBe(false);
+  });
+  it("accepte un main par jour et une activité", () => {
+    const day = {
+      items: [
+        { seance: "a", main: true },
+        { activity: "velo", label: "Vélo" },
+      ],
+    };
+    expect(
+      ProgrammeFrontmatter.safeParse(programme({ blocks: [{ weeks: 4, days: { lun: day } }] }))
+        .success,
+    ).toBe(true);
+  });
+  it("refuse des changes dans le premier bloc", () => {
+    const changes = [{ seance: "a", step: "abc123", dose: { reps: 5 } }];
+    expect(
+      ProgrammeFrontmatter.safeParse(programme({ blocks: [{ weeks: 4, days: {}, changes }] }))
+        .success,
+    ).toBe(false);
+  });
+  it("accepte des changes dans le second bloc", () => {
+    const changes = [{ seance: "a", step: "abc123", dose: { reps: 5 } }];
+    expect(
+      ProgrammeFrontmatter.safeParse(
+        programme({
+          blocks: [
+            { weeks: 2, days: {} },
+            { weeks: 2, days: {}, changes },
+          ],
+        }),
+      ).success,
+    ).toBe(true);
+  });
+});
+
+describe("formatZodError", () => {
+  it("formate fichier : chemin : message", () => {
+    const r = SeanceFrontmatter.safeParse(seance([step("abc123"), step("x")]));
+    if (r.success) throw new Error("attendu : échec");
+    const lines = formatZodError("x.md", r.error);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^x\.md : phases\.0\.steps\.1\.id : .+/);
+  });
+  it("utilise (racine) pour un chemin vide", () => {
+    const r = SeanceFrontmatter.safeParse(null);
+    if (r.success) throw new Error("attendu : échec");
+    expect(formatZodError("x.md", r.error)[0]).toMatch(/^x\.md : \(racine\) : .+/);
+  });
+});
