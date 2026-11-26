@@ -161,6 +161,21 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
   });
 
+  test("fin du plan atteinte sans « Terminer » : traitée comme finie, pas « Reprendre »", async () => {
+    const startedAt = new Date("2026-11-23T08:00:00").getTime();
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      session: { stepIndex: 4, startedAt }, // plan « mixte » du mardi : 4 étapes
+    });
+    expect(w.find("[data-testid=session]").exists()).toBe(false);
+    expect(w.get("[data-testid=unsaved]").text()).toContain("Séance à enregistrer");
+    expect(w.text()).not.toContain("Reprendre");
+    await buttons(w, "Commencer")[0]!.trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("n'est pas enregistrée. L'abandonner ?");
+    w.unmount();
+  });
+
   test("séance finie non enregistrée : Commencer demande confirmation, rien n'est perdu avant", async () => {
     const startedAt = new Date("2026-11-23T08:00:00").getTime();
     const { w, router, db } = await mountHome({
@@ -281,6 +296,17 @@ describe("HomeView", () => {
     await flushPromises();
     expect(await db.session.get("current")).toBeUndefined();
     expect(buttons(w, "Reprendre")).toHaveLength(0);
+  });
+
+  test("jour changé appli ouverte : la sélection suit le nouvel aujourd'hui, Commencer revient", async () => {
+    // Dimanche 22 (repos) → lundi 23 (séance « renfo »).
+    const { w, store } = await mountHome({ today: "2026-11-22" });
+    expect(buttons(w, "Commencer")).toHaveLength(0);
+    appDeps.today = () => "2026-11-23";
+    await store.refreshToday();
+    await flushPromises();
+    expect(w.get("[data-testid=day] h2").text()).toBe("Aujourd'hui");
+    expect(buttons(w, "Commencer")).toHaveLength(1);
   });
 
   test("sélectionner un autre jour montre ses éléments sans « Commencer »", async () => {

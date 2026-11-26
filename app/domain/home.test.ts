@@ -4,6 +4,7 @@ import {
   dayHeading,
   ddmm,
   isSessionActive,
+  msToNextMidnight,
   isSessionUnsaved,
   sessionProgress,
   startedLabel,
@@ -12,14 +13,21 @@ import {
 describe("home", () => {
   test("isSessionActive : une séance finie n'est plus en cours", () => {
     expect(isSessionActive(null)).toBe(false);
-    expect(isSessionActive({ state: { finished: false } })).toBe(true);
-    expect(isSessionActive({ state: { finished: true } })).toBe(false);
+    expect(isSessionActive({ plan: [1, 2], state: { finished: false, stepIndex: 1 } })).toBe(true);
+    expect(isSessionActive({ plan: [1, 2], state: { finished: true, stepIndex: 1 } })).toBe(false);
+    // Fin atteinte (écran de fin), pas encore `finished` : plus « en cours ».
+    expect(isSessionActive({ plan: [1, 2], state: { finished: false, stepIndex: 2 } })).toBe(false);
   });
 
   test("isSessionUnsaved : finie, pas encore au journal", () => {
     expect(isSessionUnsaved(null)).toBe(false);
-    expect(isSessionUnsaved({ state: { finished: false } })).toBe(false);
-    expect(isSessionUnsaved({ state: { finished: true } })).toBe(true);
+    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 1 } })).toBe(false);
+    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: true, stepIndex: 1 } })).toBe(true);
+    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 2 } })).toBe(true);
+  });
+
+  test("msToNextMidnight : jusqu'au minuit local suivant", () => {
+    expect(msToNextMidnight(new Date(2026, 10, 9, 23, 30).getTime())).toBe(30 * 60_000);
   });
 
   test("ddmm", () => expect(ddmm("2026-11-02")).toBe("02/11"));

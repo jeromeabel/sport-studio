@@ -1,12 +1,30 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
+import { useEventListener } from "@vueuse/core";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { BookOpen, Database, House } from "@lucide/vue";
+import { msToNextMidnight } from "../domain/home";
 import { useAppStore } from "./stores/app";
 
 const route = useRoute();
 const store = useAppStore();
 onMounted(() => void store.load());
+
+// PWA laissée ouverte d'un jour à l'autre : « aujourd'hui » relu au retour et à minuit.
+const refresh = () => void store.refreshToday();
+useEventListener(document, "visibilitychange", () => {
+  if (document.visibilityState === "visible") refresh();
+});
+useEventListener(window, "focus", refresh);
+let midnight: ReturnType<typeof setTimeout> | undefined;
+function armMidnight(): void {
+  midnight = setTimeout(() => {
+    refresh();
+    armMidnight();
+  }, msToNextMidnight(Date.now()) + 1000);
+}
+armMidnight();
+onUnmounted(() => clearTimeout(midnight));
 const immersive = computed(() => route.meta.immersive === true);
 
 const tabs = [

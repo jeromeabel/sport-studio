@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { Backpack } from "@lucide/vue";
 import {
@@ -37,6 +37,10 @@ const programme = computed(() => bundle.value?.programme ?? null);
 const prog = computed(() => (programme.value ? programmeWeek(programme.value, today.value) : null));
 const selected = ref(store.today);
 const confirming = ref(false);
+// Jour changé, appli restée ouverte : la sélection sur l'ancien « aujourd'hui » suit le nouveau.
+watch(today, (now, before) => {
+  if (selected.value === before) selected.value = now;
+});
 
 const titleOf = (slug: string) => bundle.value?.seances.find((s) => s.slug === slug)?.title ?? slug;
 

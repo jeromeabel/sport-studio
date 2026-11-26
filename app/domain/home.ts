@@ -26,6 +26,12 @@ export function dateOfMs(ms: number): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Millisecondes jusqu'au prochain minuit local. */
+export function msToNextMidnight(ms: number): number {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - ms;
+}
+
 /** « étape 4/12 » : `stepIndex` part de 0 ; borné à la longueur du plan. */
 export function sessionProgress(stepIndex: number, length: number): string {
   return `étape ${Math.min(stepIndex + 1, length)}/${length}`;
@@ -44,12 +50,16 @@ export function startedLabel(startedDate: string, today: string): string | null 
     : `commencée le ${ddmm(startedDate)}`;
 }
 
+type SessionLike = { plan: readonly unknown[]; state: { finished: boolean; stepIndex: number } };
+
+/** Séance terminée : `finish` reçu, ou fin du plan atteinte (écran de fin) sans `finish`. */
+const isDone = (row: SessionLike): boolean =>
+  row.state.finished || row.state.stepIndex >= row.plan.length;
+
 /** Séance « en cours » : il y en a une et elle n'est pas finie (une séance finie attend le journal). */
-export const isSessionActive = (
-  row: { state: { finished: boolean } } | null | undefined,
-): boolean => !!row && !row.state.finished;
+export const isSessionActive = (row: SessionLike | null | undefined): boolean =>
+  !!row && !isDone(row);
 
 /** Séance finie mais pas encore enregistrée au journal : elle ne doit jamais disparaître sans un choix. */
-export const isSessionUnsaved = (
-  row: { state: { finished: boolean } } | null | undefined,
-): boolean => !!row && row.state.finished;
+export const isSessionUnsaved = (row: SessionLike | null | undefined): boolean =>
+  !!row && isDone(row);

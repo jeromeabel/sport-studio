@@ -53,6 +53,23 @@ describe("App", () => {
   });
 });
 
+describe("App : aujourd'hui relu", () => {
+  test("retour au premier plan ou focus : store.today suit la date injectée", async () => {
+    appDeps.today = () => "2026-11-24";
+    const w = await mountAt("/journal");
+    const { useAppStore } = await import("./stores/app");
+    const store = useAppStore();
+    expect(store.today).toBe("2026-11-24");
+    appDeps.today = () => "2026-11-25";
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(() => expect(store.today).toBe("2026-11-25"));
+    appDeps.today = () => "2026-11-26";
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(store.today).toBe("2026-11-26"));
+    w.unmount();
+  });
+});
+
 describe("App : lecture d'IndexedDB", () => {
   test("rien d'autre que « Chargement… » avant la fin de la lecture", async () => {
     appDeps.db = makeDb(crypto.randomUUID());
