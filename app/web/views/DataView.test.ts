@@ -8,6 +8,7 @@ import { createMemoryHistory } from "vue-router";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
+import { SHARE_CACHE, SHARED_KEY, shareDeps } from "../share-target";
 import { appDeps, useAppStore } from "../stores/app";
 import DataView from "./DataView.vue";
 
@@ -24,15 +25,18 @@ const validZip = () =>
 
 const fileOf = (bytes: Uint8Array) => new File([bytes as BlobPart], "bundle.zip");
 
-async function mountView() {
+async function mountView(url = "/") {
   appDeps.db = makeDb(crypto.randomUUID());
   appDeps.today = () => "2026-11-10";
   setActivePinia(createPinia());
   const store = useAppStore();
   await store.load();
   const router = makeRouter(createMemoryHistory());
+  await router.push(url);
+  await router.isReady();
   const w = mount(DataView, { global: { plugins: [router] } });
-  return { w, store };
+  await flushPromises();
+  return { w, store, router };
 }
 
 async function pick(w: Awaited<ReturnType<typeof mountView>>["w"], file: File, expected: string) {
@@ -78,5 +82,53 @@ describe("DataView", () => {
     const w = mount(DataView, { global: { plugins: [makeRouter(createMemoryHistory())] } });
     expect(w.text()).toContain("Lecture des données");
     expect(w.find("[data-testid=empty]").exists()).toBe(false);
+  });
+
+  describe("réception d'un partage", () => {
+    function fakeCaches(blob?: Blob) {
+      const store = new Map<string, Response>();
+      if (blob) store.set(SHARED_KEY, { blob: async () => blob } as unknown as Response);
+      shareDeps.caches = () =>
+        ({
+          open: async (name: string) => {
+            expect(name).toBe(SHARE_CACHE);
+            return {
+              put: async (k: string, r: Response) => void store.set(k, r),
+              match: async (k: string) => store.get(k),
+              delete: async (k: string) => store.delete(k),
+            };
+          },
+        }) as unknown as CacheStorage;
+      return store;
+    }
+
+    test("shared=1 : fichier importé une fois, entrée supprimée, requête effacée", async () => {
+      const store = fakeCaches(new Blob([validZip() as BlobPart]));
+      const { w, router } = await mountView("/donnees?shared=1");
+      await vi.waitFor(() => expect(w.find("[role=status]").exists()).toBe(true));
+      expect(w.text()).toContain("Bundle importé.");
+      expect(store.size).toBe(0);
+      expect(router.currentRoute.value.query.shared).toBeUndefined();
+    });
+
+    test("shared=1 sans entrée en cache : Aucun fichier reçu.", async () => {
+      fakeCaches();
+      const { w } = await mountView("/donnees?shared=1");
+      expect(w.get("[data-testid=notice]").text()).toBe("Aucun fichier reçu.");
+    });
+
+    test("shared=0 : Aucun fichier reçu.", async () => {
+      fakeCaches(new Blob([validZip() as BlobPart]));
+      const { w, router } = await mountView("/donnees?shared=0");
+      expect(w.get("[data-testid=notice]").text()).toBe("Aucun fichier reçu.");
+      expect(router.currentRoute.value.query.shared).toBeUndefined();
+    });
+
+    test("fichier partagé illisible : message en français", async () => {
+      const store = fakeCaches();
+      store.set(SHARED_KEY, { blob: () => Promise.reject(new Error("x")) } as unknown as Response);
+      const { w } = await mountView("/donnees?shared=1");
+      expect(w.get("[role=alert]").text()).toContain("Le fichier reçu n'a pas pu être lu.");
+    });
   });
 });

@@ -10,5 +10,6 @@
     "types": ["node", "vite/client"],
     "paths": { "@/*": ["./app/web/*"] }
   },
-  "include": ["app", "vite.config.ts"]
+  "include": ["app", "vite.config.ts"],
+  "exclude": ["app/web/sw.ts"]
 }

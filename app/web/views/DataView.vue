@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { summarize } from "../../domain/read-bundle";
+import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
 const router = useRouter();
+const route = useRoute();
 const input = ref<HTMLInputElement | null>(null);
 type Outcome =
   { ok: true; summary: string; droppedAdjustments: number } | { ok: false; errors: string[] };
 const outcome = ref<Outcome | null>(null);
+const notice = ref<string | null>(null);
 
 const current = computed(() => (store.bundle ? summarize(store.bundle, store.today) : null));
 
@@ -19,6 +22,33 @@ const fmt = (iso: string) => {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} à ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+
+const NO_FILE = "Aucun fichier reçu.";
+
+/** Réception du « Partager → Sport Studio » : la requête n'est traitée qu'une fois. */
+let receiving = false;
+async function receiveShared() {
+  const shared = route.query.shared;
+  if (shared === undefined || receiving) return;
+  receiving = true;
+  await router.replace({ query: {} });
+  if (shared !== "1") {
+    notice.value = NO_FILE;
+    return;
+  }
+  try {
+    const caches = shareDeps.caches();
+    const blob = caches ? await takeSharedBundle(caches) : null;
+    if (!blob) {
+      notice.value = NO_FILE;
+      return;
+    }
+    outcome.value = await store.importFile(blob);
+  } catch {
+    outcome.value = { ok: false, errors: ["Le fichier reçu n'a pas pu être lu."] };
+  }
+}
+onMounted(receiveShared);
 
 async function onPick(e: Event) {
   const el = e.target as HTMLInputElement;
@@ -64,6 +94,8 @@ async function onPick(e: Event) {
         data-testid="file-input"
         @change="onPick"
       />
+
+      <p v-if="notice" role="status" data-testid="notice">{{ notice }}</p>
 
       <div
         v-if="outcome?.ok"
