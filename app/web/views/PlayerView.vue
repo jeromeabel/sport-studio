@@ -154,13 +154,15 @@ const endPain = ref<number | null>(null);
 const endNote = ref("");
 const confirmAbandon = ref(false);
 const saving = ref(false);
+const saveError = ref(false);
 const endPainLine = computed(() => (endPain.value === null ? null : painLine(endPain.value)));
 
 /** L'entrée telle qu'elle serait écrite : sert aux faits affichés comme à l'enregistrement. */
 function buildEntry(pain: number) {
   const r = row.value!;
   return toSeanceEntry(r.plan, r.state, {
-    id: crypto.randomUUID(),
+    // Même id à chaque essai : un nouvel essai écrase, il ne duplique pas.
+    id: `${r.seance}-${r.state.startedAt}`,
     seance: r.seance,
     date: r.date,
     ...(r.programme !== undefined ? { programme: r.programme } : {}),
@@ -176,9 +178,12 @@ async function save(): Promise<void> {
   if (endPain.value === null || !row.value || saving.value) return;
   saving.value = true;
   try {
+    saveError.value = false;
     await store.addEntry(buildEntry(endPain.value));
     await player.discard();
     await router.push({ name: "home" });
+  } catch {
+    saveError.value = true;
   } finally {
     saving.value = false;
   }
@@ -294,6 +299,9 @@ onMounted(async () => {
         >
           Enregistrer
         </Button>
+        <p v-if="saveError" role="alert" class="text-lg font-medium" data-testid="save-error">
+          Enregistrement impossible. Réessayer.
+        </p>
         <p v-if="endPain === null" class="text-muted-foreground" data-testid="save-reason">
           Indiquer la douleur pour enregistrer.
         </p>

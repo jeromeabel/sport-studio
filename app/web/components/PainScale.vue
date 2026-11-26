@@ -13,7 +13,7 @@ const rows = [
 <template>
   <div class="flex flex-col gap-2">
     <div role="radiogroup" :aria-label="label" class="flex flex-col gap-2">
-      <div v-for="(row, i) in rows" :key="i" class="grid grid-cols-6 gap-2">
+      <div v-for="(row, i) in rows" :key="i" class="grid grid-cols-6 gap-1">
         <Button
           v-for="n in row"
           :key="n"
@@ -21,7 +21,7 @@ const rows = [
           role="radio"
           size="xl"
           :variant="model === n ? 'default' : 'outline'"
-          class="px-0 tabular-nums"
+          class="min-w-12 px-0 tabular-nums"
           :aria-checked="model === n"
           :aria-label="`Douleur ${n} sur 10`"
           :data-testid="`pain-${n}`"

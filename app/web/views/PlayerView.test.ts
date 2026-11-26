@@ -113,6 +113,23 @@ describe("fin de séance", () => {
     expect(useAppStore().session).toBeNull();
   });
 
+  test("échec d'écriture : message, séance gardée, bouton réactivé ; deux essais = une entrée", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await reachEnd();
+    await w.get("[data-testid=pain-1]").trigger("click");
+    const spy = vi.spyOn(db.journal, "put").mockRejectedValueOnce(new Error("quota"));
+    await w.get("[data-testid=save]").trigger("click");
+    await vi.waitFor(() => expect(w.find("[data-testid=save-error]").exists()).toBe(true));
+    expect(w.get("[data-testid=save-error]").text()).toBe("Enregistrement impossible. Réessayer.");
+    expect(w.get("[data-testid=save-error]").attributes("role")).toBe("alert");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeUndefined();
+    expect(await db.session.get("current")).toBeDefined();
+    expect(await db.journal.count()).toBe(0);
+    spy.mockRestore();
+    await w.get("[data-testid=save]").trigger("click");
+    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
+  });
+
   test("douleur > 3 : une ligne neutre, rien d'autre ; pas de « continuer »", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await reachEnd();
