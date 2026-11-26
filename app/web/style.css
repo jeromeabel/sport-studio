@@ -9,8 +9,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
 :root {
   color-scheme: dark;
   --background: #16181d;
@@ -30,11 +28,6 @@
   --state-done: #8fd98f;
 
   --radius: 0.5rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
-  --text-timer: 6rem;
   --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-state: 200ms;
 }
@@ -60,6 +53,20 @@
   }
 }
 
+@theme {
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.2;
+  --text-timer: 6rem;
+  --text-timer--line-height: 1;
+}
+
+/* Thème : les jetons ci-dessus changent avec le système, donc pas de variante `dark:`. */
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
