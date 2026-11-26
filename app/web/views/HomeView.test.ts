@@ -343,4 +343,52 @@ describe("HomeView", () => {
     expect(recent.text()).not.toContain("01/11");
     expect(recent.text()).toContain("Tout le journal");
   });
+
+  test("une seule action principale : séance déjà faite", async () => {
+    const { w } = await mountHome({ today: "2026-11-02", journal: [seanceEntry("2026-11-02")] });
+    expect(primaries(w)).toHaveLength(1);
+  });
+
+  test("une seule action principale : activité du jour, avant et après Fait", async () => {
+    const { w } = await mountHome({ today: "2026-11-04" });
+    expect(primaries(w)).toHaveLength(1);
+    await buttons(w, "Fait")[0]!.trigger("click");
+    await vi.waitFor(() => expect(buttons(w, "Fait ✓")).toHaveLength(1));
+    expect(primaries(w)).toHaveLength(1);
+  });
+
+  test("séance en cours + élément du jour fait : Reprendre seul principal", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-02",
+      journal: [seanceEntry("2026-11-02")],
+      session: { stepIndex: 1, startedAt: new Date(2026, 10, 2, 9).getTime() },
+    });
+    expect(primaries(w)).toHaveLength(1);
+    expect(primaries(w)[0]!.text()).toBe("Reprendre");
+    expect(buttons(w, "Faite ✓")).toHaveLength(1);
+  });
+
+  test("double tap sur Fait : une seule entrée", async () => {
+    const { w, store } = await mountHome({ today: "2026-11-04" });
+    const btn = buttons(w, "Fait")[0]!;
+    await btn.trigger("click");
+    await btn.trigger("click");
+    await vi.waitFor(() => expect(store.journal.length).toBeGreaterThan(0));
+    await flushPromises();
+    expect(store.journal).toHaveLength(1);
+  });
+
+  test("séance en cours absente du bundle : slug en titre, Reprendre présent", async () => {
+    const { w, db } = await mountHome({
+      today: "2026-11-02",
+      session: { stepIndex: 0, startedAt: new Date(2026, 10, 2, 9).getTime() },
+    });
+    const row = (await db.session.get("current"))!;
+    await db.session.put({ ...row, seance: "disparue" });
+    const { store } = await (async () => ({ store: useAppStore() }))();
+    await store.load();
+    await flushPromises();
+    expect(w.text()).toContain("disparue");
+    expect(buttons(w, "Reprendre")).toHaveLength(1);
+  });
 });

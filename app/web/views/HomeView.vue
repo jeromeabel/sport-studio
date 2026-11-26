@@ -142,17 +142,25 @@ const goSeance = (slug: string) =>
 // TODO(Task 9): useSessionPlayer().start puis aller directement à `player`.
 const start = (slug: string) => goSeance(slug);
 
-function toggleActivity(item: ItemView): void {
-  if (item.entryId) {
-    void store.removeEntry(item.entryId);
-  } else if (item.activity) {
-    void store.addEntry({
-      kind: "activity",
-      id: crypto.randomUUID(),
-      date: selected.value,
-      activity: item.activity,
-      label: item.label,
-    });
+const busy = ref(false);
+
+async function toggleActivity(item: ItemView): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    if (item.entryId) {
+      await store.removeEntry(item.entryId);
+    } else if (item.activity) {
+      await store.addEntry({
+        kind: "activity",
+        id: crypto.randomUUID(),
+        date: selected.value,
+        activity: item.activity,
+        label: item.label,
+      });
+    }
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -162,8 +170,8 @@ async function discard(): Promise<void> {
 }
 
 /** Une seule action principale : Reprendre, sinon l'élément principal du jour sélectionné. */
-const isPrimary = (item: ItemView) =>
-  isToday.value && item.principal && !item.done && session.value === null;
+const isSlot = (item: ItemView) => isToday.value && item.principal && session.value === null;
+const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 </script>
 
 <template>
@@ -253,7 +261,12 @@ const isPrimary = (item: ItemView) =>
 
             <template v-if="item.seance">
               <template v-if="isToday && item.steps">
-                <Button v-if="item.done" size="primary-action" variant="secondary" disabled>
+                <Button
+                  v-if="item.done"
+                  :size="isSlot(item) ? 'primary-action' : 'xl'"
+                  variant="secondary"
+                  disabled
+                >
                   Faite ✓
                 </Button>
                 <Button
@@ -275,9 +288,10 @@ const isPrimary = (item: ItemView) =>
 
             <Button
               v-else-if="isToday"
-              :size="isPrimary(item) || item.done ? 'primary-action' : 'xl'"
+              :size="isSlot(item) ? 'primary-action' : 'xl'"
               :variant="item.done ? 'secondary' : isPrimary(item) ? 'default' : 'outline'"
               :aria-pressed="item.done"
+              :disabled="busy"
               @click="toggleActivity(item)"
             >
               {{ item.done ? "Fait ✓" : "Fait" }}
