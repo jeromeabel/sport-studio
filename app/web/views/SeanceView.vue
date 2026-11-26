@@ -52,6 +52,9 @@ const phases = computed(() =>
   }, []),
 );
 
+/** Commencer seulement le jour même : l'entrée de journal est datée d'aujourd'hui. */
+const isToday = computed(() => day.value === dayOf(store.today));
+
 const inProgress = computed(
   () => isSessionActive(store.session) && store.session?.seance === slug.value,
 );
@@ -119,7 +122,10 @@ async function resetAdjust(): Promise<void> {
         </ul>
       </section>
 
-      <div v-if="plan.length > 0" class="sticky bottom-0 -mx-4 bg-background px-4 pt-2 pb-4">
+      <div
+        v-if="plan.length > 0 && (isToday || inProgress)"
+        class="sticky bottom-0 -mx-4 bg-background px-4 pt-2 pb-4"
+      >
         <Button
           size="primary-action"
           @click="
@@ -131,6 +137,9 @@ async function resetAdjust(): Promise<void> {
           {{ inProgress ? "Reprendre" : "Commencer" }}
         </Button>
       </div>
+      <p v-else-if="plan.length > 0" class="text-muted-foreground" data-testid="not-today">
+        À commencer le jour même.
+      </p>
     </template>
 
     <AdjustDialog
