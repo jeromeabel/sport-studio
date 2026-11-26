@@ -1,0 +1,2 @@
+#!/bin/sh
+exec pnpm exec tsx app/cli/leak-guard.ts

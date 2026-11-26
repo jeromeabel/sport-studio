@@ -1,0 +1,59 @@
+import { describe, expect, test } from "vitest";
+import { findLeaks } from "./leaks";
+import { serializeNote } from "./note";
+
+const base = {
+  name: "Planche",
+  type: "renfo",
+  zones: [],
+  private: false,
+  postures: [{ image: "planche.png", label: "Tenue" }],
+};
+const note = (extra: object = {}) => serializeNote({ ...base, ...extra }, "- Coudes\n");
+
+describe("findLeaks", () => {
+  test("note publique propre → rien", () => {
+    expect(findLeaks([{ path: "catalogue/planche.md", content: note() }])).toEqual([]);
+  });
+
+  test("chemin sous data/ → refus", () => {
+    const r = findLeaks([{ path: "data/seances/x.md", content: "" }]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/data\//);
+  });
+
+  test("chemin sous .specs/ → refus", () => {
+    expect(findLeaks([{ path: ".specs/a.md", content: "" }])[0]).toMatch(/\.specs\//);
+  });
+
+  test("private: true dans catalogue/ → refus", () => {
+    const r = findLeaks([{ path: "catalogue/planche.md", content: note({ private: true }) }]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/data\/catalogue/);
+  });
+
+  test("champ perso (status) dans catalogue/ → refus", () => {
+    const r = findLeaks([{ path: "catalogue/planche.md", content: note({ status: "paused" }) }]);
+    expect(r.length).toBeGreaterThan(0);
+    expect(r[0]).toMatch(/catalogue\/planche\.md/);
+  });
+
+  test("bundle.zip → refus", () => {
+    expect(findLeaks([{ path: "bundle.zip", content: "" }])[0]).toMatch(/zip/);
+  });
+
+  test("note illisible dans un sous-dossier de catalogue/ → refus", () => {
+    expect(findLeaks([{ path: "catalogue/a/b.md", content: "pas de frontmatter" }])).toHaveLength(
+      1,
+    );
+  });
+
+  test("fichiers non markdown dans catalogue/ → rien", () => {
+    expect(
+      findLeaks([
+        { path: "catalogue/planche.png", content: "" },
+        { path: "catalogue/.gitkeep", content: "" },
+      ]),
+    ).toEqual([]);
+  });
+});
