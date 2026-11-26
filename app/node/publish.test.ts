@@ -1,0 +1,68 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { publishExercise } from "./publish";
+
+const note = (extra = "") => `---
+name: Pont fessier
+type: renfo
+zones: [dos]
+postures:
+  - { image: pont.png, label: Départ }
+private: true
+${extra}---
+- Serrer les fessiers
+`;
+
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "publish-"));
+  await mkdir(join(root, "data", "catalogue"), { recursive: true });
+  await mkdir(join(root, "catalogue"), { recursive: true });
+});
+afterEach(() => rm(root, { recursive: true, force: true }));
+
+const seed = async (content = note()) => {
+  await writeFile(join(root, "data/catalogue/pont.md"), content);
+  await writeFile(join(root, "data/catalogue/pont.png"), "png");
+};
+
+describe("publishExercise", () => {
+  it("déplace la note et le PNG, private: false", async () => {
+    await seed();
+    await publishExercise(root, "pont");
+    expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(false);
+    expect(existsSync(join(root, "data/catalogue/pont.png"))).toBe(false);
+    expect(await readFile(join(root, "catalogue/pont.png"), "utf8")).toBe("png");
+    const out = await readFile(join(root, "catalogue/pont.md"), "utf8");
+    expect(out).toContain("private: false");
+    expect(out).not.toContain("private: true");
+    expect(out).toContain("- Serrer les fessiers");
+  });
+
+  it("refuse un slug déjà public, rien ne bouge", async () => {
+    await seed();
+    await writeFile(join(root, "catalogue/pont.md"), "déjà là");
+    await expect(publishExercise(root, "pont")).rejects.toThrow(/catalogue\/pont\.md/);
+    expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);
+    expect(await readFile(join(root, "catalogue/pont.md"), "utf8")).toBe("déjà là");
+  });
+
+  it("refuse une note à clé inconnue, rien ne bouge", async () => {
+    await seed(note("inconnue: 1\n"));
+    await expect(publishExercise(root, "pont")).rejects.toThrow();
+    expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);
+    expect(existsSync(join(root, "catalogue/pont.md"))).toBe(false);
+    expect(existsSync(join(root, "catalogue/pont.png"))).toBe(false);
+  });
+
+  it("refuse si un PNG manque, rien ne bouge", async () => {
+    await seed();
+    await rm(join(root, "data/catalogue/pont.png"));
+    await expect(publishExercise(root, "pont")).rejects.toThrow(/pont\.png/);
+    expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);
+    expect(existsSync(join(root, "catalogue/pont.md"))).toBe(false);
+  });
+});
