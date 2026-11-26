@@ -1,8 +1,9 @@
 node_modules/
 dist/
-data/
-.specs/
+/data/
+/.specs/
 *.zip
 .obsidian/workspace*.json
 .obsidian/cache
 .claude/settings.local.json
+.vitest/

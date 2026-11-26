@@ -1,0 +1,141 @@
+import { NoteError, parseNote, splitCues } from "./note";
+import {
+  ExerciseFrontmatter,
+  ProgrammeFrontmatter,
+  SeanceFrontmatter,
+  formatZodError,
+  type Exercise,
+  type Programme,
+  type Seance,
+} from "./schema";
+
+export type StudioFiles = { notes: { path: string; text: string }[]; images: Set<string> };
+export type Studio = { exercises: Exercise[]; seances: Seance[]; programmes: Programme[] };
+
+const FOLDERS = ["catalogue", "data/catalogue", "data/seances", "data/programmes"] as const;
+type Folder = (typeof FOLDERS)[number];
+
+const folderOf = (path: string): Folder | undefined =>
+  FOLDERS.find((f) => path.startsWith(`${f}/`) && !path.slice(f.length + 1).includes("/"));
+
+const slugOf = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, "");
+
+type Parsed<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+
+function parseWith<T>(
+  path: string,
+  text: string,
+  schema: {
+    safeParse: (
+      d: unknown,
+    ) => { success: true; data: T } | { success: false; error: import("zod").ZodError };
+  },
+): Parsed<{ data: T; body: string }> {
+  try {
+    const { data, body } = parseNote(text);
+    const r = schema.safeParse(data);
+    if (!r.success) return { ok: false, errors: formatZodError(path, r.error) };
+    return { ok: true, value: { data: r.data, body } };
+  } catch (e) {
+    if (e instanceof NoteError) return { ok: false, errors: [`${path} : ${e.message}`] };
+    throw e;
+  }
+}
+
+/** Slugs des séances dont une étape utilise l'exercice. */
+export function usedBy(studio: Studio, slug: string): string[] {
+  return studio.seances
+    .filter((s) => s.phases.some((p) => p.steps.some((st) => st.slug === slug)))
+    .map((s) => s.slug);
+}
+
+/** Lit chaque note selon son dossier, puis contrôle placement, doublons, images et références. */
+export function checkStudio(files: StudioFiles): { studio: Studio; errors: string[] } {
+  const errors: string[] = [];
+  const studio: Studio = { exercises: [], seances: [], programmes: [] };
+  const exercisePaths = new Map<string, string>();
+
+  for (const { path, text } of files.notes) {
+    const folder = folderOf(path);
+    if (!folder || !path.endsWith(".md")) continue;
+    const slug = slugOf(path);
+
+    if (folder === "catalogue" || folder === "data/catalogue") {
+      const r = parseWith(path, text, ExerciseFrontmatter);
+      if (!r.ok) {
+        errors.push(...r.errors);
+        continue;
+      }
+      const { data, body } = r.value;
+      if (folder === "catalogue" && data.private) {
+        errors.push(
+          `${path} : exercice \`private: true\` interdit dans catalogue/ (public) ; sa place est data/catalogue/`,
+        );
+        continue;
+      }
+      if (folder === "data/catalogue" && !data.private) {
+        errors.push(
+          `${path} : exercice \`private: false\` dans data/catalogue/ ; lancer \`pnpm exo:publish ${slug}\``,
+        );
+        continue;
+      }
+      const first = exercisePaths.get(slug);
+      if (first !== undefined) {
+        errors.push(`exercice « ${slug} » en double : ${first} et ${path}`);
+        continue;
+      }
+      exercisePaths.set(slug, path);
+      const dir = path.slice(0, path.lastIndexOf("/"));
+      const imageRe = new RegExp(`^${slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d+)?\\.png$`);
+      for (const [i, posture] of data.postures.entries()) {
+        if (!imageRe.test(posture.image)) {
+          errors.push(
+            `${path} : postures.${i}.image : « ${posture.image} » doit s'appeler ${slug}.png ou ${slug}-<n>.png`,
+          );
+        } else if (!files.images.has(`${dir}/${posture.image}`)) {
+          errors.push(`${path} : postures.${i}.image : ${dir}/${posture.image} introuvable`);
+        }
+      }
+      const { cues, rest } = splitCues(body);
+      studio.exercises.push({ ...data, slug, cues, notes: rest });
+    } else if (folder === "data/seances") {
+      const r = parseWith(path, text, SeanceFrontmatter);
+      if (!r.ok) errors.push(...r.errors);
+      else studio.seances.push({ ...r.value.data, slug, notes: r.value.body });
+    } else {
+      const r = parseWith(path, text, ProgrammeFrontmatter);
+      if (!r.ok) errors.push(...r.errors);
+      else studio.programmes.push({ ...r.value.data, slug, notes: r.value.body });
+    }
+  }
+
+  const known = new Set(studio.exercises.map((e) => e.slug));
+  for (const s of studio.seances) {
+    for (const phase of s.phases) {
+      for (const step of phase.steps) {
+        if (step.slug !== undefined && !known.has(step.slug)) {
+          errors.push(
+            `data/seances/${s.slug}.md : étape ${step.id} : exercice « ${step.slug} » introuvable`,
+          );
+        }
+      }
+    }
+  }
+
+  const seanceSlugs = new Set(studio.seances.map((s) => s.slug));
+  for (const p of studio.programmes) {
+    p.blocks.forEach((block, bi) => {
+      for (const [day, plan] of Object.entries(block.days)) {
+        for (const item of plan?.items ?? []) {
+          if ("seance" in item && !seanceSlugs.has(item.seance)) {
+            errors.push(
+              `data/programmes/${p.slug}.md : blocks.${bi}.days.${day} : séance « ${item.seance} » introuvable`,
+            );
+          }
+        }
+      }
+    });
+  }
+
+  return { studio, errors };
+}
