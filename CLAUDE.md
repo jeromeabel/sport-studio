@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lot 1 fait** (formats de données, compilation en bundle, migration, garde anti-fuite).
-> Les lots 2 à 6 restent à faire ; l'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 et 2 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export). Les lots 3 à 6 restent à faire ; l'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais

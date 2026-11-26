@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/button";
 import { readBundle, summarize, type BundleSummary } from "../../domain/read-bundle";
 import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
+import { useStorage } from "@vueuse/core";
+import { buildJournalExport } from "../../domain/journal";
+import { ddmm } from "../../domain/home";
+import { useSignalPrefs } from "../composables/useSignals";
 
 const store = useAppStore();
 const router = useRouter();
@@ -69,6 +73,42 @@ function cancelImport() {
   notice.value = "Import annulé.";
 }
 
+const { sound, vibration } = useSignalPrefs();
+const lastExportAt = useStorage<string | null>("lastExportAt", null);
+const exported = ref<number | null>(null);
+const exportError = ref<string | null>(null);
+
+const lastExportText = computed(() =>
+  lastExportAt.value ? `dernier export le ${ddmm(lastExportAt.value)}` : "jamais exporté",
+);
+
+async function exportJournal() {
+  exportError.value = null;
+  const now = new Date();
+  const data = buildJournalExport(store.journal, now.toISOString());
+  const name = `journal-${store.today}.json`;
+  const file = new File([JSON.stringify(data, null, 2)], name, { type: "application/json" });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+    } else {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  } catch (e) {
+    if (!(e instanceof DOMException && e.name === "AbortError")) {
+      exportError.value = "Export impossible.";
+    }
+    return;
+  }
+  lastExportAt.value = store.today;
+  exported.value = data.entries.length;
+}
+
 async function onPick(e: Event) {
   const el = e.target as HTMLInputElement;
   const file = el.files?.[0];
@@ -113,6 +153,34 @@ async function onPick(e: Event) {
         data-testid="file-input"
         @change="onPick"
       />
+
+      <div class="flex flex-col gap-2 rounded-lg border border-border p-4">
+        <h2 class="text-base font-semibold">Journal</h2>
+        <Button size="primary-action" data-testid="export" @click="exportJournal">
+          Exporter le journal
+        </Button>
+        <p class="text-sm text-muted-foreground" data-testid="export-fact">
+          {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
+          {{ lastExportText }}
+        </p>
+        <p class="text-sm text-muted-foreground">Le journal ne vit que sur ce téléphone.</p>
+        <p v-if="exported !== null" role="status" data-testid="exported">
+          Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}).
+        </p>
+        <p v-if="exportError" role="alert">{{ exportError }}</p>
+      </div>
+
+      <div class="flex flex-col gap-1 rounded-lg border border-border p-4">
+        <h2 class="text-base font-semibold">Réglages</h2>
+        <label class="flex min-h-12 items-center justify-between">
+          <span>Son</span>
+          <input v-model="sound" type="checkbox" class="size-6" data-testid="sound" />
+        </label>
+        <label class="flex min-h-12 items-center justify-between">
+          <span>Vibration</span>
+          <input v-model="vibration" type="checkbox" class="size-6" data-testid="vibration" />
+        </label>
+      </div>
 
       <p v-if="notice" role="status" data-testid="notice">{{ notice }}</p>
 

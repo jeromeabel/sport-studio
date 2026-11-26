@@ -151,6 +151,41 @@ La compilation est refusée, sans rien écrire, si une note est invalide, si une
 exercice inconnu, si un jour vise une séance inconnue, si un `change` vise une étape inconnue
 (`seance` + `id`), ou si une règle d'image ci-dessus n'est pas tenue.
 
+## Journal (téléphone)
+
+Le journal vit dans le téléphone (IndexedDB) ; il n'en sort que par l'export, à la demande.
+Bouton « Exporter le journal » (écran Données) : fichier `journal-AAAA-MM-JJ.json`, partagé
+(*Partager*) si le navigateur le permet, sinon téléchargé.
+
+```json
+{ "format": 1, "exportedAt": "…", "entries": [ … ] }
+```
+
+`entries` est trié par date puis heure de début. Deux sortes d'entrées, distinguées par `kind` :
+
+- `seance` : `id`, `date`, `startedAt`, `seance` (slug), `programme?`, `week?`, `durationSec`,
+  `pain` (0–10, douleur de fin), `note`, `steps[]` ;
+- `activity` : `id`, `date`, `activity` (`karate` | `velo` | `marche` | `footing`), `label`.
+
+Une étape : `id` (stable), `slug?`, `label` (libellé au moment de la séance), `state` (`done` |
+`skipped`), `planned?` et `done?` (doses), `adjusted?` (`true` si ajustée sur le téléphone),
+`reason?` (`pain` | `time` | `other`, pour une étape passée), `pain?` (douleur signalée).
+
+**Étape propre** : faite à la dose prévue (ou plus), sans douleur signalée, avec une douleur de fin
+de séance de 3 ou moins.
+
+**Ligne vault** : « Copier en lignes » (écran Journal) copie une ligne par séance (pas les
+activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
+sont aplatis.
+
+## Semaine du programme
+
+La semaine affichée se calcule depuis `start` : `semaine = (jours écoulés ÷ 7) + 1`, bornée.
+
+- **avant** le début : semaine 1, présentée comme « à venir » ;
+- **pendant** : semaine 1 à `weeks` ;
+- **après** la fin : dernière semaine, présentée comme terminée.
+
 ## Commandes
 
 | Commande                        | Rôle                                                                  |

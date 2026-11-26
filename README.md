@@ -7,7 +7,7 @@ Un seul dossier sert de dépôt git, de coffre Obsidian et de projet Claude Code
 
 - les données sont des notes Markdown (+ PNG des postures), lisibles dans Obsidian ;
 - une commande les valide et les compile en `bundle.zip` pour le téléphone ;
-- une PWA hors ligne (à venir) importe le bundle, guide la séance (minuteur) et tient le journal.
+- une PWA hors ligne importe le bundle, guide la séance (minuteur) et tient le journal.
 
 Aucune IA ni clé dans l'appli : le « coach » est un ensemble de skills Claude Code qui proposent,
 l'utilisateur décide.
@@ -30,6 +30,8 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 
 | Commande                  | Rôle                                                       |
 | ------------------------- | ---------------------------------------------------------- |
+| `pnpm dev`                | Appli en local (127.0.0.1)                                 |
+| `pnpm build`              | Typecheck puis build de l'appli                            |
 | `pnpm compile`            | Valide les notes et écrit `data/build/bundle.zip`          |
 | `pnpm migrate <dossier>`  | Migration unique depuis des scripts sources                |
 | `pnpm exo:publish <slug>` | Publie un exercice : `data/catalogue/` → `catalogue/`      |
@@ -40,11 +42,13 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 
 ## Documentation
 
-- [Formats de données](docs/donnees.md) : exercice, dose, séance, programme, bundle, commandes.
+- [Formats de données](docs/donnees.md) : exercice, dose, séance, programme, bundle, journal, commandes.
+- [Utiliser l'appli sur le téléphone](docs/telephone.md) : installer, importer, faire une séance, exporter.
 
 ## État
 
-Lot 1 fait : formats de données, compilation en bundle, migration, garde anti-fuite. À venir : PWA
-téléphone (import, minuteur, journal), studio d'édition, échange USB / wifi, PDF, skills du coach.
+Lots 1 et 2 faits : formats de données, compilation en bundle, migration, garde anti-fuite, PWA
+téléphone (import, minuteur, journal, export). À venir : studio d'édition, échange USB / wifi, PDF,
+skills du coach.
 
-Stack : TypeScript strict, zod, Vitest ; à venir Vue 3, Vite, Tailwind, vite-plugin-pwa, Dexie.
+Stack : TypeScript strict, Vue 3, Vite, Tailwind, Pinia, Dexie, zod, Vitest.

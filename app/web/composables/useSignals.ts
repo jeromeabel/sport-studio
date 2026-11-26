@@ -8,14 +8,18 @@ const AudioCtor = (): (new () => Ctx) | undefined =>
     : (window.AudioContext ??
       (window as unknown as { webkitAudioContext?: new () => Ctx }).webkitAudioContext);
 
+/** Préférences son / vibration, partagées par le lecteur et les réglages. */
+export function useSignalPrefs() {
+  return { sound: useStorage("sound", true), vibration: useStorage("vibration", true) };
+}
+
 /**
  * Signaux du lecteur, distincts à l'oreille : `signal` = fin de segment (880 Hz, 400 ms, double
  * vibration) ; `tick` = décompte 3-2-1 (660 Hz, 80 ms, vibration brève). Son et vibration
  * désactivables séparément ; l'`AudioContext` naît au premier geste (`unlock`).
  */
 export function useSignals() {
-  const sound = useStorage("sound", true);
-  const vibration = useStorage("vibration", true);
+  const { sound, vibration } = useSignalPrefs();
   let ctx: Ctx | null = null;
 
   function unlock(): void {
