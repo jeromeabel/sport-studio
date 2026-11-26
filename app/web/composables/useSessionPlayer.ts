@@ -1,0 +1,259 @@
+import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, type Ref } from "vue";
+import {
+  createPlayer,
+  isAtEnd,
+  reducePlayer,
+  remainingSeconds,
+  type PlanStep,
+  type PlayerEvent,
+  type PlayerState,
+} from "../../domain/player";
+import type { SessionRow, SportDb } from "../db";
+import { useAppStore } from "../stores/app";
+
+/** Au-delà, un retour après absence met le lecteur en pause là où on l'a quitté. */
+export const ABSENCE_LIMIT_MS = 120_000;
+/** Durée pendant laquelle « Annuler » rétablit l'état d'avant. */
+export const UNDO_MS = 5_000;
+const LOOP_MS = 250;
+const HEARTBEAT_MS = 5_000;
+
+/** Événement du lecteur sans horodatage : l'horloge ajoute `now`. */
+export type PlayerInput = PlayerEvent extends infer E
+  ? E extends unknown
+    ? Omit<E, "now">
+    : never
+  : never;
+
+export type SessionStart = {
+  seance: string;
+  plan: PlanStep[];
+  date: string;
+  week: number | null;
+  programme?: string;
+};
+
+const UNDOABLE = new Set<PlayerInput["type"]>(["primary", "skipRest", "skip"]);
+
+const running = (s: PlayerState): boolean =>
+  s.pausedAt === null && s.timer !== null && "endsAt" in s.timer;
+
+/** Instantané sans proxy ni référence partagée : le plan ne bouge plus jusqu'à la fin. */
+const snapshot = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/**
+ * Séance en cours : la base (`db.session`) et `useAppStore().session` suivent chaque changement.
+ * Le domaine reste pur ; ici vivent l'horloge, la boucle, la persistance et la règle d'absence.
+ */
+export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
+  const store = useAppStore();
+  const session = shallowRef<SessionRow | null>(null);
+  const nowMs = ref(now());
+  const canUndo = ref(false);
+  /** Nombre de segments minutés finis par le temps (signal de fin de segment). */
+  const segmentEnds = ref(0);
+
+  let undoState: { state: PlayerState; at: number } | null = null;
+  let undoTimer: ReturnType<typeof setTimeout> | null = null;
+  let loop: ReturnType<typeof setInterval> | null = null;
+  let lastWrite = 0;
+  let writes: Promise<unknown> = Promise.resolve();
+
+  const remaining = computed<number | null>(() =>
+    session.value ? remainingSeconds(session.value.state, nowMs.value) : null,
+  );
+  const countdown = computed<3 | 2 | 1 | null>(() => {
+    const s = session.value?.state;
+    const r = remaining.value;
+    return s && running(s) && r !== null && r >= 1 && r <= 3 ? (r as 3 | 2 | 1) : null;
+  });
+
+  /** Écrit la ligne (dans l'ordre des appels) et la reflète dans le store. */
+  function persist(row: SessionRow): Promise<unknown> {
+    session.value = row;
+    store.session = row;
+    lastWrite = row.lastSeenAt;
+    writes = writes.then(() => db.session.put(row)).catch(() => undefined);
+    return writes;
+  }
+
+  function commit(state: PlayerState, at: number): Promise<unknown> {
+    const row = session.value;
+    if (!row) return Promise.resolve();
+    nowMs.value = at;
+    return persist({ ...row, state, lastSeenAt: at });
+  }
+
+  function clearUndo(): void {
+    undoState = null;
+    canUndo.value = false;
+    if (undoTimer) clearTimeout(undoTimer);
+    undoTimer = null;
+  }
+
+  function armUndo(state: PlayerState, at: number): void {
+    clearUndo();
+    undoState = { state, at };
+    canUndo.value = true;
+    undoTimer = setTimeout(clearUndo, UNDO_MS);
+  }
+
+  const tickOf = (plan: PlanStep[], s: PlayerState, at: number) =>
+    reducePlayer(plan, s, { type: "tick", now: at });
+
+  /** Boucle : rattrape le temps, compte les fins de segment, bat le cœur (`lastSeenAt`). */
+  function step(): void {
+    const row = session.value;
+    const at = now();
+    nowMs.value = at;
+    if (!row) return;
+    const next = tickOf(row.plan, row.state, at);
+    if (next !== row.state) {
+      segmentEnds.value++;
+      void commit(next, at);
+    } else if (at - lastWrite >= HEARTBEAT_MS) {
+      void commit(row.state, at);
+    }
+  }
+
+  function startLoop(): void {
+    if (loop === null) loop = setInterval(step, LOOP_MS);
+  }
+  function stopLoop(): void {
+    if (loop !== null) clearInterval(loop);
+    loop = null;
+  }
+
+  /**
+   * Retour après absence : courte → simple rattrapage ; longue → rattrapage jusqu'au départ puis
+   * pause datée de ce départ (le temps d'absence ne compte pas, rien ne finit tout seul).
+   */
+  function catchUp(row: SessionRow, at: number): PlayerState {
+    const s = row.state;
+    if (s.finished) return s;
+    if (at - row.lastSeenAt <= ABSENCE_LIMIT_MS) return tickOf(row.plan, s, at);
+    const left = tickOf(row.plan, s, row.lastSeenAt);
+    if (left.pausedAt !== null || isAtEnd(row.plan, left)) return left;
+    return reducePlayer(row.plan, left, { type: "pause", now: row.lastSeenAt });
+  }
+
+  async function start(a: SessionStart): Promise<void> {
+    clearUndo();
+    const at = now();
+    const plan = snapshot(a.plan);
+    nowMs.value = at;
+    await persist({
+      id: "current",
+      seance: a.seance,
+      date: a.date,
+      week: a.week,
+      ...(a.programme !== undefined ? { programme: a.programme } : {}),
+      plan,
+      state: createPlayer(plan, at),
+      lastSeenAt: at,
+    });
+    startLoop();
+  }
+
+  /** `tick(now)` d'abord : un événement tardif ne tombe jamais sur un segment périmé. */
+  async function send(e: PlayerInput): Promise<void> {
+    const row = session.value;
+    if (!row) return;
+    const at = now();
+    const ticked = tickOf(row.plan, row.state, at);
+    if (ticked !== row.state) segmentEnds.value++;
+    const next =
+      e.type === "tick" ? ticked : reducePlayer(row.plan, ticked, { ...e, now: at } as PlayerEvent);
+    if (next.finished) clearUndo();
+    else if (UNDOABLE.has(e.type) && next !== ticked) armUndo(ticked, at);
+    if (next !== row.state) await commit(next, at);
+  }
+
+  /** État d'avant le dernier primary / skipRest / skip, minuteur recalé sur son reste d'alors. */
+  async function undo(): Promise<void> {
+    const saved = undoState;
+    const at = now();
+    clearUndo();
+    if (!saved || at - saved.at > UNDO_MS || !session.value) return;
+    const t = saved.state.timer;
+    const timer = t && "endsAt" in t ? { endsAt: at + (t.endsAt - saved.at) } : t;
+    await commit({ ...saved.state, timer }, at);
+  }
+
+  async function resume(): Promise<boolean> {
+    const row = (await db.session.get("current")) ?? null;
+    if (!row) {
+      session.value = null;
+      store.session = null;
+      return false;
+    }
+    const at = now();
+    session.value = row;
+    nowMs.value = at;
+    await persist({ ...row, state: catchUp(row, at), lastSeenAt: at });
+    startLoop();
+    return true;
+  }
+
+  /** Quitter l'écran : un minuteur qui tourne se met en pause ; sinon, on note l'heure. */
+  async function leave(): Promise<void> {
+    const row = session.value;
+    if (!row) return;
+    if (running(row.state)) await send({ type: "pause" });
+    else await commit(row.state, now());
+  }
+
+  async function discard(): Promise<void> {
+    stopLoop();
+    clearUndo();
+    session.value = null;
+    await writes;
+    await store.discard(db);
+  }
+
+  function onHidden(): void {
+    stopLoop();
+    const row = session.value;
+    if (row) void commit(row.state, now());
+  }
+
+  function onVisible(): void {
+    const row = session.value;
+    if (!row) return;
+    const at = now();
+    void commit(catchUp(row, at), at);
+    startLoop();
+  }
+
+  const onVisibility = () => (document.visibilityState === "hidden" ? onHidden() : onVisible());
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onHidden);
+  }
+
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      stopLoop();
+      clearUndo();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+        window.removeEventListener("pagehide", onHidden);
+      }
+    });
+  }
+
+  return {
+    session: session as Readonly<Ref<SessionRow | null>>,
+    remaining,
+    countdown,
+    canUndo,
+    segmentEnds,
+    start,
+    send,
+    undo,
+    resume,
+    leave,
+    discard,
+  };
+}

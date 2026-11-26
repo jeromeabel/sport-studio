@@ -80,8 +80,9 @@ export const useAppStore = defineStore("app", () => {
     journal.value = journal.value.filter((e) => e.id !== id);
   }
 
-  async function discard(): Promise<void> {
-    await appDeps.db.session.delete("current");
+  /** Seul chemin d'effacement de la séance en cours (le lecteur passe sa propre base). */
+  async function discard(target: SportDb = appDeps.db): Promise<void> {
+    await target.session.delete("current");
     session.value = null;
   }
 

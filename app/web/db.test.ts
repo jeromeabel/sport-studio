@@ -49,6 +49,8 @@ describe("importBundle", () => {
     await db.session.put({
       id: "current",
       seance: "renfo",
+      date: TODAY,
+      week: 2,
       plan: [],
       state: {} as never,
       lastSeenAt: 1,
@@ -75,6 +77,8 @@ describe("importBundle", () => {
     await db.session.put({
       id: "current",
       seance: "renfo",
+      date: TODAY,
+      week: 2,
       plan: [],
       state: {} as never,
       lastSeenAt: 1,

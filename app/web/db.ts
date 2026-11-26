@@ -10,10 +10,16 @@ export type BundleRow = { id: "current"; bundle: Bundle; importedAt: string };
 /** Posture : octets + type MIME ; l'URL d'affichage est créée à la demande. */
 export type PostureRow = { path: string; bytes: Uint8Array; mime: string };
 export type AdjustmentRow = Adjustment & { key: string };
-/** Séance en cours : son propre plan figé, jamais touché par un import. */
+/**
+ * Séance en cours : son propre plan figé, jamais touché par un import. `date` : jour local de
+ * départ ; `week` : semaine bornée du programme, `null` sans programme.
+ */
 export type SessionRow = {
   id: "current";
   seance: string;
+  date: string;
+  week: number | null;
+  programme?: string;
   plan: PlanStep[];
   state: PlayerState;
   lastSeenAt: number;
