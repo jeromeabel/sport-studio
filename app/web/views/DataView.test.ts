@@ -102,13 +102,40 @@ describe("DataView", () => {
       return store;
     }
 
-    test("shared=1 : fichier importé une fois, entrée supprimée, requête effacée", async () => {
+    test("shared=1 valide : rien d'écrit avant « Importer », puis importé", async () => {
       const store = fakeCaches(new Blob([validZip() as BlobPart]));
       const { w, router } = await mountView("/donnees?shared=1");
-      await vi.waitFor(() => expect(w.find("[role=status]").exists()).toBe(true));
-      expect(w.text()).toContain("Bundle importé.");
+      await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
+      expect(w.get("[data-testid=received]").text()).toContain("Fichier reçu");
+      expect(w.get("[data-testid=received]").text()).toContain("semaine 2/4");
       expect(store.size).toBe(0);
       expect(router.currentRoute.value.query.shared).toBeUndefined();
+      expect(await appDeps.db.bundle.count()).toBe(0);
+      expect(w.find("[data-testid=current-bundle]").exists()).toBe(false);
+
+      await w.get("[data-testid=confirm-import]").trigger("click");
+      await vi.waitFor(() => expect(w.text()).toContain("Bundle importé."));
+      expect(await appDeps.db.bundle.count()).toBe(1);
+      expect(w.find("[data-testid=received]").exists()).toBe(false);
+    });
+
+    test("shared=1 puis « Annuler » : rien d'écrit", async () => {
+      fakeCaches(new Blob([validZip() as BlobPart]));
+      const { w } = await mountView("/donnees?shared=1");
+      await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
+      await w.get("[data-testid=cancel-import]").trigger("click");
+      expect(w.get("[data-testid=notice]").text()).toBe("Import annulé.");
+      expect(w.find("[data-testid=received]").exists()).toBe(false);
+      expect(await appDeps.db.bundle.count()).toBe(0);
+    });
+
+    test("shared=1 invalide : erreurs affichées, pas de bouton Importer", async () => {
+      fakeCaches(new Blob([strToU8("x") as BlobPart]));
+      const { w } = await mountView("/donnees?shared=1");
+      await vi.waitFor(() => expect(w.find("[role=alert]").exists()).toBe(true));
+      expect(w.get("[role=alert]").text()).toContain("ce n'est pas un zip");
+      expect(w.find("[data-testid=confirm-import]").exists()).toBe(false);
+      expect(await appDeps.db.bundle.count()).toBe(0);
     });
 
     test("shared=1 sans entrée en cache : Aucun fichier reçu.", async () => {

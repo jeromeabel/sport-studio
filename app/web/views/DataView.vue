@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
-import { summarize } from "../../domain/read-bundle";
+import { readBundle, summarize, type BundleSummary } from "../../domain/read-bundle";
 import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
 
@@ -14,6 +14,8 @@ type Outcome =
   { ok: true; summary: string; droppedAdjustments: number } | { ok: false; errors: string[] };
 const outcome = ref<Outcome | null>(null);
 const notice = ref<string | null>(null);
+/** Fichier partagé en attente de confirmation : jamais importé sans un geste de l'utilisateur. */
+const received = shallowRef<{ blob: Blob; summary: BundleSummary } | null>(null);
 
 const current = computed(() => (store.bundle ? summarize(store.bundle, store.today) : null));
 
@@ -43,12 +45,29 @@ async function receiveShared() {
       notice.value = NO_FILE;
       return;
     }
-    outcome.value = await store.importFile(blob);
+    const read = readBundle(new Uint8Array(await blob.arrayBuffer()));
+    if (!read.ok) {
+      outcome.value = { ok: false, errors: read.errors };
+      return;
+    }
+    received.value = { blob, summary: summarize(read.bundle, store.today) };
   } catch {
     outcome.value = { ok: false, errors: ["Le fichier reçu n'a pas pu être lu."] };
   }
 }
 onMounted(receiveShared);
+
+async function confirmImport() {
+  const r = received.value;
+  if (!r) return;
+  received.value = null;
+  outcome.value = await store.importFile(r.blob);
+}
+
+function cancelImport() {
+  received.value = null;
+  notice.value = "Import annulé.";
+}
 
 async function onPick(e: Event) {
   const el = e.target as HTMLInputElement;
@@ -96,6 +115,24 @@ async function onPick(e: Event) {
       />
 
       <p v-if="notice" role="status" data-testid="notice">{{ notice }}</p>
+
+      <div
+        v-if="received"
+        class="flex flex-col gap-2 rounded-lg border border-border p-4"
+        data-testid="received"
+      >
+        <h2 class="text-base font-semibold">Fichier reçu</h2>
+        <p>{{ received.summary.text }}</p>
+        <p class="text-sm text-muted-foreground">
+          Compilé le {{ fmt(received.summary.compiledAt) }}
+        </p>
+        <Button size="primary-action" data-testid="confirm-import" @click="confirmImport">
+          Importer
+        </Button>
+        <Button size="xl" variant="outline" data-testid="cancel-import" @click="cancelImport">
+          Annuler
+        </Button>
+      </div>
 
       <div
         v-if="outcome?.ok"
