@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
-import type { Bundle } from "../../domain/bundle";
+import { BundleSchema, type Bundle } from "../../domain/bundle";
 import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
 import type { JournalEntry } from "../../domain/journal";
 import { programmeWeek } from "../../domain/week";
@@ -25,6 +25,15 @@ export const appDeps: { db: SportDb; today: () => string } = {
   today: () => localToday(),
 };
 
+/**
+ * Bundle relu de la base : repassé par le schéma pour appliquer les défauts (un bundle importé
+ * avant que l'import ne garde la sortie de zod peut manquer `equipment`). Invalide : tel quel.
+ */
+function normalize(b: Bundle): Bundle {
+  const r = BundleSchema.safeParse(b);
+  return r.success ? r.data : b;
+}
+
 export const useAppStore = defineStore("app", () => {
   const bundle = shallowRef<Bundle | null>(null);
   const importedAt = ref<string | null>(null);
@@ -40,15 +49,34 @@ export const useAppStore = defineStore("app", () => {
     bundle.value?.programme ? programmeWeek(bundle.value.programme, today.value).week : null,
   );
 
-  /** Un ajustement dont la base n'est plus la dose prévue (semaine changée) est supprimé. */
+  /**
+   * Un ajustement dont la base n'est plus la dose prévue (semaine changée) est supprimé. Un échec
+   * d'effacement en base ne bloque rien : la liste filtrée vaut en mémoire, on réessaiera au
+   * prochain chargement.
+   */
   async function pruneStale(all: Adjustment[]): Promise<Adjustment[]> {
     if (!bundle.value) return all;
     const kept = pruneAdjustments(all, bundle.value, currentWeek.value);
     const gone = all.filter((a) => !kept.includes(a));
     if (gone.length > 0) {
-      await appDeps.db.adjustments.bulkDelete(gone.map((a) => adjustmentKey(a.seance, a.step)));
+      try {
+        await appDeps.db.adjustments.bulkDelete(gone.map((a) => adjustmentKey(a.seance, a.step)));
+      } catch {
+        // Ajustements périmés restés en base : jamais appliqués (effectiveDose compare la base).
+      }
     }
     return kept;
+  }
+
+  /**
+   * L'appli peut rester ouverte d'un jour à l'autre : « aujourd'hui » est relu au retour au
+   * premier plan, et les ajustements devenus périmés (nouvelle semaine) sont élagués.
+   */
+  async function refreshToday(): Promise<void> {
+    const t = appDeps.today();
+    if (t === today.value) return;
+    today.value = t;
+    if (status.value === "ready") adjustments.value = await pruneStale(adjustments.value);
   }
 
   async function load(): Promise<void> {
@@ -56,7 +84,7 @@ export const useAppStore = defineStore("app", () => {
     try {
       today.value = appDeps.today();
       const row = await db.bundle.get("current");
-      bundle.value = row?.bundle ?? null;
+      bundle.value = row ? normalize(row.bundle) : null;
       importedAt.value = row?.importedAt ?? null;
       journal.value = await db.journal.orderBy("date").toArray();
       adjustments.value = await pruneStale(await db.adjustments.toArray());
@@ -119,6 +147,7 @@ export const useAppStore = defineStore("app", () => {
     today,
     currentWeek,
     load,
+    refreshToday,
     importFile,
     addEntry,
     removeEntry,

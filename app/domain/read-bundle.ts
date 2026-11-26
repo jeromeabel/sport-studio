@@ -45,12 +45,16 @@ export function readBundle(zip: Uint8Array): ReadResult {
     };
   }
 
+  // Chaque fichier est validé séparément (messages par fichier) ; le bundle est bâti avec la
+  // sortie de zod : défauts appliqués (`equipment: []`), clés inconnues retirées.
+  const out: Record<string, unknown> = {};
   for (const field of FIELDS) {
     const r = BundleSchema.shape[field].safeParse(parsed[field]);
-    if (!r.success) errors.push(...formatZodError(BUNDLE_FILES[field], r.error));
+    if (r.success) out[field] = r.data;
+    else errors.push(...formatZodError(BUNDLE_FILES[field], r.error));
   }
   if (errors.length > 0) return { ok: false, errors };
-  const bundle = parsed as Bundle;
+  const bundle = out as Bundle;
 
   const postures: Record<string, Uint8Array> = {};
   for (const path of new Set(bundle.exos.flatMap((e) => e.postures.map((p) => p.image)))) {

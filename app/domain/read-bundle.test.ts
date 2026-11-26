@@ -2,6 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, test } from "vitest";
 import { bundleFixture } from "../test/fixtures/bundle";
 import type { Bundle } from "./bundle";
+import { buildPlan, planEquipment } from "./player";
 import { readBundle, summarize } from "./read-bundle";
 
 const PNG = new Uint8Array([137, 80, 78, 71]);
@@ -70,6 +71,36 @@ describe("readBundle", () => {
     const r = readBundle(zipOf({ ...validFiles, "exos.json": json(exos) }));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.errors.some((m) => m.startsWith("exos.json : 0.type : "))).toBe(true);
+  });
+});
+
+describe("readBundle : sortie de zod", () => {
+  test("exercice sans equipment (bundle lot 1) : défaut [] appliqué, le plan ne plante pas", () => {
+    const exos = withPosture.exos.map((e) => {
+      const { equipment: _, ...rest } = e;
+      return rest;
+    });
+    const r = readBundle(zipOf({ ...validFiles, "exos.json": json(exos) }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.bundle.exos.every((e) => Array.isArray(e.equipment) && e.equipment.length === 0)).toBe(
+      true,
+    );
+    const plan = buildPlan({
+      bundle: r.bundle,
+      seance: "renfo",
+      day: "lun",
+      week: 1,
+      adjustments: [],
+    });
+    expect(() => planEquipment(plan)).not.toThrow();
+    expect(planEquipment(plan)).toEqual([]);
+  });
+
+  test("clé inconnue retirée", () => {
+    const exos = withPosture.exos.map((e) => ({ ...e, intrus: 1 }));
+    const r = readBundle(zipOf({ ...validFiles, "exos.json": json(exos) }));
+    expect(r.ok && "intrus" in r.bundle.exos[0]!).toBe(false);
   });
 });
 

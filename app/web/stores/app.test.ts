@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import { adjustmentKey, makeDb } from "../db";
 import { appDeps, useAppStore } from "./app";
@@ -36,5 +36,77 @@ describe("store : ajustements au changement de semaine", () => {
     await store.load();
     expect(store.adjustments).toHaveLength(1);
     expect(await db.adjustments.count()).toBe(1);
+  });
+});
+
+const staleAdj = (basedOn: object) => ({
+  seance: "renfo",
+  step: "pompes",
+  basedOn,
+  dose: { sets: 2, reps: 8, rest: 60 },
+  key: adjustmentKey("renfo", "pompes"),
+});
+
+async function seeded(today: string) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => today;
+  await db.bundle.put({
+    id: "current",
+    bundle: { ...bundleFixture, programme: programmeFixture },
+    importedAt: "2026-11-01T08:00:00.000Z",
+  });
+  return db;
+}
+
+describe("store : élagage qui échoue", () => {
+  test("bulkDelete rejeté : load réussit, la liste filtrée vaut en mémoire", async () => {
+    const db = await seeded("2026-11-23");
+    await db.adjustments.put(staleAdj({ sets: 3, reps: 10, rest: 60 }));
+    db.adjustments.bulkDelete = vi.fn(() => Promise.reject(new Error("quota"))) as never;
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.status).toBe("ready");
+    expect(store.loadError).toBeNull();
+    expect(store.adjustments).toEqual([]);
+  });
+});
+
+describe("store : aujourd'hui relu", () => {
+  test("refreshToday : nouvelle date, ajustement périmé élagué", async () => {
+    const db = await seeded("2026-11-08"); // semaine 1 : pompes 3 × 10
+    await db.adjustments.put(staleAdj({ sets: 3, reps: 10, rest: 60 }));
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.adjustments).toHaveLength(1);
+    expect(store.currentWeek).toBe(1);
+
+    appDeps.today = () => "2026-11-09"; // semaine 2 : pompes 3 × 12
+    await store.refreshToday();
+    expect(store.today).toBe("2026-11-09");
+    expect(store.currentWeek).toBe(2);
+    expect(store.adjustments).toEqual([]);
+    expect(await db.adjustments.count()).toBe(0);
+  });
+});
+
+describe("store : bundle relu de la base", () => {
+  test("exercice sans equipment (import ancien) : défaut [] appliqué", async () => {
+    const db = await seeded("2026-11-09");
+    const exos = bundleFixture.exos.map((e) => {
+      const { equipment: _, ...rest } = e;
+      return rest;
+    });
+    await db.bundle.put({
+      id: "current",
+      bundle: { ...bundleFixture, exos } as never,
+      importedAt: "2026-11-01T08:00:00.000Z",
+    });
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.bundle?.exos.every((e) => Array.isArray(e.equipment))).toBe(true);
   });
 });
