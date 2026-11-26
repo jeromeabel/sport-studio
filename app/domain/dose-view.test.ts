@@ -4,12 +4,14 @@ import { BundleSchema } from "./bundle";
 import type { Dose } from "./schema";
 import {
   deepEqualDose,
+  doseText,
   effectiveDose,
   formatDose,
   plannedDose,
   pruneAdjustments,
   type Adjustment,
 } from "./dose-view";
+import { buildPlan } from "./player";
 
 const bundle = bundleFixture;
 
@@ -98,4 +100,39 @@ test("pruneAdjustments : étape sans dose, base null conservée", () => {
     dose: { reps: 5 },
   };
   expect(pruneAdjustments([onNone], bundle, 1)).toEqual([onNone]);
+});
+
+test("doseText : semaine 2 du programme, la dose change, le detail n'est plus vrai", () => {
+  const detailed = {
+    ...bundleFixture,
+    seances: bundleFixture.seances.map((s) =>
+      s.slug !== "renfo"
+        ? s
+        : {
+            ...s,
+            phases: s.phases.map((ph) => ({
+              ...ph,
+              steps: ph.steps.map((st) =>
+                st.id === "pompes" ? { ...st, detail: "3 × 10 pompes" } : st,
+              ),
+            })),
+          },
+    ),
+  };
+  const at = (week: number) =>
+    buildPlan({ bundle: detailed, seance: "renfo", day: "lun", week, adjustments: [] })[0]!;
+  const view = (p: ReturnType<typeof at>) =>
+    doseText({ detail: p.step.detail, dose: p.dose, base: p.step.dose, adjusted: p.adjusted });
+  expect(view(at(1))).toBe("3 × 10 pompes");
+  expect(view(at(2))).toBe("3 × 12 rép. · repos 60 s");
+});
+
+test("doseText : ajustée → dose formatée ; rien → vide ; sans dose effective → detail", () => {
+  const dose = { sets: 2, reps: 8 };
+  expect(doseText({ detail: "x", dose, base: { sets: 3, reps: 10 }, adjusted: true })).toBe(
+    "2 × 8 rép.",
+  );
+  expect(doseText({ adjusted: false })).toBe("");
+  expect(doseText({ detail: "x", base: dose, adjusted: false })).toBe("x");
+  expect(doseText({ detail: "x", dose, base: dose, adjusted: false })).toBe("x");
 });

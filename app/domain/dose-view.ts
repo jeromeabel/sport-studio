@@ -87,3 +87,18 @@ export function formatDose(dose: Dose): string {
   ];
   return parts.filter(Boolean).join(" · ");
 }
+
+/**
+ * Texte de dose affiché. `detail` (texte de la note) ne décrit que la dose de base de l'étape :
+ * ajustée sur le téléphone, ou changée par le programme cette semaine (`dose` ≠ `base`), on
+ * affiche la dose réelle, celle du minuteur.
+ */
+export function doseText(a: {
+  detail?: string | undefined;
+  dose?: Dose | undefined;
+  base?: Dose | undefined;
+  adjusted: boolean;
+}): string {
+  if (a.dose && (a.adjusted || !deepEqualDose(a.dose, a.base))) return formatDose(a.dose);
+  return a.detail ?? (a.dose ? formatDose(a.dose) : "");
+}

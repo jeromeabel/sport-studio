@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { formatDose } from "../../domain/dose-view";
+import { doseText } from "../../domain/dose-view";
 import type { Dose } from "../../domain/schema";
 
-const props = defineProps<{ detail?: string; dose?: Dose; adjusted?: boolean }>();
+/** `base` : dose de base de l'étape (note de séance) ; `dose` : dose effective de la semaine. */
+const props = defineProps<{ detail?: string; dose?: Dose; base?: Dose; adjusted?: boolean }>();
 
-/** Ajustée : le texte de la note ne dit plus la dose réelle. */
-const text = computed(() => {
-  if (props.adjusted) return props.dose ? formatDose(props.dose) : "";
-  return props.detail ?? (props.dose ? formatDose(props.dose) : "");
-});
+const text = computed(() =>
+  doseText({
+    detail: props.detail,
+    dose: props.dose,
+    base: props.base,
+    adjusted: props.adjusted ?? false,
+  }),
+);
 </script>
 
 <template>

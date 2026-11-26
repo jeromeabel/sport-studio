@@ -356,6 +356,7 @@ onMounted(async () => {
             <DoseText
               :detail="item?.step.detail"
               :dose="item?.dose"
+              :base="item?.step.dose"
               :adjusted="item?.adjusted ?? false"
             />
           </p>
