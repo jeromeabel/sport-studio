@@ -25,6 +25,11 @@ Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse
 `kine`), `zones[]`, `dose` (facultative), `doseNote` (facultative), `postures[]` (au moins un
 `{image, label}`), `private`. Le corps commence par la liste des repères (cues), puis des notes.
 
+Une image s'appelle `<slug>.png` ou `<slug>-<n>.png` et se trouve dans le même dossier que la note ;
+une image n'appartient qu'à un exercice. `private: true` seulement sous `data/catalogue/`,
+`private: false` seulement sous `catalogue/` (sinon : `pnpm exo:publish <slug>`). Un même slug ne
+peut pas exister dans les deux dossiers.
+
 ```markdown
 ---
 name: Pompe sur genoux
@@ -100,6 +105,30 @@ blocks:
       - { seance: exemple, step: pompes, dose: { sets: 3, reps: 12, rest: 60 } }
 ---
 ```
+
+## Bundle (`data/build/bundle.zip`)
+
+`pnpm compile` valide toutes les notes, puis écrit un zip (format `1`) :
+
+| Fichier          | Contenu                                                                    |
+| ---------------- | -------------------------------------------------------------------------- |
+| `manifest.json`  | `{format, compiledAt}`                                                     |
+| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `dose?`, `doseNote?`, `cues`, `postures` |
+| `seances.json`   | séances : `slug`, `title`, `quick?`, `phases`                              |
+| `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
+| `conseils.json`  | `[]` jusqu'au lot 6                                                        |
+| `postures/`      | les PNG des exercices                                                      |
+
+`doses` donne, pour chaque semaine, la dose résolue par séance puis par `id` d'étape ; `changed`
+liste les étapes dont la dose diffère de la semaine précédente.
+
+**Programme actif** (date du jour de l'ordinateur) : le programme en cours (le plus récent s'il y
+en a plusieurs), sinon le dernier commencé, sinon le plus proche à venir. Tous les programmes sont
+quand même résolus : une erreur dans n'importe lequel bloque la compilation.
+
+La compilation est refusée, sans rien écrire, si une note est invalide, si une étape vise un
+exercice inconnu, si un jour vise une séance inconnue, si un `change` vise une étape inconnue
+(`seance` + `id`), ou si une règle d'image ci-dessus n'est pas tenue.
 
 ## Commandes
 
