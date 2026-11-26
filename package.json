@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "prepare": "git config core.hooksPath .githooks",
+    "compile": "tsx app/cli/compile.ts",
     "leak-guard": "tsx app/cli/leak-guard.ts"
   },
   "dependencies": {
