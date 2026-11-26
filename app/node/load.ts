@@ -1,15 +1,18 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { StudioFiles } from "../domain/studio";
-
-const FOLDERS = ["catalogue", "data/catalogue", "data/seances", "data/programmes"];
+import { FOLDERS, type StudioFiles } from "../domain/studio";
 
 /** Lit les notes et PNG des quatre dossiers du studio (jamais `data/profil/`). */
 export async function loadStudioFiles(root: string): Promise<StudioFiles> {
   const notes: StudioFiles["notes"] = [];
   const images = new Set<string>();
   for (const folder of FOLDERS) {
-    const entries = await readdir(join(root, folder), { withFileTypes: true }).catch(() => []);
+    const entries = await readdir(join(root, folder), { withFileTypes: true }).catch(
+      (e: NodeJS.ErrnoException) => {
+        if (e.code === "ENOENT") return [];
+        throw e;
+      },
+    );
     const names = entries
       .filter((e) => e.isFile())
       .map((e) => e.name)

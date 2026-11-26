@@ -12,7 +12,7 @@ import {
 export type StudioFiles = { notes: { path: string; text: string }[]; images: Set<string> };
 export type Studio = { exercises: Exercise[]; seances: Seance[]; programmes: Programme[] };
 
-const FOLDERS = ["catalogue", "data/catalogue", "data/seances", "data/programmes"] as const;
+export const FOLDERS = ["catalogue", "data/catalogue", "data/seances", "data/programmes"] as const;
 type Folder = (typeof FOLDERS)[number];
 
 const folderOf = (path: string): Folder | undefined =>
