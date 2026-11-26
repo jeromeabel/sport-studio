@@ -43,3 +43,8 @@ export function startedLabel(startedDate: string, today: string): string | null 
     ? "commencée hier"
     : `commencée le ${ddmm(startedDate)}`;
 }
+
+/** Séance « en cours » : il y en a une et elle n'est pas finie (une séance finie attend le journal). */
+export const isSessionActive = (
+  row: { state: { finished: boolean } } | null | undefined,
+): boolean => !!row && !row.state.finished;

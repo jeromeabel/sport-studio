@@ -71,7 +71,7 @@ async function mountHome(o: {
   today: string;
   bundle?: Bundle | null;
   journal?: JournalEntry[];
-  session?: { stepIndex: number; startedAt: number };
+  session?: { stepIndex: number; startedAt: number; finished?: boolean };
 }) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
@@ -100,7 +100,10 @@ async function mountHome(o: {
       date: o.today,
       week: 1,
       plan,
-      state: state(o.session.stepIndex, o.session.startedAt),
+      state: {
+        ...state(o.session.stepIndex, o.session.startedAt),
+        finished: o.session.finished ?? false,
+      },
       lastSeenAt: o.session.startedAt,
     });
   }
@@ -140,6 +143,21 @@ describe("HomeView", () => {
     expect(buttons(w, "Commencer")).toHaveLength(1);
     expect(primaries(w)).toHaveLength(1);
     expect(primaries(w)[0]!.text()).toBe("Commencer");
+  });
+
+  test("séance finie : ni Reprendre ni confirmation, Commencer en démarre une nouvelle", async () => {
+    const startedAt = new Date("2026-11-23T08:00:00").getTime();
+    const { w, router, db } = await mountHome({
+      today: "2026-11-23",
+      session: { stepIndex: 1, startedAt, finished: true },
+    });
+    expect(w.find("[data-testid=session]").exists()).toBe(false);
+    expect(buttons(w, "Reprendre")).toHaveLength(0);
+    await buttons(w, "Commencer")[0]!.trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
+    expect(document.body.textContent).not.toContain("L'abandonner");
+    const row = await db.session.get("current");
+    expect(row).toMatchObject({ seance: "renfo", state: { finished: false, stepIndex: 0 } });
   });
 
   test("Commencer crée la séance en cours et ouvre le lecteur", async () => {

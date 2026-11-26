@@ -2,7 +2,14 @@
 import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { Backpack } from "@lucide/vue";
-import { dateOfMs, dayHeading, ddmm, sessionProgress, startedLabel } from "../../domain/home";
+import {
+  dateOfMs,
+  dayHeading,
+  ddmm,
+  isSessionActive,
+  sessionProgress,
+  startedLabel,
+} from "../../domain/home";
 import { ACTIVITY_EQUIPMENT, formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace } from "../../domain/player";
 import type { Activity, Day, DayItem } from "../../domain/schema";
@@ -67,7 +74,7 @@ const banner = computed(() => {
 
 const session = computed(() => {
   const row = store.session;
-  if (!row) return null;
+  if (!row || !isSessionActive(row)) return null;
   return {
     slug: row.seance,
     title: titleOf(row.seance),

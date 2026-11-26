@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Backpack } from "@lucide/vue";
+import { isSessionActive } from "../../domain/home";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
 import { DAYS, type Day } from "../../domain/schema";
@@ -48,7 +49,9 @@ const phases = computed(() =>
   }, []),
 );
 
-const inProgress = computed(() => store.session?.seance === slug.value);
+const inProgress = computed(
+  () => isSessionActive(store.session) && store.session?.seance === slug.value,
+);
 </script>
 
 <template>

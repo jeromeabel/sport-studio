@@ -1,3 +1,4 @@
+import { getCurrentScope, onScopeDispose } from "vue";
 import { useStorage } from "@vueuse/core";
 
 type Ctx = AudioContext;
@@ -47,6 +48,14 @@ export function useSignals() {
 
   function vibrate(pattern: number | number[]): void {
     if (vibration.value && typeof navigator !== "undefined") navigator.vibrate?.(pattern);
+  }
+
+  // Un contexte par écran de lecteur : fermé quand l'écran se démonte.
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      void ctx?.close().catch(() => undefined);
+      ctx = null;
+    });
   }
 
   return {

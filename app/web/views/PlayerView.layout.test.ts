@@ -211,4 +211,46 @@ describe("PlayerView : disposition", () => {
     );
     expect(w.text()).toContain("Séance terminée");
   });
+
+  test("menu et « Passer » : pause à l'ouverture, relance à la fermeture seulement si ça tournait", async () => {
+    await mountPlayer();
+    const byText = (t: string) =>
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t)!;
+    const pausedAt = async () => (await db.session.get("current"))!.state.pausedAt;
+    const openMenu = () => w.get("[aria-label='Menu de la séance']").trigger("click");
+    const openSkip = () =>
+      w
+        .findAll("button")
+        .find((b) => b.text() === "Passer")!
+        .trigger("click");
+
+    await primary().trigger("click"); // Démarrer
+    await advance(5 * SEC); // tenu de 20 s en cours, « Annuler » expiré : « Passer » revient
+    expect(w.get("[data-testid=label]").text()).toBe("TENIR");
+    for (const [open, close] of [
+      [openMenu, "Fermer"],
+      [openSkip, "Annuler"],
+    ] as const) {
+      await open();
+      await flushPromises();
+      expect(await pausedAt()).not.toBeNull();
+      byText(close).click();
+      await vi.waitFor(async () => expect(await pausedAt()).toBeNull());
+    }
+
+    await primary().trigger("click"); // Pause
+    await flushPromises();
+    for (const [open, close] of [
+      [openMenu, "Fermer"],
+      [openSkip, "Annuler"],
+    ] as const) {
+      await open();
+      await flushPromises();
+      byText(close).click();
+      await flushPromises();
+      await advance(0);
+      expect(await pausedAt()).not.toBeNull();
+      expect(primary().text()).toBe("Reprendre");
+    }
+  });
 });

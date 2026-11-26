@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { dateOfMs, dayHeading, ddmm, sessionProgress, startedLabel } from "./home";
+import { dateOfMs, dayHeading, ddmm, isSessionActive, sessionProgress, startedLabel } from "./home";
 
 describe("home", () => {
+  test("isSessionActive : une séance finie n'est plus en cours", () => {
+    expect(isSessionActive(null)).toBe(false);
+    expect(isSessionActive({ state: { finished: false } })).toBe(true);
+    expect(isSessionActive({ state: { finished: true } })).toBe(false);
+  });
+
   test("ddmm", () => expect(ddmm("2026-11-02")).toBe("02/11"));
 
   test("dayHeading : Aujourd'hui ou jour + numéro", () => {

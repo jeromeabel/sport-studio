@@ -102,6 +102,18 @@ describe("useSessionPlayer", () => {
     expect(await db.session.get("current")).toBeUndefined();
   });
 
+  test("finish applique tick d'abord : un tenu écoulé compte, la fin est datée de sa fin", async () => {
+    const p = player();
+    await p.start(startArgs(planOf({ hold: 20 })));
+    await p.send({ type: "primary" }); // prep 5 s puis tenu 20 s : fin à 25 s
+    clock = 100 * SEC;
+    await p.send({ type: "finish" });
+    const s = (await stored()).state;
+    expect(s.finished).toBe(true);
+    expect(s.setsDone).toEqual([1]);
+    expect(s.endedAt).toBe(25 * SEC);
+  });
+
   test("send applique tick avant l'événement : pas d'action sur un segment périmé", async () => {
     // Repos de 60 s, puis série 2 manuelle. À 70 s, le repos est fini : skipRest ne fait rien,
     // mais primary valide la série 2 (et non le repos déjà écoulé).

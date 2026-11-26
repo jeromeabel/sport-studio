@@ -1,5 +1,6 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import { isSessionActive } from "../../domain/home";
 import { buildPlan } from "../../domain/player";
 import type { Day } from "../../domain/schema";
 import { appDeps, useAppStore } from "../stores/app";
@@ -36,7 +37,11 @@ export function useStartSession() {
 
   async function request(slug: string, day: Day): Promise<void> {
     const current = store.session;
-    if (current?.seance === slug) {
+    if (current && !isSessionActive(current)) {
+      // Séance finie : plus rien en cours, on la remplace sans demander.
+      await player.discard();
+      await launch(slug, day);
+    } else if (current?.seance === slug) {
       await router.push({ name: "player", params: { slug } });
     } else if (current) {
       pending.value = { title: titleOf(current.seance), slug, day };
