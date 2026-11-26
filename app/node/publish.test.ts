@@ -65,4 +65,28 @@ describe("publishExercise", () => {
     expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);
     expect(existsSync(join(root, "catalogue/pont.md"))).toBe(false);
   });
+
+  it("crée catalogue/ s'il n'existe pas", async () => {
+    await seed();
+    await rm(join(root, "catalogue"), { recursive: true });
+    await publishExercise(root, "pont");
+    expect(existsSync(join(root, "catalogue/pont.md"))).toBe(true);
+    expect(existsSync(join(root, "catalogue/pont.png"))).toBe(true);
+  });
+
+  it("refuse un slug invalide", async () => {
+    await seed();
+    await expect(publishExercise(root, "../pont")).rejects.toThrow(/slug invalide/);
+    expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);
+  });
+
+  it("refuse si le PNG existe déjà en public, rien ne bouge", async () => {
+    await seed();
+    await writeFile(join(root, "catalogue/pont.png"), "autre");
+    await expect(publishExercise(root, "pont")).rejects.toThrow(/catalogue\/pont\.png/);
+    expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);
+    expect(existsSync(join(root, "data/catalogue/pont.png"))).toBe(true);
+    expect(existsSync(join(root, "catalogue/pont.md"))).toBe(false);
+    expect(await readFile(join(root, "catalogue/pont.png"), "utf8")).toBe("autre");
+  });
 });

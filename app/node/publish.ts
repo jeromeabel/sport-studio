@@ -1,4 +1,4 @@
-import { access, copyFile, readFile, rm } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { findLeaks } from "../domain/leaks";
 import { parseNote, serializeNote } from "../domain/note";
@@ -43,10 +43,18 @@ export async function publishExercise(root: string, slug: string): Promise<void>
     }
   }
 
-  for (const image of images) {
-    await copyFile(join(root, "data/catalogue", image), join(root, "catalogue", image));
+  await mkdir(join(root, "catalogue"), { recursive: true });
+  const copied: string[] = [];
+  try {
+    for (const image of images) {
+      await copyFile(join(root, "data/catalogue", image), join(root, "catalogue", image));
+      copied.push(image);
+    }
+    await writeFileAtomic(join(root, target), new TextEncoder().encode(content));
+  } catch (e) {
+    for (const image of copied) await rm(join(root, "catalogue", image), { force: true });
+    throw e;
   }
-  await writeFileAtomic(join(root, target), new TextEncoder().encode(content));
   await rm(join(root, source));
   for (const image of images) await rm(join(root, "data/catalogue", image));
 }
