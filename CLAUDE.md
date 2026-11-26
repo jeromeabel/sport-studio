@@ -1,0 +1,192 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+> **État : design approuvé (2026-11-26), pas encore de code.** Ni `package.json` ni `app/` ; les
+> commandes et l'architecture ci-dessous sont celles prévues par le design.
+
+> **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
+> séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
+> commité ici, jamais poussé nulle part (pas même un dépôt privé), jamais envoyé à un service tiers.
+
+## Projet
+
+`sport-studio` : **studio de sport personnel**, sur le modèle de `../guitar-studio` — un seul dossier
+qui est à la fois dépôt git, coffre Obsidian et projet Claude. Il contient tout le domaine
+(catalogue d'exercices, séances, programmes, profil, savoir, journal) et une **PWA** pour
+**construire, faire et suivre** des séances au poids du corps (renfo, mobilité, souplesse, pauses
+bureau, exercices de kiné), et les **exporter en PDF**.
+
+- Le **coach** n'est pas dans l'appli : ce sont des skills Claude Code (`.claude/skills/`) qui
+  lisent les notes et **proposent** ; l'utilisateur **décide**. Aucune IA, aucune clé dans l'appli.
+- La **source** de tout est en notes Markdown (+ PNG), lisibles dans Obsidian ; l'appli les
+  **compile** en `bundle.zip` pour le téléphone.
+- Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
+- Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
+  le comportement du minuteur, le journal et le PDF).
+- Le travail est découpé en **six lots**, un plan par lot (voir le design, § Lots).
+
+## Commandes (prévues)
+
+| Commande         | Rôle                                                              |
+| ---------------- | ----------------------------------------------------------------- |
+| `pnpm dev`       | Studio local (éditeurs ; écrit les notes via plugin Vite, loopback) |
+| `pnpm build`     | Build PWA (GitHub Pages)                                          |
+| `pnpm send`      | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)         |
+| `pnpm pull`      | Ramène les exports de journal du téléphone (USB)                  |
+| `pnpm share`     | Page sur le wifi local + QR : télécharger le bundle, déposer le journal |
+| `pnpm backup`    | Archive datée de `data/` vers un chemin local configuré           |
+| `pnpm pdf`       | Semainier + fiches + suivi en PDF (Chrome headless)               |
+| `pnpm test`      | Vitest                                                            |
+| `pnpm typecheck` | `vue-tsc --noEmit`                                                |
+| `pnpm lint` / `pnpm format` | ESLint / Prettier (pas les `*.md`)                     |
+
+Un seul test : `pnpm vitest run chemin/du.test.ts` (ou `-t "nom du test"`).
+
+## Arborescence (prévue)
+
+```
+sport-studio/                      dépôt public + coffre Obsidian + projet Claude
+  app/                             code de la PWA (public)
+  catalogue/<slug>.md + <slug>.png exercices génériques (public)
+  catalogue.base                   Base Obsidian sur le catalogue
+  .claude/skills/                  skills du coach (publics, aucun fait perso dedans)
+  docs/                            doc publique d'usage
+  .specs/                          gitignoré
+  data/                            GITIGNORÉ — dépôt git local sans remote
+    HUB.md                         tableau de bord
+    catalogue/                     exercices `private: true` (+ PNG)
+    seances/  programmes/  profil/  savoir/{sport,medical}/
+    conseils/  propositions/  journal/
+```
+
+## Architecture (prévue)
+
+Trois lieux de données, jamais mélangés :
+
+| Donnée | Où | Qui écrit |
+| ------ | -- | --------- |
+| Catalogue générique | `catalogue/` (public) | studio, Obsidian, skill `catalogue` |
+| Tout le perso | `data/` (gitignoré, local) | studio, Obsidian, skills du coach |
+| Bundle importé, journal, ajustements | IndexedDB du téléphone | la PWA |
+
+- **Catalogue** : une note par exercice — frontmatter `name`, `type`, `zones[]`, `dose` par défaut,
+  `postures[]` (image + libellé), `private` ; cues = liste en tête du corps de la note.
+  **Règle de partage** : la note décrit l'exercice pour n'importe qui ; tout ce qui parle de
+  l'utilisateur (son dosage, son palier, statuts, avis de soignant, douleur) vit dans `data/`.
+  `private: true` → note et PNG sous `data/catalogue/`. Supprimer un exercice utilisé : refusé.
+- **Séance** (`data/seances/<slug>.md`) : `phases[] → steps[]`. Étape = `id` **stable**, `slug` ou
+  texte seul, `label`, `detail`, `dose` `{sets?, reps?, hold?, rest?, side?, duration?}`, `days?`,
+  `status?` (`paused` | `caution`) ; `quick: true` sur une séance = accès rapide (ex. Bureau).
+  **`detail` = texte affiché ; `dose` ne sert qu'au minuteur.**
+- **Programme** (`data/programmes/`) : `start`, `weeks`, `goal`, `rules[]`, `blocks[]`. Bloc = une
+  semaine type répétée N semaines + `changes[]` (ce qui diffère du bloc précédent). La note de
+  séance est la **base**, les blocs des surcouches **cumulatives** ; la compilation résout les doses
+  par semaine. Tout vise `seance` + `id` d'étape, jamais un index.
+- **Progression jamais automatique** : journal → skill `coach` → proposition sourcée
+  (`data/propositions/`) → acceptée, modifiée ou refusée dans le studio → entre dans le bloc suivant.
+- **Journal** : par séance `{date, seance, programme?, semaine?, durée, douleur, note, steps[]}` ;
+  par étape `{id, état, dose_prévue, dose_faite, raison?, douleur?}`. « Passer » demande la raison
+  en un tap. **Étape propre** = faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3.
+  Convertible en ligne `| AAAA-MM-JJ | séance | 0-10 | note |`.
+- **Savoir** (`data/savoir/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
+  `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
+  génériques, jamais le profil.
+- **Conseil** (`data/conseils/`) : `text`, `source` (`moi` | `soignant` | `coach`), `anchor`
+  (exercice, séance, type de phase, jour, semaine de programme), condition optionnelle. Affiché à
+  son ancre seulement, une ligne, jamais en popup pendant un minuteur ; désactivable (tout / par
+  source). Avertissements `caution` et « consulter » : toujours affichés.
+- **Compilation** : notes → `bundle.zip` `{exos.json, seances.json, programme.json, conseils.json,
+  postures/}`. Le profil n'y entre jamais.
+- **Échange** : USB (`send` / `pull`) ou wifi (`share`). Sur le téléphone : bouton Importer ou
+  *Partager → Sport Studio* (`share_target`) ; une PWA ne surveille pas de dossier et ne peut pas
+  interroger l'ordinateur en HTTP. Téléphone absent → message « copie à la main : … ».
+- **Ajustements téléphone** : par étape (`id`), consignés au journal ; à l'import, ils survivent
+  seulement si la dose résolue de l'étape n'a pas changé.
+- **Minuteur** (dose → interaction) : `hold` → compte à rebours ; `reps` → « Série faite » ;
+  `rest` → repos auto ; `side` → G puis D ; `duration` → long compte à rebours ou « Fait » ; dose
+  non structurable → « Fait ». Étapes filtrées par jour.
+- **Jour tenu** = élément principal du jour fait ; activités non guidées (vélo, marche, karaté) =
+  cochées « Fait ».
+- **PDF** : vues d'impression dans l'appli (`@page`, `window.print()`) ; `pnpm pdf` en Chrome
+  headless.
+- **Sauvegarde** : `data/` = dépôt git local sans remote ; `pnpm backup` vers un disque local.
+- **Garde anti-fuite** (lot 4) : refuse tout commit touchant `data/` et toute note de `catalogue/`
+  portant un champ perso. D'ici là, vérifier `git status` avant chaque commit.
+- Hors v1 : alimentation, IA dans l'appli, APK, synchro auto, serveur, comptes, édition sur le
+  téléphone.
+
+## Stack et conventions
+
+Reprise de `../cover-studio` : Vue 3 Composition API + TypeScript strict, Vite, Tailwind 4,
+reka-ui + composants shadcn-vue, Pinia, zod, vue-router, @vueuse/core, lucide, vite-plugin-pwa,
+Dexie (IndexedDB), pnpm, vitest. Pas de Nuxt, pas d'Astro, pas de TanStack sans besoin concret.
+Style FP : fonctions pures pour le domaine (dosage, minuteur, résolution de programme, compilation,
+export), composants minces. UI en français.
+
+- Images = **postures seules** (PNG générés avec Gemini, prompt fixe dans le skill `catalogue`).
+  Jamais de texte incrusté : nom, description, dosage sont des métadonnées affichées en texte.
+- Toute donnée importée est validée (schéma) ; fichier invalide → message clair, rien d'écrasé.
+- Hors ligne d'abord : la séance ne dépend jamais du réseau.
+- Processus : superpowers (design → plan → TDD → revue). Specs dans `.specs/` (gitignoré) ;
+  `docs/` = doc publique d'usage.
+
+## Skills du projet (prévus, lot 6)
+
+| Skill | Rôle |
+| ----- | ---- |
+| `coach` | journal + profil + savoir → propositions sourcées (séance, programme, progression, conseils) |
+| `catalogue` | PNG → note d'exercice ; porte le prompt Gemini de style |
+| `savoir` | recherche web sur liste blanche → notes sourcées |
+| `import-vault` | copie les notes utiles de `secondbrain`, garde le lien |
+
+Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil.
+
+## Compétences attendues
+
+### Design (mobile + impression)
+
+- **Écran de séance** : lisible à 2 m, téléphone posé au sol. Gros minuteur, une seule action
+  principale, cibles tactiles ≥ 48 px, contraste fort, mode sombre. Wake Lock, vibration + bip.
+- **Accueil** : la semaine en un coup d'œil (« semaine 2/4 »), la séance du jour à un tap.
+- **Studio** : grille de programme (semaines × jours, changements surlignés), boîte des
+  propositions, formulaire d'exercice avec aperçu.
+- **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
+  `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
+  N&B. Référence : semainier (A4 paysage), une page par séance, fiche de suivi à cocher.
+- Utiliser les skills `impeccable:impeccable` / `frontend-design:frontend-design` pour la direction
+  visuelle, et `modern-web-guidance` pour les API web (PWA, share target, Wake Lock, print).
+
+### Sport (principes que l'appli et le coach doivent rendre faciles, pas contourner)
+
+- Ordre d'une séance : échauffement en mouvement → corps → retour au calme. Ne pas le réordonner.
+- Souplesse **active** (mobilité) avant l'effort ; **passive** (tenue ~30 s) après, à chaud.
+  Jamais de tenue passive longue à froid ni juste avant un effort intense.
+- Séries : finir avec 1–2 répétitions en réserve ; repos ~60 s.
+- Progression lente : un seul palier de plus à la fois, quand le palier est propre deux séances
+  de suite. Régularité avant intensité : une petite séance tenue compte. Le coach propose aussi de
+  tenir ou de redescendre.
+- 48 h entre deux charges dures sur les jambes.
+- Vocabulaire : séance, phase, étape, série, répétition, tenu, repos, côté, palier, bloc, programme.
+
+### Médical (garde-fous — ni l'appli ni le coach ne sont des soignants)
+
+- Aucun diagnostic, aucune hypothèse sur une cause, aucun conseil de traitement dans l'UI, le code
+  ou les propositions du coach.
+- Échelle de douleur 0–10 : au-delà de 3, on arrête l'exercice, pas la séance — l'UI propose
+  « Passer », jamais « continuer malgré la douleur ».
+- Statuts d'étape : `paused` (masquée, décidée par l'utilisateur ou un soignant) et `caution`
+  (affichée avec avertissement). L'appli ne lève jamais une pause d'elle-même ; sur une étape
+  `paused` / `caution`, le coach ne propose que « voir avec le soignant ».
+- Avis de soignant : cité tel quel, daté, jamais reformulé ; il l'emporte sur toute autre source.
+- Signaux d'alerte (engourdissement, perte de force, douleur continue, réveils nocturnes) : message
+  « consulter », rien d'autre.
+- Les données santé (profil, douleur, notes, statuts) restent dans `data/` et sur le téléphone.
+
+## Migration (lot 1, une fois)
+
+Source : scripts sport du vault `secondbrain` (`exos.py`, `seances.py`, `art/` ; chemin dans le
+design).
+Tous les exercices arrivent dans `data/catalogue/` (`private: true`) ; l'utilisateur publie ensuite
+un par un. La semaine et les règles actuelles deviennent un programme à un seul bloc. Les scripts du
+vault sont archivés une fois le PDF de l'appli à niveau.

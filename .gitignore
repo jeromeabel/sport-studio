@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+.specs/
+*.zip
+.obsidian/workspace*.json
+.obsidian/cache
+.claude/settings.local.json

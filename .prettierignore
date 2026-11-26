@@ -1,0 +1,4 @@
+*.md
+data/
+.specs/
+pnpm-lock.yaml
