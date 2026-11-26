@@ -3,7 +3,11 @@ import { ExerciseFrontmatter, formatZodError } from "./schema";
 
 export type TrackedFile = { path: string; content: string };
 
-const isCatalogueNote = (path: string) => path.startsWith("catalogue/") && path.endsWith(".md");
+/** Chemins comparés sans tenir compte de la casse (systèmes de fichiers insensibles). */
+export const isCatalogueNote = (path: string) => {
+  const p = path.toLowerCase();
+  return p.startsWith("catalogue/") && p.endsWith(".md");
+};
 
 function checkCatalogueNote({ path, content }: TrackedFile): string[] {
   let data: unknown;
@@ -27,10 +31,11 @@ function checkCatalogueNote({ path, content }: TrackedFile): string[] {
 export function findLeaks(files: TrackedFile[]): string[] {
   return files.flatMap((file) => {
     const { path } = file;
-    if (path.startsWith("data/") || path.startsWith(".specs/")) {
+    const lower = path.toLowerCase();
+    if (lower.startsWith("data/") || lower.startsWith(".specs/")) {
       return [`${path} : chemin privé (data/ et .specs/ ne sont jamais commités)`];
     }
-    if (path.endsWith(".zip")) return [`${path} : archive .zip interdite dans le dépôt`];
+    if (lower.endsWith(".zip")) return [`${path} : archive .zip interdite dans le dépôt`];
     return isCatalogueNote(path) ? checkCatalogueNote(file) : [];
   });
 }

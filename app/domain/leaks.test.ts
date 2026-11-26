@@ -57,3 +57,15 @@ describe("findLeaks", () => {
     ).toEqual([]);
   });
 });
+
+describe("findLeaks : casse", () => {
+  test.each(["Data/x.md", ".SPECS/a.md", "bundle.ZIP"])("%s → refus", (path) => {
+    expect(findLeaks([{ path, content: "" }])).toHaveLength(1);
+  });
+
+  test("Catalogue/ avec private: true → refus", () => {
+    expect(findLeaks([{ path: "Catalogue/p.MD", content: note({ private: true }) }])).toHaveLength(
+      1,
+    );
+  });
+});
