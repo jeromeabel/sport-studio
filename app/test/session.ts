@@ -1,0 +1,22 @@
+import type { Bundle } from "../domain/bundle";
+import { buildPlan, createPlayer } from "../domain/player";
+import type { Day } from "../domain/schema";
+import type { SportDb } from "../web/db";
+
+/** Séance en cours écrite comme le fait « Commencer » (le lecteur n'en crée jamais). */
+export async function seedSession(
+  db: SportDb,
+  a: { bundle: Bundle; seance: string; day: Day; date: string; now?: number },
+): Promise<void> {
+  const now = a.now ?? Date.now();
+  const plan = buildPlan({ bundle: a.bundle, seance: a.seance, day: a.day, week: null, adjustments: [] });
+  await db.session.put({
+    id: "current",
+    seance: a.seance,
+    date: a.date,
+    week: null,
+    plan,
+    state: createPlayer(plan, now),
+    lastSeenAt: now,
+  });
+}

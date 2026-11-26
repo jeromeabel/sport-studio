@@ -5,7 +5,6 @@ import { useWakeLock } from "@vueuse/core";
 import { Ellipsis, TriangleAlert } from "@lucide/vue";
 import { formatKit } from "../../domain/kit";
 import {
-  buildPlan,
   currentSegment,
   isAtEnd,
   toSeanceEntry,
@@ -22,8 +21,6 @@ import {
   upcoming,
 } from "../../domain/player-view";
 import type { SkipReason } from "../../domain/journal";
-import { DAYS, type Day } from "../../domain/schema";
-import { dayOf } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import DoseText from "@/components/DoseText.vue";
@@ -181,7 +178,8 @@ async function save(): Promise<void> {
     saveError.value = false;
     await store.addEntry(buildEntry(endPain.value));
     await player.discard();
-    await router.push({ name: "home" });
+    // replace : le retour arrière ne rouvre pas le lecteur d'une séance close.
+    await router.replace({ name: "home" });
   } catch {
     saveError.value = true;
   } finally {
@@ -192,7 +190,7 @@ async function save(): Promise<void> {
 async function abandon(): Promise<void> {
   confirmAbandon.value = false;
   await player.discard();
-  await router.push({ name: "home" });
+  await router.replace({ name: "home" });
 }
 
 watch(player.countdown, (n) => {
@@ -209,13 +207,12 @@ onBeforeRouteLeave(async () => {
 });
 
 const slug = computed(() => String(route.params.slug));
-const day = computed<Day>(() => {
-  const q = route.query.day;
-  return typeof q === "string" && (DAYS as readonly string[]).includes(q)
-    ? (q as Day)
-    : dayOf(store.today);
-});
 
+/**
+ * Le lecteur ne crée jamais de séance : « Commencer » (useStartSession) l'écrit avant d'ouvrir
+ * cet écran. Sans séance en cours (retour arrière après Enregistrer, lien direct), on renvoie
+ * vers l'aperçu de la séance au lieu d'en démarrer une en silence.
+ */
 onMounted(async () => {
   if (await player.resume()) {
     const current = player.session.value!.seance;
@@ -225,29 +222,12 @@ onMounted(async () => {
     ready.value = true;
     return;
   }
-  const bundle = store.bundle;
-  const steps = bundle
-    ? buildPlan({
-        bundle,
-        seance: slug.value,
-        day: day.value,
-        week: store.currentWeek,
-        adjustments: store.adjustments,
-      })
-    : [];
-  if (!bundle || steps.length === 0) {
-    await router.replace({ name: "seance", params: { slug: slug.value } });
-    return;
-  }
-  const week = store.currentWeek;
-  await player.start({
-    seance: slug.value,
-    plan: steps,
-    date: store.today,
-    week,
-    ...(week !== null && bundle.programme ? { programme: bundle.programme.slug } : {}),
+  const q = route.query.day;
+  await router.replace({
+    name: "seance",
+    params: { slug: slug.value },
+    ...(typeof q === "string" ? { query: { day: q } } : {}),
   });
-  ready.value = true;
 });
 </script>
 

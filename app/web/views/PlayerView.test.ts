@@ -13,6 +13,7 @@ import SkipSheet from "../components/SkipSheet.vue";
 import { makeDb, type SportDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
+import { seedSession } from "../../test/session";
 
 const bundle: Bundle = {
   ...bundleFixture,
@@ -39,11 +40,14 @@ let db: SportDb;
 let w: VueWrapper;
 let router: ReturnType<typeof makeRouter>;
 
-async function mountAt(path: string, ready: string) {
+async function mountAt(path: string, ready: string, o: { session?: boolean } = {}) {
   db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => "2026-11-23";
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  if (path.endsWith("/go") && o.session !== false) {
+    await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });
+  }
   router = makeRouter(createMemoryHistory());
   void router.push(path);
   await router.isReady();
@@ -77,6 +81,40 @@ async function reachEnd() {
 afterEach(() => {
   w?.unmount();
   document.body.innerHTML = "";
+});
+
+describe("lecteur sans séance en cours", () => {
+  test("route directe sans séance : renvoi vers l'aperçu, aucune séance créée", async () => {
+    await mountAt("/seance/s/go?day=lun", "h1", { session: false });
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
+    expect(router.currentRoute.value.query.day).toBe("lun");
+    expect(await db.session.get("current")).toBeUndefined();
+    expect(useAppStore().session).toBeNull();
+  });
+
+  test("Enregistrer puis retour arrière : le lecteur n'est pas dans l'historique, rien ne redémarre", async () => {
+    db = makeDb(crypto.randomUUID());
+    appDeps.db = db;
+    appDeps.today = () => "2026-11-23";
+    await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+    router = makeRouter(createMemoryHistory());
+    void router.push("/seance/s");
+    await router.isReady();
+    w = mount(App, { global: { plugins: [router, createPinia()] }, attachTo: document.body });
+    await vi.waitFor(() => expect(byText("Commencer")).toBeDefined());
+    await click(byText("Commencer"));
+    await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
+    await flushPromises();
+    await reachEnd();
+    await w.get("[data-testid=pain-2]").trigger("click");
+    await w.get("[data-testid=save]").trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    router.back();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
+    await flushPromises();
+    expect(await db.session.get("current")).toBeUndefined();
+    expect(await db.journal.count()).toBe(1);
+  });
 });
 
 describe("fin de séance", () => {

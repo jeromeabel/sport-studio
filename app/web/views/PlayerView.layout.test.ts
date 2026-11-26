@@ -10,6 +10,7 @@ import App from "../App.vue";
 import { makeDb, type SportDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps } from "../stores/app";
+import { seedSession } from "../../test/session";
 
 const SEC = 1000;
 const FAKED: NonNullable<Parameters<typeof vi.useFakeTimers>[0]>["toFake"] = [
@@ -71,6 +72,7 @@ async function mountPlayer() {
   appDeps.db = db;
   appDeps.today = () => "2026-11-23";
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });
   const router = makeRouter(createMemoryHistory());
   void router.push("/seance/s/go");
   await router.isReady();
