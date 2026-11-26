@@ -491,3 +491,22 @@ test("« Fait » sur une dose non structurable avec séries : dose prévue gard�
     done: { sets: 3, rest: 60 },
   });
 });
+
+test("« Passer » pendant une pause : pause close, étape suivante démarrée normalement", () => {
+  const plan = planOf({ hold: 30 }, { hold: 20 });
+  let s = run(plan, createPlayer(plan, 0), [
+    { type: "primary", now: 0 },
+    { type: "tick", now: 5 * SEC },
+    { type: "pause", now: 10 * SEC },
+  ]);
+  s = reducePlayer(plan, s, { type: "skip", now: 40 * SEC, reason: "pain", pain: 6 });
+  expect(s.skipped[0]).toEqual({ reason: "pain", pain: 6 });
+  expect(s.stepIndex).toBe(1);
+  expect(s.pausedAt).toBeNull();
+  expect(s.pausedMs).toBe(30 * SEC);
+  // La suite commence par « Démarrer » : aucun compte à rebours lancé en l'absence de l'utilisateur.
+  expect(currentSegment(plan, s)).toEqual({ kind: "start" });
+  expect(s.timer).toBeNull();
+  s = reducePlayer(plan, s, { type: "finish", now: 50 * SEC });
+  expect(toSeanceEntry(plan, s, entryArgs(60 * SEC)).durationSec).toBe(20);
+});

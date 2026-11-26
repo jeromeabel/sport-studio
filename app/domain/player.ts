@@ -220,8 +220,9 @@ export function createPlayer(plan: PlanStep[], now: number): PlayerState {
 }
 
 /**
- * Machine à états pure, horodatée par les événements. En pause, seuls `resume` et `finish`
- * agissent. `tick` ne termine jamais la séance : il s'arrête à un segment manuel ou à la fin.
+ * Machine à états pure, horodatée par les événements. En pause, seuls `resume`, `finish` et
+ * `skip` agissent (`skip` clôt la pause ; l'étape suivante démarre normalement, par un segment
+ * manuel). `tick` ne termine jamais la séance : il s'arrête à un segment manuel ou à la fin.
  * Un événement sans effet renvoie l'état tel quel (même référence).
  */
 export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): PlayerState {
@@ -238,6 +239,11 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
     };
   }
   if (s.pausedAt !== null) {
+    // « Passer » reste toujours possible : la pause est close, puis le skip normal s'applique.
+    if (e.type === "skip" && !isAtEnd(plan, s)) {
+      const unpaused = { ...s, pausedAt: null, pausedMs: s.pausedMs + (e.now - s.pausedAt) };
+      return reducePlayer(plan, unpaused, e);
+    }
     if (e.type !== "resume") return s;
     const timer =
       s.timer && "remainingMs" in s.timer ? { endsAt: e.now + s.timer.remainingMs } : s.timer;
