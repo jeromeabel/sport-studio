@@ -3,11 +3,13 @@ import { computed } from "vue";
 import { TriangleAlert } from "@lucide/vue";
 import { formatKit } from "../../domain/kit";
 import type { PlanStep } from "../../domain/player";
+import { Button } from "@/components/ui/button";
 import DoseText from "./DoseText.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { appDeps } from "../stores/app";
 
-const props = defineProps<{ item: PlanStep }>();
+const props = defineProps<{ item: PlanStep; adjustable?: boolean }>();
+const emit = defineEmits<{ adjust: [] }>();
 
 const posture = computed(() => props.item.exo?.postures[0]);
 const url = usePostureUrl(appDeps.db, () => posture.value?.image);
@@ -38,6 +40,17 @@ const kit = computed(() =>
         <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />
         <span>Passer à la moindre douleur</span>
       </p>
+      <Button
+        v-if="adjustable && !item.caution && item.dose"
+        variant="outline"
+        size="xl"
+        class="mt-1 self-start"
+        :aria-label="`Ajuster : ${item.step.label}`"
+        data-testid="adjust"
+        @click="emit('adjust')"
+      >
+        Ajuster
+      </Button>
     </div>
   </li>
 </template>

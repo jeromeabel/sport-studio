@@ -37,7 +37,7 @@ const textOf = (d: StripDay): string =>
         :data-testid="`day-${d.key}`"
         :aria-pressed="d.date === selected"
         :aria-current="d.isToday ? 'date' : undefined"
-        class="flex min-h-16 w-full flex-col items-center justify-center gap-0.5 rounded-lg border px-0 py-1 text-sm aria-pressed:bg-secondary aria-pressed:font-semibold"
+        class="flex min-h-16 w-full transition-colors duration-250 flex-col items-center justify-center gap-0.5 rounded-lg border px-0 py-1 text-sm aria-pressed:bg-secondary aria-pressed:font-semibold"
         :class="[
           d.isToday ? 'border-2 border-foreground' : 'border-border',
           d.status === 'missed' ? 'text-muted-foreground' : 'text-foreground',

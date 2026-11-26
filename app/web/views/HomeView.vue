@@ -7,6 +7,7 @@ import {
   dayHeading,
   ddmm,
   isSessionActive,
+  isSessionUnsaved,
   sessionProgress,
   startedLabel,
 } from "../../domain/home";
@@ -81,6 +82,12 @@ const session = computed(() => {
     progress: sessionProgress(row.state.stepIndex, row.plan.length),
     started: startedLabel(dateOfMs(row.state.startedAt), today.value),
   };
+});
+
+/** Séance finie, pas encore au journal : prend la place de l'action principale du jour. */
+const unsaved = computed(() => {
+  const row = store.session;
+  return row && isSessionUnsaved(row) ? { slug: row.seance, title: titleOf(row.seance) } : null;
 });
 
 const dayKey = computed<Day>(() => dayOf(selected.value));
@@ -180,7 +187,8 @@ async function discard(): Promise<void> {
 }
 
 /** Une seule action principale : Reprendre, sinon l'élément principal du jour sélectionné. */
-const isSlot = (item: ItemView) => isToday.value && item.principal && session.value === null;
+const isSlot = (item: ItemView) =>
+  isToday.value && item.principal && session.value === null && unsaved.value === null;
 const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 </script>
 
@@ -240,6 +248,23 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
           </div>
         </div>
         <Button v-else variant="outline" size="xl" @click="confirming = true">Abandonner</Button>
+      </div>
+
+      <div
+        v-if="unsaved"
+        data-testid="unsaved"
+        class="flex flex-col gap-3 rounded-lg border-2 border-foreground p-4"
+      >
+        <div>
+          <p class="text-xl font-semibold">Séance à enregistrer</p>
+          <p class="text-muted-foreground">{{ unsaved.title }}</p>
+        </div>
+        <Button
+          size="primary-action"
+          @click="router.push({ name: 'player', params: { slug: unsaved.slug } })"
+        >
+          Enregistrer
+        </Button>
       </div>
 
       <p v-if="banner" class="text-sm text-muted-foreground">{{ banner }}</p>
@@ -361,6 +386,7 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
+      :unsaved="starter.pending.value?.unsaved ?? false"
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />

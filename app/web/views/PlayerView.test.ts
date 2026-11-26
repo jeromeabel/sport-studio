@@ -1,0 +1,264 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { createPinia } from "pinia";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import { buildPlan } from "../../domain/player";
+import { bundleFixture } from "../../test/fixtures/bundle";
+import App from "../App.vue";
+import PainScale from "../components/PainScale.vue";
+import SkipSheet from "../components/SkipSheet.vue";
+import { makeDb, type SportDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+
+const bundle: Bundle = {
+  ...bundleFixture,
+  programme: null,
+  seances: [
+    {
+      slug: "s",
+      title: "Essai",
+      phases: [
+        {
+          title: "Corps",
+          steps: [
+            { id: "pompes", label: "Pompes", dose: { sets: 3, reps: 10, rest: 60 } },
+            { id: "squats", label: "Squats", dose: { reps: 12 } },
+            { id: "garde", label: "Garde", dose: { reps: 5 }, status: "caution" },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+let db: SportDb;
+let w: VueWrapper;
+let router: ReturnType<typeof makeRouter>;
+
+async function mountAt(path: string, ready: string) {
+  db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => "2026-11-23";
+  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  router = makeRouter(createMemoryHistory());
+  void router.push(path);
+  await router.isReady();
+  w = mount(App, { global: { plugins: [router, createPinia()] }, attachTo: document.body });
+  await vi.waitFor(() => expect(w.find(ready).exists()).toBe(true));
+  await flushPromises();
+}
+
+const byText = (t: string) =>
+  [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t);
+const click = async (el: Element | null | undefined) => {
+  (el as HTMLElement).click();
+  await flushPromises();
+};
+
+/** Une série faite puis « Terminer la séance » : écran de fin. */
+async function reachEnd() {
+  await w.get("[data-testid=primary]").trigger("click");
+  await flushPromises();
+  await w.get("[aria-label='Menu de la séance']").trigger("click");
+  await flushPromises();
+  await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
+  await click(byText("Terminer la séance"));
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=confirm-finish]")).not.toBeNull(),
+  );
+  await click(document.querySelector("[data-testid=confirm-finish]"));
+  await vi.waitFor(() => expect(w.find("[data-testid=end]").exists()).toBe(true));
+}
+
+afterEach(() => {
+  w?.unmount();
+  document.body.innerHTML = "";
+});
+
+describe("fin de séance", () => {
+  test("Enregistrer exige la douleur de fin puis écrit le journal", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await reachEnd();
+    const save = () => w.get("[data-testid=save]");
+    expect(w.text()).toContain("Séance terminée");
+    expect(w.get("[data-testid=facts]").text()).toMatch(
+      /^moins d'1 min · 1 étape faite · 2 passées$/,
+    );
+    expect(save().attributes("disabled")).toBeDefined();
+    expect(w.get("[data-testid=save-reason]").text()).toBe("Indiquer la douleur pour enregistrer.");
+    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
+
+    await w.get("[data-testid=pain-2]").trigger("click");
+    await w.get("[data-testid=note]").setValue("  RAS  ");
+    expect(save().attributes("disabled")).toBeUndefined();
+    expect(w.find("[data-testid=pain-line]").exists()).toBe(false);
+    await save().trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+
+    const [e] = await db.journal.toArray();
+    expect(e).toMatchObject({
+      kind: "seance",
+      seance: "s",
+      date: "2026-11-23",
+      pain: 2,
+      note: "RAS",
+    });
+    expect(e && e.kind === "seance" && e.steps).toHaveLength(3);
+    expect("programme" in e!).toBe(false);
+    expect(await db.session.get("current")).toBeUndefined();
+    expect(useAppStore().session).toBeNull();
+  });
+
+  test("douleur > 3 : une ligne neutre, rien d'autre ; pas de « continuer »", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await reachEnd();
+    await w.get("[data-testid=pain-6]").trigger("click");
+    expect(w.get("[data-testid=pain-line]").text()).toBe("Douleur notée : 6/10.");
+    expect(w.text()).not.toMatch(/continuer|bravo|félicit|série de|!/i);
+  });
+
+  test("Ne pas enregistrer : confirmation, journal inchangé, session vidée", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await reachEnd();
+    await w.get("[data-testid=abandon]").trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("Rien ne sera noté au journal.");
+    expect(await db.session.get("current")).toBeDefined();
+    await click(document.querySelector("[data-testid=confirm-abandon]"));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    expect(await db.journal.count()).toBe(0);
+    expect(await db.session.get("current")).toBeUndefined();
+  });
+
+  test("Passer → Douleur → 5 : consigné sur l'étape, sans autre geste", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Passer")!
+      .trigger("click");
+    await flushPromises();
+    await click(byText("Douleur"));
+    expect(document.body.textContent).not.toMatch(/continuer/i);
+    await click(document.querySelector("[data-testid=pain-5]"));
+    await vi.waitFor(async () =>
+      expect((await db.session.get("current"))?.state.skipped[0]).toEqual({
+        reason: "pain",
+        pain: 5,
+      }),
+    );
+    await w.get("[aria-label='Menu de la séance']").trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
+    await click(byText("Terminer la séance"));
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=confirm-finish]")).not.toBeNull(),
+    );
+    await click(document.querySelector("[data-testid=confirm-finish]"));
+    await vi.waitFor(() => expect(w.find("[data-testid=end]").exists()).toBe(true));
+    await w.get("[data-testid=pain-0]").trigger("click");
+    await w.get("[data-testid=save]").trigger("click");
+    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
+    const [e] = await db.journal.toArray();
+    expect(e!.kind === "seance" && e!.steps[0]).toMatchObject({
+      id: "pompes",
+      state: "skipped",
+      reason: "pain",
+      pain: 5,
+    });
+  });
+
+  test("aucun texte « continuer » dans SkipSheet ni dans l'écran de fin", async () => {
+    const sheet = mount(SkipSheet, { props: { open: true }, attachTo: document.body });
+    await flushPromises();
+    expect(document.body.innerHTML).not.toMatch(/continuer/i);
+    await click(byText("Douleur"));
+    expect(document.body.innerHTML).not.toMatch(/continuer/i);
+    sheet.unmount();
+    document.body.innerHTML = "";
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await reachEnd();
+    expect(w.html()).not.toMatch(/continuer/i);
+  });
+});
+
+describe("PainScale", () => {
+  test("rien de présélectionné, radiogroup, 11 choix de 48 px, un seul sélectionné", async () => {
+    const p = mount(PainScale, { props: { modelValue: null } });
+    expect(p.find("[role=radiogroup]").exists()).toBe(true);
+    const radios = p.findAll("[role=radio]");
+    expect(radios).toHaveLength(11);
+    expect(radios.every((r) => r.attributes("aria-checked") === "false")).toBe(true);
+    expect(radios.every((r) => r.classes().includes("min-h-12"))).toBe(true);
+    expect(p.text()).toContain("0 = aucune douleur");
+    expect(p.text()).toContain("10 = maximale");
+    await radios[7]!.trigger("click");
+    expect(p.emitted("update:modelValue")).toEqual([[7]]);
+    await p.setProps({ modelValue: 7 });
+    expect(p.findAll("[aria-checked=true]")).toHaveLength(1);
+  });
+});
+
+describe("ajustement par étape", () => {
+  test("la dose effective pilote le plan et est marquée adjusted ; l'entrée le garde", () => {
+    const planned = buildPlan({ bundle, seance: "s", day: "lun", week: null, adjustments: [] });
+    expect(planned[0]!.segments.filter((g) => g.kind === "work")).toHaveLength(3);
+    const adj = buildPlan({
+      bundle,
+      seance: "s",
+      day: "lun",
+      week: null,
+      adjustments: [
+        {
+          seance: "s",
+          step: "pompes",
+          basedOn: { sets: 3, reps: 10, rest: 60 },
+          dose: { sets: 2, reps: 10, rest: 60 },
+        },
+      ],
+    });
+    expect(adj[0]!.segments.filter((g) => g.kind === "work")).toHaveLength(2);
+    expect(adj[0]!.adjusted).toBe(true);
+    expect(adj[1]!.adjusted).toBe(false);
+  });
+
+  test("Ajuster : feuille, aperçu, Valider écrit ; « ajusté » affiché ; Rétablir efface ; pas sur caution", async () => {
+    await mountAt("/seance/s", "[data-testid=step]");
+    const buttons = () => w.findAll("[data-testid=adjust]");
+    expect(buttons()).toHaveLength(2); // pompes, squats ; pas « garde » (caution)
+    await buttons()[0]!.trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain(
+      "Sur ce téléphone, tant que le programme ne change pas cette dose.",
+    );
+    expect(document.body.textContent).not.toMatch(/continuer/i);
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    expect(document.querySelector("[data-testid=adjust-preview]")!.textContent!.trim()).toBe(
+      "Prévu : 3 × 10 rép. · repos 60 s → Ajusté : 2 × 10 rép. · repos 60 s",
+    );
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () => expect(await db.adjustments.count()).toBe(1));
+    expect(await db.adjustments.toArray()).toMatchObject([
+      {
+        seance: "s",
+        step: "pompes",
+        basedOn: { sets: 3, reps: 10, rest: 60 },
+        dose: { sets: 2, reps: 10, rest: 60 },
+      },
+    ]);
+    await flushPromises();
+    expect(w.findAll("[data-testid=step]")[0]!.text()).toContain(
+      "2 × 10 rép. · repos 60 s · ajusté",
+    );
+
+    await buttons()[0]!.trigger("click");
+    await flushPromises();
+    await click(byText("Rétablir la dose prévue"));
+    await vi.waitFor(async () => expect(await db.adjustments.count()).toBe(0));
+    await flushPromises();
+    expect(w.findAll("[data-testid=step]")[0]!.text()).not.toContain("ajusté");
+  });
+});

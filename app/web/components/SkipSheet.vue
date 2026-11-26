@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { SkipReason } from "../../domain/journal";
+import PainScale from "./PainScale.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
@@ -11,12 +12,6 @@ const askPain = ref(false);
 watch(open, (o) => {
   if (o) askPain.value = false;
 });
-
-// TODO(Task 10) : PainScale remplace ces 11 boutons.
-const rows = [
-  [0, 1, 2, 3, 4, 5],
-  [6, 7, 8, 9, 10],
-];
 
 function choose(reason: SkipReason, pain?: number): void {
   emit("choose", pain === undefined ? { reason } : { reason, pain });
@@ -36,22 +31,11 @@ function choose(reason: SkipReason, pain?: number): void {
         <Button size="xl" variant="outline" @click="choose('time')">Pas le temps</Button>
         <Button size="xl" variant="outline" @click="choose('other')">Autre</Button>
       </div>
-      <div v-else role="group" aria-label="Douleur, de 0 à 10" class="flex flex-col gap-3">
-        <div v-for="(row, i) in rows" :key="i" class="grid grid-cols-6 gap-2">
-          <Button
-            v-for="n in row"
-            :key="n"
-            size="xl"
-            variant="outline"
-            class="px-0 tabular-nums"
-            :aria-label="`Douleur ${n} sur 10`"
-            :data-testid="`pain-${n}`"
-            @click="choose('pain', n)"
-          >
-            {{ n }}
-          </Button>
-        </div>
-      </div>
+      <PainScale
+        v-else
+        :model-value="null"
+        @update:model-value="(n) => n !== null && choose('pain', n)"
+      />
       <Button size="xl" variant="secondary" @click="open = false">Annuler</Button>
     </DialogContent>
   </Dialog>

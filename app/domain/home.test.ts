@@ -1,11 +1,25 @@
 import { describe, expect, test } from "vitest";
-import { dateOfMs, dayHeading, ddmm, isSessionActive, sessionProgress, startedLabel } from "./home";
+import {
+  dateOfMs,
+  dayHeading,
+  ddmm,
+  isSessionActive,
+  isSessionUnsaved,
+  sessionProgress,
+  startedLabel,
+} from "./home";
 
 describe("home", () => {
   test("isSessionActive : une séance finie n'est plus en cours", () => {
     expect(isSessionActive(null)).toBe(false);
     expect(isSessionActive({ state: { finished: false } })).toBe(true);
     expect(isSessionActive({ state: { finished: true } })).toBe(false);
+  });
+
+  test("isSessionUnsaved : finie, pas encore au journal", () => {
+    expect(isSessionUnsaved(null)).toBe(false);
+    expect(isSessionUnsaved({ state: { finished: false } })).toBe(false);
+    expect(isSessionUnsaved({ state: { finished: true } })).toBe(true);
   });
 
   test("ddmm", () => expect(ddmm("2026-11-02")).toBe("02/11"));

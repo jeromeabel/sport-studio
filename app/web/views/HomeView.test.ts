@@ -145,19 +145,39 @@ describe("HomeView", () => {
     expect(primaries(w)[0]!.text()).toBe("Commencer");
   });
 
-  test("séance finie : ni Reprendre ni confirmation, Commencer en démarre une nouvelle", async () => {
+  test("séance finie non enregistrée : « Séance à enregistrer » remplace l'action du jour", async () => {
     const startedAt = new Date("2026-11-23T08:00:00").getTime();
-    const { w, router, db } = await mountHome({
+    const { w, router } = await mountHome({
       today: "2026-11-23",
       session: { stepIndex: 1, startedAt, finished: true },
     });
     expect(w.find("[data-testid=session]").exists()).toBe(false);
     expect(buttons(w, "Reprendre")).toHaveLength(0);
-    await buttons(w, "Commencer")[0]!.trigger("click");
+    const card = w.get("[data-testid=unsaved]");
+    expect(card.text()).toContain("Séance à enregistrer");
+    expect(primaries(w)).toHaveLength(1);
+    expect(primaries(w)[0]!.text()).toBe("Enregistrer");
+    await primaries(w)[0]!.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
-    expect(document.body.textContent).not.toContain("L'abandonner");
-    const row = await db.session.get("current");
-    expect(row).toMatchObject({ seance: "renfo", state: { finished: false, stepIndex: 0 } });
+  });
+
+  test("séance finie non enregistrée : Commencer demande confirmation, rien n'est perdu avant", async () => {
+    const startedAt = new Date("2026-11-23T08:00:00").getTime();
+    const { w, router, db } = await mountHome({
+      today: "2026-11-23",
+      session: { stepIndex: 1, startedAt, finished: true },
+    });
+    await buttons(w, "Commencer")[0]!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    expect(document.body.textContent).toContain("n'est pas enregistrée. L'abandonner ?");
+    expect(await db.session.get("current")).toMatchObject({ state: { finished: true } });
+    (document.querySelector("[data-testid=confirm-replace]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
+    expect(await db.session.get("current")).toMatchObject({
+      seance: "renfo",
+      state: { finished: false, stepIndex: 0 },
+    });
   });
 
   test("Commencer crée la séance en cours et ouvre le lecteur", async () => {

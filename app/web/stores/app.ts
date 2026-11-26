@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 import type { Bundle } from "../../domain/bundle";
-import type { Adjustment } from "../../domain/dose-view";
+import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
 import type { JournalEntry } from "../../domain/journal";
 import { programmeWeek } from "../../domain/week";
 import {
@@ -40,6 +40,17 @@ export const useAppStore = defineStore("app", () => {
     bundle.value?.programme ? programmeWeek(bundle.value.programme, today.value).week : null,
   );
 
+  /** Un ajustement dont la base n'est plus la dose prévue (semaine changée) est supprimé. */
+  async function pruneStale(all: Adjustment[]): Promise<Adjustment[]> {
+    if (!bundle.value) return all;
+    const kept = pruneAdjustments(all, bundle.value, currentWeek.value);
+    const gone = all.filter((a) => !kept.includes(a));
+    if (gone.length > 0) {
+      await appDeps.db.adjustments.bulkDelete(gone.map((a) => adjustmentKey(a.seance, a.step)));
+    }
+    return kept;
+  }
+
   async function load(): Promise<void> {
     const { db } = appDeps;
     try {
@@ -48,7 +59,7 @@ export const useAppStore = defineStore("app", () => {
       bundle.value = row?.bundle ?? null;
       importedAt.value = row?.importedAt ?? null;
       journal.value = await db.journal.orderBy("date").toArray();
-      adjustments.value = await db.adjustments.toArray();
+      adjustments.value = await pruneStale(await db.adjustments.toArray());
       session.value = (await db.session.get("current")) ?? null;
       loadError.value = null;
       status.value = "ready";

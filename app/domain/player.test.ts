@@ -277,6 +277,16 @@ describe("lecteur", () => {
     expect(entry.durationSec).toBe(35);
   });
 
+  test("journal : pas de clé `pain` sur une étape passée sans douleur", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1, reason: "time" });
+    s = reducePlayer(plan, s, { type: "skip", now: 2, reason: "pain", pain: 5 });
+    const steps = toSeanceEntry(plan, s, entryArgs(10 * SEC)).steps;
+    expect("pain" in steps[0]!).toBe(false);
+    expect(steps[0]).toMatchObject({ state: "skipped", reason: "time" });
+    expect(steps[1]).toMatchObject({ reason: "pain", pain: 5 });
+  });
+
   test("répétitions : « Série faite » puis repos auto, skipRest termine le repos", () => {
     const plan = planOf({ sets: 2, reps: 10, rest: 60 });
     let s = createPlayer(plan, 0);

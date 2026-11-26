@@ -48,3 +48,8 @@ export function startedLabel(startedDate: string, today: string): string | null 
 export const isSessionActive = (
   row: { state: { finished: boolean } } | null | undefined,
 ): boolean => !!row && !row.state.finished;
+
+/** Séance finie mais pas encore enregistrée au journal : elle ne doit jamais disparaître sans un choix. */
+export const isSessionUnsaved = (
+  row: { state: { finished: boolean } } | null | undefined,
+): boolean => !!row && row.state.finished;

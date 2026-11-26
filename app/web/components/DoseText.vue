@@ -13,5 +13,5 @@ const text = computed(() => {
 </script>
 
 <template>
-  <span v-if="text">{{ text }}</span>
+  <span v-if="text">{{ text }}<template v-if="adjusted"> · ajusté</template></span>
 </template>

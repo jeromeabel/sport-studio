@@ -15,7 +15,7 @@ describe("DoseText", () => {
   });
   test("ajustée : dose formatée même avec detail", () => {
     expect(text({ detail: "10 pompes lentes", dose, adjusted: true })).toBe(
-      "3 × 10 rép. · repos 60 s",
+      "3 × 10 rép. · repos 60 s · ajusté",
     );
   });
   test("rien à afficher", () => {

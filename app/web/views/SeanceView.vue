@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Backpack } from "@lucide/vue";
+import { adjustFields, isNoChange } from "../../domain/adjust";
+import { plannedDose } from "../../domain/dose-view";
 import { isSessionActive } from "../../domain/home";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
-import { DAYS, type Day } from "../../domain/schema";
+import { DAYS, type Day, type Dose } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
 import { Button } from "@/components/ui/button";
+import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import StepCard from "@/components/StepCard.vue";
 import { useStartSession } from "../composables/useStartSession";
@@ -52,6 +55,31 @@ const phases = computed(() =>
 const inProgress = computed(
   () => isSessionActive(store.session) && store.session?.seance === slug.value,
 );
+
+/** Ajustement : jamais sur une étape `caution` ; la base est la dose prévue de la semaine bornée. */
+const planned = (p: PlanStep): Dose | undefined =>
+  store.bundle ? plannedDose(store.bundle, slug.value, p.step.id, store.currentWeek) : undefined;
+const canAdjust = (p: PlanStep): boolean => !p.caution && adjustFields(planned(p)).length > 0;
+
+const adjusting = ref<PlanStep | null>(null);
+const adjustOpen = computed({
+  get: () => adjusting.value !== null,
+  set: (o) => {
+    if (!o) adjusting.value = null;
+  },
+});
+const adjustPlanned = computed(() => (adjusting.value ? planned(adjusting.value) : undefined));
+
+async function validateAdjust(dose: Dose): Promise<void> {
+  const p = adjusting.value;
+  const base = adjustPlanned.value;
+  if (!p || !base) return;
+  if (isNoChange(base, dose)) await store.clearAdjustment(slug.value, p.step.id);
+  else await store.setAdjustment({ seance: slug.value, step: p.step.id, basedOn: base, dose });
+}
+async function resetAdjust(): Promise<void> {
+  if (adjusting.value) await store.clearAdjustment(slug.value, adjusting.value.step.id);
+}
 </script>
 
 <template>
@@ -81,7 +109,13 @@ const inProgress = computed(
       <section v-for="(phase, i) in phases" :key="`${i}-${phase.title}`" class="flex flex-col">
         <h2 class="text-base font-semibold text-muted-foreground">{{ phase.title }}</h2>
         <ul class="flex flex-col divide-y divide-border">
-          <StepCard v-for="p in phase.steps" :key="p.step.id" :item="p" />
+          <StepCard
+            v-for="p in phase.steps"
+            :key="p.step.id"
+            :item="p"
+            :adjustable="canAdjust(p)"
+            @adjust="adjusting = p"
+          />
         </ul>
       </section>
 
@@ -99,8 +133,20 @@ const inProgress = computed(
       </div>
     </template>
 
+    <AdjustDialog
+      v-if="adjusting && adjustPlanned"
+      v-model:open="adjustOpen"
+      :label="adjusting.step.label"
+      :planned="adjustPlanned"
+      :current="adjusting.dose ?? adjustPlanned"
+      :adjusted="adjusting.adjusted"
+      @validate="validateAdjust"
+      @reset="resetAdjust"
+    />
+
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
+      :unsaved="starter.pending.value?.unsaved ?? false"
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />

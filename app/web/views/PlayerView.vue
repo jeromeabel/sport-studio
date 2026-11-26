@@ -4,7 +4,14 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
 import { Ellipsis, TriangleAlert } from "@lucide/vue";
 import { formatKit } from "../../domain/kit";
-import { buildPlan, currentSegment, isAtEnd, type PlayerState } from "../../domain/player";
+import {
+  buildPlan,
+  currentSegment,
+  isAtEnd,
+  toSeanceEntry,
+  type PlayerState,
+} from "../../domain/player";
+import { painLine, sessionFacts } from "../../domain/session-end";
 import {
   announce,
   formatClock,
@@ -20,6 +27,7 @@ import { dayOf } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import DoseText from "@/components/DoseText.vue";
+import PainScale from "@/components/PainScale.vue";
 import SkipSheet from "@/components/SkipSheet.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { useSessionPlayer } from "../composables/useSessionPlayer";
@@ -142,8 +150,43 @@ async function finish(): Promise<void> {
   menuOpen.value = false;
 }
 
-async function goHome(): Promise<void> {
-  if (state.value && !state.value.finished) await player.send({ type: "finish" });
+const endPain = ref<number | null>(null);
+const endNote = ref("");
+const confirmAbandon = ref(false);
+const saving = ref(false);
+const endPainLine = computed(() => (endPain.value === null ? null : painLine(endPain.value)));
+
+/** L'entrée telle qu'elle serait écrite : sert aux faits affichés comme à l'enregistrement. */
+function buildEntry(pain: number) {
+  const r = row.value!;
+  return toSeanceEntry(r.plan, r.state, {
+    id: crypto.randomUUID(),
+    seance: r.seance,
+    date: r.date,
+    ...(r.programme !== undefined ? { programme: r.programme } : {}),
+    ...(r.week !== null ? { week: r.week } : {}),
+    pain,
+    note: endNote.value.trim(),
+    now: Date.now(),
+  });
+}
+const facts = computed(() => (row.value && atEnd.value ? sessionFacts(buildEntry(0)) : ""));
+
+async function save(): Promise<void> {
+  if (endPain.value === null || !row.value || saving.value) return;
+  saving.value = true;
+  try {
+    await store.addEntry(buildEntry(endPain.value));
+    await player.discard();
+    await router.push({ name: "home" });
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function abandon(): Promise<void> {
+  confirmAbandon.value = false;
+  await player.discard();
   await router.push({ name: "home" });
 }
 
@@ -214,10 +257,70 @@ onMounted(async () => {
 
     <p v-if="!ready" class="m-auto text-xl">Chargement…</p>
 
-    <!-- TODO(Task 10) : écran de fin (douleur, note, journal). -->
-    <section v-else-if="atEnd" class="m-auto flex w-full max-w-xl flex-col gap-6 p-6">
-      <h1 class="text-[28px] font-semibold">Séance terminée</h1>
-      <Button size="primary-action" @click="goHome">Accueil</Button>
+    <section
+      v-else-if="atEnd"
+      class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto p-6"
+      data-testid="end"
+    >
+      <div class="flex flex-col gap-2">
+        <h1 class="text-[28px] font-semibold">Séance terminée</h1>
+        <p class="text-lg text-muted-foreground" data-testid="facts">{{ facts }}</p>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <h2 class="text-lg font-semibold">Douleur en fin de séance</h2>
+        <PainScale v-model="endPain" label="Douleur en fin de séance, de 0 à 10" />
+        <p v-if="endPainLine" class="text-lg" data-testid="pain-line">{{ endPainLine }}</p>
+      </div>
+
+      <label class="flex flex-col gap-2">
+        <span class="text-lg font-semibold"
+          >Note <span class="font-normal">(facultatif)</span></span
+        >
+        <textarea
+          v-model="endNote"
+          rows="1"
+          data-testid="note"
+          class="field-sizing-content min-h-12 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-lg"
+        />
+      </label>
+
+      <div class="flex flex-col gap-2">
+        <Button
+          size="primary-action"
+          data-testid="save"
+          :disabled="endPain === null || saving"
+          @click="save"
+        >
+          Enregistrer
+        </Button>
+        <p v-if="endPain === null" class="text-muted-foreground" data-testid="save-reason">
+          Indiquer la douleur pour enregistrer.
+        </p>
+      </div>
+
+      <Button
+        class="mt-8 self-center"
+        variant="ghost"
+        size="xl"
+        data-testid="abandon"
+        @click="confirmAbandon = true"
+      >
+        Ne pas enregistrer
+      </Button>
+
+      <Dialog v-model:open="confirmAbandon">
+        <DialogContent data-testid="confirm-abandon-dialog">
+          <DialogTitle>Ne pas enregistrer cette séance ?</DialogTitle>
+          <DialogDescription>Rien ne sera noté au journal.</DialogDescription>
+          <div class="flex flex-col gap-3">
+            <Button size="xl" variant="outline" data-testid="confirm-abandon" @click="abandon">
+              Ne pas enregistrer
+            </Button>
+            <Button size="xl" variant="secondary" @click="confirmAbandon = false">Retour</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
 
     <template v-else>
