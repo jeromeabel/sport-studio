@@ -51,3 +51,20 @@ describe("App : lecture d'IndexedDB", () => {
     await vi.waitFor(() => expect(w.text()).toContain("Aucun bundle"));
   });
 });
+
+describe("App : base locale inaccessible", () => {
+  test("message d'erreur en français avec la raison, plus de « Chargement… »", async () => {
+    const db = makeDb(crypto.randomUUID());
+    db.bundle.get = (() =>
+      Promise.reject(new Error("stockage bloqué"))) as unknown as typeof db.bundle.get;
+    appDeps.db = db;
+    const router = makeRouter(createMemoryHistory());
+    router.push("/");
+    await router.isReady();
+    const w = mount(App, { global: { plugins: [router, createPinia()] } });
+    await vi.waitFor(() => expect(w.find("[role=alert]").exists()).toBe(true));
+    expect(w.get("[role=alert]").text()).toBe("Données locales inaccessibles : stockage bloqué");
+    expect(w.text()).not.toContain("Chargement");
+    expect(w.text()).not.toContain("!");
+  });
+});

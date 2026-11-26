@@ -29,7 +29,8 @@ export const useAppStore = defineStore("app", () => {
   const importedAt = ref<string | null>(null);
   const journal = ref<JournalEntry[]>([]);
   const adjustments = ref<Adjustment[]>([]);
-  const status = ref<"loading" | "ready">("loading");
+  const status = ref<"loading" | "ready" | "error">("loading");
+  const loadError = ref<string | null>(null);
   const importing = ref(false);
   const today = ref(appDeps.today());
 
@@ -39,13 +40,19 @@ export const useAppStore = defineStore("app", () => {
 
   async function load(): Promise<void> {
     const { db } = appDeps;
-    today.value = appDeps.today();
-    const row = await db.bundle.get("current");
-    bundle.value = row?.bundle ?? null;
-    importedAt.value = row?.importedAt ?? null;
-    journal.value = await db.journal.orderBy("date").toArray();
-    adjustments.value = await db.adjustments.toArray();
-    status.value = "ready";
+    try {
+      today.value = appDeps.today();
+      const row = await db.bundle.get("current");
+      bundle.value = row?.bundle ?? null;
+      importedAt.value = row?.importedAt ?? null;
+      journal.value = await db.journal.orderBy("date").toArray();
+      adjustments.value = await db.adjustments.toArray();
+      loadError.value = null;
+      status.value = "ready";
+    } catch (e) {
+      loadError.value = e instanceof Error ? e.message : String(e);
+      status.value = "error";
+    }
   }
 
   async function importFile(file: File | Blob): Promise<ImportResult> {
@@ -86,6 +93,7 @@ export const useAppStore = defineStore("app", () => {
     journal,
     adjustments,
     status,
+    loadError,
     importing,
     today,
     currentWeek,

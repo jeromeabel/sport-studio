@@ -23,6 +23,9 @@ const tabs = [
     </header>
     <main class="flex-1">
       <p v-if="store.status === 'loading'" role="status" class="p-4">Chargement…</p>
+      <p v-else-if="store.status === 'error'" role="alert" class="p-4">
+        Données locales inaccessibles : {{ store.loadError }}
+      </p>
       <RouterView v-else />
     </main>
     <nav
