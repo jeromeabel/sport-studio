@@ -70,7 +70,7 @@ describe("programmeWeek", () => {
   test("après la fin : dernière semaine, phase after", () => {
     expect(programmeWeek(prog, "2026-12-15")).toMatchObject({ week: 4, phase: "after" });
   });
-  test("la veille de la fin et le dernier jour restent dans le programme", () => {
+  test("dernier jour / lendemain", () => {
     expect(programmeWeek(prog, "2026-11-29").phase).toBe("during");
     expect(programmeWeek(prog, "2026-11-30").phase).toBe("after");
   });

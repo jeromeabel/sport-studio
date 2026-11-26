@@ -150,3 +150,33 @@ describe("buildBundle", () => {
     expect(r.errors.join("\n")).toContain("postures/planche.png");
   });
 });
+
+describe("BundleSchema : programme", () => {
+  const base = {
+    manifest: { format: 1, compiledAt: NOW },
+    exos: [],
+    seances: [],
+    conseils: [],
+  };
+  const programme = (over: object) => ({
+    slug: "p",
+    name: "P",
+    start: "2026-11-02",
+    weeks: 1,
+    goal: "g",
+    rules: [],
+    schedule: [{ week: 1, block: 1, days: {}, doses: {}, changed: [] }],
+    ...over,
+  });
+  it("refuse un programme sans semaine", () => {
+    const r = BundleSchema.safeParse({ ...base, programme: programme({ schedule: [] }) });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe("programme sans semaine");
+  });
+  it("refuse weeks < 1 et accepte un programme minimal", () => {
+    expect(BundleSchema.safeParse({ ...base, programme: programme({ weeks: 0 }) }).success).toBe(
+      false,
+    );
+    expect(BundleSchema.safeParse({ ...base, programme: programme({}) }).success).toBe(true);
+  });
+});

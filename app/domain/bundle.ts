@@ -43,18 +43,20 @@ const BundleProgramme = z.object({
   slug: z.string(),
   name: z.string(),
   start: z.string(),
-  weeks: z.number().int(),
+  weeks: z.number().int().min(1),
   goal: z.string(),
   rules: z.array(z.object({ title: z.string(), items: z.array(z.string()) })),
-  schedule: z.array(
-    z.object({
-      week: z.number().int(),
-      block: z.number().int(),
-      days: z.partialRecord(Day, DayPlan),
-      doses: z.record(z.string(), z.record(z.string(), Dose)),
-      changed: z.array(z.object({ seance: z.string(), step: z.string() })),
-    }),
-  ),
+  schedule: z
+    .array(
+      z.object({
+        week: z.number().int(),
+        block: z.number().int(),
+        days: z.partialRecord(Day, DayPlan),
+        doses: z.record(z.string(), z.record(z.string(), Dose)),
+        changed: z.array(z.object({ seance: z.string(), step: z.string() })),
+      }),
+    )
+    .min(1, "programme sans semaine"),
 });
 
 /**
