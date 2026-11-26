@@ -28,13 +28,14 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent (lot 1) : `compile`, `migrate`, `exo:publish`, `leak-guard`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak-guard`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
 | --------------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`                  | (prévu) Studio local (éditeurs ; écrit les notes via plugin Vite, loopback) |
-| `pnpm build`                | (prévu) Build PWA (GitHub Pages)                                    |
+| `pnpm dev`                  | Appli en local sur 127.0.0.1 (le studio-éditeur viendra plus tard) |
+| `pnpm build`                | Typecheck puis build de l'appli (GitHub Pages ; PWA à venir)       |
+| `pnpm preview`              | Sert le build localement                                            |
 | `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip`                     |
 | `pnpm migrate <dossier>`    | Migration unique depuis les scripts du vault (refuse si déjà fait)  |
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |

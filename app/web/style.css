@@ -1,0 +1,127 @@
+/*
+ * Direction : outil de séance, lu à 1-2 m, mains occupées, parfois en plein jour.
+ * Sombre par défaut (fond #16181d, pas noir pur), clair si le système le demande.
+ * Neutres + un seul accent (teal) ; les états ont chacun un jeton (`--state-*`) et ne reposent
+ * jamais sur la couleur seule. Police système, échelle fixe 14 / 16 / 20 / 28 + minuteur.
+ * Contrastes calculés : texte et jetons >= 7:1 sur fond et surface dans les deux thèmes
+ * (muted sombre 7,4:1 minimum, clair 8,1:1) ; texte sur accent >= 8:1.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: dark;
+  --background: #16181d;
+  --surface: #1f2229;
+  --foreground: #f2f4f7;
+  --muted-foreground: #aab1bd;
+  --border: #353a44;
+  --accent: #2dd4bf;
+  --accent-foreground: #04201c;
+  --destructive: #ff8a8a;
+  --ring: #2dd4bf;
+
+  --state-work: #2dd4bf;
+  --state-rest: #8ab4ff;
+  --state-prep: #f5c451;
+  --state-caution: #ffa066;
+  --state-done: #8fd98f;
+
+  --radius: 0.5rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-timer: 6rem;
+  --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-state: 200ms;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --background: #f6f7f9;
+    --surface: #ffffff;
+    --foreground: #14171c;
+    --muted-foreground: #444c59;
+    --border: #cfd4dc;
+    --accent: #085a50;
+    --accent-foreground: #ffffff;
+    --destructive: #a82020;
+    --ring: #085a50;
+
+    --state-work: #085a50;
+    --state-rest: #1d4ba8;
+    --state-prep: #6e4800;
+    --state-caution: #8a3406;
+    --state-done: #185a22;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-foreground);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-state-work: var(--state-work);
+  --color-state-rest: var(--state-rest);
+  --color-state-prep: var(--state-prep);
+  --color-state-caution: var(--state-caution);
+  --color-state-done: var(--state-done);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body,
+#app {
+  min-height: 100dvh;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  touch-action: manipulation;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
