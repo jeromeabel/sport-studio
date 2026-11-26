@@ -1,0 +1,84 @@
+{
+  "exos": [
+    {
+      "slug": "pont-simple",
+      "name": "Pont simple",
+      "type": "renfo",
+      "cues": ["Pieds à plat, largeur de hanches", "Monter le bassin sans creuser"],
+      "labels": ["Bas", "", "Haut"],
+      "dose": { "kw": { "sets": 3, "reps": [8, 12], "rest": 60 }, "text": "3 × 8–12 · repos 60 s" }
+    },
+    {
+      "slug": "cercles-bras",
+      "name": "Cercles de bras",
+      "type": "mobilite",
+      "cues": ["Bras tendus, grands cercles lents"],
+      "labels": [""],
+      "dose": {
+        "kw": { "reps": 10, "side": true, "freq": "2" },
+        "text": "10 rép. / côté · 2 × / jour"
+      }
+    }
+  ],
+  "seances": [
+    {
+      "key": "renfo",
+      "title": "Renfo",
+      "days": ["Lun"],
+      "when": "matin · 20 min",
+      "note": "Séance courte, garder une répétition en réserve.",
+      "phases": [
+        {
+          "title": "Échauffement",
+          "subtitle": "en mouvement",
+          "steps": [{ "slug": null, "label": "Marche sur place", "detail": "2 min", "days": null }]
+        },
+        {
+          "title": "Corps",
+          "subtitle": "repos 60 s entre séries",
+          "steps": [
+            { "slug": "pont-simple", "label": "Pont", "detail": "au sol · 3 × 10", "days": null },
+            { "slug": "cercles-bras", "label": "Cercles", "detail": "10 rép.", "days": ["Lun"] }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "karate",
+      "title": "Avant karaté",
+      "days": ["Mar"],
+      "when": "",
+      "note": "",
+      "phases": [
+        {
+          "title": "Mobilité",
+          "subtitle": "sans tenir",
+          "steps": [{ "slug": "cercles-bras", "label": "Cercles", "detail": "1 min", "days": null }]
+        }
+      ]
+    },
+    {
+      "key": "bureau",
+      "title": "Bureau",
+      "days": ["Bureau"],
+      "when": "dans la journée",
+      "note": "",
+      "phases": [
+        {
+          "title": "Debout",
+          "subtitle": "",
+          "steps": [{ "slug": "cercles-bras", "label": "Cercles", "detail": "30 s", "days": null }]
+        }
+      ]
+    }
+  ],
+  "week": [
+    ["Lun", ["renfo"], "Renfo", "—", "20 min"],
+    ["Mar", ["mobilite", "karate"], "Mobilité", "Karaté", "—"],
+    ["Dim", ["repos"], "Repos", "—", "—"]
+  ],
+  "rules": {
+    "Faire": ["Bouger un peu chaque jour.", "S'hydrater."],
+    "Ne pas faire": ["Sauter l'échauffement."]
+  }
+}

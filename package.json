@@ -9,7 +9,8 @@
     "format": "prettier --write .",
     "prepare": "git config core.hooksPath .githooks",
     "compile": "tsx app/cli/compile.ts",
-    "leak-guard": "tsx app/cli/leak-guard.ts"
+    "leak-guard": "tsx app/cli/leak-guard.ts",
+    "migrate": "tsx app/cli/migrate.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",
