@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : design approuvé (2026-11-26), pas encore de code.** Ni `package.json` ni `app/` ; les
-> commandes et l'architecture ci-dessous sont celles prévues par le design.
+> **État : lot 1 fait** (formats de données, compilation en bundle, migration, garde anti-fuite).
+> Les lots 2 à 6 restent à faire ; l'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -32,6 +32,10 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 | ---------------- | ----------------------------------------------------------------- |
 | `pnpm dev`       | Studio local (éditeurs ; écrit les notes via plugin Vite, loopback) |
 | `pnpm build`     | Build PWA (GitHub Pages)                                          |
+| `pnpm compile`   | Valide les notes, écrit `data/build/bundle.zip`                   |
+| `pnpm migrate <dossier>` | Migration unique depuis les scripts du vault (refuse si déjà fait) |
+| `pnpm exo:publish <slug>` | Publie un exercice : `data/catalogue/` → `catalogue/`    |
+| `pnpm leak-guard` | Garde anti-fuite (aussi en pre-commit)                           |
 | `pnpm send`      | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)         |
 | `pnpm pull`      | Ramène les exports de journal du téléphone (USB)                  |
 | `pnpm share`     | Page sur le wifi local + QR : télécharger le bundle, déposer le journal |
@@ -111,8 +115,8 @@ Trois lieux de données, jamais mélangés :
 - **PDF** : vues d'impression dans l'appli (`@page`, `window.print()`) ; `pnpm pdf` en Chrome
   headless.
 - **Sauvegarde** : `data/` = dépôt git local sans remote ; `pnpm backup` vers un disque local.
-- **Garde anti-fuite** (lot 4) : refuse tout commit touchant `data/` et toute note de `catalogue/`
-  portant un champ perso. D'ici là, vérifier `git status` avant chaque commit.
+- **Garde anti-fuite** (lot 1, `pnpm leak-guard`, hook pre-commit) : refuse tout commit touchant
+  `data/` et toute note de `catalogue/` portant un champ perso.
 - Hors v1 : alimentation, IA dans l'appli, APK, synchro auto, serveur, comptes, édition sur le
   téléphone.
 

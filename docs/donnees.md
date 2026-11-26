@@ -1,0 +1,101 @@
+# Formats de données
+
+Toutes les données sont des notes Markdown (frontmatter YAML + corps), lisibles dans Obsidian.
+L'appli les valide avec les schémas de `app/domain/schema.ts` : une clé inconnue ou une valeur
+invalide donne le message `<chemin> : <problème>` et rien n'est écrit.
+
+## Règle de partage
+
+Ce dépôt est public. La note d'un exercice décrit l'exercice pour n'importe qui. Tout ce qui parle
+de l'utilisateur (dosage personnel, palier, statuts, avis, douleur, séances, programmes, journal)
+vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
+
+- `catalogue/` : exercices génériques, publics.
+- `data/catalogue/` : exercices `private: true` (note et PNG).
+- `data/seances/`, `data/programmes/` : séances et programmes.
+
+## Exercice (`<slug>.md` + `<slug>.png`)
+
+Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `bureau` |
+`kine`), `zones[]`, `dose` (facultative), `doseNote` (facultative), `postures[]` (au moins un
+`{image, label}`), `private`. Le corps commence par la liste des repères (cues), puis des notes.
+
+```markdown
+---
+name: Pompe sur genoux
+type: renfo
+zones: [pectoraux, bras]
+dose: { sets: 3, reps: [8, 12], rest: 60 }
+postures:
+  - { image: pompe-genoux.png, label: Position basse }
+private: false
+---
+
+- Dos gainé, de la tête aux genoux.
+- Coudes à 45 degrés du tronc.
+```
+
+## Dose
+
+Objet strict, tous champs facultatifs : `sets`, `reps`, `hold`, `duration` (entier ou intervalle
+`[a, b]`), `rest` (entier, secondes), `side` (booléen). `hold`, `rest` et `duration` sont en
+secondes. La dose ne sert qu'au minuteur ; le texte affiché est `detail`.
+
+## Séance (`data/seances/<slug>.md`)
+
+Frontmatter : `title`, `quick` (facultatif), `phases[]` avec `title`, `subtitle?` et `steps[]`.
+Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la séance), `slug`
+(exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
+`status?` (`paused` | `caution`).
+
+```markdown
+---
+title: Exemple
+phases:
+  - title: Échauffement
+    steps:
+      - { id: cercles-epaules, label: Cercles d'épaules, dose: { reps: 10, side: true } }
+  - title: Corps
+    steps:
+      - { id: pompes, slug: pompe-genoux, label: Pompes, dose: { sets: 3, reps: 10, rest: 60 } }
+---
+```
+
+## Programme (`data/programmes/<slug>.md`)
+
+Frontmatter : `name`, `start` (un lundi, `AAAA-MM-JJ`), `weeks`, `goal`, `rules[]`
+(`{title, items[]}`), `blocks[]`. Un bloc : `weeks` (répétitions de la semaine type), `days`
+(`lun` à `dim`, chacun `{note?, items[]}`) et `changes[]`. Un élément de jour est soit
+`{seance, main?}`, soit `{activity, label, main?}` (`karate` | `velo` | `marche` | `footing`) ; au
+plus un `main` par jour. Un changement `{seance, step, dose}` remplace la dose entière de l'étape
+visée (par `id`). Les blocs sont des surcouches cumulatives sur la note de séance.
+
+```markdown
+---
+name: Exemple
+start: 2026-01-05
+weeks: 4
+goal: Régularité
+blocks:
+  - weeks: 2
+    days:
+      lun: { items: [{ seance: exemple, main: true }] }
+      mer: { items: [{ activity: marche, label: Marche }] }
+  - weeks: 2
+    days:
+      lun: { items: [{ seance: exemple, main: true }] }
+    changes:
+      - { seance: exemple, step: pompes, dose: { sets: 3, reps: 12, rest: 60 } }
+---
+```
+
+## Commandes
+
+| Commande                        | Rôle                                                                  |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `pnpm compile`                  | Valide les notes et écrit `data/build/bundle.zip` (atomique)          |
+| `pnpm migrate <dossier>`        | Migration unique depuis des scripts sources ; `--start AAAA-MM-JJ` ; refuse si `data/catalogue` ou `data/seances` contient déjà des notes |
+| `pnpm exo:publish <slug>`       | Déplace un exercice (note et PNG) de `data/catalogue/` vers `catalogue/` |
+| `pnpm leak-guard`               | Refuse un commit touchant `data/` ou une note publique à champ perso (hook pre-commit) |
+
+Le bundle ne contient jamais le profil, le savoir, les propositions ni le journal.

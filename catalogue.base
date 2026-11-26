@@ -1,0 +1,14 @@
+filters:
+  or:
+    - file.inFolder("catalogue")
+    - file.inFolder("data/catalogue")
+views:
+  - type: table
+    name: Catalogue
+    order:
+      - file.name
+      - name
+      - type
+      - zones
+      - private
+      - file.folder
