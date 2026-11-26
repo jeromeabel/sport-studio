@@ -195,3 +195,19 @@ describe("formatZodError", () => {
     expect(formatZodError("x.md", r.error)[0]).toMatch(/^x\.md : \(racine\) : .+/);
   });
 });
+
+describe("matériel et lieu", () => {
+  const base = exercise;
+  it("equipment : défaut [], valeurs de la liste seulement, pas de doublon", () => {
+    expect(ExerciseFrontmatter.parse(base).equipment).toEqual([]);
+    expect(ExerciseFrontmatter.safeParse({ ...base, equipment: ["halteres"] }).success).toBe(false);
+    const dup = ExerciseFrontmatter.safeParse({ ...base, equipment: ["mur", "mur"] });
+    expect(dup.success).toBe(false);
+    expect(messages(dup)).toContain("matériel en double : mur");
+  });
+  it("place : interieur | exterieur, facultatif", () => {
+    expect(ExerciseFrontmatter.parse(base).place).toBeUndefined();
+    expect(ExerciseFrontmatter.parse({ ...base, place: "exterieur" }).place).toBe("exterieur");
+    expect(ExerciseFrontmatter.safeParse({ ...base, place: "salle" }).success).toBe(false);
+  });
+});

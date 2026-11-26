@@ -32,12 +32,40 @@ export type Day = z.infer<typeof Day>;
 
 export const EXERCISE_TYPES = ["renfo", "mobilite", "souplesse", "bureau", "kine"] as const;
 
+export const EQUIPMENT = [
+  "elastique",
+  "matelas",
+  "chaise",
+  "mur",
+  "marche",
+  "corde-a-sauter",
+  "chaussures",
+] as const;
+export type Equipment = (typeof EQUIPMENT)[number];
+
+export const PLACES = ["interieur", "exterieur"] as const;
+export type Place = (typeof PLACES)[number];
+
+export const ACTIVITIES = ["karate", "velo", "marche", "footing"] as const;
+export type Activity = (typeof ACTIVITIES)[number];
+
+/** Matériel sans doublon ; vide par défaut. */
+export const EquipmentList = z
+  .array(z.enum(EQUIPMENT))
+  .default([])
+  .superRefine((items, ctx) => {
+    const dup = items.find((item, i) => items.indexOf(item) !== i);
+    if (dup !== undefined) ctx.addIssue({ code: "custom", message: `matériel en double : ${dup}` });
+  });
+
 /** Frontmatter d'un exercice. Strict : une clé inconnue (champ perso) est refusée. */
 export const ExerciseFrontmatter = z
   .object({
     name: z.string(),
     type: z.enum(EXERCISE_TYPES),
     zones: z.array(z.string()).default([]),
+    equipment: EquipmentList,
+    place: z.enum(PLACES).optional(),
     dose: Dose.optional(),
     doseNote: z.string().optional(),
     postures: z.array(z.object({ image: z.string(), label: z.string() })).min(1),
@@ -99,7 +127,7 @@ export type Seance = SeanceFrontmatter & { slug: string; notes: string };
 const SeanceItem = z.object({ seance: z.string(), main: z.boolean().optional() }).strict();
 const ActivityItem = z
   .object({
-    activity: z.enum(["karate", "velo", "marche", "footing"]),
+    activity: z.enum(ACTIVITIES),
     label: z.string(),
     main: z.boolean().optional(),
   })

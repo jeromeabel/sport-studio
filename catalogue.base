@@ -10,5 +10,7 @@ views:
       - name
       - type
       - zones
+      - equipment
+      - place
       - private
       - file.folder

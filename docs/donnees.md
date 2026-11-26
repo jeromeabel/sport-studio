@@ -22,8 +22,29 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
 Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `bureau` |
-`kine`), `zones[]`, `dose` (facultative), `doseNote` (facultative), `postures[]` (au moins un
+`kine`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `postures[]` (au moins un
 `{image, label}`), `private`. Le corps commence par la liste des repères (cues), puis des notes.
+
+**Matériel et lieu.** `equipment[]` liste le matériel à prévoir, sans doublon ; `place` indique où
+faire l'exercice (absent = partout). Le matériel décrit l'exercice pour n'importe qui ; ce que
+l'utilisateur possède n'y figure pas.
+
+| Clé `equipment`  | Libellé                 |
+| ---------------- | ----------------------- |
+| `elastique`      | élastique               |
+| `matelas`        | matelas                 |
+| `chaise`         | chaise                  |
+| `mur`            | mur                     |
+| `marche`         | marche d'escalier       |
+| `corde-a-sauter` | corde à sauter          |
+| `chaussures`     | chaussures de jogging   |
+
+| Clé `place` | Libellé       |
+| ----------- | ------------- |
+| `interieur` | en intérieur  |
+| `exterieur` | en extérieur  |
+
+Une activité de jour (marche, footing) demande ses chaussures sans rien saisir.
 
 Une image s'appelle `<slug>.png` ou `<slug>-<n>.png` et se trouve dans le même dossier que la note ;
 une image n'appartient qu'à un exercice. `private: true` seulement sous `data/catalogue/`,
@@ -108,12 +129,12 @@ blocks:
 
 ## Bundle (`data/build/bundle.zip`)
 
-`pnpm compile` valide toutes les notes, puis écrit un zip (format `1`) :
+`pnpm compile` valide toutes les notes, puis écrit un zip (format `1` ; un `exos.json` sans `equipment` reste valide, défaut vide) :
 
 | Fichier          | Contenu                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
-| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `dose?`, `doseNote?`, `cues`, `postures` |
+| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
 | `seances.json`   | séances : `slug`, `title`, `quick?`, `phases`                              |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | `[]` jusqu'au lot 6                                                        |

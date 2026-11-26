@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pickActiveProgramme, resolveSchedule } from "./programme";
-import { Day, DayPlan, Dose, EXERCISE_TYPES, Step } from "./schema";
+import { Day, DayPlan, Dose, EXERCISE_TYPES, EquipmentList, PLACES, Step } from "./schema";
 import type { Exercise, Seance } from "./schema";
 import type { Studio } from "./studio";
 
@@ -22,6 +22,8 @@ const BundleExercise = z.object({
   name: z.string(),
   type: z.enum(EXERCISE_TYPES),
   zones: z.array(z.string()),
+  equipment: EquipmentList,
+  place: z.enum(PLACES).optional(),
   dose: Dose.optional(),
   doseNote: z.string().optional(),
   cues: z.array(z.string()),
@@ -80,6 +82,8 @@ const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   name: e.name,
   type: e.type,
   zones: e.zones,
+  equipment: e.equipment,
+  ...(e.place !== undefined && { place: e.place }),
   ...(e.dose !== undefined && { dose: e.dose }),
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
   cues: e.cues,

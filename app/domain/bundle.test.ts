@@ -57,6 +57,24 @@ describe("buildBundle", () => {
     expect(seances[0]).not.toHaveProperty("notes");
   });
 
+  it("equipment et place recopiés ; un exos.json sans ces champs reste valide", async () => {
+    const r = buildBundle(await load(), "2026-11-26", NOW);
+    const exos = parse(r.files, "exos.json") as Record<string, unknown>[];
+    const planche = exos.find((e) => e.slug === "planche");
+    expect(planche?.equipment).toEqual(["matelas"]);
+    expect(planche).not.toHaveProperty("place");
+    const old = { slug: "x", name: "X", type: "renfo", zones: [], cues: [], postures: [] };
+    const parsed = BundleSchema.parse({
+      manifest: parse(r.files, "manifest.json"),
+      exos: [old],
+      seances: [],
+      programme: null,
+      conseils: [],
+    });
+    expect(parsed.exos[0]?.equipment).toEqual([]);
+    expect(parsed.exos[0]?.place).toBeUndefined();
+  });
+
   it("aucun programme : programme.json vaut null, sans erreur", async () => {
     const studio = { ...(await load()), programmes: [] };
     const r = buildBundle(studio, "2026-11-26", NOW);

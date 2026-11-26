@@ -78,7 +78,7 @@ Trois lieux de données, jamais mélangés :
 | Tout le perso | `data/` (gitignoré, local) | studio, Obsidian, skills du coach |
 | Bundle importé, journal, ajustements | IndexedDB du téléphone | la PWA |
 
-- **Catalogue** : une note par exercice — frontmatter `name`, `type`, `zones[]`, `dose` par défaut,
+- **Catalogue** : une note par exercice — frontmatter `name`, `type`, `zones[]`, `equipment[]`, `place?`, `dose` par défaut,
   `postures[]` (image + libellé), `private` ; cues = liste en tête du corps de la note.
   **Règle de partage** : la note décrit l'exercice pour n'importe qui ; tout ce qui parle de
   l'utilisateur (son dosage, son palier, statuts, avis de soignant, douleur) vit dans `data/`.
