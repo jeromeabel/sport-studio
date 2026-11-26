@@ -88,21 +88,27 @@ async function exportJournal() {
   const data = buildJournalExport(store.journal, now.toISOString());
   const name = `journal-${store.today}.json`;
   const file = new File([JSON.stringify(data, null, 2)], name, { type: "application/json" });
+  const download = () => {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   try {
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] });
+      try {
+        await navigator.share({ files: [file] });
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        download();
+      }
     } else {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(url);
+      download();
     }
-  } catch (e) {
-    if (!(e instanceof DOMException && e.name === "AbortError")) {
-      exportError.value = "Export impossible.";
-    }
+  } catch {
+    exportError.value = "Export impossible.";
     return;
   }
   lastExportAt.value = store.today;
@@ -156,7 +162,7 @@ async function onPick(e: Event) {
 
       <div class="flex flex-col gap-2 rounded-lg border border-border p-4">
         <h2 class="text-base font-semibold">Journal</h2>
-        <Button size="primary-action" data-testid="export" @click="exportJournal">
+        <Button size="xl" variant="outline" data-testid="export" @click="exportJournal">
           Exporter le journal
         </Button>
         <p class="text-sm text-muted-foreground" data-testid="export-fact">

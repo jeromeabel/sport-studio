@@ -111,4 +111,34 @@ describe("Journal et export", () => {
     await flushPromises();
     expect(w.get("[data-testid=export-fact]").text()).toContain("dernier export le 26/11");
   });
+
+  test("un seul bouton principal : l'import", async () => {
+    const w = await setup(DataView, []);
+    expect(w.findAll("button.min-h-16")).toHaveLength(1);
+    expect(w.get("[data-testid=export]").classes()).not.toContain("min-h-16");
+  });
+
+  test("partage en échec (hors annulation) : repli téléchargement", async () => {
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => undefined;
+    let name = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      name = this.download;
+    });
+    Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+    Object.defineProperty(navigator, "share", {
+      value: vi.fn().mockRejectedValue(new Error("boom")),
+      configurable: true,
+    });
+    const w = await setup(DataView, [seance("s1", "2026-11-24")]);
+    await w.get("[data-testid=export]").trigger("click");
+    await flushPromises();
+    expect(name).toBe("journal-2026-11-26.json");
+    expect(w.find("[role=alert]").exists()).toBe(false);
+    expect(w.find("[data-testid=exported]").exists()).toBe(true);
+    Reflect.deleteProperty(navigator, "canShare");
+    Reflect.deleteProperty(navigator, "share");
+  });
 });
