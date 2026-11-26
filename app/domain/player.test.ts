@@ -510,3 +510,55 @@ test("« Passer » pendant une pause : pause close, étape suivante démarrée n
   s = reducePlayer(plan, s, { type: "finish", now: 50 * SEC });
   expect(toSeanceEntry(plan, s, entryArgs(60 * SEC)).durationSec).toBe(20);
 });
+
+describe("lecteur : persistance et rattrapage", () => {
+  test("PlayerState survit à un aller-retour JSON : même comportement ensuite", () => {
+    const plan = planOf({ sets: 2, hold: 30, side: true, rest: 20 }, { reps: 10 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 0 },
+      { type: "tick", now: 12 * SEC },
+      { type: "pause", now: 14 * SEC },
+    ]);
+    const restored = JSON.parse(JSON.stringify(s)) as PlayerState;
+    expect(restored).toEqual(s);
+    const after: PlayerEvent[] = [
+      { type: "resume", now: 50 * SEC },
+      { type: "tick", now: 200 * SEC },
+      { type: "primary", now: 201 * SEC },
+    ];
+    expect(run(plan, restored, after)).toEqual(run(plan, s, after));
+    expect(remainingSeconds(restored, 60 * SEC)).toBe(remainingSeconds(s, 60 * SEC));
+  });
+
+  test("pause pendant un repos : le repos est gelé, puis reprend où il était", () => {
+    const plan = planOf({ sets: 2, reps: 10, rest: 60 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 }); // repos → 60 s
+    s = reducePlayer(plan, s, { type: "pause", now: 20 * SEC });
+    expect(currentSegment(plan, s)?.kind).toBe("rest");
+    expect(s.timer).toEqual({ remainingMs: 40 * SEC });
+    s = reducePlayer(plan, s, { type: "tick", now: 500 * SEC });
+    expect(currentSegment(plan, s)?.kind).toBe("rest");
+    expect(remainingSeconds(s, 500 * SEC)).toBe(40);
+    expect(reducePlayer(plan, s, { type: "skipRest", now: 500 * SEC })).toBe(s); // en pause
+    s = reducePlayer(plan, s, { type: "resume", now: 500 * SEC });
+    expect(s.timer).toEqual({ endsAt: 540 * SEC });
+    s = reducePlayer(plan, s, { type: "tick", now: 540 * SEC });
+    expect(currentSegment(plan, s)).toMatchObject({ kind: "work", mode: "manual", set: 2 });
+    expect(s.pausedMs).toBe(480 * SEC);
+  });
+
+  test("tenu G → D : rattrapage après une longue absence", () => {
+    const plan = planOf({ hold: 30, side: true }, { reps: 10 });
+    const start = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });
+    // prep 5 → G 30 (fin 35) → switch 5 (fin 40) → D 30 (fin 70).
+    const mid = reducePlayer(plan, start, { type: "tick", now: 50 * SEC });
+    expect(currentSegment(plan, mid)).toMatchObject({ kind: "work", side: "D" });
+    expect(remainingSeconds(mid, 50 * SEC)).toBe(20);
+    expect(mid.setsDone[0]).toBe(0); // le côté gauche seul ne compte pas la série
+    const late = reducePlayer(plan, start, { type: "tick", now: 3600 * SEC });
+    expect(late.stepIndex).toBe(1);
+    expect(late.setsDone).toEqual([1, 0]);
+    expect(late.timer).toBeNull();
+    expect(late.finished).toBe(false);
+  });
+});
