@@ -1,10 +1,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { conseilWarnings } from "../domain/conseil";
 import { noteToEntry } from "../domain/journal-note";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition";
 import { checkSavoirNote } from "../domain/savoir";
-import type { Studio } from "../domain/studio";
+import { checkStudio, type Studio } from "../domain/studio";
 import { JOURNAL_DIR } from "./journal-import";
+import { loadStudioFiles } from "./load";
 
 export const PROPOSITIONS_DIR = "data/propositions";
 export const SAVOIR_DIRS = ["data/savoir/sport", "data/savoir/medical"] as const;
@@ -59,4 +61,42 @@ export async function loadJournalIndex(root: string): Promise<JournalRef[]> {
     }
   }
   return refs;
+}
+
+/** Lignes et nombre d'erreurs de `coach:check` ; les avertissements de prudence ne comptent pas. */
+export async function coachCheckLines(
+  root: string,
+  wanted: string[],
+): Promise<{ lines: string[]; errorCount: number }> {
+  const { studio, errors } = checkStudio(await loadStudioFiles(root));
+  const all = await loadPropositions(root, studio);
+  const lines: string[] = [];
+  let errorCount = 0;
+  let count = 0;
+
+  const targets = wanted.length === 0 ? all.map((n) => n.path) : wanted;
+  for (const path of targets) {
+    if (!path.startsWith(`${PROPOSITIONS_DIR}/`)) {
+      lines.push(`${path} : hors de ${PROPOSITIONS_DIR}/`);
+      errorCount++;
+      continue;
+    }
+    const note = all.find((n) => n.path === path);
+    count++;
+    if (!note) {
+      lines.push(`${path} : introuvable`);
+      errorCount++;
+    } else if (note.errors.length === 0) {
+      lines.push(`ok  ${path}`);
+    } else {
+      lines.push(...note.errors);
+      errorCount += note.errors.length;
+    }
+  }
+  const savoir = await loadSavoirErrors(root);
+  const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
+  lines.push(...savoir, ...conseils, ...conseilWarnings(studio));
+  errorCount += savoir.length + conseils.length;
+  lines.push(`${count} proposition(s), ${errorCount} erreur(s)`);
+  return { lines, errorCount };
 }

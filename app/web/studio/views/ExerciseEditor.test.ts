@@ -38,6 +38,7 @@ const state: StudioState = {
     conseils: [],
   },
   errors: [],
+  warnings: [],
   invalid: [],
   versions: { "catalogue/planche.md": "v1" },
   comments: { "catalogue/planche.md": false },

@@ -71,6 +71,7 @@ const state: StudioState = {
     conseils: [],
   },
   errors: [],
+  warnings: [],
   invalid: [],
   versions: { [PATH]: "v1" },
   comments: { [PATH]: false },

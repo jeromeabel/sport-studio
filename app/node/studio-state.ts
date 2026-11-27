@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
+import { conseilWarnings } from "../domain/conseil";
 import { hasFrontmatterComments } from "../domain/note";
 import { resolveSchedule } from "../domain/programme";
 import { newErrors } from "../domain/studio-edit";
@@ -8,11 +9,13 @@ import type { PropositionNote } from "../domain/proposition";
 import { loadStudioFiles } from "./load";
 import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions";
 
-export type Kind = "exercise" | "seance" | "programme";
+export type Kind = "exercise" | "seance" | "programme" | "conseil";
 
 export type StudioState = {
   studio: Studio;
   errors: string[];
+  /** Avertissements non bloquants (conseils sur une étape en prudence). */
+  warnings: string[];
   invalid: { path: string; text: string; errors: string[] }[];
   versions: Record<string, string>;
   comments: Record<string, boolean>;
@@ -30,7 +33,10 @@ export const sha256 = (text: string): string => createHash("sha256").update(text
 /** Chemin d'une note, relatif à la racine, séparateurs POSIX. */
 export function notePath(kind: Kind, slug: string, priv = false): string {
   if (kind === "exercise") return `${priv ? "data/catalogue" : "catalogue"}/${slug}.md`;
-  return `${kind === "seance" ? "data/seances" : "data/programmes"}/${slug}.md`;
+  const dir = { seance: "data/seances", programme: "data/programmes", conseil: "data/conseils" }[
+    kind
+  ];
+  return `${dir}/${slug}.md`;
 }
 
 /** `checkStudio`, puis la résolution de chaque programme. */
@@ -50,7 +56,7 @@ export async function readState(root: string): Promise<StudioState> {
     ...studio.exercises.map((e) => notePath("exercise", e.slug, e.private)),
     ...studio.seances.map((x) => notePath("seance", x.slug)),
     ...studio.programmes.map((x) => notePath("programme", x.slug)),
-    ...studio.conseils.map((x) => `data/conseils/${x.slug}.md`),
+    ...studio.conseils.map((x) => notePath("conseil", x.slug)),
   ]);
   for (const note of files.notes) {
     versions[note.path] = sha256(note.text);
@@ -69,6 +75,7 @@ export async function readState(root: string): Promise<StudioState> {
   return {
     studio,
     errors,
+    warnings: conseilWarnings(studio),
     invalid,
     versions,
     comments,

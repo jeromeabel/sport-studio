@@ -377,6 +377,115 @@ describe("POST image", () => {
   });
 });
 
+describe("kind conseil", () => {
+  const conseil = (over: Record<string, unknown> = {}, dataOver: Record<string, unknown> = {}) => ({
+    kind: "conseil",
+    slug: "nouveau",
+    base: null,
+    data: {
+      text: "Souffler en montant",
+      source: "moi",
+      anchor: { exercice: "planche" },
+      date: "2026-12-02",
+      ...dataOver,
+    },
+    body: "Détail.\n",
+    ...over,
+  });
+  const put = (body: unknown) => call(req("PUT", "/api/studio/note", body));
+
+  it("PUT crée la note", async () => {
+    const r = await put(conseil());
+    expect(r.status).toBe(200);
+    const text = await read("data/conseils/nouveau.md");
+    expect(text).toContain("text: Souffler en montant");
+    expect(text.endsWith("Détail.\n")).toBe(true);
+  });
+
+  it("texte de 121 caractères → 422 avec fields.text", async () => {
+    const r = await put(conseil({}, { text: "x".repeat(121) }));
+    expect(r.status).toBe(422);
+    expect(Object.keys((r.body as { fields: Record<string, string> }).fields)).toContain("text");
+    expect(existsSync(join(root, "data/conseils/nouveau.md"))).toBe(false);
+  });
+
+  it("ancre inconnue → 422", async () => {
+    const r = await put(conseil({}, { anchor: { exercice: "inconnu" } }));
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain("introuvable");
+  });
+
+  it("DELETE supprime la note", async () => {
+    const s = await state();
+    const r = await call(
+      req("DELETE", "/api/studio/note", {
+        kind: "conseil",
+        slug: "coudes",
+        base: s.versions["data/conseils/coudes.md"],
+      }),
+    );
+    expect(r.status).toBe(200);
+    expect(existsSync(join(root, "data/conseils/coudes.md"))).toBe(false);
+  });
+
+  it("exercice visé par un conseil : suppression refusée (422)", async () => {
+    await call(
+      req("POST", "/api/studio/exercise", {
+        slug: "fente",
+        data: exerciseData(),
+        cues: [],
+        notes: "",
+        images: [{ name: "fente.png", base64: b64(PNG) }],
+      }),
+    );
+    expect((await put(conseil({}, { anchor: { exercice: "fente" } }))).status).toBe(200);
+    const s = await state();
+    const r = await call(
+      req("DELETE", "/api/studio/note", {
+        kind: "exercise",
+        slug: "fente",
+        base: s.versions["data/catalogue/fente.md"],
+      }),
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain("data/conseils/");
+    expect(existsSync(join(root, "data/catalogue/fente.md"))).toBe(true);
+  });
+
+  it("séance visée par un conseil : suppression refusée (422)", async () => {
+    const libre = {
+      kind: "seance",
+      slug: "libre",
+      base: null,
+      data: {
+        title: "Libre",
+        phases: [
+          { title: "Corps", steps: [{ id: "planche-1", slug: "planche", label: "Planche" }] },
+        ],
+      },
+      body: "",
+    };
+    expect((await put(libre)).status).toBe(200);
+    expect((await put(conseil({}, { anchor: { seance: "libre" } }))).status).toBe(200);
+    const s = await state();
+    const r = await call(
+      req("DELETE", "/api/studio/note", {
+        kind: "seance",
+        slug: "libre",
+        base: s.versions["data/seances/libre.md"],
+      }),
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain("data/conseils/");
+  });
+
+  it("kind inconnu : message mis à jour", async () => {
+    const r = await put(conseil({ kind: "autre" }));
+    expect(r.status).toBe(400);
+    expect((r.body as { error: string }).error).toContain("conseil");
+  });
+});
+
 describe("DELETE note", () => {
   it("exercice utilisé → 422 avec les slugs de séances", async () => {
     const s = await state();

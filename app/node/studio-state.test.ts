@@ -42,6 +42,7 @@ describe("notePath", () => {
     expect(notePath("exercise", "a")).toBe("catalogue/a.md");
     expect(notePath("exercise", "a", true)).toBe("data/catalogue/a.md");
     expect(notePath("seance", "s")).toBe("data/seances/s.md");
+    expect(notePath("conseil", "c")).toBe("data/conseils/c.md");
     expect(notePath("programme", "p")).toBe("data/programmes/p.md");
   });
 });
@@ -152,5 +153,25 @@ describe("checkFuture", () => {
     const f = await files();
     const errs = checkFuture(f, [{ path: "data/seances/neuve.md", text: "---\ntitle: [x\n---\n" }]);
     expect(errs.length).toBeGreaterThan(0);
+  });
+});
+
+describe("readState warnings", () => {
+  it("vide sans étape en prudence", async () => {
+    expect((await readState(root)).warnings).toEqual([]);
+  });
+
+  it("ligne de prudence pour un conseil coach sur une étape caution", async () => {
+    const path = join(root, "data/seances/renfo-base.md");
+    const text = await readFile(path, "utf8");
+    await writeFile(path, text.replace("label: Planche }", "label: Planche, status: caution }"));
+    await writeFile(
+      join(root, "data/conseils/prudence.md"),
+      "---\ntext: Doser\nsource: coach\nanchor: { exercice: planche }\ndate: 2026-12-01\n---\n",
+    );
+    const { warnings } = await readState(root);
+    expect(warnings).toEqual([
+      "data/conseils/prudence.md : exercice « planche » en prudence dans renfo-base — voir avec le soignant",
+    ]);
   });
 });

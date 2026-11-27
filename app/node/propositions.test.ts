@@ -1,11 +1,16 @@
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkStudio } from "../domain/studio";
 import { entryToNote } from "../domain/journal-note";
 import { loadStudioFiles } from "./load";
-import { loadJournalIndex, loadPropositions, loadSavoirErrors } from "./propositions";
+import {
+  coachCheckLines,
+  loadJournalIndex,
+  loadPropositions,
+  loadSavoirErrors,
+} from "./propositions";
 
 const FIXTURES = "app/test/fixtures/studio";
 let root: string;
@@ -85,5 +90,36 @@ describe("loadSavoirErrors", () => {
     const errors = await loadSavoirErrors(root);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(/^data\/savoir\/sport\/x\.md : source : /);
+  });
+});
+
+describe("coachCheckLines", () => {
+  it("fixtures valides : aucune erreur", async () => {
+    const r = await coachCheckLines(root, []);
+    expect(r.errorCount).toBe(0);
+    expect(r.lines).toContain("ok  data/propositions/2026-12-07-point.md");
+  });
+
+  it("conseil invalide ou à ancre inconnue : erreur comptée", async () => {
+    await writeFile(
+      join(root, "data/conseils/casse.md"),
+      "---\ntext: Ok\nsource: moi\nanchor: { exercice: inconnu }\ndate: 2026-12-01\n---\n",
+    );
+    const r = await coachCheckLines(root, []);
+    expect(r.errorCount).toBeGreaterThan(0);
+    expect(r.lines.some((l) => l.includes("data/conseils/casse.md"))).toBe(true);
+  });
+
+  it("avertissement de prudence affiché sans compter comme erreur", async () => {
+    const path = join(root, "data/seances/renfo-base.md");
+    const text = await readFile(path, "utf8");
+    await writeFile(path, text.replace("label: Planche }", "label: Planche, status: caution }"));
+    await writeFile(
+      join(root, "data/conseils/prudence.md"),
+      "---\ntext: Doser\nsource: coach\nanchor: { exercice: planche }\ndate: 2026-12-01\n---\n",
+    );
+    const r = await coachCheckLines(root, []);
+    expect(r.errorCount).toBe(0);
+    expect(r.lines.some((l) => l.includes("voir avec le soignant"))).toBe(true);
   });
 });

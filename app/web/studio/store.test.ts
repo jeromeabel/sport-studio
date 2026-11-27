@@ -6,6 +6,7 @@ import { useStudioStore } from "./store";
 const state = {
   studio: { exercises: [], seances: [], programmes: [], conseils: [] },
   errors: ["une erreur"],
+  warnings: [],
   invalid: [],
   versions: { "catalogue/a.md": "abc" },
   comments: {},

@@ -2,6 +2,7 @@ import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ZodError } from "zod";
 import { applyPoint } from "../domain/apply-point";
+import { ConseilFrontmatter } from "../domain/conseil";
 import { findLeaks } from "../domain/leaks";
 import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit";
@@ -46,11 +47,12 @@ const SLUG = /^[a-z0-9-]+$/;
 const IMAGE = /^[a-z0-9-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3})$/;
-const KINDS: readonly Kind[] = ["exercise", "seance", "programme"];
+const KINDS: readonly Kind[] = ["exercise", "seance", "programme", "conseil"];
 const SCHEMAS = {
   exercise: ExerciseFrontmatter,
   seance: SeanceFrontmatter,
   programme: ProgrammeFrontmatter,
+  conseil: ConseilFrontmatter,
 } as const;
 const CATALOGUES = ["catalogue", "data/catalogue"] as const;
 
@@ -120,7 +122,8 @@ function slugOf(v: unknown): string {
 }
 
 function kindOf(v: unknown): Kind {
-  if (!KINDS.includes(v as Kind)) throw new HttpError(400, "kind : exercise, seance ou programme");
+  if (!KINDS.includes(v as Kind))
+    throw new HttpError(400, "kind : exercise, seance, programme ou conseil");
   return v as Kind;
 }
 
