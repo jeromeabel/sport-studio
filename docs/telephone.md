@@ -5,8 +5,11 @@ téléphone.
 
 ## Installer
 
-1. Ouvrir l'adresse de l'appli dans le navigateur du téléphone.
-2. Menu du navigateur : « Ajouter à l'écran d'accueil » (ou « Installer l'application »).
+1. Ouvrir https://jeromeabel.github.io/sport-studio/ dans **Chrome** sur le téléphone.
+2. Menu ⋮ → « Installer l'application ».
+3. Vérifier que Sport Studio figure dans *Paramètres → Applications*. Sinon, ce n'est qu'un
+   raccourci (« Ajouter à l'écran d'accueil », Firefox, Samsung Internet) : l'appli marche, mais
+   *Partager → Sport Studio* n'apparaît pas. Supprimer le raccourci et réinstaller depuis Chrome.
 
 ## Importer un bundle
 
