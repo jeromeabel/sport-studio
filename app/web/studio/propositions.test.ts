@@ -88,3 +88,10 @@ describe("propositions", () => {
     expect(up.to).toBe("3 × 10 rép.");
   });
 });
+
+test("openCount compte une note ouverte à erreur d'item, pas à erreur de note", () => {
+  const itemOnly = { ...note("a", "open"), errors: ["item i1 : étape introuvable"] };
+  const blocked = { ...note("b", "open"), errors: ["programme « x » introuvable"] };
+  blocked.blocking = blocked.errors;
+  expect(openCount([itemOnly, blocked])).toBe(1);
+});

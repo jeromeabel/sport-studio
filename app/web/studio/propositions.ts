@@ -31,9 +31,9 @@ export function sortPropositions(ps: PropositionNote[]): PropositionNote[] {
   });
 }
 
-/** Propositions ouvertes et lisibles. */
+/** Propositions ouvertes et utilisables (une erreur d'item n'empêche pas de les ouvrir). */
 export const openCount = (ps: PropositionNote[]): number =>
-  ps.filter((p) => p.proposition?.status === "open" && p.errors.length === 0).length;
+  ps.filter((p) => p.proposition?.status === "open" && p.blocking.length === 0).length;
 
 /** Entrée de journal citée en texte (`02/12 · Renfo`) ; id introuvable : l'id brut. */
 export function refText(ref: string, journal: JournalRef[], seances: Seance[]): string {

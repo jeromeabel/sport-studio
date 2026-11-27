@@ -18,7 +18,7 @@ const open = computed(() => openCount(store.state?.propositions ?? []));
     <ul class="flex flex-col divide-y divide-border" data-testid="propositions">
       <li v-for="p in notes" :key="p.slug" class="py-2">
         <div
-          v-if="p.errors.length || !p.proposition"
+          v-if="p.blocking.length || !p.proposition"
           class="flex flex-col gap-1"
           data-testid="proposition-error"
         >
@@ -32,6 +32,14 @@ const open = computed(() => openCount(store.state?.propositions ?? []));
             <span class="font-medium">{{ p.proposition.summary }}</span>
             <span class="block text-sm text-muted-foreground">
               {{ propositionDate(p) }} · {{ p.proposition.kind === "seance" ? "séance" : "point" }}
+            </span>
+            <span
+              v-for="e in p.errors"
+              :key="e"
+              class="block text-sm text-destructive"
+              data-testid="item-error"
+            >
+              {{ e }}
             </span>
           </span>
           <span class="rounded-md border border-border px-2 text-sm">

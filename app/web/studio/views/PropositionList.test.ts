@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+import { createPinia, setActivePinia } from "pinia";
+import { flushPromises, mount } from "@vue/test-utils";
+import { beforeEach, expect, test } from "vitest";
+import { createMemoryHistory, createRouter } from "vue-router";
+import type { PropositionNote } from "../../../domain/proposition";
+import { useStudioStore } from "../store";
+import PropositionList from "./PropositionList.vue";
+
+const note = (slug: string, errors: string[], blocking: string[]): PropositionNote => ({
+  path: `data/propositions/${slug}.md`,
+  slug,
+  text: "",
+  body: "",
+  errors,
+  blocking,
+  proposition: {
+    kind: "point",
+    date: "2026-11-10",
+    status: "open",
+    summary: `Point ${slug}`,
+    programme: "demo",
+    since: "2026-11-03",
+    items: [],
+  } as PropositionNote["proposition"],
+});
+
+beforeEach(() => setActivePinia(createPinia()));
+
+test("lien pour une note à erreur d'item (erreur affichée), bloc d'erreur pour une erreur de note", async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/studio/propositions/:slug", component: { template: "<div />" } }],
+  });
+  const store = useStudioStore();
+  store.state = {
+    propositions: [
+      note("a-item", ["item i1 : étape introuvable"], []),
+      note("b-note", ["programme « x » introuvable"], ["programme « x » introuvable"]),
+    ],
+  } as never;
+  const w = mount(PropositionList, { global: { plugins: [router] } });
+  await flushPromises();
+  const links = w.findAll("a").map((a) => a.attributes("href"));
+  expect(links).toEqual(["/studio/propositions/a-item"]);
+  expect(w.find("[data-testid=item-error]").text()).toContain("item i1");
+  expect(w.findAll("[data-testid=proposition-error]")).toHaveLength(1);
+  expect(w.text()).toContain("1 ouverte(s)");
+});
