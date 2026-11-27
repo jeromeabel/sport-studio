@@ -39,8 +39,36 @@ describe("buildBundle", () => {
       conseils: parse(r.files, "conseils.json"),
     });
     expect(parsed.success).toBe(true);
-    expect(parse(r.files, "manifest.json")).toEqual({ format: 1, compiledAt: NOW });
-    expect(parse(r.files, "conseils.json")).toEqual([]);
+    expect(parse(r.files, "manifest.json")).toEqual({ format: 2, compiledAt: NOW });
+    expect(parse(r.files, "conseils.json")).toHaveLength(
+      (await load()).conseils.filter((c) => c.active).length,
+    );
+  });
+
+  it("conseils.json : actifs seulement, id = slug, sans ref ni notes ni active", async () => {
+    const base = await load();
+    const mk = (slug: string, active: boolean) => ({
+      slug,
+      text: `Conseil ${slug}`,
+      source: "moi" as const,
+      anchor: { exercice: "planche" },
+      date: "2026-11-20",
+      ref: "journal/2026-11-19",
+      active,
+      notes: "corps de la note",
+    });
+    const studio = { ...base, conseils: [mk("c-actif", true), mk("c-inactif", false)] };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    expect(parse(r.files, "conseils.json")).toEqual([
+      {
+        id: "c-actif",
+        source: "moi",
+        date: "2026-11-20",
+        anchor: { exercice: "planche" },
+        text: "Conseil c-actif",
+      },
+    ]);
   });
 
   it("exos.json : ni notes ni private, exercice privé présent", async () => {

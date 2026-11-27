@@ -129,7 +129,7 @@ blocks:
 
 ## Bundle (`data/build/bundle.zip`)
 
-`pnpm compile` valide toutes les notes, puis écrit un zip (format `1` ; un `exos.json` sans `equipment` reste valide, défaut vide) :
+`pnpm compile` valide toutes les notes, puis écrit un zip (format `2` ; un bundle format `1` reste lisible, sans conseil ; un `exos.json` sans `equipment` reste valide, défaut vide) :
 
 | Fichier          | Contenu                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
@@ -137,7 +137,7 @@ blocks:
 | `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
 | `seances.json`   | séances : `slug`, `title`, `quick?`, `phases`                              |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
-| `conseils.json`  | `[]` jusqu'au lot 6                                                        |
+| `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `postures/`      | les PNG des exercices                                                      |
 
 `doses` donne, pour chaque semaine, la dose résolue par séance puis par `id` d'étape ; `changed`
@@ -150,6 +150,30 @@ quand même résolus : une erreur dans n'importe lequel bloque la compilation.
 La compilation est refusée, sans rien écrire, si une note est invalide, si une étape vise un
 exercice inconnu, si un jour vise une séance inconnue, si un `change` vise une étape inconnue
 (`seance` + `id`), ou si une règle d'image ci-dessus n'est pas tenue.
+
+## Conseil (`data/conseils/<slug>.md`)
+
+Une note par conseil, affiché à son ancre seulement, sur une ligne. Frontmatter :
+
+| Champ    | Rôle                                                                      |
+| -------- | ------------------------------------------------------------------------- |
+| `text`   | une ligne, 120 caractères au plus                                         |
+| `source` | `moi`, `soignant` ou `coach`                                              |
+| `anchor` | exactement une clé : `{ exercice: <slug> }` ou `{ seance: <slug> }`       |
+| `date`   | `AAAA-MM-JJ`                                                              |
+| `ref`    | facultatif, d'où vient le conseil (jamais compilé)                        |
+| `active` | `true` par défaut ; `false` : la note reste mais n'entre pas dans le bundle |
+
+Le corps de la note est libre et ne sort pas du studio. Exemple :
+
+```yaml
+---
+text: Garder les épaules loin des oreilles.
+source: moi
+anchor: { exercice: planche }
+date: 2026-11-20
+---
+```
 
 ## Journal (téléphone)
 

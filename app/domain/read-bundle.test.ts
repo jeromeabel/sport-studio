@@ -47,8 +47,8 @@ describe("readBundle", () => {
     ],
     [
       "format inconnu",
-      zipOf({ ...validFiles, "manifest.json": json({ ...bundleFixture.manifest, format: 2 }) }),
-      "format de bundle 2 non pris en charge (attendu : 1)",
+      zipOf({ ...validFiles, "manifest.json": json({ ...bundleFixture.manifest, format: 3 }) }),
+      "format de bundle 3 non pris en charge (attendu : 2)",
     ],
     [
       "posture manquante",
@@ -64,6 +64,36 @@ describe("readBundle", () => {
     const r = readBundle(bytes);
     expect(r.ok).toBe(false);
     expect(!r.ok && r.errors).toContain(message);
+  });
+
+  test("bundle format 1 : conseils.json forcé à []", () => {
+    const r = readBundle(
+      zipOf({
+        ...validFiles,
+        "manifest.json": json({ ...bundleFixture.manifest, format: 1 }),
+        "conseils.json": json([{ n: "anything" }]),
+      }),
+    );
+    expect(r.ok && r.bundle.conseils).toEqual([]);
+  });
+
+  test("conseil de 121 caractères : l'erreur nomme conseils.json", () => {
+    const c = {
+      id: "long",
+      source: "moi",
+      date: "2026-11-20",
+      anchor: { exercice: "pompe" },
+      text: "x".repeat(121),
+    };
+    const r = readBundle(
+      zipOf({
+        ...validFiles,
+        "manifest.json": json({ ...bundleFixture.manifest, format: 2 }),
+        "conseils.json": json([c]),
+      }),
+    );
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.errors.join("\n")).toContain("conseils.json");
   });
 
   test("schéma invalide : le message nomme le fichier et le champ", () => {

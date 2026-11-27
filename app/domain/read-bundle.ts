@@ -36,7 +36,7 @@ export function readBundle(zip: Uint8Array): ReadResult {
   if (errors.length > 0) return { ok: false, errors };
 
   const format = (parsed.manifest as { format?: unknown } | null)?.format;
-  if (format !== undefined && format !== BUNDLE_FORMAT) {
+  if (format !== undefined && format !== 1 && format !== BUNDLE_FORMAT) {
     return {
       ok: false,
       errors: [
@@ -47,6 +47,7 @@ export function readBundle(zip: Uint8Array): ReadResult {
 
   // Chaque fichier est validé séparément (messages par fichier) ; le bundle est bâti avec la
   // sortie de zod : défauts appliqués (`equipment: []`), clés inconnues retirées.
+  if (format === 1) parsed.conseils = [];
   const out: Record<string, unknown> = {};
   for (const field of FIELDS) {
     const r = BundleSchema.shape[field].safeParse(parsed[field]);

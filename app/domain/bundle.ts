@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, type Conseil } from "./conseil";
 import { pickActiveProgramme, resolveSchedule } from "./programme";
 import { Day, DayPlan, Dose, EXERCISE_TYPES, EquipmentList, PLACES, Step } from "./schema";
 import type { Exercise, Seance } from "./schema";
 import type { Studio } from "./studio";
 
-export const BUNDLE_FORMAT = 1;
+/** Format 2 : `conseils.json` porte les conseils actifs. Le format 1 reste lisible. */
+export const BUNDLE_FORMAT = 2;
 
 /** Noms des fichiers JSON du bundle (hors `postures/`). */
 export const BUNDLE_FILES = {
@@ -15,7 +17,18 @@ export const BUNDLE_FILES = {
   conseils: "conseils.json",
 } as const;
 
-const ManifestSchema = z.object({ format: z.literal(BUNDLE_FORMAT), compiledAt: z.iso.datetime() });
+const ManifestSchema = z.object({
+  format: z.union([z.literal(1), z.literal(2)]),
+  compiledAt: z.iso.datetime(),
+});
+
+const BundleConseil = z.object({
+  id: z.string(),
+  source: z.enum(CONSEIL_SOURCES),
+  date: z.string(),
+  anchor: ConseilAnchor,
+  text: ConseilText,
+});
 
 const BundleExercise = z.object({
   slug: z.string(),
@@ -60,7 +73,7 @@ const BundleProgramme = z.object({
 });
 
 /**
- * Contenu des cinq fichiers JSON du bundle, validable à l'import (lot 2).
+ * Contenu des cinq fichiers JSON du bundle (format 2 : conseils actifs), validable à l'import (lot 2).
  *
  * Règle de dose : SEULE la dose de l'étape, résolue par semaine (`programme.schedule[].doses`),
  * pilote le minuteur. La `dose` d'un exercice est un défaut que le studio recopie dans une
@@ -72,8 +85,8 @@ export const BundleSchema = z.object({
   exos: z.array(BundleExercise),
   seances: z.array(BundleSeance),
   programme: BundleProgramme.nullable(),
-  // Lot 6 : remplir les conseils change le format, donc incrémenter BUNDLE_FORMAT.
-  conseils: z.array(z.never()),
+  // Format 1 : `conseils.json` valait toujours `[]` (lecture : forcé à `[]`).
+  conseils: z.array(BundleConseil),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
 
@@ -97,6 +110,14 @@ const toSeance = (s: Seance): Bundle["seances"][number] => ({
   title: s.title,
   ...(s.quick !== undefined && { quick: s.quick }),
   phases: s.phases,
+});
+
+const toConseil = (c: Conseil): Bundle["conseils"][number] => ({
+  id: c.slug,
+  source: c.source,
+  date: c.date,
+  anchor: c.anchor,
+  text: c.text,
 });
 
 const encode = (value: unknown): Uint8Array =>
@@ -149,7 +170,7 @@ export function buildBundle(
     [BUNDLE_FILES.exos]: encode(studio.exercises.map(toExercise)),
     [BUNDLE_FILES.seances]: encode(studio.seances.map(toSeance)),
     [BUNDLE_FILES.programme]: encode(programme),
-    [BUNDLE_FILES.conseils]: encode([]),
+    [BUNDLE_FILES.conseils]: encode(studio.conseils.filter((c) => c.active).map(toConseil)),
   };
   return { files, postures, errors: [] };
 }

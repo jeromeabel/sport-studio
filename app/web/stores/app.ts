@@ -27,10 +27,11 @@ export const appDeps: { db: SportDb; today: () => string } = {
 
 /**
  * Bundle relu de la base : repassé par le schéma pour appliquer les défauts (un bundle importé
- * avant que l'import ne garde la sortie de zod peut manquer `equipment`). Invalide : tel quel.
+ * avant que l'import ne garde la sortie de zod peut manquer `equipment` ou `conseils`). Invalide : tel quel.
  */
 function normalize(b: Bundle): Bundle {
-  const r = BundleSchema.safeParse(b);
+  // Bundle format 1 stocké avant les conseils : `conseils` manque, on le complète par [].
+  const r = BundleSchema.safeParse({ ...b, conseils: b.conseils ?? [] });
   return r.success ? r.data : b;
 }
 

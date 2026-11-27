@@ -109,3 +109,24 @@ describe("store : bundle relu de la base", () => {
     expect(store.bundle?.exos.every((e) => Array.isArray(e.equipment))).toBe(true);
   });
 });
+
+describe("store : bundle format 1", () => {
+  test("normalize d'un bundle format 1 : conseils vaut [], accueil non vide", async () => {
+    const db = makeDb(crypto.randomUUID());
+    appDeps.db = db;
+    appDeps.today = () => "2026-11-23";
+    const old: Partial<typeof bundleFixture> = { ...bundleFixture, programme: programmeFixture };
+    delete old.conseils;
+    await db.bundle.put({
+      id: "current",
+      bundle: old as unknown as typeof bundleFixture,
+      importedAt: "2026-11-01T08:00:00.000Z",
+    });
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.status).toBe("ready");
+    expect(store.bundle?.conseils).toEqual([]);
+    expect(store.bundle?.seances.length).toBeGreaterThan(0);
+  });
+});
