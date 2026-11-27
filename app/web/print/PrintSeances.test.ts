@@ -53,9 +53,9 @@ describe("PrintSeances", () => {
     expect(w.get("[data-testid=print-root]").attributes("data-images-expected")).toBe("1");
   });
 
-  test("aujourd'hui hors programme, sans ?semaine : semaine 1", async () => {
+  test("aujourd'hui avant le programme, sans ?semaine : semaine 1", async () => {
     appDeps.db = makeDb(crypto.randomUUID());
-    appDeps.today = () => "2027-06-01";
+    appDeps.today = () => "2026-01-01";
     setActivePinia(createPinia());
     const store = useAppStore();
     await store.load();
