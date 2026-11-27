@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
 import { Ellipsis, TriangleAlert } from "@lucide/vue";
+import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { currentSegment, isAtEnd, toSeanceEntry, type PlayerState } from "../../domain/player";
 import { painLine, sessionFacts } from "../../domain/session-end";
@@ -18,10 +19,12 @@ import {
 import type { SkipReason } from "../../domain/journal";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import ConseilList from "@/components/ConseilList.vue";
 import DoseText from "@/components/DoseText.vue";
 import PainScale from "@/components/PainScale.vue";
 import SkipSheet from "@/components/SkipSheet.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
+import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSessionPlayer } from "../composables/useSessionPlayer";
 import { useSignals } from "../composables/useSignals";
 import { appDeps, useAppStore } from "../stores/app";
@@ -65,6 +68,16 @@ const reps = computed(() =>
 const set = computed(() => (state.value ? setInfo(plan.value, state.value) : null));
 const next = computed(() => (state.value ? upcoming(plan.value, state.value) : null));
 const cues = computed(() => item.value?.exo?.cues.slice(0, 3) ?? []);
+const conseilPrefs = useConseilPrefs();
+/** Pas de conseil pendant l'aperçu de l'étape suivante ni sans exercice (étape en texte seul). */
+const conseils = computed(() => {
+  const slug = item.value?.step.slug;
+  if (!store.bundle || !slug || next.value) return [];
+  return conseilLines(store.bundle.conseils, { exercice: slug }, conseilPrefs.value, {
+    caution: item.value?.caution,
+    max: 2,
+  });
+});
 const kitOf = (p: typeof item.value) => (p?.exo ? formatKit(p.exo.equipment, p.exo.place) : "");
 
 const progress = computed(() =>
@@ -352,6 +365,8 @@ onMounted(async () => {
         >
           <li v-for="c in cues" :key="c">{{ c }}</li>
         </ul>
+
+        <ConseilList :lines="conseils" />
 
         <div v-if="timed" class="flex flex-col items-center">
           <p class="text-xl font-semibold tracking-widest" data-testid="label">{{ label }}</p>

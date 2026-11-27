@@ -26,12 +26,73 @@ const bundle: Bundle = {
         {
           title: "Corps",
           steps: [
-            { id: "pompes", label: "Pompes", dose: { sets: 3, reps: 10, rest: 60 } },
+            { id: "pompes", slug: "pompe", label: "Pompes", dose: { sets: 3, reps: 10, rest: 60 } },
             { id: "squats", label: "Squats", dose: { reps: 12 } },
-            { id: "garde", label: "Garde", dose: { reps: 5 }, status: "caution" },
+            {
+              id: "garde",
+              slug: "etirement",
+              label: "Garde",
+              dose: { reps: 5 },
+              status: "caution",
+            },
           ],
         },
       ],
+    },
+    {
+      slug: "g",
+      title: "Prudence",
+      phases: [
+        {
+          title: "Corps",
+          steps: [
+            {
+              id: "garde",
+              slug: "etirement",
+              label: "Garde",
+              dose: { reps: 5 },
+              status: "caution",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  conseils: [
+    {
+      id: "c1",
+      source: "coach",
+      date: "2026-11-02",
+      anchor: { exercice: "pompe" },
+      text: "Coude proche du corps",
+    },
+    {
+      id: "c2",
+      source: "moi",
+      date: "2026-11-03",
+      anchor: { exercice: "pompe" },
+      text: "Souffler en montant",
+    },
+    {
+      id: "c3",
+      source: "soignant",
+      date: "2026-11-20",
+      anchor: { exercice: "pompe" },
+      text: "Rester dans le confortable",
+    },
+    {
+      id: "c4",
+      source: "coach",
+      date: "2026-11-02",
+      anchor: { exercice: "etirement" },
+      text: "Conseil du coach",
+    },
+    {
+      id: "c5",
+      source: "soignant",
+      date: "2026-11-05",
+      anchor: { exercice: "etirement" },
+      text: "Avis daté",
     },
   ],
 };
@@ -46,7 +107,7 @@ async function mountAt(path: string, ready: string, o: { session?: boolean } = {
   appDeps.today = () => "2026-11-23";
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
   if (path.endsWith("/go") && o.session !== false) {
-    await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });
+    await seedSession(db, { bundle, seance: path.split("/")[2]!, day: "lun", date: "2026-11-23" });
   }
   router = makeRouter(createMemoryHistory());
   void router.push(path);
@@ -79,6 +140,7 @@ async function reachEnd() {
 }
 
 afterEach(() => {
+  localStorage.clear();
   w?.unmount();
   document.body.innerHTML = "";
 });
@@ -315,5 +377,50 @@ describe("ajustement par étape", () => {
     await vi.waitFor(async () => expect(await db.adjustments.count()).toBe(0));
     await flushPromises();
     expect(w.findAll("[data-testid=step]")[0]!.text()).not.toContain("ajusté");
+  });
+});
+
+describe("conseils au lecteur", () => {
+  const lines = () => w.findAll("[data-testid=conseil]").map((l) => l.text());
+
+  test("sous les cues, deux lignes au plus, soignant daté d'abord", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    expect(lines()).toEqual([
+      "Soignant · 20/11 Rester dans le confortable",
+      "Moi Souffler en montant",
+    ]);
+  });
+
+  test("absentes pendant l'aperçu de l'étape suivante", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await w.get("[data-testid=primary]").trigger("click"); // série faite : repos
+    await flushPromises();
+    expect(w.find("[data-testid=upcoming]").exists()).toBe(true);
+    expect(lines()).toEqual([]);
+  });
+
+  test("réglage « Conseils » coupé : aucune ligne", async () => {
+    localStorage.setItem(
+      "conseils",
+      JSON.stringify({ all: false, moi: true, soignant: true, coach: true }),
+    );
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    expect(lines()).toEqual([]);
+  });
+
+  test("étape caution : pas de coach, soignant gardé, avertissement présent", async () => {
+    await mountAt("/seance/g/go", "[data-testid=where]");
+    expect(w.find("[data-testid=caution]").exists()).toBe(true);
+    expect(lines()).toEqual(["Soignant · 05/11 Avis daté"]);
+  });
+
+  test("tout coupé : l'avertissement caution reste", async () => {
+    localStorage.setItem(
+      "conseils",
+      JSON.stringify({ all: false, moi: true, soignant: true, coach: true }),
+    );
+    await mountAt("/seance/g/go", "[data-testid=where]");
+    expect(lines()).toEqual([]);
+    expect(w.find("[data-testid=caution]").exists()).toBe(true);
   });
 });

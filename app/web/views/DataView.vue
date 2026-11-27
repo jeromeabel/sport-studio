@@ -8,6 +8,7 @@ import { useAppStore } from "../stores/app";
 import { useStorage } from "@vueuse/core";
 import { buildJournalExport } from "../../domain/journal";
 import { ddmm } from "../../domain/home";
+import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSignalPrefs } from "../composables/useSignals";
 
 const store = useAppStore();
@@ -74,6 +75,12 @@ function cancelImport() {
 }
 
 const { sound, vibration } = useSignalPrefs();
+const conseilPrefs = useConseilPrefs();
+const CONSEIL_SOURCES = [
+  { id: "moi", label: "Moi" },
+  { id: "soignant", label: "Soignant" },
+  { id: "coach", label: "Coach" },
+] as const;
 const lastExportAt = useStorage<string | null>("lastExportAt", null);
 const exported = ref<number | null>(null);
 const exportError = ref<string | null>(null);
@@ -233,6 +240,30 @@ async function onPick(e: Event) {
         <label class="flex min-h-12 items-center justify-between">
           <span>Vibration</span>
           <input v-model="vibration" type="checkbox" class="size-6" data-testid="vibration" />
+        </label>
+        <label class="flex min-h-12 items-center justify-between">
+          <span>Conseils</span>
+          <input
+            v-model="conseilPrefs.all"
+            type="checkbox"
+            class="size-6"
+            data-testid="conseil-all"
+          />
+        </label>
+        <label
+          v-for="s in CONSEIL_SOURCES"
+          :key="s.id"
+          class="flex min-h-12 items-center justify-between pl-4"
+          :class="{ 'opacity-50': !conseilPrefs.all }"
+        >
+          <span>{{ s.label }}</span>
+          <input
+            v-model="conseilPrefs[s.id]"
+            type="checkbox"
+            class="size-6"
+            :disabled="!conseilPrefs.all"
+            :data-testid="`conseil-${s.id}`"
+          />
         </label>
       </div>
 

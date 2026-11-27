@@ -192,4 +192,22 @@ describe("DataView", () => {
       expect(w.get("[role=alert]").text()).toContain("Le fichier reçu n'a pas pu être lu.");
     });
   });
+
+  test("réglages des conseils : quatre cases, sources grisées quand Conseils est décoché", async () => {
+    localStorage.clear();
+    const { w } = await mountView();
+    const box = (id: string) => w.get(`[data-testid=conseil-${id}]`);
+    expect(
+      ["all", "moi", "soignant", "coach"].map((id) =>
+        w.find(`[data-testid=conseil-${id}]`).exists(),
+      ),
+    ).toEqual([true, true, true, true]);
+    expect(box("moi").attributes("disabled")).toBeUndefined();
+    await box("all").setValue(false);
+    for (const id of ["moi", "soignant", "coach"]) {
+      expect(box(id).attributes("disabled")).toBeDefined();
+    }
+    expect(JSON.parse(localStorage.getItem("conseils")!).all).toBe(false);
+    localStorage.clear();
+  });
 });

@@ -5,14 +5,17 @@ import { Backpack } from "@lucide/vue";
 import { adjustFields, isNoChange } from "../../domain/adjust";
 import { plannedDose } from "../../domain/dose-view";
 import { isSessionActive } from "../../domain/home";
+import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
 import { DAYS, type Day, type Dose } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
 import { Button } from "@/components/ui/button";
+import ConseilList from "@/components/ConseilList.vue";
 import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import StepCard from "@/components/StepCard.vue";
+import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
@@ -38,6 +41,12 @@ const plan = computed<PlanStep[]>(() =>
         week: store.currentWeek,
         adjustments: store.adjustments,
       })
+    : [],
+);
+const conseilPrefs = useConseilPrefs();
+const conseils = computed(() =>
+  store.bundle
+    ? conseilLines(store.bundle.conseils, { seance: slug.value }, conseilPrefs.value, { max: 3 })
     : [],
 );
 const kit = computed(() => formatKit(planEquipment(plan.value), planPlace(plan.value)));
@@ -106,6 +115,8 @@ async function resetAdjust(): Promise<void> {
           <span>À prévoir : {{ kit }}</span>
         </p>
       </div>
+
+      <ConseilList :lines="conseils" />
 
       <p v-if="plan.length === 0">Aucune étape aujourd'hui.</p>
 
