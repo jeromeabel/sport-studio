@@ -68,6 +68,7 @@ const state: StudioState = {
       },
     ],
     programmes: [],
+    conseils: [],
   },
   errors: [],
   invalid: [],

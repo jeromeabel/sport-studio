@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { useStudioStore } from "./store";
 
 const state = {
-  studio: { exercises: [], seances: [], programmes: [] },
+  studio: { exercises: [], seances: [], programmes: [], conseils: [] },
   errors: ["une erreur"],
   invalid: [],
   versions: { "catalogue/a.md": "abc" },

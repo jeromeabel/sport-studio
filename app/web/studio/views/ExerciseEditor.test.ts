@@ -35,6 +35,7 @@ const state: StudioState = {
     ],
     seances: [],
     programmes: [],
+    conseils: [],
   },
   errors: [],
   invalid: [],

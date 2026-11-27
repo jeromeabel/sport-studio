@@ -1,3 +1,4 @@
+import { ConseilFrontmatter, type Conseil } from "./conseil";
 import { NoteError, parseNote, splitCues } from "./note";
 import {
   ExerciseFrontmatter,
@@ -10,9 +11,20 @@ import {
 } from "./schema";
 
 export type StudioFiles = { notes: { path: string; text: string }[]; images: Set<string> };
-export type Studio = { exercises: Exercise[]; seances: Seance[]; programmes: Programme[] };
+export type Studio = {
+  exercises: Exercise[];
+  seances: Seance[];
+  programmes: Programme[];
+  conseils: Conseil[];
+};
 
-export const FOLDERS = ["catalogue", "data/catalogue", "data/seances", "data/programmes"] as const;
+export const FOLDERS = [
+  "catalogue",
+  "data/catalogue",
+  "data/seances",
+  "data/programmes",
+  "data/conseils",
+] as const;
 type Folder = (typeof FOLDERS)[number];
 
 const folderOf = (path: string): Folder | undefined =>
@@ -52,7 +64,7 @@ export function usedBy(studio: Studio, slug: string): string[] {
 /** Lit chaque note selon son dossier, puis contrôle placement, doublons, images et références. */
 export function checkStudio(files: StudioFiles): { studio: Studio; errors: string[] } {
   const errors: string[] = [];
-  const studio: Studio = { exercises: [], seances: [], programmes: [] };
+  const studio: Studio = { exercises: [], seances: [], programmes: [], conseils: [] };
   const exercisePaths = new Map<string, string>();
   const imageOwners = new Map<string, string>();
 
@@ -115,6 +127,10 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       const r = parseWith(path, text, SeanceFrontmatter);
       if (!r.ok) errors.push(...r.errors);
       else studio.seances.push({ ...r.value.data, slug, notes: r.value.body });
+    } else if (folder === "data/conseils") {
+      const r = parseWith(path, text, ConseilFrontmatter);
+      if (!r.ok) errors.push(...r.errors);
+      else studio.conseils.push({ ...r.value.data, slug, notes: r.value.body });
     } else {
       const r = parseWith(path, text, ProgrammeFrontmatter);
       if (!r.ok) errors.push(...r.errors);
@@ -148,6 +164,15 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
         }
       }
     });
+  }
+
+  const seanceKnown = new Set(studio.seances.map((s) => s.slug));
+  for (const c of studio.conseils) {
+    const [kind, target, ok] =
+      "exercice" in c.anchor
+        ? (["exercice", c.anchor.exercice, known.has(c.anchor.exercice)] as const)
+        : (["séance", c.anchor.seance, seanceKnown.has(c.anchor.seance)] as const);
+    if (!ok) errors.push(`data/conseils/${c.slug}.md : anchor : ${kind} « ${target} » introuvable`);
   }
 
   return { studio, errors };

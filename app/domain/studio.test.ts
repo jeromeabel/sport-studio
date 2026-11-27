@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { conseilWarnings } from "./conseil";
 import { checkStudio, usedBy, type StudioFiles } from "./studio";
 
 const exo = (name: string, image: string, priv = false) =>
@@ -7,6 +8,10 @@ const seance = (slug: string) =>
   `---\ntitle: S\nphases:\n  - title: Corps\n    steps:\n      - { id: etape-1, slug: ${slug}, label: E }\n---\n`;
 const programme = (s: string) =>
   `---\nname: P\nstart: 2026-11-30\nweeks: 1\ngoal: g\nblocks:\n  - weeks: 1\n    days:\n      lun: { items: [{ seance: ${s} }] }\n---\n`;
+
+const conseil = (anchor: string, source = "coach", extra = "") =>
+  `---\ntext: Un repère\nsource: ${source}\nanchor: ${anchor}\ndate: 2026-12-01\n${extra}---\nCorps.\n`;
+const cautionSeance = `---\ntitle: S\nphases:\n  - title: Corps\n    steps:\n      - { id: etape-1, slug: planche, label: E, status: caution }\n---\n`;
 
 const base = (): StudioFiles => ({
   notes: [
@@ -128,4 +133,59 @@ describe("usedBy", () => {
     expect(usedBy(studio, "planche")).toEqual(["s"]);
     expect(usedBy(studio, "pont")).toEqual([]);
   });
+});
+
+describe("conseils", () => {
+  const withC = (anchor: string, source = "coach", extra = "") =>
+    withNote(base(), "data/conseils/a.md", conseil(anchor, source, extra));
+
+  it("lit data/conseils/a.md : slug et corps en notes", () => {
+    const { studio, errors } = checkStudio(withC("{ exercice: planche }"));
+    expect(errors).toEqual([]);
+    expect(studio.conseils).toHaveLength(1);
+    expect(studio.conseils[0]).toMatchObject({ slug: "a", notes: "Corps.\n", active: true });
+  });
+  it("ancre exercice inconnue : erreur", () => {
+    expect(checkStudio(withC("{ exercice: zz }")).errors).toEqual([
+      "data/conseils/a.md : anchor : exercice « zz » introuvable",
+    ]);
+  });
+  it("ancre séance inconnue : erreur", () => {
+    expect(checkStudio(withC("{ seance: zz }")).errors).toEqual([
+      "data/conseils/a.md : anchor : séance « zz » introuvable",
+    ]);
+  });
+  it("ancre vers un exercice privé acceptée", () => {
+    expect(checkStudio(withC("{ exercice: x }")).errors).toEqual([]);
+  });
+  it("text multiligne : erreur et rien de lu", () => {
+    const f = withNote(
+      base(),
+      "data/conseils/a.md",
+      `---\ntext: "a\\nb"\nsource: moi\nanchor: { exercice: x }\ndate: 2026-12-01\n---\n`,
+    );
+    const { studio, errors } = checkStudio(f);
+    expect(errors.join("\n")).toContain("une seule ligne");
+    expect(studio.conseils).toEqual([]);
+  });
+});
+
+describe("conseilWarnings", () => {
+  const run = (source: string, extra = "") => {
+    const f = withNote(
+      withNote(base(), "data/seances/s.md", cautionSeance),
+      "data/conseils/a.md",
+      conseil("{ exercice: planche }", source, extra),
+    );
+    const { studio, errors } = checkStudio(f);
+    expect(errors).toEqual([]);
+    return conseilWarnings(studio);
+  };
+  it("coach sur exercice en caution : 1 ligne", () => {
+    expect(run("coach")).toEqual([
+      "data/conseils/a.md : exercice « planche » en prudence dans s — voir avec le soignant",
+    ]);
+  });
+  it("soignant : aucune ligne", () => expect(run("soignant")).toEqual([]));
+  it("inactif : aucune ligne", () => expect(run("coach", "active: false\n")).toEqual([]));
 });

@@ -119,6 +119,7 @@ describe("programmesUsing", () => {
     const studio: Studio = {
       exercises: [],
       seances: [] as Seance[],
+      conseils: [],
       programmes: [
         programme("automne", { lun: { items: [{ seance: "renfo", main: true }] } }),
         programme("hiver", { mar: { items: [{ activity: "marche", label: "Marche" }] } }),

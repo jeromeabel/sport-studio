@@ -32,7 +32,7 @@ const seance = {
   phases: [{ title: "Corps", steps: [{ id: "planche", label: "Planche" }] }],
   notes: "",
 } as unknown as Seance;
-const studio: Studio = { exercises: [], seances: [seance], programmes: [] };
+const studio: Studio = { exercises: [], seances: [seance], programmes: [], conseils: [] };
 const journal: JournalRef[] = [
   { id: "j1", date: "2026-12-02", seance: "renfo", label: "" },
   { id: "j2", date: "2026-12-03", seance: null, label: "Marche 30 min" },

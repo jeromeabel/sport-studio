@@ -38,6 +38,11 @@ describe("findLeaks", () => {
     expect(r[0]).toMatch(/catalogue\/planche\.md/);
   });
 
+  test("champ conseil dans catalogue/ → refus", () => {
+    const r = findLeaks([{ path: "catalogue/x.md", content: note({ conseil: "à garder" }) }]);
+    expect(r.length).toBeGreaterThan(0);
+  });
+
   test("bundle.zip → refus", () => {
     expect(findLeaks([{ path: "bundle.zip", content: "" }])[0]).toMatch(/zip/);
   });

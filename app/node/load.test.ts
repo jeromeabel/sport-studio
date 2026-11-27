@@ -13,6 +13,7 @@ describe("loadStudioFiles", () => {
       "data/catalogue/gainage-lateral.md",
       "data/seances/renfo-base.md",
       "data/programmes/automne.md",
+      "data/conseils/coudes.md",
     ]);
     expect([...files.images].sort()).toEqual([
       "catalogue/planche.png",
