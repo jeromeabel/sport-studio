@@ -533,12 +533,6 @@ describe("propositions", () => {
     return { base: s.versions[POINT], programmeBase: s.versions[PROG] };
   };
 
-  // La séance de fixture n'a pas de dose à l'étape : `from` doit être absent pour que l'item s'applique.
-  beforeEach(async () => {
-    const text = (await read(POINT)).replace("    from: { sets: 2, hold: 20 }\n", "");
-    await writeFile(join(root, POINT), text);
-  });
-
   it("l'état contient les propositions et leur version", async () => {
     const s = await state();
     expect(s.propositions.map((p) => p.slug).sort()).toEqual([SEANCE_SLUG, POINT_SLUG]);
@@ -625,20 +619,35 @@ describe("propositions", () => {
     expect([await read(POINT), await read(PROG)]).toEqual([p1, p2]);
   });
 
-  it("apply : échec d'écriture de la proposition → programme restauré", async () => {
+  it.skipIf(process.getuid?.() === 0)(
+    "apply : échec d'écriture de la proposition → programme restauré",
+    async () => {
+      await decideAll();
+      const b = await applyBody();
+      const prog = await read(PROG);
+      const dir = join(root, "data/propositions");
+      await chmod(dir, 0o555);
+      try {
+        const r = await call(req("POST", url(POINT_SLUG, "apply"), b), now);
+        expect(r.status).toBe(500);
+        expect((r.body as { error: string }).error).toMatch(/EACCES/);
+        expect(await read(PROG)).toBe(prog);
+      } finally {
+        await chmod(dir, 0o755);
+      }
+    },
+  );
+
+  it("apply : `from` différent de la dose résolue → obsolète, seule la proposition est écrite", async () => {
+    const text = (await read(POINT)).replace("hold: 20 }", "hold: 25 }");
+    await writeFile(join(root, POINT), text);
     await decideAll();
-    const b = await applyBody();
     const prog = await read(PROG);
-    const dir = join(root, "data/propositions");
-    await chmod(dir, 0o555);
-    try {
-      const r = await call(req("POST", url(POINT_SLUG, "apply"), b), now);
-      if (r.status === 200) return; // chmod sans effet (root) : rien à vérifier
-      expect(r.status).toBe(500);
-      expect(await read(PROG)).toBe(prog);
-    } finally {
-      await chmod(dir, 0o755);
-    }
+    const r = await call(req("POST", url(POINT_SLUG, "apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: { outcome: string }[] }).outcomes[0].outcome).toBe("obsolete");
+    expect(await read(PROG)).toBe(prog);
+    expect((parseNote(await read(POINT)).data as { status: string }).status).toBe("done");
   });
 
   it("close : point non décidé → 422 ; tout décidé → done, programme intact", async () => {

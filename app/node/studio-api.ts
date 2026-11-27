@@ -224,9 +224,13 @@ async function writeAll(root: string, ops: FileOp[], files: StudioFiles) {
     }
   } catch (e) {
     for (const op of done) {
-      const before = textAt(files, op.path);
-      if (before === undefined) await rm(join(root, op.path), { force: true });
-      else await writeText(root, op.path, before);
+      try {
+        const before = textAt(files, op.path);
+        if (before === undefined) await rm(join(root, op.path), { force: true });
+        else await writeText(root, op.path, before);
+      } catch {
+        // on continue la restauration des autres notes ; l'erreur d'origine est relancée
+      }
     }
     throw e;
   }
