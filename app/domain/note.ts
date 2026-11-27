@@ -1,4 +1,4 @@
-import { Document, isMap, isScalar, isSeq, parse, visit } from "yaml";
+import { Document, isMap, isNode, isScalar, isSeq, parse, parseDocument, visit } from "yaml";
 
 export class NoteError extends Error {
   constructor(message: string) {
@@ -63,4 +63,19 @@ export function splitCues(body: string): { cues: string[]; rest: string } {
 export function joinCues(cues: string[], rest: string): string {
   const list = cues.map((c) => `- ${c}\n`).join("");
   return cues.length > 0 && rest !== "" ? `${list}\n${rest}` : list + rest;
+}
+
+/** Vrai si le frontmatter porte des commentaires YAML (perdus à la réécriture). */
+export function hasFrontmatterComments(text: string): boolean {
+  const match = text.startsWith("---\n") ? FRONTMATTER.exec(text) : null;
+  if (!match) return false;
+  const doc = parseDocument(match[1]);
+  let found = Boolean(doc.comment || doc.commentBefore);
+  visit(doc, (_, node) => {
+    if (isNode(node) && (node.comment || node.commentBefore)) {
+      found = true;
+      return visit.BREAK;
+    }
+  });
+  return found;
 }

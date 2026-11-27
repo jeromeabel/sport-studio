@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { joinCues, NoteError, parseNote, serializeNote, splitCues } from "./note";
+import {
+  hasFrontmatterComments,
+  joinCues,
+  NoteError,
+  parseNote,
+  serializeNote,
+  splitCues,
+} from "./note";
 
 test("aller-retour", () => {
   const data = { name: "Planche", dose: { sets: 3, hold: 30 } };
@@ -42,4 +49,11 @@ test("frontmatter vide ou scalaire → NoteError ; corps vide accepté", () => {
   expect(() => parseNote("---\njuste du texte\n---\n")).toThrow(NoteError);
   expect(parseNote("---\n---\n")).toEqual({ data: {}, body: "" });
   expect(parseNote("---\na: 1\n---\n")).toEqual({ data: { a: 1 }, body: "" });
+});
+
+test("hasFrontmatterComments", () => {
+  expect(hasFrontmatterComments("---\nname: x # c\n---\n")).toBe(true);
+  expect(hasFrontmatterComments("---\n# titre\nname: x\n---\n")).toBe(true);
+  expect(hasFrontmatterComments("---\nname: x\n---\n")).toBe(false);
+  expect(hasFrontmatterComments("---\nname: x\n---\ncorps # pas un commentaire\n")).toBe(false);
 });

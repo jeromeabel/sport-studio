@@ -70,7 +70,7 @@ export function resolveSchedule(
 }
 
 /** `start + n×7 jours`, en UTC, `AAAA-MM-JJ`. */
-function addWeeks(start: string, n: number): string {
+export function addWeeks(start: string, n: number): string {
   const [y, m, d] = start.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + n * 7)).toISOString().slice(0, 10);
 }
