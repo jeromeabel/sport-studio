@@ -925,3 +925,185 @@ describe("propositions", () => {
     expect(r2.status).toBe(422);
   });
 });
+
+describe("propositions conseil", () => {
+  const SLUG = "2026-12-08-conseils";
+  const PATH = `data/propositions/${SLUG}.md`;
+  const VIEUX = "data/conseils/vieux.md";
+  const now = at("2026-12-09");
+  const url = (action: string) => `/api/studio/proposition/${SLUG}/${action}`;
+  const vieux = `---
+text: Ancien conseil du coach
+source: coach
+anchor: { exercice: planche }
+date: 2026-11-01
+---
+Raisonnement d'origine.
+`;
+  const proposition = `---
+kind: conseil
+date: 2026-12-08
+status: open
+summary: Conseils de fixture
+items:
+  - id: c1
+    anchor: { exercice: planche }
+    text: Souffler en montant
+    why: Première semaine.
+    refs: [data/savoir/sport/exemple.md]
+  - id: c2
+    action: deactivate
+    target: vieux
+    why: Acquis.
+---
+Raisonnement de fixture.
+`;
+
+  beforeEach(async () => {
+    await writeFile(join(root, VIEUX), vieux);
+    await writeFile(join(root, PATH), proposition);
+  });
+
+  const decide = async (item: string, decision: string, extra: object = {}) => {
+    const s = await state();
+    return call(
+      req("PUT", url("decision"), { base: s.versions[PATH], item, decision, ...extra }),
+      now,
+    );
+  };
+  const decideAll = async () => {
+    expect((await decide("c1", "modified", { final: "Souffler en remontant" })).status).toBe(200);
+    expect((await decide("c2", "accepted")).status).toBe(200);
+  };
+  const applyBody = async () => {
+    const s = await state();
+    return { base: s.versions[PATH], bases: { [VIEUX]: s.versions[VIEUX] } };
+  };
+
+  it("decision : note réécrite avec final, corps préservé", async () => {
+    await decideAll();
+    const note = parseNote(await read(PATH));
+    const data = note.data as { status: string; items: { decision?: string; final?: string }[] };
+    expect(data.status).toBe("open");
+    expect(data.items[0]).toMatchObject({ decision: "modified", final: "Souffler en remontant" });
+    expect(data.items[1].decision).toBe("accepted");
+    expect(note.body).toBe("Raisonnement de fixture.\n");
+  });
+
+  it("decision : modified sur deactivate → 422, final non texte → 400", async () => {
+    const before = await read(PATH);
+    expect((await decide("c2", "modified", { final: "x" })).status).toBe(422);
+    expect((await decide("c1", "modified", { final: { reps: 3 } })).status).toBe(400);
+    expect((await decide("c1", "modified", { final: "x".repeat(121) })).status).toBe(422);
+    expect(await read(PATH)).toBe(before);
+  });
+
+  it("apply : notes écrites et proposition done, sans programmeBase", async () => {
+    await decideAll();
+    const r = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes).toEqual([
+      { id: "c1", outcome: "applied" },
+      { id: "c2", outcome: "applied" },
+    ]);
+    const added = parseNote(await read("data/conseils/planche-1.md"));
+    expect(added.data).toEqual({
+      text: "Souffler en remontant",
+      source: "coach",
+      anchor: { exercice: "planche" },
+      date: "2026-12-09",
+      ref: "data/savoir/sport/exemple.md",
+      active: true,
+    });
+    expect(added.body).toBe("Première semaine.\n");
+    const off = parseNote(await read(VIEUX));
+    expect((off.data as { active: boolean }).active).toBe(false);
+    expect(off.body).toBe("Raisonnement d'origine.\n");
+    const prop = parseNote(await read(PATH)).data as { status: string };
+    expect(prop.status).toBe("done");
+    expect((await state()).errors).toEqual([]);
+  });
+
+  it("apply : panne de la proposition → aucune note de conseil créée, cible et proposition intactes", async () => {
+    await decideAll();
+    const b = await applyBody();
+    const original = await read(PATH);
+    failing.suffixes = [`${SLUG}.md`];
+    const r = await call(req("POST", url("apply"), b), now);
+    expect(r.status).toBe(500);
+    expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(false);
+    expect(await read(VIEUX)).toBe(vieux);
+    expect(await read(PATH)).toBe(original);
+  });
+
+  it("apply : bases absente ou périmée pour une cible deactivate → 409, rien écrit", async () => {
+    await decideAll();
+    const b = await applyBody();
+    const original = await read(PATH);
+    const missing = await call(req("POST", url("apply"), { base: b.base }), now);
+    expect(missing.status).toBe(409);
+    expect((missing.body as { error: string }).error).toBe(
+      `${VIEUX} : note modifiée ailleurs, recharger`,
+    );
+    const stale = await call(
+      req("POST", url("apply"), { base: b.base, bases: { [VIEUX]: "0".repeat(64) } }),
+      now,
+    );
+    expect(stale.status).toBe(409);
+    expect(await read(PATH)).toBe(original);
+    expect(await read(VIEUX)).toBe(vieux);
+    expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(false);
+  });
+
+  it("apply : bases mal formée → 400", async () => {
+    await decideAll();
+    const b = await applyBody();
+    const r = await call(req("POST", url("apply"), { base: b.base, bases: [] }), now);
+    expect(r.status).toBe(400);
+  });
+
+  it("apply : cible supprimée entre-temps → item blocked, l'ajout appliqué", async () => {
+    await decideAll();
+    const b = await applyBody();
+    await rm(join(root, VIEUX));
+    const r = await call(
+      req("POST", url("apply"), { ...b, base: (await state()).versions[PATH] }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes).toEqual([
+      { id: "c1", outcome: "applied" },
+      { id: "c2", outcome: "blocked", outcomeNote: "conseil introuvable" },
+    ]);
+    expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(true);
+  });
+
+  it("apply sur une note done → 422 ; apply non décidé → 422", async () => {
+    const early = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(early.status).toBe(422);
+    await decideAll();
+    expect((await call(req("POST", url("apply"), await applyBody()), now)).status).toBe(200);
+    const r = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toBe("proposition déjà traitée");
+  });
+
+  it("close : non décidé → 422 ; tout refusé → done, rien écrit", async () => {
+    const s = await state();
+    expect((await call(req("POST", url("close"), { base: s.versions[PATH] }), now)).status).toBe(
+      422,
+    );
+    expect((await decide("c1", "refused")).status).toBe(200);
+    expect((await decide("c2", "refused")).status).toBe(200);
+    const r = await call(req("POST", url("close"), { base: (await state()).versions[PATH] }), now);
+    expect(r.status).toBe(200);
+    expect((parseNote(await read(PATH)).data as { status: string }).status).toBe("done");
+    expect(await read(VIEUX)).toBe(vieux);
+  });
+
+  it("seance depuis une proposition conseil → 422", async () => {
+    const s = await state();
+    const r = await call(req("POST", url("seance"), { base: s.versions[PATH], slug: "x" }), now);
+    expect(r.status).toBe(422);
+  });
+});

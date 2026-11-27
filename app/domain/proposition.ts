@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ConseilAnchor, ConseilText } from "./conseil";
 import { deepEqualDose } from "./dose-view";
 import { NoteError, parseNote } from "./note";
 import { Dose, SeanceFrontmatter, formatZodError } from "./schema";
@@ -115,7 +116,84 @@ export const PointProposition = z
   });
 export type PointProposition = z.infer<typeof PointProposition>;
 
-export const Proposition = z.discriminatedUnion("kind", [SeanceProposition, PointProposition]);
+export const CONSEIL_ACTIONS = ["add", "deactivate"] as const;
+export type ConseilAction = (typeof CONSEIL_ACTIONS)[number];
+
+/** Décisions permises : `add` s'accepte, se modifie ou se refuse ; `deactivate` s'accepte ou se refuse. */
+export function allowedConseilDecisions(action: ConseilAction): readonly Decision[] {
+  return action === "add" ? ["accepted", "modified", "refused"] : ["accepted", "refused"];
+}
+
+export const ConseilItem = z
+  .object({
+    id: z.string().min(1),
+    action: z.enum(CONSEIL_ACTIONS).default("add"),
+    anchor: ConseilAnchor.optional(),
+    text: ConseilText.optional(),
+    target: z.string().min(1).optional(),
+    why: z.string(),
+    refs: z.array(z.string()).default([]),
+    decision: z.enum(["accepted", "modified", "refused"]).optional(),
+    final: ConseilText.optional(),
+    outcome: z.enum(OUTCOMES).optional(),
+    outcomeNote: z.string().optional(),
+  })
+  .strict()
+  .superRefine((it, ctx) => {
+    const add = (field: string, message: string) =>
+      ctx.addIssue({ code: "custom", message, path: [field] });
+    if (it.action === "add") {
+      if (!it.anchor) add("anchor", "ancre requise");
+      if (it.text === undefined) add("text", "texte requis");
+      if (it.target !== undefined) add("target", "pas de cible pour l'action add");
+    } else {
+      if (it.target === undefined) add("target", "cible requise");
+      if (it.anchor) add("anchor", "pas d'ancre pour l'action deactivate");
+      if (it.text !== undefined) add("text", "pas de texte pour l'action deactivate");
+    }
+    if (it.decision && !allowedConseilDecisions(it.action).includes(it.decision)) {
+      add("decision", `décision « ${it.decision} » impossible pour l'action ${it.action}`);
+    }
+    if (it.decision === "modified" && it.final === undefined) add("final", "texte final requis");
+    if (it.decision !== "modified" && it.final !== undefined) {
+      add("final", "texte final seulement pour une décision modified");
+    }
+  });
+export type ConseilItem = z.infer<typeof ConseilItem>;
+
+export const ConseilProposition = z
+  .object({
+    kind: z.literal("conseil"),
+    date: ISO_DATE,
+    status: STATUS,
+    summary: z.string(),
+    items: z.array(ConseilItem).min(1),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const seen = new Set<string>();
+    p.items.forEach((it, i) => {
+      const add = (field: string, message: string) =>
+        ctx.addIssue({ code: "custom", message, path: ["items", i, field] });
+      if (seen.has(it.id)) add("id", `identifiant d'item en double : ${it.id}`);
+      seen.add(it.id);
+      if (it.outcome !== undefined || it.outcomeNote !== undefined) {
+        if (it.decision !== "accepted" && it.decision !== "modified") {
+          add("outcome", "résultat seulement sur un item accepted ou modified");
+        } else if (p.status !== "done") {
+          add("outcome", "résultat seulement sur une proposition traitée (done)");
+        }
+      }
+      if (p.status === "done" && !it.decision) add("decision", "décision manquante");
+    });
+  });
+export type ConseilProposition = z.infer<typeof ConseilProposition>;
+
+export const Proposition = z.discriminatedUnion("kind", [
+  SeanceProposition,
+  PointProposition,
+  ConseilProposition,
+]);
 export type Proposition = z.infer<typeof Proposition>;
 
 export type PropositionNote = {
@@ -148,6 +226,7 @@ export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
     }
     return errors;
   }
+  if (p.kind === "conseil") return conseilRefIssues(p, studio);
   if (!studio.programmes.some((g) => g.slug === p.programme)) {
     errors.push({ message: `programme « ${p.programme} » introuvable` });
   }
@@ -162,6 +241,46 @@ export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
     } else if ((it.action === "up" || it.action === "down") && step.status) {
       const state = step.status === "caution" ? "en prudence" : "en pause";
       errors.push({ message: `item ${it.id} : étape ${state} — ${PRUDENCE}`, item: it.id });
+    }
+  }
+  return errors;
+}
+
+/** Séance et étape `paused` / `caution` qui portent l'exercice, s'il y en a une. */
+export function flaggedStep(studio: Studio, exercice: string) {
+  for (const s of studio.seances) {
+    for (const ph of s.phases) {
+      const step = ph.steps.find((st) => st.slug === exercice && st.status !== undefined);
+      if (step) return { seance: s.slug, status: step.status! };
+    }
+  }
+  return undefined;
+}
+
+function conseilRefIssues(p: ConseilProposition, studio: Studio): RefIssue[] {
+  const errors: RefIssue[] = [];
+  for (const it of p.items) {
+    const push = (message: string) =>
+      errors.push({ message: `item ${it.id} : ${message}`, item: it.id });
+    if (it.action === "add" && it.anchor) {
+      if ("exercice" in it.anchor) {
+        const exo = it.anchor.exercice;
+        const flagged = flaggedStep(studio, exo);
+        if (!studio.exercises.some((e) => e.slug === exo)) push(`exercice « ${exo} » introuvable`);
+        else if (flagged) {
+          const state = flagged.status === "caution" ? "en prudence" : "en pause";
+          push(`exercice « ${exo} » ${state} dans ${flagged.seance} — ${PRUDENCE}`);
+        }
+      } else {
+        const seance = it.anchor.seance;
+        if (!studio.seances.some((s) => s.slug === seance))
+          push(`séance « ${seance} » introuvable`);
+      }
+    } else if (it.action === "deactivate" && it.target !== undefined) {
+      const target = studio.conseils.find((c) => c.slug === it.target);
+      if (!target) push(`conseil « ${it.target} » introuvable`);
+      else if (target.source !== "coach") push("seuls les conseils du coach");
+      else if (!target.active) push(`conseil « ${it.target} » déjà inactif`);
     }
   }
   return errors;
@@ -191,7 +310,7 @@ export function parsePropositionNote(path: string, text: string, studio: Studio)
   }
 }
 
-type Decided = { ok: true; value: PointProposition } | { ok: false; error: string };
+type Decided<T = PointProposition> = { ok: true; value: T } | { ok: false; error: string };
 
 /** Enregistre (ou remplace) la décision d'un item ; `final` seulement pour `modified`. */
 export function decideItem(
@@ -216,12 +335,39 @@ export function decideItem(
   };
 }
 
-export function pointProgress(p: PointProposition): {
-  decided: number;
-  total: number;
-  canApply: boolean;
-  canClose: boolean;
-} {
+/** Enregistre (ou remplace) la décision d'un item de conseil ; `final` seulement pour `modified`. */
+export function decideConseilItem(
+  p: ConseilProposition,
+  id: string,
+  decision: Decision,
+  final?: string,
+): Decided<ConseilProposition> {
+  if (p.status === "done") return { ok: false, error: "proposition déjà traitée" };
+  const item = p.items.find((it) => it.id === id);
+  if (!item) return { ok: false, error: `item ${id} introuvable` };
+  if (decision === "seen" || !allowedConseilDecisions(item.action).includes(decision)) {
+    return { ok: false, error: `décision « ${decision} » impossible pour l'action ${item.action}` };
+  }
+  const next: ConseilItem = { ...item, decision };
+  if (decision === "modified") {
+    if (final === undefined) return { ok: false, error: "texte final requis" };
+    if (!ConseilText.safeParse(final).success) {
+      return { ok: false, error: "texte final : une seule ligne, 120 caractères au plus" };
+    }
+    next.final = final;
+  } else delete next.final;
+  return {
+    ok: true,
+    value: { ...p, items: p.items.map((it) => (it.id === id ? next : it)) },
+  };
+}
+
+type Progress = { decided: number; total: number; canApply: boolean; canClose: boolean };
+
+export const pointProgress = (p: PointProposition): Progress => progress(p);
+export const conseilProgress = (p: ConseilProposition): Progress => progress(p);
+
+function progress(p: { status: "open" | "done"; items: { decision?: Decision }[] }): Progress {
   const total = p.items.length;
   const decided = p.items.filter((it) => it.decision).length;
   const all = p.status === "open" && decided === total;

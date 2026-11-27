@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  ConseilProposition,
   PointProposition,
+  Proposition,
   SeanceProposition,
+  checkRefIssues,
   checkRefs,
+  conseilProgress,
+  decideConseilItem,
   decideItem,
   parsePropositionNote,
   pointProgress,
   type PointItem,
+  type ConseilProposition as Conseil,
   type PointProposition as Point,
 } from "./proposition";
 import type { Studio } from "./studio";
@@ -222,6 +228,208 @@ describe("pointProgress", () => {
   });
   it("done", () => {
     const r = pointProgress(mk({ decision: "accepted" }, { decision: "seen" }, "done"));
+    expect(r).toMatchObject({ canApply: false, canClose: false });
+  });
+});
+
+const cItem = (o: Record<string, unknown> = {}) => ({
+  id: "c1",
+  anchor: { exercice: "planche" },
+  text: "Souffler en montant",
+  why: "première semaine",
+  ...o,
+});
+const conseilProp = (items: unknown[] = [cItem()], status = "open") => ({
+  kind: "conseil",
+  date: "2026-12-07",
+  status,
+  summary: "s",
+  items,
+});
+const okConseil = (v: unknown) => ConseilProposition.safeParse(v).success;
+const deact = (o: Record<string, unknown> = {}) => ({
+  id: "c2",
+  action: "deactivate",
+  target: "vieux",
+  why: "acquis",
+  ...o,
+});
+
+describe("ConseilProposition", () => {
+  it("add valide ; action add par défaut, refs []", () => {
+    const r = ConseilProposition.parse(conseilProp());
+    expect(r.items[0]).toMatchObject({ action: "add", refs: [] });
+  });
+  it("add sans text refusé, add avec target refusé", () => {
+    expect(okConseil(conseilProp([cItem({ text: undefined })]))).toBe(false);
+    expect(okConseil(conseilProp([cItem({ anchor: undefined })]))).toBe(false);
+    expect(okConseil(conseilProp([cItem({ target: "x" })]))).toBe(false);
+  });
+  it("deactivate avec anchor ou text refusé ; sans target refusé", () => {
+    expect(okConseil(conseilProp([deact()]))).toBe(true);
+    expect(okConseil(conseilProp([deact({ anchor: { exercice: "planche" } })]))).toBe(false);
+    expect(okConseil(conseilProp([deact({ text: "x" })]))).toBe(false);
+    expect(okConseil(conseilProp([deact({ target: undefined })]))).toBe(false);
+  });
+  it("modified sur deactivate refusé ; modified sur add exige final", () => {
+    expect(okConseil(conseilProp([deact({ decision: "modified", final: "x" })]))).toBe(false);
+    expect(okConseil(conseilProp([cItem({ decision: "modified" })]))).toBe(false);
+    expect(okConseil(conseilProp([cItem({ decision: "modified", final: "Autre" })]))).toBe(true);
+    expect(okConseil(conseilProp([cItem({ decision: "accepted", final: "Autre" })]))).toBe(false);
+  });
+  it("seen refusé", () => {
+    expect(okConseil(conseilProp([cItem({ decision: "seen" })]))).toBe(false);
+  });
+  it("final de 121 caractères ou multiligne refusé", () => {
+    const m = (final: string) => conseilProp([cItem({ decision: "modified", final })]);
+    expect(okConseil(m("x".repeat(121)))).toBe(false);
+    expect(okConseil(m("a\nb"))).toBe(false);
+    expect(okConseil(m("x".repeat(120)))).toBe(true);
+  });
+  it("ids en double ; done sans décision ; outcome sur open", () => {
+    expect(okConseil(conseilProp([cItem(), cItem()]))).toBe(false);
+    expect(okConseil(conseilProp([cItem()], "done"))).toBe(false);
+    expect(okConseil(conseilProp([cItem({ decision: "accepted", outcome: "applied" })]))).toBe(
+      false,
+    );
+    expect(
+      okConseil(conseilProp([cItem({ decision: "accepted", outcome: "applied" })], "done")),
+    ).toBe(true);
+  });
+  it("Proposition accepte kind conseil", () => {
+    expect(Proposition.safeParse(conseilProp()).success).toBe(true);
+  });
+});
+
+describe("checkRefs conseil", () => {
+  const withConseils = {
+    ...studio,
+    exercises: [{ slug: "planche" }, { slug: "pompe" }, { slug: "fente" }],
+    seances: [
+      {
+        slug: "renfo",
+        title: "R",
+        notes: "",
+        phases: [
+          {
+            title: "C",
+            steps: [
+              { id: "a1", slug: "planche", label: "A" },
+              { id: "b2", slug: "pompe", label: "B", status: "caution" },
+              { id: "c3", slug: "fente", label: "C", status: "paused" },
+            ],
+          },
+        ],
+      },
+    ],
+    conseils: [
+      { slug: "c-coach", source: "coach", active: true },
+      { slug: "c-soignant", source: "soignant", active: true },
+      { slug: "c-off", source: "coach", active: false },
+    ],
+  } as unknown as Studio;
+  const C = (items: unknown[]) => ConseilProposition.parse(conseilProp(items));
+  const issues = (items: unknown[]) => checkRefIssues(C(items), withConseils);
+
+  it("ancre valide, cible coach active : rien", () => {
+    expect(issues([cItem(), deact({ target: "c-coach" })])).toEqual([]);
+  });
+  it("ancre introuvable : erreur d'item", () => {
+    expect(issues([cItem({ anchor: { exercice: "inconnu" } })])).toEqual([
+      { message: "item c1 : exercice « inconnu » introuvable", item: "c1" },
+    ]);
+    expect(issues([cItem({ anchor: { seance: "absente" } })])).toEqual([
+      { message: "item c1 : séance « absente » introuvable", item: "c1" },
+    ]);
+  });
+  it("ancre sur exercice caution / paused : erreur d'item, non bloquante", () => {
+    expect(issues([cItem({ anchor: { exercice: "pompe" } })])).toEqual([
+      {
+        message:
+          "item c1 : exercice « pompe » en prudence dans renfo — seule action permise : voir avec le soignant",
+        item: "c1",
+      },
+    ]);
+    expect(issues([cItem({ anchor: { exercice: "fente" } })])[0].message).toContain("en pause");
+  });
+  it("cible soignant, inactive ou introuvable : erreur d'item", () => {
+    expect(issues([deact({ target: "c-soignant" })])).toEqual([
+      { message: "item c2 : seuls les conseils du coach", item: "c2" },
+    ]);
+    expect(issues([deact({ target: "c-off" })])).toEqual([
+      { message: "item c2 : conseil « c-off » déjà inactif", item: "c2" },
+    ]);
+    expect(issues([deact({ target: "absent" })])).toEqual([
+      { message: "item c2 : conseil « absent » introuvable", item: "c2" },
+    ]);
+  });
+  it("parsePropositionNote : erreurs d'item hors de blocking", () => {
+    const text = `---\nkind: conseil\ndate: 2026-12-07\nstatus: open\nsummary: s\nitems:\n  - { id: c1, anchor: { exercice: pompe }, text: T, why: w }\n---\n`;
+    const n = parsePropositionNote("data/propositions/c.md", text, withConseils);
+    expect(n.errors).toHaveLength(1);
+    expect(n.blocking).toEqual([]);
+  });
+});
+
+describe("decideConseilItem", () => {
+  const C = (items: unknown[] = [cItem(), deact()], status = "open") =>
+    ConseilProposition.parse(conseilProp(items, status)) as Conseil;
+  it("modified sans final → erreur", () => {
+    expect(decideConseilItem(C(), "c1", "modified")).toEqual({
+      ok: false,
+      error: "texte final requis",
+    });
+  });
+  it("modified avec final trop long → erreur", () => {
+    expect(decideConseilItem(C(), "c1", "modified", "x".repeat(121)).ok).toBe(false);
+  });
+  it("modified sur deactivate, seen → erreur", () => {
+    expect(decideConseilItem(C(), "c2", "modified", "x").ok).toBe(false);
+    expect(decideConseilItem(C(), "c1", "seen").ok).toBe(false);
+  });
+  it("re-décider remplace et retire final", () => {
+    const m = decideConseilItem(C(), "c1", "modified", "Autre texte");
+    expect(m.ok && m.value.items[0].final).toBe("Autre texte");
+    const a = m.ok && decideConseilItem(m.value, "c1", "accepted");
+    expect(a && a.ok && a.value.items[0]).toMatchObject({ decision: "accepted" });
+    expect(a && a.ok && "final" in a.value.items[0]).toBe(false);
+  });
+  it("item inconnu", () => {
+    expect(decideConseilItem(C(), "zz", "accepted")).toEqual({
+      ok: false,
+      error: "item zz introuvable",
+    });
+  });
+  it("sur done → proposition déjà traitée", () => {
+    const done = C([cItem({ decision: "refused" })], "done");
+    expect(decideConseilItem(done, "c1", "accepted")).toEqual({
+      ok: false,
+      error: "proposition déjà traitée",
+    });
+  });
+});
+
+describe("conseilProgress", () => {
+  const C = (items: unknown[], status = "open") =>
+    ConseilProposition.parse(conseilProp(items, status)) as Conseil;
+  it("tout refusé : clôturable, pas applicable", () => {
+    expect(conseilProgress(C([cItem({ decision: "refused" })]))).toEqual({
+      decided: 1,
+      total: 1,
+      canApply: false,
+      canClose: true,
+    });
+  });
+  it("accepted + non décidé ; accepted + refused", () => {
+    expect(conseilProgress(C([cItem({ decision: "accepted" }), deact()]))).toMatchObject({
+      canApply: false,
+      canClose: false,
+    });
+    const r = conseilProgress(C([cItem({ decision: "accepted" }), deact({ decision: "refused" })]));
+    expect(r).toMatchObject({ canApply: true, canClose: true });
+  });
+  it("done", () => {
+    const r = conseilProgress(C([cItem({ decision: "accepted" })], "done"));
     expect(r).toMatchObject({ canApply: false, canClose: false });
   });
 });

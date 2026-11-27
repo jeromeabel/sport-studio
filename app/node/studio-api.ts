@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ZodError } from "zod";
+import { applyConseils } from "../domain/apply-conseils";
 import { applyPoint } from "../domain/apply-point";
 import { ConseilFrontmatter } from "../domain/conseil";
 import { findLeaks } from "../domain/leaks";
@@ -8,8 +9,11 @@ import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit";
 import {
   DECISIONS,
+  conseilProgress,
+  decideConseilItem,
   decideItem,
   pointProgress,
+  type ConseilProposition,
   type Decision,
   type PointProposition,
   type PropositionNote,
@@ -424,11 +428,26 @@ async function propositionOf(root: string, slug: string, base: unknown) {
 const withDone = (note: PropositionNote, proposition: object) =>
   serializeNote(proposition, note.body);
 
-function pointOf(note: PropositionNote): PointProposition {
+/** Proposition décidable ligne par ligne : `point` ou `conseil` (une séance ne se décide pas). */
+function itemsOf(note: PropositionNote): PointProposition | ConseilProposition {
   if (!note.proposition) throw unprocessable(note.errors.join("\n"));
-  if (note.proposition.kind !== "point")
+  if (note.proposition.kind === "seance") {
     throw unprocessable("proposition de séance : pas de point");
+  }
   return note.proposition;
+}
+
+function doseFinal(v: unknown): Dose | undefined {
+  if (v === undefined) return undefined;
+  const parsed = Dose.safeParse(v);
+  if (!parsed.success) throw new HttpError(400, "final : dose invalide");
+  return parsed.data;
+}
+
+function textFinal(v: unknown): string | undefined {
+  if (v === undefined) return undefined;
+  if (typeof v !== "string") throw new HttpError(400, "final : texte attendu");
+  return v;
 }
 
 async function decide(root: string, slug: string, input: Json) {
@@ -437,27 +456,45 @@ async function decide(root: string, slug: string, input: Json) {
   if (!DECISIONS.includes(input.decision as Decision)) {
     throw new HttpError(400, `decision : ${DECISIONS.join(", ")}`);
   }
-  let final: Dose | undefined;
-  if (input.final !== undefined) {
-    const parsed = Dose.safeParse(input.final);
-    if (!parsed.success) throw new HttpError(400, "final : dose invalide");
-    final = parsed.data;
-  }
+  const decision = input.decision as Decision;
   const { note } = await propositionOf(root, slug, input.base);
-  const result = decideItem(pointOf(note), item, input.decision as Decision, final);
+  const p = itemsOf(note);
+  const result =
+    p.kind === "point"
+      ? decideItem(p, item, decision, doseFinal(input.final))
+      : decideConseilItem(p, item, decision, textFinal(input.final));
   if (!result.ok) throw unprocessable(result.error);
   await writeText(root, note.path, withDone(note, result.value));
   return json(await readState(root));
 }
 
+type Loaded = Awaited<ReturnType<typeof propositionOf>>;
+
 async function applyProposition(root: string, slug: string, input: Json, today: string) {
+  const loaded = await propositionOf(root, slug, input.base);
+  const p = itemsOf(loaded.note);
+  // Les erreurs d'item ne bloquent pas : l'application marque ces items `blocked`.
+  if (loaded.note.blocking.length > 0) throw unprocessable(loaded.note.blocking.join("\n"));
+  return p.kind === "point"
+    ? applyPointProposition(root, loaded, p, input, today)
+    : applyConseilProposition(root, loaded, p, input, today);
+}
+
+const outcomesOf = (items: { id: string; outcome?: string; outcomeNote?: string }[]) =>
+  items.flatMap((it) =>
+    it.outcome ? [{ id: it.id, outcome: it.outcome, outcomeNote: it.outcomeNote }] : [],
+  );
+
+async function applyPointProposition(
+  root: string,
+  { files, studio, note }: Loaded,
+  point: PointProposition,
+  input: Json,
+  today: string,
+) {
   if (typeof input.programmeBase !== "string") {
     throw new HttpError(400, "programmeBase : version attendue");
   }
-  const { files, studio, note } = await propositionOf(root, slug, input.base);
-  const point = pointOf(note);
-  // Les erreurs d'item ne bloquent pas : applyPoint marque ces items `blocked`.
-  if (note.blocking.length > 0) throw unprocessable(note.blocking.join("\n"));
   const programme = studio.programmes.find((p) => p.slug === point.programme);
   if (!programme) throw unprocessable(`programme « ${point.programme} » introuvable`);
   const programmePath = notePath("programme", programme.slug);
@@ -483,15 +520,54 @@ async function applyProposition(root: string, slug: string, input: Json, today: 
     ),
   );
   await writeAll(root, ops);
-  const outcomes = result.proposition.items.flatMap((it) =>
-    it.outcome ? [{ id: it.id, outcome: it.outcome, outcomeNote: it.outcomeNote }] : [],
-  );
   return json({
     state: await readState(root),
-    outcomes,
+    outcomes: outcomesOf(result.proposition.items),
     week: result.week,
     monday: result.monday,
   });
+}
+
+/** `bases` : version de chaque note visée par un `deactivate` accepté et encore présente (409 sinon). */
+async function applyConseilProposition(
+  root: string,
+  { files, studio, note }: Loaded,
+  p: ConseilProposition,
+  input: Json,
+  today: string,
+) {
+  const bases = input.bases ?? {};
+  if (!isRecord(bases) || !Object.values(bases).every((b) => typeof b === "string")) {
+    throw new HttpError(400, "bases : { chemin: version } attendu");
+  }
+  if (p.status === "done") throw unprocessable("proposition déjà traitée");
+  if (!conseilProgress(p).canApply) {
+    throw unprocessable("décider chaque ligne, au moins une acceptée");
+  }
+  for (const it of p.items) {
+    if (it.action !== "deactivate" || it.decision !== "accepted") continue;
+    const path = notePath("conseil", it.target!);
+    const current = textAt(files, path);
+    // Cible disparue : applyConseils marque l'item `blocked`.
+    if (current !== undefined && bases[path] !== sha256(current)) {
+      throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
+    }
+  }
+  const result = applyConseils(p, studio, today);
+  const targets = new Set(studio.conseils.map((c) => c.slug));
+  const ops: WriteOp[] = result.writes.map((w) => {
+    const path = notePath("conseil", w.slug);
+    const before = textAt(files, path);
+    // Une note illisible n'est pas dans `studio.conseils` : on ne l'écrase pas.
+    if (before !== undefined && !targets.has(w.slug)) {
+      throw new HttpError(409, `${path} : existe déjà`);
+    }
+    return { path, text: serializeNote(w.frontmatter, w.notes), before };
+  });
+  refuseNewErrors(checkFuture(files, ops));
+  ops.push({ path: note.path, text: withDone(note, result.proposition), before: note.text });
+  await writeAll(root, ops);
+  return json({ state: await readState(root), outcomes: outcomesOf(result.proposition.items) });
 }
 
 async function closeProposition(root: string, slug: string, input: Json) {
@@ -499,9 +575,13 @@ async function closeProposition(root: string, slug: string, input: Json) {
   const p = note.proposition;
   if (!p) throw unprocessable(note.errors.join("\n"));
   if (p.status === "done") throw unprocessable("proposition déjà traitée");
-  if (p.kind === "point" && !pointProgress(p).canClose) {
-    throw unprocessable("décider chaque ligne avant de clore");
-  }
+  const canClose =
+    p.kind === "point"
+      ? pointProgress(p).canClose
+      : p.kind === "conseil"
+        ? conseilProgress(p).canClose
+        : true;
+  if (!canClose) throw unprocessable("décider chaque ligne avant de clore");
   await writeText(root, note.path, withDone(note, { ...p, status: "done" }));
   return json(await readState(root));
 }
@@ -511,7 +591,7 @@ async function seanceFromProposition(root: string, slug: string, input: Json) {
   const { files, note } = await propositionOf(root, slug, input.base);
   const p = note.proposition;
   if (!p) throw unprocessable(note.errors.join("\n"));
-  if (p.kind !== "seance") throw unprocessable("proposition de point : pas de séance");
+  if (p.kind !== "seance") throw unprocessable(`proposition de ${p.kind} : pas de séance`);
   if (p.status === "done") throw unprocessable("proposition déjà traitée");
   if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
   const path = notePath("seance", name);
