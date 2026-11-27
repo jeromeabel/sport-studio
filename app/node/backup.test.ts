@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -35,6 +35,18 @@ describe("backupData", () => {
     expect(listed).toContain("data/HUB.md");
     expect(listed).toContain("data/journal/a.md");
     expect(listed.some((l) => l.startsWith("data/build"))).toBe(false);
+  });
+
+  it("archive lisible par le seul propriétaire", async () => {
+    const path = await backupData(root, dest, now);
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+  });
+
+  it("cible dans le dépôt ou relative → refus (l'archive fuirait)", async () => {
+    await mkdir(join(root, "backups"));
+    await expect(backupData(root, join(root, "backups"), now)).rejects.toThrow(/dépôt/);
+    await expect(backupData(root, root, now)).rejects.toThrow(/dépôt/);
+    await expect(backupData(root, "backups", now)).rejects.toThrow(/absolu/);
   });
 
   it("dossier cible absent (disque non monté) → refus", async () => {

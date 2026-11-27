@@ -67,9 +67,33 @@ describe("createShareServer", () => {
     expect(html).toContain("export &lt;invalide&gt;");
   });
 
+  it("dépôts simultanés : fusions l'une après l'autre", async () => {
+    let running = 0;
+    let overlap = false;
+    await new Promise<void>((r) => server.close(() => r()));
+    server = createShareServer({
+      token: TOKEN,
+      bundle: new Uint8Array(),
+      onJournal: async () => {
+        running++;
+        if (running > 1) overlap = true;
+        await new Promise((r) => setTimeout(r, 30));
+        running--;
+        return "ok";
+      },
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const all = await Promise.all([upload("1"), upload("2"), upload("3")]);
+    expect(all.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(overlap).toBe(false);
+  });
+
   it("trop gros → 413", async () => {
-    const res = await upload("x".repeat(MAX_UPLOAD + 1)).catch(() => null);
-    if (res) expect(res.status).toBe(413);
+    const res = await upload("x".repeat(MAX_UPLOAD + 1)).catch((e: unknown) => e);
+    // 413, ou connexion coupée par le serveur avant la fin de l'envoi.
+    if (res instanceof Response) expect(res.status).toBe(413);
+    else expect(res).toBeInstanceOf(Error);
     expect(received).toEqual([]);
   });
 });

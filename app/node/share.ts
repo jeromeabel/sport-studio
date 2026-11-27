@@ -98,6 +98,13 @@ async function readJournalField(req: IncomingMessage): Promise<string> {
 /** Serveur d'échange du réseau local : page, bundle, dépôt du journal — tout sous `/<jeton>/`. */
 export function createShareServer(o: ShareOptions): Server {
   const prefix = `/${o.token}/`;
+  // Une fusion à la fois : deux dépôts simultanés écriraient la même entrée sous deux noms.
+  let queue: Promise<unknown> = Promise.resolve();
+  const serial = (text: string) => {
+    const run = queue.then(() => o.onJournal(text));
+    queue = run.catch(() => undefined);
+    return run;
+  };
   return createServer(async (req, res) => {
     const path = (req.url ?? "").split("?")[0];
     const html = "text/html; charset=utf-8";
@@ -109,7 +116,7 @@ export function createShareServer(o: ShareOptions): Server {
     }
     if (req.method === "POST" && path === `${prefix}journal`) {
       try {
-        const summary = await o.onJournal(await readJournalField(req));
+        const summary = await serial(await readJournalField(req));
         return send(res, 200, html, result(`Journal reçu : ${summary}.`));
       } catch (e) {
         if (e instanceof TooLarge) {

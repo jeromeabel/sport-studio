@@ -49,6 +49,7 @@ describe("findPhoneDownload", () => {
     const dir = `${STORAGE}Download`;
     expect(await findPhoneDownload(fakeGio({ [dir]: [] }).gio, dir)).toBe(dir);
     expect(await findPhoneDownload(fakeGio({}).gio, dir)).toBeNull();
+    expect(await findPhoneDownload(fakeGio({ [dir]: [] }).gio, `${dir}/`)).toBe(dir);
   });
 });
 

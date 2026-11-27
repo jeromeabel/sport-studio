@@ -30,7 +30,10 @@ async function list(gio: Gio, uri: string): Promise<string[] | null> {
  * stockage d'un appareil MTP monté qui contient `Download`. Null si introuvable.
  */
 export async function findPhoneDownload(gio: Gio, phoneDir?: string): Promise<string | null> {
-  if (phoneDir !== undefined) return (await gio(["info", phoneDir])).ok ? phoneDir : null;
+  if (phoneDir !== undefined) {
+    const dir = phoneDir.replace(/\/+$/, "");
+    return (await gio(["info", dir])).ok ? dir : null;
+  }
   const mounts = await gio(["mount", "-l"]);
   if (!mounts.ok) return null;
   const roots = [...new Set([...mounts.stdout.matchAll(/->\s*(mtp:\/\/\S+)/g)].map((m) => m[1]))];

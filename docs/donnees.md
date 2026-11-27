@@ -218,9 +218,9 @@ La semaine affichée se calcule depuis `start` : `semaine = (jours écoulés ÷ 
 | `pnpm exo:publish <slug>`       | Déplace un exercice (note et PNG) de `data/catalogue/` vers `catalogue/` ; retire la ligne « Migré du vault le … » et affiche le corps, la dose et `doseNote` publiés |
 | `pnpm leak-guard`               | Refuse un commit touchant `data/` ou une note publique à champ perso (hook pre-commit) |
 | `pnpm send`                     | Compile puis copie le bundle vers `Download/SportStudio/bundle.zip` du téléphone (USB, MTP via `gio`) ; téléphone absent → « copie à la main » |
-| `pnpm pull`                     | Fusionne les `journal-*.json` de `Download/` et `Download/SportStudio/` du téléphone dans `data/journal/` ; ne supprime rien sur le téléphone |
+| `pnpm pull`                     | Fusionne les `journal-*.json` de `Download/` et `Download/SportStudio/` du téléphone dans `data/journal/` ; ne supprime rien sur le téléphone ; un export refusé n'arrête pas les suivants |
 | `pnpm share`                    | Compile puis sert, sur l'IP du réseau local, une page (QR dans le terminal) : télécharger le bundle, déposer le journal ; URL à jeton secret ; Ctrl-C ou 15 min sans échange pour arrêter |
-| `pnpm backup`                   | Archive `data/` (sans `data/build/`) en `sport-data-AAAA-MM-JJ-HHMMSS.tar.gz` vers `backupDir` ; dossier absent → refus |
+| `pnpm backup`                   | Archive `data/` (sans `data/build/`) en `sport-data-AAAA-MM-JJ-HHMMSS.tar.gz` (droits 600) vers `backupDir`, chemin absolu hors du dépôt ; dossier absent → refus |
 
 Le corps d'une note publiée par `exo:publish` devient public : le relire avant de commiter.
 
