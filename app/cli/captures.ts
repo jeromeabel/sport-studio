@@ -9,12 +9,11 @@
  * avec index.html (planche écran × format) et rapport.md (débordements, cibles < 48 px, erreurs).
  */
 import { unzipSync } from "fflate";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "playwright";
-import { createServer, type ViteDevServer } from "vite";
-import { compileBundleZip } from "../node/bundle-zip";
+import { hashUrl, loadBundleZip, startApp } from "../node/app-driver";
 
 const SIZES = [
   { width: 360, height: 640 },
@@ -36,26 +35,12 @@ const { values: args } = parseArgs({
 
 const root = process.cwd();
 
-async function loadBundle(): Promise<Uint8Array> {
-  if (args.demo) {
-    const r = await compileBundleZip(
-      join(root, "app/demo/studio"),
-      DEMO_DATE.slice(0, 10),
-      new Date(DEMO_DATE).toISOString(),
-    );
-    if (!("zip" in r)) throw new Error(`bundle de démo invalide :\n${r.errors.join("\n")}`);
-    return r.zip;
-  }
-  const path = args.bundle ?? join(root, "data/build/bundle.zip");
-  return readFile(path).then(
-    (b) => new Uint8Array(b),
-    () => {
-      throw new Error(`bundle introuvable : ${path} (lancer pnpm compile, ou --demo)`);
-    },
-  );
-}
-
-const zip = await loadBundle();
+const zip = await loadBundleZip({
+  demo: args.demo,
+  bundle: args.bundle,
+  root,
+  demoDate: DEMO_DATE,
+});
 const seances = (
   JSON.parse(new TextDecoder().decode(unzipSync(zip)["seances.json"])) as { slug: string }[]
 ).map((s) => s.slug);
@@ -64,16 +49,8 @@ const clockTime = new Date(args.date ?? (args.demo ? DEMO_DATE : Date.now()));
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const outDir = join(root, "data/captures", `${args.demo ? "demo-" : ""}${stamp}`);
 
-let server: ViteDevServer | null = null;
-let baseUrl = args.url;
-if (!baseUrl) {
-  server = await createServer({ logLevel: "warn", server: { port: 5174, strictPort: false } });
-  await server.listen();
-  baseUrl = server.resolvedUrls?.local[0];
-  if (!baseUrl) throw new Error("serveur Vite sans adresse locale");
-}
-// Routeur en mode hash : la route vit après « # ».
-const url = (path: string) => `${new URL(baseUrl).href}#${path}`;
+const app = await startApp(args.url);
+const url = (path: string) => hashUrl(app.baseUrl, path);
 
 type Shot = { combo: string; name: string; file: string };
 const shots: Shot[] = [];
@@ -315,5 +292,5 @@ try {
   console.log(`\n${relative(root, outDir)}/index.html`);
   console.log(`${relative(root, outDir)}/rapport.md : ${findings.length} point(s) à vérifier`);
 } finally {
-  await server?.close();
+  await app.close();
 }

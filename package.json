@@ -16,6 +16,7 @@
     "migrate": "tsx app/cli/migrate.ts",
     "exo:publish": "tsx app/cli/publish-exo.ts",
     "captures": "tsx app/cli/captures.ts",
+    "pdf": "tsx app/cli/pdf.ts",
     "send": "tsx app/cli/send.ts",
     "pull": "tsx app/cli/pull.ts",
     "share": "tsx app/cli/share.ts",

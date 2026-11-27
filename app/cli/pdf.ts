@@ -1,0 +1,121 @@
+/**
+ * Fiches séance et calendriers mensuels en PDF (A4 paysage), via les vues d'impression de l'appli.
+ *
+ *   pnpm pdf                  bundle réel compilé en mémoire, date du jour
+ *   pnpm pdf --demo           studio fictif (app/demo/studio), lundi 2026-11-30
+ *   pnpm pdf --semaine 2 --date 2026-12-03 --bundle chemin.zip --url http://127.0.0.1:4173/sport-studio/
+ *
+ * Sortie : data/pdf/ (data/pdf/demo/ avec --demo), gitignoré : les PDF montrent des données perso.
+ */
+import { unzipSync } from "fflate";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, relative } from "node:path";
+import { parseArgs } from "node:util";
+import { chromium, type Page } from "playwright";
+import { BundleSchema } from "../domain/bundle";
+import { programmeWeek } from "../domain/week";
+import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver";
+import { compileBundleZip } from "../node/bundle-zip";
+import { localDate } from "../node/compile-disk";
+import { pdfNames } from "../node/pdf-names";
+import { programmeMonths } from "../domain/print";
+
+const DEMO_DATE = "2026-11-30T09:00:00"; // lundi, semaine 1 du programme de démonstration
+
+const { values: args } = parseArgs({
+  options: {
+    demo: { type: "boolean", default: false },
+    bundle: { type: "string" },
+    date: { type: "string" },
+    semaine: { type: "string" },
+    url: { type: "string" },
+  },
+});
+
+const root = process.cwd();
+const clockTime = new Date(args.date ?? (args.demo ? DEMO_DATE : Date.now()));
+const date = args.date?.slice(0, 10) ?? localDate(clockTime);
+const outDir = join(root, "data/pdf", args.demo ? "demo" : "");
+
+async function loadZip(): Promise<Uint8Array> {
+  if (args.demo || args.bundle) {
+    return loadBundleZip({ demo: args.demo, bundle: args.bundle, root, demoDate: DEMO_DATE });
+  }
+  const r = await compileBundleZip(root, date, new Date().toISOString());
+  if (!("zip" in r)) throw new Error(`notes invalides :\n${r.errors.join("\n")}`);
+  return r.zip;
+}
+
+/** Attend que toutes les postures attendues soient chargées avant d'imprimer. */
+async function waitForPrintRoot(page: Page): Promise<void> {
+  await page.getByTestId("print-root").waitFor({ timeout: 10_000 });
+  await page.waitForFunction(
+    () => {
+      const expected = Number(
+        document.querySelector("[data-testid=print-root]")?.getAttribute("data-images-expected") ??
+          0,
+      );
+      const imgs = [...document.querySelectorAll<HTMLImageElement>("img[data-posture]")];
+      return imgs.length >= expected && imgs.every((i) => i.complete);
+    },
+    undefined,
+    { timeout: 15_000 },
+  );
+}
+
+const zip = await loadZip();
+const files = unzipSync(zip);
+const programme = BundleSchema.shape.programme.parse(
+  JSON.parse(new TextDecoder().decode(files["programme.json"])),
+);
+const requested = args.semaine === undefined ? null : Number(args.semaine);
+if (requested !== null && !Number.isInteger(requested))
+  throw new Error("--semaine : entier attendu");
+const week = programme ? (requested ?? programmeWeek(programme, date).week) : null;
+const months = programme ? programmeMonths(programme) : [];
+const names = pdfNames({ date, week, months });
+
+const app = await startApp(args.url);
+const errors: string[] = [];
+const written: string[] = [];
+try {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({
+    colorScheme: "light",
+    locale: "fr-FR",
+    timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  const page = await context.newPage();
+  await page.clock.install({ time: clockTime });
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  const url = (p: string) => hashUrl(app.baseUrl, p);
+  await importInPage(page, url, zip);
+  await mkdir(outDir, { recursive: true });
+
+  const views: { path: string; file: string }[] = [
+    {
+      path: `/imprimer/seances${week === null ? "" : `?semaine=${week}`}`,
+      file: names.seances,
+    },
+    ...months.map((m) => ({ path: `/imprimer/mois/${m}`, file: names.months[m]! })),
+  ];
+  for (const v of views) {
+    await page.goto(url(v.path));
+    await waitForPrintRoot(page);
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    await writeFile(join(outDir, v.file), pdf);
+    written.push(join(outDir, v.file));
+    await page.emulateMedia({ media: "screen" });
+  }
+  await browser.close();
+} finally {
+  await app.close();
+}
+
+for (const f of written) console.log(relative(root, f));
+if (errors.length > 0) {
+  for (const e of errors) console.error(`erreur JS : ${e}`);
+  process.exit(1);
+}

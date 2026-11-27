@@ -34,6 +34,7 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Construire l'appli | `pnpm build` | `dist/`, servi sous `/sport-studio/` (GitHub Pages) |
 | Voir le build comme en vrai | `pnpm preview` | <http://localhost:4173/sport-studio/>, avec service worker et hors ligne |
 | Captures des écrans | `pnpm captures` | `data/captures/<horodatage>/` (voir § 4) |
+| Fiches et calendrier en PDF | `pnpm pdf` | `data/pdf/` (voir § Imprimer) |
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 
 Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : écran Données,
@@ -83,6 +84,24 @@ y touche.
 
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
+
+## Imprimer
+
+Deux vues d'impression (A4 paysage, fond blanc, lisibles en noir et blanc) : les **fiches séance**
+(une page par séance, doses de la semaine, cases à cocher) et le **calendrier du mois**.
+Dans l'appli, ce sont les routes `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
+(bouton Imprimer, ou `Ctrl+P`). Les étapes en pause ne sont jamais imprimées.
+
+```bash
+pnpm pdf                   # tes notes (compilées en mémoire), semaine du jour
+pnpm pdf --semaine 2       # une autre semaine du programme
+pnpm pdf --date 2026-12-03 # simuler un autre jour
+pnpm pdf --demo            # studio fictif, écrit dans data/pdf/demo/
+```
+
+Sortie dans `data/pdf/` (gitignoré) : `AAAAMMJJ_seances-sN.pdf` et un
+`AAAAMMJJ_mois-AAAA-MM.pdf` par mois du programme. Options communes avec `captures` :
+`--bundle chemin.zip`, `--url http://localhost:4173/sport-studio/`.
 
 ## 4. Vérifier l'appli
 

@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 4 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup`). Les lots 5 et 6 restent à faire ; l'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 5 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf`). Le lot 6 reste à faire ; l'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -28,7 +28,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak-guard`, `captures`, `send`, `pull`, `share`, `backup`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak-guard`, `captures`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -45,7 +45,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
 | `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |
 | `pnpm backup`               | Archive datée de `data/` vers `backupDir` (`studio.config.json`) |
-| `pnpm pdf`                  | (prévu) Semainier + fiches + suivi en PDF (Chrome headless)         |
+| `pnpm pdf [--demo]`         | Fiches séance (semaine) + calendrier par mois en PDF A4 paysage → `data/pdf/` |
 | `pnpm test`                 | Vitest                                                              |
 | `pnpm typecheck`            | `vue-tsc --noEmit`                                                  |
 | `pnpm lint` / `pnpm format` | ESLint / Prettier (pas les `*.md`)                                  |
