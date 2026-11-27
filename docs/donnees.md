@@ -178,6 +178,29 @@ de séance de 3 ou moins.
 activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
 sont aplatis.
 
+## Journal (ordinateur, `data/journal/`)
+
+`pnpm pull` (USB) ou un dépôt sur la page `pnpm share` (wifi) fusionne un export dans
+`data/journal/` : **une note par entrée**, `AAAA-MM-JJ-<séance ou activité>-<id>.md` (suffixe
+`-2`, `-3`… si le nom est déjà pris). Le frontmatter est l'entrée telle quelle (validée au relu) ;
+le corps est une lecture humaine régénérée (durée, douleur, note, étapes cochées), jamais relue.
+
+Fusion par `id` : entrée absente → nouvelle note ; identique → ignorée ; même `id` au contenu
+différent → **conflit signalé, la note existante n'est jamais écrasée**. Export invalide ou note
+existante illisible → refus, rien d'écrit.
+
+## Configuration (`studio.config.json`, gitignoré, facultatif)
+
+```json
+{ "backupDir": "/media/disque/sport", "phoneDir": "mtp://…/Download", "sharePort": 8765 }
+```
+
+- `backupDir` : requis par `pnpm backup` ;
+- `phoneDir` : URI gio du dossier `Download` du téléphone, si la détection automatique échoue ;
+- `sharePort` : port de `pnpm share` (8765 par défaut).
+
+Un champ inconnu est refusé.
+
 ## Semaine du programme
 
 La semaine affichée se calcule depuis `start` : `semaine = (jours écoulés ÷ 7) + 1`, bornée.
@@ -194,6 +217,10 @@ La semaine affichée se calcule depuis `start` : `semaine = (jours écoulés ÷ 
 | `pnpm migrate <dossier>`        | Migration unique depuis des scripts sources ; `--start AAAA-MM-JJ` ; refuse si `data/catalogue` ou `data/seances` contient déjà des notes |
 | `pnpm exo:publish <slug>`       | Déplace un exercice (note et PNG) de `data/catalogue/` vers `catalogue/` ; retire la ligne « Migré du vault le … » et affiche le corps, la dose et `doseNote` publiés |
 | `pnpm leak-guard`               | Refuse un commit touchant `data/` ou une note publique à champ perso (hook pre-commit) |
+| `pnpm send`                     | Compile puis copie le bundle vers `Download/SportStudio/bundle.zip` du téléphone (USB, MTP via `gio`) ; téléphone absent → « copie à la main » |
+| `pnpm pull`                     | Fusionne les `journal-*.json` de `Download/` et `Download/SportStudio/` du téléphone dans `data/journal/` ; ne supprime rien sur le téléphone |
+| `pnpm share`                    | Compile puis sert, sur l'IP du réseau local, une page (QR dans le terminal) : télécharger le bundle, déposer le journal ; URL à jeton secret ; Ctrl-C ou 15 min sans échange pour arrêter |
+| `pnpm backup`                   | Archive `data/` (sans `data/build/`) en `sport-data-AAAA-MM-JJ-HHMMSS.tar.gz` vers `backupDir` ; dossier absent → refus |
 
 Le corps d'une note publiée par `exo:publish` devient public : le relire avant de commiter.
 

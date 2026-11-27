@@ -15,7 +15,11 @@
     "leak-guard": "tsx app/cli/leak-guard.ts",
     "migrate": "tsx app/cli/migrate.ts",
     "exo:publish": "tsx app/cli/publish-exo.ts",
-    "captures": "tsx app/cli/captures.ts"
+    "captures": "tsx app/cli/captures.ts",
+    "send": "tsx app/cli/send.ts",
+    "pull": "tsx app/cli/pull.ts",
+    "share": "tsx app/cli/share.ts",
+    "backup": "tsx app/cli/backup.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.80.0",
@@ -38,6 +42,7 @@
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.10",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
@@ -49,6 +54,7 @@
     "jsdom": "^31.0.1",
     "playwright": "1.65.1",
     "prettier": "^3.10.1",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

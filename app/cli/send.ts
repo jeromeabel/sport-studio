@@ -1,0 +1,29 @@
+import { join } from "node:path";
+import { compileToDisk } from "../node/compile-disk";
+import { loadConfig } from "../node/config";
+import { BUNDLE_NAME, findPhoneDownload, PHONE_SUBDIR, realGio, sendToPhone } from "../node/phone";
+
+const root = process.cwd();
+try {
+  const config = await loadConfig(root);
+  const compiled = await compileToDisk(root, new Date());
+  if (!compiled.ok) {
+    for (const e of compiled.errors) console.error(e);
+    console.error("compilation refusée : rien envoyé");
+    process.exit(1);
+  }
+  console.log(`${compiled.path} : ${compiled.count} fichiers`);
+  const download = await findPhoneDownload(realGio, config.phoneDir);
+  if (!download) {
+    console.error("Téléphone introuvable (branché, déverrouillé, en « transfert de fichiers » ?).");
+    console.error(`Copie à la main : ${compiled.path} → Download/${PHONE_SUBDIR}/ du téléphone,`);
+    console.error("ou `pnpm share` par le wifi.");
+    process.exit(1);
+  }
+  const dest = await sendToPhone(realGio, download, join(root, "data", "build", BUNDLE_NAME));
+  console.log(`envoyé : ${decodeURI(dest)}`);
+  console.log("Sur le téléphone : Sport Studio → Données → Importer.");
+} catch (e) {
+  console.error(e instanceof Error ? e.message : String(e));
+  process.exit(1);
+}

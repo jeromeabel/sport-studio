@@ -13,7 +13,9 @@ téléphone.
 
 ## Importer un bundle
 
-Sur l'ordinateur, `pnpm compile` écrit `data/build/bundle.zip`. Le copier sur le téléphone, puis :
+Sur l'ordinateur, `pnpm send` (câble USB, téléphone déverrouillé en « transfert de fichiers ») le
+copie dans `Download/SportStudio/`. Sans câble, `pnpm share` affiche un QR : l'ouvrir sur le
+téléphone (même wifi), « Télécharger le bundle ». Puis :
 
 - écran Données, « Importer un bundle », choisir le fichier ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
@@ -36,7 +38,8 @@ Une dose peut être ajustée étape par étape ; l'ajustement est noté au journ
 
 Écran Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
 téléchargé. L'écran indique le nombre d'entrées et la date du dernier export. Le journal ne vit
-que sur ce téléphone : l'exporter de temps en temps en garde une copie. Format : voir
+que sur ce téléphone : l'exporter de temps en temps en garde une copie. Sur l'ordinateur,
+`pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).
 
 Son et vibration se règlent dans le même écran (« Réglages »).
