@@ -4,6 +4,8 @@ import SeanceView from "@/views/SeanceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import JournalView from "@/views/JournalView.vue";
 import DataView from "@/views/DataView.vue";
+import PrintSeances from "./print/PrintSeances.vue";
+import PrintMonth from "./print/PrintMonth.vue";
 
 /** Routes du studio ajoutées (dev seulement) ; à attendre avant la première navigation. */
 export let studioReady: Promise<void> = Promise.resolve();
@@ -22,6 +24,18 @@ export function makeRouter(history: RouterHistory): Router {
       },
       { path: "/journal", name: "journal", component: JournalView },
       { path: "/donnees", name: "data", component: DataView },
+      {
+        path: "/imprimer/seances",
+        name: "print-seances",
+        component: PrintSeances,
+        meta: { immersive: true },
+      },
+      {
+        path: "/imprimer/mois/:mois?",
+        name: "print-month",
+        component: PrintMonth,
+        meta: { immersive: true },
+      },
     ],
   });
   // `import.meta.env.DEV` est remplacé par `false` au build : le studio n'entre pas dans dist/.

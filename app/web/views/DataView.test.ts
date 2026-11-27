@@ -66,6 +66,13 @@ describe("DataView", () => {
     expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
   });
 
+  test("liens Imprimer : présents avec un bundle, absents sans", async () => {
+    const { w } = await mountView();
+    expect(w.find("[data-testid=print-links]").exists()).toBe(false);
+    await pick(w, fileOf(validZip()), "[role=status]");
+    expect(w.get("[data-testid=print-links]").findAll("a")).toHaveLength(2);
+  });
+
   test("import invalide : titre d'échec et bundle précédent toujours affiché", async () => {
     const { w } = await mountView();
     await pick(w, fileOf(validZip()), "[role=status]");

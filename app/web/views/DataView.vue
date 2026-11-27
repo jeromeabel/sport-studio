@@ -186,6 +186,28 @@ async function onPick(e: Event) {
         @change="onPick"
       />
 
+      <div
+        v-if="store.bundle"
+        class="flex flex-col gap-2 rounded-lg border border-border p-4"
+        data-testid="print-links"
+      >
+        <h2 class="text-base font-semibold">Imprimer</h2>
+        <div class="flex gap-2">
+          <RouterLink
+            :to="{ name: 'print-seances' }"
+            class="inline-flex min-h-12 items-center rounded-md border border-border px-4 underline"
+          >
+            Séances
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'print-month' }"
+            class="inline-flex min-h-12 items-center rounded-md border border-border px-4 underline"
+          >
+            Mois
+          </RouterLink>
+        </div>
+      </div>
+
       <div class="flex flex-col gap-2 rounded-lg border border-border p-4">
         <h2 class="text-base font-semibold">Journal</h2>
         <Button size="xl" variant="outline" data-testid="export" @click="exportJournal">
