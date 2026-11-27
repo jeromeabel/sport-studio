@@ -209,5 +209,5 @@ export function pointProgress(p: PointProposition): {
   const decided = p.items.filter((it) => it.decision).length;
   const all = p.status === "open" && decided === total;
   const hasChange = p.items.some((it) => it.decision === "accepted" || it.decision === "modified");
-  return { decided, total, canApply: all && hasChange, canClose: all && !hasChange };
+  return { decided, total, canApply: all && hasChange, canClose: all };
 }

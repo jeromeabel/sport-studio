@@ -210,7 +210,9 @@ describe("pointProgress", () => {
     });
   });
   it("accepted + seen : applicable", () => {
-    expect(pointProgress(mk({ decision: "accepted" }, { decision: "seen" })).canApply).toBe(true);
+    const r = pointProgress(mk({ decision: "accepted" }, { decision: "seen" }));
+    expect(r.canApply).toBe(true);
+    expect(r.canClose).toBe(true);
   });
   it("un sans décision", () => {
     expect(pointProgress(mk({ decision: "accepted" }, {}))).toMatchObject({
