@@ -59,6 +59,17 @@ export const studioRoutes: RouteRecordRaw[] = [
         component: () => import("./views/ProgrammeEditor.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),
       },
+      {
+        path: "propositions",
+        name: "studio-propositions",
+        component: () => import("./views/PropositionList.vue"),
+      },
+      {
+        path: "propositions/:slug",
+        name: "studio-proposition",
+        component: () => import("./views/PropositionDetail.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
+      },
     ],
   },
 ];

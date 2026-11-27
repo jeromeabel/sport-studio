@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 import { RouterLink, RouterView } from "vue-router";
+import { openCount } from "./propositions";
 import { useStudioStore } from "./store";
 
 const store = useStudioStore();
 store.reloadOnFocus();
 onMounted(() => void store.load());
 
-const links = [
+const open = computed(() => openCount(store.state?.propositions ?? []));
+const links = computed(() => [
   { to: "/studio", label: "Accueil" },
   { to: "/studio/catalogue", label: "Catalogue" },
   { to: "/studio/seances", label: "Séances" },
   { to: "/studio/programmes", label: "Programmes" },
-] as const;
+  {
+    to: "/studio/propositions",
+    label: open.value > 0 ? `Propositions (${open.value})` : "Propositions",
+  },
+]);
 </script>
 
 <template>
