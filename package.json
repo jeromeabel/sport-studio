@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && tsc -p tsconfig.sw.json && vite build",
+    "build": "vue-tsc --noEmit && tsc -p tsconfig.sw.json && vite build && tsx app/cli/check-dist.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.sw.json",

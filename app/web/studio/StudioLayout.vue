@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { onMounted } from "vue";
+import { RouterLink, RouterView } from "vue-router";
+import { useStudioStore } from "./store";
+
+const store = useStudioStore();
+store.reloadOnFocus();
+onMounted(() => void store.load());
+
+const links = [
+  { to: "/studio", label: "Accueil" },
+  { to: "/studio/catalogue", label: "Catalogue" },
+  { to: "/studio/seances", label: "Séances" },
+  { to: "/studio/programmes", label: "Programmes" },
+] as const;
+</script>
+
+<template>
+  <div class="mx-auto max-w-6xl p-6">
+    <nav aria-label="Studio" class="mb-6 flex gap-4 border-b border-border pb-3">
+      <RouterLink
+        v-for="l in links"
+        :key="l.to"
+        :to="l.to"
+        exact-active-class="font-semibold underline underline-offset-4"
+        class="text-sm"
+      >
+        {{ l.label }}
+      </RouterLink>
+    </nav>
+    <p v-if="store.error" role="alert" class="mb-4 border border-border p-3">
+      {{ store.error }}
+    </p>
+    <RouterView />
+  </div>
+</template>

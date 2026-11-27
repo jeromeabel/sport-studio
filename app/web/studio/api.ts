@@ -1,0 +1,79 @@
+import type { StudioState } from "../../node/studio-state";
+
+export type { StudioState };
+export type ApiResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      fields?: Record<string, string>;
+      errors?: string[];
+      usedBy?: string[];
+    };
+
+export type Kind = "exercise" | "seance" | "programme";
+export type SaveRequest = {
+  kind: Kind;
+  slug: string;
+  base: string | null;
+  data: Record<string, unknown>;
+  cues?: string[];
+  notes?: string;
+  body?: string;
+};
+export type CreateExerciseRequest = {
+  slug: string;
+  data: Record<string, unknown>;
+  cues?: string[];
+  notes?: string;
+  images: { name: string; base64: string }[];
+};
+export type DeleteRequest = { kind: Kind; slug: string; base: string };
+export type CompileResult = { path: string; bytes: number };
+export type CarryPlan = { allowed: boolean; reason?: string; [key: string]: unknown };
+
+const BASE = "/api/studio";
+
+async function call<T>(method: string, path: string, type?: string, body?: BodyInit) {
+  try {
+    const res = await fetch(`${BASE}/${path}`, {
+      method,
+      headers: type ? { "Content-Type": type } : undefined,
+      body,
+    });
+    const payload: unknown = await res.json().catch(() => null);
+    if (res.ok) return { ok: true, data: payload as T } as const;
+    const e = (payload ?? {}) as Record<string, unknown>;
+    return {
+      ok: false,
+      status: res.status,
+      error: typeof e.error === "string" ? e.error : `erreur HTTP ${res.status}`,
+      fields: e.fields as Record<string, string> | undefined,
+      errors: e.errors as string[] | undefined,
+      usedBy: e.usedBy as string[] | undefined,
+    } as const;
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      error: "serveur de dev injoignable (pnpm dev est-il lancé ?)",
+    } as const;
+  }
+}
+
+const json = <T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> =>
+  call<T>(method, path, body === undefined ? undefined : "application/json", JSON.stringify(body));
+
+export const getState = () => call<StudioState>("GET", "state");
+export const saveNote = (req: SaveRequest) => json<StudioState>("PUT", "note", req);
+export const createExercise = (req: CreateExerciseRequest) =>
+  json<StudioState>("POST", "exercise", req);
+export const uploadImage = (slug: string, blob: Blob) =>
+  call<{ name: string }>("POST", `image/${slug}`, "image/png", blob);
+export const deleteNote = (req: DeleteRequest) => json<StudioState>("DELETE", "note", req);
+export const publish = (slug: string) => json<StudioState>("POST", `publish/${slug}`, {});
+export const compile = () => json<CompileResult>("POST", "compile", {});
+export const carryPlan = (slug: string) => call<CarryPlan>("GET", `carry-levels/${slug}`);
+export const carry = (slug: string, bases: Record<string, string>) =>
+  json<StudioState>("POST", `carry-levels/${slug}`, { bases });
