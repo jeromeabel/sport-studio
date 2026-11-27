@@ -20,6 +20,7 @@ API. Il est à l'adresse `/studio`.
 | Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères)       | `catalogue/nouveau` |
 | Séances    | Phases et étapes, doses, jours, ordre                             | `seances/_nouvelle` |
 | Programmes | Semaine type par bloc, changements, grille semaines × jours       | `programmes/_nouveau` |
+| Conseils   | Conseils par ancre (exercice ou séance), éditeur                  | `conseils/_nouveau` |
 | Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle       | -                 |
 
 Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
@@ -80,6 +81,15 @@ dans `data/catalogue/`, ou dans `catalogue/` (public) si l'exercice est publié.
 anti-fuite (`pnpm leak-guard`, hook pre-commit) refuse de commiter un PNG de `catalogue/`
 qu'aucune posture ne cite ; il faut le supprimer à la main. À la création d'un exercice, les PNG
 ne partent qu'à l'enregistrement.
+
+## Conseils
+
+L'écran **Conseils** liste les conseils par ancre (exercices puis séances) : texte, source, date,
+« inactif » le cas échéant, et une mise en garde quand un exercice dépasse 2 conseils actifs ou
+une séance 3 (le téléphone n'en affiche pas plus). On y modifie une note directement, on en crée
+une (« Nouveau conseil », ou « Ajouter » sous une ancre) et on la désactive en décochant
+« Actif ». Un exercice ou une séance visé par un conseil ne peut pas être supprimé. Les
+propositions du coach, elles, se décident dans l'écran Propositions.
 
 ## Propositions du coach
 

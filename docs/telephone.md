@@ -34,6 +34,12 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 
 Une dose peut être ajustée étape par étape ; l'ajustement est noté au journal.
 
+Les conseils s'affichent sur une ligne, à leur ancre : dans l'écran de l'exercice pour un conseil
+d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup pendant un
+minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Écran
+Données : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
+restent toujours affichés.
+
 ## Exporter le journal
 
 Écran Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou

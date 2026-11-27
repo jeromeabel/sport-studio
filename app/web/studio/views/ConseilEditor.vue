@@ -125,8 +125,17 @@ const targets = computed(() =>
 );
 const length = computed(() => form.text.length);
 const TEXT_MESSAGE = "une seule ligne, 120 caractères au plus";
+const pasteRefused = ref(false);
+/** Un `<input>` aplatit silencieusement les retours à la ligne collés : on refuse à voix haute. */
+function onPaste(e: ClipboardEvent): void {
+  if (/[\r\n]/.test(e.clipboardData?.getData("text") ?? "")) {
+    e.preventDefault();
+    pasteRefused.value = true;
+  }
+}
 const textError = computed(
   () =>
+    (pasteRefused.value ? TEXT_MESSAGE : null) ??
     fields.value.text ??
     (form.text !== "" && !ConseilText.safeParse(form.text).success ? TEXT_MESSAGE : null),
 );
@@ -230,6 +239,8 @@ async function reload(): Promise<void> {
             v-model="form.text"
             data-field="text"
             class="rounded-md border border-border bg-background px-2 py-1"
+            @paste="onPaste"
+            @input="pasteRefused = false"
           />
           <p
             class="text-sm"
@@ -298,7 +309,7 @@ async function reload(): Promise<void> {
           class="text-sm text-muted-foreground"
           data-testid="source-help"
         >
-          extrait exact de l'avis, cité tel quel
+          extrait exact de l'avis, cité tel quel, daté
         </p>
 
         <div class="flex flex-wrap items-end gap-4">

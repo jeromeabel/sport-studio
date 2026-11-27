@@ -178,7 +178,7 @@ date: 2026-11-20
 ### Proposition de conseils (`data/propositions/`, `kind: conseil`)
 
 Le coach écrit ses conseils en proposition ; rien n'entre dans `data/conseils/` avant « Appliquer »
-dans le studio (vue Conseils). Frontmatter : `kind`, `date`, `status`, `summary`, `items[]`. Un item :
+dans le studio (vue Propositions ; la vue Conseils sert à éditer les notes directement). Frontmatter : `kind`, `date`, `status`, `summary`, `items[]`. Un item :
 
 | Champ    | Rôle                                                                              |
 | -------- | --------------------------------------------------------------------------------- |
@@ -193,7 +193,7 @@ dans le studio (vue Conseils). Frontmatter : `kind`, `date`, `status`, `summary`
 `add` s'accepte, se modifie (texte final) ou se refuse ; `deactivate` s'accepte ou se refuse.
 « Appliquer » écrit une note `<ancre>-<n>` (`source: coach`, date du jour, `ref` = `refs[0]`, corps =
 `why`), ou passe la note visée à `active: false`. Un item vers un exercice `paused` / `caution`, une
-ancre ou une cible introuvable, ou un conseil qui n'est pas du coach est bloqué. Exemple :
+ancre ou une cible introuvable, un conseil qui n'est pas du coach ou déjà inactif est bloqué. Exemple :
 
 ```yaml
 ---

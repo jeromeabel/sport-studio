@@ -182,6 +182,10 @@ const conseilRows = computed(() =>
     return {
       item,
       anchor: item.anchor ? anchorLabel(item.anchor, studio) : "",
+      targetText:
+        item.action === "deactivate"
+          ? (studio.conseils.find((c) => c.slug === item.target)?.text ?? "")
+          : "",
       refs: item.refs.map((r) => refText(r, store.state!.journal, studio.seances)),
       errors: itemErrorsFor(itemErrors.value, item.id),
     };
@@ -326,6 +330,7 @@ const asSeance = (): SeanceProposition => seance.value!;
             :key="r.item.id"
             :item="r.item"
             :anchor="r.anchor"
+            :target-text="r.targetText"
             :refs="r.refs"
             :errors="r.errors"
             :locked="done"

@@ -6,8 +6,10 @@ export const conseilPath = (slug: string): string => `data/conseils/${slug}.md`;
 
 export type ConseilGroup = { anchor: ConseilAnchor; label: string; items: Conseil[] };
 
-/** Nombre de conseils actifs au-delà duquel le téléphone n'en affiche plus que deux. */
-export const MAX_SHOWN = 2;
+/** Nombre de conseils actifs au-delà duquel le téléphone n'en affiche plus : 2 par exercice, 3 par séance. */
+export const maxShown = (a: ConseilAnchor): number => ("exercice" in a ? 2 : 3);
+
+export const maxShownWord = (a: ConseilAnchor): string => ("exercice" in a ? "deux" : "trois");
 
 const SOURCE_ORDER: ConseilSource[] = ["soignant", "moi", "coach"];
 

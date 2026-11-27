@@ -3,7 +3,14 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { Button } from "@/components/ui/button";
 import InvalidNote from "../components/InvalidNote.vue";
-import { activeCount, anchorSlug, conseilPath, groupConseils, MAX_SHOWN } from "../conseils";
+import {
+  activeCount,
+  anchorSlug,
+  conseilPath,
+  groupConseils,
+  maxShown,
+  maxShownWord,
+} from "../conseils";
 import { useStudioStore } from "../store";
 
 const store = useStudioStore();
@@ -61,8 +68,13 @@ const newQuery = (g: (typeof groups.value)[number]) =>
           Ajouter
         </RouterLink>
       </div>
-      <p v-if="activeCount(g) > MAX_SHOWN" class="text-sm text-destructive" data-testid="overflow">
-        plus de deux conseils : seuls deux s'affichent au téléphone
+      <p
+        v-if="activeCount(g) > maxShown(g.anchor)"
+        class="text-sm text-destructive"
+        data-testid="overflow"
+      >
+        plus de {{ maxShownWord(g.anchor) }} conseils : seuls
+        {{ maxShownWord(g.anchor) }} s'affichent au téléphone
       </p>
       <ul class="flex flex-col divide-y divide-border">
         <li v-for="c in g.items" :key="c.slug">

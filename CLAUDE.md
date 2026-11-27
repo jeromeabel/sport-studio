@@ -41,7 +41,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]`    | Captures 360×640 / 412×915, sombre et clair → `data/captures/` (skill `captures`) |
-| `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument) le savoir et `data/conseils/` |
+| `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
 | `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |

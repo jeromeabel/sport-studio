@@ -19,8 +19,9 @@ Les soignants ont le dernier mot.
 3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.
 4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices.
 5. Mode point : le journal `data/journal/*.md` et les séances citées.
-6. Mode conseil : seulement l'exercice ou la séance visés, les notes de `data/savoir/` qui les
-   concernent et les conseils déjà dans `data/conseils/` (ne pas les redire).
+6. Mode conseil : en plus des lectures 1, 3 et 4 (profil dont les avis de soignants, savoir,
+   catalogue), le journal de l'exercice ou de la séance visés et les conseils déjà dans
+   `data/conseils/` (ne pas les redire).
 
 Source la plus fiable d'abord : `soignant` > `vault` > `web`. Un avis de soignant est **cité tel
 quel** (daté, jamais reformulé) et l'emporte. Conflit entre deux sources : le dire, ne pas trancher.
@@ -82,6 +83,9 @@ Déclencheur : « fais-moi une séance … ».
 6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
 7. Montrer le `summary`, rien d'autre. Le studio ouvre le brouillon dans l'éditeur.
 
+   Un brouillon peut joindre une proposition `conseil` séparée (mode conseil), par exemple pour
+   un exercice du brouillon qui demande une consigne.
+
 ## Mode point
 
 Déclencheur : « point », « bilan ».
@@ -119,7 +123,7 @@ Déclencheur : « point », « bilan ».
        from: { sets: 2, reps: 10, rest: 60 }
        to: { sets: 2, reps: 12, rest: 60 }
        why: Propre le 01/12 et le 03/12.
-       refs: [renfo-1795770995252, renfo-1795990000000]
+       refs: [renfo-123, renfo-1795990000000]
      - id: p2
        seance: renfo
        step: cd34ef
@@ -166,7 +170,7 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
        action: deactivate
        target: pont-fessier-1
        why: Conseil d'attaque douce devenu inutile, étape propre depuis deux séances.
-       refs: [renfo-1795770995252]
+       refs: [renfo-123]
    ---
    Raisonnement en clair, sources citées.
    ```
@@ -180,4 +184,4 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
    - Pas de diagnostic, de cause ni de traitement.
 6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
 7. Montrer le `summary` et le nombre d'items, rien d'autre. Décider et appliquer se fait dans le
-   studio (vue Conseils).
+   studio (Propositions).

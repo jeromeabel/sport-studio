@@ -10,6 +10,8 @@ const props = defineProps<{
   item: ConseilItem;
   /** Ancre lisible (nom de l'exercice, titre de la séance) ; vide pour `deactivate`. */
   anchor: string;
+  /** Texte du conseil visé par `deactivate` (vide si introuvable). */
+  targetText?: string;
   refs: string[];
   errors: string[];
   locked: boolean;
@@ -39,6 +41,7 @@ function saveModified(): void {
       <template v-if="item.action === 'deactivate'">
         <span class="rounded-md border border-border px-2 text-sm">désactiver</span>
         {{ item.target }}
+        <span v-if="targetText" class="block" data-testid="target-text">{{ targetText }}</span>
       </template>
       <template v-else>
         <span class="text-sm text-muted-foreground">{{ anchor }}</span>

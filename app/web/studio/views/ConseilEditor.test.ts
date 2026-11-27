@@ -82,8 +82,25 @@ describe("ConseilEditor", () => {
     expect(w.find("[data-testid=source-help]").exists()).toBe(false);
     await w.find("[data-field=source]").setValue("soignant");
     expect(w.find("[data-testid=source-help]").text()).toBe(
-      "extrait exact de l'avis, cité tel quel",
+      "extrait exact de l'avis, cité tel quel, daté",
     );
+  });
+
+  test("coller du texte multiligne : refusé avec le message clair, rien de collé", async () => {
+    const { w } = await mountEditor("planche-1");
+    const input = w.find("[data-field=text]");
+    const ev = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(ev, { clipboardData: { getData: () => "ligne 1\nligne 2" } });
+    input.element.dispatchEvent(ev);
+    await flushPromises();
+    expect(ev.defaultPrevented).toBe(true);
+    expect(w.find("[data-testid=text-error]").text()).toBe(
+      "une seule ligne, 120 caractères au plus",
+    );
+    const ok = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(ok, { clipboardData: { getData: () => "une ligne" } });
+    input.element.dispatchEvent(ok);
+    expect(ok.defaultPrevented).toBe(false);
   });
 
   test("enregistrer appelle saveNote avec la base et le payload", async () => {

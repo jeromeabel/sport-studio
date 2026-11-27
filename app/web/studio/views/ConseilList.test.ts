@@ -71,6 +71,16 @@ test("plus de deux conseils actifs : mise en garde ; deux, non ; inactifs non co
   expect(w2.find("[data-testid=overflow]").exists()).toBe(false);
 });
 
+test("séance : trois conseils actifs sans mise en garde, quatre avec (seuls trois)", async () => {
+  const sc = (slug: string) => c(slug, { anchor: { seance: "renfo" } });
+  const w = await mountList([sc("a"), sc("b"), sc("d")]);
+  expect(w.find("[data-testid=overflow]").exists()).toBe(false);
+  const w2 = await mountList([sc("a"), sc("b"), sc("d"), sc("e")]);
+  expect(w2.find("[data-testid=overflow]").text()).toBe(
+    "plus de trois conseils : seuls trois s'affichent au téléphone",
+  );
+});
+
 test("les warnings du state s'affichent en tête", async () => {
   const w = await mountList([c("a")], ["data/conseils/a.md : exercice « planche » en prudence"]);
   expect(w.find("[data-testid=warnings]").text()).toContain("en prudence");
