@@ -17,7 +17,7 @@ import {
   updateStep,
 } from "../../../domain/seance-edit";
 import { slugify } from "../../../domain/studio-edit";
-import { deleteNote, saveNote, type ApiResult } from "../api";
+import { deleteNote, saveNote } from "../api";
 import {
   programmesUsing,
   sameSeanceForm,
@@ -28,6 +28,7 @@ import {
   type SeanceForm,
 } from "../seance";
 import { useStudioStore } from "../store";
+import { useNoteEditor } from "../useNoteEditor";
 import ExercisePicker from "../components/ExercisePicker.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
@@ -50,11 +51,6 @@ const slugTouched = ref(false);
 /** Étapes dont la dose saisie est invalide (elle n'atteint pas `form`). */
 const invalidDoses = reactive(new Set<string>());
 const picking = ref<number | null>(null);
-const busy = ref(false);
-const conflict = ref(false);
-const message = ref<string | null>(null);
-const errors = ref<string[]>([]);
-const fields = ref<Record<string, string>>({});
 
 const seance = computed(() => store.state?.studio.seances.find((s) => s.slug === props.slug));
 const path = computed(() => seancePath(slug.value));
@@ -72,6 +68,25 @@ const usedIn = computed(() =>
 const current = (): SeanceForm => structuredClone({ ...toRaw(form), phases: toRaw(form.phases) });
 
 const dirty = computed(() => invalidDoses.size > 0 || !sameSeanceForm(form, snapshot.value));
+
+const {
+  busy,
+  conflict,
+  message,
+  errors,
+  fields,
+  resetErrors,
+  showFailure,
+  confirmComments,
+  leave,
+} = useNoteEditor({
+  creating,
+  dirty,
+  describe: (res) =>
+    res.usedBy?.length
+      ? `Suppression refusée : séance placée dans les programmes ${res.usedBy.join(", ")}.`
+      : res.error,
+});
 
 function fill(s: Seance): void {
   Object.assign(form, {
@@ -156,36 +171,9 @@ const canSave = computed(
     (!creating.value || slugError.value === null),
 );
 
-function resetErrors(): void {
-  message.value = null;
-  errors.value = [];
-  fields.value = {};
-}
-
-function showFailure(res: Extract<ApiResult<unknown>, { ok: false }>): void {
-  if (res.status === 409 && !creating.value) {
-    conflict.value = true;
-    void store.load();
-    return;
-  }
-  fields.value = res.fields ?? {};
-  errors.value = res.errors ?? [];
-  message.value = res.usedBy?.length
-    ? `Suppression refusée : séance placée dans les programmes ${res.usedBy.join(", ")}.`
-    : res.error;
-}
-
 async function save(): Promise<void> {
   if (!canSave.value) return;
-  if (
-    !creating.value &&
-    store.state?.comments[path.value] &&
-    !window.confirm(
-      "Le frontmatter de cette note contient des commentaires YAML : ils seront perdus. Enregistrer quand même ?",
-    )
-  ) {
-    return;
-  }
+  if (!confirmComments(path.value)) return;
   resetErrors();
   busy.value = true;
   try {
@@ -198,7 +186,7 @@ async function save(): Promise<void> {
     if (!res.ok) return showFailure(res);
     store.apply(res.data);
     if (creating.value) {
-      await router.replace({ name: "studio-seance", params: { slug: slug.value } });
+      await leave(() => router.replace({ name: "studio-seance", params: { slug: slug.value } }));
       return;
     }
     base.value = store.version(path.value);
@@ -220,7 +208,7 @@ async function remove(): Promise<void> {
   busy.value = false;
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await router.push({ name: "studio-seances" });
+  await leave(() => router.push({ name: "studio-seances" }));
 }
 
 async function reload(): Promise<void> {

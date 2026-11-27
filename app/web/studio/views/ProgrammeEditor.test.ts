@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { readState } from "../../../node/studio-state";
 import type { StudioState } from "../api";
 import { useStudioStore } from "../store";
@@ -21,6 +21,9 @@ const PATH = "data/programmes/demo.md";
 const state: StudioState = await readState("app/demo/studio");
 
 const Stub = { template: "<div />" };
+
+// Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
+enableAutoUnmount(afterEach);
 
 async function mountEditor(slug: string | null, query = "") {
   const router = createRouter({
@@ -162,6 +165,60 @@ describe("ProgrammeEditor", () => {
     const req = vi.mocked(api.saveNote).mock.calls[0]![0];
     expect(req).toMatchObject({ kind: "programme", slug: "demo-suite", base: null });
     expect((req.data as { blocks: { changes: unknown[] }[] }).blocks[0]!.changes).toEqual([]);
+    expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo-suite");
+  });
+});
+
+async function mountRouted(slug: string | null, query = "") {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/programmes", name: "studio-programmes", component: Stub },
+      {
+        path: "/studio/programmes/_nouveau",
+        name: "studio-programme-new",
+        component: ProgrammeEditor,
+        props: { slug: null },
+      },
+      {
+        path: "/studio/programmes/:slug",
+        name: "studio-programme",
+        component: ProgrammeEditor,
+        props: (r) => ({ slug: String(r.params.slug) }),
+      },
+    ],
+  });
+  await router.push(slug ? `/studio/programmes/${slug}` : `/studio/programmes/_nouveau${query}`);
+  await router.isReady();
+  useStudioStore().state = structuredClone(state);
+  const w = mount(RouterView, { global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+describe("ProgrammeEditor : garde de sortie", () => {
+  const confirm = vi.fn();
+  beforeEach(() => {
+    confirm.mockReset();
+    vi.stubGlobal("confirm", confirm);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("modifié : confirmation, refus → reste", async () => {
+    const { w, router } = await mountRouted("demo");
+    await w.find("[data-field=goal]").setValue("Autre objectif");
+    confirm.mockReturnValue(false);
+    await router.push("/studio/programmes");
+    expect(confirm).toHaveBeenCalledWith("Modifications non enregistrées. Quitter quand même ?");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo");
+  });
+
+  test("création enregistrée : ouverture du programme sans confirmation", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w, router } = await mountRouted(null, "?suite=demo");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(confirm).not.toHaveBeenCalled();
     expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo-suite");
   });
 });

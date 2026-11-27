@@ -13,7 +13,7 @@ import type { Day, Programme, ProgrammeFrontmatter } from "../../../domain/schem
 import { slugify } from "../../../domain/studio-edit";
 import { mondayOf } from "../../../domain/week";
 import { addWeeks } from "../../../domain/programme";
-import { deleteNote, saveNote, type ApiResult } from "../api";
+import { deleteNote, saveNote } from "../api";
 import {
   blockRemovalBlocker,
   changeTargets,
@@ -30,6 +30,7 @@ import {
   type ProgrammeForm,
 } from "../programme";
 import { useStudioStore } from "../store";
+import { useNoteEditor } from "../useNoteEditor";
 import CarryDialog from "../components/CarryDialog.vue";
 import ChangesEditor from "../components/ChangesEditor.vue";
 import InvalidNote from "../components/InvalidNote.vue";
@@ -65,11 +66,6 @@ const slugTouched = ref(false);
 const gen = ref(0);
 /** Saisies invalides (semaines d'un bloc, doses de changes) : elles n'atteignent pas `form`. */
 const invalid = reactive(new Set<string>());
-const busy = ref(false);
-const conflict = ref(false);
-const message = ref<string | null>(null);
-const errors = ref<string[]>([]);
-const fields = ref<Record<string, string>>({});
 
 // Copie brute : le domaine passe par `structuredClone`, que les proxys Vue refusent.
 const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
@@ -96,6 +92,24 @@ const heading = computed(() => {
   return suite.value ? `Nouveau à la suite de ${suite.value.name}` : "Nouveau programme";
 });
 const dirty = computed(() => invalid.size > 0 || !sameProgrammeForm(form, snapshot.value));
+
+const {
+  busy,
+  conflict,
+  message,
+  errors,
+  fields,
+  resetErrors,
+  showFailure,
+  confirmComments,
+  leave,
+} = useNoteEditor({
+  creating,
+  dirty,
+  describe: (res) =>
+    // `error` = `errors.join("\n")` : une liste non vide suffit, sous un titre court.
+    res.errors?.length ? "Enregistrement refusé :" : res.error,
+});
 
 function fill(p: Programme): void {
   Object.assign(form, programmeForm(p, p.notes));
@@ -192,35 +206,9 @@ const canSave = computed(
     (!creating.value || slugError.value === null),
 );
 
-function resetErrors(): void {
-  message.value = null;
-  errors.value = [];
-  fields.value = {};
-}
-
-function showFailure(res: Extract<ApiResult<unknown>, { ok: false }>): void {
-  if (res.status === 409 && !creating.value) {
-    conflict.value = true;
-    void store.load();
-    return;
-  }
-  fields.value = res.fields ?? {};
-  errors.value = res.errors ?? [];
-  // `error` = `errors.join("\n")` : une liste non vide suffit, sous un titre court.
-  message.value = errors.value.length > 0 ? "Enregistrement refusé :" : res.error;
-}
-
 async function save(): Promise<void> {
   if (!canSave.value) return;
-  if (
-    !creating.value &&
-    store.state?.comments[path.value] &&
-    !window.confirm(
-      "Le frontmatter de cette note contient des commentaires YAML : ils seront perdus. Enregistrer quand même ?",
-    )
-  ) {
-    return;
-  }
+  if (!confirmComments(path.value)) return;
   resetErrors();
   busy.value = true;
   try {
@@ -233,7 +221,7 @@ async function save(): Promise<void> {
     if (!res.ok) return showFailure(res);
     store.apply(res.data);
     if (creating.value) {
-      await router.replace({ name: "studio-programme", params: { slug: slug.value } });
+      await leave(() => router.replace({ name: "studio-programme", params: { slug: slug.value } }));
       return;
     }
     base.value = store.version(path.value);
@@ -251,7 +239,7 @@ async function remove(): Promise<void> {
   busy.value = false;
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await router.push({ name: "studio-programmes" });
+  await leave(() => router.push({ name: "studio-programmes" }));
 }
 
 async function reload(): Promise<void> {

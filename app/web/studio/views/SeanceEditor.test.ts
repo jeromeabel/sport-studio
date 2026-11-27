@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import type { StudioState } from "../api";
 import { useStudioStore } from "../store";
 import SeanceEditor from "./SeanceEditor.vue";
@@ -77,6 +77,9 @@ const state: StudioState = {
 };
 
 const Stub = { template: "<div />" };
+
+// Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
+enableAutoUnmount(afterEach);
 
 async function mountEditor(slug: string | null) {
   const router = createRouter({
@@ -193,6 +196,97 @@ describe("SeanceEditor", () => {
       slug: "pause-cafe",
       base: null,
     });
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/pause-cafe");
+  });
+});
+
+/** Éditeur rendu par un RouterView : les gardes de navigation sont actives. */
+async function mountRouted(slug: string | null) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/seances", name: "studio-seances", component: Stub },
+      {
+        path: "/studio/seances/_nouvelle",
+        name: "studio-seance-new",
+        component: SeanceEditor,
+        props: { slug: null },
+      },
+      {
+        path: "/studio/seances/:slug",
+        name: "studio-seance",
+        component: SeanceEditor,
+        props: (r) => ({ slug: String(r.params.slug) }),
+      },
+    ],
+  });
+  await router.push(slug ? `/studio/seances/${slug}` : "/studio/seances/_nouvelle");
+  await router.isReady();
+  useStudioStore().state = structuredClone(state);
+  const w = mount(RouterView, { global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+const unloadPrevented = () => {
+  const e = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+
+describe("SeanceEditor : garde de sortie", () => {
+  const confirm = vi.fn();
+  beforeEach(() => {
+    confirm.mockReset();
+    vi.stubGlobal("confirm", confirm);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("modifié : confirmation ; refus → reste, accord → part", async () => {
+    const { w, router } = await mountRouted("renfo-base");
+    await w.find("[data-field=title]").setValue("Renfo modifié");
+    expect(unloadPrevented()).toBe(true);
+
+    confirm.mockReturnValue(false);
+    await router.push("/studio/seances");
+    expect(confirm).toHaveBeenCalledWith("Modifications non enregistrées. Quitter quand même ?");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/renfo-base");
+
+    confirm.mockReturnValue(true);
+    await router.push("/studio/seances");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances");
+  });
+
+  test("intact : ni confirmation ni beforeunload", async () => {
+    const { router } = await mountRouted("renfo-base");
+    expect(unloadPrevented()).toBe(false);
+    await router.push("/studio/seances");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances");
+  });
+
+  test("après enregistrement : pas de confirmation", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w, router } = await mountRouted("renfo-base");
+    await w.find("[data-field=title]").setValue("Renfo modifié");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(unloadPrevented()).toBe(false);
+    await router.push("/studio/seances");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances");
+  });
+
+  test("création enregistrée : ouverture de la nouvelle séance sans confirmation", async () => {
+    const saved = structuredClone(state);
+    saved.studio.seances.push({ slug: "pause-cafe", title: "Pause café", notes: "", phases: [] });
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: saved });
+    const { w, router } = await mountRouted(null);
+    await w.find("[data-field=title]").setValue("Pause café");
+    await w.find("[data-action=add-phase]").trigger("click");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(confirm).not.toHaveBeenCalled();
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/pause-cafe");
   });
 });

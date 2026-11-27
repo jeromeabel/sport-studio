@@ -14,8 +14,9 @@ import {
   type Place,
 } from "../../../domain/schema";
 import { nextImageName, slugify } from "../../../domain/studio-edit";
-import { createExercise, deleteNote, publish, saveNote, uploadImage, type ApiResult } from "../api";
+import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
 import { useStudioStore } from "../store";
+import { useNoteEditor } from "../useNoteEditor";
 import DoseFields from "../components/DoseFields.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
@@ -64,11 +65,6 @@ const base = ref<string | null>(null);
 const snapshot = ref("");
 const slugTouched = ref(false);
 const doseValid = ref(true);
-const busy = ref(false);
-const conflict = ref(false);
-const message = ref<string | null>(null);
-const errors = ref<string[]>([]);
-const fields = ref<Record<string, string>>({});
 const objectUrls: string[] = [];
 
 const exercise = computed(() => store.state?.studio.exercises.find((e) => e.slug === props.slug));
@@ -106,6 +102,25 @@ function payload() {
 }
 // Une dose invalide en saisie n'atteint pas `form.dose` : elle compte quand même comme modifiée.
 const dirty = computed(() => !doseValid.value || JSON.stringify(payload()) !== snapshot.value);
+
+const {
+  busy,
+  conflict,
+  message,
+  errors,
+  fields,
+  resetErrors,
+  showFailure,
+  confirmComments,
+  leave,
+} = useNoteEditor({
+  creating,
+  dirty,
+  describe: (res) =>
+    res.usedBy?.length
+      ? `Suppression refusée : exercice utilisé par les séances ${res.usedBy.join(", ")}.`
+      : res.error,
+});
 
 function fill(e: Exercise): void {
   Object.assign(form, {
@@ -166,26 +181,6 @@ const otherFields = computed(() =>
 const canSave = computed(
   () => !busy.value && doseValid.value && (!creating.value || slugError.value === null),
 );
-
-function resetErrors(): void {
-  message.value = null;
-  errors.value = [];
-  fields.value = {};
-}
-
-/** Erreur d'API → bandeau (409), champs, liste ou message. */
-function showFailure(res: Extract<ApiResult<unknown>, { ok: false }>): void {
-  if (res.status === 409 && !creating.value) {
-    conflict.value = true;
-    void store.load();
-    return;
-  }
-  fields.value = res.fields ?? {};
-  errors.value = res.errors ?? [];
-  message.value = res.usedBy?.length
-    ? `Suppression refusée : exercice utilisé par les séances ${res.usedBy.join(", ")}.`
-    : res.error;
-}
 
 // --- Postures ------------------------------------------------------------------------------
 
@@ -250,20 +245,12 @@ async function create(): Promise<void> {
   const res = await createExercise({ slug: form.slug, ...payload(), images });
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await router.replace({ name: "studio-exercise", params: { slug: form.slug } });
+  await leave(() => router.replace({ name: "studio-exercise", params: { slug: form.slug } }));
 }
 
 async function save(): Promise<void> {
   if (!canSave.value) return;
-  if (
-    !creating.value &&
-    store.state?.comments[path.value] &&
-    !window.confirm(
-      "Le frontmatter de cette note contient des commentaires YAML : ils seront perdus. Enregistrer quand même ?",
-    )
-  ) {
-    return;
-  }
+  if (!confirmComments(path.value)) return;
   resetErrors();
   busy.value = true;
   try {
@@ -305,7 +292,7 @@ async function remove(): Promise<void> {
   busy.value = false;
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await router.push({ name: "studio-catalogue" });
+  await leave(() => router.push({ name: "studio-catalogue" }));
 }
 
 async function reload(): Promise<void> {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import type { StudioState } from "../api";
 import { useStudioStore } from "../store";
 import ExerciseEditor from "./ExerciseEditor.vue";
@@ -44,6 +44,9 @@ const state: StudioState = {
 };
 
 const Stub = { template: "<div />" };
+
+// Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
+enableAutoUnmount(afterEach);
 
 async function mountEditor(slug: string | null) {
   const router = createRouter({
@@ -141,5 +144,62 @@ describe("ExerciseEditor", () => {
     await flushPromises();
     expect(w.find("[data-testid=modified-banner]").exists()).toBe(true);
     expect((w.find("[data-field=reps]").element as HTMLInputElement).value).toBe("12-8");
+  });
+});
+
+async function mountRouted(slug: string | null) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/catalogue", name: "studio-catalogue", component: Stub },
+      {
+        path: "/studio/catalogue/nouveau",
+        name: "studio-exercise-new",
+        component: ExerciseEditor,
+        props: { slug: null },
+      },
+      {
+        path: "/studio/catalogue/:slug",
+        name: "studio-exercise",
+        component: ExerciseEditor,
+        props: (r) => ({ slug: String(r.params.slug) }),
+      },
+    ],
+  });
+  await router.push(slug ? `/studio/catalogue/${slug}` : "/studio/catalogue/nouveau");
+  await router.isReady();
+  useStudioStore().state = structuredClone(state);
+  const w = mount(RouterView, { global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+describe("ExerciseEditor : garde de sortie", () => {
+  const confirm = vi.fn();
+  beforeEach(() => {
+    confirm.mockReset();
+    vi.stubGlobal("confirm", confirm);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("dose invalide en saisie : confirmation, refus → reste", async () => {
+    const { w, router } = await mountRouted("planche");
+    await w.find("[data-field=reps]").setValue("12-8");
+    confirm.mockReturnValue(false);
+    await router.push("/studio/catalogue");
+    expect(confirm).toHaveBeenCalledWith("Modifications non enregistrées. Quitter quand même ?");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
+  });
+
+  test("création enregistrée : ouverture de l'exercice sans confirmation", async () => {
+    const saved = structuredClone(state);
+    saved.studio.exercises.push({ ...saved.studio.exercises[0], slug: "pont", name: "Pont" });
+    vi.mocked(api.createExercise).mockResolvedValue({ ok: true, data: saved });
+    const { w, router } = await mountRouted(null);
+    await w.find("[data-field=name]").setValue("Pont");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/pont");
   });
 });
