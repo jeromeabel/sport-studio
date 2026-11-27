@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import { openCount, propositionDate, sortPropositions } from "../propositions";
+import { KIND_LABELS, openCount, propositionDate, sortPropositions } from "../propositions";
 import { useStudioStore } from "../store";
 
 const store = useStudioStore();
@@ -31,7 +31,7 @@ const open = computed(() => openCount(store.state?.propositions ?? []));
           <span class="flex-1">
             <span class="font-medium">{{ p.proposition.summary }}</span>
             <span class="block text-sm text-muted-foreground">
-              {{ propositionDate(p) }} · {{ p.proposition.kind === "seance" ? "séance" : "point" }}
+              {{ propositionDate(p) }} · {{ KIND_LABELS[p.proposition.kind] }}
             </span>
             <span
               v-for="e in p.errors"

@@ -14,6 +14,7 @@ const links = computed(() => [
   { to: "/studio/catalogue", label: "Catalogue" },
   { to: "/studio/seances", label: "Séances" },
   { to: "/studio/programmes", label: "Programmes" },
+  { to: "/studio/conseils", label: "Conseils" },
   {
     to: "/studio/propositions",
     label: open.value > 0 ? `Propositions (${open.value})` : "Propositions",

@@ -60,6 +60,24 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: (route) => ({ slug: String(route.params.slug) }),
       },
       {
+        path: "conseils",
+        name: "studio-conseils",
+        component: () => import("./views/ConseilList.vue"),
+      },
+      {
+        // Création ; `?exercice=` / `?seance=` pré-remplit l'ancre.
+        path: "conseils/_nouveau",
+        name: "studio-conseil-new",
+        component: () => import("./views/ConseilEditor.vue"),
+        props: { slug: null },
+      },
+      {
+        path: "conseils/:slug",
+        name: "studio-conseil",
+        component: () => import("./views/ConseilEditor.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
+      },
+      {
         path: "propositions",
         name: "studio-propositions",
         component: () => import("./views/PropositionList.vue"),

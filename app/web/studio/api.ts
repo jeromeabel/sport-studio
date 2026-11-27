@@ -12,7 +12,7 @@ export type ApiResult<T> =
       usedBy?: string[];
     };
 
-export type Kind = "exercise" | "seance" | "programme";
+export type Kind = "exercise" | "seance" | "programme" | "conseil";
 export type SaveRequest = {
   kind: Kind;
   slug: string;
@@ -93,9 +93,15 @@ export type ApplyResult = {
 
 export const decideItem = (
   slug: string,
-  req: { base: string; item: string; decision: Decision; final?: Record<string, unknown> },
+  req: { base: string; item: string; decision: Decision; final?: Record<string, unknown> | string },
 ) => json<StudioState>("PUT", `proposition/${slug}/decision`, req);
-export const applyProposition = (slug: string, req: { base: string; programmeBase: string }) =>
+/** `point` : `programmeBase` ; `conseil` : `bases` (version de chaque note désactivée). */
+export type ApplyRequest = {
+  base: string;
+  programmeBase?: string;
+  bases?: Record<string, string>;
+};
+export const applyProposition = (slug: string, req: ApplyRequest) =>
   json<ApplyResult>("POST", `proposition/${slug}/apply`, req);
 export const closeProposition = (slug: string, req: { base: string }) =>
   json<StudioState>("POST", `proposition/${slug}/close`, req);

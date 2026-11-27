@@ -92,6 +92,37 @@ const seanceNote = (): PropositionNote => ({
   } as PropositionNote["proposition"],
 });
 
+const CONSEIL = "data/propositions/2026-11-10-conseils.md";
+const VIEUX = "data/conseils/vieux.md";
+const conseilNote = (
+  items: Record<string, unknown>[] = [],
+  errors: string[] = [],
+): PropositionNote => ({
+  path: CONSEIL,
+  slug: "2026-11-10-conseils",
+  text: "",
+  body: "",
+  errors,
+  blocking: [],
+  proposition: {
+    kind: "conseil",
+    date: "2026-11-10",
+    status: "open",
+    summary: "Conseils de la semaine",
+    items: [
+      {
+        id: "c1",
+        action: "add",
+        anchor: { exercice: "planche" },
+        text: "Souffler en montant",
+        why: "Première semaine",
+        refs: [],
+      },
+      { id: "c2", action: "deactivate", target: "vieux", why: "Acquis", refs: [] },
+    ].map((it, i) => ({ ...it, ...(items[i] ?? {}) })),
+  } as PropositionNote["proposition"],
+});
+
 const base: StudioState = await readState("app/demo/studio");
 
 function stateWith(notes: PropositionNote[]): StudioState {
@@ -337,5 +368,83 @@ describe("PropositionDetail", () => {
     const { w } = await mountDetail([seanceNote()]);
     await w.find("[data-action=refuse]").trigger("click");
     expect(api.closeProposition).toHaveBeenCalledWith("2026-11-10-mobilite", { base: "v1" });
+  });
+
+  describe("conseil", () => {
+    const rows = (w: Awaited<ReturnType<typeof mountDetail>>["w"]) =>
+      w.findAll("[data-testid=conseil-item]");
+
+    test("une ligne par item : ancre, texte, cible à désactiver, raison", async () => {
+      const { w } = await mountDetail([conseilNote()]);
+      const [r1, r2] = rows(w);
+      expect(r1!.text()).toContain("Planche");
+      expect(r1!.text()).toContain("Souffler en montant");
+      expect(r1!.text()).toContain("Première semaine");
+      expect(r1!.findAll("button").map((b) => b.text())).toEqual([
+        "Accepter",
+        "Modifier",
+        "Refuser",
+      ]);
+      expect(r2!.text()).toContain("désactiver");
+      expect(r2!.text()).toContain("vieux");
+      expect(r2!.findAll("button").map((b) => b.text())).toEqual(["Accepter", "Refuser"]);
+    });
+
+    test("Accepter envoie la décision avec la base", async () => {
+      vi.mocked(api.decideItem).mockResolvedValue({ ok: true, data: stateWith([conseilNote()]) });
+      const { w } = await mountDetail([conseilNote()]);
+      await rows(w)[0]!.find("[data-action=accepted]").trigger("click");
+      await flushPromises();
+      expect(api.decideItem).toHaveBeenCalledWith("2026-11-10-conseils", {
+        base: "v1",
+        item: "c1",
+        decision: "accepted",
+      });
+    });
+
+    test("Modifier : champ texte, envoie modified + final", async () => {
+      vi.mocked(api.decideItem).mockResolvedValue({ ok: true, data: stateWith([conseilNote()]) });
+      const { w } = await mountDetail([conseilNote()]);
+      await rows(w)[0]!.find("[data-action=modify]").trigger("click");
+      await w.find("[data-field=final]").setValue("Expirer en montant");
+      await w.find("[data-action=save-modified]").trigger("click");
+      await flushPromises();
+      expect(api.decideItem).toHaveBeenCalledWith("2026-11-10-conseils", {
+        base: "v1",
+        item: "c1",
+        decision: "modified",
+        final: "Expirer en montant",
+      });
+    });
+
+    test("Appliquer désactivé tant que tout n'est pas décidé ; envoie bases des cibles", async () => {
+      const done = conseilNote([{ decision: "refused" }, { decision: "accepted" }]);
+      const { w: w0 } = await mountDetail([conseilNote()]);
+      expect(w0.find("[data-action=apply]").attributes("disabled")).toBeDefined();
+      vi.mocked(api.applyProposition).mockResolvedValue({
+        ok: true,
+        data: { state: stateWith([done]), outcomes: [], week: 0, monday: "" },
+      });
+      const { w, store } = await mountDetail([done]);
+      store.state!.versions[VIEUX] = "n1";
+      expect(w.find("[data-action=apply]").attributes("disabled")).toBeUndefined();
+      await w.find("[data-action=apply]").trigger("click");
+      await flushPromises();
+      expect(api.applyProposition).toHaveBeenCalledWith("2026-11-10-conseils", {
+        base: "v1",
+        bases: { [VIEUX]: "n1" },
+      });
+    });
+
+    test("erreur d'item affichée sur la ligne", async () => {
+      const { w } = await mountDetail([
+        conseilNote([], [`${CONSEIL} : item c2 : conseil « vieux » introuvable`]),
+      ]);
+      const [r1, r2] = rows(w);
+      expect(r1!.find("[data-testid=item-error]").exists()).toBe(false);
+      expect(r2!.find("[data-testid=item-error]").text()).toContain(
+        "conseil « vieux » introuvable",
+      );
+    });
   });
 });

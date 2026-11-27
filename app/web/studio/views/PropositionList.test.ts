@@ -47,3 +47,16 @@ test("lien pour une note à erreur d'item (erreur affichée), bloc d'erreur pour
   expect(w.findAll("[data-testid=proposition-error]")).toHaveLength(1);
   expect(w.text()).toContain("1 ouverte(s)");
 });
+
+test("libellé de la sorte : conseil", async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/studio/propositions/:slug", component: { template: "<div />" } }],
+  });
+  const n = note("c", [], []);
+  (n.proposition as { kind: string }).kind = "conseil";
+  useStudioStore().state = { propositions: [n] } as never;
+  const w = mount(PropositionList, { global: { plugins: [router] } });
+  await flushPromises();
+  expect(w.text()).toContain("10/11 · conseil");
+});

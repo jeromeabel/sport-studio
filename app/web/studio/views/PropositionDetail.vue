@@ -4,7 +4,9 @@ import { RouterLink, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { targetWeek } from "../../../domain/apply-point";
 import {
+  conseilProgress,
   pointProgress,
+  type ConseilProposition,
   type Decision,
   type PointProposition,
   type SeanceProposition,
@@ -13,10 +15,12 @@ import { checkSeance } from "../../../domain/rules";
 import type { Dose } from "../../../domain/schema";
 import { applyProposition, closeProposition, decideItem, seanceFromProposition } from "../api";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
+import ConseilItemRow from "../components/ConseilItemRow.vue";
 import PointItemRow from "../components/PointItemRow.vue";
 import SeancePreview from "../components/SeancePreview.vue";
 import { studioClock } from "../programme";
-import { itemView, shortDate } from "../propositions";
+import { anchorLabel, conseilPath } from "../conseils";
+import { itemErrorsFor, itemView, KIND_LABELS, refText, shortDate } from "../propositions";
 import { seanceSlugError } from "../seance";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
@@ -34,6 +38,7 @@ const itemErrors = computed(() =>
 );
 const point = computed(() => (proposition.value?.kind === "point" ? proposition.value : null));
 const seance = computed(() => (proposition.value?.kind === "seance" ? proposition.value : null));
+const conseil = computed(() => (proposition.value?.kind === "conseil" ? proposition.value : null));
 const done = computed(() => proposition.value?.status === "done");
 
 const { busy, conflict, message, errors, showFailure, resetErrors } = useNoteEditor({
@@ -160,6 +165,53 @@ const openInEditor = (name: string) =>
     },
   );
 
+// --- Conseil ----------------------------------------------------------------------------------
+
+const conseilProg = computed(() => (conseil.value ? conseilProgress(conseil.value) : null));
+const conseilRows = computed(() =>
+  (conseil.value?.items ?? []).map((item) => {
+    const studio = store.state!.studio;
+    return {
+      item,
+      anchor: item.anchor ? anchorLabel(item.anchor, studio) : "",
+      refs: item.refs.map((r) => refText(r, store.state!.journal, studio.seances)),
+      errors: itemErrorsFor(itemErrors.value, item.id),
+    };
+  }),
+);
+
+const decideConseil = (
+  item: string,
+  decision: "accepted" | "modified" | "refused",
+  final?: string,
+) =>
+  write(
+    (b) =>
+      decideItem(props.slug, {
+        base: b,
+        item,
+        decision,
+        ...(final !== undefined ? { final } : {}),
+      }),
+    adopt,
+  );
+
+/** Version de chaque note à désactiver (items acceptés) : le serveur refuse (409) si elle a changé. */
+const applyConseil = () =>
+  write(
+    (b) => {
+      const bases: Record<string, string> = {};
+      for (const it of (conseil.value as ConseilProposition).items) {
+        if (it.action === "deactivate" && it.decision === "accepted" && it.target) {
+          const p = conseilPath(it.target);
+          bases[p] = store.version(p) ?? "";
+        }
+      }
+      return applyProposition(props.slug, { base: b, bases });
+    },
+    (data) => adopt(data.state),
+  );
+
 const asSeance = (): SeanceProposition => seance.value!;
 </script>
 
@@ -193,7 +245,7 @@ const asSeance = (): SeanceProposition => seance.value!;
         </ul>
       </div>
 
-      <div v-if="itemErrors.length" role="alert" class="border border-destructive p-3">
+      <div v-if="itemErrors.length && !conseil" role="alert" class="border border-destructive p-3">
         <ul class="list-disc pl-5 text-sm text-destructive" data-testid="item-errors">
           <li v-for="e in itemErrors" :key="e">{{ e }}</li>
         </ul>
@@ -202,8 +254,7 @@ const asSeance = (): SeanceProposition => seance.value!;
       <header class="flex flex-col gap-1">
         <h1 class="text-xl font-semibold">{{ proposition.summary }}</h1>
         <p class="text-sm text-muted-foreground">
-          {{ shortDate(proposition.date) }} ·
-          {{ proposition.kind === "seance" ? "séance" : "point" }} ·
+          {{ shortDate(proposition.date) }} · {{ KIND_LABELS[proposition.kind] }} ·
           {{ done ? "traitée" : "ouverte" }}
         </p>
       </header>
@@ -255,6 +306,47 @@ const asSeance = (): SeanceProposition => seance.value!;
               @click="close"
             >
               Refuser
+            </Button>
+          </div>
+        </div>
+      </template>
+
+      <template v-else-if="conseil">
+        <ul class="flex flex-col divide-y divide-border" data-testid="items">
+          <ConseilItemRow
+            v-for="r in conseilRows"
+            :key="r.item.id"
+            :item="r.item"
+            :anchor="r.anchor"
+            :refs="r.refs"
+            :errors="r.errors"
+            :locked="done"
+            :busy="busy"
+            @decide="(d, f) => decideConseil(r.item.id, d, f)"
+          />
+        </ul>
+        <div v-if="!done && conseilProg" class="flex flex-col gap-2">
+          <p class="text-sm text-muted-foreground">
+            {{ conseilProg.decided }} / {{ conseilProg.total }} décidé(s)
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              :disabled="busy || !conseilProg.canApply"
+              data-action="apply"
+              @click="applyConseil"
+            >
+              Appliquer
+            </Button>
+            <Button
+              v-if="conseilProg.canClose"
+              type="button"
+              variant="outline"
+              :disabled="busy"
+              data-action="close"
+              @click="close"
+            >
+              Clore
             </Button>
           </div>
         </div>

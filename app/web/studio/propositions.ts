@@ -11,6 +11,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   soignant: "Voir avec le soignant",
 };
 
+export const KIND_LABELS = { seance: "séance", point: "point", conseil: "conseil" } as const;
+
 export const OUTCOME_LABELS: Record<Outcome, string> = {
   applied: "appliqué",
   obsolete: "obsolète",
@@ -70,3 +72,9 @@ export function itemView(item: PointItem, studio: Studio, journal: JournalRef[])
 }
 
 export const propositionDate = (p: PropositionNote): string => (date(p) ? shortDate(date(p)) : "");
+
+/** Erreurs de référence propres à un item (`<chemin> : item <id> : …`), sans le préfixe. */
+export function itemErrorsFor(errors: string[], id: string): string[] {
+  const marker = ` : item ${id} : `;
+  return errors.filter((e) => e.includes(marker)).map((e) => e.slice(e.indexOf(marker) + 3));
+}
