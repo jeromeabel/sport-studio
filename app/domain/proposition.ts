@@ -71,6 +71,42 @@ export const SeanceProposition = z
   });
 export type SeanceProposition = z.infer<typeof SeanceProposition>;
 
+type LifecycleItem = {
+  id: string;
+  decision?: Decision;
+  outcome?: Outcome;
+  outcomeNote?: string;
+};
+type AddIssue = (field: string, message: string) => void;
+
+/**
+ * Contrôles communs aux propositions décidées ligne par ligne (point, conseil) : ids uniques,
+ * `outcome` seulement sur un item accepted / modified d'une proposition done, décision exigée
+ * quand la proposition est done. `own` ajoute les contrôles propres à la sorte, entre les deux.
+ */
+function checkItemLifecycle<T extends LifecycleItem>(
+  p: { status: "open" | "done"; items: T[] },
+  ctx: z.RefinementCtx,
+  own?: (it: T, add: AddIssue) => void,
+): void {
+  const seen = new Set<string>();
+  p.items.forEach((it, i) => {
+    const add: AddIssue = (field, message) =>
+      ctx.addIssue({ code: "custom", message, path: ["items", i, field] });
+    if (seen.has(it.id)) add("id", `identifiant d'item en double : ${it.id}`);
+    seen.add(it.id);
+    own?.(it, add);
+    if (it.outcome !== undefined || it.outcomeNote !== undefined) {
+      if (it.decision !== "accepted" && it.decision !== "modified") {
+        add("outcome", "résultat seulement sur un item accepted ou modified");
+      } else if (p.status !== "done") {
+        add("outcome", "résultat seulement sur une proposition traitée (done)");
+      }
+    }
+    if (p.status === "done" && !it.decision) add("decision", "décision manquante");
+  });
+}
+
 export const PointProposition = z
   .object({
     kind: z.literal("point"),
@@ -82,14 +118,8 @@ export const PointProposition = z
     items: z.array(PointItem).min(1),
   })
   .strict()
-  .superRefine((p, ctx) => {
-    const seen = new Set<string>();
-    p.items.forEach((it, i) => {
-      const add = (field: string, message: string) =>
-        ctx.addIssue({ code: "custom", message, path: ["items", i, field] });
-      if (seen.has(it.id)) add("id", `identifiant d'item en double : ${it.id}`);
-      seen.add(it.id);
-
+  .superRefine((p, ctx) =>
+    checkItemLifecycle(p, ctx, (it, add) => {
       if (it.action === "up" || it.action === "down") {
         if (!it.to) add("to", "dose cible requise");
         else if (deepEqualDose(it.to, it.from)) add("to", "la dose cible doit différer de `from`");
@@ -104,16 +134,8 @@ export const PointProposition = z
       if (it.decision !== "modified" && it.final) {
         add("final", "dose finale seulement pour une décision modified");
       }
-      if (it.outcome !== undefined || it.outcomeNote !== undefined) {
-        if (it.decision !== "accepted" && it.decision !== "modified") {
-          add("outcome", "résultat seulement sur un item accepted ou modified");
-        } else if (p.status !== "done") {
-          add("outcome", "résultat seulement sur une proposition traitée (done)");
-        }
-      }
-      if (p.status === "done" && !it.decision) add("decision", "décision manquante");
-    });
-  });
+    }),
+  );
 export type PointProposition = z.infer<typeof PointProposition>;
 
 export const CONSEIL_ACTIONS = ["add", "deactivate"] as const;
@@ -170,23 +192,7 @@ export const ConseilProposition = z
     items: z.array(ConseilItem).min(1),
   })
   .strict()
-  .superRefine((p, ctx) => {
-    const seen = new Set<string>();
-    p.items.forEach((it, i) => {
-      const add = (field: string, message: string) =>
-        ctx.addIssue({ code: "custom", message, path: ["items", i, field] });
-      if (seen.has(it.id)) add("id", `identifiant d'item en double : ${it.id}`);
-      seen.add(it.id);
-      if (it.outcome !== undefined || it.outcomeNote !== undefined) {
-        if (it.decision !== "accepted" && it.decision !== "modified") {
-          add("outcome", "résultat seulement sur un item accepted ou modified");
-        } else if (p.status !== "done") {
-          add("outcome", "résultat seulement sur une proposition traitée (done)");
-        }
-      }
-      if (p.status === "done" && !it.decision) add("decision", "décision manquante");
-    });
-  });
+  .superRefine((p, ctx) => checkItemLifecycle(p, ctx));
 export type ConseilProposition = z.infer<typeof ConseilProposition>;
 
 export const Proposition = z.discriminatedUnion("kind", [
