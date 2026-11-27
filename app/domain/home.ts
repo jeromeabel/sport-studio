@@ -1,6 +1,6 @@
 import { dayOf } from "./week";
 
-const DAY_NAMES = {
+export const DAY_NAMES = {
   lun: "Lundi",
   mar: "Mardi",
   mer: "Mercredi",
