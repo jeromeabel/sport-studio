@@ -148,4 +148,5 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le thème
 | Son | Volume **média** monté ; essayer en mode silencieux et avec un casque | Bip en fin de segment |
 | Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, thème sombre et clair (thème du système) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
+| Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Données → Réglages | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
 | Journal | Finir une séance, ouvrir Journal, puis Données → « Exporter le journal » | Séance listée ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |
