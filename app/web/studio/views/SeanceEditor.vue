@@ -16,6 +16,7 @@ import {
   textStep,
   updateStep,
 } from "../../../domain/seance-edit";
+import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote } from "../api";
 import {
@@ -32,6 +33,7 @@ import { useNoteEditor } from "../useNoteEditor";
 import ExercisePicker from "../components/ExercisePicker.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
+import RuleWarnings from "../components/RuleWarnings.vue";
 import StepEditor from "../components/StepEditor.vue";
 
 /** `slug` nul : création d'une séance. */
@@ -66,6 +68,9 @@ const usedIn = computed(() =>
 
 /** Copie hors proxy : les opérations du domaine passent par `structuredClone`. */
 const current = (): SeanceForm => structuredClone({ ...toRaw(form), phases: toRaw(form.phases) });
+
+/** Vérifications sur le formulaire courant (saisies non enregistrées) ; jamais bloquantes. */
+const warnings = computed(() => checkSeance(seancePayload(form).data, exercises.value));
 
 const dirty = computed(() => invalidDoses.size > 0 || !sameSeanceForm(form, snapshot.value));
 
@@ -354,20 +359,23 @@ async function reload(): Promise<void> {
             <li v-for="e in split.phases[pi]" :key="e">{{ e }}</li>
           </ul>
 
+          <RuleWarnings :warnings="warnings" :path="`phase:${pi}`" />
+
           <p v-if="phase.steps.length === 0" class="text-sm text-muted-foreground">Aucune étape.</p>
-          <StepEditor
-            v-for="(step, si) in phase.steps"
-            :key="step.id"
-            :step="step"
-            :exercise-name="exerciseName(step.slug)"
-            :can-up="pi > 0 || si > 0"
-            :can-down="pi < form.phases.length - 1 || si < phase.steps.length - 1"
-            :errors="split.steps[step.id]"
-            @update="patchStep(step.id, $event)"
-            @move="(dir) => edit((s) => moveStep(s, step.id, dir))"
-            @remove="edit((s) => removeStep(s, step.id))"
-            @valid="setValid(step.id, $event)"
-          />
+          <template v-for="(step, si) in phase.steps" :key="step.id">
+            <StepEditor
+              :step="step"
+              :exercise-name="exerciseName(step.slug)"
+              :can-up="pi > 0 || si > 0"
+              :can-down="pi < form.phases.length - 1 || si < phase.steps.length - 1"
+              :errors="split.steps[step.id]"
+              @update="patchStep(step.id, $event)"
+              @move="(dir) => edit((s) => moveStep(s, step.id, dir))"
+              @remove="edit((s) => removeStep(s, step.id))"
+              @valid="setValid(step.id, $event)"
+            />
+            <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
+          </template>
 
           <ExercisePicker
             v-if="picking === pi"

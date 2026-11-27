@@ -10,10 +10,18 @@ import {
   type Day,
   type Seance,
 } from "../../../domain/schema";
+import type { Warning } from "../../../domain/rules";
+import RuleWarnings from "./RuleWarnings.vue";
 import { addDayItem, removeDayItem, setActivityLabel, setDayNote } from "../programme";
 
 /** Semaine type d'un bloc : 7 colonnes L→D, éléments, marque « principal », note du jour. */
-const props = defineProps<{ days: Block["days"]; seances: Seance[] }>();
+const props = defineProps<{
+  days: Block["days"];
+  seances: Seance[];
+  warnings?: Warning[];
+  /** Index (0-based) du bloc, pour retrouver ses avertissements (`day:<bi>:<jour>`). */
+  block?: number;
+}>();
 const emit = defineEmits<{ "update:days": [Block["days"]]; main: [Day, number] }>();
 
 const id = useId();
@@ -42,6 +50,7 @@ function add(day: Day): void {
       class="flex min-w-0 flex-col gap-2 border border-border p-2"
     >
       <p class="font-semibold">{{ d }}</p>
+      <RuleWarnings :warnings="warnings ?? []" :path="`day:${block}:${d}`" />
       <div
         v-for="(it, i) in days[d]?.items ?? []"
         :key="i"

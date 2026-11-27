@@ -291,4 +291,20 @@ describe("SeanceEditor : garde de sortie", () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/pause-cafe");
   });
+
+  test("échauffement après le corps : avertissement sous la phase, enregistrement toujours possible", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w } = await mountEditor("renfo-base");
+    expect(w.text()).not.toContain("ordre habituel");
+    await w.findAll("[data-testid=phase]")[0].find("[data-action=phase-down]").trigger("click");
+    const phases = w.findAll("[data-testid=phase]");
+    expect(phases[0].text()).not.toContain("ordre habituel");
+    expect(phases[1].find("[role=note]").text()).toContain("ordre habituel");
+
+    const save = w.find("[data-testid=save]");
+    expect(save.attributes("disabled")).toBeUndefined();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+  });
 });

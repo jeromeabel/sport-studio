@@ -37,6 +37,7 @@ import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import ProgrammeGrid from "../components/ProgrammeGrid.vue";
+import { checkProgramme } from "../../../domain/rules";
 import WeekTemplate from "../components/WeekTemplate.vue";
 
 /** `slug` nul : création (de rien, ou à la suite de `?suite=<slug>`). */
@@ -85,6 +86,9 @@ const starts = computed(() => mondayOptions(today, form.start));
 
 const current = (): ProgrammeForm => programmeForm(programmeFrontmatter(form), form.body);
 const frontmatter = (): ProgrammeFrontmatter => programmeFrontmatter(form);
+const exercises = computed(() => studio.value?.exercises ?? []);
+/** Vérifications sur le formulaire courant (saisies non enregistrées) ; jamais bloquantes. */
+const warnings = computed(() => checkProgramme(frontmatter(), seances.value, exercises.value));
 const totalWeeks = computed(() => form.blocks.reduce((n, b) => n + b.weeks, 0));
 const preview = computed<Programme>(() => formProgramme(form, slug.value));
 const heading = computed(() => {
@@ -426,6 +430,8 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
           <WeekTemplate
             :days="b.days"
             :seances="seances"
+            :warnings="warnings"
+            :block="bi"
             @update:days="setDays(bi, $event)"
             @main="(day, i) => main(bi, day, i)"
           />

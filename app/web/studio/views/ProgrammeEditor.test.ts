@@ -221,4 +221,20 @@ describe("ProgrammeEditor : garde de sortie", () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo-suite");
   });
+
+  test("deux jours jambes d'affilée : avertissement sous le 2e jour, enregistrement possible", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w } = await mountEditor("demo");
+    const day = (d: string) => block(w, 0).find(`[data-template-day="${d}"]`);
+    expect(w.text()).not.toContain("viser 48 h");
+    // renfo-demo contient « pont-fessier » (zone fessiers) : lun + mar = deux jours durs.
+    await day("mar").find("[data-field=add-item]").setValue("s:renfo-demo");
+    expect(day("mar").find("[role=note]").text()).toContain("viser 48 h");
+    expect(day("lun").find("[role=note]").exists()).toBe(false);
+
+    expect(w.find("[data-testid=save]").attributes("disabled")).toBeUndefined();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+  });
 });
