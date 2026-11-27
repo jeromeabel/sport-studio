@@ -9,12 +9,19 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "catalogue",
         name: "studio-catalogue",
-        component: () => import("./views/StudioPlaceholder.vue"),
+        component: () => import("./views/CatalogueList.vue"),
+      },
+      {
+        path: "catalogue/nouveau",
+        name: "studio-exercise-new",
+        component: () => import("./views/ExerciseEditor.vue"),
+        props: { slug: null },
       },
       {
         path: "catalogue/:slug",
         name: "studio-exercise",
-        component: () => import("./views/StudioPlaceholder.vue"),
+        component: () => import("./views/ExerciseEditor.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
       },
       {
         path: "seances",

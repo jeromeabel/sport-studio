@@ -7,14 +7,27 @@ export const useStudioStore = defineStore("studio", () => {
   const state = ref<StudioState | null>(null);
   const error = ref<string | null>(null);
 
+  // Chargements qui se chevauchent (focus, visibilité, après écriture) : seule la dernière
+  // requête compte, sinon une réponse lente et ancienne ramènerait des versions périmées.
+  let seq = 0;
+
   async function load(): Promise<void> {
+    const id = ++seq;
     const res = await getState();
+    if (id !== seq) return;
     if (res.ok) {
       state.value = res.data;
       error.value = null;
     } else {
       error.value = res.error;
     }
+  }
+
+  /** État renvoyé par une écriture : il remplace l'état et périme les chargements en cours. */
+  function apply(next: StudioState): void {
+    seq++;
+    state.value = next;
+    error.value = null;
   }
 
   /** Une édition faite ailleurs (Obsidian, Claude) apparaît au retour sur l'onglet. */
@@ -31,5 +44,5 @@ export const useStudioStore = defineStore("studio", () => {
   const imageUrl = (exercise: { private: boolean }, image: string): string =>
     `/api/studio/image/${exercise.private ? "private" : "public"}/${image}`;
 
-  return { state, error, load, reloadOnFocus, version, imageUrl };
+  return { state, error, load, apply, reloadOnFocus, version, imageUrl };
 });

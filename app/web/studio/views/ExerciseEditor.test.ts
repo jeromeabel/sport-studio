@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
+import type { StudioState } from "../api";
+import { useStudioStore } from "../store";
+import ExerciseEditor from "./ExerciseEditor.vue";
+
+vi.mock("../api", () => ({
+  getState: vi.fn(),
+  saveNote: vi.fn(),
+  createExercise: vi.fn(),
+  uploadImage: vi.fn(),
+  deleteNote: vi.fn(),
+  publish: vi.fn(),
+}));
+const api = await import("../api");
+
+const state: StudioState = {
+  studio: {
+    exercises: [
+      {
+        slug: "planche",
+        name: "Planche",
+        type: "renfo",
+        zones: ["abdominaux"],
+        equipment: ["matelas"],
+        dose: { sets: 3, hold: 30 },
+        postures: [{ image: "planche.png", label: "Position tenue" }],
+        private: false,
+        cues: ["Corps aligné"],
+        notes: "",
+      },
+    ],
+    seances: [],
+    programmes: [],
+  },
+  errors: [],
+  invalid: [],
+  versions: { "catalogue/planche.md": "v1" },
+  comments: { "catalogue/planche.md": false },
+  root: "/racine",
+};
+
+const Stub = { template: "<div />" };
+
+async function mountEditor(slug: string | null) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/catalogue", name: "studio-catalogue", component: Stub },
+      { path: "/studio/catalogue/nouveau", name: "studio-exercise-new", component: Stub },
+      { path: "/studio/catalogue/:slug", name: "studio-exercise", component: Stub },
+    ],
+  });
+  await router.push(slug ? `/studio/catalogue/${slug}` : "/studio/catalogue/nouveau");
+  await router.isReady();
+  const store = useStudioStore();
+  store.state = structuredClone(state);
+  const w = mount(ExerciseEditor, { props: { slug }, global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(api.getState).mockResolvedValue({ ok: true, data: structuredClone(state) });
+});
+
+describe("ExerciseEditor", () => {
+  test("création : le slug suit le nom", async () => {
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=name]").setValue("Pont fessier à une jambe");
+    expect((w.find("[data-field=slug]").element as HTMLInputElement).value).toBe(
+      "pont-fessier-a-une-jambe",
+    );
+  });
+
+  test("édition : le formulaire reprend l'exercice et le slug est figé", async () => {
+    const { w } = await mountEditor("planche");
+    expect((w.find("[data-field=name]").element as HTMLInputElement).value).toBe("Planche");
+    expect(w.find("[data-field=slug]").attributes("readonly")).toBeDefined();
+  });
+
+  test("409 : bandeau « modifiée ailleurs », pas de navigation", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({
+      ok: false,
+      status: 409,
+      error: "note modifiée ailleurs, recharger",
+    });
+    const { w, router } = await mountEditor("planche");
+    await w.find("[data-field=name]").setValue("Planche haute");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(vi.mocked(api.saveNote).mock.calls[0][0]).toMatchObject({
+      kind: "exercise",
+      slug: "planche",
+      base: "v1",
+      cues: ["Corps aligné"],
+    });
+    expect(w.find("[data-testid=modified-banner]").text()).toContain("modifiée ailleurs");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
+  });
+
+  test("422 fields.name : erreur sous le champ", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: "catalogue/planche.md : note invalide",
+      fields: { name: "texte attendu" },
+    });
+    const { w } = await mountEditor("planche");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[data-error=name]").text()).toContain("texte attendu");
+  });
+
+  test("suppression refusée : message listant les séances", async () => {
+    vi.stubGlobal("confirm", () => true);
+    vi.mocked(api.deleteNote).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: "exercice utilisé par : renfo-base",
+      usedBy: ["renfo-base", "bureau"],
+    });
+    const { w, router } = await mountEditor("planche");
+    await w.find("[data-testid=delete]").trigger("click");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("renfo-base, bureau");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
+  });
+});

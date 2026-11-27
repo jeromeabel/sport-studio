@@ -1,6 +1,6 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { StudioFiles } from "../domain/studio";
 import { loadStudioFiles } from "./load";
@@ -57,6 +57,11 @@ describe("readState", () => {
     expect(state.errors).toEqual([]);
     expect(state.invalid).toEqual([]);
     expect(state.studio.exercises).toHaveLength(3);
+  });
+
+  it("rend la racine en chemin absolu (lien obsidian://)", async () => {
+    const state = await readState(relative(process.cwd(), root));
+    expect(state.root).toBe(root);
   });
 
   it("note YAML cassée : dans invalid, absente de studio", async () => {

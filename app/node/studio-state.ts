@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { resolve } from "node:path";
 import { hasFrontmatterComments } from "../domain/note";
 import { resolveSchedule } from "../domain/programme";
 import { newErrors } from "../domain/studio-edit";
@@ -13,6 +14,8 @@ export type StudioState = {
   invalid: { path: string; text: string; errors: string[] }[];
   versions: Record<string, string>;
   comments: Record<string, boolean>;
+  /** Racine absolue du studio (lien `obsidian://open?path=`). */
+  root: string;
 };
 
 /** `null` = suppression de la note. */
@@ -55,7 +58,7 @@ export async function readState(root: string): Promise<StudioState> {
       errors: own.length > 0 ? own : checkStudio({ notes: [note], images: files.images }).errors,
     });
   }
-  return { studio, errors, invalid, versions, comments };
+  return { studio, errors, invalid, versions, comments, root: resolve(root) };
 }
 
 /** Erreurs que l'état obtenu après `ops` introduit et que l'état actuel n'avait pas. */

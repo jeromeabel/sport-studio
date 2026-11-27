@@ -9,6 +9,7 @@ const state = {
   invalid: [],
   versions: { "catalogue/a.md": "abc" },
   comments: {},
+  root: "/racine",
 };
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -46,6 +47,36 @@ describe("useStudioStore", () => {
     const s = useStudioStore();
     await s.load();
     expect(s.error).toContain("refusé");
+  });
+
+  test("chargements qui se chevauchent : la dernière requête l'emporte", async () => {
+    const resolvers: ((r: Response) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((r) => resolvers.push(r))),
+    );
+    const s = useStudioStore();
+    const older = s.load();
+    const newer = s.load();
+    resolvers[1](new Response(JSON.stringify({ ...state, versions: { "catalogue/a.md": "new" } })));
+    await newer;
+    resolvers[0](new Response(JSON.stringify({ ...state, versions: { "catalogue/a.md": "old" } })));
+    await older;
+    expect(s.version("catalogue/a.md")).toBe("new");
+  });
+
+  test("apply() l'emporte sur un chargement en cours", async () => {
+    let resolve: (r: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((r) => (resolve = r))),
+    );
+    const s = useStudioStore();
+    const pending = s.load();
+    s.apply({ ...state, versions: { "catalogue/a.md": "written" } });
+    resolve(new Response(JSON.stringify({ ...state, versions: { "catalogue/a.md": "old" } })));
+    await pending;
+    expect(s.version("catalogue/a.md")).toBe("written");
   });
 
   test("imageUrl selon le dossier", () => {
