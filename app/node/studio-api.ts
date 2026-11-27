@@ -1,0 +1,408 @@
+import { mkdir, readFile, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import type { ZodError } from "zod";
+import { findLeaks } from "../domain/leaks";
+import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note";
+import { applyCarry, planCarryLevels } from "../domain/programme-edit";
+import { ExerciseFrontmatter, ProgrammeFrontmatter, SeanceFrontmatter } from "../domain/schema";
+import { nextImageName } from "../domain/studio-edit";
+import { checkStudio, usedBy, type StudioFiles } from "../domain/studio";
+import { compileToDisk, localDate } from "./compile-disk";
+import { loadStudioFiles } from "./load";
+import { publishExercise } from "./publish";
+import { checkFuture, notePath, readState, sha256, type FileOp, type Kind } from "./studio-state";
+import { writeFileAtomic } from "./write";
+
+export type ApiRequest = {
+  method: string;
+  url: string;
+  headers: Record<string, string | undefined>;
+  remoteAddress: string | undefined;
+  body: Uint8Array;
+};
+export type ApiResponse = { status: number; type: "json" | "png"; body: unknown | Uint8Array };
+
+/** Taille maximale d'un corps de requête (PNG compris). */
+export const MAX_BODY = 10 * 1024 * 1024;
+
+const PREFIX = "/api/studio";
+const SLUG = /^[a-z0-9-]+$/;
+const IMAGE = /^[a-z0-9-]+\.png$/;
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3})$/;
+const KINDS: readonly Kind[] = ["exercise", "seance", "programme"];
+const SCHEMAS = {
+  exercise: ExerciseFrontmatter,
+  seance: SeanceFrontmatter,
+  programme: ProgrammeFrontmatter,
+} as const;
+const CATALOGUES = ["catalogue", "data/catalogue"] as const;
+
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+const json = (body: unknown, status = 200): ApiResponse => ({ status, type: "json", body });
+const fail = (status: number, error: string, extra: Record<string, unknown> = {}) =>
+  json({ error, ...extra }, status);
+
+/** Garde : loopback, `Host` et `Origin` du serveur, type de contenu des écritures. */
+function guard(port: number, req: ApiRequest, upload: boolean): string | null {
+  if (!req.remoteAddress || !LOOPBACK.test(req.remoteAddress)) return "adresse non locale";
+  const host = req.headers.host;
+  if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return "en-tête Host refusé";
+  const origin = req.headers.origin;
+  if (origin !== undefined && origin !== `http://${host}`) return "en-tête Origin refusé";
+  if (req.method !== "GET") {
+    const type = (req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    if (type !== (upload ? "image/png" : "application/json")) return "type de contenu refusé";
+  }
+  return null;
+}
+
+// --- Lecture des entrées -------------------------------------------------------------------
+
+type Json = Record<string, unknown>;
+const isRecord = (v: unknown): v is Json =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+function parseBody(body: Uint8Array): Json {
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    throw new HttpError(400, "corps JSON invalide");
+  }
+  if (!isRecord(value)) throw new HttpError(400, "corps JSON : objet attendu");
+  return value;
+}
+
+function slugOf(v: unknown): string {
+  if (typeof v !== "string" || !SLUG.test(v))
+    throw new HttpError(400, "slug invalide (a-z, 0-9, -)");
+  return v;
+}
+
+function kindOf(v: unknown): Kind {
+  if (!KINDS.includes(v as Kind)) throw new HttpError(400, "kind : exercise, seance ou programme");
+  return v as Kind;
+}
+
+function optString(v: unknown, field: string): string {
+  if (v === undefined) return "";
+  if (typeof v !== "string") throw new HttpError(400, `${field} : texte attendu`);
+  return v;
+}
+
+function cuesOf(v: unknown): string[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || !v.every((c) => typeof c === "string" && !c.includes("\n"))) {
+    throw new HttpError(400, "cues : liste de textes d'une ligne attendue");
+  }
+  return v;
+}
+
+const isPng = (data: Uint8Array) =>
+  data.length >= 8 && PNG_SIGNATURE.every((b, i) => data[i] === b);
+
+function pngOf(data: Uint8Array): Uint8Array {
+  if (!isPng(data)) throw new HttpError(400, "image refusée : ce n'est pas un PNG");
+  return data;
+}
+
+// --- Règle d'écriture ----------------------------------------------------------------------
+
+const textAt = (files: StudioFiles, path: string) => files.notes.find((n) => n.path === path)?.text;
+
+const notePaths = (kind: Kind, slug: string) =>
+  kind === "exercise"
+    ? [notePath(kind, slug, false), notePath(kind, slug, true)]
+    : [notePath(kind, slug)];
+
+/** Version : création (`null`) → aucune note de ce slug ; sinon `sha256` identique au disque. */
+function checkBase(files: StudioFiles, kind: Kind, slug: string, path: string, base: unknown) {
+  if (base === null) {
+    const taken = notePaths(kind, slug).find((p) => textAt(files, p) !== undefined);
+    if (taken) throw new HttpError(409, `${taken} : existe déjà`);
+    return;
+  }
+  if (typeof base !== "string") throw new HttpError(400, "base : version ou null attendu");
+  const current = textAt(files, path);
+  if (current === undefined) {
+    const other = notePaths(kind, slug).find((p) => textAt(files, p) !== undefined);
+    if (other) throw new HttpError(409, `${other} : la note est dans l'autre dossier`);
+    throw new HttpError(404, `${path} : note introuvable`);
+  }
+  if (sha256(current) !== base) throw new HttpError(409, "note modifiée ailleurs, recharger");
+}
+
+function fieldsOf(e: ZodError): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const issue of e.issues) {
+    const key = issue.path.length === 0 ? "(racine)" : issue.path.join(".");
+    fields[key] ??= issue.message;
+  }
+  return fields;
+}
+
+/** Chemin et texte de la note ; schéma puis fuite (catalogue public) → 422. */
+function buildNote(kind: Kind, slug: string, input: Json): { path: string; text: string } {
+  const data = input.data;
+  if (!isRecord(data)) throw new HttpError(400, "data : objet attendu");
+  const body =
+    kind === "exercise"
+      ? joinCues(cuesOf(input.cues), optString(input.notes, "notes"))
+      : optString(input.body, "body");
+  const path = notePath(kind, slug, data.private === true);
+  const text = serializeNote(data, body);
+  const parsed = SCHEMAS[kind].safeParse(parseNote(text).data);
+  const fields = parsed.success ? undefined : fieldsOf(parsed.error);
+  if (path.startsWith("catalogue/")) {
+    const leaks = findLeaks([{ path, content: text }]);
+    if (leaks.length > 0) {
+      throw new HttpError(422, `fuite vers le catalogue public refusée : ${leaks.join(" ; ")}`, {
+        fields,
+      });
+    }
+  }
+  if (fields) throw new HttpError(422, `${path} : note invalide`, { fields });
+  return { path, text };
+}
+
+function refuseNewErrors(errors: string[]) {
+  if (errors.length > 0) throw new HttpError(422, errors.join("\n"), { errors });
+}
+
+const writeText = async (root: string, path: string, text: string) => {
+  await mkdir(dirname(join(root, path)), { recursive: true });
+  await writeFileAtomic(join(root, path), new TextEncoder().encode(text));
+};
+
+// --- Routes --------------------------------------------------------------------------------
+
+async function putNote(root: string, input: Json) {
+  const kind = kindOf(input.kind);
+  const slug = slugOf(input.slug);
+  const files = await loadStudioFiles(root);
+  const data = isRecord(input.data) ? input.data : {};
+  checkBase(files, kind, slug, notePath(kind, slug, data.private === true), input.base);
+  const { path, text } = buildNote(kind, slug, input);
+  refuseNewErrors(checkFuture(files, [{ path, text }]));
+  await writeText(root, path, text);
+  return json(await readState(root));
+}
+
+async function createExercise(root: string, input: Json) {
+  const slug = slugOf(input.slug);
+  const files = await loadStudioFiles(root);
+  const data = isRecord(input.data) ? input.data : {};
+  checkBase(files, "exercise", slug, notePath("exercise", slug, data.private === true), null);
+  if (!Array.isArray(input.images)) throw new HttpError(400, "images : liste attendue");
+  const dir = data.private === true ? "data/catalogue" : "catalogue";
+  const images = input.images.map((img: unknown) => {
+    if (!isRecord(img) || typeof img.name !== "string" || !IMAGE.test(img.name)) {
+      throw new HttpError(400, "nom d'image invalide (a-z, 0-9, -, .png)");
+    }
+    if (typeof img.base64 !== "string") throw new HttpError(400, `${img.name} : base64 attendu`);
+    return {
+      path: `${dir}/${img.name}`,
+      data: pngOf(new Uint8Array(Buffer.from(img.base64, "base64"))),
+    };
+  });
+  const paths = images.map((i) => i.path);
+  if (new Set(paths).size !== paths.length) throw new HttpError(400, "image en double");
+  const existing = paths.find((p) => files.images.has(p));
+  if (existing) throw new HttpError(409, `${existing} : existe déjà`);
+
+  const { path, text } = buildNote("exercise", slug, input);
+  refuseNewErrors(checkFuture(files, [{ path, text }], { add: paths }));
+
+  await mkdir(join(root, dir), { recursive: true });
+  const written: string[] = [];
+  try {
+    for (const img of images) {
+      await writeFileAtomic(join(root, img.path), img.data);
+      written.push(img.path);
+    }
+    await writeText(root, path, text);
+  } catch (e) {
+    for (const p of written) await rm(join(root, p), { force: true });
+    throw e;
+  }
+  return json(await readState(root));
+}
+
+async function uploadImage(root: string, slug: string, body: Uint8Array) {
+  const files = await loadStudioFiles(root);
+  const note = notePaths("exercise", slug).find((p) => textAt(files, p) !== undefined);
+  if (!note) throw new HttpError(404, `exercice « ${slug} » introuvable`);
+  const data = pngOf(body);
+  const dir = dirname(note);
+  const taken = [...files.images].map((p) => p.slice(p.lastIndexOf("/") + 1));
+  const name = nextImageName(slug, taken);
+  await writeFileAtomic(join(root, dir, name), data);
+  return json({ name });
+}
+
+async function deleteNote(root: string, input: Json) {
+  const kind = kindOf(input.kind);
+  const slug = slugOf(input.slug);
+  if (typeof input.base !== "string") throw new HttpError(400, "base : version attendue");
+  const files = await loadStudioFiles(root);
+  const candidates = notePaths(kind, slug).filter((p) => textAt(files, p) !== undefined);
+  if (candidates.length === 0)
+    throw new HttpError(404, `${notePaths(kind, slug)[0]} : note introuvable`);
+  const path = candidates.find((p) => sha256(textAt(files, p)!) === input.base);
+  if (!path) throw new HttpError(409, "note modifiée ailleurs, recharger");
+
+  let images: string[] = [];
+  if (kind === "exercise") {
+    const { studio } = checkStudio(files);
+    const users = usedBy(studio, slug);
+    if (users.length > 0) {
+      throw new HttpError(422, `exercice utilisé par : ${users.join(", ")}`, { usedBy: users });
+    }
+    const dir = dirname(path);
+    const exercise = studio.exercises.find((e) => notePath("exercise", e.slug, e.private) === path);
+    images = [...new Set(exercise?.postures.map((p) => `${dir}/${p.image}`) ?? [])].filter((p) =>
+      files.images.has(p),
+    );
+  }
+  refuseNewErrors(checkFuture(files, [{ path, text: null }], { remove: images }));
+  await rm(join(root, path));
+  for (const p of images) await rm(join(root, p), { force: true });
+  return json(await readState(root));
+}
+
+async function publish(root: string, slug: string) {
+  try {
+    await publishExercise(root, slug);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    const status = /existe déjà/.test(message) ? 409 : /introuvable/.test(message) ? 404 : 422;
+    throw new HttpError(status, message);
+  }
+  return json(await readState(root));
+}
+
+async function compile(root: string, now: Date) {
+  const result = await compileToDisk(root, now);
+  if (!result.ok) {
+    throw new HttpError(422, `compilation refusée : ${result.errors.length} erreur(s)`, {
+      errors: result.errors,
+    });
+  }
+  return json({ path: result.path, bytes: result.bytes });
+}
+
+async function carryPlan(root: string, slug: string, now: Date) {
+  const files = await loadStudioFiles(root);
+  const { studio } = checkStudio(files);
+  const p = studio.programmes.find((x) => x.slug === slug);
+  if (!p) throw new HttpError(404, `programme « ${slug} » introuvable`);
+  return {
+    files,
+    studio,
+    plan: planCarryLevels(p, studio.seances, studio.programmes, localDate(now)),
+  };
+}
+
+async function carryLevels(root: string, slug: string, input: Json, now: Date) {
+  const bases = input.bases;
+  if (!isRecord(bases) || !Object.values(bases).every((b) => typeof b === "string")) {
+    throw new HttpError(400, "bases : { chemin: version } attendu");
+  }
+  const { files, studio, plan } = await carryPlan(root, slug, now);
+  if (!plan.allowed) throw new HttpError(422, plan.reason);
+
+  const updated = applyCarry(studio.seances, plan.updates);
+  const paths = [
+    ...new Set([...updated.map((s) => notePath("seance", s.slug)), ...Object.keys(bases)]),
+  ];
+  for (const path of paths) {
+    const current = textAt(files, path);
+    if (current === undefined || bases[path] !== sha256(current)) {
+      throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
+    }
+  }
+  const ops: FileOp[] = updated.map(({ slug: s, notes, ...fm }) => ({
+    path: notePath("seance", s),
+    text: serializeNote(fm, notes),
+  }));
+  refuseNewErrors(checkFuture(files, ops));
+
+  const done: FileOp[] = [];
+  try {
+    for (const op of ops) {
+      await writeText(root, op.path, op.text!);
+      done.push(op);
+    }
+  } catch (e) {
+    for (const op of done) await writeText(root, op.path, textAt(files, op.path)!);
+    throw e;
+  }
+  return json(await readState(root));
+}
+
+async function serveImage(root: string, scope: string | undefined, name: string | undefined) {
+  if ((scope !== "public" && scope !== "private") || !name || !IMAGE.test(name)) {
+    throw new HttpError(400, "image : /image/{public|private}/<nom>.png");
+  }
+  const path = join(root, scope === "public" ? CATALOGUES[0] : CATALOGUES[1], name);
+  const data = await readFile(path).catch(() => null);
+  if (!data) throw new HttpError(404, `${name} : image introuvable`);
+  return { status: 200, type: "png" as const, body: new Uint8Array(data) };
+}
+
+async function route(root: string, req: ApiRequest, parts: string[], now: () => Date) {
+  const [head, a, b, ...rest] = parts;
+  const m = req.method;
+  if (rest.length > 0) throw new HttpError(404, "route inconnue");
+  if (m === "GET" && head === "state" && a === undefined) return json(await readState(root));
+  if (m === "GET" && head === "image") return serveImage(root, a, b);
+  if (b === undefined && a === undefined) {
+    if (m === "PUT" && head === "note") return putNote(root, parseBody(req.body));
+    if (m === "DELETE" && head === "note") return deleteNote(root, parseBody(req.body));
+    if (m === "POST" && head === "exercise") return createExercise(root, parseBody(req.body));
+    if (m === "POST" && head === "compile") return compile(root, now());
+  }
+  if (b === undefined && a !== undefined) {
+    if (m === "POST" && head === "image") return uploadImage(root, slugOf(a), req.body);
+    if (m === "POST" && head === "publish") return publish(root, slugOf(a));
+    if (head === "carry-levels" && m === "GET") {
+      return json((await carryPlan(root, slugOf(a), now())).plan);
+    }
+    if (head === "carry-levels" && m === "POST") {
+      return carryLevels(root, slugOf(a), parseBody(req.body), now());
+    }
+  }
+  throw new HttpError(404, "route inconnue");
+}
+
+/** Point d'entrée de `/api/studio` : garde, taille, puis la route. */
+export async function handleStudio(
+  root: string,
+  port: number,
+  req: ApiRequest,
+  now: () => Date,
+): Promise<ApiResponse> {
+  const pathname = new URL(req.url, "http://studio.invalid").pathname;
+  if (pathname !== PREFIX && !pathname.startsWith(`${PREFIX}/`)) return fail(404, "route inconnue");
+  const parts = pathname.slice(PREFIX.length + 1).split("/");
+  const refused = guard(port, req, req.method === "POST" && parts[0] === "image");
+  if (refused) return fail(403, refused);
+  if (req.body.length > MAX_BODY) return fail(413, "corps trop volumineux (10 Mo maximum)");
+  try {
+    return await route(root, req, parts, now);
+  } catch (e) {
+    if (e instanceof HttpError) return fail(e.status, e.message, e.extra);
+    if (e instanceof NoteError) return fail(422, e.message);
+    return fail(500, e instanceof Error ? e.message : String(e));
+  }
+}

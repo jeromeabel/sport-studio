@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { studioPlugin } from "./app/node/studio-plugin";
 
 // Racine absolue : `server.fs.deny` est comparé à des chemins absolus (picomatch), d'où une
 // ancre à la racine plutôt que `**/data/**`, qui bloquerait aussi un `data/` de dépendance.
@@ -14,6 +15,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     vue(),
     tailwindcss(),
+    studioPlugin(),
     VitePWA({
       strategies: "injectManifest",
       srcDir: "app/web",

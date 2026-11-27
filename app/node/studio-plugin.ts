@@ -1,0 +1,84 @@
+import type { AddressInfo } from "node:net";
+import type { Plugin } from "vite";
+import { handleStudio, MAX_BODY } from "./studio-api";
+
+/**
+ * API du studio, seulement en `pnpm dev` : `/api/studio` sur la racine du dépôt, ou sur
+ * `STUDIO_ROOT` (dossier de démo / d'essai). Le build ne contient rien de tout cela.
+ */
+export function studioPlugin(): Plugin {
+  return {
+    name: "sport-studio-api",
+    apply: "serve",
+    configureServer(server) {
+      const root = process.env.STUDIO_ROOT ?? process.cwd();
+      // Port réellement écouté (Vite peut en prendre un autre si 5173 est occupé).
+      const port = () =>
+        (server.httpServer?.address() as AddressInfo | null)?.port ??
+        server.config.server.port ??
+        5173;
+
+      server.middlewares.use("/api/studio", (req, res) => {
+        const send = (status: number, type: string, data: string | Uint8Array) => {
+          res.statusCode = status;
+          res.setHeader("Content-Type", type);
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.end(data);
+        };
+        const tooBig = () => {
+          res.setHeader("Connection", "close");
+          send(
+            413,
+            "application/json; charset=utf-8",
+            JSON.stringify({ error: "corps trop volumineux (10 Mo maximum)" }),
+          );
+        };
+
+        if (Number(req.headers["content-length"] ?? 0) > MAX_BODY) {
+          tooBig();
+          req.resume();
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        let refused = false;
+        req.on("data", (chunk: Buffer) => {
+          if (refused) return;
+          size += chunk.length;
+          if (size > MAX_BODY) {
+            refused = true;
+            chunks.length = 0;
+            tooBig();
+          } else chunks.push(chunk);
+        });
+        req.on("end", () => {
+          if (refused) return;
+          const headers: Record<string, string | undefined> = {};
+          for (const [k, v] of Object.entries(req.headers)) {
+            headers[k] = Array.isArray(v) ? v.join(", ") : v;
+          }
+          handleStudio(
+            root,
+            port(),
+            {
+              method: req.method ?? "GET",
+              url: req.originalUrl ?? req.url ?? "",
+              headers,
+              remoteAddress: req.socket.remoteAddress,
+              body: new Uint8Array(Buffer.concat(chunks)),
+            },
+            () => new Date(),
+          ).then(
+            (r) =>
+              r.type === "png"
+                ? send(r.status, "image/png", r.body as Uint8Array)
+                : send(r.status, "application/json; charset=utf-8", JSON.stringify(r.body)),
+            (e: unknown) =>
+              send(500, "application/json; charset=utf-8", JSON.stringify({ error: String(e) })),
+          );
+        });
+      });
+    },
+  };
+}
