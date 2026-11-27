@@ -49,7 +49,7 @@ describe("PrintSeances", () => {
   test("paused absente, prudence en texte, compteur d'images", async () => {
     const { w } = await mountView("/imprimer/seances");
     expect(w.text()).not.toContain("Pausée");
-    expect(w.text()).toContain("⚠ Prudence");
+    expect(w.text()).toContain("⚠ Prudence : passer à la moindre douleur");
     expect(w.get("[data-testid=print-root]").attributes("data-images-expected")).toBe("1");
   });
 

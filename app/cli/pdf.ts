@@ -52,18 +52,32 @@ async function loadZip(): Promise<Uint8Array> {
 /** Attend que toutes les postures attendues soient chargées avant d'imprimer. */
 async function waitForPrintRoot(page: Page): Promise<void> {
   await page.getByTestId("print-root").waitFor({ timeout: 10_000 });
-  await page.waitForFunction(
-    () => {
-      const expected = Number(
-        document.querySelector("[data-testid=print-root]")?.getAttribute("data-images-expected") ??
-          0,
+  await page
+    .waitForFunction(
+      () => {
+        const expected = Number(
+          document
+            .querySelector("[data-testid=print-root]")
+            ?.getAttribute("data-images-expected") ?? 0,
+        );
+        const imgs = [...document.querySelectorAll<HTMLImageElement>("img[data-posture]")];
+        return imgs.length >= expected && imgs.every((i) => i.complete);
+      },
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(async () => {
+      const { expected, loaded } = await page.evaluate(() => ({
+        expected:
+          document
+            .querySelector("[data-testid=print-root]")
+            ?.getAttribute("data-images-expected") ?? "0",
+        loaded: document.querySelectorAll("img[data-posture]").length,
+      }));
+      throw new Error(
+        `postures manquantes : ${loaded}/${expected} chargées après 15 s (image absente du bundle importé ?)`,
       );
-      const imgs = [...document.querySelectorAll<HTMLImageElement>("img[data-posture]")];
-      return imgs.length >= expected && imgs.every((i) => i.complete);
-    },
-    undefined,
-    { timeout: 15_000 },
-  );
+    });
 }
 
 const zip = await loadZip();

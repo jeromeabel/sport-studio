@@ -64,42 +64,67 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
     </p>
     <template v-else>
       <article v-for="sheet in sheets" :key="sheet.slug" class="print-sheet">
-        <header class="print-head">
-          <h1>{{ sheet.title }}</h1>
-          <p v-if="sheet.plannedDays.length" class="print-planned">
-            {{ sheet.plannedDays.map((d) => DAY_ABBR[d]).join(" · ") }}
-          </p>
-          <p v-if="programme && week !== null" class="print-meta">
-            {{ programme.name }} · semaine {{ week }}/{{ programme.weeks }}
-          </p>
-        </header>
-        <p v-if="sheet.phases.length === 0" class="print-empty">Rien à faire cette semaine.</p>
-        <section v-for="(phase, pi) in sheet.phases" :key="pi" class="print-phase">
-          <h2>
-            <span class="print-num">{{ CIRCLED[pi] ?? pi + 1 }}</span>
-            <span>
-              {{ phase.title }}
-              <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
-            </span>
-          </h2>
-          <ul class="print-grid">
-            <li v-for="step in phase.steps" :key="step.id" class="print-card">
-              <PostureImg v-if="step.image" :path="step.image" />
-              <p class="print-label">
-                <span class="print-box" aria-hidden="true"></span>
-                <strong>{{ step.label }}</strong>
-              </p>
-              <p v-if="step.text" class="print-text">{{ step.text }}</p>
-              <p v-if="step.days.length" class="print-days">
-                <span v-for="d in step.days" :key="d">{{ DAY_ABBR[d] }}</span>
-              </p>
-              <p v-if="step.caution" class="print-caution">⚠ Prudence</p>
-            </li>
-          </ul>
-        </section>
-        <footer class="print-foot">
-          <p v-for="t in FOOTER" :key="t">{{ t }}</p>
-        </footer>
+        <!-- Tableau : Chrome répète thead / tfoot sur chaque page d'une séance longue. -->
+        <table class="print-frame">
+          <thead>
+            <tr>
+              <td>
+                <header class="print-head">
+                  <h1>{{ sheet.title }}</h1>
+                  <p v-if="sheet.plannedDays.length" class="print-planned">
+                    {{ sheet.plannedDays.map((d) => DAY_ABBR[d]).join(" · ") }}
+                  </p>
+                  <p v-if="programme && week !== null" class="print-meta">
+                    {{ programme.name }} · semaine {{ week }}/{{ programme.weeks }}
+                  </p>
+                </header>
+              </td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <p v-if="sheet.phases.length === 0" class="print-empty">
+                  Rien à faire cette semaine.
+                </p>
+                <section v-for="(phase, pi) in sheet.phases" :key="pi" class="print-phase">
+                  <h2>
+                    <span class="print-num">{{ CIRCLED[pi] ?? pi + 1 }}</span>
+                    <span>
+                      {{ phase.title }}
+                      <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
+                    </span>
+                  </h2>
+                  <ul class="print-grid">
+                    <li v-for="step in phase.steps" :key="step.id" class="print-card">
+                      <PostureImg v-if="step.image" :path="step.image" />
+                      <p class="print-label">
+                        <span class="print-box" aria-hidden="true"></span>
+                        <strong>{{ step.label }}</strong>
+                      </p>
+                      <p v-if="step.text" class="print-text">{{ step.text }}</p>
+                      <p v-if="step.days.length" class="print-days">
+                        <span v-for="d in step.days" :key="d">{{ DAY_ABBR[d] }}</span>
+                      </p>
+                      <p v-if="step.caution" class="print-caution">
+                        ⚠ Prudence : passer à la moindre douleur
+                      </p>
+                    </li>
+                  </ul>
+                </section>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>
+                <footer class="print-foot">
+                  <p v-for="t in FOOTER" :key="t">{{ t }}</p>
+                </footer>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </article>
     </template>
   </div>

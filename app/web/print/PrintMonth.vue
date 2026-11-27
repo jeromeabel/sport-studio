@@ -41,7 +41,7 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
           {{ [programme.name, programme.goal].filter(Boolean).join(" · ") }}
         </p>
       </header>
-      <table class="print-table">
+      <table class="print-table" :style="{ '--rows': rows.length }">
         <thead>
           <tr>
             <th>Sem.</th>
