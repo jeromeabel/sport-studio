@@ -73,10 +73,10 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
       </table>
       <footer class="print-foot">
         <div v-if="programme.rules.length" class="print-rules">
-          <section v-for="r in programme.rules" :key="r.title">
+          <section v-for="(r, ri) in programme.rules" :key="ri">
             <h3>{{ r.title }}</h3>
             <ul>
-              <li v-for="it in r.items" :key="it">{{ it }}</li>
+              <li v-for="(it, ii) in r.items" :key="ii">{{ it }}</li>
             </ul>
           </section>
         </div>

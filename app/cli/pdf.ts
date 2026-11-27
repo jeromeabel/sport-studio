@@ -120,8 +120,8 @@ try {
 } catch (e) {
   failure = e;
 } finally {
-  await browser?.close();
-  await app.close();
+  await browser?.close().catch(() => {});
+  await app.close().catch(() => {});
 }
 
 for (const f of written) console.log(relative(root, f));

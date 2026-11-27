@@ -74,9 +74,9 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
           </p>
         </header>
         <p v-if="sheet.phases.length === 0" class="print-empty">Rien à faire cette semaine.</p>
-        <section v-for="(phase, i) in sheet.phases" :key="phase.title" class="print-phase">
+        <section v-for="(phase, pi) in sheet.phases" :key="pi" class="print-phase">
           <h2>
-            <span class="print-num">{{ CIRCLED[i] ?? i + 1 }}</span>
+            <span class="print-num">{{ CIRCLED[pi] ?? pi + 1 }}</span>
             <span>
               {{ phase.title }}
               <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
