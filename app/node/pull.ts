@@ -20,9 +20,10 @@ export async function pullJournals(
   const tmp = await mkdtemp(join(tmpdir(), "sport-pull-"));
   try {
     const results: PullResult[] = [];
-    for (const f of files) {
+    for (const [i, f] of files.entries()) {
       try {
-        const local = join(tmp, f.name);
+        // Préfixe d'index : un même nom peut être dans Download/ et Download/SportStudio/.
+        const local = join(tmp, `${i}-${f.name}`);
         await copyFromPhone(gio, f.uri, local);
         const r = await importJournal(root, await readFile(local, "utf8"));
         results.push({ name: f.name, ok: true, message: importSummary(r) });

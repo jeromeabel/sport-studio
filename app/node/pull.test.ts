@@ -1,4 +1,5 @@
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -12,14 +13,16 @@ const valid = JSON.stringify({
 });
 
 /** Faux téléphone : `Download/` contient `files` ; `copy` écrit le contenu en local. */
-function phone(files: Record<string, string>): Gio {
+function phone(files: Record<string, string>, twice = false): Gio {
   return async ([cmd, a, b]) => {
     if (cmd === "list") {
-      return a === "mtp://P/Download/"
+      const dirs = ["mtp://P/Download/", ...(twice ? ["mtp://P/Download/SportStudio/"] : [])];
+      return dirs.includes(a)
         ? { ok: true, stdout: Object.keys(files).join("\n") }
         : { ok: false, stdout: "" };
     }
     if (cmd === "copy") {
+      if (existsSync(b)) return { ok: false, stdout: "", stderr: "existe déjà" };
       const name = decodeURIComponent(a.split("/").pop()!);
       await writeFile(b, files[name]);
       return { ok: true, stdout: "" };
@@ -44,6 +47,15 @@ describe("pullJournals", () => {
     ]);
     expect(r[0].message).toMatch(/JSON/);
     expect(await readdir(join(root, "data/journal"))).toEqual(["2026-11-20-marche-a.md"]);
+  });
+
+  it("même nom dans Download/ et Download/SportStudio/ : les deux passent", async () => {
+    const r = await pullJournals(
+      root,
+      phone({ "journal-2026-11-27.json": valid }, true),
+      "mtp://P/Download",
+    );
+    expect(r.map((x) => x.ok)).toEqual([true, true]);
   });
 
   it("rien sur le téléphone → liste vide", async () => {
