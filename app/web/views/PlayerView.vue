@@ -358,17 +358,23 @@ onMounted(async () => {
         />
         <div v-else class="flex-1" />
 
-        <ul
-          v-if="cues.length && !next"
-          class="flex flex-col gap-0.5 text-base text-player-muted"
-          data-testid="cues"
+        <div
+          v-if="(cues.length && !next) || conseils.length"
+          class="flex min-h-0 w-full flex-col gap-2 overflow-y-auto"
+          data-testid="hints"
         >
-          <li v-for="c in cues" :key="c">{{ c }}</li>
-        </ul>
+          <ul
+            v-if="cues.length && !next"
+            class="flex flex-col gap-0.5 text-base text-player-muted"
+            data-testid="cues"
+          >
+            <li v-for="c in cues" :key="c">{{ c }}</li>
+          </ul>
 
-        <ConseilList :lines="conseils" />
+          <ConseilList :lines="conseils" clamp />
+        </div>
 
-        <div v-if="timed" class="flex flex-col items-center">
+        <div v-if="timed" class="flex shrink-0 flex-col items-center">
           <p class="text-xl font-semibold tracking-widest" data-testid="label">{{ label }}</p>
           <p
             role="timer"
@@ -379,18 +385,18 @@ onMounted(async () => {
             {{ clock }}
           </p>
         </div>
-        <div v-else-if="reps" class="flex flex-col items-center">
+        <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
           <p class="player-timer" data-testid="reps">{{ reps.big }}</p>
           <p class="text-xl font-semibold tracking-widest">RÉPÉTITIONS</p>
           <p v-if="reps.range" class="text-lg text-player-muted">{{ reps.range }}</p>
         </div>
-        <p v-else-if="paused" class="text-xl font-semibold tracking-widest">EN PAUSE</p>
+        <p v-else-if="paused" class="shrink-0 text-xl font-semibold tracking-widest">EN PAUSE</p>
 
-        <p v-if="set" class="text-xl font-medium" data-testid="set">{{ set }}</p>
+        <p v-if="set" class="shrink-0 text-xl font-medium" data-testid="set">{{ set }}</p>
 
         <div
           v-if="next"
-          class="flex w-full items-center gap-3 text-left text-lg"
+          class="flex w-full shrink-0 items-center gap-3 text-left text-lg"
           data-testid="upcoming"
         >
           <img
@@ -413,7 +419,7 @@ onMounted(async () => {
 
         <p
           v-if="item?.caution"
-          class="flex w-full items-center justify-center gap-2 rounded-md border-2 border-state-caution px-3 py-2 text-lg font-semibold"
+          class="flex w-full shrink-0 items-center justify-center gap-2 rounded-md border-2 border-state-caution px-3 py-2 text-lg font-semibold"
           data-testid="caution"
         >
           <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
