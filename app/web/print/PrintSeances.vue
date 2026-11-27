@@ -29,7 +29,7 @@ const router = useRouter();
 
 const programme = computed(() => store.bundle?.programme ?? null);
 const week = computed(() =>
-  parseWeek(route.query.semaine, programme.value?.weeks ?? null, store.currentWeek),
+  parseWeek(route.query.semaine, programme.value?.weeks ?? null, store.currentWeek ?? 1),
 );
 const sheets = computed(() =>
   store.bundle ? seanceSheets(store.bundle, week.value, store.adjustments) : [],

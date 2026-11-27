@@ -53,6 +53,22 @@ describe("PrintSeances", () => {
     expect(w.get("[data-testid=print-root]").attributes("data-images-expected")).toBe("1");
   });
 
+  test("aujourd'hui hors programme, sans ?semaine : semaine 1", async () => {
+    appDeps.db = makeDb(crypto.randomUUID());
+    appDeps.today = () => "2027-06-01";
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    store.bundle = printBundle;
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/imprimer/seances");
+    await router.isReady();
+    const w = mount(PrintSeances, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(w.text()).toContain("semaine 1/4");
+    expect((w.get("[data-testid=print-select]").element as HTMLSelectElement).value).toBe("1");
+  });
+
   test("sans bundle : message d'import", async () => {
     const { w } = await mountView("/imprimer/seances", false);
     expect(w.text()).toContain("Importer d'abord un bundle (écran Données).");
@@ -61,6 +77,7 @@ describe("PrintSeances", () => {
 
   test("sans programme : fiches de base, pas de semaine", async () => {
     appDeps.db = makeDb(crypto.randomUUID());
+    appDeps.today = () => "2026-11-25";
     setActivePinia(createPinia());
     const store = useAppStore();
     await store.load();
@@ -76,6 +93,7 @@ describe("PrintSeances", () => {
 
   test("séance toute en pause : fiche avec « Rien à faire »", async () => {
     appDeps.db = makeDb(crypto.randomUUID());
+    appDeps.today = () => "2026-11-25";
     setActivePinia(createPinia());
     const store = useAppStore();
     await store.load();
