@@ -73,6 +73,8 @@ const state: StudioState = {
   invalid: [],
   versions: { [PATH]: "v1" },
   comments: { [PATH]: false },
+  propositions: [],
+  journal: [],
   root: "/racine",
 };
 

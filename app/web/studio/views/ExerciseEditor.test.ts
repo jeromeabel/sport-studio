@@ -40,6 +40,8 @@ const state: StudioState = {
   invalid: [],
   versions: { "catalogue/planche.md": "v1" },
   comments: { "catalogue/planche.md": false },
+  propositions: [],
+  journal: [],
   root: "/racine",
 };
 

@@ -9,6 +9,8 @@ const state = {
   invalid: [],
   versions: { "catalogue/a.md": "abc" },
   comments: {},
+  propositions: [],
+  journal: [],
   root: "/racine",
 };
 

@@ -77,3 +77,27 @@ export const compile = () => json<CompileResult>("POST", "compile", {});
 export const carryPlan = (slug: string) => call<CarryPlan>("GET", `carry-levels/${slug}`);
 export const carry = (slug: string, bases: Record<string, string>) =>
   json<StudioState>("POST", `carry-levels/${slug}`, { bases });
+
+export type Decision = "accepted" | "modified" | "refused" | "seen";
+export type ApplyOutcome = {
+  id: string;
+  outcome: "applied" | "obsolete" | "blocked";
+  outcomeNote?: string;
+};
+export type ApplyResult = {
+  state: StudioState;
+  outcomes: ApplyOutcome[];
+  week: number;
+  monday: string;
+};
+
+export const decideItem = (
+  slug: string,
+  req: { base: string; item: string; decision: Decision; final?: Record<string, unknown> },
+) => json<StudioState>("PUT", `proposition/${slug}/decision`, req);
+export const applyProposition = (slug: string, req: { base: string; programmeBase: string }) =>
+  json<ApplyResult>("POST", `proposition/${slug}/apply`, req);
+export const closeProposition = (slug: string, req: { base: string }) =>
+  json<StudioState>("POST", `proposition/${slug}/close`, req);
+export const seanceFromProposition = (slug: string, req: { base: string; slug: string }) =>
+  json<{ state: StudioState; slug: string }>("POST", `proposition/${slug}/seance`, req);

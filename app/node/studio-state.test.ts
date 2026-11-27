@@ -50,7 +50,10 @@ describe("readState", () => {
   it("rend les versions et l'indicateur de commentaires de chaque note", async () => {
     const state = await readState(root);
     const f = await loadStudioFiles(root);
-    expect(Object.keys(state.versions).sort()).toEqual(f.notes.map((n) => n.path).sort());
+    expect(Object.keys(state.versions).sort()).toEqual(
+      [...f.notes.map((n) => n.path), ...state.propositions.map((p) => p.path)].sort(),
+    );
+    expect(state.propositions).toHaveLength(2);
     const seance = f.notes.find((n) => n.path === "data/seances/renfo-base.md")!;
     expect(state.versions["data/seances/renfo-base.md"]).toBe(sha256(seance.text));
     expect(state.comments["data/seances/renfo-base.md"]).toBe(false);

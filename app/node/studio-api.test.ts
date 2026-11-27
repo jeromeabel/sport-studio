@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -500,5 +500,222 @@ describe("report des niveaux", () => {
 
   it("404 programme inconnu", async () => {
     expect((await call(req("GET", "/api/studio/carry-levels/absent"))).status).toBe(404);
+  });
+});
+
+describe("propositions", () => {
+  const POINT = "data/propositions/2026-12-07-point.md";
+  const SEANCE = "data/propositions/2026-12-07-mobilite.md";
+  const PROG = "data/programmes/automne.md";
+  const now = at("2026-12-02");
+  const url = (slug: string, action: string) => `/api/studio/proposition/${slug}/${action}`;
+  const POINT_SLUG = "2026-12-07-point";
+  const SEANCE_SLUG = "2026-12-07-mobilite";
+
+  const decide = async (item: string, decision: string, extra: object = {}) => {
+    const s = await state();
+    return call(
+      req("PUT", url(POINT_SLUG, "decision"), {
+        base: s.versions[POINT],
+        item,
+        decision,
+        ...extra,
+      }),
+      now,
+    );
+  };
+  const decideAll = async () => {
+    expect((await decide("i1", "accepted")).status).toBe(200);
+    expect((await decide("i2", "seen")).status).toBe(200);
+  };
+  const applyBody = async () => {
+    const s = await state();
+    return { base: s.versions[POINT], programmeBase: s.versions[PROG] };
+  };
+
+  // La séance de fixture n'a pas de dose à l'étape : `from` doit être absent pour que l'item s'applique.
+  beforeEach(async () => {
+    const text = (await read(POINT)).replace("    from: { sets: 2, hold: 20 }\n", "");
+    await writeFile(join(root, POINT), text);
+  });
+
+  it("l'état contient les propositions et leur version", async () => {
+    const s = await state();
+    expect(s.propositions.map((p) => p.slug).sort()).toEqual([SEANCE_SLUG, POINT_SLUG]);
+    expect(s.versions[POINT]).toBeTypeOf("string");
+    expect(s.versions[SEANCE]).toBeTypeOf("string");
+    expect(Array.isArray(s.journal)).toBe(true);
+  });
+
+  it("decision : note réécrite, corps préservé, status open", async () => {
+    const r = await decide("i1", "accepted");
+    expect(r.status).toBe(200);
+    const note = parseNote(await read(POINT));
+    const data = note.data as { status: string; items: { id: string; decision?: string }[] };
+    expect(data.status).toBe("open");
+    expect(data.items.find((i) => i.id === "i1")?.decision).toBe("accepted");
+    expect(note.body).toContain("Point de fixture");
+  });
+
+  it("decision : base périmée → 409, décision interdite → 422, slug invalide → 400", async () => {
+    const before = await read(POINT);
+    const stale = await call(
+      req("PUT", url(POINT_SLUG, "decision"), {
+        base: "0".repeat(64),
+        item: "i1",
+        decision: "accepted",
+      }),
+      now,
+    );
+    expect(stale.status).toBe(409);
+    expect((stale.body as { error: string }).error).toBe("note modifiée ailleurs, recharger");
+    expect((await decide("i2", "accepted")).status).toBe(422);
+    expect((await call(req("PUT", url("..%2Fx", "decision"), {}), now)).status).toBe(400);
+    expect(await read(POINT)).toBe(before);
+  });
+
+  it("apply : programme coupé, proposition done avec outcome, semaine renvoyée", async () => {
+    await decideAll();
+    const r = await call(req("POST", url(POINT_SLUG, "apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    const body = r.body as { outcomes: { id: string; outcome: string }[]; week: number };
+    expect(body.week).toBe(2);
+    expect(body.outcomes).toEqual([{ id: "i1", outcome: "applied" }]);
+    const prog = parseNote(await read(PROG)).data as { blocks: { weeks: number }[] };
+    expect(prog.blocks.map((b) => b.weeks)).toEqual([1, 1]);
+    const prop = parseNote(await read(POINT)).data as {
+      status: string;
+      items: { outcome?: string }[];
+    };
+    expect(prop.status).toBe("done");
+    expect(prop.items[0].outcome).toBe("applied");
+  });
+
+  it("apply : programmeBase périmée → 409, rien modifié", async () => {
+    await decideAll();
+    const b = await applyBody();
+    const [p1, p2] = [await read(POINT), await read(PROG)];
+    const r = await call(
+      req("POST", url(POINT_SLUG, "apply"), { ...b, programmeBase: "0".repeat(64) }),
+      now,
+    );
+    expect(r.status).toBe(409);
+    expect([await read(POINT), await read(PROG)]).toEqual([p1, p2]);
+  });
+
+  it("apply sur une note done → 422", async () => {
+    await decideAll();
+    expect((await call(req("POST", url(POINT_SLUG, "apply"), await applyBody()), now)).status).toBe(
+      200,
+    );
+    const r = await call(req("POST", url(POINT_SLUG, "apply"), await applyBody()), now);
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toBe("proposition déjà traitée");
+  });
+
+  it("apply : programme fini → 422 avec la raison, rien écrit", async () => {
+    await decideAll();
+    const [p1, p2] = [await read(POINT), await read(PROG)];
+    const r = await call(
+      req("POST", url(POINT_SLUG, "apply"), await applyBody()),
+      at("2026-12-09"),
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain("programme fini");
+    expect([await read(POINT), await read(PROG)]).toEqual([p1, p2]);
+  });
+
+  it("apply : échec d'écriture de la proposition → programme restauré", async () => {
+    await decideAll();
+    const b = await applyBody();
+    const prog = await read(PROG);
+    const dir = join(root, "data/propositions");
+    await chmod(dir, 0o555);
+    try {
+      const r = await call(req("POST", url(POINT_SLUG, "apply"), b), now);
+      if (r.status === 200) return; // chmod sans effet (root) : rien à vérifier
+      expect(r.status).toBe(500);
+      expect(await read(PROG)).toBe(prog);
+    } finally {
+      await chmod(dir, 0o755);
+    }
+  });
+
+  it("close : point non décidé → 422 ; tout décidé → done, programme intact", async () => {
+    const s = await state();
+    const refused = await call(
+      req("POST", url(POINT_SLUG, "close"), { base: s.versions[POINT] }),
+      now,
+    );
+    expect(refused.status).toBe(422);
+    await decideAll();
+    const prog = await read(PROG);
+    const r = await call(
+      req("POST", url(POINT_SLUG, "close"), { base: (await state()).versions[POINT] }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    expect((parseNote(await read(POINT)).data as { status: string }).status).toBe("done");
+    expect(await read(PROG)).toBe(prog);
+    const again = await call(
+      req("POST", url(POINT_SLUG, "close"), { base: (await state()).versions[POINT] }),
+      now,
+    );
+    expect(again.status).toBe(422);
+  });
+
+  it("close : proposition de séance → done", async () => {
+    const s = await state();
+    const r = await call(req("POST", url(SEANCE_SLUG, "close"), { base: s.versions[SEANCE] }), now);
+    expect(r.status).toBe(200);
+    expect((parseNote(await read(SEANCE)).data as { status: string }).status).toBe("done");
+  });
+
+  it("seance : crée la note et clôt la proposition", async () => {
+    const s = await state();
+    const r = await call(
+      req("POST", url(SEANCE_SLUG, "seance"), { base: s.versions[SEANCE], slug: "mobilite" }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    expect((r.body as { slug: string }).slug).toBe("mobilite");
+    const note = parseNote(await read("data/seances/mobilite.md"));
+    expect((note.data as { title: string }).title).toBe("Mobilité");
+    expect(note.body).toBe("");
+    expect((parseNote(await read(SEANCE)).data as { status: string }).status).toBe("done");
+  });
+
+  it("seance : slug pris → 409, slug invalide → 400, rien écrit", async () => {
+    const s = await state();
+    const before = await read(SEANCE);
+    const taken = await call(
+      req("POST", url(SEANCE_SLUG, "seance"), { base: s.versions[SEANCE], slug: "renfo-base" }),
+      now,
+    );
+    expect(taken.status).toBe(409);
+    expect((taken.body as { error: string }).error).toBe(
+      "data/seances/renfo-base.md : existe déjà",
+    );
+    const bad = await call(
+      req("POST", url(SEANCE_SLUG, "seance"), { base: s.versions[SEANCE], slug: "../x" }),
+      now,
+    );
+    expect(bad.status).toBe(400);
+    expect(await read(SEANCE)).toBe(before);
+  });
+
+  it("proposition en erreur (exercice inconnu) → apply et seance 422", async () => {
+    const text = (await read(SEANCE)).replace("slug: pont-fessier", "slug: inconnu");
+    await writeFile(join(root, SEANCE), text);
+    const s = await state();
+    const base = s.versions[SEANCE];
+    const r1 = await call(req("POST", url(SEANCE_SLUG, "seance"), { base, slug: "mob" }), now);
+    expect(r1.status).toBe(422);
+    expect(existsSync(join(root, "data/seances/mob.md"))).toBe(false);
+    const r2 = await call(
+      req("POST", url(SEANCE_SLUG, "apply"), { base, programmeBase: s.versions[PROG] }),
+      now,
+    );
+    expect(r2.status).toBe(422);
   });
 });

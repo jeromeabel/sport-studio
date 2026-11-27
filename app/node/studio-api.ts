@@ -1,14 +1,30 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ZodError } from "zod";
+import { applyPoint } from "../domain/apply-point";
 import { findLeaks } from "../domain/leaks";
 import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit";
-import { ExerciseFrontmatter, ProgrammeFrontmatter, SeanceFrontmatter } from "../domain/schema";
+import {
+  DECISIONS,
+  decideItem,
+  pointProgress,
+  type Decision,
+  type PointProposition,
+  type PropositionNote,
+} from "../domain/proposition";
+import {
+  Dose,
+  ExerciseFrontmatter,
+  ProgrammeFrontmatter,
+  SeanceFrontmatter,
+  type Programme,
+} from "../domain/schema";
 import { nextImageName } from "../domain/studio-edit";
 import { checkStudio, usedBy, type StudioFiles } from "../domain/studio";
 import { compileToDisk, localDate } from "./compile-disk";
 import { loadStudioFiles } from "./load";
+import { loadPropositions } from "./propositions";
 import { publishExercise } from "./publish";
 import { checkFuture, notePath, readState, sha256, type FileOp, type Kind } from "./studio-state";
 import { writeFileAtomic } from "./write";
@@ -198,6 +214,24 @@ const writeText = async (root: string, path: string, text: string) => {
   await writeFileAtomic(join(root, path), new TextEncoder().encode(text));
 };
 
+/** Écrit les notes dans l'ordre ; en cas d'échec, restaure (ou supprime si elle n'existait pas). */
+async function writeAll(root: string, ops: FileOp[], files: StudioFiles) {
+  const done: FileOp[] = [];
+  try {
+    for (const op of ops) {
+      done.push(op);
+      await writeText(root, op.path, op.text!);
+    }
+  } catch (e) {
+    for (const op of done) {
+      const before = textAt(files, op.path);
+      if (before === undefined) await rm(join(root, op.path), { force: true });
+      else await writeText(root, op.path, before);
+    }
+    throw e;
+  }
+}
+
 // --- Routes --------------------------------------------------------------------------------
 
 async function putNote(root: string, input: Json) {
@@ -351,17 +385,124 @@ async function carryLevels(root: string, slug: string, input: Json, now: Date) {
   }));
   refuseNewErrors(checkFuture(files, ops));
 
-  const done: FileOp[] = [];
-  try {
-    for (const op of ops) {
-      await writeText(root, op.path, op.text!);
-      done.push(op);
-    }
-  } catch (e) {
-    for (const op of done) await writeText(root, op.path, textAt(files, op.path)!);
-    throw e;
-  }
+  await writeAll(root, ops, files);
   return json(await readState(root));
+}
+
+// --- Propositions --------------------------------------------------------------------------
+
+const unprocessable = (reason: string) => new HttpError(422, reason);
+
+/** Note de proposition (404 si absente), version `base` vérifiée (409). */
+async function propositionOf(root: string, slug: string, base: unknown) {
+  if (typeof base !== "string") throw new HttpError(400, "base : version attendue");
+  const files = await loadStudioFiles(root);
+  const { studio } = checkStudio(files);
+  const note = (await loadPropositions(root, studio)).find((n) => n.slug === slug);
+  if (!note) throw new HttpError(404, `data/propositions/${slug}.md : note introuvable`);
+  if (sha256(note.text) !== base) throw new HttpError(409, "note modifiée ailleurs, recharger");
+  return { files, studio, note };
+}
+
+const withDone = (note: PropositionNote, proposition: object) =>
+  serializeNote(proposition, note.body);
+
+function pointOf(note: PropositionNote): PointProposition {
+  if (!note.proposition) throw unprocessable(note.errors.join("\n"));
+  if (note.proposition.kind !== "point")
+    throw unprocessable("proposition de séance : pas de point");
+  return note.proposition;
+}
+
+async function decide(root: string, slug: string, input: Json) {
+  const item = input.item;
+  if (typeof item !== "string") throw new HttpError(400, "item : identifiant attendu");
+  if (!DECISIONS.includes(input.decision as Decision)) {
+    throw new HttpError(400, `decision : ${DECISIONS.join(", ")}`);
+  }
+  let final: Dose | undefined;
+  if (input.final !== undefined) {
+    const parsed = Dose.safeParse(input.final);
+    if (!parsed.success) throw new HttpError(400, "final : dose invalide");
+    final = parsed.data;
+  }
+  const { note } = await propositionOf(root, slug, input.base);
+  const result = decideItem(pointOf(note), item, input.decision as Decision, final);
+  if (!result.ok) throw unprocessable(result.error);
+  await writeText(root, note.path, withDone(note, result.value));
+  return json(await readState(root));
+}
+
+async function applyProposition(root: string, slug: string, input: Json, today: string) {
+  if (typeof input.programmeBase !== "string") {
+    throw new HttpError(400, "programmeBase : version attendue");
+  }
+  const { files, studio, note } = await propositionOf(root, slug, input.base);
+  const point = pointOf(note);
+  if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
+  const programme = studio.programmes.find((p) => p.slug === point.programme);
+  if (!programme) throw unprocessable(`programme « ${point.programme} » introuvable`);
+  const programmePath = notePath("programme", programme.slug);
+  const current = textAt(files, programmePath);
+  if (current === undefined || sha256(current) !== input.programmeBase) {
+    throw new HttpError(409, `${programmePath} : note modifiée ailleurs, recharger`);
+  }
+  const result = applyPoint(programme, studio.seances, point, today);
+  if (!result.ok) throw unprocessable(result.reason);
+
+  const ops: FileOp[] = [];
+  if (result.changed) {
+    const fm: Partial<Programme> = { ...result.programme };
+    delete fm.slug;
+    delete fm.notes;
+    ops.push({ path: programmePath, text: serializeNote(fm, programme.notes) });
+  }
+  ops.push({ path: note.path, text: withDone(note, result.proposition) });
+  refuseNewErrors(
+    checkFuture(
+      files,
+      ops.filter((o) => o.path === programmePath),
+    ),
+  );
+  await writeAll(root, ops, files);
+  const outcomes = result.proposition.items.flatMap((it) =>
+    it.outcome ? [{ id: it.id, outcome: it.outcome, outcomeNote: it.outcomeNote }] : [],
+  );
+  return json({
+    state: await readState(root),
+    outcomes,
+    week: result.week,
+    monday: result.monday,
+  });
+}
+
+async function closeProposition(root: string, slug: string, input: Json) {
+  const { note } = await propositionOf(root, slug, input.base);
+  const p = note.proposition;
+  if (!p) throw unprocessable(note.errors.join("\n"));
+  if (p.status === "done") throw unprocessable("proposition déjà traitée");
+  if (p.kind === "point" && !pointProgress(p).canClose) {
+    throw unprocessable("décider chaque ligne avant de clore");
+  }
+  await writeText(root, note.path, withDone(note, { ...p, status: "done" }));
+  return json(await readState(root));
+}
+
+async function seanceFromProposition(root: string, slug: string, input: Json) {
+  const name = slugOf(input.slug);
+  const { files, note } = await propositionOf(root, slug, input.base);
+  const p = note.proposition;
+  if (!p) throw unprocessable(note.errors.join("\n"));
+  if (p.kind !== "seance") throw unprocessable("proposition de point : pas de séance");
+  if (p.status === "done") throw unprocessable("proposition déjà traitée");
+  if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
+  const path = notePath("seance", name);
+  if (textAt(files, path) !== undefined) throw new HttpError(409, `${path} : existe déjà`);
+  const ops: FileOp[] = [{ path, text: serializeNote(p.seance, "") }];
+  refuseNewErrors(checkFuture(files, ops));
+  ops.push({ path: note.path, text: withDone(note, { ...p, status: "done" }) });
+  await writeAll(root, ops, files);
+  return json({ state: await readState(root), slug: name });
 }
 
 async function serveImage(root: string, scope: string | undefined, name: string | undefined) {
@@ -385,6 +526,17 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
     if (m === "DELETE" && head === "note") return deleteNote(root, parseBody(req.body));
     if (m === "POST" && head === "exercise") return createExercise(root, parseBody(req.body));
     if (m === "POST" && head === "compile") return compile(root, now());
+  }
+  if (head === "proposition" && a !== undefined && b !== undefined) {
+    const slug = slugOf(a);
+    if (m === "PUT" && b === "decision") return decide(root, slug, parseBody(req.body));
+    if (m === "POST" && b === "apply") {
+      return applyProposition(root, slug, parseBody(req.body), localDate(now()));
+    }
+    if (m === "POST" && b === "close") return closeProposition(root, slug, parseBody(req.body));
+    if (m === "POST" && b === "seance") {
+      return seanceFromProposition(root, slug, parseBody(req.body));
+    }
   }
   if (b === undefined && a !== undefined) {
     if (m === "POST" && head === "image") return uploadImage(root, slugOf(a), req.body);

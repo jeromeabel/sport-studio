@@ -4,7 +4,9 @@ import { hasFrontmatterComments } from "../domain/note";
 import { resolveSchedule } from "../domain/programme";
 import { newErrors } from "../domain/studio-edit";
 import { checkStudio, type Studio, type StudioFiles } from "../domain/studio";
+import type { PropositionNote } from "../domain/proposition";
 import { loadStudioFiles } from "./load";
+import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions";
 
 export type Kind = "exercise" | "seance" | "programme";
 
@@ -14,6 +16,8 @@ export type StudioState = {
   invalid: { path: string; text: string; errors: string[] }[];
   versions: Record<string, string>;
   comments: Record<string, boolean>;
+  propositions: PropositionNote[];
+  journal: JournalRef[];
   /** Racine absolue du studio (lien `obsidian://open?path=`). */
   root: string;
 };
@@ -58,7 +62,19 @@ export async function readState(root: string): Promise<StudioState> {
       errors: own.length > 0 ? own : checkStudio({ notes: [note], images: files.images }).errors,
     });
   }
-  return { studio, errors, invalid, versions, comments, root: resolve(root) };
+  const propositions = await loadPropositions(root, studio);
+  for (const p of propositions) versions[p.path] = sha256(p.text);
+  const journal = await loadJournalIndex(root);
+  return {
+    studio,
+    errors,
+    invalid,
+    versions,
+    comments,
+    propositions,
+    journal,
+    root: resolve(root),
+  };
 }
 
 /** Erreurs que l'état obtenu après `ops` introduit et que l'état actuel n'avait pas. */
