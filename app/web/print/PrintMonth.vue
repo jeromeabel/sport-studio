@@ -37,7 +37,9 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
     <article v-else class="print-sheet print-month">
       <header class="print-head">
         <h1>Sport — {{ monthTitle(month) }}</h1>
-        <p>{{ programme.name }} · {{ programme.goal }}</p>
+        <p class="print-meta">
+          {{ [programme.name, programme.goal].filter(Boolean).join(" · ") }}
+        </p>
       </header>
       <table class="print-table">
         <thead>
@@ -50,7 +52,7 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
           <tr v-for="row in rows" :key="row.cells[0]!.date">
             <th scope="row">
               <span v-if="row.week !== null">S{{ row.week }}</span>
-              <small v-if="row.blockStart !== null"><br />★ bloc {{ row.blockStart }}</small>
+              <small v-if="row.blockStart !== null">★ bloc {{ row.blockStart }}</small>
             </th>
             <td
               v-for="c in row.cells"
@@ -60,8 +62,9 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
             >
               <span class="print-day">{{ Number(c.date.slice(8)) }}</span>
               <ul>
-                <li v-for="(it, i) in c.items" :key="i" :class="{ 'font-bold': it.main }">
-                  <span class="print-box" aria-hidden="true"></span> {{ it.label }}
+                <li v-for="(it, i) in c.items" :key="i" :class="{ 'print-main': it.main }">
+                  <span class="print-box" aria-hidden="true"></span>
+                  <span>{{ it.label }}</span>
                 </li>
               </ul>
             </td>

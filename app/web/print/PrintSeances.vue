@@ -66,19 +66,21 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
       <article v-for="sheet in sheets" :key="sheet.slug" class="print-sheet">
         <header class="print-head">
           <h1>{{ sheet.title }}</h1>
-          <p v-if="sheet.plannedDays.length">
+          <p v-if="sheet.plannedDays.length" class="print-planned">
             {{ sheet.plannedDays.map((d) => DAY_ABBR[d]).join(" · ") }}
           </p>
-          <p v-if="programme && week !== null">
+          <p v-if="programme && week !== null" class="print-meta">
             {{ programme.name }} · semaine {{ week }}/{{ programme.weeks }}
           </p>
         </header>
-        <p v-if="sheet.phases.length === 0">Rien à faire cette semaine.</p>
+        <p v-if="sheet.phases.length === 0" class="print-empty">Rien à faire cette semaine.</p>
         <section v-for="(phase, i) in sheet.phases" :key="phase.title" class="print-phase">
           <h2>
             <span class="print-num">{{ CIRCLED[i] ?? i + 1 }}</span>
-            {{ phase.title }}
-            <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
+            <span>
+              {{ phase.title }}
+              <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
+            </span>
           </h2>
           <ul class="print-grid">
             <li v-for="step in phase.steps" :key="step.id" class="print-card">
@@ -87,7 +89,7 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
                 <span class="print-box" aria-hidden="true"></span>
                 <strong>{{ step.label }}</strong>
               </p>
-              <p v-if="step.text">{{ step.text }}</p>
+              <p v-if="step.text" class="print-text">{{ step.text }}</p>
               <p v-if="step.days.length" class="print-days">
                 <span v-for="d in step.days" :key="d">{{ DAY_ABBR[d] }}</span>
               </p>
