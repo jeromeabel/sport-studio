@@ -36,6 +36,14 @@ const proposition = computed(() => (note.value?.blocking.length ? null : note.va
 const itemErrors = computed(() =>
   (note.value?.errors ?? []).filter((e) => !note.value?.blocking.includes(e)),
 );
+// Erreurs qu'aucune ligne de conseil ne réclame : elles restent dans le bandeau.
+const unclaimed = computed(() =>
+  conseil.value
+    ? itemErrors.value.filter(
+        (e) => !conseil.value!.items.some((it) => itemErrorsFor([e], it.id).length),
+      )
+    : itemErrors.value,
+);
 const point = computed(() => (proposition.value?.kind === "point" ? proposition.value : null));
 const seance = computed(() => (proposition.value?.kind === "seance" ? proposition.value : null));
 const conseil = computed(() => (proposition.value?.kind === "conseil" ? proposition.value : null));
@@ -245,9 +253,9 @@ const asSeance = (): SeanceProposition => seance.value!;
         </ul>
       </div>
 
-      <div v-if="itemErrors.length && !conseil" role="alert" class="border border-destructive p-3">
+      <div v-if="unclaimed.length" role="alert" class="border border-destructive p-3">
         <ul class="list-disc pl-5 text-sm text-destructive" data-testid="item-errors">
-          <li v-for="e in itemErrors" :key="e">{{ e }}</li>
+          <li v-for="e in unclaimed" :key="e">{{ e }}</li>
         </ul>
       </div>
 

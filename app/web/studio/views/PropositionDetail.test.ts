@@ -436,6 +436,18 @@ describe("PropositionDetail", () => {
       });
     });
 
+    test("erreur sans marqueur d'item : affichée dans le bandeau, pas perdue", async () => {
+      const { w } = await mountDetail([
+        conseilNote(
+          [],
+          [`${CONSEIL} : item c2 : cible introuvable`, `${CONSEIL} : erreur globale`],
+        ),
+      ]);
+      const box = w.find("[data-testid=item-errors]");
+      expect(box.text()).toContain("erreur globale");
+      expect(box.text()).not.toContain("cible introuvable");
+    });
+
     test("erreur d'item affichée sur la ligne", async () => {
       const { w } = await mountDetail([
         conseilNote([], [`${CONSEIL} : item c2 : conseil « vieux » introuvable`]),

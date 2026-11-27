@@ -2,7 +2,12 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
-import { CONSEIL_SOURCES, type Conseil } from "../../../domain/conseil";
+import {
+  CONSEIL_SOURCES,
+  ConseilFrontmatter,
+  ConseilText,
+  type Conseil,
+} from "../../../domain/conseil";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
@@ -119,16 +124,23 @@ const targets = computed(() =>
     : seances.value.map((s) => ({ value: s.slug, label: s.title })),
 );
 const length = computed(() => form.text.length);
+const TEXT_MESSAGE = "une seule ligne, 120 caractères au plus";
 const textError = computed(
-  () => fields.value.text ?? (length.value > MAX ? `${MAX} caractères au plus.` : null),
+  () =>
+    fields.value.text ??
+    (form.text !== "" && !ConseilText.safeParse(form.text).success ? TEXT_MESSAGE : null),
 );
+const dateError = computed(() => {
+  const r = ConseilFrontmatter.shape.date.safeParse(form.date);
+  return r.success ? null : (r.error.issues[0]?.message ?? "date invalide");
+});
 const otherFields = computed(() => Object.entries(fields.value).filter(([k]) => k !== "text"));
 const canSave = computed(
   () =>
     !busy.value &&
     form.text.trim().length > 0 &&
-    length.value <= MAX &&
-    !form.text.includes("\n") &&
+    textError.value === null &&
+    dateError.value === null &&
     form.target !== "" &&
     (!creating.value || slugError.value === null),
 );
@@ -299,6 +311,9 @@ async function reload(): Promise<void> {
               placeholder="AAAA-MM-JJ"
               class="rounded-md border border-border bg-background px-2 py-1"
             />
+            <p v-if="dateError" class="text-sm text-destructive" data-testid="date-error">
+              {{ dateError }}
+            </p>
           </div>
           <div class="flex min-w-64 flex-1 flex-col gap-1">
             <label for="co-ref" class="text-sm text-muted-foreground"

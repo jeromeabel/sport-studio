@@ -42,7 +42,7 @@ const state = (): StudioState =>
 const Stub = { template: "<div />" };
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null, query = "") {
+async function mountEditor(slug: string | null, query = "", tweak?: (s: StudioState) => void) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -53,7 +53,9 @@ async function mountEditor(slug: string | null, query = "") {
   });
   await router.push((slug ? `/studio/conseils/${slug}` : "/studio/conseils/_nouveau") + query);
   await router.isReady();
-  useStudioStore().state = state();
+  const st = state();
+  tweak?.(st);
+  useStudioStore().state = st;
   const w = mount(ConseilEditor, { props: { slug }, global: { plugins: [router] } });
   await flushPromises();
   return { w, router };
@@ -151,5 +153,22 @@ describe("ConseilEditor", () => {
     const { w } = await mountEditor(null, "?seance=renfo");
     expect((w.find("[data-field=kind]").element as HTMLSelectElement).value).toBe("seance");
     expect((w.find("[data-field=target]").element as HTMLSelectElement).value).toBe("renfo");
+  });
+
+  test("texte multiligne : message du schéma visible, rien n'est enregistré", async () => {
+    const { w } = await mountEditor("planche-1", "", (st) => {
+      st.studio.conseils[0]!.text = "ligne un\nligne deux";
+    });
+    expect(w.find("[data-testid=text-error]").text()).toBe(
+      "une seule ligne, 120 caractères au plus",
+    );
+    await w.find("form").trigger("submit");
+    expect(api.saveNote).not.toHaveBeenCalled();
+  });
+
+  test("date invalide : message visible", async () => {
+    const { w } = await mountEditor("planche-1");
+    await w.find("[data-field=date]").setValue("hier");
+    expect(w.find("[data-testid=date-error]").text()).toBe("format attendu : AAAA-MM-JJ");
   });
 });
