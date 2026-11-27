@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 6 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault`). Le reste (conseils au téléphone, skills `savoir` et `catalogue`) est au lot 7 ; l'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 6 et 7a faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach). Le reste du lot 7 (skills `savoir` et `catalogue`) reste à faire ; l'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -24,7 +24,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 - Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
 - Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
   le comportement du minuteur, le journal et le PDF).
-- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : six livrés, un lot 7 prévu (conseils au téléphone, skills `savoir` et `catalogue`).
+- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : six livrés, le lot 7 en cours (7a conseils ancrés fait ; reste skills `savoir` et `catalogue`).
 
 ## Commandes
 
@@ -41,7 +41,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]`    | Captures 360×640 / 412×915, sombre et clair → `data/captures/` (skill `captures`) |
-| `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument) et le savoir |
+| `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument) le savoir et `data/conseils/` |
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
 | `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |
@@ -103,8 +103,8 @@ Trois lieux de données, jamais mélangés :
   `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
   génériques, jamais le profil.
 - **Conseil** (`data/conseils/`) : `text`, `source` (`moi` | `soignant` | `coach`), `anchor`
-  (exercice, séance, type de phase, jour, semaine de programme), condition optionnelle. Affiché à
-  son ancre seulement, une ligne, jamais en popup pendant un minuteur ; désactivable (tout / par
+  (pour l'instant exercice ou séance seulement ; type de phase, jour, semaine et condition viendront
+  plus tard). Max 2 par exercice, 3 par séance. Affiché à son ancre seulement, une ligne, jamais en popup pendant un minuteur ; désactivable (tout / par
   source). Avertissements `caution` et « consulter » : toujours affichés.
 - **Compilation** : notes → `bundle.zip` `{manifest.json, exos.json, seances.json, programme.json,
   conseils.json, postures/}`. Le profil n'y entre jamais.

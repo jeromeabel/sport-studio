@@ -175,6 +175,49 @@ date: 2026-11-20
 ---
 ```
 
+### Proposition de conseils (`data/propositions/`, `kind: conseil`)
+
+Le coach écrit ses conseils en proposition ; rien n'entre dans `data/conseils/` avant « Appliquer »
+dans le studio (vue Conseils). Frontmatter : `kind`, `date`, `status`, `summary`, `items[]`. Un item :
+
+| Champ    | Rôle                                                                              |
+| -------- | --------------------------------------------------------------------------------- |
+| `id`     | unique dans la proposition                                                        |
+| `action` | `add` (défaut) ou `deactivate`                                                    |
+| `anchor` | `add` seulement : `{ exercice: <slug> }` ou `{ seance: <slug> }`                  |
+| `text`   | `add` seulement : une ligne, 120 caractères au plus                               |
+| `target` | `deactivate` seulement : slug d'un conseil du coach                               |
+| `why`    | une phrase                                                                        |
+| `refs`   | sources citées ; `refs[0]` devient le `ref` du conseil                            |
+
+`add` s'accepte, se modifie (texte final) ou se refuse ; `deactivate` s'accepte ou se refuse.
+« Appliquer » écrit une note `<ancre>-<n>` (`source: coach`, date du jour, `ref` = `refs[0]`, corps =
+`why`), ou passe la note visée à `active: false`. Un item vers un exercice `paused` / `caution`, une
+ancre ou une cible introuvable, ou un conseil qui n'est pas du coach est bloqué. Exemple :
+
+```yaml
+---
+kind: conseil
+date: 2026-12-07
+status: open
+summary: Deux conseils sur le pont fessier
+items:
+  - id: c1
+    action: add
+    anchor: { exercice: pont-fessier }
+    text: Pousser dans les talons, bassin stable.
+    why: Même consigne revenue dans trois séances notées.
+    refs: [savoir/placement-bassin]
+  - id: c2
+    action: deactivate
+    target: pont-fessier-1
+    why: Plus utile, étape propre depuis plusieurs séances.
+---
+```
+
+Au téléphone : au plus 2 conseils par exercice et 3 par séance ; réglables par source dans
+Données.
+
 ## Journal (téléphone)
 
 Le journal vit dans le téléphone (IndexedDB) ; il n'en sort que par l'export, à la demande.
