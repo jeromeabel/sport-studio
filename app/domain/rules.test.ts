@@ -90,8 +90,14 @@ describe("checkSeance : tenue passive", () => {
   it("rien en dernière phase", () => {
     expect(checkSeance(two(passive, true), exercises)).toEqual([]);
   });
-  it("rien si la borne basse est sous 30 s", () => {
+  it("rien si la borne basse est sous 20 s", () => {
     expect(checkSeance(two({ ...passive, dose: { hold: [15, 25] } }), exercises)).toEqual([]);
+    expect(checkSeance(two({ ...passive, dose: { hold: 19 } }), exercises)).toEqual([]);
+  });
+  it("signale dès 20 s", () => {
+    const w = checkSeance(two({ ...passive, dose: { hold: 25 } }), exercises);
+    expect(w).toHaveLength(1);
+    expect(w[0]!.text).toContain("25 s");
   });
   it("rien pour la mobilité, le texte seul, une étape en pause", () => {
     expect(checkSeance(two({ ...passive, slug: "mobil" }), exercises)).toEqual([]);
@@ -111,8 +117,7 @@ describe("checkProgramme : 48 h jambes", () => {
     slug: "haut",
     notes: "",
   };
-  const prog = (days: Partial<Record<Day, string>>, extra: Seance[] = []) => {
-    void extra;
+  const prog = (days: Partial<Record<Day, string>>) => {
     return {
       name: "P",
       start: "2026-01-05",
@@ -153,6 +158,15 @@ describe("checkProgramme : 48 h jambes", () => {
       phases: [{ title: "Corps", steps: [step({ id: "leg-1", slug: "pont", days: ["mar"] })] }],
     };
     expect(run(prog({ mar: "jambes", mer: "jambes" }), [s])).toEqual([]);
+  });
+  it("étape en pause ou sans slug : ne compte pas", () => {
+    const withStep = (st: Step): Seance => ({
+      ...legSeance,
+      phases: [{ title: "Corps", steps: [st] }],
+    });
+    const p = prog({ mar: "jambes", mer: "jambes" });
+    expect(run(p, [withStep(step({ id: "leg-1", slug: "pont", status: "paused" }))])).toEqual([]);
+    expect(run(p, [withStep(step({ id: "leg-1" }))])).toEqual([]);
   });
   it("activité principale : ne compte pas", () => {
     const p = prog({ mar: "jambes" });

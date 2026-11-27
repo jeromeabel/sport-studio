@@ -25,7 +25,7 @@ export const LEG_ZONES: readonly string[] = [
   "adducteurs",
 ];
 
-const PASSIVE_HOLD_S = 30;
+const PASSIVE_HOLD_S = 20;
 
 const normalise = (s: string): string =>
   s
