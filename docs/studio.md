@@ -74,5 +74,9 @@ Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des s�
 
 ## Limite connue
 
-Un PNG ajouté pendant l'édition d'un exercice est envoyé **tout de suite**. Si on n'enregistre
-pas, le PNG reste sur le disque (dans `data/catalogue/`) : il faut le supprimer à la main.
+Quand on modifie un exercice **existant**, un PNG ajouté est envoyé **tout de suite**. Si on
+n'enregistre pas, ou si on retire ensuite une posture, le PNG orphelin reste à côté de la note :
+dans `data/catalogue/`, ou dans `catalogue/` (public) si l'exercice est publié. La garde
+anti-fuite (`pnpm leak-guard`, hook pre-commit) refuse de commiter un PNG de `catalogue/`
+qu'aucune posture ne cite ; il faut le supprimer à la main. À la création d'un exercice, les PNG
+ne partent qu'à l'enregistrement.

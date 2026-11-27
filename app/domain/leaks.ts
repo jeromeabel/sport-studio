@@ -39,3 +39,36 @@ export function findLeaks(files: TrackedFile[]): string[] {
     return isCatalogueNote(path) ? checkCatalogueNote(file) : [];
   });
 }
+
+/** Images citées par les postures d'une note (chemins relatifs au dépôt, en minuscules). */
+function postureImages({ path, content }: TrackedFile): string[] {
+  let data: unknown;
+  try {
+    data = parseNote(content).data;
+  } catch (e) {
+    if (e instanceof NoteError) return [];
+    throw e;
+  }
+  const parsed = ExerciseFrontmatter.safeParse(data);
+  if (!parsed.success) return [];
+  const dir = path.slice(0, path.lastIndexOf("/") + 1);
+  return parsed.data.postures.map((p) => `${dir}${p.image}`.toLowerCase());
+}
+
+/**
+ * PNG orphelins : tout PNG indexé sous catalogue/ qu'aucune posture d'une note de catalogue/
+ * (version de l'index) ne cite. Un tel fichier, déposé par le studio sans enregistrement ou
+ * laissé par une posture retirée, ne doit pas partir dans le dépôt public.
+ */
+export function findOrphanImages(staged: string[], catalogueNotes: TrackedFile[]): string[] {
+  const cited = new Set(catalogueNotes.flatMap(postureImages));
+  return staged
+    .filter((p) => {
+      const lower = p.toLowerCase();
+      return lower.startsWith("catalogue/") && lower.endsWith(".png") && !cited.has(lower);
+    })
+    .map(
+      (p) =>
+        `${p} : image citée par aucune posture d'une note de catalogue/ ; supprimez-la ou retirez-la de l'index`,
+    );
+}

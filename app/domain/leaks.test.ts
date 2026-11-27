@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { findLeaks } from "./leaks";
+import { findLeaks, findOrphanImages } from "./leaks";
 import { serializeNote } from "./note";
 
 const base = {
@@ -67,5 +67,29 @@ describe("findLeaks : casse", () => {
     expect(findLeaks([{ path: "Catalogue/p.MD", content: note({ private: true }) }])).toHaveLength(
       1,
     );
+  });
+});
+
+describe("findOrphanImages", () => {
+  const notes = [{ path: "catalogue/planche.md", content: note() }];
+
+  test("PNG référencé par une posture → rien", () => {
+    expect(findOrphanImages(["catalogue/planche.png"], notes)).toEqual([]);
+  });
+
+  test("PNG de catalogue/ référencé par aucune note → refus nommant le fichier", () => {
+    const r = findOrphanImages(["catalogue/planche-2.png", "catalogue/planche.png"], notes);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/^catalogue\/planche-2\.png : /);
+    expect(r[0]).toMatch(/aucune posture/);
+  });
+
+  test("hors catalogue/ ou pas un PNG → ignoré", () => {
+    expect(findOrphanImages(["docs/x.png", "catalogue/.gitkeep", "app/a.ts"], notes)).toEqual([]);
+  });
+
+  test("note illisible → ses images ne comptent pas", () => {
+    const bad = [{ path: "catalogue/planche.md", content: "---\nname: [\n---\n" }];
+    expect(findOrphanImages(["catalogue/planche.png"], bad)).toHaveLength(1);
   });
 });

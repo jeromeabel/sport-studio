@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { findLeaks } from "../domain/leaks";
+import { findLeaks, findOrphanImages, isCatalogueNote } from "../domain/leaks";
 import { serializeNote } from "../domain/note";
-import { stagedFiles } from "./staged";
+import { stagedFiles, trackedFiles } from "./staged";
 
 const note = (isPrivate: boolean) =>
   serializeNote(
@@ -65,5 +65,19 @@ describe("stagedFiles + findLeaks", () => {
     git("add", "catalogue/x.md");
     writeFileSync(join(dir, "catalogue/x.md"), note(false));
     expect(findLeaks(stagedFiles(dir))).toHaveLength(1);
+  });
+
+  test("PNG indexé sous catalogue/ sans posture qui le cite → refus ; cité → accepté", () => {
+    const orphans = () =>
+      findOrphanImages(
+        stagedFiles(dir).map((f) => f.path),
+        trackedFiles(dir).filter((f) => isCatalogueNote(f.path)),
+      );
+    writeFileSync(join(dir, "catalogue/planche.png"), "png");
+    writeFileSync(join(dir, "catalogue/x-2.png"), "png");
+    git("add", "catalogue");
+    const r = orphans();
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/^catalogue\/x-2\.png/);
   });
 });
