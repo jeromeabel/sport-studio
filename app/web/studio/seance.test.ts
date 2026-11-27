@@ -1,0 +1,139 @@
+import { describe, expect, test } from "vitest";
+import type { Programme, Seance } from "../../domain/schema";
+import type { Studio } from "../../domain/studio";
+import {
+  programmesUsing,
+  sameSeanceForm,
+  seancePayload,
+  seanceSlugError,
+  splitFieldErrors,
+  type SeanceForm,
+} from "./seance";
+
+const form = (): SeanceForm => ({
+  title: "Renfo",
+  quick: false,
+  body: "Intention.",
+  phases: [
+    {
+      title: "Corps",
+      steps: [
+        { id: "a1b2", slug: "planche", label: "Planche", dose: { sets: 2, hold: 30 } },
+        { id: "c3d4", label: "Marche", days: ["lun", "jeu"] },
+      ],
+    },
+  ],
+});
+
+const programme = (slug: string, days: Programme["blocks"][number]["days"]): Programme =>
+  ({
+    slug,
+    name: slug,
+    start: "2026-11-30",
+    weeks: 1,
+    goal: "",
+    rules: [],
+    notes: "",
+    blocks: [{ weeks: 1, days, changes: [] }],
+  }) as unknown as Programme;
+
+describe("seancePayload", () => {
+  test("vides retirés : quick faux, sous-titre, détail et jours vides", () => {
+    const f = form();
+    f.phases[0].subtitle = "";
+    f.phases[0].steps[1].detail = "";
+    f.phases[0].steps[1].days = [];
+    expect(seancePayload(f)).toEqual({
+      data: {
+        title: "Renfo",
+        phases: [
+          {
+            title: "Corps",
+            steps: [
+              { id: "a1b2", slug: "planche", label: "Planche", dose: { sets: 2, hold: 30 } },
+              { id: "c3d4", label: "Marche" },
+            ],
+          },
+        ],
+      },
+      body: "Intention.",
+    });
+  });
+
+  test("quick vrai et jours conservés dans l'ordre L→D", () => {
+    const f = form();
+    f.quick = true;
+    f.phases[0].steps[1].days = ["jeu", "lun"];
+    const { data } = seancePayload(f);
+    expect(data.quick).toBe(true);
+    expect(data.phases[0].steps[1].days).toEqual(["lun", "jeu"]);
+  });
+});
+
+describe("sameSeanceForm", () => {
+  test("dose comparée champ par champ, pas par ordre des clés", () => {
+    const a = form();
+    const b = form();
+    b.phases[0].steps[0].dose = { hold: 30, sets: 2 };
+    expect(sameSeanceForm(a, b)).toBe(true);
+  });
+
+  test("toute différence compte : détail, statut, ordre des étapes", () => {
+    const b = form();
+    b.phases[0].steps[0].detail = "2 × 30 s";
+    expect(sameSeanceForm(form(), b)).toBe(false);
+    const c = form();
+    c.phases[0].steps[0].status = "caution";
+    expect(sameSeanceForm(form(), c)).toBe(false);
+    const d = form();
+    d.phases[0].steps.reverse();
+    expect(sameSeanceForm(form(), d)).toBe(false);
+  });
+
+  test("vides équivalents à absents", () => {
+    const b = form();
+    b.phases[0].steps[1].detail = "";
+    b.phases[0].subtitle = "";
+    expect(sameSeanceForm(form(), b)).toBe(true);
+  });
+});
+
+describe("splitFieldErrors", () => {
+  test("erreurs rangées par étape (id), par phase, ou ailleurs", () => {
+    const r = splitFieldErrors(
+      {
+        "phases.0.steps.1.label": "texte attendu",
+        "phases.0.title": "texte attendu",
+        title: "texte attendu",
+      },
+      form().phases,
+    );
+    expect(r.steps).toEqual({ c3d4: ["label : texte attendu"] });
+    expect(r.phases).toEqual({ 0: ["title : texte attendu"] });
+    expect(r.other).toEqual([["title", "texte attendu"]]);
+  });
+});
+
+describe("programmesUsing", () => {
+  test("programmes qui placent la séance un jour", () => {
+    const studio: Studio = {
+      exercises: [],
+      seances: [] as Seance[],
+      programmes: [
+        programme("automne", { lun: { items: [{ seance: "renfo", main: true }] } }),
+        programme("hiver", { mar: { items: [{ activity: "marche", label: "Marche" }] } }),
+      ],
+    };
+    expect(programmesUsing(studio, "renfo")).toEqual(["automne"]);
+    expect(programmesUsing(studio, "bureau")).toEqual([]);
+  });
+});
+
+describe("seanceSlugError", () => {
+  test("format, puis slug déjà pris", () => {
+    expect(seanceSlugError("Renfo", [])).toMatch(/a-z/);
+    expect(seanceSlugError("", [])).toMatch(/a-z/);
+    expect(seanceSlugError("renfo", ["renfo"])).toMatch(/existe déjà/);
+    expect(seanceSlugError("renfo", [])).toBeNull();
+  });
+});

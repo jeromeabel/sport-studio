@@ -26,12 +26,20 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "seances",
         name: "studio-seances",
-        component: () => import("./views/StudioPlaceholder.vue"),
+        component: () => import("./views/SeanceList.vue"),
+      },
+      {
+        // `_` n'entre jamais dans un slug : ce chemin ne masque aucune note.
+        path: "seances/_nouvelle",
+        name: "studio-seance-new",
+        component: () => import("./views/SeanceEditor.vue"),
+        props: { slug: null },
       },
       {
         path: "seances/:slug",
         name: "studio-seance",
-        component: () => import("./views/StudioPlaceholder.vue"),
+        component: () => import("./views/SeanceEditor.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
       },
       {
         path: "programmes",

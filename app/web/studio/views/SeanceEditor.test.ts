@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
+import type { StudioState } from "../api";
+import { useStudioStore } from "../store";
+import SeanceEditor from "./SeanceEditor.vue";
+
+vi.mock("../api", () => ({
+  getState: vi.fn(),
+  saveNote: vi.fn(),
+  deleteNote: vi.fn(),
+}));
+const api = await import("../api");
+
+const PATH = "data/seances/renfo-base.md";
+
+const state: StudioState = {
+  studio: {
+    exercises: [
+      {
+        slug: "planche",
+        name: "Planche",
+        type: "renfo",
+        zones: ["abdominaux"],
+        equipment: ["matelas"],
+        dose: { sets: 3, hold: 30 },
+        postures: [{ image: "planche.png", label: "Position tenue" }],
+        private: false,
+        cues: [],
+        notes: "",
+      },
+      {
+        slug: "pont-fessier",
+        name: "Pont fessier",
+        type: "renfo",
+        zones: ["fessiers"],
+        equipment: [],
+        postures: [{ image: "pont-fessier.png", label: "Bassin haut" }],
+        private: false,
+        cues: [],
+        notes: "",
+      },
+    ],
+    seances: [
+      {
+        slug: "renfo-base",
+        title: "Renfo de base",
+        notes: "Séance simple.",
+        phases: [
+          {
+            title: "Échauffement",
+            steps: [{ id: "marche-1", label: "Marche sur place", dose: { duration: 60 } }],
+          },
+          {
+            title: "Corps",
+            steps: [
+              {
+                id: "pont-1",
+                slug: "pont-fessier",
+                label: "Pont fessier",
+                dose: { sets: 2, reps: 12, rest: 60 },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    programmes: [],
+  },
+  errors: [],
+  invalid: [],
+  versions: { [PATH]: "v1" },
+  comments: { [PATH]: false },
+  root: "/racine",
+};
+
+const Stub = { template: "<div />" };
+
+async function mountEditor(slug: string | null) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/seances", name: "studio-seances", component: Stub },
+      { path: "/studio/seances/_nouvelle", name: "studio-seance-new", component: Stub },
+      { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
+    ],
+  });
+  await router.push(slug ? `/studio/seances/${slug}` : "/studio/seances/_nouvelle");
+  await router.isReady();
+  const store = useStudioStore();
+  store.state = structuredClone(state);
+  const w = mount(SeanceEditor, { props: { slug }, global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+const stepIds = (w: Awaited<ReturnType<typeof mountEditor>>["w"], phase: number) =>
+  w
+    .findAll("[data-testid=phase]")
+    [phase].findAll("[data-testid=step]")
+    .map((s) => s.attributes("data-step-id"));
+
+const inputValue = (w: { element: Element }) => (w.element as HTMLInputElement).value;
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(api.getState).mockResolvedValue({ ok: true, data: structuredClone(state) });
+  vi.mocked(api.saveNote).mockReset();
+});
+
+describe("SeanceEditor", () => {
+  test("ajout depuis le catalogue : label et dose pré-remplis", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w } = await mountEditor("renfo-base");
+    const corps = () => w.findAll("[data-testid=phase]")[1];
+    await corps().find("[data-action=add-from-catalogue]").trigger("click");
+    await corps().find("[data-field=search]").setValue("planc");
+    expect(
+      corps()
+        .findAll("[data-pick]")
+        .map((b) => b.attributes("data-pick")),
+    ).toEqual(["planche"]);
+    await corps().find("[data-pick=planche]").trigger("click");
+
+    const added = corps().findAll("[data-testid=step]")[1];
+    expect(inputValue(added.find("[data-field=label]"))).toBe("Planche");
+    expect(inputValue(added.find("[data-field=sets]"))).toBe("3");
+    expect(inputValue(added.find("[data-field=hold]"))).toBe("30");
+
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    const req = vi.mocked(api.saveNote).mock.calls[0][0];
+    expect(req).toMatchObject({ kind: "seance", slug: "renfo-base", base: "v1" });
+    const steps = (req.data as { phases: { steps: unknown[] }[] }).phases[1].steps;
+    expect(steps[1]).toMatchObject({
+      slug: "planche",
+      label: "Planche",
+      dose: { sets: 3, hold: 30 },
+    });
+    expect(req.body).toBe("Séance simple.");
+  });
+
+  test("descendre la dernière étape d'une phase : en tête de la suivante, id inchangé", async () => {
+    const { w } = await mountEditor("renfo-base");
+    await w.find("[data-step-id=marche-1] [data-action=step-down]").trigger("click");
+    expect(stepIds(w, 0)).toEqual([]);
+    expect(stepIds(w, 1)).toEqual(["marche-1", "pont-1"]);
+    expect(w.find("[data-step-id=marche-1] [data-field=id]").text()).toContain("marche-1");
+  });
+
+  test("« Remplir depuis la dose » remplit detail ; changer la dose ensuite ne le change pas", async () => {
+    const { w } = await mountEditor("renfo-base");
+    const step = () => w.find("[data-step-id=pont-1]");
+    expect(inputValue(step().find("[data-field=detail]"))).toBe("");
+    await step().find("[data-action=fill-detail]").trigger("click");
+    expect(inputValue(step().find("[data-field=detail]"))).toBe("2 × 12 rép. · repos 60 s");
+    await step().find("[data-field=reps]").setValue("15");
+    expect(inputValue(step().find("[data-field=detail]"))).toBe("2 × 12 rép. · repos 60 s");
+  });
+
+  test("422 (étape visée par un change) : message affiché, formulaire conservé", async () => {
+    const error =
+      "data/programmes/automne.md : blocks.1.changes.0 : étape « pont-1 » introuvable dans renfo-base";
+    vi.mocked(api.saveNote).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error,
+      errors: [error],
+    });
+    const { w, router } = await mountEditor("renfo-base");
+    await w.find("[data-step-id=pont-1] [data-action=remove-step]").trigger("click");
+    await w.find("[data-field=title]").setValue("Renfo modifié");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("étape « pont-1 » introuvable");
+    expect(inputValue(w.find("[data-field=title]"))).toBe("Renfo modifié");
+    expect(w.find("[data-step-id=pont-1]").exists()).toBe(false);
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/renfo-base");
+  });
+
+  test("création : le slug suit le titre, enregistrement avec base nulle", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w, router } = await mountEditor(null);
+    await w.find("[data-field=title]").setValue("Pause café");
+    expect(inputValue(w.find("[data-field=slug]"))).toBe("pause-cafe");
+    await w.find("[data-action=add-phase]").trigger("click");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(vi.mocked(api.saveNote).mock.calls[0][0]).toMatchObject({
+      kind: "seance",
+      slug: "pause-cafe",
+      base: null,
+    });
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/pause-cafe");
+  });
+});
