@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { Button } from "@/components/ui/button";
-import { formatDose } from "../../../domain/dose-view";
+import { deepEqualDose, formatDose } from "../../../domain/dose-view";
 import { allowedDecisions, type Decision, type PointItem } from "../../../domain/proposition";
 import type { Dose } from "../../../domain/schema";
 import { OUTCOME_LABELS, type ItemView } from "../propositions";
@@ -22,8 +22,12 @@ const editing = ref(false);
 const dose = ref<Dose | undefined>(props.item.final ?? props.item.to);
 const valid = ref(true);
 
+const same = ref(false);
+
 function saveModified(): void {
   if (!dose.value || !valid.value) return;
+  same.value = deepEqualDose(props.item.from, dose.value);
+  if (same.value) return;
   emit("decide", "modified", dose.value);
   editing.value = false;
 }
@@ -96,7 +100,10 @@ function saveModified(): void {
       </template>
     </div>
     <div v-if="editing && !locked" class="flex flex-col gap-2" data-testid="modify-form">
-      <DoseFields v-model="dose" @valid="valid = $event" />
+      <DoseFields v-model="dose" @valid="valid = $event" @update:model-value="same = false" />
+      <p v-if="same" role="alert" data-testid="same-dose" class="text-sm text-destructive">
+        Dose identique à la dose actuelle : choisir une autre dose, ou refuser.
+      </p>
       <Button
         type="button"
         class="self-start"

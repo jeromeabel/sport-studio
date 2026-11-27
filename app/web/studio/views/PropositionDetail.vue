@@ -27,7 +27,11 @@ const router = useRouter();
 
 const note = computed(() => store.state?.propositions.find((p) => p.slug === props.slug));
 const path = computed(() => note.value?.path ?? `data/propositions/${props.slug}.md`);
-const proposition = computed(() => (note.value?.errors.length ? null : note.value?.proposition));
+// Lecture seule seulement si la note est invalide ; une erreur d'item laisse la vue active.
+const proposition = computed(() => (note.value?.blocking.length ? null : note.value?.proposition));
+const itemErrors = computed(() =>
+  (note.value?.errors ?? []).filter((e) => !note.value?.blocking.includes(e)),
+);
 const point = computed(() => (proposition.value?.kind === "point" ? proposition.value : null));
 const seance = computed(() => (proposition.value?.kind === "seance" ? proposition.value : null));
 const done = computed(() => proposition.value?.status === "done");
@@ -186,6 +190,12 @@ const asSeance = (): SeanceProposition => seance.value!;
         <p v-if="message" class="whitespace-pre-line">{{ message }}</p>
         <ul v-if="errors.length" class="list-disc pl-5 text-sm">
           <li v-for="e in errors" :key="e">{{ e }}</li>
+        </ul>
+      </div>
+
+      <div v-if="itemErrors.length" role="alert" class="border border-destructive p-3">
+        <ul class="list-disc pl-5 text-sm text-destructive" data-testid="item-errors">
+          <li v-for="e in itemErrors" :key="e">{{ e }}</li>
         </ul>
       </div>
 

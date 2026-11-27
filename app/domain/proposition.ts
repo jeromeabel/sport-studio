@@ -124,52 +124,69 @@ export type PropositionNote = {
   text: string;
   body: string;
   proposition: Proposition | null;
+  /** Toutes les erreurs (schéma, références) ; `coach:check` et la compilation les rapportent. */
   errors: string[];
+  /** Sous-ensemble de `errors` qui interdit toute écriture (schéma, note) : les erreurs d'item n'y sont pas. */
+  blocking: string[];
 };
 
 const PRUDENCE = "seule action permise : voir avec le soignant";
 
-/** Contrôles qui croisent la proposition avec le studio (hors schéma). Une ligne par problème. */
-export function checkRefs(p: Proposition, studio: Studio): string[] {
-  const errors: string[] = [];
+export type RefIssue = { message: string; item?: string };
+
+/** Contrôles qui croisent la proposition avec le studio (hors schéma) ; `item` = erreur propre à une ligne. */
+export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
+  const errors: RefIssue[] = [];
   if (p.kind === "seance") {
     const known = new Set(studio.exercises.map((e) => e.slug));
     for (const ph of p.seance.phases) {
       for (const st of ph.steps) {
         if (st.slug !== undefined && !known.has(st.slug)) {
-          errors.push(`étape ${st.id} : exercice « ${st.slug} » introuvable`);
+          errors.push({ message: `étape ${st.id} : exercice « ${st.slug} » introuvable` });
         }
       }
     }
     return errors;
   }
   if (!studio.programmes.some((g) => g.slug === p.programme)) {
-    errors.push(`programme « ${p.programme} » introuvable`);
+    errors.push({ message: `programme « ${p.programme} » introuvable` });
   }
   for (const it of p.items) {
     const seance = studio.seances.find((s) => s.slug === it.seance);
     const step = seance?.phases.flatMap((ph) => ph.steps).find((s) => s.id === it.step);
     if (!step) {
-      errors.push(`item ${it.id} : étape ${it.seance}/${it.step} introuvable`);
+      errors.push({
+        message: `item ${it.id} : étape ${it.seance}/${it.step} introuvable`,
+        item: it.id,
+      });
     } else if ((it.action === "up" || it.action === "down") && step.status) {
       const state = step.status === "caution" ? "en prudence" : "en pause";
-      errors.push(`item ${it.id} : étape ${state} — ${PRUDENCE}`);
+      errors.push({ message: `item ${it.id} : étape ${state} — ${PRUDENCE}`, item: it.id });
     }
   }
   return errors;
 }
 
+/** Une ligne par problème. */
+export const checkRefs = (p: Proposition, studio: Studio): string[] =>
+  checkRefIssues(p, studio).map((i) => i.message);
+
 export function parsePropositionNote(path: string, text: string, studio: Studio): PropositionNote {
   const slug = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, "");
   const base = { path, slug, text, body: "", proposition: null as Proposition | null };
+  const fail = (errors: string[]) => ({ errors, blocking: errors });
   try {
     const { data, body } = parseNote(text);
     const r = Proposition.safeParse(data);
-    if (!r.success) return { ...base, body, errors: formatZodError(path, r.error) };
-    const errors = checkRefs(r.data, studio).map((e) => `${path} : ${e}`);
-    return { ...base, body, proposition: r.data, errors };
+    if (!r.success) return { ...base, body, ...fail(formatZodError(path, r.error)) };
+    const issues = checkRefIssues(r.data, studio);
+    const errors = issues.map((i) => `${path} : ${i.message}`);
+    const blocking = issues
+      .filter((i) => i.item === undefined)
+      .map((i) => `${path} : ${i.message}`);
+    return { ...base, body, proposition: r.data, errors, blocking };
   } catch (e) {
-    if (e instanceof NoteError) return { ...base, errors: [`${path} : ${e.message}`] };
+    if (e instanceof NoteError) return { ...base, ...fail([`${path} : ${e.message}`]) };
     throw e;
   }
 }

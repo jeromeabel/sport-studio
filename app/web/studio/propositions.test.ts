@@ -23,6 +23,7 @@ const note = (slug: string, status: "open" | "done" | null): PropositionNote => 
           items: [],
         },
   errors: status === null ? ["invalide"] : [],
+  blocking: status === null ? ["invalide"] : [],
 });
 
 const seance = {

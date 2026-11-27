@@ -30,6 +30,7 @@ const point = (over: Partial<Record<string, unknown>> = {}, status = "open"): Pr
   text: "",
   body: "",
   errors: [],
+  blocking: [],
   proposition: {
     kind: "point",
     date: "2026-11-10",
@@ -76,6 +77,7 @@ const seanceNote = (): PropositionNote => ({
   text: "",
   body: "",
   errors: [],
+  blocking: [],
   proposition: {
     kind: "seance",
     date: "2026-11-10",
@@ -202,6 +204,33 @@ describe("PropositionDetail", () => {
       decision: "modified",
       final,
     });
+  });
+
+  test("Modifier : dose finale égale à la dose actuelle → refusée, rien envoyé", async () => {
+    const { w } = await mountDetail([point()]);
+    await w.find("[data-action=modify]").trigger("click");
+    await w.find("[data-field=hold]").setValue("30");
+    await w.find("[data-action=save-modified]").trigger("click");
+    await flushPromises();
+    expect(api.decideItem).not.toHaveBeenCalled();
+    expect(w.find("[data-testid=same-dose]").text()).toContain("identique");
+  });
+
+  test("erreur d'item : lignes d'erreur affichées, vue active (Appliquer, Clore)", async () => {
+    const n = decided("accepted");
+    n.errors = [`${POINT} : item i1 : étape renfo-demo/planche en pause — seule action permise`];
+    const { w } = await mountDetail([n]);
+    expect(w.find("[data-testid=item-errors]").text()).toContain("item i1 : étape");
+    expect(w.find("[data-action=apply]").exists()).toBe(true);
+    expect(w.find("[data-action=close]").exists()).toBe(true);
+  });
+
+  test("erreur de note (programme introuvable) : lecture seule", async () => {
+    const n = decided("accepted");
+    n.errors = n.blocking = [`${POINT} : programme « demo » introuvable`];
+    const { w } = await mountDetail([n]);
+    expect(w.text()).toContain("lecture seule");
+    expect(w.find("[data-action=apply]").exists()).toBe(false);
   });
 
   test("Appliquer envoie les deux bases et affiche les résultats", async () => {

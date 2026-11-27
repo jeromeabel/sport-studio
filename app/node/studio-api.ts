@@ -214,24 +214,33 @@ const writeText = async (root: string, path: string, text: string) => {
   await writeFileAtomic(join(root, path), new TextEncoder().encode(text));
 };
 
-/** Écrit les notes dans l'ordre ; en cas d'échec, restaure (ou supprime si elle n'existait pas). */
-async function writeAll(root: string, ops: FileOp[], files: StudioFiles) {
-  const done: FileOp[] = [];
+/** `before` = texte d'origine de la note (absent = note nouvelle). */
+type WriteOp = FileOp & { before?: string };
+
+/**
+ * Écrit les notes dans l'ordre ; en cas d'échec, restaure les notes déjà écrites (ou supprime les
+ * nouvelles). L'écriture qui échoue est atomique : l'original est intact, on ne le supprime jamais.
+ */
+async function writeAll(root: string, ops: WriteOp[]) {
+  const written: WriteOp[] = [];
+  let failed: WriteOp | undefined;
   try {
     for (const op of ops) {
-      done.push(op);
+      failed = op;
       await writeText(root, op.path, op.text!);
+      written.push(op);
     }
   } catch (e) {
-    for (const op of done) {
+    const restore = async (op: WriteOp, removeNew: boolean) => {
       try {
-        const before = textAt(files, op.path);
-        if (before === undefined) await rm(join(root, op.path), { force: true });
-        else await writeText(root, op.path, before);
+        if (op.before !== undefined) await writeText(root, op.path, op.before);
+        else if (removeNew) await rm(join(root, op.path), { force: true });
       } catch {
         // on continue la restauration des autres notes ; l'erreur d'origine est relancée
       }
-    }
+    };
+    for (const op of written) await restore(op, true);
+    if (failed) await restore(failed, false);
     throw e;
   }
 }
@@ -383,13 +392,14 @@ async function carryLevels(root: string, slug: string, input: Json, now: Date) {
       throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
     }
   }
-  const ops: FileOp[] = updated.map(({ slug: s, notes, ...fm }) => ({
+  const ops: WriteOp[] = updated.map(({ slug: s, notes, ...fm }) => ({
     path: notePath("seance", s),
     text: serializeNote(fm, notes),
+    before: textAt(files, notePath("seance", s)),
   }));
   refuseNewErrors(checkFuture(files, ops));
 
-  await writeAll(root, ops, files);
+  await writeAll(root, ops);
   return json(await readState(root));
 }
 
@@ -443,7 +453,8 @@ async function applyProposition(root: string, slug: string, input: Json, today: 
   }
   const { files, studio, note } = await propositionOf(root, slug, input.base);
   const point = pointOf(note);
-  if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
+  // Les erreurs d'item ne bloquent pas : applyPoint marque ces items `blocked`.
+  if (note.blocking.length > 0) throw unprocessable(note.blocking.join("\n"));
   const programme = studio.programmes.find((p) => p.slug === point.programme);
   if (!programme) throw unprocessable(`programme « ${point.programme} » introuvable`);
   const programmePath = notePath("programme", programme.slug);
@@ -454,21 +465,21 @@ async function applyProposition(root: string, slug: string, input: Json, today: 
   const result = applyPoint(programme, studio.seances, point, today);
   if (!result.ok) throw unprocessable(result.reason);
 
-  const ops: FileOp[] = [];
+  const ops: WriteOp[] = [];
   if (result.changed) {
     const fm: Partial<Programme> = { ...result.programme };
     delete fm.slug;
     delete fm.notes;
-    ops.push({ path: programmePath, text: serializeNote(fm, programme.notes) });
+    ops.push({ path: programmePath, text: serializeNote(fm, programme.notes), before: current });
   }
-  ops.push({ path: note.path, text: withDone(note, result.proposition) });
+  ops.push({ path: note.path, text: withDone(note, result.proposition), before: note.text });
   refuseNewErrors(
     checkFuture(
       files,
       ops.filter((o) => o.path === programmePath),
     ),
   );
-  await writeAll(root, ops, files);
+  await writeAll(root, ops);
   const outcomes = result.proposition.items.flatMap((it) =>
     it.outcome ? [{ id: it.id, outcome: it.outcome, outcomeNote: it.outcomeNote }] : [],
   );
@@ -502,10 +513,10 @@ async function seanceFromProposition(root: string, slug: string, input: Json) {
   if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
   const path = notePath("seance", name);
   if (textAt(files, path) !== undefined) throw new HttpError(409, `${path} : existe déjà`);
-  const ops: FileOp[] = [{ path, text: serializeNote(p.seance, "") }];
+  const ops: WriteOp[] = [{ path, text: serializeNote(p.seance, "") }];
   refuseNewErrors(checkFuture(files, ops));
-  ops.push({ path: note.path, text: withDone(note, { ...p, status: "done" }) });
-  await writeAll(root, ops, files);
+  ops.push({ path: note.path, text: withDone(note, { ...p, status: "done" }), before: note.text });
+  await writeAll(root, ops);
   return json({ state: await readState(root), slug: name });
 }
 

@@ -2,10 +2,25 @@ import { chmod, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseNote } from "../domain/note";
 import { handleStudio, MAX_BODY, responseHeaders, type ApiRequest } from "./studio-api";
 import type { StudioState } from "./studio-state";
+
+// Panne d'écriture injectée : les chemins listés échouent (le fichier reste intact, comme avec une écriture atomique).
+const failing = vi.hoisted(() => ({ suffixes: [] as string[] }));
+vi.mock("./write", async (orig) => {
+  const real = await orig<typeof import("./write")>();
+  return {
+    ...real,
+    writeFileAtomic: (path: string, data: Uint8Array) => {
+      if (failing.suffixes.some((s) => path.endsWith(s))) {
+        return Promise.reject(new Error("panne injectée"));
+      }
+      return real.writeFileAtomic(path, data);
+    },
+  };
+});
 
 const FIXTURES = "app/test/fixtures/studio";
 const PORT = 5173;
@@ -17,7 +32,10 @@ beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "studio-api-"));
   await cp(FIXTURES, root, { recursive: true });
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(() => {
+  failing.suffixes = [];
+  return rm(root, { recursive: true, force: true });
+});
 
 const at = (iso: string) => () => new Date(`${iso}T12:00:00`);
 
@@ -625,6 +643,7 @@ describe("propositions", () => {
       await decideAll();
       const b = await applyBody();
       const prog = await read(PROG);
+      const original = await read(POINT);
       const dir = join(root, "data/propositions");
       await chmod(dir, 0o555);
       try {
@@ -632,11 +651,80 @@ describe("propositions", () => {
         expect(r.status).toBe(500);
         expect((r.body as { error: string }).error).toMatch(/EACCES/);
         expect(await read(PROG)).toBe(prog);
+        expect(await read(POINT)).toBe(original);
       } finally {
         await chmod(dir, 0o755);
       }
     },
   );
+
+  it("apply : panne de la proposition (dossier inscriptible) → proposition et programme intacts", async () => {
+    await decideAll();
+    const b = await applyBody();
+    const [original, prog] = [await read(POINT), await read(PROG)];
+    failing.suffixes = ["2026-12-07-point.md"];
+    const r = await call(req("POST", url(POINT_SLUG, "apply"), b), now);
+    expect(r.status).toBe(500);
+    expect(await read(POINT)).toBe(original);
+    expect(await read(PROG)).toBe(prog);
+  });
+
+  it("seance : panne de la proposition → proposition intacte, séance créée retirée", async () => {
+    const s = await state();
+    const original = await read(SEANCE);
+    failing.suffixes = ["2026-12-07-mobilite.md"];
+    const r = await call(
+      req("POST", url(SEANCE_SLUG, "seance"), { base: s.versions[SEANCE], slug: "mobilite" }),
+      now,
+    );
+    expect(r.status).toBe(500);
+    expect(await read(SEANCE)).toBe(original);
+    expect(existsSync(join(root, "data/seances/mobilite.md"))).toBe(false);
+  });
+
+  it("apply : étape mise en pause après coup → item blocked, les autres appliqués", async () => {
+    const two = (await read(POINT)).replace(
+      "  - id: i2",
+      `  - id: i3
+    seance: renfo-base
+    step: pont-1
+    action: up
+    to: { sets: 2, reps: 8 }
+    why: Test.
+  - id: i2`,
+    );
+    await writeFile(join(root, POINT), two);
+    expect((await decide("i1", "accepted")).status).toBe(200);
+    expect((await decide("i3", "accepted")).status).toBe(200);
+    expect((await decide("i2", "seen")).status).toBe(200);
+    const seancePath = join(root, "data/seances/renfo-base.md");
+    await writeFile(
+      seancePath,
+      (await readFile(seancePath, "utf8")).replace(
+        "{ id: pont-1, slug: pont-fessier, label: Pont fessier }",
+        "{ id: pont-1, slug: pont-fessier, label: Pont fessier, status: paused }",
+      ),
+    );
+    const r = await call(req("POST", url(POINT_SLUG, "apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    const outcomes = (r.body as { outcomes: { id: string; outcome: string }[] }).outcomes;
+    expect(outcomes.map((o) => [o.id, o.outcome])).toEqual([
+      ["i1", "applied"],
+      ["i3", "blocked"],
+    ]);
+  });
+
+  it("apply : programme introuvable → 422, rien écrit", async () => {
+    const bad = (await read(POINT)).replace("programme: automne", "programme: absent");
+    await writeFile(join(root, POINT), bad);
+    const s = await state();
+    const r = await call(
+      req("POST", url(POINT_SLUG, "apply"), { base: s.versions[POINT], programmeBase: "x" }),
+      now,
+    );
+    expect(r.status).toBe(422);
+    expect(await read(POINT)).toBe(bad);
+  });
 
   it("apply : `from` différent de la dose résolue → obsolète, seule la proposition est écrite", async () => {
     const text = (await read(POINT)).replace("hold: 20 }", "hold: 25 }");
