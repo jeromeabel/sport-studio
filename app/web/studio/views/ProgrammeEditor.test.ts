@@ -85,6 +85,35 @@ describe("ProgrammeEditor", () => {
     );
   });
 
+  test("« Reporter les niveaux » désactivé tant que le formulaire n'est pas enregistré", async () => {
+    vi.mocked(api.carryPlan).mockResolvedValue({
+      ok: true,
+      data: {
+        allowed: true,
+        updates: [
+          {
+            seance: "renfo-demo",
+            step: "planche",
+            before: { sets: 2, hold: 30, rest: 60 },
+            after: { sets: 2, hold: 40, rest: 60 },
+          },
+        ],
+        affected: [],
+      },
+    });
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w } = await mountEditor("demo");
+    expect(w.find("[data-action=carry]").attributes("disabled")).toBeUndefined();
+    await w.find("[data-field=goal]").setValue("Autre objectif");
+    expect(w.find("[data-action=carry]").attributes("disabled")).toBeDefined();
+    expect(w.find("[data-testid=carry-reason]").text()).toBe("Enregistrer d'abord le programme");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.saveNote).toHaveBeenCalled();
+    expect(w.find("[data-action=carry]").attributes("disabled")).toBeUndefined();
+    expect(w.find("[data-testid=carry-reason]").exists()).toBe(false);
+  });
+
   test("supprimer le bloc 1 désactivé tant que le bloc 2 a des changements", async () => {
     const { w } = await mountEditor("demo");
     expect(block(w, 0).find("[data-action=remove-block]").attributes("disabled")).toBeDefined();

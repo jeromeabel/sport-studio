@@ -488,7 +488,11 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
 
       <section class="flex flex-col gap-2">
         <h2 class="font-semibold">Niveaux</h2>
-        <CarryDialog v-if="!creating && programme" :slug="programme.slug" />
+        <CarryDialog
+          v-if="!creating && programme"
+          :slug="programme.slug"
+          :blocked="dirty ? 'Enregistrer d\'abord le programme' : null"
+        />
         <CarryDialog v-else-if="suite" :slug="suite.slug" />
         <p v-else class="text-sm text-muted-foreground">Enregistrer d'abord le programme.</p>
       </section>

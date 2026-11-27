@@ -9,9 +9,14 @@ import { useStudioStore } from "../store";
 
 /**
  * « Reporter les niveaux » du programme `slug` dans les séances : aperçu avant / après et
- * programmes affectés, puis confirmation. Refusé tant que le programme n'est pas terminé.
+ * programmes affectés, puis confirmation. Refusé tant que le programme n'est pas terminé, ou
+ * quand l'appelant le bloque (`blocked`).
  */
-const props = defineProps<{ slug: string }>();
+const props = defineProps<{
+  slug: string;
+  /** Raison de bloquer le report côté appelant (ex. formulaire non enregistré). */
+  blocked?: string | null;
+}>();
 
 const store = useStudioStore();
 const plan = ref<CarryPlan | null>(null);
@@ -44,6 +49,7 @@ watch(
 );
 
 const reason = computed(() => {
+  if (props.blocked) return props.blocked;
   if (loadError.value) return loadError.value;
   if (!plan.value) return "calcul…";
   if (!plan.value.allowed) return plan.value.reason;
