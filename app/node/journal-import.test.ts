@@ -38,6 +38,11 @@ describe("importJournal", () => {
     expect((await files()).sort()).toEqual(["2026-11-20-marche-a-2.md", "2026-11-20-marche-a.md"]);
   });
 
+  it("date hostile → note dans data/journal/ quand même", async () => {
+    await importJournal(root, exp(entry("a", "../../evil")));
+    expect(await files()).toEqual(["evil-marche-a.md"]);
+  });
+
   it("conflit : l'existant n'est pas écrasé", async () => {
     await importJournal(root, exp(entry("a")));
     const before = await readFile(join(root, "data/journal/2026-11-20-marche-a.md"), "utf8");

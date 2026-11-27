@@ -40,6 +40,12 @@ describe("noteFileName", () => {
     expect(noteFileName(activity)).toBe("2026-11-21-velo-z-9-x.md");
   });
 
+  it("date hostile : aucun séparateur de chemin", () => {
+    const name = noteFileName({ ...activity, date: "../../../etc/x" });
+    expect(name).not.toMatch(/[/\\]|\.\./);
+    expect(name).toBe("etc-x-velo-z-9-x.md");
+  });
+
   it("id préfixé par la séance : pas de doublon", () => {
     expect(noteFileName({ ...seance, id: "renfo-a-17957" })).toBe("2026-11-20-renfo-a-17957.md");
   });

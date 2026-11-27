@@ -13,7 +13,7 @@ export function noteFileName(e: JournalEntry): string {
   const what = safe(e.kind === "seance" ? e.seance : e.activity);
   const id = safe(e.id) || "x";
   const rest = id.startsWith(`${what}-`) ? id.slice(what.length + 1) : id;
-  return `${e.date}-${what}-${rest}.md`;
+  return `${safe(e.date) || "sans-date"}-${what}-${rest}.md`;
 }
 
 const REASONS: Record<SkipReason, string> = { pain: "douleur", time: "temps", other: "autre" };

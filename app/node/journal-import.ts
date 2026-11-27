@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { JournalExport, type JournalEntry } from "../domain/journal";
 import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "../domain/journal-note";
 import { writeFileAtomic } from "./write";
@@ -59,6 +59,7 @@ export async function importJournal(root: string, exportText: string): Promise<I
   const taken = new Set(await readdir(dir).catch(() => []));
   for (const e of merge.added) {
     const name = freeName(noteFileName(e), taken);
+    if (basename(name) !== name) throw new Error(`nom de note refusé : ${name}`);
     taken.add(name);
     await writeFileAtomic(join(dir, name), new TextEncoder().encode(entryToNote(e)));
   }
