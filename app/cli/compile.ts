@@ -1,4 +1,5 @@
 import { compileToDisk } from "../node/compile-disk";
+import { loadSavoirErrors } from "../node/propositions";
 
 const result = await compileToDisk(process.cwd(), new Date());
 if (!result.ok) {
@@ -7,3 +8,4 @@ if (!result.ok) {
   process.exit(1);
 }
 console.log(`${result.path} : ${result.count} fichiers`);
+for (const e of await loadSavoirErrors(process.cwd())) console.error(`avertissement : ${e}`);

@@ -13,6 +13,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "compile": "tsx app/cli/compile.ts",
     "leak-guard": "tsx app/cli/leak-guard.ts",
+    "coach:check": "tsx app/cli/coach-check.ts",
     "migrate": "tsx app/cli/migrate.ts",
     "exo:publish": "tsx app/cli/publish-exo.ts",
     "captures": "tsx app/cli/captures.ts",
