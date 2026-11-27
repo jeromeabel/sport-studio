@@ -11,7 +11,7 @@ import { unzipSync } from "fflate";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
-import { chromium, type Page } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 import { BundleSchema } from "../domain/bundle";
 import { programmeWeek } from "../domain/week";
 import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver";
@@ -34,6 +34,9 @@ const { values: args } = parseArgs({
 
 const root = process.cwd();
 const clockTime = new Date(args.date ?? (args.demo ? DEMO_DATE : Date.now()));
+if (args.date !== undefined && !/^\d{4}-\d{2}-\d{2}/.test(args.date)) {
+  throw new Error(`--date : AAAA-MM-JJ attendu (reçu « ${args.date} »)`);
+}
 const date = args.date?.slice(0, 10) ?? localDate(clockTime);
 const outDir = join(root, "data/pdf", args.demo ? "demo" : "");
 
@@ -71,6 +74,9 @@ const programme = BundleSchema.shape.programme.parse(
 const requested = args.semaine === undefined ? null : Number(args.semaine);
 if (requested !== null && !Number.isInteger(requested))
   throw new Error("--semaine : entier attendu");
+if (requested !== null && programme && (requested < 1 || requested > programme.weeks)) {
+  throw new Error(`--semaine : entre 1 et ${programme.weeks} attendu (reçu ${requested})`);
+}
 const week = programme ? (requested ?? programmeWeek(programme, date).week) : null;
 const months = programme ? programmeMonths(programme) : [];
 const names = pdfNames({ date, week, months });
@@ -78,8 +84,10 @@ const names = pdfNames({ date, week, months });
 const app = await startApp(args.url);
 const errors: string[] = [];
 const written: string[] = [];
+let browser: Browser | undefined;
+let failure: unknown;
 try {
-  const browser = await chromium.launch();
+  browser = await chromium.launch();
   const context = await browser.newContext({
     colorScheme: "light",
     locale: "fr-FR",
@@ -109,13 +117,14 @@ try {
     written.push(join(outDir, v.file));
     await page.emulateMedia({ media: "screen" });
   }
-  await browser.close();
+} catch (e) {
+  failure = e;
 } finally {
+  await browser?.close();
   await app.close();
 }
 
 for (const f of written) console.log(relative(root, f));
-if (errors.length > 0) {
-  for (const e of errors) console.error(`erreur JS : ${e}`);
-  process.exit(1);
-}
+for (const e of errors) console.error(`erreur JS : ${e}`);
+if (failure) console.error(failure instanceof Error ? failure.message : String(failure));
+if (failure || errors.length > 0) process.exit(1);

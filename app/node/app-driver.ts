@@ -49,11 +49,12 @@ export async function startApp(
 export const hashUrl = (baseUrl: string, path: string): string =>
   `${new URL(baseUrl).href}#${path}`;
 
-/** Importe un bundle par l'écran Données. */
+/** Importe un bundle par l'écran Données ; `onReceived` s'exécute avant la confirmation éventuelle. */
 export async function importInPage(
   page: Page,
   url: (p: string) => string,
   zip: Uint8Array,
+  onReceived?: () => Promise<void>,
 ): Promise<void> {
   await page.goto(url("/donnees"));
   await page.getByTestId("file-input").setInputFiles({
@@ -64,6 +65,9 @@ export async function importInPage(
   // Le bouton Importer applique directement ; la confirmation n'existe que pour un fichier
   // reçu par Partager (share target).
   const confirm = page.getByTestId("confirm-import");
-  if (await confirm.isVisible()) await confirm.click();
+  if (await confirm.isVisible()) {
+    await onReceived?.();
+    await confirm.click();
+  }
   await page.getByTestId("current-bundle").waitFor({ timeout: 5000 });
 }

@@ -13,7 +13,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "playwright";
-import { hashUrl, loadBundleZip, startApp } from "../node/app-driver";
+import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver";
 
 const SIZES = [
   { width: 360, height: 640 },
@@ -149,19 +149,7 @@ async function runCombo(theme: (typeof THEMES)[number], size: (typeof SIZES)[num
     await shot("donnees-invalide");
     const cancel = page.getByTestId("cancel-import");
     if (await cancel.isVisible()) await cancel.click();
-    await input.setInputFiles({
-      name: "bundle.zip",
-      mimeType: "application/zip",
-      buffer: Buffer.from(zip),
-    });
-    // Le bouton Importer applique directement ; la confirmation n'existe que pour un fichier
-    // reçu par Partager (share target).
-    const confirm = page.getByTestId("confirm-import");
-    if (await confirm.isVisible()) {
-      await shot("donnees-recu");
-      await confirm.click();
-    }
-    await page.getByTestId("current-bundle").waitFor({ timeout: 5000 });
+    await importInPage(page, url, zip, () => shot("donnees-recu"));
     await shot("donnees-importe");
   });
 
