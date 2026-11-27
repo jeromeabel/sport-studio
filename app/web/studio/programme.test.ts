@@ -1,0 +1,235 @@
+import { describe, expect, test } from "vitest";
+import type { Block, Seance } from "../../domain/schema";
+import {
+  addDayItem,
+  blockRemovalBlocker,
+  changeTargets,
+  gridModel,
+  mondayOptions,
+  programmePayload,
+  removeDayItem,
+  sameProgrammeForm,
+  setDayNote,
+  splitProgrammeErrors,
+  type ProgrammeForm,
+} from "./programme";
+
+const seances: Seance[] = [
+  {
+    slug: "renfo",
+    title: "Renfo",
+    notes: "",
+    phases: [
+      {
+        title: "Corps",
+        steps: [
+          { id: "planche", label: "Planche", dose: { sets: 2, hold: 30, rest: 60 } },
+          { id: "pont", label: "Pont", dose: { sets: 2, reps: 12 }, days: ["jeu"] },
+          { id: "texte", label: "Respirer" },
+        ],
+      },
+    ],
+  },
+];
+
+const block = (over: Partial<Block> = {}): Block => ({
+  weeks: 1,
+  days: { lun: { items: [{ seance: "renfo", main: true }] } },
+  changes: [],
+  ...over,
+});
+
+const form = (over: Partial<ProgrammeForm> = {}): ProgrammeForm => ({
+  name: "Test",
+  start: "2026-11-30",
+  goal: "Régularité",
+  rules: [],
+  blocks: [block()],
+  body: "",
+  ...over,
+});
+
+describe("programmePayload", () => {
+  test("weeks calculé, jours vides et notes vides retirés, main: false retiré", () => {
+    const f = form({
+      blocks: [
+        block({
+          weeks: 2,
+          days: {
+            lun: { note: "", items: [{ seance: "renfo", main: false }] },
+            mar: { items: [] },
+            mer: { note: "repos actif", items: [] },
+          },
+        }),
+        block({ weeks: 3 }),
+      ],
+    });
+    const { data } = programmePayload(f);
+    expect(data.weeks).toBe(5);
+    expect(data.blocks[0]!.days).toEqual({
+      lun: { items: [{ seance: "renfo" }] },
+      mer: { note: "repos actif", items: [] },
+    });
+  });
+});
+
+describe("sameProgrammeForm", () => {
+  test("doses comparées champ par champ, ordre des clés indifférent", () => {
+    const a = form({
+      blocks: [
+        block(),
+        block({ changes: [{ seance: "renfo", step: "planche", dose: { sets: 2, hold: 40 } }] }),
+      ],
+    });
+    const b = form({
+      blocks: [
+        block(),
+        block({ changes: [{ seance: "renfo", step: "planche", dose: { hold: 40, sets: 2 } }] }),
+      ],
+    });
+    expect(sameProgrammeForm(a, b)).toBe(true);
+    const c = structuredClone(b);
+    c.blocks[1]!.changes[0]!.dose.hold = 45;
+    expect(sameProgrammeForm(a, c)).toBe(false);
+  });
+
+  test("main et note du jour comptent", () => {
+    const a = form();
+    const b = structuredClone(a);
+    delete b.blocks[0]!.days.lun!.items[0]!.main;
+    expect(sameProgrammeForm(a, b)).toBe(false);
+    expect(sameProgrammeForm(a, form({ blocks: [block()] }))).toBe(true);
+  });
+});
+
+describe("blockRemovalBlocker", () => {
+  test("bloc 1 refusé tant que le bloc 2 a des changes, avec la raison", () => {
+    const blocks = [
+      block(),
+      block({ changes: [{ seance: "renfo", step: "planche", dose: { sets: 3 } }] }),
+    ];
+    expect(blockRemovalBlocker(blocks, 0)).toMatch(/bloc 2 a des changements/);
+    expect(blockRemovalBlocker(blocks, 1)).toBeNull();
+    expect(blockRemovalBlocker([block(), block()], 0)).toBeNull();
+  });
+
+  test("dernier bloc restant : refusé", () => {
+    expect(blockRemovalBlocker([block()], 0)).toMatch(/au moins un bloc/);
+  });
+});
+
+describe("gridModel", () => {
+  test("doses résolues, étapes filtrées par jour, cellule changée marquée", () => {
+    const { weeks, errors } = gridModel(
+      {
+        slug: "p",
+        notes: "",
+        ...programmePayload(
+          form({
+            blocks: [
+              block({
+                days: {
+                  lun: { items: [{ seance: "renfo", main: true }] },
+                  jeu: { items: [{ seance: "renfo" }] },
+                },
+              }),
+              block({
+                days: {
+                  lun: { items: [{ seance: "renfo", main: true }] },
+                  mer: { items: [{ activity: "marche", label: "Marche 30 min" }] },
+                },
+                changes: [{ seance: "renfo", step: "planche", dose: { sets: 2, hold: 40 } }],
+              }),
+            ],
+          }),
+        ).data,
+      },
+      seances,
+    );
+    expect(errors).toEqual([]);
+    expect(weeks).toHaveLength(2);
+    const lun1 = weeks[0]!.cells.find((c) => c.day === "lun")!;
+    expect(lun1.changed).toBe(false);
+    expect(lun1.items[0]!.steps.map((s) => s.id)).toEqual(["planche"]);
+    expect(lun1.items[0]!.steps[0]!.dose).toBe("2 × 30 s · repos 60 s");
+    const jeu1 = weeks[0]!.cells.find((c) => c.day === "jeu")!;
+    expect(jeu1.items[0]!.steps.map((s) => s.id)).toEqual(["planche", "pont"]);
+    const lun2 = weeks[1]!.cells.find((c) => c.day === "lun")!;
+    expect(lun2.changed).toBe(true);
+    expect(lun2.items[0]!.steps[0]).toMatchObject({ changed: true, dose: "2 × 40 s" });
+    const mer2 = weeks[1]!.cells.find((c) => c.day === "mer")!;
+    expect(mer2.items[0]).toMatchObject({ label: "Marche 30 min", steps: [] });
+    expect(weeks[1]!.cells.find((c) => c.day === "mar")!.items).toEqual([]);
+  });
+
+  test("étape introuvable : erreur de résolution remontée", () => {
+    const { errors } = gridModel(
+      {
+        slug: "p",
+        notes: "",
+        ...programmePayload(
+          form({
+            blocks: [block(), block({ changes: [{ seance: "renfo", step: "x", dose: {} }] })],
+          }),
+        ).data,
+      },
+      seances,
+    );
+    expect(errors).toEqual(["data/programmes/p.md : bloc 2 : étape renfo/x introuvable"]);
+  });
+});
+
+describe("mondayOptions", () => {
+  test("lundis seulement, autour d'aujourd'hui, valeur actuelle incluse", () => {
+    const opts = mondayOptions("2026-11-27", "2020-01-06");
+    expect(opts.every((o) => new Date(`${o.value}T00:00:00Z`).getUTCDay() === 1)).toBe(true);
+    expect(opts.map((o) => o.value)).toContain("2026-11-23");
+    expect(opts.map((o) => o.value)).toContain("2026-11-30");
+    expect(opts[0]!.value).toBe("2020-01-06");
+    expect(opts.find((o) => o.value === "2026-11-30")!.label).toBe("lun. 30/11/2026");
+  });
+});
+
+describe("changeTargets", () => {
+  test("seulement les étapes avec dose", () => {
+    expect(changeTargets(seances)).toEqual([
+      {
+        slug: "renfo",
+        title: "Renfo",
+        steps: [
+          { id: "planche", label: "Planche" },
+          { id: "pont", label: "Pont" },
+        ],
+      },
+    ]);
+  });
+});
+
+describe("éléments du jour", () => {
+  test("ajouter, retirer, note ; jour vidé retiré", () => {
+    let days: Block["days"] = {};
+    days = addDayItem(days, "mar", { activity: "velo", label: "Vélo" });
+    expect(days.mar).toEqual({ items: [{ activity: "velo", label: "Vélo" }] });
+    days = setDayNote(days, "mar", "tranquille");
+    expect(days.mar?.note).toBe("tranquille");
+    days = removeDayItem(days, "mar", 0);
+    expect(days.mar).toEqual({ note: "tranquille", items: [] });
+  });
+});
+
+describe("splitProgrammeErrors", () => {
+  test("par bloc, par champ, le reste à part", () => {
+    expect(
+      splitProgrammeErrors({
+        start: "doit être un lundi",
+        "blocks.1.changes.0.dose": "requis",
+        "blocks.0.weeks": "trop petit",
+        "rules.0.title": "requis",
+      }),
+    ).toEqual({
+      fields: { start: "doit être un lundi" },
+      blocks: { 0: ["weeks : trop petit"], 1: ["changes.0.dose : requis"] },
+      other: [["rules.0.title", "requis"]],
+    });
+  });
+});

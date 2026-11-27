@@ -1,0 +1,287 @@
+import { deepEqualDose, formatDose } from "../../domain/dose-view";
+import { addWeeks, resolveSchedule } from "../../domain/programme";
+import { withTotalWeeks } from "../../domain/programme-edit";
+import {
+  DAYS,
+  type Block,
+  type Day,
+  type DayItem,
+  type DayPlan,
+  type Dose,
+  type Programme,
+  type ProgrammeFrontmatter,
+  type Seance,
+} from "../../domain/schema";
+import { mondayOf } from "../../domain/week";
+
+/** Même règle que `notePath("programme", …)` côté serveur (app/node/studio-state.ts). */
+export const programmePath = (slug: string): string => `data/programmes/${slug}.md`;
+
+/** Date locale `AAAA-MM-JJ` ; remplaçable dans les tests. */
+export const studioClock = {
+  today: (): string => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  },
+};
+
+type Rule = ProgrammeFrontmatter["rules"][number];
+type Days = Block["days"];
+
+/** Formulaire d'un programme : `weeks` n'y est pas, il est calculé à l'envoi. */
+export type ProgrammeForm = {
+  name: string;
+  start: string;
+  goal: string;
+  rules: Rule[];
+  blocks: Block[];
+  body: string;
+};
+
+// Copies à la main : le formulaire est un proxy Vue, que `structuredClone` refuse.
+const copyDose = (d: Dose): Dose =>
+  Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])) as Dose;
+
+function cleanItem(item: DayItem): DayItem {
+  const main = item.main ? { main: true } : {};
+  return "seance" in item
+    ? { seance: item.seance, ...main }
+    : { activity: item.activity, label: item.label, ...main };
+}
+
+/** Jour vide (aucun élément, pas de note) retiré ; note vide retirée. */
+function cleanDays(days: Days): Days {
+  const out: Days = {};
+  for (const day of DAYS) {
+    const plan = days[day];
+    if (!plan || (plan.items.length === 0 && !plan.note)) continue;
+    out[day] = { ...(plan.note ? { note: plan.note } : {}), items: plan.items.map(cleanItem) };
+  }
+  return out;
+}
+
+const cleanBlock = (b: Block): Block => ({
+  weeks: b.weeks,
+  days: cleanDays(b.days),
+  changes: b.changes.map((c) => ({ seance: c.seance, step: c.step, dose: copyDose(c.dose) })),
+});
+
+export function programmeFrontmatter(f: ProgrammeForm): ProgrammeFrontmatter {
+  return withTotalWeeks({
+    name: f.name,
+    start: f.start,
+    weeks: 0,
+    goal: f.goal,
+    rules: f.rules.map((r) => ({ title: r.title, items: [...r.items] })),
+    blocks: f.blocks.map(cleanBlock),
+  });
+}
+
+export function programmePayload(f: ProgrammeForm): { data: ProgrammeFrontmatter; body: string } {
+  return { data: programmeFrontmatter(f), body: f.body };
+}
+
+export function programmeForm(p: ProgrammeFrontmatter, body: string): ProgrammeForm {
+  const fm = programmeFrontmatter({ ...p, body });
+  return {
+    name: fm.name,
+    start: fm.start,
+    goal: fm.goal,
+    rules: fm.rules,
+    blocks: fm.blocks,
+    body,
+  };
+}
+
+/** Programme du formulaire, sous la forme attendue par le domaine (grille, résolution). */
+export const formProgramme = (f: ProgrammeForm, slug: string): Programme => ({
+  slug,
+  notes: f.body,
+  ...programmeFrontmatter(f),
+});
+
+const sameList = <T>(a: T[], b: T[], eq: (x: T, y: T) => boolean): boolean =>
+  a.length === b.length && a.every((x, i) => eq(x, b[i]!));
+
+const sameItem = (a: DayItem, b: DayItem): boolean =>
+  (a.main === true) === (b.main === true) &&
+  ("seance" in a && "seance" in b
+    ? a.seance === b.seance
+    : "activity" in a && "activity" in b && a.activity === b.activity && a.label === b.label);
+
+const samePlan = (a: DayPlan | undefined, b: DayPlan | undefined): boolean =>
+  (a?.note ?? "") === (b?.note ?? "") && sameList(a?.items ?? [], b?.items ?? [], sameItem);
+
+const sameBlock = (a: Block, b: Block): boolean =>
+  a.weeks === b.weeks &&
+  DAYS.every((d) => samePlan(a.days[d], b.days[d])) &&
+  sameList(
+    a.changes,
+    b.changes,
+    (x, y) => x.seance === y.seance && x.step === y.step && deepEqualDose(x.dose, y.dose),
+  );
+
+/** Comparaison champ par champ, après nettoyage (doses : ordre des clés indifférent). */
+export function sameProgrammeForm(a: ProgrammeForm, b: ProgrammeForm): boolean {
+  const x = programmePayload(a);
+  const y = programmePayload(b);
+  return (
+    x.body === y.body &&
+    x.data.name === y.data.name &&
+    x.data.start === y.data.start &&
+    x.data.goal === y.data.goal &&
+    sameList(
+      x.data.rules,
+      y.data.rules,
+      (r, s) => r.title === s.title && r.items.join("\n") === s.items.join("\n"),
+    ) &&
+    sameList(x.data.blocks, y.data.blocks, sameBlock)
+  );
+}
+
+/**
+ * Raison de refuser la suppression du bloc `bi`, `null` si permise. Le bloc 2 deviendrait le
+ * bloc 1, qui ne peut pas porter de changes (le schéma refuserait la note).
+ */
+export function blockRemovalBlocker(blocks: Block[], bi: number): string | null {
+  if (blocks.length <= 1) return "Un programme a au moins un bloc.";
+  if (bi === 0 && (blocks[1]?.changes.length ?? 0) > 0) {
+    return "Le bloc 2 a des changements : il deviendrait le bloc 1, qui n'en a pas. Retirer d'abord ses changements.";
+  }
+  return null;
+}
+
+// --- Semaine type ----------------------------------------------------------------------------
+
+const withPlan = (days: Days, day: Day, f: (plan: DayPlan) => DayPlan): Days => ({
+  ...days,
+  [day]: f(days[day] ?? { items: [] }),
+});
+
+export const addDayItem = (days: Days, day: Day, item: DayItem): Days =>
+  withPlan(days, day, (p) => ({ ...p, items: [...p.items, item] }));
+
+export const removeDayItem = (days: Days, day: Day, index: number): Days =>
+  withPlan(days, day, (p) => ({ ...p, items: p.items.filter((_, i) => i !== index) }));
+
+export const setDayNote = (days: Days, day: Day, note: string): Days =>
+  withPlan(days, day, (p) => ({ ...p, note }));
+
+export const setActivityLabel = (days: Days, day: Day, index: number, label: string): Days =>
+  withPlan(days, day, (p) => ({
+    ...p,
+    items: p.items.map((it, i) => (i === index && "activity" in it ? { ...it, label } : it)),
+  }));
+
+// --- Changes ---------------------------------------------------------------------------------
+
+export type ChangeTarget = { slug: string; title: string; steps: { id: string; label: string }[] };
+
+/** Séances et leurs étapes avec dose (seules cibles possibles d'un change). */
+export function changeTargets(seances: Seance[]): ChangeTarget[] {
+  return seances
+    .map((s) => ({
+      slug: s.slug,
+      title: s.title,
+      steps: s.phases
+        .flatMap((ph) => ph.steps)
+        .filter((st) => st.dose !== undefined)
+        .map((st) => ({ id: st.id, label: st.label })),
+    }))
+    .filter((t) => t.steps.length > 0);
+}
+
+// --- Grille ----------------------------------------------------------------------------------
+
+export type GridStep = { id: string; label: string; dose: string; changed: boolean };
+export type GridItem = { label: string; main: boolean; steps: GridStep[] };
+export type GridCell = { day: Day; note?: string; items: GridItem[]; changed: boolean };
+export type GridWeek = { week: number; block: number; cells: GridCell[] };
+
+/** Semaines × jours, doses résolues ; étapes filtrées par jour comme sur le téléphone. */
+export function gridModel(
+  p: Programme,
+  seances: Seance[],
+): { weeks: GridWeek[]; errors: string[] } {
+  const { weeks, errors } = resolveSchedule(p, seances);
+  const bySlug = new Map(seances.map((s) => [s.slug, s]));
+  const item = (it: DayItem, day: Day, w: (typeof weeks)[number]): GridItem => {
+    if (!("seance" in it)) return { label: it.label, main: it.main === true, steps: [] };
+    const s = bySlug.get(it.seance);
+    const doses = w.doses[it.seance] ?? {};
+    const steps = (s?.phases.flatMap((ph) => ph.steps) ?? [])
+      .filter((st) => !st.days || st.days.includes(day))
+      .flatMap((st): GridStep[] => {
+        const dose = doses[st.id];
+        if (!dose) return [];
+        const changed = w.changed.some((c) => c.seance === it.seance && c.step === st.id);
+        return [{ id: st.id, label: st.label, dose: formatDose(dose), changed }];
+      });
+    return { label: s?.title ?? it.seance, main: it.main === true, steps };
+  };
+  return {
+    errors,
+    weeks: weeks.map((w) => ({
+      week: w.week,
+      block: w.block,
+      cells: DAYS.map((day): GridCell => {
+        const plan = w.days[day];
+        const items = (plan?.items ?? []).map((it) => item(it, day, w));
+        return {
+          day,
+          ...(plan?.note ? { note: plan.note } : {}),
+          items,
+          changed: items.some((i) => i.steps.some((s) => s.changed)),
+        };
+      }),
+    })),
+  };
+}
+
+// --- Divers ----------------------------------------------------------------------------------
+
+const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+/** Lundis proposés : 12 semaines avant ce lundi, 52 après, plus la valeur actuelle. */
+export function mondayOptions(today: string, current: string): { value: string; label: string }[] {
+  const first = addWeeks(mondayOf(today), -12);
+  const values = Array.from({ length: 65 }, (_, i) => addWeeks(first, i));
+  if (current && !values.includes(current)) values.push(current);
+  return values.sort().map((value) => ({ value, label: `lun. ${ddmmyyyy(value)}` }));
+}
+
+/** Fin du programme (lundi qui suit sa dernière semaine), `AAAA-MM-JJ`. */
+export const programmeEnd = (p: { start: string; weeks: number }): string =>
+  addWeeks(p.start, p.weeks);
+
+export type ProgrammeErrors = {
+  /** Champs du haut (`name`, `start`, `goal`, `weeks`). */
+  fields: Record<string, string>;
+  /** Par index de bloc : « champ : message ». */
+  blocks: Record<number, string[]>;
+  other: [string, string][];
+};
+
+/** Erreurs de champ d'un 422 rangées sous le champ ou le bloc. */
+export function splitProgrammeErrors(fields: Record<string, string>): ProgrammeErrors {
+  const out: ProgrammeErrors = { fields: {}, blocks: {}, other: [] };
+  for (const [key, message] of Object.entries(fields)) {
+    const block = /^blocks\.(\d+)\.?(.*)$/.exec(key);
+    if (block) {
+      (out.blocks[Number(block[1])] ??= []).push(block[2] ? `${block[2]} : ${message}` : message);
+    } else if (["name", "start", "goal", "weeks"].includes(key)) {
+      out.fields[key] = message;
+    } else {
+      out.other.push([key, message]);
+    }
+  }
+  return out;
+}
+
+/** Création : slug valide et libre. */
+export function programmeSlugError(slug: string, taken: string[]): string | null {
+  if (!/^[a-z0-9-]+$/.test(slug)) return "Slug : a-z, 0-9 et - seulement.";
+  if (taken.includes(slug)) return `Un programme « ${slug} » existe déjà.`;
+  return null;
+}

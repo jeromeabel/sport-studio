@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
+import { readState } from "../../../node/studio-state";
+import type { StudioState } from "../api";
+import { useStudioStore } from "../store";
+import ProgrammeEditor from "./ProgrammeEditor.vue";
+
+vi.mock("../api", () => ({
+  getState: vi.fn(),
+  saveNote: vi.fn(),
+  deleteNote: vi.fn(),
+  carryPlan: vi.fn(),
+  carry: vi.fn(),
+}));
+const api = await import("../api");
+
+const PATH = "data/programmes/demo.md";
+const state: StudioState = await readState("app/demo/studio");
+
+const Stub = { template: "<div />" };
+
+async function mountEditor(slug: string | null, query = "") {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/programmes", name: "studio-programmes", component: Stub },
+      { path: "/studio/programmes/_nouveau", name: "studio-programme-new", component: Stub },
+      { path: "/studio/programmes/:slug", name: "studio-programme", component: Stub },
+    ],
+  });
+  await router.push(slug ? `/studio/programmes/${slug}` : `/studio/programmes/_nouveau${query}`);
+  await router.isReady();
+  const store = useStudioStore();
+  store.state = structuredClone(state);
+  const w = mount(ProgrammeEditor, { props: { slug }, global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+type Wrapper = Awaited<ReturnType<typeof mountEditor>>["w"];
+const block = (w: Wrapper, i: number) => w.findAll("[data-testid=block]")[i]!;
+const mainButtons = (w: Wrapper, bi: number, day: string) =>
+  block(w, bi)
+    .findAll(`[data-template-day="${day}"] [data-action=main]`)
+    .map((b) => b.attributes("aria-pressed"));
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(api.getState).mockResolvedValue({ ok: true, data: structuredClone(state) });
+  vi.mocked(api.saveNote).mockReset();
+  vi.mocked(api.carryPlan).mockResolvedValue({
+    ok: true,
+    data: { allowed: false, reason: "programme en cours jusqu'au 27/12" },
+  });
+});
+
+describe("ProgrammeEditor", () => {
+  test("ajouter un bloc met à jour le total de semaines affiché", async () => {
+    const { w } = await mountEditor("demo");
+    expect(w.find("[data-testid=total-weeks]").text()).toContain("4");
+    await w.find("[data-action=add-block]").trigger("click");
+    expect(w.findAll("[data-testid=block]")).toHaveLength(3);
+    expect(w.find("[data-testid=total-weeks]").text()).toContain("5");
+    await block(w, 2).find("[data-field=block-weeks]").setValue("3");
+    expect(w.find("[data-testid=total-weeks]").text()).toContain("7");
+  });
+
+  test("« principal » sur le second élément du jour retire la marque du premier", async () => {
+    const { w } = await mountEditor("demo");
+    expect(mainButtons(w, 0, "jeu")).toEqual(["true", "false"]);
+    await block(w, 0).findAll('[data-template-day="jeu"] [data-action=main]')[1]!.trigger("click");
+    expect(mainButtons(w, 0, "jeu")).toEqual(["false", "true"]);
+  });
+
+  test("« Reporter les niveaux » désactivé avec la raison quand le report est refusé", async () => {
+    const { w } = await mountEditor("demo");
+    expect(api.carryPlan).toHaveBeenCalledWith("demo");
+    const button = w.find("[data-action=carry]");
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(w.find("[data-testid=carry-reason]").text()).toContain(
+      "programme en cours jusqu'au 27/12",
+    );
+  });
+
+  test("supprimer le bloc 1 désactivé tant que le bloc 2 a des changements", async () => {
+    const { w } = await mountEditor("demo");
+    expect(block(w, 0).find("[data-action=remove-block]").attributes("disabled")).toBeDefined();
+    expect(block(w, 0).find("[data-testid=remove-block-reason]").text()).toContain(
+      "bloc 2 a des changements",
+    );
+    expect(block(w, 1).find("[data-action=remove-block]").attributes("disabled")).toBeUndefined();
+    await block(w, 1).find("[data-action=remove-change]").trigger("click");
+    expect(block(w, 0).find("[data-action=remove-block]").attributes("disabled")).toBeUndefined();
+  });
+
+  test("changement : la dose est pré-remplie par celle du bloc précédent", async () => {
+    const { w } = await mountEditor("demo");
+    const b2 = block(w, 1);
+    await b2.find("[data-field=change-seance]").setValue("renfo-demo");
+    await b2.find("[data-field=change-step]").setValue("pont");
+    await b2.find("[data-action=add-change]").trigger("click");
+    const added = block(w, 1).find('[data-change="renfo-demo/pont"]');
+    expect((added.find("[data-field=reps]").element as HTMLInputElement).value).toBe("12");
+    expect((added.find("[data-field=sets]").element as HTMLInputElement).value).toBe("2");
+  });
+
+  test("enregistrer : weeks calculé, base de la note, 422 affiché une seule fois", async () => {
+    const error = "data/programmes/demo.md : bloc 2 : étape renfo-demo/x introuvable";
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: false, status: 422, error, errors: [error] });
+    const { w } = await mountEditor("demo");
+    await w.find("[data-action=add-block]").trigger("click");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    const req = vi.mocked(api.saveNote).mock.calls[0]![0];
+    expect(req).toMatchObject({ kind: "programme", slug: "demo", base: state.versions[PATH] });
+    expect((req.data as { weeks: number }).weeks).toBe(5);
+    const alert = w.find("[data-testid=save-errors]").text();
+    expect(alert.split("introuvable").length - 1).toBe(1);
+  });
+
+  test("nouveau à la suite de demo : lundi suivant la fin, un bloc sans changes", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w, router } = await mountEditor(null, "?suite=demo");
+    expect((w.find("[data-field=start]").element as HTMLSelectElement).value).toBe("2026-12-28");
+    expect(w.findAll("[data-testid=block]")).toHaveLength(1);
+    expect(w.find("[data-testid=total-weeks]").text()).toContain("2");
+    expect(api.carryPlan).toHaveBeenCalledWith("demo");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    const req = vi.mocked(api.saveNote).mock.calls[0]![0];
+    expect(req).toMatchObject({ kind: "programme", slug: "demo-suite", base: null });
+    expect((req.data as { blocks: { changes: unknown[] }[] }).blocks[0]!.changes).toEqual([]);
+    expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo-suite");
+  });
+});

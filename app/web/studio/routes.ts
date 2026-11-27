@@ -44,12 +44,20 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "programmes",
         name: "studio-programmes",
-        component: () => import("./views/StudioPlaceholder.vue"),
+        component: () => import("./views/ProgrammeList.vue"),
+      },
+      {
+        // Création, de rien ou à la suite d'un programme (`?suite=<slug>`).
+        path: "programmes/_nouveau",
+        name: "studio-programme-new",
+        component: () => import("./views/ProgrammeEditor.vue"),
+        props: { slug: null },
       },
       {
         path: "programmes/:slug",
         name: "studio-programme",
-        component: () => import("./views/StudioPlaceholder.vue"),
+        component: () => import("./views/ProgrammeEditor.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
       },
     ],
   },
