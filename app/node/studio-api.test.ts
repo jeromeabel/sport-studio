@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseNote } from "../domain/note";
-import { handleStudio, MAX_BODY, type ApiRequest } from "./studio-api";
+import { handleStudio, MAX_BODY, responseHeaders, type ApiRequest } from "./studio-api";
 import type { StudioState } from "./studio-state";
 
 const FIXTURES = "app/test/fixtures/studio";
@@ -88,6 +88,37 @@ describe("garde", () => {
       req("PUT", "/api/studio/note", { kind: "seance", slug: "x" }, { type: "text/plain" }),
     );
     expect(r.status).toBe(403);
+  });
+
+  it("refuse une requête cross-site (Sec-Fetch-Site), même sans Origin", async () => {
+    for (const site of ["cross-site", "same-site"]) {
+      const r = await call(
+        req("GET", "/api/studio/image/private/fente.png", undefined, {
+          headers: { host: `127.0.0.1:${PORT}`, "sec-fetch-site": site },
+        }),
+      );
+      expect(r.status).toBe(403);
+    }
+  });
+
+  it("accepte Sec-Fetch-Site same-origin, none ou absent", async () => {
+    for (const site of ["same-origin", "none", undefined]) {
+      const r = await call(
+        req("GET", "/api/studio/state", undefined, {
+          headers: { host: `127.0.0.1:${PORT}`, "sec-fetch-site": site },
+        }),
+      );
+      expect(r.status).toBe(200);
+    }
+  });
+
+  it("en-têtes de réponse : Cross-Origin-Resource-Policy same-origin", () => {
+    for (const type of ["image/png", "application/json; charset=utf-8"]) {
+      const h = responseHeaders(type);
+      expect(h["Cross-Origin-Resource-Policy"]).toBe("same-origin");
+      expect(h["Content-Type"]).toBe(type);
+      expect(h["X-Content-Type-Options"]).toBe("nosniff");
+    }
   });
 
   it("accepte ::1 et ::ffff:127.0.0.1", async () => {

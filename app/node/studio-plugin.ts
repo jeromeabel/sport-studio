@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import type { Plugin } from "vite";
-import { handleStudio, MAX_BODY } from "./studio-api";
+import { handleStudio, MAX_BODY, responseHeaders } from "./studio-api";
 
 /**
  * API du studio, seulement en `pnpm dev` : `/api/studio` sur la racine du dépôt, ou sur
@@ -21,9 +21,7 @@ export function studioPlugin(): Plugin {
       server.middlewares.use("/api/studio", (req, res) => {
         const send = (status: number, type: string, data: string | Uint8Array) => {
           res.statusCode = status;
-          res.setHeader("Content-Type", type);
-          res.setHeader("Cache-Control", "no-store");
-          res.setHeader("X-Content-Type-Options", "nosniff");
+          for (const [k, v] of Object.entries(responseHeaders(type))) res.setHeader(k, v);
           res.end(data);
         };
         const tooBig = () => {

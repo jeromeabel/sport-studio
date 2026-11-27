@@ -52,13 +52,27 @@ const json = (body: unknown, status = 200): ApiResponse => ({ status, type: "jso
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) =>
   json({ error, ...extra }, status);
 
-/** Garde : loopback, `Host` et `Origin` du serveur, type de contenu des écritures. */
+/** En-têtes de toute réponse de l'API (CORP : aucune intégration cross-origin). */
+export function responseHeaders(type: string): Record<string, string> {
+  return {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  };
+}
+
+/** Garde : loopback, `Host`, `Origin` et `Sec-Fetch-Site` du serveur, type de contenu des écritures. */
 function guard(port: number, req: ApiRequest, upload: boolean): string | null {
   if (!req.remoteAddress || !LOOPBACK.test(req.remoteAddress)) return "adresse non locale";
   const host = req.headers.host;
   if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return "en-tête Host refusé";
   const origin = req.headers.origin;
   if (origin !== undefined && origin !== `http://${host}`) return "en-tête Origin refusé";
+  // Une <img> cross-site n'envoie pas d'Origin : Sec-Fetch-Site la trahit.
+  const site = req.headers["sec-fetch-site"];
+  if (site !== undefined && site !== "same-origin" && site !== "none")
+    return "en-tête Sec-Fetch-Site refusé";
   if (req.method !== "GET") {
     const type = (req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
     if (type !== (upload ? "image/png" : "application/json")) return "type de contenu refusé";
