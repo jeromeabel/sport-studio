@@ -124,6 +124,25 @@ describe("seanceSheets", () => {
     expect(s[1]!.image).toBeNull();
     expect(s[1]!.days).toEqual([]);
   });
+  test("séance toute en pause : fiche présente, sans phase", () => {
+    const b: Bundle = {
+      ...bundle,
+      seances: [
+        {
+          slug: "renfo",
+          title: "Renfo",
+          phases: [{ title: "Corps", steps: [{ id: "pause-1", label: "P", status: "paused" }] }],
+        },
+      ],
+    };
+    const sheets = seanceSheets(b, 1, []);
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]!.phases).toEqual([]);
+  });
+  test("programme présent, semaine null ou hors plage : plannedDays de la semaine 1", () => {
+    expect(seanceSheets(bundle, null, [])[0]!.plannedDays).toEqual(["lun", "ven"]);
+    expect(seanceSheets(bundle, 99, [])[0]!.plannedDays).toEqual(["lun", "ven"]);
+  });
   test("sans programme : doses de base, pas de jours", () => {
     const sheets = seanceSheets({ ...bundle, programme: null }, null, []);
     expect(sheets[0]!.plannedDays).toEqual([]);
