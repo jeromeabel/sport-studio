@@ -33,21 +33,27 @@ function allErrors(files: StudioFiles): { studio: Studio; errors: string[] } {
   return { studio, errors: [...errors, ...resolved] };
 }
 
-const isEmpty = (s: Studio) => s.exercises.length + s.seances.length + s.programmes.length === 0;
-
 export async function readState(root: string): Promise<StudioState> {
   const files = await loadStudioFiles(root);
   const { studio, errors } = allErrors(files);
   const invalid: StudioState["invalid"] = [];
   const versions: Record<string, string> = {};
   const comments: Record<string, boolean> = {};
+  const loaded = new Set([
+    ...studio.exercises.map((e) => notePath("exercise", e.slug, e.private)),
+    ...studio.seances.map((x) => notePath("seance", x.slug)),
+    ...studio.programmes.map((x) => notePath("programme", x.slug)),
+  ]);
   for (const note of files.notes) {
     versions[note.path] = sha256(note.text);
     comments[note.path] = hasFrontmatterComments(note.text);
-    const alone = checkStudio({ notes: [note], images: files.images });
-    if (alone.errors.length > 0 && isEmpty(alone.studio)) {
-      invalid.push({ path: note.path, text: note.text, errors: alone.errors });
-    }
+    if (loaded.has(note.path)) continue;
+    const own = errors.filter((e) => e.includes(note.path));
+    invalid.push({
+      path: note.path,
+      text: note.text,
+      errors: own.length > 0 ? own : checkStudio({ notes: [note], images: files.images }).errors,
+    });
   }
   return { studio, errors, invalid, versions, comments };
 }

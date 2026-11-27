@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -69,6 +69,19 @@ describe("readState", () => {
     expect(state.invalid[0]!.errors[0]).toContain("data/seances/cassee.md");
     expect(state.versions["data/seances/cassee.md"]).toBeDefined();
     expect(state.errors.some((e) => e.includes("cassee.md"))).toBe(true);
+  });
+
+  it("exercice en double : le second est dans invalid avec ses erreurs", async () => {
+    const pub = await readFile(join(root, "catalogue/planche.md"), "utf8");
+    await writeFile(
+      join(root, "data/catalogue/planche.md"),
+      pub.replace(/^---\n/, "---\nprivate: true\n"),
+    );
+    await writeFile(join(root, "data/catalogue/planche.png"), "x");
+    const state = await readState(root);
+    expect(state.invalid.map((i) => i.path)).toEqual(["data/catalogue/planche.md"]);
+    expect(state.invalid[0]!.errors.length).toBeGreaterThan(0);
+    expect(state.studio.exercises.filter((e) => e.slug === "planche")).toHaveLength(1);
   });
 
   it("inclut les erreurs de résolution des programmes", async () => {
