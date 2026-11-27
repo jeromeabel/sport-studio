@@ -1,0 +1,213 @@
+import { z } from "zod";
+import { deepEqualDose } from "./dose-view";
+import { NoteError, parseNote } from "./note";
+import { Dose, SeanceFrontmatter, formatZodError } from "./schema";
+import type { Studio } from "./studio";
+
+export const ACTIONS = ["up", "hold", "down", "soignant"] as const;
+export const DECISIONS = ["accepted", "modified", "refused", "seen"] as const;
+export const OUTCOMES = ["applied", "obsolete", "blocked"] as const;
+export type Action = (typeof ACTIONS)[number];
+export type Decision = (typeof DECISIONS)[number];
+export type Outcome = (typeof OUTCOMES)[number];
+
+const ISO_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "format attendu : AAAA-MM-JJ");
+const STATUS = z.enum(["open", "done"]);
+
+export const PointItem = z
+  .object({
+    id: z.string().min(1),
+    seance: z.string().min(1),
+    step: z.string().min(1),
+    action: z.enum(ACTIONS),
+    from: Dose.optional(),
+    to: Dose.optional(),
+    why: z.string(),
+    refs: z.array(z.string()).default([]),
+    decision: z.enum(DECISIONS).optional(),
+    final: Dose.optional(),
+    outcome: z.enum(OUTCOMES).optional(),
+    outcomeNote: z.string().optional(),
+  })
+  .strict();
+export type PointItem = z.infer<typeof PointItem>;
+
+/** Décisions permises : `up` / `down` se décident, `hold` / `soignant` se « voient » seulement. */
+export function allowedDecisions(action: Action): readonly Decision[] {
+  return action === "up" || action === "down" ? ["accepted", "modified", "refused"] : ["seen"];
+}
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export const SeanceProposition = z
+  .object({
+    kind: z.literal("seance"),
+    date: ISO_DATE,
+    status: STATUS,
+    summary: z.string(),
+    slug: z.string().regex(SLUG, "slug invalide (a-z, 0-9, -)"),
+    seance: SeanceFrontmatter,
+    sources: z
+      .array(
+        z
+          .object({ step: z.string().optional(), text: z.string(), ref: z.string().optional() })
+          .strict(),
+      )
+      .default([]),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const ids = new Set(p.seance.phases.flatMap((ph) => ph.steps.map((s) => s.id)));
+    p.sources.forEach((s, i) => {
+      if (s.step !== undefined && !ids.has(s.step)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `étape ${s.step} absente du brouillon`,
+          path: ["sources", i, "step"],
+        });
+      }
+    });
+  });
+export type SeanceProposition = z.infer<typeof SeanceProposition>;
+
+export const PointProposition = z
+  .object({
+    kind: z.literal("point"),
+    date: ISO_DATE,
+    status: STATUS,
+    summary: z.string(),
+    programme: z.string().min(1),
+    since: ISO_DATE,
+    items: z.array(PointItem).min(1),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const seen = new Set<string>();
+    p.items.forEach((it, i) => {
+      const add = (field: string, message: string) =>
+        ctx.addIssue({ code: "custom", message, path: ["items", i, field] });
+      if (seen.has(it.id)) add("id", `identifiant d'item en double : ${it.id}`);
+      seen.add(it.id);
+
+      if (it.action === "up" || it.action === "down") {
+        if (!it.to) add("to", "dose cible requise");
+        else if (deepEqualDose(it.to, it.from)) add("to", "la dose cible doit différer de `from`");
+      } else if (it.to) {
+        add("to", `pas de dose cible pour l'action ${it.action}`);
+      }
+
+      if (it.decision && !allowedDecisions(it.action).includes(it.decision)) {
+        add("decision", `décision « ${it.decision} » impossible pour l'action ${it.action}`);
+      }
+      if (it.decision === "modified" && !it.final) add("final", "dose finale requise");
+      if (it.decision !== "modified" && it.final) {
+        add("final", "dose finale seulement pour une décision modified");
+      }
+      if (it.outcome !== undefined || it.outcomeNote !== undefined) {
+        if (it.decision !== "accepted" && it.decision !== "modified") {
+          add("outcome", "résultat seulement sur un item accepted ou modified");
+        } else if (p.status !== "done") {
+          add("outcome", "résultat seulement sur une proposition traitée (done)");
+        }
+      }
+      if (p.status === "done" && !it.decision) add("decision", "décision manquante");
+    });
+  });
+export type PointProposition = z.infer<typeof PointProposition>;
+
+export const Proposition = z.discriminatedUnion("kind", [SeanceProposition, PointProposition]);
+export type Proposition = z.infer<typeof Proposition>;
+
+export type PropositionNote = {
+  path: string;
+  slug: string;
+  text: string;
+  body: string;
+  proposition: Proposition | null;
+  errors: string[];
+};
+
+const PRUDENCE = "seule action permise : voir avec le soignant";
+
+/** Contrôles qui croisent la proposition avec le studio (hors schéma). Une ligne par problème. */
+export function checkRefs(p: Proposition, studio: Studio): string[] {
+  const errors: string[] = [];
+  if (p.kind === "seance") {
+    const known = new Set(studio.exercises.map((e) => e.slug));
+    for (const ph of p.seance.phases) {
+      for (const st of ph.steps) {
+        if (st.slug !== undefined && !known.has(st.slug)) {
+          errors.push(`étape ${st.id} : exercice « ${st.slug} » introuvable`);
+        }
+      }
+    }
+    return errors;
+  }
+  if (!studio.programmes.some((g) => g.slug === p.programme)) {
+    errors.push(`programme « ${p.programme} » introuvable`);
+  }
+  for (const it of p.items) {
+    const seance = studio.seances.find((s) => s.slug === it.seance);
+    const step = seance?.phases.flatMap((ph) => ph.steps).find((s) => s.id === it.step);
+    if (!step) {
+      errors.push(`item ${it.id} : étape ${it.seance}/${it.step} introuvable`);
+    } else if ((it.action === "up" || it.action === "down") && step.status) {
+      const state = step.status === "caution" ? "en prudence" : "en pause";
+      errors.push(`item ${it.id} : étape ${state} — ${PRUDENCE}`);
+    }
+  }
+  return errors;
+}
+
+export function parsePropositionNote(path: string, text: string, studio: Studio): PropositionNote {
+  const slug = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, "");
+  const base = { path, slug, text, body: "", proposition: null as Proposition | null };
+  try {
+    const { data, body } = parseNote(text);
+    const r = Proposition.safeParse(data);
+    if (!r.success) return { ...base, body, errors: formatZodError(path, r.error) };
+    const errors = checkRefs(r.data, studio).map((e) => `${path} : ${e}`);
+    return { ...base, body, proposition: r.data, errors };
+  } catch (e) {
+    if (e instanceof NoteError) return { ...base, errors: [`${path} : ${e.message}`] };
+    throw e;
+  }
+}
+
+type Decided = { ok: true; value: PointProposition } | { ok: false; error: string };
+
+/** Enregistre (ou remplace) la décision d'un item ; `final` seulement pour `modified`. */
+export function decideItem(
+  p: PointProposition,
+  id: string,
+  decision: Decision,
+  final?: Dose,
+): Decided {
+  if (p.status === "done") return { ok: false, error: "proposition déjà traitée" };
+  const item = p.items.find((it) => it.id === id);
+  if (!item) return { ok: false, error: `item ${id} introuvable` };
+  if (!allowedDecisions(item.action).includes(decision)) {
+    return { ok: false, error: `décision « ${decision} » impossible pour l'action ${item.action}` };
+  }
+  if (decision === "modified" && !final) return { ok: false, error: "dose finale requise" };
+  const next: PointItem = { ...item, decision };
+  if (decision === "modified") next.final = final;
+  else delete next.final;
+  return {
+    ok: true,
+    value: { ...p, items: p.items.map((it) => (it.id === id ? next : it)) },
+  };
+}
+
+export function pointProgress(p: PointProposition): {
+  decided: number;
+  total: number;
+  canApply: boolean;
+  canClose: boolean;
+} {
+  const total = p.items.length;
+  const decided = p.items.filter((it) => it.decision).length;
+  const all = p.status === "open" && decided === total;
+  const hasChange = p.items.some((it) => it.decision === "accepted" || it.decision === "modified");
+  return { decided, total, canApply: all && hasChange, canClose: all && !hasChange };
+}

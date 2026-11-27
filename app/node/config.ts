@@ -8,6 +8,8 @@ export const StudioConfig = z
     backupDir: z.string().min(1).optional(),
     /** URI gio du dossier `Download` du téléphone, si la détection automatique échoue. */
     phoneDir: z.string().min(1).optional(),
+    /** Coffre `secondbrain` (lecture seule), source du skill `import-vault`. */
+    vaultDir: z.string().min(1).optional(),
     sharePort: z.number().int().min(1024).max(65535).optional(),
   })
   .strict();

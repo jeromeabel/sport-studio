@@ -20,6 +20,13 @@ describe("loadConfig", () => {
     expect(await loadConfig(root)).toEqual({ backupDir: "/mnt/x", sharePort: 9000 });
   });
 
+  it("vaultDir : accepté, vide refusé", async () => {
+    await writeFile(join(root, "studio.config.json"), '{"vaultDir":"/x"}');
+    expect(await loadConfig(root)).toEqual({ vaultDir: "/x" });
+    await writeFile(join(root, "studio.config.json"), '{"vaultDir":""}');
+    await expect(loadConfig(root)).rejects.toThrow(/vaultDir/);
+  });
+
   it("champ inconnu ou JSON invalide → erreur claire", async () => {
     await writeFile(join(root, "studio.config.json"), '{"backupdir":"/mnt/x"}');
     await expect(loadConfig(root)).rejects.toThrow(/studio\.config\.json/);
