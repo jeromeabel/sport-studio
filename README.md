@@ -46,11 +46,12 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 - [Guide d'utilisation](docs/guide.md) : ordinateur, build, téléphone, vérifier l'appli.
 - [Formats de données](docs/donnees.md) : exercice, dose, séance, programme, bundle, journal, commandes.
 - [Utiliser l'appli sur le téléphone](docs/telephone.md) : installer, importer, faire une séance, exporter.
+- [Le studio](docs/studio.md) : éditeurs d'exercices, de séances et de programmes (dev seulement).
 
 ## État
 
-Lots 1 et 2 faits : formats de données, compilation en bundle, migration, garde anti-fuite, PWA
-téléphone (import, minuteur, journal, export). À venir : studio d'édition, échange USB / wifi, PDF,
+Lots 1 à 3 faits : formats de données, compilation en bundle, migration, garde anti-fuite, PWA
+téléphone (import, minuteur, journal, export), studio d'édition (dev). À venir : échange USB / wifi, PDF,
 skills du coach.
 
 Stack : TypeScript strict, Vue 3, Vite, Tailwind, Pinia, Dexie, zod, Vitest.

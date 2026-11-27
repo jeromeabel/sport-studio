@@ -1,0 +1,78 @@
+# Le studio (éditeurs)
+
+Le studio sert à construire sur l'ordinateur : exercices (PNG + métadonnées), séances, programmes.
+Il écrit les mêmes notes que celles décrites dans [donnees.md](donnees.md), sans YAML à la main.
+Gestes du téléphone : [telephone.md](telephone.md).
+
+## Lancer
+
+```bash
+pnpm dev     # appli + studio sur 127.0.0.1
+```
+
+Le studio n'existe qu'en dev : le build publié (GitHub Pages) ne contient ni ses écrans ni son
+API. Il est à l'adresse `/studio`.
+
+## Écrans
+
+| Écran      | Rôle                                                              | Création          |
+| ---------- | ----------------------------------------------------------------- | ----------------- |
+| Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères)       | `catalogue/nouveau` |
+| Séances    | Phases et étapes, doses, jours, ordre                             | `seances/_nouvelle` |
+| Programmes | Semaine type par bloc, changements, grille semaines × jours       | `programmes/_nouveau` |
+| Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle       | -                 |
+
+Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
+
+## Règle d'écriture
+
+Chaque enregistrement est contrôlé avant d'écrire.
+
+- **Version d'abord.** Si la note a changé sur le disque depuis l'ouverture (Obsidian, Claude),
+  le studio affiche le bandeau « modifiée ailleurs » : « Recharger » reprend la version du disque
+  (vos changements sont perdus) ; « Garder ma version » conserve votre saisie, mais le prochain
+  enregistrement sera refusé de nouveau tant que vous n'avez pas rechargé.
+- **Pas de nouvelle erreur.** Un enregistrement qui ajouterait des erreurs est refusé, le
+  formulaire reste tel quel. Exemple : retirer d'une séance (`renfo-demo`) une étape que le
+  `change` d'un programme vise.
+- **Commentaires YAML perdus.** Le frontmatter est réécrit en forme canonique, les commentaires
+  `#` disparaissent. Le studio demande confirmation avant. Le corps de la note est conservé.
+- **Forme canonique.** Une note enregistrée par le studio est réécrite entièrement : l'ordre des
+  champs et la mise en forme peuvent changer par rapport à l'original.
+
+## Notes invalides
+
+Une note qui ne passe pas la validation s'ouvre en **lecture seule**, avec la liste des erreurs
+et un lien pour l'ouvrir dans Obsidian. On la corrige là, puis on recharge.
+
+## Publier un exercice
+
+Un exercice créé est privé (`data/catalogue/`) par défaut. « Publier » le déplace vers
+`catalogue/` (note + PNG), c'est-à-dire le dépôt **public**, poussé sur GitHub. Une confirmation
+est demandée, et la publication est bloquée tant qu'il reste des changements non enregistrés.
+Rien de personnel ne doit être dans la note publiée (voir « Règle de partage » dans
+[donnees.md](donnees.md)). Équivalent en ligne de commande : `pnpm exo:publish <slug>`. Dépublier
+n'existe pas.
+
+## Supprimer
+
+Un exercice ou une séance **utilisé** ne peut pas être supprimé : le studio affiche la liste de
+ce qui l'utilise (par exemple `planche` dans `renfo-demo`, ou une séance dans un programme).
+Retirer d'abord les usages.
+
+## Reporter les niveaux
+
+Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des séances.
+
+1. « Reporter les niveaux » n'est permis qu'une fois le programme **terminé** (aujourd'hui ≥
+   début + nombre de semaines).
+2. Une fenêtre montre l'aperçu avant → après et les programmes concernés, puis demande
+   confirmation.
+3. Dans l'éditeur, le bouton est grisé tant que le programme n'est pas enregistré.
+
+« Nouveau à la suite » crée le programme suivant.
+
+## Limite connue
+
+Un PNG ajouté pendant l'édition d'un exercice est envoyé **tout de suite**. Si on n'enregistre
+pas, le PNG reste sur le disque (dans `data/catalogue/`) : il faut le supprimer à la main.
