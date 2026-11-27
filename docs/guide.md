@@ -1,0 +1,132 @@
+# Guide d'utilisation
+
+Comment passer des notes sur l'ordinateur à la séance sur le téléphone, et comment vérifier
+l'appli. Formats des notes : [donnees.md](donnees.md). Gestes sur le téléphone :
+[telephone.md](telephone.md).
+
+## Vue d'ensemble
+
+```
+notes Markdown (catalogue/, data/)  --pnpm compile-->  data/build/bundle.zip
+                                                              |
+                                           copie (USB, Fichiers, partage)
+                                                              v
+PWA sur le téléphone  <--installée depuis une adresse HTTPS--  build (dist/)
+  importe le bundle, guide la séance, tient le journal
+```
+
+L'appli (le code) et le bundle (tes séances) voyagent séparément. Le build ne contient aucune
+donnée perso ; le bundle ne passe jamais par Internet.
+
+## 1. Installer l'outillage (une fois)
+
+```bash
+pnpm install                       # dépendances + hook pre-commit (garde anti-fuite)
+pnpm exec playwright install chromium   # navigateur des captures (si absent)
+```
+
+## 2. Sur l'ordinateur
+
+| But | Commande | Résultat |
+| --- | --- | --- |
+| Valider les notes, fabriquer le bundle | `pnpm compile` | `data/build/bundle.zip` (refusé si une note est invalide) |
+| Travailler sur l'appli | `pnpm dev` | <http://127.0.0.1:5173> (rechargement à chaud, sans service worker) |
+| Construire l'appli | `pnpm build` | `dist/`, servi sous `/sport-studio/` (GitHub Pages) |
+| Voir le build comme en vrai | `pnpm preview` | <http://localhost:4173/sport-studio/>, avec service worker et hors ligne |
+| Captures des écrans | `pnpm captures` | `data/captures/<horodatage>/` (voir § 4) |
+| Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
+
+Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : écran Données,
+« Importer un bundle », choisir `data/build/bundle.zip`. Les données vivent dans l'IndexedDB du
+navigateur (une par adresse : `5173` et `4173` sont deux appareils différents).
+
+## 3. Sur le téléphone
+
+Une PWA s'installe depuis une **origine sûre** : HTTPS, ou `localhost`. Une adresse de réseau
+local en `http://192.168…` ne suffit pas (ni service worker, ni installation, ni Wake Lock).
+
+### A. Par USB, sans rien publier (essais)
+
+1. Téléphone : *Paramètres → À propos → Numéro de build* (7 taps) pour les options développeur,
+   puis *Débogage USB*. Brancher, accepter l'empreinte de l'ordinateur.
+2. Ordinateur : `pnpm build && pnpm preview`.
+3. Chrome de l'ordinateur : `chrome://inspect/#devices` → *Port forwarding* → `4173` vers
+   `localhost:4173`, case cochée.
+4. Chrome du téléphone : `http://localhost:4173/sport-studio/`.
+
+Le téléphone voit alors l'ordinateur comme `localhost`, donc une origine sûre : hors ligne, Wake
+Lock, vibration et son se testent. `chrome://inspect` donne aussi la console du téléphone.
+Limite : l'installation depuis `localhost` peut donner un simple raccourci, sans l'entrée
+*Partager → Sport Studio* ; pour le partage, passer par B.
+
+### B. Par une adresse HTTPS publique (usage normal)
+
+Cible prévue : GitHub Pages, `https://<compte>.github.io/sport-studio/` (d'où la base
+`/sport-studio/` du build). Pré-requis, pas encore en place :
+
+1. un dépôt GitHub `sport-studio` (le dépôt local n'a pas encore de remote) ;
+2. un déploiement Pages du dossier `dist/` (workflow GitHub Actions `pnpm build`).
+
+Seul le code part sur GitHub : `data/` est gitignoré et la garde anti-fuite refuse tout commit qui
+y touche.
+
+### Ensuite, dans tous les cas
+
+1. Ouvrir l'adresse dans **Chrome**, menu → *Installer l'application*. Vérifier que Sport Studio
+   figure dans *Paramètres → Applications* : sinon ce n'est qu'un raccourci (Firefox, Samsung
+   Internet, ou *Ajouter à l'écran d'accueil*), et *Partager → Sport Studio* n'apparaît pas.
+   Désinstaller le raccourci et réinstaller depuis Chrome.
+2. Copier `data/build/bundle.zip` sur le téléphone (câble USB et Fichiers, par exemple).
+3. Importer : écran Données → « Importer un bundle », ou dans Fichiers, *Partager → Sport Studio*.
+4. Faire la séance : voir [telephone.md](telephone.md).
+5. De temps en temps : Données → « Exporter le journal », et ramener le fichier sur l'ordinateur.
+
+À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
+Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
+
+## 4. Vérifier l'appli
+
+### Captures automatiques (360×640 et 412×915, sombre et clair)
+
+```bash
+pnpm captures             # ton bundle (data/build/bundle.zip), date du jour
+pnpm captures --demo      # studio fictif app/demo/studio, lundi 2026-11-30
+pnpm captures --date 2026-12-03T09:00            # simuler un autre jour
+pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm preview)
+```
+
+Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque format, dans
+un navigateur vierge : accueil vide, Données (vide, fichier invalide, import), accueil, chaque
+séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
+feuille Passer, échelle de douleur, menu), l'écran de fin, le journal, Données.
+
+Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :
+
+- `index.html` : planche, une ligne par écran, une colonne par format ; ouvrir dans le
+  navigateur, cliquer une vignette pour la taille réelle ;
+- `rapport.md` : ce que le script repère seul (défilement horizontal, cible tactile < 48 px,
+  erreur JavaScript, étape impossible, par exemple aucune séance ce jour-là).
+
+À l'œil, sur la planche : texte coupé ou chevauché, minuteur et bouton principal visibles sans
+défiler en 360×640, contraste des avertissements, image de posture lisible, cohérence entre les
+deux thèmes.
+
+À la main (DevTools, `Ctrl+Shift+M`), pour un cas précis : formats ajoutés via *Dimensions →
+Edit*, thème via *More tools → Rendering → prefers-color-scheme*. L'appli suit le thème du
+système, elle n'a pas de bouton de thème.
+
+### Sur un vrai téléphone
+
+Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le thème et l'étape.
+
+| Point | Comment le tester | Attendu |
+| --- | --- | --- |
+| Installation | Menu Chrome → *Installer l'application* | Icône sur l'écran d'accueil, ouverture sans barre d'adresse |
+| Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Données s'ouvre, fichier reçu affiché, « Importer » le valide |
+| Hors ligne | Ouvrir une fois, mode avion, fermer l'appli (balayer), rouvrir | Accueil, séance et minuteur fonctionnent |
+| Wake Lock | Mise en veille réglée à 15–30 s, lancer une étape plus longue | L'écran reste allumé pendant la séance, s'éteint à nouveau ensuite |
+| Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Données → Réglages | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
+| Son | Volume **média** monté ; essayer en mode silencieux et avec un casque | Bip en fin de segment |
+| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, thème sombre et clair (thème du système) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
+| Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
+| Journal | Finir une séance, ouvrir Journal, puis Données → « Exporter le journal » | Séance listée ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

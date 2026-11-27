@@ -14,7 +14,8 @@
     "compile": "tsx app/cli/compile.ts",
     "leak-guard": "tsx app/cli/leak-guard.ts",
     "migrate": "tsx app/cli/migrate.ts",
-    "exo:publish": "tsx app/cli/publish-exo.ts"
+    "exo:publish": "tsx app/cli/publish-exo.ts",
+    "captures": "tsx app/cli/captures.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.80.0",
@@ -46,6 +47,7 @@
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
     "jsdom": "^31.0.1",
+    "playwright": "1.65.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",

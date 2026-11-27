@@ -36,12 +36,14 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 | `pnpm migrate <dossier>`  | Migration unique depuis des scripts sources                |
 | `pnpm exo:publish <slug>` | Publie un exercice : `data/catalogue/` → `catalogue/`      |
 | `pnpm leak-guard`         | Garde anti-fuite (aussi lancée en pre-commit)              |
+| `pnpm captures [--demo]`  | Captures des écrans (2 formats × 2 thèmes) dans `data/captures/` |
 | `pnpm test`               | Tests (Vitest)                                             |
 | `pnpm typecheck`          | Vérification des types (`vue-tsc`)                         |
 | `pnpm lint` / `format`    | ESLint / Prettier                                          |
 
 ## Documentation
 
+- [Guide d'utilisation](docs/guide.md) : ordinateur, build, téléphone, vérifier l'appli.
 - [Formats de données](docs/donnees.md) : exercice, dose, séance, programme, bundle, journal, commandes.
 - [Utiliser l'appli sur le téléphone](docs/telephone.md) : installer, importer, faire une séance, exporter.
 

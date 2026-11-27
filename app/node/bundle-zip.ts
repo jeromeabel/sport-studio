@@ -1,0 +1,28 @@
+import { zipSync } from "fflate";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { buildBundle } from "../domain/bundle";
+import { checkStudio } from "../domain/studio";
+import { loadStudioFiles } from "./load";
+
+/** Résultat de compilation : le zip prêt à écrire, ou les erreurs (alors aucun zip). */
+export type ZipResult = { zip: Uint8Array; count: number; errors: [] } | { errors: string[] };
+
+/** Compile le studio situé sous `root` (notes + PNG) en `bundle.zip`, en mémoire. */
+export async function compileBundleZip(
+  root: string,
+  today: string,
+  nowIso: string,
+): Promise<ZipResult> {
+  const { studio, errors } = checkStudio(await loadStudioFiles(root));
+  if (errors.length > 0) return { errors };
+
+  const bundle = buildBundle(studio, today, nowIso);
+  if (bundle.errors.length > 0) return { errors: bundle.errors };
+
+  const files: Record<string, Uint8Array> = { ...bundle.files };
+  for (const [target, source] of Object.entries(bundle.postures)) {
+    files[target] = new Uint8Array(await readFile(join(root, source)));
+  }
+  return { zip: zipSync(files), count: Object.keys(files).length, errors: [] };
+}
