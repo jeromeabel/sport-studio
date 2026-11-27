@@ -80,3 +80,22 @@ dans `data/catalogue/`, ou dans `catalogue/` (public) si l'exercice est publié.
 anti-fuite (`pnpm leak-guard`, hook pre-commit) refuse de commiter un PNG de `catalogue/`
 qu'aucune posture ne cite ; il faut le supprimer à la main. À la création d'un exercice, les PNG
 ne partent qu'à l'enregistrement.
+
+## Propositions du coach
+
+Le coach est un skill Claude Code (`coach`), pas une fonction de l'appli : il lit le journal, le
+profil et le savoir, puis **propose**. Il n'écrit que dans `data/propositions/` ; vous décidez
+dans le studio, écran **Propositions**.
+
+- **Séance** : un brouillon, avec ses sources. « Ouvrir dans l'éditeur » crée la séance puis
+  l'ouvre ; « Refuser » ne crée rien.
+- **Point** : une ligne par étape (monter, tenir, descendre, voir avec le soignant). Accepter,
+  modifier ou refuser chaque ligne ; « Appliquer » coupe le bloc, le changement prend effet la
+  semaine suivante ; « Clore » traite la proposition sans toucher au programme.
+- Étape `paused` / `caution` : seule action permise, voir avec le soignant, jamais de dose.
+- Les éditeurs affichent des avertissements de règles (ordre de séance, tenue passive hors retour
+  au calme, 48 h entre deux jours de jambes). Ils n'empêchent jamais d'enregistrer.
+
+`pnpm coach:check [fichier]` valide les propositions (toutes sans argument) et les notes de
+`data/savoir/`. Le skill `import-vault` copie les notes sport utiles du vault `secondbrain`
+(`vaultDir` dans `studio.config.json`) vers `data/profil/` et `data/savoir/`, après accord.

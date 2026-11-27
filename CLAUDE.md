@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 5 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf`). Le lot 6 reste à faire ; l'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 6 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault`). Le reste (conseils au téléphone, skills `savoir` et `catalogue`) est au lot 7 ; l'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -28,7 +28,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak-guard`, `captures`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak-guard`, `captures`, `coach:check`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -41,6 +41,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]`    | Captures 360×640 / 412×915, sombre et clair → `data/captures/` (skill `captures`) |
+| `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument) et le savoir |
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
 | `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |
@@ -140,14 +141,14 @@ export), composants minces. UI en français.
 - Processus : superpowers (design → plan → TDD → revue). Specs dans `.specs/` (gitignoré) ;
   `docs/` = doc publique d'usage.
 
-## Skills du projet (prévus, lot 6)
+## Skills du projet
 
 | Skill | Rôle |
 | ----- | ---- |
-| `coach` | journal + profil + savoir → propositions sourcées (séance, programme, progression, conseils) |
-| `catalogue` | PNG → note d'exercice ; porte le prompt Gemini de style |
-| `savoir` | recherche web sur liste blanche → notes sourcées |
-| `import-vault` | copie les notes utiles de `secondbrain`, garde le lien |
+| `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, programme, progression, conseils) |
+| `catalogue` (prévu, lot 7) | PNG → note d'exercice ; porte le prompt Gemini de style |
+| `savoir` (prévu, lot 7) | recherche web sur liste blanche → notes sourcées |
+| `import-vault` (existe) | copie les notes utiles de `secondbrain`, garde le lien |
 
 Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil.
 

@@ -1,0 +1,132 @@
+---
+name: coach
+description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. N'écrit que dans data/propositions/ ; l'utilisateur décide dans le studio.
+---
+
+# coach
+
+Le coach **propose**, l'utilisateur **décide** (dans le studio, vue Propositions). Ce skill décrit
+une méthode : aucun fait du profil ne s'y écrit, tout vient de `data/`. Il n'écrit que dans
+`data/propositions/`. Jamais dans `data/seances/`, `data/programmes/` ni `catalogue/`.
+
+Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conseil de traitement.
+Les soignants ont le dernier mot.
+
+## Lectures d'abord
+
+1. `data/profil/*` (objectifs, historique, avis de soignants, points faibles), s'il existe.
+2. Les `rules` du programme actif (`data/programmes/`) et sa semaine en cours.
+3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.
+4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices.
+5. Mode point : le journal `data/journal/*.md` et les séances citées.
+
+Source la plus fiable d'abord : `soignant` > `vault` > `web`. Un avis de soignant est **cité tel
+quel** (daté, jamais reformulé) et l'emporte. Conflit entre deux sources : le dire, ne pas trancher.
+
+## Garde-fous (toujours)
+
+- **Signal d'alerte** (engourdissement, perte de force, douleur continue, réveils nocturnes) dans
+  le journal ou la demande : n'écrire aucune proposition, répondre « consulter », rien d'autre.
+- Douleur 0-10 : au-delà de 3 on arrête l'exercice, pas la séance. Jamais « continuer malgré la
+  douleur ».
+- Étape `paused` ou `caution` : action `soignant` uniquement, jamais de dose.
+- Progression lente : un seul palier à la fois. Régularité avant intensité.
+- Ordre d'une séance : échauffement en mouvement → corps → retour au calme. Ne jamais le changer.
+- Souplesse **active** (mobilité) avant l'effort ; **passive** (tenue ≥ 20 s) seulement dans la
+  dernière phase, à chaud. Jamais de tenue passive à froid ni juste avant un effort intense.
+- Séries : finir avec 1 à 2 répétitions en réserve ; repos ~60 s.
+- 48 h entre deux jours de charge dure sur les jambes.
+
+## Mode séance
+
+Déclencheur : « fais-moi une séance … ».
+
+1. Durée ou lieu manquent : **une seule question**, jamais plus. Sinon, aucune.
+2. Choisir **uniquement des exercices du catalogue** (`slug` existant). Chaque phase respecte
+   l'ordre ci-dessus ; titres de phase `Échauffement`, `Corps`, `Retour au calme`.
+3. Doser au palier courant connu (journal, sinon programme, sinon dose par défaut du catalogue).
+4. Id d'étape : 6 caractères `[a-z0-9]`, uniques dans la séance (comme `app/domain/ids.ts`).
+5. Écrire `data/propositions/<AAAA-MM-JJ>-<slug>.md`, sans commentaire YAML dans le frontmatter (le
+   studio le réécrit). Frontmatter validé par le schéma de séance existant :
+
+   ```yaml
+   ---
+   kind: seance
+   date: 2026-12-07
+   status: open
+   summary: Courte séance de renfo, 20 minutes
+   slug: renfo
+   seance:
+     title: Renfo
+     phases:
+       - title: Échauffement
+         steps:
+           - { id: ab12cd, slug: marche-sur-place, label: Marche sur place, dose: { duration: 120 } }
+       - title: Corps
+         steps:
+           - { id: cd34ef, slug: pont-fessier, label: Pont fessier, dose: { sets: 2, reps: 10, rest: 60 } }
+       - title: Retour au calme
+         steps:
+           - { id: ef56gh, slug: etirement-doux, label: Étirement doux, dose: { hold: 30, side: true } }
+   sources:
+     - { step: cd34ef, text: "Dose par défaut du catalogue", ref: "journal : dernière séance propre" }
+     - { text: "Ordre échauffement, corps, retour au calme (règle sport)" }
+   ---
+   Raisonnement en clair, sources citées.
+   ```
+
+   `sources` : une ligne par choix notable ; `step` (facultatif) vise un id du brouillon.
+   `ref` (facultatif) : note, entrée de journal ou règle.
+6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
+7. Montrer le `summary`, rien d'autre. Le studio ouvre le brouillon dans l'éditeur.
+
+## Mode point
+
+Déclencheur : « point », « bilan ».
+
+1. Période : journal depuis le dernier point `done` (`since` = sa date), sinon depuis le début du
+   programme. Commencer la réponse et le corps par `N séances notées sur la période`.
+2. Signal d'alerte dans une note de journal : stop, « consulter », aucune proposition.
+3. Pour chaque étape suivie, une ligne `items[]` :
+   - **`up`** seulement si l'étape est **propre deux séances de suite** (fonction `isCleanStep`
+     du domaine : faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3). Un seul
+     palier (une dimension de la dose, un cran). **Au plus un `up` par séance et par point.**
+   - **`hold`** : moins de deux occurrences, ou une seule séance propre, ou rien de net. Sans `to`.
+   - **`down`** : douleur > 3 ou étape passée pour douleur.
+   - **`soignant`** : étape `paused` / `caution`. Sans `to`, aucune dose.
+   - Données insuffisantes partout : écrire `hold` ou ne rien écrire, le dire.
+4. `from` = dose **résolue à la semaine suivant l'écriture** (programme : base + changements
+   cumulés). `to` seulement pour `up` / `down`, différent de `from`. `why` : une phrase, avec les
+   dates. `refs` : ids des entrées de journal citées. Pas de `decision`, `final`, `outcome` : c'est
+   le studio qui les écrit.
+5. Écrire `data/propositions/<AAAA-MM-JJ>-<slug>.md`, frontmatter sans commentaire YAML :
+
+   ```yaml
+   ---
+   kind: point
+   date: 2026-12-07
+   status: open
+   summary: Point après deux semaines
+   programme: automne
+   since: 2026-11-30
+   items:
+     - id: p1
+       seance: renfo
+       step: ab12cd
+       action: up
+       from: { sets: 2, reps: 10, rest: 60 }
+       to: { sets: 2, reps: 12, rest: 60 }
+       why: Propre le 01/12 et le 03/12.
+       refs: [renfo-1795770995252, renfo-1795990000000]
+     - id: p2
+       seance: renfo
+       step: cd34ef
+       action: hold
+       why: Une seule séance propre pour l'instant.
+   ---
+   Lecture du coach : raisonnement et sources en clair.
+   ```
+
+6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
+7. Montrer le `summary` et le nombre d'items, rien d'autre. Décider et appliquer se fait dans le
+   studio (Propositions) ; le coach ne modifie jamais le programme.
