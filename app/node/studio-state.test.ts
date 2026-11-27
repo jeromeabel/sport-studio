@@ -1,0 +1,135 @@
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { StudioFiles } from "../domain/studio";
+import { loadStudioFiles } from "./load";
+import { checkFuture, notePath, readState, sha256 } from "./studio-state";
+
+const FIXTURES = "app/test/fixtures/studio";
+let root: string;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "studio-state-"));
+  await cp(FIXTURES, root, { recursive: true });
+});
+afterEach(() => rm(root, { recursive: true, force: true }));
+
+const withChange = `---
+name: Automne
+start: 2026-11-30
+weeks: 4
+goal: Régularité
+blocks:
+  - weeks: 2
+    days:
+      lun: { items: [{ seance: renfo-base, main: true }] }
+  - weeks: 2
+    days:
+      lun: { items: [{ seance: renfo-base, main: true }] }
+    changes:
+      - { seance: renfo-base, step: planche-1, dose: { sets: 4 } }
+---
+`;
+
+const files = async (programme?: string): Promise<StudioFiles> => {
+  if (programme) await writeFile(join(root, "data/programmes/automne.md"), programme);
+  return loadStudioFiles(root);
+};
+
+describe("notePath", () => {
+  it("rend le chemin selon le type", () => {
+    expect(notePath("exercise", "a")).toBe("catalogue/a.md");
+    expect(notePath("exercise", "a", true)).toBe("data/catalogue/a.md");
+    expect(notePath("seance", "s")).toBe("data/seances/s.md");
+    expect(notePath("programme", "p")).toBe("data/programmes/p.md");
+  });
+});
+
+describe("readState", () => {
+  it("rend les versions et l'indicateur de commentaires de chaque note", async () => {
+    const state = await readState(root);
+    const f = await loadStudioFiles(root);
+    expect(Object.keys(state.versions).sort()).toEqual(f.notes.map((n) => n.path).sort());
+    const seance = f.notes.find((n) => n.path === "data/seances/renfo-base.md")!;
+    expect(state.versions["data/seances/renfo-base.md"]).toBe(sha256(seance.text));
+    expect(state.comments["data/seances/renfo-base.md"]).toBe(false);
+    expect(state.errors).toEqual([]);
+    expect(state.invalid).toEqual([]);
+    expect(state.studio.exercises).toHaveLength(3);
+  });
+
+  it("note YAML cassée : dans invalid, absente de studio", async () => {
+    await writeFile(join(root, "data/seances/cassee.md"), "---\ntitle: [oups\n---\n");
+    const state = await readState(root);
+    expect(state.studio.seances.map((s) => s.slug)).toEqual(["renfo-base"]);
+    expect(state.invalid).toHaveLength(1);
+    expect(state.invalid[0]!.path).toBe("data/seances/cassee.md");
+    expect(state.invalid[0]!.text).toContain("oups");
+    expect(state.invalid[0]!.errors[0]).toContain("data/seances/cassee.md");
+    expect(state.versions["data/seances/cassee.md"]).toBeDefined();
+    expect(state.errors.some((e) => e.includes("cassee.md"))).toBe(true);
+  });
+
+  it("inclut les erreurs de résolution des programmes", async () => {
+    await writeFile(
+      join(root, "data/programmes/automne.md"),
+      withChange.replace("step: planche-1", "step: absent-9"),
+    );
+    const state = await readState(root);
+    expect(state.errors.some((e) => e.includes("absent-9"))).toBe(true);
+  });
+});
+
+describe("checkFuture", () => {
+  it("retirer une étape visée par un change : une nouvelle erreur", async () => {
+    const f = await files(withChange);
+    const seance = f.notes.find((n) => n.path === "data/seances/renfo-base.md")!;
+    const text = seance.text.replace(
+      "      - { id: planche-1, slug: planche, label: Planche }\n",
+      "",
+    );
+    expect(text).not.toBe(seance.text);
+    const errs = checkFuture(f, [{ path: seance.path, text }]);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toContain("planche-1");
+  });
+
+  it("erreur préexistante dans une autre note : non rendue", async () => {
+    await writeFile(join(root, "data/seances/cassee.md"), "---\ntitle: [oups\n---\n");
+    const f = await files();
+    const seance = f.notes.find((n) => n.path === "data/seances/renfo-base.md")!;
+    const errs = checkFuture(f, [{ path: seance.path, text: seance.text + "Plus.\n" }]);
+    expect(errs).toEqual([]);
+  });
+
+  it("supprimer une séance placée dans un programme : erreur", async () => {
+    const f = await files();
+    const errs = checkFuture(f, [{ path: "data/seances/renfo-base.md", text: null }]);
+    expect(errs.some((e) => e.includes("renfo-base") && e.includes("introuvable"))).toBe(true);
+  });
+
+  it("supprimer un exercice utilisé : erreur", async () => {
+    const f = await files();
+    const errs = checkFuture(f, [{ path: "catalogue/planche.md", text: null }], {
+      remove: ["catalogue/planche.png"],
+    });
+    expect(errs.some((e) => e.includes("planche") && e.includes("introuvable"))).toBe(true);
+  });
+
+  it("images ajoutées prises en compte, et l'entrée n'est pas modifiée", async () => {
+    const f = await files();
+    const before = f.notes.length;
+    const errs = checkFuture(f, [], { remove: ["catalogue/planche.png"] });
+    expect(errs.some((e) => e.includes("planche.png"))).toBe(true);
+    expect(checkFuture(f, [], { add: ["catalogue/extra.png"] })).toEqual([]);
+    expect(f.notes).toHaveLength(before);
+    expect(f.images.has("catalogue/planche.png")).toBe(true);
+  });
+
+  it("création d'une note", async () => {
+    const f = await files();
+    const errs = checkFuture(f, [{ path: "data/seances/neuve.md", text: "---\ntitle: [x\n---\n" }]);
+    expect(errs.length).toBeGreaterThan(0);
+  });
+});
