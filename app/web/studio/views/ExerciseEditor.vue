@@ -104,7 +104,8 @@ function payload() {
     notes: form.notes,
   };
 }
-const dirty = computed(() => JSON.stringify(payload()) !== snapshot.value);
+// Une dose invalide en saisie n'atteint pas `form.dose` : elle compte quand même comme modifiée.
+const dirty = computed(() => !doseValid.value || JSON.stringify(payload()) !== snapshot.value);
 
 function fill(e: Exercise): void {
   Object.assign(form, {

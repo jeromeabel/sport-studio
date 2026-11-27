@@ -62,11 +62,17 @@ watch(
   },
 );
 
+const valid = computed(() => Object.keys(parsed.value.errors).length === 0);
+
+// Remplissage depuis l'extérieur (rechargement) : la validité est réémise, sinon le parent
+// resterait sur une saisie invalide effacée.
+watch(valid, (v) => emit("valid", v));
+
 function changed(): void {
-  const { errors, dose } = parsed.value;
-  const valid = Object.keys(errors).length === 0;
-  emit("valid", valid);
-  if (valid && !same(dose, props.modelValue)) emit("update:modelValue", dose);
+  emit("valid", valid.value);
+  if (valid.value && !same(parsed.value.dose, props.modelValue)) {
+    emit("update:modelValue", parsed.value.dose);
+  }
 }
 </script>
 

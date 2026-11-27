@@ -130,4 +130,16 @@ describe("ExerciseEditor", () => {
     expect(w.find("[role=alert]").text()).toContain("renfo-base, bureau");
     expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
   });
+
+  test("dose invalide en saisie = formulaire modifié : note changée ailleurs → bandeau", async () => {
+    const { w } = await mountEditor("planche");
+    await w.find("[data-field=reps]").setValue("12-8");
+    const next = structuredClone(state);
+    next.studio.exercises[0].name = "Planche (Obsidian)";
+    next.versions["catalogue/planche.md"] = "v2";
+    useStudioStore().apply(next);
+    await flushPromises();
+    expect(w.find("[data-testid=modified-banner]").exists()).toBe(true);
+    expect((w.find("[data-field=reps]").element as HTMLInputElement).value).toBe("12-8");
+  });
 });

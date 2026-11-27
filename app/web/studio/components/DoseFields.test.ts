@@ -41,4 +41,14 @@ describe("DoseFields", () => {
     expect(w.emitted("update:modelValue")?.at(-1)).toEqual([undefined]);
     expect(w.emitted("valid")?.at(-1)).toEqual([true]);
   });
+
+  test("saisie invalide puis nouvelle dose de l'extérieur : valid réémis à vrai", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { reps: 10 } } });
+    await w.find("[data-field=reps]").setValue("12-8");
+    expect(w.emitted("valid")?.at(-1)).toEqual([false]);
+    await w.setProps({ modelValue: { reps: 8 } });
+    expect((w.find("[data-field=reps]").element as HTMLInputElement).value).toBe("8");
+    expect(w.emitted("valid")?.at(-1)).toEqual([true]);
+    expect(w.find("[data-error=reps]").exists()).toBe(false);
+  });
 });
