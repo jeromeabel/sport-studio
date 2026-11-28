@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import QRCode from "qrcode";
-import { compileToDisk } from "../node/compile-disk";
-import { loadConfig } from "../node/config";
-import { importJournal, importSummary } from "../node/journal-import";
-import { createShareServer } from "../node/share";
+import { compileToDisk } from "../node/compile-disk.ts";
+import { loadConfig } from "../node/config.ts";
+import { importJournal, importSummary } from "../node/journal-import.ts";
+import { createShareServer } from "../node/share.ts";
 
 const IDLE_MS = 15 * 60 * 1000;
 

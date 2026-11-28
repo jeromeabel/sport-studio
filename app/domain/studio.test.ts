@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { conseilWarnings } from "./conseil";
-import { checkStudio, usedBy, type StudioFiles } from "./studio";
+import { conseilWarnings } from "./conseil.ts";
+import { checkStudio, usedBy, type StudioFiles } from "./studio.ts";
 
 const exo = (name: string, image: string, priv = false) =>
   `---\nname: ${name}\ntype: renfo\npostures: [{ image: ${image}, label: Pose }]\nprivate: ${priv}\n---\n- un repère\n\nNotes.\n`;

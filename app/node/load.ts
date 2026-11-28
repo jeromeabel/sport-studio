@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { FOLDERS, type StudioFiles } from "../domain/studio";
+import { FOLDERS, type StudioFiles } from "../domain/studio.ts";
 
 /** Lit les notes et PNG des quatre dossiers du studio (jamais `data/profil/`). */
 export async function loadStudioFiles(root: string): Promise<StudioFiles> {

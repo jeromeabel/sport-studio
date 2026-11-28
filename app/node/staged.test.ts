@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { findLeaks, findOrphanImages, isCatalogueNote } from "../domain/leaks";
-import { serializeNote } from "../domain/note";
-import { orphanImagesInRepo, stagedFiles, trackedFiles } from "./staged";
+import { findLeaks, findOrphanImages, isCatalogueNote } from "../domain/leaks.ts";
+import { serializeNote } from "../domain/note.ts";
+import { orphanImagesInRepo, stagedFiles, trackedFiles } from "./staged.ts";
 
 const note = (isPrivate: boolean) =>
   serializeNote(

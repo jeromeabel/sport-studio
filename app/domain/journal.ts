@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTIVITIES, Dose, type Range } from "./schema";
+import { ACTIVITIES, Dose, type Range } from "./schema.ts";
 
 export const SKIP_REASONS = ["pain", "time", "other"] as const;
 export const SkipReason = z.enum(SKIP_REASONS);

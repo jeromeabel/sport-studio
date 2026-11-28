@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWeeks } from "./programme";
+import { addWeeks } from "./programme.ts";
 import {
   addBlock,
   applyCarry,
@@ -9,8 +9,8 @@ import {
   removeBlock,
   setMain,
   withTotalWeeks,
-} from "./programme-edit";
-import { ProgrammeFrontmatter, type Block, type Programme, type Seance } from "./schema";
+} from "./programme-edit.ts";
+import { ProgrammeFrontmatter, type Block, type Programme, type Seance } from "./schema.ts";
 
 const seance = (): Seance => ({
   slug: "renfo",

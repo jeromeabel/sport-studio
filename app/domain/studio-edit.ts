@@ -1,4 +1,4 @@
-import type { Range } from "./schema";
+import type { Range } from "./schema.ts";
 
 /** Nom → slug `[a-z0-9-]+` : accents retirés, œ/æ développés, tirets de bord retirés. */
 export function slugify(name: string): string {

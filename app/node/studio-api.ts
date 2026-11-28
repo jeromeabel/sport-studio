@@ -1,12 +1,12 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ZodError } from "zod";
-import { applyConseils } from "../domain/apply-conseils";
-import { applyPoint } from "../domain/apply-point";
-import { ConseilFrontmatter } from "../domain/conseil";
-import { findLeaks } from "../domain/leaks";
-import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note";
-import { applyCarry, planCarryLevels } from "../domain/programme-edit";
+import { applyConseils } from "../domain/apply-conseils.ts";
+import { applyPoint } from "../domain/apply-point.ts";
+import { ConseilFrontmatter } from "../domain/conseil.ts";
+import { findLeaks } from "../domain/leaks.ts";
+import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note.ts";
+import { applyCarry, planCarryLevels } from "../domain/programme-edit.ts";
 import {
   DECISIONS,
   conseilProgress,
@@ -17,22 +17,29 @@ import {
   type Decision,
   type PointProposition,
   type PropositionNote,
-} from "../domain/proposition";
+} from "../domain/proposition.ts";
 import {
   Dose,
   ExerciseFrontmatter,
   ProgrammeFrontmatter,
   SeanceFrontmatter,
   type Programme,
-} from "../domain/schema";
-import { nextImageName } from "../domain/studio-edit";
-import { checkStudio, usedBy, type StudioFiles } from "../domain/studio";
-import { compileToDisk, localDate } from "./compile-disk";
-import { loadStudioFiles } from "./load";
-import { loadPropositions } from "./propositions";
-import { PublishError, publishExercise } from "./publish";
-import { checkFuture, notePath, readState, sha256, type FileOp, type Kind } from "./studio-state";
-import { writeFileAtomic } from "./write";
+} from "../domain/schema.ts";
+import { nextImageName } from "../domain/studio-edit.ts";
+import { checkStudio, usedBy, type StudioFiles } from "../domain/studio.ts";
+import { compileToDisk, localDate } from "./compile-disk.ts";
+import { loadStudioFiles } from "./load.ts";
+import { loadPropositions } from "./propositions.ts";
+import { PublishError, publishExercise } from "./publish.ts";
+import {
+  checkFuture,
+  notePath,
+  readState,
+  sha256,
+  type FileOp,
+  type Kind,
+} from "./studio-state.ts";
+import { writeFileAtomic } from "./write.ts";
 
 export type ApiRequest = {
   method: string;

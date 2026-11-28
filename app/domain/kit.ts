@@ -1,4 +1,4 @@
-import { EQUIPMENT, type Activity, type Equipment, type Place } from "./schema";
+import { EQUIPMENT, type Activity, type Equipment, type Place } from "./schema.ts";
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   elastique: "élastique",

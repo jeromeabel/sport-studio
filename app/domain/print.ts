@@ -1,7 +1,7 @@
-import type { Bundle } from "./bundle";
-import { doseText, effectiveDose, plannedDose, type Adjustment } from "./dose-view";
-import { addWeeks } from "./programme";
-import { DAYS, type Day } from "./schema";
+import type { Bundle } from "./bundle.ts";
+import { doseText, effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
+import { addWeeks } from "./programme.ts";
+import { DAYS, type Day } from "./schema.ts";
 import {
   dayOf,
   mondayOf,
@@ -9,7 +9,7 @@ import {
   programmeWeek,
   weekDates,
   type BundleProgramme,
-} from "./week";
+} from "./week.ts";
 
 export type SheetStep = {
   id: string;

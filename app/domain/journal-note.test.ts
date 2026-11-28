@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ActivityEntry, SeanceEntry } from "./journal";
-import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "./journal-note";
+import type { ActivityEntry, SeanceEntry } from "./journal.ts";
+import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "./journal-note.ts";
 
 const seance: SeanceEntry = {
   kind: "seance",

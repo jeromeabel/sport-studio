@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Studio } from "./studio";
+import type { Studio } from "./studio.ts";
 
 export const CONSEIL_MAX = 120;
 export const CONSEIL_SOURCES = ["moi", "soignant", "coach"] as const;

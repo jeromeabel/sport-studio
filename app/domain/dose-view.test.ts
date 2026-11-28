@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { bundleFixture } from "../test/fixtures/bundle";
-import { BundleSchema } from "./bundle";
-import type { Dose } from "./schema";
+import { bundleFixture } from "../test/fixtures/bundle.ts";
+import { BundleSchema } from "./bundle.ts";
+import type { Dose } from "./schema.ts";
 import {
   deepEqualDose,
   doseText,
@@ -10,8 +10,8 @@ import {
   plannedDose,
   pruneAdjustments,
   type Adjustment,
-} from "./dose-view";
-import { buildPlan } from "./player";
+} from "./dose-view.ts";
+import { buildPlan } from "./player.ts";
 
 const bundle = bundleFixture;
 

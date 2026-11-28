@@ -1,5 +1,5 @@
-import type { Bundle } from "./bundle";
-import type { ConseilAnchor, ConseilSource } from "./conseil";
+import type { Bundle } from "./bundle.ts";
+import type { ConseilAnchor, ConseilSource } from "./conseil.ts";
 
 export type ConseilPrefs = { all: boolean; moi: boolean; soignant: boolean; coach: boolean };
 export type ConseilLine = { id: string; prefix: string; text: string };

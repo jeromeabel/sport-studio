@@ -1,12 +1,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { conseilWarnings } from "../domain/conseil";
-import { noteToEntry } from "../domain/journal-note";
-import { parsePropositionNote, type PropositionNote } from "../domain/proposition";
-import { checkSavoirNote } from "../domain/savoir";
-import { checkStudio, type Studio } from "../domain/studio";
-import { JOURNAL_DIR } from "./journal-import";
-import { loadStudioFiles } from "./load";
+import { conseilWarnings } from "../domain/conseil.ts";
+import { noteToEntry } from "../domain/journal-note.ts";
+import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
+import { checkSavoirNote } from "../domain/savoir.ts";
+import { checkStudio, type Studio } from "../domain/studio.ts";
+import { JOURNAL_DIR } from "./journal-import.ts";
+import { loadStudioFiles } from "./load.ts";
 
 export const PROPOSITIONS_DIR = "data/propositions";
 export const SAVOIR_DIRS = ["data/savoir/sport", "data/savoir/medical"] as const;

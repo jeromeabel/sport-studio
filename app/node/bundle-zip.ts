@@ -1,9 +1,9 @@
 import { zipSync } from "fflate";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { buildBundle } from "../domain/bundle";
-import { checkStudio } from "../domain/studio";
-import { loadStudioFiles } from "./load";
+import { buildBundle } from "../domain/bundle.ts";
+import { checkStudio } from "../domain/studio.ts";
+import { loadStudioFiles } from "./load.ts";
 
 /** Résultat de compilation : le zip prêt à écrire, ou les erreurs (alors aucun zip). */
 export type ZipResult = { zip: Uint8Array; count: number; errors: [] } | { errors: string[] };

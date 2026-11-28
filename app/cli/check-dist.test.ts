@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { checkDist } from "./check-dist";
+import { checkDist } from "./check-dist.ts";
 
 let dir = "";
 afterEach(() => rm(dir, { recursive: true, force: true }));

@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil";
-import { pickActiveProgramme, resolveSchedule } from "./programme";
-import { Day, DayPlan, Dose, EXERCISE_TYPES, EquipmentList, PLACES, Step } from "./schema";
-import type { Exercise, Seance } from "./schema";
-import type { Studio } from "./studio";
+import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
+import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
+import { Day, DayPlan, Dose, EXERCISE_TYPES, EquipmentList, PLACES, Step } from "./schema.ts";
+import type { Exercise, Seance } from "./schema.ts";
+import type { Studio } from "./studio.ts";
 
 /** Format 2 : `conseils.json` porte les conseils actifs. Le format 1 reste lisible. */
 export const BUNDLE_FORMAT = 2;

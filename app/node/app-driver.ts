@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { createServer } from "vite";
-import { compileBundleZip } from "./bundle-zip";
+import { compileBundleZip } from "./bundle-zip.ts";
 
 /** Bundle de démo (studio fictif), ou fichier `--bundle`, ou `data/build/bundle.zip`. */
 export async function loadBundleZip(o: {

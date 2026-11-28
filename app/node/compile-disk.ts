@@ -1,7 +1,7 @@
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { compileBundleZip } from "./bundle-zip";
-import { writeFileAtomic } from "./write";
+import { compileBundleZip } from "./bundle-zip.ts";
+import { writeFileAtomic } from "./write.ts";
 
 /** Date locale `AAAA-MM-JJ`. */
 export const localDate = (d: Date): string =>

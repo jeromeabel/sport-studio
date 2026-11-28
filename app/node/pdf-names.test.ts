@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfNames } from "./pdf-names";
+import { pdfNames } from "./pdf-names.ts";
 
 describe("pdfNames", () => {
   it("nomme les séances avec la semaine et chaque mois", () => {

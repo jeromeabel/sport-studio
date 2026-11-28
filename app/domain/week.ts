@@ -1,6 +1,6 @@
-import type { Bundle } from "./bundle";
-import type { JournalEntry } from "./journal";
-import { DAYS, type Day, type DayItem, type DayPlan } from "./schema";
+import type { Bundle } from "./bundle.ts";
+import type { JournalEntry } from "./journal.ts";
+import { DAYS, type Day, type DayItem, type DayPlan } from "./schema.ts";
 
 export type BundleProgramme = NonNullable<Bundle["programme"]>;
 export type WeekPlan = BundleProgramme["schedule"][number];

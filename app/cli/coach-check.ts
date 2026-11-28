@@ -1,5 +1,5 @@
 import { relative, resolve } from "node:path";
-import { coachCheckLines } from "../node/propositions";
+import { coachCheckLines } from "../node/propositions.ts";
 
 const root = process.cwd();
 const wanted = process.argv.slice(2).map((a) => relative(root, resolve(root, a)));

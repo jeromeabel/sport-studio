@@ -1,4 +1,4 @@
-import type { Day, DayPlan, Dose, Programme, Seance } from "./schema";
+import type { Day, DayPlan, Dose, Programme, Seance } from "./schema.ts";
 
 export type ResolvedWeek = {
   week: number;

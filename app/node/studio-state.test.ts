@@ -2,9 +2,9 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { StudioFiles } from "../domain/studio";
-import { loadStudioFiles } from "./load";
-import { checkFuture, notePath, readState, sha256 } from "./studio-state";
+import type { StudioFiles } from "../domain/studio.ts";
+import { loadStudioFiles } from "./load.ts";
+import { checkFuture, notePath, readState, sha256 } from "./studio-state.ts";
 
 const FIXTURES = "app/test/fixtures/studio";
 let root: string;

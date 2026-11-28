@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blank, px, rect, type Px } from "../test/rgba";
-import { cleanPosture, padAndFit, removeCornerSpecks, trimToContent } from "./posture-fit";
+import { blank, px, rect, type Px } from "../test/rgba.ts";
+import { cleanPosture, padAndFit, removeCornerSpecks, trimToContent } from "./posture-fit.ts";
 
 const T: Px = [0, 0, 0, 0];
 const GREY: Px = [128, 128, 128, 255];

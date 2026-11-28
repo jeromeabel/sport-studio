@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSavoirNote, extractUrls, sourcesSection } from "./savoir";
+import { checkSavoirNote, extractUrls, sourcesSection } from "./savoir.ts";
 
 const URL_A = "https://www.has-sante.fr/a";
 const fmOf = (o: { origine?: string; source?: string } = {}) =>

@@ -1,6 +1,6 @@
-import { loadConfig } from "../node/config";
-import { findPhoneDownload, realGio } from "../node/phone";
-import { pullJournals } from "../node/pull";
+import { loadConfig } from "../node/config.ts";
+import { findPhoneDownload, realGio } from "../node/phone.ts";
+import { pullJournals } from "../node/pull.ts";
 
 const root = process.cwd();
 try {

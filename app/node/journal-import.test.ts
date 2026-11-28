@@ -2,8 +2,8 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ActivityEntry } from "../domain/journal";
-import { importJournal } from "./journal-import";
+import type { ActivityEntry } from "../domain/journal.ts";
+import { importJournal } from "./journal-import.ts";
 
 const entry = (id: string, date = "2026-11-20"): ActivityEntry => ({
   kind: "activity",

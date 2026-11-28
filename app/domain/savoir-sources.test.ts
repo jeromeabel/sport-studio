@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAVOIR_WHITELIST, isWhitelistedUrl } from "./savoir-sources";
+import { SAVOIR_WHITELIST, isWhitelistedUrl } from "./savoir-sources.ts";
 
 describe("isWhitelistedUrl", () => {
   it.each([

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkProgramme, checkSeance, phaseRole, type Warning } from "./rules";
+import { checkProgramme, checkSeance, phaseRole, type Warning } from "./rules.ts";
 import type {
   Day,
   Exercise,
@@ -7,7 +7,7 @@ import type {
   Seance,
   SeanceFrontmatter,
   Step,
-} from "./schema";
+} from "./schema.ts";
 
 const exo = (slug: string, type: Exercise["type"], zones: string[] = []): Exercise => ({
   slug,

@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { ConseilAnchor, ConseilText, flaggedStep, slug } from "./conseil";
-import { deepEqualDose } from "./dose-view";
-import { NoteError, parseNote } from "./note";
-import { Dose, SeanceFrontmatter, formatZodError } from "./schema";
-import type { Studio } from "./studio";
+import { ConseilAnchor, ConseilText, flaggedStep, slug } from "./conseil.ts";
+import { deepEqualDose } from "./dose-view.ts";
+import { NoteError, parseNote } from "./note.ts";
+import { Dose, SeanceFrontmatter, formatZodError } from "./schema.ts";
+import type { Studio } from "./studio.ts";
 
 export const ACTIONS = ["up", "hold", "down", "soignant"] as const;
 export const DECISIONS = ["accepted", "modified", "refused", "seen"] as const;

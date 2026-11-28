@@ -13,7 +13,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-import { compileToDisk } from "./compile-disk";
+import { compileToDisk } from "./compile-disk.ts";
 
 let root: string;
 beforeEach(async () => {

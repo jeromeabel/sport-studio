@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { bundleFixture as bundle } from "../test/fixtures/bundle";
-import { SeanceEntry } from "./journal";
-import type { Dose, Step } from "./schema";
+import { bundleFixture as bundle } from "../test/fixtures/bundle.ts";
+import { SeanceEntry } from "./journal.ts";
+import type { Dose, Step } from "./schema.ts";
 import {
   PREP_SECONDS,
   SWITCH_SECONDS,
@@ -18,7 +18,7 @@ import {
   type PlanStep,
   type PlayerEvent,
   type PlayerState,
-} from "./player";
+} from "./player.ts";
 
 const SEC = 1000;
 

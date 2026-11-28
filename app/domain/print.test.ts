@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Bundle } from "./bundle";
-import { MONTHS_FR, monthGrid, monthTitle, programmeMonths, seanceSheets } from "./print";
+import type { Bundle } from "./bundle.ts";
+import { MONTHS_FR, monthGrid, monthTitle, programmeMonths, seanceSheets } from "./print.ts";
 
-import { base, printBundle as bundle, programme } from "../test/fixtures/print-bundle";
+import { base, printBundle as bundle, programme } from "../test/fixtures/print-bundle.ts";
 
 const stepOf = (b: Bundle, w: number | null, adj = [] as Parameters<typeof seanceSheets>[2]) =>
   seanceSheets(b, w, adj)

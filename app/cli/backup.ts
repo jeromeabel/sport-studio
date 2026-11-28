@@ -1,5 +1,5 @@
-import { backupData } from "../node/backup";
-import { CONFIG_FILE, loadConfig } from "../node/config";
+import { backupData } from "../node/backup.ts";
+import { CONFIG_FILE, loadConfig } from "../node/config.ts";
 
 const root = process.cwd();
 try {

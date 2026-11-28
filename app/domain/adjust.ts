@@ -1,6 +1,6 @@
-import { deepEqualDose, formatDose } from "./dose-view";
-import { low } from "./journal";
-import type { Dose, Range } from "./schema";
+import { deepEqualDose, formatDose } from "./dose-view.ts";
+import { low } from "./journal.ts";
+import type { Dose, Range } from "./schema.ts";
 
 export const ADJUST_KEYS = ["sets", "reps", "hold", "duration", "rest"] as const;
 export type AdjustKey = (typeof ADJUST_KEYS)[number];

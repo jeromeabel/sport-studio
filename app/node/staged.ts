@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { findOrphanImages, isCatalogueNote, type TrackedFile } from "../domain/leaks";
+import { findOrphanImages, isCatalogueNote, type TrackedFile } from "../domain/leaks.ts";
 
 const git = (cwd: string, args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });

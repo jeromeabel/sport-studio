@@ -1,4 +1,4 @@
-import { Dose, type Range } from "./schema";
+import { Dose, type Range } from "./schema.ts";
 
 const NUM = String.raw`(\d+)(?:\s*(?:–|-|à)\s*(\d+))?`;
 const UNIT = String.raw`(s|min)(?![a-zà-ÿ])`;

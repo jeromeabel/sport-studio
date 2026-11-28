@@ -1,6 +1,6 @@
-import { formatDose } from "./dose-view";
-import { JournalEntry, type SeanceEntry, type SkipReason } from "./journal";
-import { parseNote, serializeNote } from "./note";
+import { formatDose } from "./dose-view.ts";
+import { JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
+import { parseNote, serializeNote } from "./note.ts";
 
 const safe = (s: string) =>
   s

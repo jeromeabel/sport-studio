@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkStudio } from "../domain/studio";
-import { loadStudioFiles } from "./load";
+import { checkStudio } from "../domain/studio.ts";
+import { loadStudioFiles } from "./load.ts";
 
 const ROOT = "app/test/fixtures/studio";
 

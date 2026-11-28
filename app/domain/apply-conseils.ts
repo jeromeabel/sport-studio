@@ -1,6 +1,6 @@
-import { flaggedStep, type ConseilAnchor, type ConseilFrontmatter } from "./conseil";
-import { type ConseilItem, type ConseilProposition } from "./proposition";
-import type { Studio } from "./studio";
+import { flaggedStep, type ConseilAnchor, type ConseilFrontmatter } from "./conseil.ts";
+import { type ConseilItem, type ConseilProposition } from "./proposition.ts";
+import type { Studio } from "./studio.ts";
 
 /** Note de conseil à écrire ; `before` = texte d'origine, rempli par l'appelant qui lit le disque. */
 export type ConseilWrite = {

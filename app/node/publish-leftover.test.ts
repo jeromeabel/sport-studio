@@ -16,7 +16,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-import { PublishError, publishExercise } from "./publish";
+import { PublishError, publishExercise } from "./publish.ts";
 
 const NOTE = `---
 name: Pont fessier

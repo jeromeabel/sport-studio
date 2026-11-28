@@ -1,8 +1,8 @@
-import { deepEqualDose } from "./dose-view";
-import { addWeeks, resolveSchedule } from "./programme";
-import { withTotalWeeks } from "./programme-edit";
-import { pointProgress, type PointItem, type PointProposition } from "./proposition";
-import type { Block, Change, Dose, Programme, ProgrammeFrontmatter, Seance } from "./schema";
+import { deepEqualDose } from "./dose-view.ts";
+import { addWeeks, resolveSchedule } from "./programme.ts";
+import { withTotalWeeks } from "./programme-edit.ts";
+import { pointProgress, type PointItem, type PointProposition } from "./proposition.ts";
+import type { Block, Change, Dose, Programme, ProgrammeFrontmatter, Seance } from "./schema.ts";
 
 export type TargetWeek = { ok: true; week: number; monday: string } | { ok: false; reason: string };
 

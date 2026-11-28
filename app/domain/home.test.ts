@@ -8,7 +8,7 @@ import {
   isSessionUnsaved,
   sessionProgress,
   startedLabel,
-} from "./home";
+} from "./home.ts";
 
 describe("home", () => {
   test("isSessionActive : une séance finie n'est plus en cours", () => {

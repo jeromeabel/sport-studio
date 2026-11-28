@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { NoteError, parseNote } from "./note";
-import { isWhitelistedUrl } from "./savoir-sources";
-import { formatZodError } from "./schema";
+import { NoteError, parseNote } from "./note.ts";
+import { isWhitelistedUrl } from "./savoir-sources.ts";
+import { formatZodError } from "./schema.ts";
 
 export const SavoirFrontmatter = z
   .object({

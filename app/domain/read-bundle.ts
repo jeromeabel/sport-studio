@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
-import { BUNDLE_FILES, BUNDLE_FORMAT, BundleSchema, type Bundle } from "./bundle";
-import { formatZodError } from "./schema";
-import { programmeWeek } from "./week";
+import { BUNDLE_FILES, BUNDLE_FORMAT, BundleSchema, type Bundle } from "./bundle.ts";
+import { formatZodError } from "./schema.ts";
+import { programmeWeek } from "./week.ts";
 
 export type ReadResult =
   | { ok: true; bundle: Bundle; postures: Record<string, Uint8Array> }

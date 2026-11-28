@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ConseilFrontmatter } from "./conseil";
+import { ConseilFrontmatter } from "./conseil.ts";
 
 const ok = {
   text: "Souffler à l'effort",

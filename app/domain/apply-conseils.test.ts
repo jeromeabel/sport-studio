@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applyConseils } from "./apply-conseils";
-import type { Conseil } from "./conseil";
-import { ConseilProposition } from "./proposition";
-import type { Studio } from "./studio";
+import { applyConseils } from "./apply-conseils.ts";
+import type { Conseil } from "./conseil.ts";
+import { ConseilProposition } from "./proposition.ts";
+import type { Studio } from "./studio.ts";
 
 const conseil = (o: Partial<Conseil> = {}): Conseil => ({
   slug: "vieux",

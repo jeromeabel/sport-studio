@@ -1,4 +1,10 @@
-import { backgroundToAlpha, checkBackground, checkGrey, ImageError, type Rgba } from "./posture-bg";
+import {
+  backgroundToAlpha,
+  checkBackground,
+  checkGrey,
+  ImageError,
+  type Rgba,
+} from "./posture-bg.ts";
 
 const SPECK_SHARE = 0.01;
 const LOGO_MIN_PIXELS = 20;

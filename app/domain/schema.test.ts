@@ -5,7 +5,7 @@ import {
   ProgrammeFrontmatter,
   SeanceFrontmatter,
   formatZodError,
-} from "./schema";
+} from "./schema.ts";
 
 const exercise = {
   name: "Pompe",

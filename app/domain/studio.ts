@@ -1,5 +1,5 @@
-import { ConseilFrontmatter, type Conseil } from "./conseil";
-import { NoteError, parseNote, splitCues } from "./note";
+import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
+import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
   ExerciseFrontmatter,
   ProgrammeFrontmatter,
@@ -8,7 +8,7 @@ import {
   type Exercise,
   type Programme,
   type Seance,
-} from "./schema";
+} from "./schema.ts";
 
 export type StudioFiles = { notes: { path: string; text: string }[]; images: Set<string> };
 export type Studio = {

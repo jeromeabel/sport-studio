@@ -1,5 +1,5 @@
-import { DAY_NAMES } from "./home";
-import { low } from "./journal";
+import { DAY_NAMES } from "./home.ts";
+import { low } from "./journal.ts";
 import {
   DAYS,
   type Day,
@@ -8,8 +8,8 @@ import {
   type Seance,
   type SeanceFrontmatter,
   type Step,
-} from "./schema";
-import { principalItem } from "./week";
+} from "./schema.ts";
+import { principalItem } from "./week.ts";
 
 /** `path` : "phase:<pi>" | "step:<id>" | "day:<bi>:<day>" (bi 0-based). */
 export type Warning = { path: string; text: string };

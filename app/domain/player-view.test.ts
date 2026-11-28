@@ -7,9 +7,9 @@ import {
   setInfo,
   toneOf,
   upcoming,
-} from "./player-view";
-import { buildSegments, createPlayer, reducePlayer, type PlanStep } from "./player";
-import type { Dose } from "./schema";
+} from "./player-view.ts";
+import { buildSegments, createPlayer, reducePlayer, type PlanStep } from "./player.ts";
+import type { Dose } from "./schema.ts";
 
 const planOf = (...doses: Dose[]): PlanStep[] =>
   doses.map((dose, i) => ({

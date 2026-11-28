@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { ImageError } from "../domain/posture-bg";
-import { exoImage } from "../node/exo-image";
+import { ImageError } from "../domain/posture-bg.ts";
+import { exoImage } from "../node/exo-image.ts";
 
 const args = process.argv.slice(2);
 const flag = args.indexOf("--posture");

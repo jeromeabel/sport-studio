@@ -1,6 +1,6 @@
-import { low } from "./journal";
-import type { PlanStep, PlayerState, Segment, Side } from "./player";
-import type { Range } from "./schema";
+import { low } from "./journal.ts";
+import type { PlanStep, PlayerState, Segment, Side } from "./player.ts";
+import type { Range } from "./schema.ts";
 
 /** Fond d'écran du lecteur : on sait à 2 m si l'on se prépare, travaille ou récupère. */
 export type StateTone = "prep" | "work" | "rest";

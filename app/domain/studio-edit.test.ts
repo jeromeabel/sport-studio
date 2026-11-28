@@ -5,7 +5,7 @@ import {
   nextImageName,
   parseRangeInput,
   slugify,
-} from "./studio-edit";
+} from "./studio-edit.ts";
 
 test("slugify", () => {
   expect(slugify("Pont fessier à une jambe")).toBe("pont-fessier-a-une-jambe");

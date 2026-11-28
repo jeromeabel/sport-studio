@@ -1,6 +1,6 @@
-import type { JournalEntry, SkipReason, StepLog } from "./journal";
-import { formatDose } from "./dose-view";
-import { mondayOf } from "./week";
+import type { JournalEntry, SkipReason, StepLog } from "./journal.ts";
+import { formatDose } from "./dose-view.ts";
+import { mondayOf } from "./week.ts";
 
 export type JournalWeek = { monday: string; entries: JournalEntry[] };
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { blank, px, rect, type Px } from "../test/rgba";
-import { backgroundToAlpha, checkBackground, checkGrey, ImageError, type Rgba } from "./posture-bg";
+import { blank, px, rect, type Px } from "../test/rgba.ts";
+import {
+  backgroundToAlpha,
+  checkBackground,
+  checkGrey,
+  ImageError,
+  type Rgba,
+} from "./posture-bg.ts";
 
 const W: Px = [255, 255, 255, 255];
 const GREY: Px = [128, 128, 128, 255];

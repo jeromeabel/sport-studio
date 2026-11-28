@@ -1,5 +1,5 @@
-import { newStepId } from "./ids";
-import type { Exercise, SeanceFrontmatter, Step } from "./schema";
+import { newStepId } from "./ids.ts";
+import type { Exercise, SeanceFrontmatter, Step } from "./schema.ts";
 
 type Random = (n: number) => Uint8Array;
 

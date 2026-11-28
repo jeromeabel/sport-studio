@@ -17,7 +17,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-import { compileBundleZip } from "./bundle-zip";
+import { compileBundleZip } from "./bundle-zip.ts";
 
 let root: string;
 beforeEach(async () => {

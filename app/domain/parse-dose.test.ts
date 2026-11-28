@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Dose } from "./schema";
-import { parseDose } from "./parse-dose";
+import { Dose } from "./schema.ts";
+import { parseDose } from "./parse-dose.ts";
 
 const table: [string, string | undefined, Dose | undefined][] = [
   ["complètes · 3 × 12", "repos 60 s entre séries", { sets: 3, reps: 12, rest: 60 }],

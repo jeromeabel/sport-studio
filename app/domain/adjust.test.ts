@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { adjustFields, adjustPreview, applyValues, isNoChange } from "./adjust";
-import { painLine, sessionFacts } from "./session-end";
+import { adjustFields, adjustPreview, applyValues, isNoChange } from "./adjust.ts";
+import { painLine, sessionFacts } from "./session-end.ts";
 
 describe("adjust", () => {
   test("un champ par valeur présente, borne basse, pas par type", () => {

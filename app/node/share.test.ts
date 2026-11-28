@@ -1,7 +1,7 @@
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createShareServer, MAX_UPLOAD } from "./share";
+import { createShareServer, MAX_UPLOAD } from "./share.ts";
 
 const TOKEN = "t0k3n";
 let server: Server;

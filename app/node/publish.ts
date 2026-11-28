@@ -1,10 +1,10 @@
 import { constants } from "node:fs";
 import { access, copyFile, mkdir, readFile, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
-import { findLeaks } from "../domain/leaks";
-import { parseNote, serializeNote } from "../domain/note";
-import { ExerciseFrontmatter, formatZodError } from "../domain/schema";
-import { writeFileAtomic } from "./write";
+import { findLeaks } from "../domain/leaks.ts";
+import { parseNote, serializeNote } from "../domain/note.ts";
+import { ExerciseFrontmatter, formatZodError } from "../domain/schema.ts";
+import { writeFileAtomic } from "./write.ts";
 
 /** Erreur de publication ; `status` = code HTTP correspondant. */
 export class PublishError extends Error {

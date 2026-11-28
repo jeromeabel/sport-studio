@@ -14,8 +14,8 @@ import {
   type PointItem,
   type ConseilProposition as Conseil,
   type PointProposition as Point,
-} from "./proposition";
-import type { Studio } from "./studio";
+} from "./proposition.ts";
+import type { Studio } from "./studio.ts";
 
 const item = (o: Partial<PointItem> = {}) => ({
   id: "p1",

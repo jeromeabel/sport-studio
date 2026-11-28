@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { encode } from "fast-png";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { decodeToRgba, exoImage } from "./exo-image";
+import { decodeToRgba, exoImage } from "./exo-image.ts";
 
 /** Fond blanc 40×40, figure grise 10×20 au centre (RGBA 8 bits). */
 function figure(

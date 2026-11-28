@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
-import { MAX_BODY } from "./studio-api";
-import { studioPlugin } from "./studio-plugin";
+import { MAX_BODY } from "./studio-api.ts";
+import { studioPlugin } from "./studio-plugin.ts";
 
 type Handler = (req: unknown, res: unknown) => void;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { conseilLines, type ConseilPrefs } from "./conseil-lines";
-import type { Bundle } from "./bundle";
+import { conseilLines, type ConseilPrefs } from "./conseil-lines.ts";
+import type { Bundle } from "./bundle.ts";
 
 type C = Bundle["conseils"][number];
 const c = (id: string, source: C["source"], date: string, anchor: C["anchor"]): C => ({

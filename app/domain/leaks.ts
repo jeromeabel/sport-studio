@@ -1,5 +1,5 @@
-import { NoteError, parseNote } from "./note";
-import { ExerciseFrontmatter, formatZodError } from "./schema";
+import { NoteError, parseNote } from "./note.ts";
+import { ExerciseFrontmatter, formatZodError } from "./schema.ts";
 
 export type TrackedFile = { path: string; content: string };
 

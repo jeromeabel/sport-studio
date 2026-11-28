@@ -2,9 +2,9 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { decode, encode } from "fast-png";
-import { ImageError, type Rgba } from "../domain/posture-bg";
-import { cleanPosture } from "../domain/posture-fit";
-import { writeFileAtomic } from "./write";
+import { ImageError, type Rgba } from "../domain/posture-bg.ts";
+import { cleanPosture } from "../domain/posture-fit.ts";
+import { writeFileAtomic } from "./write.ts";
 
 export type ExoImageResult = {
   path: string;

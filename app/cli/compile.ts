@@ -1,5 +1,5 @@
-import { compileToDisk } from "../node/compile-disk";
-import { loadSavoirErrors } from "../node/propositions";
+import { compileToDisk } from "../node/compile-disk.ts";
+import { loadSavoirErrors } from "../node/propositions.ts";
 
 const result = await compileToDisk(process.cwd(), new Date());
 if (!result.ok) {

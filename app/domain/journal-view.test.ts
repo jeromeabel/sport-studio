@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { StepLog } from "./journal";
-import { reasonText, stepCounts, stepText } from "./journal-view";
+import type { StepLog } from "./journal.ts";
+import { reasonText, stepCounts, stepText } from "./journal-view.ts";
 
 const step = (state: StepLog["state"], extra: Partial<StepLog> = {}): StepLog => ({
   id: "abc",

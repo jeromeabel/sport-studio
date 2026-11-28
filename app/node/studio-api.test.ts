@@ -3,14 +3,14 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseNote } from "../domain/note";
-import { handleStudio, MAX_BODY, responseHeaders, type ApiRequest } from "./studio-api";
-import type { StudioState } from "./studio-state";
+import { parseNote } from "../domain/note.ts";
+import { handleStudio, MAX_BODY, responseHeaders, type ApiRequest } from "./studio-api.ts";
+import type { StudioState } from "./studio-state.ts";
 
 // Panne d'écriture injectée : les chemins listés échouent (le fichier reste intact, comme avec une écriture atomique).
 const failing = vi.hoisted(() => ({ suffixes: [] as string[] }));
 vi.mock("./write", async (orig) => {
-  const real = await orig<typeof import("./write")>();
+  const real = await orig<typeof import("./write.ts")>();
   return {
     ...real,
     writeFileAtomic: (path: string, data: Uint8Array) => {

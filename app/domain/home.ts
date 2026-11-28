@@ -1,4 +1,4 @@
-import { dayOf } from "./week";
+import { dayOf } from "./week.ts";
 
 export const DAY_NAMES = {
   lun: "Lundi",

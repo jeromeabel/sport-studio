@@ -2,15 +2,15 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { checkStudio } from "../domain/studio";
-import { entryToNote } from "../domain/journal-note";
-import { loadStudioFiles } from "./load";
+import { checkStudio } from "../domain/studio.ts";
+import { entryToNote } from "../domain/journal-note.ts";
+import { loadStudioFiles } from "./load.ts";
 import {
   coachCheckLines,
   loadJournalIndex,
   loadPropositions,
   loadSavoirErrors,
-} from "./propositions";
+} from "./propositions.ts";
 
 const FIXTURES = "app/test/fixtures/studio";
 let root: string;

@@ -1,9 +1,9 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, test } from "vitest";
-import { bundleFixture } from "../test/fixtures/bundle";
-import type { Bundle } from "./bundle";
-import { buildPlan, planEquipment } from "./player";
-import { readBundle, summarize } from "./read-bundle";
+import { bundleFixture } from "../test/fixtures/bundle.ts";
+import type { Bundle } from "./bundle.ts";
+import { buildPlan, planEquipment } from "./player.ts";
+import { readBundle, summarize } from "./read-bundle.ts";
 
 const PNG = new Uint8Array([137, 80, 78, 71]);
 

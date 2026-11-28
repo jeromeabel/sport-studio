@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPhoneDownload, listJournalExports, sendToPhone, type Gio } from "./phone";
+import { findPhoneDownload, listJournalExports, sendToPhone, type Gio } from "./phone.ts";
 
 const MOUNTS = `Volume(0): SAMSUNG Android
   Type: GProxyVolume (GProxyVolumeMonitorMTP)

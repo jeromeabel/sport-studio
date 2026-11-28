@@ -3,8 +3,8 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Gio } from "./phone";
-import { pullJournals } from "./pull";
+import type { Gio } from "./phone.ts";
+import { pullJournals } from "./pull.ts";
 
 const valid = JSON.stringify({
   format: 1,

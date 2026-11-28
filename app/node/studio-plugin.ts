@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import type { Plugin } from "vite";
-import { handleStudio, MAX_BODY, responseHeaders } from "./studio-api";
+import { handleStudio, MAX_BODY, responseHeaders } from "./studio-api.ts";
 
 /**
  * API du studio, seulement en `pnpm dev` : `/api/studio` sur la racine du dépôt, ou sur

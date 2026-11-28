@@ -20,7 +20,7 @@ vi.mock("./write", () => ({
   },
 }));
 
-import { publishExercise } from "./publish";
+import { publishExercise } from "./publish.ts";
 
 const NOTE = `---
 name: Pont fessier

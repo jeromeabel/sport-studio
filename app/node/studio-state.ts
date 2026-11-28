@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-import { conseilWarnings } from "../domain/conseil";
-import { hasFrontmatterComments } from "../domain/note";
-import { resolveSchedule } from "../domain/programme";
-import { newErrors } from "../domain/studio-edit";
-import { checkStudio, type Studio, type StudioFiles } from "../domain/studio";
-import type { PropositionNote } from "../domain/proposition";
-import { loadStudioFiles } from "./load";
-import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions";
+import { conseilWarnings } from "../domain/conseil.ts";
+import { hasFrontmatterComments } from "../domain/note.ts";
+import { resolveSchedule } from "../domain/programme.ts";
+import { newErrors } from "../domain/studio-edit.ts";
+import { checkStudio, type Studio, type StudioFiles } from "../domain/studio.ts";
+import type { PropositionNote } from "../domain/proposition.ts";
+import { loadStudioFiles } from "./load.ts";
+import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions.ts";
 
 export type Kind = "exercise" | "seance" | "programme" | "conseil";
 

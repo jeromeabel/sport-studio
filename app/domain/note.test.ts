@@ -6,7 +6,7 @@ import {
   parseNote,
   serializeNote,
   splitCues,
-} from "./note";
+} from "./note.ts";
 
 test("aller-retour", () => {
   const data = { name: "Planche", dose: { sets: 3, hold: 30 } };

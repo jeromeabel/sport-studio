@@ -1,8 +1,8 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { JournalExport, type JournalEntry } from "../domain/journal";
-import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "../domain/journal-note";
-import { writeFileAtomic } from "./write";
+import { JournalExport, type JournalEntry } from "../domain/journal.ts";
+import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "../domain/journal-note.ts";
+import { writeFileAtomic } from "./write.ts";
 
 export type ImportResult = { added: number; same: number; conflicts: string[] };
 

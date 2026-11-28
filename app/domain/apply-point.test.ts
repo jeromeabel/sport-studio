@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { applyPoint, targetWeek } from "./apply-point";
-import { PointProposition, type PointItem } from "./proposition";
-import { ProgrammeFrontmatter, type Block, type Programme, type Seance } from "./schema";
+import { applyPoint, targetWeek } from "./apply-point.ts";
+import { PointProposition, type PointItem } from "./proposition.ts";
+import { ProgrammeFrontmatter, type Block, type Programme, type Seance } from "./schema.ts";
 
 const seance = (status?: "paused" | "caution"): Seance => ({
   slug: "renfo",

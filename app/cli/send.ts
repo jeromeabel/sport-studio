@@ -1,7 +1,13 @@
 import { join } from "node:path";
-import { compileToDisk } from "../node/compile-disk";
-import { loadConfig } from "../node/config";
-import { BUNDLE_NAME, findPhoneDownload, PHONE_SUBDIR, realGio, sendToPhone } from "../node/phone";
+import { compileToDisk } from "../node/compile-disk.ts";
+import { loadConfig } from "../node/config.ts";
+import {
+  BUNDLE_NAME,
+  findPhoneDownload,
+  PHONE_SUBDIR,
+  realGio,
+  sendToPhone,
+} from "../node/phone.ts";
 
 const root = process.cwd();
 try {

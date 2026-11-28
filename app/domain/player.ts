@@ -1,7 +1,7 @@
-import type { Bundle } from "./bundle";
-import { effectiveDose, plannedDose, type Adjustment } from "./dose-view";
-import { low, type SeanceEntry, type SkipReason, type StepLog } from "./journal";
-import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema";
+import type { Bundle } from "./bundle.ts";
+import { effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
+import { low, type SeanceEntry, type SkipReason, type StepLog } from "./journal.ts";
+import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema.ts";
 
 /** Temps de mise en place avant un tenu, et entre deux tenus sans repos. */
 export const PREP_SECONDS = 5;

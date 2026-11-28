@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_EQUIPMENT, EQUIPMENT_LABELS, PLACE_LABELS, formatKit } from "./kit";
-import { EQUIPMENT, PLACES } from "./schema";
+import { ACTIVITY_EQUIPMENT, EQUIPMENT_LABELS, PLACE_LABELS, formatKit } from "./kit.ts";
+import { EQUIPMENT, PLACES } from "./schema.ts";
 
 describe("kit", () => {
   it("formatKit : ordre de EQUIPMENT, lieu après « · », vide si rien", () => {

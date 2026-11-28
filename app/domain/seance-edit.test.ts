@@ -10,8 +10,8 @@ import {
   stepFromExercise,
   textStep,
   updateStep,
-} from "./seance-edit";
-import type { Exercise, SeanceFrontmatter } from "./schema";
+} from "./seance-edit.ts";
+import type { Exercise, SeanceFrontmatter } from "./schema.ts";
 
 const seance = (): SeanceFrontmatter => ({
   title: "T",

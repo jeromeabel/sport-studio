@@ -1,4 +1,4 @@
-import type { SeanceEntry } from "./journal";
+import type { SeanceEntry } from "./journal.ts";
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 

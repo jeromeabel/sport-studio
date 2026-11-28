@@ -1,4 +1,4 @@
-import { publishExercise } from "../node/publish";
+import { publishExercise } from "../node/publish.ts";
 
 const slug = process.argv[2];
 if (!slug) {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { findLeaks, findOrphanImages } from "./leaks";
-import { serializeNote } from "./note";
+import { findLeaks, findOrphanImages } from "./leaks.ts";
+import { serializeNote } from "./note.ts";
 
 const base = {
   name: "Planche",

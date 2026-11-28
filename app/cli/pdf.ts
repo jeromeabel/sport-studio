@@ -12,13 +12,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type Page } from "playwright";
-import { BundleSchema } from "../domain/bundle";
-import { programmeWeek } from "../domain/week";
-import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver";
-import { compileBundleZip } from "../node/bundle-zip";
-import { localDate } from "../node/compile-disk";
-import { pdfNames } from "../node/pdf-names";
-import { programmeMonths } from "../domain/print";
+import { BundleSchema } from "../domain/bundle.ts";
+import { programmeWeek } from "../domain/week.ts";
+import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver.ts";
+import { compileBundleZip } from "../node/bundle-zip.ts";
+import { localDate } from "../node/compile-disk.ts";
+import { pdfNames } from "../node/pdf-names.ts";
+import { programmeMonths } from "../domain/print.ts";
 
 const DEMO_DATE = "2026-11-30T09:00:00"; // lundi, semaine 1 du programme de démonstration
 

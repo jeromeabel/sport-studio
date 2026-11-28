@@ -1,5 +1,5 @@
-import { addWeeks, resolveSchedule } from "./programme";
-import type { Day, Dose, Programme, ProgrammeFrontmatter, Seance } from "./schema";
+import { addWeeks, resolveSchedule } from "./programme.ts";
+import type { Day, Dose, Programme, ProgrammeFrontmatter, Seance } from "./schema.ts";
 
 export type CarryUpdate = { seance: string; step: string; before?: Dose; after: Dose };
 

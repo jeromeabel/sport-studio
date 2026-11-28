@@ -13,7 +13,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "playwright";
-import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver";
+import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver.ts";
 
 const SIZES = [
   { width: 360, height: 640 },

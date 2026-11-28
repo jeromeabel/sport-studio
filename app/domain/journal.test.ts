@@ -10,7 +10,7 @@ import {
   toVaultLine,
   type ActivityEntry,
   type SeanceEntry,
-} from "./journal";
+} from "./journal.ts";
 
 const planned = { sets: 3, reps: 10, rest: 60 };
 const entry = (over: Partial<SeanceEntry> = {}): SeanceEntry => ({

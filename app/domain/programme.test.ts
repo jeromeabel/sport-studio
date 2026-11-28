@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Programme, Seance } from "./schema";
-import { pickActiveProgramme, resolveSchedule } from "./programme";
+import type { Programme, Seance } from "./schema.ts";
+import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
 
 const seance = (): Seance => ({
   slug: "renfo",

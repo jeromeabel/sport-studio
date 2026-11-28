@@ -2,11 +2,11 @@ import { execFileSync } from "node:child_process";
 import { access, copyFile, mkdir, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkStudio } from "../domain/studio";
-import { newStepId } from "../domain/ids";
-import { migrateVault, parseVaultExport } from "../migrate/migrate";
-import { loadStudioFiles } from "../node/load";
-import { writeFileAtomic } from "../node/write";
+import { checkStudio } from "../domain/studio.ts";
+import { newStepId } from "../domain/ids.ts";
+import { migrateVault, parseVaultExport } from "../migrate/migrate.ts";
+import { loadStudioFiles } from "../node/load.ts";
+import { writeFileAtomic } from "../node/write.ts";
 
 function fail(errors: string[]): never {
   for (const e of errors) console.error(e);

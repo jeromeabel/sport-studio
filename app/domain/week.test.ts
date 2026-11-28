@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { BundleSchema } from "./bundle";
-import type { JournalEntry } from "./journal";
-import type { DayPlan } from "./schema";
-import { bundleFixture, programmeFixture as prog } from "../test/fixtures/bundle";
-import { dayOf, dayStatus, mondayOf, principalItem, programmeWeek, weekDates } from "./week";
+import { BundleSchema } from "./bundle.ts";
+import type { JournalEntry } from "./journal.ts";
+import type { DayPlan } from "./schema.ts";
+import { bundleFixture, programmeFixture as prog } from "../test/fixtures/bundle.ts";
+import { dayOf, dayStatus, mondayOf, principalItem, programmeWeek, weekDates } from "./week.ts";
 
 const lun: DayPlan = { items: [{ seance: "renfo", main: true }] };
 const mer: DayPlan = { items: [{ activity: "marche", label: "Marche" }] };

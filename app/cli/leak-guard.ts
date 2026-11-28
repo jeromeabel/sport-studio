@@ -1,5 +1,5 @@
-import { findLeaks } from "../domain/leaks";
-import { orphanImagesInRepo, stagedFiles } from "../node/staged";
+import { findLeaks } from "../domain/leaks.ts";
+import { orphanImagesInRepo, stagedFiles } from "../node/staged.ts";
 
 const cwd = process.cwd();
 const leaks = [...findLeaks(stagedFiles(cwd)), ...orphanImagesInRepo(cwd)];

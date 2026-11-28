@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { loadStudioFiles } from "../node/load";
-import { bundleFixture } from "../test/fixtures/bundle";
-import { BundleSchema, buildBundle } from "./bundle";
-import { checkStudio, type Studio } from "./studio";
+import { loadStudioFiles } from "../node/load.ts";
+import { bundleFixture } from "../test/fixtures/bundle.ts";
+import { BundleSchema, buildBundle } from "./bundle.ts";
+import { checkStudio, type Studio } from "./studio.ts";
 
 const NOW = "2026-11-26T10:00:00.000Z";
 const load = async (): Promise<Studio> => {

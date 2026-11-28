@@ -1,8 +1,8 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { importJournal, importSummary } from "./journal-import";
-import { copyFromPhone, listJournalExports, type Gio } from "./phone";
+import { importJournal, importSummary } from "./journal-import.ts";
+import { copyFromPhone, listJournalExports, type Gio } from "./phone.ts";
 
 export type PullResult = { name: string; ok: boolean; message: string };
 

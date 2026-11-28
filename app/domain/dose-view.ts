@@ -1,5 +1,5 @@
-import type { Bundle } from "./bundle";
-import type { Dose, Range } from "./schema";
+import type { Bundle } from "./bundle.ts";
+import type { Dose, Range } from "./schema.ts";
 
 /** Ajustement fait sur le téléphone : valable tant que la dose résolue de l'étape est `basedOn`. */
 export type Adjustment = { seance: string; step: string; basedOn: Dose | null; dose: Dose };
