@@ -256,6 +256,11 @@ const deact = (o: Record<string, unknown> = {}) => ({
 });
 
 describe("ConseilProposition", () => {
+  it("target non slug refusé avec message de slug", () => {
+    const r = ConseilProposition.safeParse(conseilProp([deact({ target: "Pas Un Slug" })]));
+    expect(r.success).toBe(false);
+    expect(JSON.stringify(r.error?.issues)).toContain("slug invalide");
+  });
   it("add valide ; action add par défaut, refs []", () => {
     const r = ConseilProposition.parse(conseilProp());
     expect(r.items[0]).toMatchObject({ action: "add", refs: [] });

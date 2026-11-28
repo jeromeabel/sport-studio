@@ -109,9 +109,3 @@ export function conseilPayload(f: ConseilForm): { data: Record<string, unknown>;
 
 export const sameConseilForm = (a: ConseilForm, b: ConseilForm): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
-
-export const SOURCE_LABELS: Record<ConseilSource, string> = {
-  soignant: "soignant",
-  moi: "moi",
-  coach: "coach",
-};

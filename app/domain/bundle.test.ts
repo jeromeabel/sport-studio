@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadStudioFiles } from "../node/load";
+import { bundleFixture } from "../test/fixtures/bundle";
 import { BundleSchema, buildBundle } from "./bundle";
 import { checkStudio, type Studio } from "./studio";
 
@@ -207,4 +208,16 @@ describe("BundleSchema : programme", () => {
     );
     expect(BundleSchema.safeParse({ ...base, programme: programme({}) }).success).toBe(true);
   });
+});
+
+it("BundleSchema : date de conseil non ISO refusée", () => {
+  const c = {
+    id: "c",
+    source: "moi",
+    date: "28/11/2026",
+    anchor: { exercice: "planche" },
+    text: "ok",
+  };
+  const r = BundleSchema.safeParse({ ...bundleFixture, conseils: [c] });
+  expect(r.success).toBe(false);
 });

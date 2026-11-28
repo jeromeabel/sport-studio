@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, type Conseil } from "./conseil";
+import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil";
 import { pickActiveProgramme, resolveSchedule } from "./programme";
 import { Day, DayPlan, Dose, EXERCISE_TYPES, EquipmentList, PLACES, Step } from "./schema";
 import type { Exercise, Seance } from "./schema";
@@ -25,7 +25,7 @@ const ManifestSchema = z.object({
 const BundleConseil = z.object({
   id: z.string(),
   source: z.enum(CONSEIL_SOURCES),
-  date: z.string(),
+  date: isoDate,
   anchor: ConseilAnchor,
   text: ConseilText,
 });

@@ -1,5 +1,5 @@
-import type { ConseilAnchor, ConseilFrontmatter } from "./conseil";
-import { flaggedStep, type ConseilItem, type ConseilProposition } from "./proposition";
+import { flaggedStep, type ConseilAnchor, type ConseilFrontmatter } from "./conseil";
+import { type ConseilItem, type ConseilProposition } from "./proposition";
 import type { Studio } from "./studio";
 
 /** Note de conseil à écrire ; `before` = texte d'origine, rempli par l'appelant qui lit le disque. */

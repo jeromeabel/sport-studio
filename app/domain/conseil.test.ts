@@ -21,6 +21,9 @@ describe("ConseilFrontmatter", () => {
     expect(r.success).toBe(false);
     expect(JSON.stringify(r.error?.issues)).toContain("une seule ligne, 120 caractères au plus");
   });
+  test("text avec retour chariot refusé", () => {
+    expect(ConseilFrontmatter.safeParse({ ...ok, text: "a\rb" }).success).toBe(false);
+  });
   test("anchor à deux clés refusé", () => {
     expect(
       ConseilFrontmatter.safeParse({ ...ok, anchor: { exercice: "a", seance: "b" } }).success,
