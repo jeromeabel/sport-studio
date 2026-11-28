@@ -51,3 +51,11 @@ test("locked : ni boutons ni champ (non actionnable)", () => {
   expect(w.find("button").exists()).toBe(false);
   expect(w.find("[data-field=final]").exists()).toBe(false);
 });
+
+test("un item neuf mais égal ne écrase pas la saisie en cours", async () => {
+  const w = mount(ConseilItemRow, { props: { ...props, item: addItem } });
+  await w.find("[data-action=modify]").trigger("click");
+  await w.find("[data-field=final]").setValue("Ma saisie");
+  await w.setProps({ item: { ...addItem } });
+  expect((w.find("[data-field=final]").element as HTMLInputElement).value).toBe("Ma saisie");
+});

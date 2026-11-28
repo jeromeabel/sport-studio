@@ -26,9 +26,9 @@ const DECISION_LABELS = { accepted: "accepté", modified: "modifié", refused: "
 const editing = ref(false);
 const text = ref(props.item.final ?? props.item.text ?? "");
 watch(
-  () => [props.item.final, props.item.text],
-  () => {
-    text.value = props.item.final ?? props.item.text ?? "";
+  () => props.item.final ?? props.item.text ?? "",
+  (v) => {
+    text.value = v;
   },
 );
 const valid = computed(() => ConseilText.safeParse(text.value).success);
