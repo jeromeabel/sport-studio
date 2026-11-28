@@ -97,4 +97,13 @@ describe("stagedFiles + findLeaks", () => {
     expect(r).toHaveLength(1);
     expect(r[0]).toMatch(/^catalogue\/vieux\.png/);
   });
+
+  test("PNG orphelin en .PNG déjà suivi → signalé, avec la commande git rm --cached", () => {
+    writeFileSync(join(dir, "catalogue/Vieux.PNG"), "png");
+    git("add", "catalogue");
+    git("commit", "-q", "-m", "png");
+    const r = orphanImagesInRepo(dir);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toContain("git rm --cached catalogue/Vieux.PNG");
+  });
 });

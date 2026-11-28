@@ -86,6 +86,25 @@ describe("findLeaks : chemins d'image", () => {
     },
   );
 
+  test("posture absolue /etc/x.png → traitée comme relative, jamais hors catalogue/", () => {
+    const content = note({ postures: [{ image: "/etc/x.png", label: "Tenue" }] });
+    expect(findLeaks([{ path: "catalogue/planche.md", content }])).toEqual([]);
+    const r = findLeaks([
+      {
+        path: "catalogue/planche.md",
+        content: note({ postures: [{ image: "/../../x.png", label: "T" }] }),
+      },
+    ]);
+    expect(r).toHaveLength(1);
+  });
+
+  test("posture ./a/./b/../planche.png → catalogue/a/planche.png cité", () => {
+    const content = note({ postures: [{ image: "./a/./b/../planche.png", label: "Tenue" }] });
+    expect(
+      findOrphanImages(["catalogue/a/planche.png"], [{ path: "catalogue/planche.md", content }]),
+    ).toEqual([]);
+  });
+
   test("posture ./planche.png ou sous-dossier normalisé → accepté", () => {
     const content = note({ postures: [{ image: "./a/../planche.png", label: "Tenue" }] });
     expect(findLeaks([{ path: "catalogue/planche.md", content }])).toEqual([]);

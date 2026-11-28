@@ -1,4 +1,3 @@
-import { posix } from "node:path";
 import { NoteError, parseNote } from "./note";
 import { ExerciseFrontmatter, formatZodError } from "./schema";
 
@@ -10,10 +9,21 @@ export const isCatalogueNote = (path: string) => {
   return p.startsWith("catalogue/") && p.endsWith(".md");
 };
 
+/** Normalisation posix pure : retire `.` et `//`, résout `..` (un `..` sans parent est conservé). */
+const normalizePosix = (path: string): string => {
+  const out: string[] = [];
+  for (const part of path.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === ".." && out.length > 0 && out[out.length - 1] !== "..") out.pop();
+    else out.push(part);
+  }
+  return out.join("/");
+};
+
 /** Chemin d'une image de posture relatif au dépôt, normalisé, en minuscules. */
 const resolveImage = (notePath: string, image: string) => {
   const dir = notePath.slice(0, notePath.lastIndexOf("/") + 1);
-  return posix.normalize(`${dir}${image}`).toLowerCase();
+  return normalizePosix(`${dir}${image}`).toLowerCase();
 };
 
 function checkCatalogueNote({ path, content }: TrackedFile): string[] {
@@ -81,6 +91,6 @@ export function findOrphanImages(staged: string[], catalogueNotes: TrackedFile[]
     })
     .map(
       (p) =>
-        `${p} : image citée par aucune posture d'une note de catalogue/ ; supprimez-la ou retirez-la de l'index`,
+        `${p} : image citée par aucune posture d'une note de catalogue/ ; supprimez-la ou retirez-la de l'index (git rm --cached ${p})`,
     );
 }

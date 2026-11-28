@@ -66,6 +66,8 @@ const base = ref<string | null>(null);
 const snapshot = ref<unknown>(null);
 const slugTouched = ref(false);
 const doseValid = ref(true);
+/** Incrémenté à chaque remplissage du formulaire : efface une saisie de dose invalide. */
+const fillCount = ref(0);
 const objectUrls: string[] = [];
 
 const exercise = computed(() => store.state?.studio.exercises.find((e) => e.slug === props.slug));
@@ -128,6 +130,7 @@ const {
 });
 
 function fill(e: Exercise): void {
+  fillCount.value++;
   Object.assign(form, {
     name: e.name,
     slug: e.slug,
@@ -424,7 +427,7 @@ const kit = computed(() => formatKit(form.equipment, form.place || undefined));
 
           <div class="flex flex-col gap-1">
             <span class="text-sm text-muted-foreground">Dose par défaut</span>
-            <DoseFields v-model="form.dose" @valid="doseValid = $event" />
+            <DoseFields v-model="form.dose" :reset-key="fillCount" @valid="doseValid = $event" />
             <p v-if="fieldError('dose')" class="text-sm text-destructive">
               {{ fieldError("dose") }}
             </p>

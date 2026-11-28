@@ -28,7 +28,7 @@ export const trackedFiles = (cwd: string): TrackedFile[] => readPaths(cwd, ["ls-
 export const orphanImagesInRepo = (cwd: string): string[] => {
   const pngs = new Set([
     ...stagedFiles(cwd).map((f) => f.path),
-    ...git(cwd, ["ls-files", "-z", "--", "catalogue/*.png"]).split("\0").filter(Boolean),
+    ...git(cwd, ["ls-files", "-z", "--", ":(icase)catalogue/*.png"]).split("\0").filter(Boolean),
   ]);
   return findOrphanImages(
     [...pngs],
