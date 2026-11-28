@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { blank, px, rect, type Px } from "../test/rgba";
+import { cleanPosture, padAndFit, removeCornerSpecks, trimToContent } from "./posture-fit";
+
+const T: Px = [0, 0, 0, 0];
+const GREY: Px = [128, 128, 128, 255];
+const W: Px = [255, 255, 255, 255];
+
+describe("posture-fit", () => {
+  it("petite tache dans le coin bas droit → retirée", () => {
+    const img = rect(rect(blank(200, 200, T), 50, 40, 60, 120, GREY), 190, 190, 4, 4, GREY);
+    const r = removeCornerSpecks(img);
+    expect(r.removed).toBe(1);
+    expect(px(r.image, 191, 191)[3]).toBe(0);
+    expect(px(img, 191, 191)[3]).toBe(255);
+  });
+  it("tache détachée hors coin (main) → gardée", () => {
+    const img = rect(rect(blank(200, 200, T), 50, 40, 60, 120, GREY), 130, 100, 4, 4, GREY);
+    expect(removeCornerSpecks(img).removed).toBe(0);
+  });
+  it("recadre au contenu", () => {
+    const t = trimToContent(rect(blank(100, 80, T), 20, 10, 30, 50, GREY));
+    expect([t.width, t.height]).toEqual([30, 50]);
+  });
+  it("tout transparent → image vide", () =>
+    expect(() => trimToContent(blank(10, 10, T))).toThrow("image vide après détourage"));
+  it("grand côté réduit à 768, rapport et marge 6 % gardés", () => {
+    const r = padAndFit(blank(2000, 1000, GREY));
+    expect([r.image.width, r.image.height]).toEqual([768, 425]);
+    expect(px(r.image, 0, 0)[3]).toBe(0);
+  });
+  it("petite source → pas d'agrandissement", () => {
+    const r = padAndFit(blank(100, 50, GREY));
+    expect([r.image.width, r.image.height, r.upscaleSkipped]).toEqual([112, 62, true]);
+  });
+  it("réduction sans halo blanc : bord gris reste gris", () => {
+    const r = padAndFit(rect(blank(1600, 1600, [255, 255, 255, 0]), 0, 0, 800, 1600, GREY));
+    for (let i = 0; i < r.image.data.length; i += 4)
+      if (r.image.data[i + 3]! > 0) expect(r.image.data[i]).toBeLessThanOrEqual(130);
+  });
+  it("cleanPosture : source déjà transparente → pas de détourage, recadrée", () => {
+    const r = cleanPosture(rect(blank(300, 300, T), 100, 50, 100, 200, W));
+    expect(px(r.image, 62, 112)).toEqual([255, 255, 255, 255]);
+  });
+  it("cleanPosture : fond blanc → transparent, recadré, notes", () => {
+    const r = cleanPosture(rect(blank(300, 300, W), 100, 50, 100, 200, GREY));
+    expect(px(r.image, 0, 0)[3]).toBe(0);
+    expect(r.image.height).toBe(224);
+    expect(r.notes).toEqual(["petite source (124×224) : gardée sans agrandissement"]);
+  });
+  it("cleanPosture : logo dans un coin → retiré et signalé", () => {
+    const src = rect(rect(blank(300, 300, W), 100, 50, 100, 200, GREY), 285, 285, 6, 6, GREY);
+    const r = cleanPosture(src);
+    expect(r.image.height).toBe(224);
+    expect(r.notes).toContain("logo retiré dans un coin");
+  });
+});
