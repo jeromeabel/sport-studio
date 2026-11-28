@@ -137,4 +137,6 @@ dans le studio, écran **Propositions**.
 
 `pnpm coach:check [fichier]` valide les propositions (toutes sans argument) et les notes de
 `data/savoir/` et `data/conseils/`. Le skill `import-vault` copie les notes sport utiles du vault `secondbrain`
-(`vaultDir` dans `studio.config.json`) vers `data/profil/` et `data/savoir/`, après accord.
+(`vaultDir` dans `studio.config.json`) vers `data/profil/` et `data/savoir/`, après accord. Le skill `savoir` propose des sujets, puis, après accord, écrit des notes
+sourcées dans `data/savoir/` à partir des seuls sites de la liste blanche
+(`app/domain/savoir-sources.ts`), que `coach:check` vérifie.

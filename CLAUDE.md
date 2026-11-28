@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 6, 7a et 7b faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image`). Le reste du lot 7 (skill `savoir`) reste à faire ; l'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 7 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check`). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -24,7 +24,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 - Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
 - Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
   le comportement du minuteur, le journal et le PDF).
-- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : six livrés, le lot 7 en cours (7a conseils ancrés et 7b skill `catalogue` faits ; reste le skill `savoir`).
+- Le travail est découpé en lots, un plan par lot (voir le design, § Lots)  : sept livrés (le lot 7 en trois morceaux : 7a conseils ancrés, 7b skill `catalogue`, 7c skill `savoir`).
 
 ## Commandes
 
@@ -148,7 +148,7 @@ export), composants minces. UI en français.
 | ----- | ---- |
 | `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, programme, progression, conseils) |
 | `catalogue` (existe) | PNG → note d'exercice ; porte le prompt Gemini de style |
-| `savoir` (prévu, lot 7) | recherche web sur liste blanche → notes sourcées |
+| `savoir` (existe) | recherche web sur liste blanche (`app/domain/savoir-sources.ts`) → notes sourcées |
 | `import-vault` (existe) | copie les notes utiles de `secondbrain`, garde le lien |
 
 Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil.
