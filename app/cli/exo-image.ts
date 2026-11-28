@@ -21,8 +21,11 @@ try {
   );
   for (const n of r.notes) console.log(`note : ${n}`);
 } catch (e) {
-  if (!(e instanceof ImageError)) throw e;
-  console.error(e.message);
+  const code = (e as NodeJS.ErrnoException)?.code;
+  if (e instanceof ImageError) console.error(e.message);
+  else if (code === "ENOENT") console.error(`fichier introuvable : ${src}`);
+  else if (code === "EISDIR" || code === "EACCES") console.error(`fichier illisible : ${src}`);
+  else throw e;
   console.error("image refusée, rien d'écrit");
   process.exit(1);
 }

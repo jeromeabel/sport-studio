@@ -1,6 +1,7 @@
-import { backgroundToAlpha, checkBackground, ImageError, type Rgba } from "./posture-bg";
+import { backgroundToAlpha, checkBackground, checkGrey, ImageError, type Rgba } from "./posture-bg";
 
 const SPECK_SHARE = 0.01;
+const LOGO_MIN_PIXELS = 20;
 const CORNER_ZONE = 0.15;
 const MARGIN = 0.06;
 const MAX_SIDE = 768;
@@ -50,16 +51,17 @@ function components(img: Rgba): Component[] {
 }
 
 /** Retire les petites taches isolées dans un coin (logo du générateur). */
-export function removeCornerSpecks(img: Rgba): { image: Rgba; removed: number } {
+export function removeCornerSpecks(img: Rgba): { image: Rgba; removed: number; noted: boolean } {
   const { width: w, height: h } = img;
   const data = new Uint8ClampedArray(img.data);
   const comps = components(img);
-  if (comps.length === 0) return { image: { width: w, height: h, data }, removed: 0 };
+  if (comps.length === 0) return { image: { width: w, height: h, data }, removed: 0, noted: false };
   const total = comps.reduce((s, c) => s + c.size, 0);
   const biggest = comps.reduce((b, c) => (c.size > b.size ? c : b));
   const zw = w * CORNER_ZONE;
   const zh = h * CORNER_ZONE;
   let removed = 0;
+  let noted = false;
   for (const c of comps) {
     if (c === biggest || c.size >= total * SPECK_SHARE) continue;
     const inX = c.maxX < zw || c.minX >= w - zw;
@@ -67,8 +69,9 @@ export function removeCornerSpecks(img: Rgba): { image: Rgba; removed: number } 
     if (!inX || !inY) continue;
     for (const p of c.pixels) data[p * 4 + 3] = 0;
     removed++;
+    if (c.size >= LOGO_MIN_PIXELS) noted = true;
   }
-  return { image: { width: w, height: h, data }, removed };
+  return { image: { width: w, height: h, data }, removed, noted };
 }
 
 /** Recadre au rectangle des pixels alpha > 0. */
@@ -162,10 +165,11 @@ export function padAndFit(img: Rgba, maxSide = MAX_SIDE): { image: Rgba; upscale
 export function cleanPosture(img: Rgba): { image: Rgba; notes: string[] } {
   const bg = checkBackground(img);
   const keyed = bg.kind === "uniform" ? backgroundToAlpha(img, bg.color) : img;
-  const { image: clean, removed } = removeCornerSpecks(keyed);
+  const { image: clean, noted } = removeCornerSpecks(keyed);
+  checkGrey(clean);
   const { image, upscaleSkipped } = padAndFit(trimToContent(clean));
   const notes: string[] = [];
-  if (removed > 0) notes.push("logo retiré dans un coin");
+  if (noted) notes.push("logo retiré dans un coin");
   if (upscaleSkipped)
     notes.push(`petite source (${image.width}×${image.height}) : gardée sans agrandissement`);
   return { image, notes };

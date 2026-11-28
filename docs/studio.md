@@ -79,9 +79,9 @@ marge et ramène le grand côté à 768 px (jamais d'agrandissement). L'image va
 avec `--posture <n>` (n ≥ 2). Une image existante est remplacée (message « remplacée »). La
 commande n'écrit que l'image, jamais la note.
 
-Elle refuse, sans rien écrire (code de sortie 1) : fond pas uni, faux damier, image vide après
-détourage, fichier qui n'est pas un PNG, slug invalide, `--posture` invalide. Dans les trois
-premiers cas, regénérer l'image avec le prompt du skill. Elle signale sans refuser un petit logo
+Elle refuse, sans rien écrire (code de sortie 1) : fond pas uni, faux damier, couleurs (gris
+uniquement), image vide après détourage, fichier introuvable ou qui n'est pas un PNG, slug
+invalide, `--posture` invalide. Dans les quatre premiers cas, regénérer l'image avec le prompt du skill. Elle signale sans refuser un petit logo
 retiré dans un coin, une petite source ou un fichier lourd.
 
 ## Supprimer

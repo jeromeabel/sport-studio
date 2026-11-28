@@ -14,6 +14,11 @@ export class ImageError extends Error {
 
 const UNIFORM_SHARE = 0.98;
 const UNIFORM_DIST = 24;
+const MID_DIST = 80;
+const MID_SHARE = 0.02;
+const FAR_SHARE = 0.15;
+const GREY_SPREAD = 40;
+const GREY_SHARE = 0.02;
 const TRANSPARENT_ALPHA = 8;
 const CHECKER_SHARE = 0.9;
 const CHECKER_GROUP_SHARE = 0.3;
@@ -23,6 +28,7 @@ const OPAQUE_FROM = 40;
 
 const MSG_NOT_UNIFORM =
   "fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)";
+const MSG_COLORS = "couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)";
 const MSG_CHECKER = "faux damier : regénérer sur fond blanc uni";
 
 /** Distance de couleur : plus grand écart absolu sur R, G, B. */
@@ -81,8 +87,21 @@ export function checkBackground(img: Rgba): BgCheck {
   const clear = border.filter((p) => d[p * 4 + 3] <= TRANSPARENT_ALPHA).length;
   if (clear >= border.length * UNIFORM_SHARE) return { kind: "transparent" };
   const color: Color = [0, 1, 2].map((c) => median(border.map((p) => d[p * 4 + c]))) as Color;
-  const close = border.filter((p) => dist(d, p * 4, color) <= UNIFORM_DIST).length;
-  if (close >= border.length * UNIFORM_SHARE) return { kind: "uniform", color };
+  let near = 0;
+  let mid = 0;
+  let far = 0;
+  for (const p of border) {
+    const e = dist(d, p * 4, color);
+    if (e <= UNIFORM_DIST) near++;
+    else if (e <= MID_DIST) mid++;
+    else far++;
+  }
+  // Pieds ou mains coupés au bord (figure sombre) tolérés ; damier et bruit (« mid ») refusés.
+  if (
+    near >= border.length * UNIFORM_SHARE ||
+    (mid <= border.length * MID_SHARE && far <= border.length * FAR_SHARE)
+  )
+    return { kind: "uniform", color };
   throw new ImageError(isFakeChecker(img, border) ? MSG_CHECKER : MSG_NOT_UNIFORM);
 }
 
@@ -112,4 +131,18 @@ export function backgroundToAlpha(img: Rgba, color: Color): Rgba {
     data[p * 4 + 3] = d <= OPAQUE_FROM ? 0 : Math.round((255 * (d - OPAQUE_FROM)) / OPAQUE_FROM);
   }
   return { width: w, height: h, data };
+}
+
+/** Refuse une image colorée : > 2 % des pixels visibles avec un écart R/G/B > 40. */
+export function checkGrey(img: Rgba): void {
+  const d = img.data;
+  let visible = 0;
+  let colored = 0;
+  for (let o = 0; o < d.length; o += 4) {
+    if (d[o + 3] === 0) continue;
+    visible++;
+    if (Math.max(d[o], d[o + 1], d[o + 2]) - Math.min(d[o], d[o + 1], d[o + 2]) > GREY_SPREAD)
+      colored++;
+  }
+  if (colored > visible * GREY_SHARE) throw new ImageError(MSG_COLORS);
 }

@@ -5,7 +5,7 @@ import { encode } from "fast-png";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { decodeToRgba, exoImage } from "./exo-image";
 
-/** Fond blanc 40×40, figure rouge 10×20 au centre (RGBA 8 bits). */
+/** Fond blanc 40×40, figure grise 10×20 au centre (RGBA 8 bits). */
 function figure(
   bg: (x: number, y: number) => [number, number, number] = () => [255, 255, 255],
 ): Uint8Array {
@@ -15,7 +15,7 @@ function figure(
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const inside = x >= 15 && x < 25 && y >= 10 && y < 30;
-      const c = inside ? [200, 30, 30] : bg(x, y);
+      const c = inside ? [90, 90, 90] : bg(x, y);
       data.set([...c, 255], (y * w + x) * 4);
     }
   return encode({ width: w, height: h, data, depth: 8, channels: 4 });

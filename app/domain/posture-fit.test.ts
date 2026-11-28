@@ -14,6 +14,22 @@ describe("posture-fit", () => {
     expect(px(r.image, 191, 191)[3]).toBe(0);
     expect(px(img, 191, 191)[3]).toBe(255);
   });
+  it("résidu 2×2 dans un coin → retiré, sans note", () => {
+    const img = rect(rect(blank(200, 200, T), 50, 40, 60, 120, GREY), 190, 190, 2, 2, GREY);
+    const r = removeCornerSpecks(img);
+    expect(r.removed).toBe(1);
+    expect(r.noted).toBe(false);
+  });
+  it("tache 5×5 dans un coin → retirée, avec note", () => {
+    const img = rect(rect(blank(200, 200, T), 50, 40, 60, 120, GREY), 190, 190, 5, 5, GREY);
+    const r = removeCornerSpecks(img);
+    expect(r.removed).toBe(1);
+    expect(r.noted).toBe(true);
+  });
+  it("cleanPosture : résidu 2×2 → pas de note logo", () => {
+    const src = rect(rect(blank(300, 300, W), 100, 50, 100, 200, GREY), 290, 290, 2, 2, GREY);
+    expect(cleanPosture(src).notes).not.toContain("logo retiré dans un coin");
+  });
   it("tache détachée hors coin (main) → gardée", () => {
     const img = rect(rect(blank(200, 200, T), 50, 40, 60, 120, GREY), 130, 100, 4, 4, GREY);
     expect(removeCornerSpecks(img).removed).toBe(0);

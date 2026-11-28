@@ -72,8 +72,9 @@ Style : aplat gris moyen uniforme pour le corps, contour gris foncé net et épa
 dégradé, pas d'ombre portée, pas de sol dessiné.
 Fond : blanc pur uni (#FFFFFF), rien d'autre dans l'image.
 Jamais de texte, de lettres, de chiffres, de flèches, de logo ni de filigrane.
-Si l'exercice utilise du matériel (chaise, élastique, mur, matelas...), le dessiner dans le même
-style, en gris plus clair que le corps.
+Si l'exercice utilise du matériel, le dessiner : matériel (chaise, élastique, mur…) dessiné au
+même style : aplat gris moyen-clair, pas plus clair que #A0A0A0, avec le même contour gris foncé
+épais.
 Posture : <description en une phrase>, vue de <profil|face|trois-quarts>
 ```
 
@@ -88,7 +89,8 @@ affiche `<chemin> écrite (<l>×<h>, <n> Ko)`, suivi de ` — remplacée` si une
 
 | Message | À dire / corriger dans le prompt |
 | --- | --- |
-| `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre » ; vérifier que la figure ne touche pas le bord ; ancien PNG coloré : regénérer |
+| `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Le fond n'est pas un blanc uni : dégradé, ombre, sol, ou figure trop coupée au bord. Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre, corps entier dans le cadre » |
+| `couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)` | Ancien PNG coloré, ou Gemini a ajouté de la couleur : regénérer en insistant « uniquement gris, aucune couleur » |
 | `faux damier : regénérer sur fond blanc uni` | Ne pas demander de transparence ; redemander « fond blanc pur uni » |
 | `image vide après détourage` | L'image est toute blanche ou toute de la couleur du fond : regénérer avec une figure grise à contour foncé |
 | `pas un PNG` | Exporter ou enregistrer au format PNG |

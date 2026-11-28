@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blank, px, rect, type Px } from "../test/rgba";
-import { backgroundToAlpha, checkBackground, ImageError, type Rgba } from "./posture-bg";
+import { backgroundToAlpha, checkBackground, checkGrey, ImageError, type Rgba } from "./posture-bg";
 
 const W: Px = [255, 255, 255, 255];
 const GREY: Px = [128, 128, 128, 255];
@@ -49,6 +49,42 @@ describe("checkBackground", () => {
     expect(() => checkBackground(checker(40, 40, 4))).toThrow(
       "faux damier : regénérer sur fond blanc uni",
     ));
+});
+
+describe("checkBackground : pieds au bord", () => {
+  const DARK: Px = [40, 40, 40, 255];
+  it("figure sur ~4 % du bord bas → uniforme, pieds intacts", () => {
+    const img = rect(blank(200, 200, W), 84, 100, 32, 100, DARK); // 32 px sur 796
+    const bg = checkBackground(img);
+    expect(bg.kind).toBe("uniform");
+    const out = backgroundToAlpha(img, [255, 255, 255]);
+    expect(px(out, 100, 199)[3]).toBe(255);
+  });
+  it("figure sur ~20 % du bord bas → fond pas uni", () =>
+    expect(() => checkBackground(rect(blank(200, 200, W), 20, 100, 160, 100, DARK))).toThrow(
+      "fond pas uni",
+    ));
+});
+
+describe("checkGrey", () => {
+  const T: Px = [0, 0, 0, 0];
+  it("figure grise → ok", () =>
+    expect(() => checkGrey(rect(blank(100, 100, T), 10, 10, 50, 50, GREY))).not.toThrow());
+  it("figure colorée → refusée", () =>
+    expect(() => checkGrey(rect(blank(100, 100, T), 10, 10, 50, 50, [200, 60, 60, 255]))).toThrow(
+      "couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)",
+    ));
+  it("quelques pixels colorés (< 2 %) → ok", () => {
+    const img = rect(
+      rect(blank(100, 100, T), 10, 10, 50, 50, GREY),
+      10,
+      10,
+      3,
+      3,
+      [200, 60, 60, 255],
+    );
+    expect(() => checkGrey(img)).not.toThrow();
+  });
 });
 
 describe("backgroundToAlpha", () => {
