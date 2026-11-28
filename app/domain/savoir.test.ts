@@ -79,6 +79,31 @@ describe("checkSavoirNote — notes web", () => {
     const e = errs(ok, `${BODY}\n## Autre\n\n## Sources\n\n1. x https://evil.com/y\n`);
     expect(e.some((m) => m.includes("https://evil.com/y"))).toBe(true);
   });
+  it("source et URL de ## Sources comparées normalisées (slash final, casse de l'hôte)", () => {
+    expect(errs(fmOf({ source: "https://WWW.has-sante.fr/a/" }))).toEqual([]);
+  });
+  it("URL en gras ou en code reconnue comme source", () => {
+    const body = (u: string) => `- Règle. [1]\n\n## Sources\n\n1. Titre — ${u}\n`;
+    expect(errs(ok, body(`**${URL_A}**`))).toEqual([]);
+    expect(errs(ok, body(`\`${URL_A}\``))).toEqual([]);
+  });
+  it("## Sources dans un bloc de code ignoré", () => {
+    expect(errs(ok, `\`\`\`\n## Sources\n\`\`\`\n- Règle. [1]\n\n${SOURCES}`)).toEqual([]);
+  });
+  it("titre # après la section la termine : ses renvois sont vérifiés", () => {
+    const e = errs(ok, `${BODY}\n# Annexe\n\n- Autre. [2]\n`);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toContain("[2]");
+  });
+  it("## sources en minuscules accepté", () => {
+    expect(errs(ok, BODY.replace("## Sources", "## sources"))).toEqual([]);
+  });
+  it("entrée numérotée sans URL → erreur", () => {
+    const e = errs(ok, `- Règle. [1]\n- Autre. [2]\n\n${SOURCES}2. Titre sans lien\n`);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toContain("entrée 2");
+    expect(e[0]).toContain("sans URL");
+  });
   it("origine vault sans ## Sources → []", () => {
     expect(errs(fmOf({ origine: "vault", source: '"[[Note du vault]]"' }), "Corps.\n")).toEqual([]);
   });
@@ -93,6 +118,11 @@ describe("checkSavoirNote — notes web", () => {
 });
 
 describe("extractUrls", () => {
+  it("parenthèses équilibrées gardées, marques finales retirées", () => {
+    expect(
+      extractUrls("(https://a.org/Foo_(bar)) et https://b.org/y! puis **https://c.org/z**"),
+    ).toEqual(["https://a.org/Foo_(bar)", "https://b.org/y", "https://c.org/z"]);
+  });
   it("liens Markdown et URL nues, ponctuation finale retirée", () => {
     expect(extractUrls("voir [t](https://a.org/x), et https://b.org/y.")).toEqual([
       "https://a.org/x",

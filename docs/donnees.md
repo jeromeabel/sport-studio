@@ -234,7 +234,7 @@ Une note `origine: web` (écrite par le skill `savoir`) porte des règles courte
 et une section finale `## Sources` numérotée (titre, organisme, URL, date de consultation).
 `pnpm coach:check` refuse alors : une `source` hors liste blanche (`app/domain/savoir-sources.ts`,
 https seulement), une section `## Sources` absente, sans URL ou avec une URL hors liste, une
-`source` absente de `## Sources`, une URL hors liste ailleurs dans le corps, un renvoi `[n]` sans entrée `n.`. Les notes `vault` et
+`source` absente de `## Sources`, une URL hors liste ailleurs dans le corps, une entrée `n.` sans URL, un renvoi `[n]` sans entrée `n.`. Les notes `vault` et
 `soignant` ne sont contrôlées que sur leur format. Exemple (inventé) :
 
 ```markdown

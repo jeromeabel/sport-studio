@@ -70,7 +70,7 @@ pour formuler les requêtes.
    - Sujet déjà couvert : **ne pas réécrire** ; montrer la différence, attendre l'accord.
 4. **Contrôle.** `pnpm coach:check` jusqu'à `0 erreur(s)`. Il refuse, pour `origine: web` : une
    `source` hors liste blanche, une section `## Sources` absente, vide d'URL ou avec une URL hors
-   liste, une `source` absente de `## Sources`, une URL hors liste ailleurs dans le corps, un renvoi `[n]` sans entrée.
+   liste, une `source` absente de `## Sources`, une URL hors liste ailleurs dans le corps, une entrée `n.` sans URL, un renvoi `[n]` sans entrée.
 5. **Fin.** Lister les notes écrites (chemin + une ligne de sujet) et les sujets sans note (aucune
    source de la liste). Rappeler la relecture dans Obsidian : garder ou supprimer.
 
