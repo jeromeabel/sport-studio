@@ -70,6 +70,15 @@ describe("checkSavoirNote — notes web", () => {
   it("titre ## Sources avec espaces de fin toléré", () => {
     expect(errs(ok, BODY.replace("## Sources", "## Sources  "))).toEqual([]);
   });
+  it("URL hors liste dans le corps → erreur", () => {
+    const e = errs(ok, `- Règle (https://evil.com/x). [1]\n\n${SOURCES}`);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toContain("https://evil.com/x");
+  });
+  it("second ## Sources : ses URL sont vérifiées", () => {
+    const e = errs(ok, `${BODY}\n## Autre\n\n## Sources\n\n1. x https://evil.com/y\n`);
+    expect(e.some((m) => m.includes("https://evil.com/y"))).toBe(true);
+  });
   it("origine vault sans ## Sources → []", () => {
     expect(errs(fmOf({ origine: "vault", source: '"[[Note du vault]]"' }), "Corps.\n")).toEqual([]);
   });

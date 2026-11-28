@@ -60,6 +60,9 @@ function checkWebNote(fm: SavoirFrontmatter, body: string): string[] {
     }
     if (!urls.includes(fm.source)) errors.push("## Sources : source absente de la liste");
   }
+  for (const url of extractUrls(rest)) {
+    if (!isWhitelistedUrl(url)) errors.push(`corps : URL hors liste blanche (${url})`);
+  }
   const entries = new Set([...section.matchAll(/^\s*(\d+)\.\s/gm)].map((m) => m[1]));
   const refs = new Set([...rest.matchAll(/\[(\d+)\](?!\()/g)].map((m) => m[1]));
   for (const n of refs) {
