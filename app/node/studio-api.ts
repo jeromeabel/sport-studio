@@ -544,16 +544,19 @@ async function applyConseilProposition(
   if (!conseilProgress(p).canApply) {
     throw unprocessable("décider chaque ligne, au moins une acceptée");
   }
-  for (const it of p.items) {
-    if (it.action !== "deactivate" || it.decision !== "accepted") continue;
+  const diskSlugs = files.notes
+    .map((n) => /^data\/conseils\/([^/]+)\.md$/.exec(n.path)?.[1])
+    .filter((s): s is string => s !== undefined);
+  const result = applyConseils(p, studio, today, diskSlugs);
+  // Base exigée seulement pour les désactivations réellement appliquées (les items bloqués n'écrivent rien).
+  for (const it of result.proposition.items) {
+    if (it.action !== "deactivate" || it.outcome !== "applied") continue;
     const path = notePath("conseil", it.target!);
     const current = textAt(files, path);
-    // Cible disparue : applyConseils marque l'item `blocked`.
-    if (current !== undefined && bases[path] !== sha256(current)) {
+    if (current === undefined || bases[path] !== sha256(current)) {
       throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
     }
   }
-  const result = applyConseils(p, studio, today);
   const targets = new Set(studio.conseils.map((c) => c.slug));
   const ops: WriteOp[] = result.writes.map((w) => {
     const path = notePath("conseil", w.slug);

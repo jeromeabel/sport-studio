@@ -415,6 +415,19 @@ describe("kind conseil", () => {
     expect((r.body as { error: string }).error).toContain("introuvable");
   });
 
+  it("texte avec saut de ligne → 422, rien écrit", async () => {
+    const r = await put(conseil({}, { text: "Souffler\nen montant" }));
+    expect(r.status).toBe(422);
+    expect(existsSync(join(root, "data/conseils/nouveau.md"))).toBe(false);
+  });
+
+  it("PUT avec base périmée → 409, note intacte", async () => {
+    const before = await read("data/conseils/coudes.md");
+    const r = await put(conseil({ slug: "coudes", base: "0".repeat(64) }, { text: "Autre texte" }));
+    expect(r.status).toBe(409);
+    expect(await read("data/conseils/coudes.md")).toBe(before);
+  });
+
   it("DELETE supprime la note", async () => {
     const s = await state();
     const r = await call(
@@ -1052,6 +1065,73 @@ Raisonnement de fixture.
     expect(stale.status).toBe(409);
     expect(await read(PATH)).toBe(original);
     expect(await read(VIEUX)).toBe(vieux);
+    expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(false);
+  });
+
+  it("apply : note x-1 illisible sur disque → l'ajout prend x-2, pas de 409", async () => {
+    await writeFile(join(root, "data/conseils/planche-1.md"), "---\ntext: [pas fermé\n---\n");
+    await decideAll();
+    const r = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    expect(existsSync(join(root, "data/conseils/planche-2.md"))).toBe(true);
+    expect(await read("data/conseils/planche-1.md")).toBe("---\ntext: [pas fermé\n---\n");
+  });
+
+  it("apply : désactivation d'un conseil non coach sans bases → item bloqué, pas 409", async () => {
+    await writeFile(join(root, VIEUX), vieux.replace("source: coach", "source: moi"));
+    await decideAll();
+    const s = await state();
+    const r = await call(req("POST", url("apply"), { base: s.versions[PATH] }), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes).toEqual([
+      { id: "c1", outcome: "applied" },
+      { id: "c2", outcome: "blocked", outcomeNote: "seuls les conseils du coach" },
+    ]);
+  });
+
+  it("apply : désactivation d'un conseil déjà inactif sans bases → item bloqué, pas 409", async () => {
+    await writeFile(join(root, VIEUX), vieux.replace("date:", "active: false\ndate:"));
+    await decideAll();
+    const s = await state();
+    const r = await call(req("POST", url("apply"), { base: s.versions[PATH] }), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes[1]).toMatchObject({
+      id: "c2",
+      outcome: "blocked",
+    });
+  });
+
+  it("decision sur proposition périmée → 409", async () => {
+    const s = await state();
+    const r = await call(
+      req("PUT", url("decision"), {
+        base: "0".repeat(64),
+        item: "c1",
+        decision: "accepted",
+      }),
+      now,
+    );
+    expect(s.versions[PATH]).toBeDefined();
+    expect(r.status).toBe(409);
+  });
+
+  it("apply : ajout sur exercice caution → item bloqué, aucune note écrite", async () => {
+    const seance = "data/seances/renfo-base.md";
+    await writeFile(
+      join(root, seance),
+      (await read(seance)).replace(
+        "{ id: planche-1, slug: planche, label: Planche }",
+        "{ id: planche-1, slug: planche, label: Planche, status: caution }",
+      ),
+    );
+    await decideAll();
+    const r = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes[0]).toEqual({
+      id: "c1",
+      outcome: "blocked",
+      outcomeNote: "exercice en pause ou en prudence : voir avec le soignant",
+    });
     expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(false);
   });
 

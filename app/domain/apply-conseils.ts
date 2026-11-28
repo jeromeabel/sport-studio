@@ -29,14 +29,16 @@ const body = (why: string): string => (why.trim() === "" ? "" : `${why.trimEnd()
 /**
  * Items acceptés ou modifiés → notes de conseil (source `coach`, date du jour) ; `deactivate` →
  * même note avec `active: false`. Item impossible → `blocked` avec raison ; proposition `done`.
+ * `diskSlugs` : slugs de toutes les notes présentes (même illisibles), pour ne jamais les réutiliser.
  * L'appelant vérifie avant que la proposition est ouverte et applicable.
  */
 export function applyConseils(
   p: ConseilProposition,
   studio: Studio,
   today: string,
+  diskSlugs: readonly string[] = [],
 ): { proposition: ConseilProposition; writes: ConseilWrite[] } {
-  const taken = new Set(studio.conseils.map((c) => c.slug));
+  const taken = new Set([...studio.conseils.map((c) => c.slug), ...diskSlugs]);
   const writes: ConseilWrite[] = [];
   const blocked = (it: ConseilItem, outcomeNote: string): ConseilItem => ({
     ...it,
