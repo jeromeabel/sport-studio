@@ -309,4 +309,46 @@ describe("SeanceEditor : garde de sortie", () => {
     await flushPromises();
     expect(api.saveNote).toHaveBeenCalledTimes(1);
   });
+
+  describe("dose invalide et phases", () => {
+    const badReps = async (w: Awaited<ReturnType<typeof mountEditor>>["w"]) => {
+      await w.findAll("[data-testid=phase]")[1].find("[data-field=reps]").setValue("abc");
+    };
+    const repsField = (w: Awaited<ReturnType<typeof mountEditor>>["w"], phase: number) =>
+      w.findAll("[data-testid=phase]")[phase].find("[data-field=reps]");
+    const saveDisabled = (w: Awaited<ReturnType<typeof mountEditor>>["w"]) =>
+      w.find("[data-testid=save]").attributes("disabled");
+
+    test("déplacer une autre phase : la saisie invalide suit son étape, enregistrement bloqué", async () => {
+      const { w } = await mountEditor("renfo-base");
+      await badReps(w);
+      expect(saveDisabled(w)).toBeDefined();
+      await w.findAll("[data-testid=phase]")[0].find("[data-action=phase-down]").trigger("click");
+      const moved = repsField(w, 0);
+      expect(inputValue(moved)).toBe("abc");
+      expect(moved.attributes("aria-invalid")).toBe("true");
+      expect(saveDisabled(w)).toBeDefined();
+    });
+
+    test("supprimer une autre phase : la saisie invalide reste, enregistrement bloqué", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const { w } = await mountEditor("renfo-base");
+      await badReps(w);
+      await w.findAll("[data-testid=phase]")[0].find("[data-action=remove-phase]").trigger("click");
+      const kept = repsField(w, 0);
+      expect(inputValue(kept)).toBe("abc");
+      expect(kept.attributes("aria-invalid")).toBe("true");
+      expect(saveDisabled(w)).toBeDefined();
+    });
+
+    test("l'uid de phase n'est jamais écrit dans la note", async () => {
+      vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+      const { w } = await mountEditor("renfo-base");
+      await w.findAll("[data-testid=phase]")[0].find("[data-action=phase-down]").trigger("click");
+      await w.find("form").trigger("submit");
+      await flushPromises();
+      const req = vi.mocked(api.saveNote).mock.calls[0][0];
+      expect(JSON.stringify(req.data)).not.toContain("uid");
+    });
+  });
 });

@@ -51,4 +51,37 @@ describe("DoseFields", () => {
     expect(w.emitted("valid")?.at(-1)).toEqual([true]);
     expect(w.find("[data-error=reps]").exists()).toBe(false);
   });
+
+  test("même dose, autre ordre des clés : rien n'est émis", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { hold: 30, sets: 2 } } });
+    await w.find("[data-field=sets]").setValue("2");
+    expect(w.emitted("update:modelValue")).toBeUndefined();
+  });
+});
+
+describe("DoseFields — dose venue de l'extérieur", () => {
+  const repsValue = (w: ReturnType<typeof mount>) =>
+    (w.find("[data-field=reps]").element as HTMLInputElement).value;
+
+  test("une dose autre venue du parent remplit les champs", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { reps: 10 } } });
+    await w.setProps({ modelValue: { reps: 15 } });
+    expect(repsValue(w)).toBe("15");
+  });
+
+  test("sa propre émission ne réécrit pas la saisie en cours", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { reps: 10 } } });
+    await w.find("[data-field=reps]").setValue("8-");
+    await w.setProps({ modelValue: { reps: 10 } });
+    expect(repsValue(w)).toBe("8-");
+  });
+
+  test("rechargement à dose identique après saisie invalide : retour à la dose", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { reps: 10 }, resetKey: 0 } });
+    await w.find("[data-field=reps]").setValue("abc");
+    expect(w.emitted("valid")?.at(-1)).toEqual([false]);
+    await w.setProps({ modelValue: { reps: 10 }, resetKey: 1 });
+    expect(repsValue(w)).toBe("10");
+    expect(w.emitted("valid")?.at(-1)).toEqual([true]);
+  });
 });

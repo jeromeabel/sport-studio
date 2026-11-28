@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ConseilAnchor, ConseilText } from "./conseil";
+import { ConseilAnchor, ConseilText, flaggedStep, slug } from "./conseil";
 import { deepEqualDose } from "./dose-view";
 import { NoteError, parseNote } from "./note";
 import { Dose, SeanceFrontmatter, formatZodError } from "./schema";
@@ -152,7 +152,7 @@ export const ConseilItem = z
     action: z.enum(CONSEIL_ACTIONS).default("add"),
     anchor: ConseilAnchor.optional(),
     text: ConseilText.optional(),
-    target: z.string().min(1).optional(),
+    target: slug.optional(),
     why: z.string(),
     refs: z.array(z.string()).default([]),
     decision: z.enum(["accepted", "modified", "refused"]).optional(),
@@ -250,17 +250,6 @@ export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
     }
   }
   return errors;
-}
-
-/** Séance et étape `paused` / `caution` qui portent l'exercice, s'il y en a une. */
-export function flaggedStep(studio: Studio, exercice: string) {
-  for (const s of studio.seances) {
-    for (const ph of s.phases) {
-      const step = ph.steps.find((st) => st.slug === exercice && st.status !== undefined);
-      if (step) return { seance: s.slug, status: step.status! };
-    }
-  }
-  return undefined;
 }
 
 function conseilRefIssues(p: ConseilProposition, studio: Studio): RefIssue[] {

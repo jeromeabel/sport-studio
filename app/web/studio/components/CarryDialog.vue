@@ -2,15 +2,18 @@
 import { computed, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { formatDose } from "../../../domain/dose-view";
-import type { CarryPlan } from "../../../domain/programme-edit";
+import { carryNotFinished, type CarryPlan } from "../../../domain/programme-edit";
 import { carry, carryPlan } from "../api";
+import { programmePath, studioClock } from "../programme";
 import { seancePath } from "../seance";
 import { useStudioStore } from "../store";
 
 /**
  * « Reporter les niveaux » du programme `slug` dans les séances : aperçu avant / après et
  * programmes affectés, puis confirmation. Refusé tant que le programme n'est pas terminé, ou
- * quand l'appelant le bloque (`blocked`).
+ * quand l'appelant le bloque (`blocked`). « Pas terminé » se voit d'emblée, sans requête ; le
+ * reste du plan est demandé au serveur à chaque ouverture, jamais avant : une liste de
+ * programmes ne fait pas un GET par ligne à chaque nouvel état.
  */
 const props = defineProps<{
   slug: string;
@@ -29,27 +32,46 @@ const errors = ref<string[]>([]);
 let seq = 0;
 async function fetchPlan(): Promise<void> {
   const id = ++seq;
+  plan.value = null;
+  loadError.value = null;
   const res = await carryPlan(props.slug);
   if (id !== seq) return;
-  if (res.ok) {
-    // Le client typé large (api.ts) : la réponse suit `planCarryLevels`.
-    plan.value = res.data as unknown as CarryPlan;
-    loadError.value = null;
-  } else {
-    plan.value = null;
-    loadError.value = res.error;
-  }
+  if (res.ok) plan.value = res.data;
+  else loadError.value = res.error;
 }
 
-// Recalculé à chaque nouvel état (écriture, édition ailleurs).
+function toggle(): void {
+  open.value = !open.value;
+  if (open.value) void fetchPlan();
+  else seq++; // une réponse en route après fermeture est ignorée
+}
+
+const programme = computed(() => store.state?.studio.programmes.find((p) => p.slug === props.slug));
+/** Même règle que le serveur, calculée ici : le bouton est grisé avant tout GET. */
+const notFinished = computed(() =>
+  programme.value ? carryNotFinished(programme.value, studioClock.today()) : null,
+);
+const disabledReason = computed(() => props.blocked || notFinished.value || null);
+
+// Bloqué (formulaire modifié, programme pas terminé), autre programme, ou note du programme
+// changée (écriture, édition ailleurs) : l'aperçu ouvert serait périmé, il se referme sans
+// nouvelle requête ; la prochaine ouverture recalcule.
+// Sources séparées : chacune comparée par valeur (un tableau neuf déclencherait à chaque état).
 watch(
-  () => [props.slug, store.state] as const,
-  () => void fetchPlan(),
-  { immediate: true },
+  [
+    () => props.slug,
+    () => disabledReason.value !== null,
+    () => store.version(programmePath(props.slug)),
+  ],
+  () => {
+    open.value = false;
+    seq++;
+  },
 );
 
 const reason = computed(() => {
-  if (props.blocked) return props.blocked;
+  if (disabledReason.value) return disabledReason.value;
+  if (!open.value) return null;
   if (loadError.value) return loadError.value;
   if (!plan.value) return "calcul…";
   if (!plan.value.allowed) return plan.value.reason;
@@ -100,10 +122,10 @@ async function confirm(): Promise<void> {
       <Button
         type="button"
         variant="outline"
-        :disabled="reason !== null || busy"
+        :disabled="disabledReason !== null || busy"
         :aria-expanded="open"
         data-action="carry"
-        @click="open = !open"
+        @click="toggle"
       >
         Reporter les niveaux de « {{ slug }} »
       </Button>

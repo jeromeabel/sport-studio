@@ -48,3 +48,9 @@ describe("parseDose", () => {
     }
   });
 });
+
+describe("parseDose par segment", () => {
+  it("un segment invalide ne masque pas le suivant", () => {
+    expect(parseDose("0 rép. ou 10 rép.")).toEqual({ reps: 10 });
+  });
+});

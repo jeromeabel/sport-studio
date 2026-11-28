@@ -1,6 +1,7 @@
+import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
 
-export type { StudioState };
+export type { CarryPlan, StudioState };
 export type ApiResult<T> =
   | { ok: true; data: T }
   | {
@@ -31,7 +32,6 @@ export type CreateExerciseRequest = {
 };
 export type DeleteRequest = { kind: Kind; slug: string; base: string };
 export type CompileResult = { path: string; bytes: number };
-export type CarryPlan = { allowed: boolean; reason?: string; [key: string]: unknown };
 
 const BASE = "/api/studio";
 

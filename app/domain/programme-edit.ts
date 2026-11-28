@@ -114,10 +114,22 @@ const resolvedFor = (p: Programme, seances: Seance[], slugs: Set<string>): strin
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** Dernier jour du programme (dimanche), `AAAA-MM-JJ`. */
-const lastDay = (p: Programme): string => {
+const lastDay = (p: Pick<Programme, "start" | "weeks">): string => {
   const [y, m, d] = addWeeks(p.start, p.weeks).split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 };
+
+/**
+ * Raison de refuser le report tant que le programme n'est pas terminé (`today < start + weeks`),
+ * `null` sinon. Partagée par le serveur et le studio (bouton grisé d'emblée).
+ */
+export function carryNotFinished(
+  p: Pick<Programme, "start" | "weeks">,
+  today: string,
+): string | null {
+  if (today >= addWeeks(p.start, p.weeks)) return null;
+  return `programme en cours jusqu'au ${ddmm(lastDay(p))} : le téléphone sauterait au niveau final`;
+}
 
 /**
  * Reporter les niveaux du dernier bloc dans les séances. Permis seulement programme terminé
@@ -129,12 +141,8 @@ export function planCarryLevels(
   others: Programme[],
   today: string,
 ): CarryPlan {
-  if (today < addWeeks(p.start, p.weeks)) {
-    return {
-      allowed: false,
-      reason: `programme en cours jusqu'au ${ddmm(lastDay(p))} : le téléphone sauterait au niveau final`,
-    };
-  }
+  const notFinished = carryNotFinished(p, today);
+  if (notFinished) return { allowed: false, reason: notFinished };
   const final = resolveSchedule(p, seances).weeks.at(-1)?.doses ?? {};
   const targets = new Map<string, { seance: string; step: string }>();
   p.blocks

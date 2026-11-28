@@ -6,7 +6,6 @@ views:
   - type: table
     name: Catalogue
     order:
-      - file.name
       - name
       - type
       - zones

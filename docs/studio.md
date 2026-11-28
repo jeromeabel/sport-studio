@@ -15,15 +15,21 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-| Écran      | Rôle                                                              | Création          |
-| ---------- | ----------------------------------------------------------------- | ----------------- |
-| Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères)       | `catalogue/nouveau` |
-| Séances    | Phases et étapes, doses, jours, ordre                             | `seances/_nouvelle` |
-| Programmes | Semaine type par bloc, changements, grille semaines × jours       | `programmes/_nouveau` |
-| Conseils   | Conseils par ancre (exercice ou séance), éditeur                  | `conseils/_nouveau` |
-| Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle       | -                 |
+| Écran      | Rôle                                                        | Création              |
+| ---------- | ----------------------------------------------------------- | --------------------- |
+| Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `catalogue/_nouveau`  |
+| Séances    | Phases et étapes, doses, jours, ordre                       | `seances/_nouvelle`   |
+| Programmes | Semaine type par bloc, changements, grille semaines × jours | `programmes/_nouveau` |
+| Conseils   | Conseils par ancre (exercice ou séance), éditeur            | `conseils/_nouveau`   |
+| Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle | -                     |
+
+Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : un exercice de slug
+`nouveau` s'ouvre normalement sur `catalogue/nouveau`.
 
 Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
+
+La grille d'un programme montre les étapes comme le téléphone : filtrées par jour, sans les étapes
+`paused`.
 
 ## Règle d'écriture
 
@@ -95,7 +101,8 @@ Retirer d'abord les usages.
 Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des séances.
 
 1. « Reporter les niveaux » n'est permis qu'une fois le programme **terminé** (aujourd'hui ≥
-   début + nombre de semaines).
+   début + nombre de semaines). Avant, le bouton est grisé, avec la raison. L'aperçu est
+   calculé à l'ouverture ; il se referme si le programme est modifié entre-temps.
 2. Une fenêtre montre l'aperçu avant → après et les programmes concernés, puis demande
    confirmation.
 3. Dans l'éditeur, le bouton est grisé tant que le programme n'est pas enregistré.
@@ -105,11 +112,12 @@ Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des s�
 ## Limite connue
 
 Quand on modifie un exercice **existant**, un PNG ajouté est envoyé **tout de suite**. Si on
-n'enregistre pas, ou si on retire ensuite une posture, le PNG orphelin reste à côté de la note :
-dans `data/catalogue/`, ou dans `catalogue/` (public) si l'exercice est publié. La garde
-anti-fuite (`pnpm leak-guard`, hook pre-commit) refuse de commiter un PNG de `catalogue/`
-qu'aucune posture ne cite ; il faut le supprimer à la main. À la création d'un exercice, les PNG
-ne partent qu'à l'enregistrement.
+n'enregistre pas, il reste à côté de la note : dans `data/catalogue/`, ou dans `catalogue/` (public)
+si l'exercice est publié. La garde anti-fuite (`pnpm leak-guard`, hook pre-commit) refuse de
+commiter un PNG de `catalogue/` qu'aucune posture ne cite ; il faut alors le supprimer à la main.
+En revanche, **à l'enregistrement**, le PNG d'une posture retirée est supprimé tout seul (sauf si
+une autre note le cite). À la création d'un exercice, les PNG ne partent qu'à l'enregistrement, et
+un PNG resté sur le disque sans note qui le cite est écrasé.
 
 ## Conseils
 

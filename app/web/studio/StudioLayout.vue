@@ -38,7 +38,8 @@ const links = computed(() => [
     <p v-if="store.error" role="alert" class="mb-4 border border-border p-3">
       {{ store.error }}
     </p>
-    <!-- Une vue par note : changer de note (ou créer puis ouvrir) remonte le formulaire. -->
-    <RouterView :key="$route.path" />
+    <!-- Une vue par note : changer de note (ou créer puis ouvrir) remonte le formulaire ; la
+         query aussi (`?suite=`, `?exercice=` pré-remplissent la création). -->
+    <RouterView :key="$route.fullPath" />
   </div>
 </template>

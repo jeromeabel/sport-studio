@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { Exercise } from "../../../domain/schema";
+import { stripAccents } from "../text";
 
 /** Sélecteur d'exercice du catalogue, avec recherche (nom, slug, zone). */
 const props = defineProps<{ exercises: Exercise[] }>();
 const emit = defineEmits<{ pick: [Exercise]; close: [] }>();
 
 const query = ref("");
-const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const normalize = (s: string) => stripAccents(s).toLowerCase();
 
 const shown = computed(() => {
   const q = normalize(query.value.trim());

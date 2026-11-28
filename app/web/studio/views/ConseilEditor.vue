@@ -8,6 +8,7 @@ import {
   ConseilText,
   type Conseil,
 } from "../../../domain/conseil";
+import { CONSEIL_MAX } from "../../../domain/conseil";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
@@ -28,7 +29,6 @@ import { useNoteEditor } from "../useNoteEditor";
 /** `slug` nul : création d'un conseil. */
 const props = defineProps<{ slug: string | null }>();
 
-const MAX = 120;
 const store = useStudioStore();
 const router = useRouter();
 const route = useRoute();
@@ -244,10 +244,10 @@ async function reload(): Promise<void> {
           />
           <p
             class="text-sm"
-            :class="length > MAX ? 'text-destructive' : 'text-muted-foreground'"
+            :class="length > CONSEIL_MAX ? 'text-destructive' : 'text-muted-foreground'"
             data-testid="counter"
           >
-            {{ length }}/{{ MAX }}
+            {{ length }}/{{ CONSEIL_MAX }}
           </p>
           <p v-if="textError" class="text-sm text-destructive" data-testid="text-error">
             {{ textError }}

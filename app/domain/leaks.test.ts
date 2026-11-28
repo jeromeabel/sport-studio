@@ -75,6 +75,49 @@ describe("findLeaks : casse", () => {
   });
 });
 
+describe("findLeaks : chemins d'image", () => {
+  test.each(["../data/catalogue/x.png", "sub/../../data/x.png", "../x.png"])(
+    "posture %s sortant de catalogue/ → refus",
+    (image) => {
+      const content = note({ postures: [{ image, label: "Tenue" }] });
+      const r = findLeaks([{ path: "catalogue/planche.md", content }]);
+      expect(r).toHaveLength(1);
+      expect(r[0]).toMatch(/^catalogue\/planche\.md : /);
+    },
+  );
+
+  test("posture absolue /etc/x.png → traitée comme relative, jamais hors catalogue/", () => {
+    const content = note({ postures: [{ image: "/etc/x.png", label: "Tenue" }] });
+    expect(findLeaks([{ path: "catalogue/planche.md", content }])).toEqual([]);
+    const r = findLeaks([
+      {
+        path: "catalogue/planche.md",
+        content: note({ postures: [{ image: "/../../x.png", label: "T" }] }),
+      },
+    ]);
+    expect(r).toHaveLength(1);
+  });
+
+  test("posture ./a/./b/../planche.png → catalogue/a/planche.png cité", () => {
+    const content = note({ postures: [{ image: "./a/./b/../planche.png", label: "Tenue" }] });
+    expect(
+      findOrphanImages(["catalogue/a/planche.png"], [{ path: "catalogue/planche.md", content }]),
+    ).toEqual([]);
+  });
+
+  test("posture ./planche.png ou sous-dossier normalisé → accepté", () => {
+    const content = note({ postures: [{ image: "./a/../planche.png", label: "Tenue" }] });
+    expect(findLeaks([{ path: "catalogue/planche.md", content }])).toEqual([]);
+  });
+
+  test("citation normalisée : ./planche.png cite catalogue/planche.png", () => {
+    const content = note({ postures: [{ image: "./planche.png", label: "Tenue" }] });
+    expect(
+      findOrphanImages(["catalogue/planche.png"], [{ path: "catalogue/planche.md", content }]),
+    ).toEqual([]);
+  });
+});
+
 describe("findOrphanImages", () => {
   const notes = [{ path: "catalogue/planche.md", content: note() }];
 

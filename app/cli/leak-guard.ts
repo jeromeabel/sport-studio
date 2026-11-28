@@ -1,15 +1,8 @@
-import { findLeaks, findOrphanImages, isCatalogueNote } from "../domain/leaks";
-import { stagedFiles, trackedFiles } from "../node/staged";
+import { findLeaks } from "../domain/leaks";
+import { orphanImagesInRepo, stagedFiles } from "../node/staged";
 
 const cwd = process.cwd();
-const staged = stagedFiles(cwd);
-const leaks = [
-  ...findLeaks(staged),
-  ...findOrphanImages(
-    staged.map((f) => f.path),
-    trackedFiles(cwd).filter((f) => isCatalogueNote(f.path)),
-  ),
-];
+const leaks = [...findLeaks(stagedFiles(cwd)), ...orphanImagesInRepo(cwd)];
 if (leaks.length > 0) {
   for (const leak of leaks) console.error(leak);
   console.error(`commit refusé : ${leaks.length} fuite(s)`);

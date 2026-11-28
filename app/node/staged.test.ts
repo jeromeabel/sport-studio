@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { findLeaks, findOrphanImages, isCatalogueNote } from "../domain/leaks";
 import { serializeNote } from "../domain/note";
-import { stagedFiles, trackedFiles } from "./staged";
+import { orphanImagesInRepo, stagedFiles, trackedFiles } from "./staged";
 
 const note = (isPrivate: boolean) =>
   serializeNote(
@@ -40,6 +40,13 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("stagedFiles + findLeaks", () => {
+  test("fichier remplacé par un lien symbolique (statut T) → listé", () => {
+    rmSync(join(dir, "catalogue/x.md"));
+    symlinkSync("elsewhere.md", join(dir, "catalogue/x.md"));
+    git("add", "catalogue/x.md");
+    expect(stagedFiles(dir).map((f) => f.path)).toEqual(["catalogue/x.md"]);
+  });
+
   test("rien d'indexé → rien", () => {
     expect(findLeaks(stagedFiles(dir))).toEqual([]);
   });
@@ -79,5 +86,24 @@ describe("stagedFiles + findLeaks", () => {
     const r = orphans();
     expect(r).toHaveLength(1);
     expect(r[0]).toMatch(/^catalogue\/x-2\.png/);
+  });
+
+  test("PNG orphelin déjà suivi, hors du commit → signalé", () => {
+    writeFileSync(join(dir, "catalogue/vieux.png"), "png");
+    git("add", "catalogue");
+    git("commit", "-q", "-m", "png");
+    expect(stagedFiles(dir)).toEqual([]);
+    const r = orphanImagesInRepo(dir);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/^catalogue\/vieux\.png/);
+  });
+
+  test("PNG orphelin en .PNG déjà suivi → signalé, avec la commande git rm --cached", () => {
+    writeFileSync(join(dir, "catalogue/Vieux.PNG"), "png");
+    git("add", "catalogue");
+    git("commit", "-q", "-m", "png");
+    const r = orphanImagesInRepo(dir);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toContain("git rm --cached catalogue/Vieux.PNG");
   });
 });

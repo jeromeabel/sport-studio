@@ -6,6 +6,7 @@ import { EXERCISE_TYPES } from "../../../domain/schema";
 import { exercisePath, TYPE_LABELS } from "../catalogue";
 import InvalidNote from "../components/InvalidNote.vue";
 import { useStudioStore } from "../store";
+import { errorsFor, stripAccents } from "../text";
 
 const store = useStudioStore();
 
@@ -21,7 +22,7 @@ const zones = computed(() =>
   [...new Set(exercises.value.flatMap((e) => e.zones))].sort((a, b) => a.localeCompare(b, "fr")),
 );
 
-const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const normalize = (s: string) => stripAccents(s).toLowerCase();
 
 const shown = computed(() => {
   const q = normalize(query.value.trim());
@@ -40,9 +41,7 @@ const invalid = computed(() =>
   ),
 );
 
-/** Erreurs de `checkStudio` qui citent la note. */
-const errorCount = (path: string) =>
-  store.state?.errors.filter((e) => e.includes(path)).length ?? 0;
+const errorCount = (path: string) => errorsFor(store.state?.errors ?? [], path).length;
 </script>
 
 <template>
@@ -50,7 +49,7 @@ const errorCount = (path: string) =>
     <div class="flex items-center justify-between">
       <h1 class="text-xl font-semibold">Catalogue</h1>
       <Button as-child>
-        <RouterLink to="/studio/catalogue/nouveau">Nouvel exercice</RouterLink>
+        <RouterLink to="/studio/catalogue/_nouveau">Nouvel exercice</RouterLink>
       </Button>
     </div>
 

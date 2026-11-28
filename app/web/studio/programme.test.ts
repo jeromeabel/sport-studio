@@ -6,6 +6,7 @@ import {
   changeTargets,
   gridModel,
   mondayOptions,
+  programmeFrontmatter,
   programmePayload,
   removeDayItem,
   sameProgrammeForm,
@@ -71,6 +72,20 @@ describe("programmePayload", () => {
       mer: { note: "repos actif", items: [] },
     });
   });
+
+  test("bloc sans changement sérialisé sans `changes`", () => {
+    const f = form({
+      blocks: [
+        block(),
+        block({ changes: [{ seance: "renfo", step: "planche", dose: { sets: 3 } }] }),
+      ],
+    });
+    const { data } = programmePayload(f);
+    expect(data.blocks[0]).not.toHaveProperty("changes");
+    expect(data.blocks[1]!.changes).toEqual([
+      { seance: "renfo", step: "planche", dose: { sets: 3 } },
+    ]);
+  });
 });
 
 describe("sameProgrammeForm", () => {
@@ -124,7 +139,7 @@ describe("gridModel", () => {
       {
         slug: "p",
         notes: "",
-        ...programmePayload(
+        ...programmeFrontmatter(
           form({
             blocks: [
               block({
@@ -142,7 +157,7 @@ describe("gridModel", () => {
               }),
             ],
           }),
-        ).data,
+        ),
       },
       seances,
     );
@@ -162,16 +177,24 @@ describe("gridModel", () => {
     expect(weeks[1]!.cells.find((c) => c.day === "mar")!.items).toEqual([]);
   });
 
+  test("étape `paused` absente de la grille", () => {
+    const paused = structuredClone(seances);
+    paused[0]!.phases[0]!.steps[0]!.status = "paused";
+    const { weeks } = gridModel({ slug: "p", notes: "", ...programmeFrontmatter(form()) }, paused);
+    const lun = weeks[0]!.cells.find((c) => c.day === "lun")!;
+    expect(lun.items[0]!.steps.map((s) => s.id)).toEqual([]);
+  });
+
   test("étape introuvable : erreur de résolution remontée", () => {
     const { errors } = gridModel(
       {
         slug: "p",
         notes: "",
-        ...programmePayload(
+        ...programmeFrontmatter(
           form({
             blocks: [block(), block({ changes: [{ seance: "renfo", step: "x", dose: {} }] })],
           }),
-        ).data,
+        ),
       },
       seances,
     );

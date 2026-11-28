@@ -239,7 +239,7 @@ describe("PUT note", () => {
     );
   });
 
-  it("exercice public avec champ perso → 422 fuite", async () => {
+  it("exercice public avec champ perso → 422 (schéma strict), fichier inchangé", async () => {
     const s = await state();
     const before = await read("catalogue/planche.md");
     const r = await call(
@@ -258,8 +258,91 @@ describe("PUT note", () => {
       }),
     );
     expect(r.status).toBe(422);
-    expect((r.body as { error: string }).error).toMatch(/fuite/);
+    expect((r.body as { error: string }).error).toMatch(/note invalide/);
     expect(await read("catalogue/planche.md")).toBe(before);
+  });
+
+  it("note avec champ perso et schéma invalide → 422 de schéma, pas de fuite", async () => {
+    const s = await state();
+    const r = await call(
+      req("PUT", "/api/studio/note", {
+        kind: "exercise",
+        slug: "planche",
+        base: s.versions["catalogue/planche.md"],
+        data: exerciseData({
+          name: "Planche",
+          type: "inconnu",
+          postures: [{ image: "planche.png", label: "Tenue" }],
+          private: false,
+          status: "paused",
+        }),
+        cues: [],
+        notes: "",
+      }),
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toMatch(/note invalide/);
+    expect((r.body as { fields?: unknown }).fields).toBeDefined();
+  });
+
+  describe("PNG orphelins", () => {
+    const putFente = async (postures: { image: string; label: string }[]) => {
+      const s = await state();
+      return call(
+        req("PUT", "/api/studio/note", {
+          kind: "exercise",
+          slug: "fente",
+          base: s.versions["data/catalogue/fente.md"],
+          data: exerciseData({ postures }),
+          cues: [],
+          notes: "",
+        }),
+      );
+    };
+    const two = [
+      { image: "fente.png", label: "Haut" },
+      { image: "fente-2.png", label: "Bas" },
+    ];
+    beforeEach(async () => {
+      const r = await call(
+        req("POST", "/api/studio/exercise", {
+          slug: "fente",
+          data: exerciseData({ postures: two }),
+          cues: [],
+          notes: "",
+          images: [
+            { name: "fente.png", base64: b64(PNG) },
+            { name: "fente-2.png", base64: b64(PNG) },
+          ],
+        }),
+      );
+      expect(r.status).toBe(200);
+    });
+
+    it("retirer une posture supprime son PNG", async () => {
+      const r = await putFente([two[0]]);
+      expect(r.status).toBe(200);
+      expect(existsSync(join(root, "data/catalogue/fente-2.png"))).toBe(false);
+      expect(existsSync(join(root, "data/catalogue/fente.png"))).toBe(true);
+    });
+
+    it("PNG gardé s'il est cité par une autre note", async () => {
+      // Note à part (slug fente-2) qui cite le même PNG : état déjà en erreur, la note le garde.
+      await writeFile(
+        join(root, "data/catalogue/fente-2.md"),
+        "---\nname: Fente 2\ntype: renfo\nzones: [jambes]\npostures: [{ image: fente-2.png, label: x }]\nprivate: true\n---\n",
+      );
+      const r = await putFente([two[0]]);
+      expect(r.status).toBe(200);
+      expect(existsSync(join(root, "data/catalogue/fente-2.png"))).toBe(true);
+    });
+
+    it("refus (422) : aucun PNG supprimé", async () => {
+      const r = await putFente([{ image: "absent.png", label: "x" }]);
+      expect(r.status).toBe(422);
+      expect(existsSync(join(root, "data/catalogue/fente.png"))).toBe(true);
+      expect(existsSync(join(root, "data/catalogue/fente-2.png"))).toBe(true);
+    });
   });
 
   it("séance retirant une étape visée par un change → 422, fichier inchangé", async () => {
@@ -332,6 +415,36 @@ describe("POST exercise", () => {
     const r = await create({ images: [{ name: "../x.png", base64: b64(PNG) }] });
     expect(r.status).toBe(400);
     expect(existsSync(join(root, "data/x.png"))).toBe(false);
+  });
+
+  it("400 « base64 invalide » si l'image n'est pas du base64, rien d'écrit", async () => {
+    const r = await create({ images: [{ name: "fente.png", base64: "!!pas du base64" }] });
+    expect(r.status).toBe(400);
+    expect((r.body as { error: string }).error).toMatch(/base64 invalide/);
+    expect(existsSync(join(root, "data/catalogue/fente.png"))).toBe(false);
+    expect(existsSync(join(root, "data/catalogue/fente.md"))).toBe(false);
+  });
+
+  it("PNG existant non référencé → écrasé, 200", async () => {
+    await writeFile(join(root, "data/catalogue/fente.png"), new Uint8Array([0x89, 0x50]));
+    const r = await create();
+    expect(r.status).toBe(200);
+    expect(new Uint8Array(await readFile(join(root, "data/catalogue/fente.png")))).toEqual(PNG);
+  });
+
+  it("PNG existant référencé par une note → 409, PNG intact", async () => {
+    const r = await create({
+      slug: "autre",
+      data: exerciseData({
+        name: "Autre",
+        postures: [{ image: "gainage-lateral.png", label: "x" }],
+      }),
+      images: [{ name: "gainage-lateral.png", base64: b64(PNG) }],
+    });
+    expect(r.status).toBe(409);
+    expect((await readFile(join(root, "data/catalogue/gainage-lateral.png"))).length).not.toBe(
+      PNG.length,
+    );
   });
 
   it("422 si la note serait invalide, aucun PNG laissé", async () => {
@@ -413,6 +526,19 @@ describe("kind conseil", () => {
     const r = await put(conseil({}, { anchor: { exercice: "inconnu" } }));
     expect(r.status).toBe(422);
     expect((r.body as { error: string }).error).toContain("introuvable");
+  });
+
+  it("texte avec saut de ligne → 422, rien écrit", async () => {
+    const r = await put(conseil({}, { text: "Souffler\nen montant" }));
+    expect(r.status).toBe(422);
+    expect(existsSync(join(root, "data/conseils/nouveau.md"))).toBe(false);
+  });
+
+  it("PUT avec base périmée → 409, note intacte", async () => {
+    const before = await read("data/conseils/coudes.md");
+    const r = await put(conseil({ slug: "coudes", base: "0".repeat(64) }, { text: "Autre texte" }));
+    expect(r.status).toBe(409);
+    expect(await read("data/conseils/coudes.md")).toBe(before);
   });
 
   it("DELETE supprime la note", async () => {
@@ -547,6 +673,19 @@ describe("publication et compilation", () => {
     expect(existsSync(join(root, "catalogue/gainage-lateral.png"))).toBe(true);
     expect(existsSync(join(root, "data/catalogue/gainage-lateral.md"))).toBe(false);
     expect(existsSync(join(root, "data/catalogue/gainage-lateral.png"))).toBe(false);
+  });
+
+  it("publication : PNG manquant → 422, rien déplacé", async () => {
+    await rm(join(root, "data/catalogue/gainage-lateral.png"));
+    const r = await call(req("POST", "/api/studio/publish/gainage-lateral"));
+    expect(r.status).toBe(422);
+    expect(existsSync(join(root, "data/catalogue/gainage-lateral.md"))).toBe(true);
+    expect(existsSync(join(root, "catalogue/gainage-lateral.md"))).toBe(false);
+  });
+
+  it("publication : slug inconnu → 404", async () => {
+    const r = await call(req("POST", "/api/studio/publish/inconnu"));
+    expect(r.status).toBe(404);
   });
 
   it("compile : écrit data/build/bundle.zip et rend sa taille", async () => {
@@ -1052,6 +1191,73 @@ Raisonnement de fixture.
     expect(stale.status).toBe(409);
     expect(await read(PATH)).toBe(original);
     expect(await read(VIEUX)).toBe(vieux);
+    expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(false);
+  });
+
+  it("apply : note x-1 illisible sur disque → l'ajout prend x-2, pas de 409", async () => {
+    await writeFile(join(root, "data/conseils/planche-1.md"), "---\ntext: [pas fermé\n---\n");
+    await decideAll();
+    const r = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    expect(existsSync(join(root, "data/conseils/planche-2.md"))).toBe(true);
+    expect(await read("data/conseils/planche-1.md")).toBe("---\ntext: [pas fermé\n---\n");
+  });
+
+  it("apply : désactivation d'un conseil non coach sans bases → item bloqué, pas 409", async () => {
+    await writeFile(join(root, VIEUX), vieux.replace("source: coach", "source: moi"));
+    await decideAll();
+    const s = await state();
+    const r = await call(req("POST", url("apply"), { base: s.versions[PATH] }), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes).toEqual([
+      { id: "c1", outcome: "applied" },
+      { id: "c2", outcome: "blocked", outcomeNote: "seuls les conseils du coach" },
+    ]);
+  });
+
+  it("apply : désactivation d'un conseil déjà inactif sans bases → item bloqué, pas 409", async () => {
+    await writeFile(join(root, VIEUX), vieux.replace("date:", "active: false\ndate:"));
+    await decideAll();
+    const s = await state();
+    const r = await call(req("POST", url("apply"), { base: s.versions[PATH] }), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes[1]).toMatchObject({
+      id: "c2",
+      outcome: "blocked",
+    });
+  });
+
+  it("decision sur proposition périmée → 409", async () => {
+    const s = await state();
+    const r = await call(
+      req("PUT", url("decision"), {
+        base: "0".repeat(64),
+        item: "c1",
+        decision: "accepted",
+      }),
+      now,
+    );
+    expect(s.versions[PATH]).toBeDefined();
+    expect(r.status).toBe(409);
+  });
+
+  it("apply : ajout sur exercice caution → item bloqué, aucune note écrite", async () => {
+    const seance = "data/seances/renfo-base.md";
+    await writeFile(
+      join(root, seance),
+      (await read(seance)).replace(
+        "{ id: planche-1, slug: planche, label: Planche }",
+        "{ id: planche-1, slug: planche, label: Planche, status: caution }",
+      ),
+    );
+    await decideAll();
+    const r = await call(req("POST", url("apply"), await applyBody()), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { outcomes: unknown[] }).outcomes[0]).toEqual({
+      id: "c1",
+      outcome: "blocked",
+      outcomeNote: "exercice en pause ou en prudence : voir avec le soignant",
+    });
     expect(existsSync(join(root, "data/conseils/planche-1.md"))).toBe(false);
   });
 

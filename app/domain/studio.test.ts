@@ -189,3 +189,31 @@ describe("conseilWarnings", () => {
   it("soignant : aucune ligne", () => expect(run("soignant")).toEqual([]));
   it("inactif : aucune ligne", () => expect(run("coach", "active: false\n")).toEqual([]));
 });
+
+describe("checkStudio : lot 8", () => {
+  it("PNG en .PNG : erreur de casse au lieu d'être ignoré", () => {
+    const f = base();
+    const { errors } = checkStudio({ ...f, images: new Set([...f.images, "catalogue/x.PNG"]) });
+    expect(errors).toEqual(["catalogue/x.PNG : extension en minuscules attendue (.png)"]);
+  });
+
+  it("exercice illisible : une seule erreur, pas de cascade", () => {
+    const f = withNote(base(), "catalogue/planche.md", "pas de frontmatter");
+    const { errors } = checkStudio({
+      ...f,
+      notes: [...f.notes, { path: "data/conseils/c.md", text: conseil("{ exercice: planche }") }],
+    });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("catalogue/planche.md");
+  });
+
+  it("séance illisible : pas de cascade « introuvable » dans les programmes ni les conseils", () => {
+    const f = withNote(base(), "data/seances/s.md", "pas de frontmatter");
+    const { errors } = checkStudio({
+      ...f,
+      notes: [...f.notes, { path: "data/conseils/c.md", text: conseil("{ seance: s }") }],
+    });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("data/seances/s.md");
+  });
+});

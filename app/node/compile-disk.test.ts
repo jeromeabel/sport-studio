@@ -1,0 +1,32 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const hooks = vi.hoisted(() => ({ accessError: null as Error | null }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const real = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...real,
+    access: (...args: Parameters<typeof real.access>) =>
+      hooks.accessError ? Promise.reject(hooks.accessError) : real.access(...args),
+  };
+});
+
+import { compileToDisk } from "./compile-disk";
+
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "compile-disk-"));
+});
+afterEach(async () => {
+  hooks.accessError = null;
+  await rm(root, { recursive: true, force: true });
+});
+
+describe("compileToDisk", () => {
+  it("une erreur disque autre que ENOENT remonte telle quelle", async () => {
+    hooks.accessError = Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
+    await expect(compileToDisk(root, new Date())).rejects.toThrow(/EACCES/);
+  });
+});

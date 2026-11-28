@@ -15,6 +15,7 @@ import {
 } from "../../../domain/schema";
 import { nextImageName, slugify } from "../../../domain/studio-edit";
 import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
+import { deepEqual } from "../equal";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 import DoseFields from "../components/DoseFields.vue";
@@ -62,9 +63,11 @@ const form = reactive<Form>({
 });
 const loaded = ref(false);
 const base = ref<string | null>(null);
-const snapshot = ref("");
+const snapshot = ref<unknown>(null);
 const slugTouched = ref(false);
 const doseValid = ref(true);
+/** Incrémenté à chaque remplissage du formulaire : efface une saisie de dose invalide. */
+const fillCount = ref(0);
 const objectUrls: string[] = [];
 
 const exercise = computed(() => store.state?.studio.exercises.find((e) => e.slug === props.slug));
@@ -100,8 +103,12 @@ function payload() {
     notes: form.notes,
   };
 }
+/** Copie figée du payload (le formulaire est un proxy Vue, partagé avec `form.dose`). */
+const frozen = () => JSON.parse(JSON.stringify(payload())) as unknown;
 // Une dose invalide en saisie n'atteint pas `form.dose` : elle compte quand même comme modifiée.
-const dirty = computed(() => !doseValid.value || JSON.stringify(payload()) !== snapshot.value);
+// Égalité profonde : une dose ressaisie à l'identique, clés dans un autre ordre, n'est pas une
+// modification.
+const dirty = computed(() => !doseValid.value || !deepEqual(payload(), snapshot.value));
 
 const {
   busy,
@@ -123,6 +130,7 @@ const {
 });
 
 function fill(e: Exercise): void {
+  fillCount.value++;
   Object.assign(form, {
     name: e.name,
     slug: e.slug,
@@ -138,7 +146,7 @@ function fill(e: Exercise): void {
     private: e.private,
   });
   base.value = store.version(exercisePath(e.slug, e.private));
-  snapshot.value = JSON.stringify(payload());
+  snapshot.value = frozen();
   conflict.value = false;
   loaded.value = true;
 }
@@ -163,7 +171,7 @@ watch(
 
 onMounted(() => {
   if (!store.state) void store.load();
-  if (creating.value) snapshot.value = JSON.stringify(payload());
+  if (creating.value) snapshot.value = frozen();
 });
 onBeforeUnmount(() => objectUrls.forEach((u) => URL.revokeObjectURL(u)));
 
@@ -264,7 +272,7 @@ async function save(): Promise<void> {
     if (!res.ok) return showFailure(res);
     store.apply(res.data);
     base.value = store.version(path.value);
-    snapshot.value = JSON.stringify(payload());
+    snapshot.value = frozen();
   } finally {
     busy.value = false;
   }
@@ -419,7 +427,7 @@ const kit = computed(() => formatKit(form.equipment, form.place || undefined));
 
           <div class="flex flex-col gap-1">
             <span class="text-sm text-muted-foreground">Dose par défaut</span>
-            <DoseFields v-model="form.dose" @valid="doseValid = $event" />
+            <DoseFields v-model="form.dose" :reset-key="fillCount" @valid="doseValid = $event" />
             <p v-if="fieldError('dose')" class="text-sm text-destructive">
               {{ fieldError("dose") }}
             </p>
@@ -463,9 +471,20 @@ const kit = computed(() => formatKit(form.equipment, form.place || undefined));
                 variant="ghost"
                 size="sm"
                 :disabled="i === 0"
+                data-action="posture-up"
                 @click="movePosture(i, -1)"
               >
                 Monter
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                :disabled="i === form.postures.length - 1"
+                data-action="posture-down"
+                @click="movePosture(i, 1)"
+              >
+                Descendre
               </Button>
               <Button type="button" variant="ghost" size="sm" @click="form.postures.splice(i, 1)">
                 Retirer

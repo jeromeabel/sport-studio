@@ -42,6 +42,11 @@ const props = defineProps<{ slug: string | null }>();
 const store = useStudioStore();
 const router = useRouter();
 
+let uidCounter = 0;
+/** Clé locale par phase (non sérialisée) : l'index ne suit pas la phase quand on la déplace. */
+const withUids = (phases: SeanceForm["phases"]): SeanceForm["phases"] =>
+  phases.map((p) => (p.uid ? p : { ...p, uid: `phase-${++uidCounter}` }));
+
 const empty = (): SeanceForm => ({ title: "", quick: false, phases: [], body: "" });
 const creating = computed(() => props.slug === null);
 const form = reactive<SeanceForm>(empty());
@@ -97,7 +102,7 @@ function fill(s: Seance): void {
   Object.assign(form, {
     title: s.title,
     quick: s.quick === true,
-    phases: structuredClone(toRaw(s).phases),
+    phases: withUids(structuredClone(toRaw(s).phases)),
     body: s.notes,
   });
   snapshot.value = current();
@@ -130,7 +135,7 @@ onMounted(() => {
 // --- Édition (opérations pures du domaine) -------------------------------------------------
 
 function edit(op: (s: SeanceFrontmatter) => SeanceFrontmatter): void {
-  form.phases = op({ title: form.title, phases: toRaw(form.phases) }).phases;
+  form.phases = withUids(op({ title: form.title, phases: toRaw(form.phases) }).phases);
 }
 
 const ids = () => allStepIds({ title: form.title, phases: toRaw(form.phases) });
@@ -296,7 +301,7 @@ async function reload(): Promise<void> {
 
         <div
           v-for="(phase, pi) in form.phases"
-          :key="pi"
+          :key="phase.uid"
           class="flex flex-col gap-3 border-l-2 border-border pl-4"
           data-testid="phase"
         >

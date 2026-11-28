@@ -7,11 +7,10 @@ import CarryDialog from "../components/CarryDialog.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import { programmePath, studioClock } from "../programme";
 import { useStudioStore } from "../store";
+import { ddmmyyyy, errorsFor } from "../text";
 
 const store = useStudioStore();
 const today = studioClock.today();
-
-const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 const programmes = computed(() => {
   const all = store.state ? toRaw(store.state).studio.programmes : [];
@@ -21,7 +20,7 @@ const programmes = computed(() => {
     .map((p) => ({
       ...p,
       active: p.slug === active,
-      errors: store.state!.errors.filter((e) => e.includes(programmePath(p.slug))).length,
+      errors: errorsFor(store.state!.errors, programmePath(p.slug)).length,
     }));
 });
 

@@ -12,7 +12,8 @@ export const studioRoutes: RouteRecordRaw[] = [
         component: () => import("./views/CatalogueList.vue"),
       },
       {
-        path: "catalogue/nouveau",
+        // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
+        path: "catalogue/_nouveau",
         name: "studio-exercise-new",
         component: () => import("./views/ExerciseEditor.vue"),
         props: { slug: null },

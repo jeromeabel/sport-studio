@@ -21,7 +21,7 @@ export async function loadStudioFiles(root: string): Promise<StudioFiles> {
       const path = `${folder}/${name}`;
       if (name.endsWith(".md")) {
         notes.push({ path, text: await readFile(join(root, path), "utf8") });
-      } else if (name.endsWith(".png")) {
+      } else if (/\.png$/i.test(name)) {
         images.add(path);
       }
     }

@@ -66,6 +66,11 @@ const prop = (items: unknown[]) =>
 const TODAY = "2026-12-09";
 
 describe("applyConseils", () => {
+  it("diskSlugs : un slug présent sur disque (note illisible) n'est pas réutilisé", () => {
+    const r = applyConseils(prop([add()]), studio(), TODAY, ["planche-1"]);
+    expect(r.writes.map((w) => w.slug)).toEqual(["planche-2"]);
+  });
+
   it("add accepté → une écriture source coach, date du jour, ref, corps = why", () => {
     const r = applyConseils(prop([add()]), studio(), TODAY);
     expect(r.writes).toEqual([

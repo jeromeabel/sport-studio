@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { Conseil } from "../../domain/conseil";
-import { conseilPayload, conseilToForm, groupConseils, suggestSlug } from "./conseils";
+import {
+  conseilPayload,
+  conseilToForm,
+  groupConseils,
+  sameConseilForm,
+  suggestSlug,
+} from "./conseils";
 
 const studio = {
   exercises: [
@@ -71,4 +77,11 @@ test("payload : ref vide absente, active seulement si faux", () => {
     active: false,
     ref: "x",
   });
+});
+
+test("sameConseilForm : égalité profonde, ordre des clés indifférent", () => {
+  const f = conseilToForm(c("a"));
+  const reordered = Object.fromEntries(Object.entries(f).reverse()) as typeof f;
+  expect(sameConseilForm(f, reordered)).toBe(true);
+  expect(sameConseilForm(f, { ...reordered, text: "autre" })).toBe(false);
 });

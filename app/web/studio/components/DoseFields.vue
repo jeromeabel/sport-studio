@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, useId, watch } from "vue";
+import { deepEqualDose } from "../../../domain/dose-view";
 import { formatRangeInput, parseRangeInput } from "../../../domain/studio-edit";
 import type { Dose } from "../../../domain/schema";
 
 /** Formulaire de dose partagé (exercice, étape, change) : texte `12` ou `8-12`, vide = absent. */
-const props = defineProps<{ modelValue: Dose | undefined }>();
+const props = defineProps<{ modelValue: Dose | undefined; resetKey?: number }>();
 const emit = defineEmits<{ "update:modelValue": [Dose | undefined]; valid: [boolean] }>();
 
 const RANGES = ["sets", "reps", "hold", "duration"] as const;
@@ -52,14 +53,23 @@ const parsed = computed<Parsed>(() => {
   return { errors, dose: Object.keys(dose).length > 0 ? dose : undefined };
 });
 
-const same = (a: Dose | undefined, b: Dose | undefined) => JSON.stringify(a) === JSON.stringify(b);
+// Égalité profonde : une même dose dont les clés sont dans un autre ordre n'est pas un changement.
+const same = (a: Dose | undefined, b: Dose | undefined) => deepEqualDose(a, b);
 
 // Une dose changée de l'extérieur (rechargement) remplace la saisie.
 watch(
   () => props.modelValue,
-  (d) => {
-    if (!same(d, parsed.value.dose)) fill(d);
+  (d, previous) => {
+    // Une copie identique du parent (édition ailleurs dans la séance) ne doit pas effacer une saisie invalide.
+    if (!same(d, previous) && !same(d, parsed.value.dose)) fill(d);
   },
+);
+
+// Rechargement explicite (même dose, autre objet) : la saisie, même invalide, est abandonnée.
+// Une valeur identique ne se distingue pas d'une copie du parent, d'où une clé dédiée.
+watch(
+  () => props.resetKey,
+  () => fill(props.modelValue),
 );
 
 const valid = computed(() => Object.keys(parsed.value.errors).length === 0);
