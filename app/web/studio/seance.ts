@@ -9,7 +9,8 @@ export const seancePath = (slug: string): string => `data/seances/${slug}.md`;
 export type SeanceForm = {
   title: string;
   quick: boolean;
-  phases: SeanceFrontmatter["phases"];
+  /** `uid` : clé locale de l'éditeur (stabilité au déplacement), jamais envoyée. */
+  phases: (SeanceFrontmatter["phases"][number] & { uid?: string })[];
   body: string;
 };
 

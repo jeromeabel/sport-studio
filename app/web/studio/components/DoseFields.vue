@@ -59,8 +59,9 @@ const same = (a: Dose | undefined, b: Dose | undefined) => deepEqualDose(a, b);
 // Une dose changée de l'extérieur (rechargement) remplace la saisie.
 watch(
   () => props.modelValue,
-  (d) => {
-    if (!same(d, parsed.value.dose)) fill(d);
+  (d, previous) => {
+    // Une copie identique du parent (édition ailleurs dans la séance) ne doit pas effacer une saisie invalide.
+    if (!same(d, previous) && !same(d, parsed.value.dose)) fill(d);
   },
 );
 
