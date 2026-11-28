@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { readState } from "../../../node/studio-state";
 import type { StudioState } from "../api";
+import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
 import ProgrammeEditor from "./ProgrammeEditor.vue";
 
@@ -50,7 +51,12 @@ const mainButtons = (w: Wrapper, bi: number, day: string) =>
     .findAll(`[data-template-day="${day}"] [data-action=main]`)
     .map((b) => b.attributes("aria-pressed"));
 
+// La démo (début 2026-11-30, 4 semaines) est terminée à partir du 2026-12-28.
+const finished = () => vi.spyOn(studioClock, "today").mockReturnValue("2027-01-04");
+afterEach(() => vi.mocked(studioClock.today).mockRestore?.());
+
 beforeEach(() => {
+  vi.spyOn(studioClock, "today").mockReturnValue("2026-12-01");
   setActivePinia(createPinia());
   vi.mocked(api.getState).mockResolvedValue({ ok: true, data: structuredClone(state) });
   vi.mocked(api.saveNote).mockReset();
@@ -79,19 +85,18 @@ describe("ProgrammeEditor", () => {
     expect(mainButtons(w, 0, "jeu")).toEqual(["false", "true"]);
   });
 
-  test("« Reporter les niveaux » : à l'ouverture, la raison du refus, sans aperçu", async () => {
+  test("« Reporter les niveaux » désactivé avec la raison quand le report est refusé", async () => {
     const { w } = await mountEditor("demo");
-    expect(api.carryPlan).not.toHaveBeenCalled();
-    await w.find("[data-action=carry]").trigger("click");
-    await flushPromises();
-    expect(api.carryPlan).toHaveBeenCalledWith("demo");
+    const button = w.find("[data-action=carry]");
+    expect(button.attributes("disabled")).toBeDefined();
     expect(w.find("[data-testid=carry-reason]").text()).toContain(
       "programme en cours jusqu'au 27/12",
     );
-    expect(w.find("[data-testid=carry-preview]").exists()).toBe(false);
+    expect(api.carryPlan).not.toHaveBeenCalled();
   });
 
   test("« Reporter les niveaux » désactivé tant que le formulaire n'est pas enregistré", async () => {
+    finished();
     vi.mocked(api.carryPlan).mockResolvedValue({
       ok: true,
       data: {
@@ -157,6 +162,7 @@ describe("ProgrammeEditor", () => {
   });
 
   test("nouveau à la suite de demo : lundi suivant la fin, un bloc sans changes", async () => {
+    finished();
     vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
     const { w, router } = await mountEditor(null, "?suite=demo");
     expect((w.find("[data-field=start]").element as HTMLSelectElement).value).toBe("2026-12-28");

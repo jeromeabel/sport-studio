@@ -41,9 +41,17 @@ const invalid = computed(() =>
   ),
 );
 
-/** Erreurs de `checkStudio` portant sur la note (`chemin : …`), pas celles qui la citent. */
-const errorCount = (path: string) =>
-  store.state?.errors.filter((e) => e.startsWith(`${path} :`)).length ?? 0;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Erreurs de `checkStudio` qui nomment la note : chemin entier, borné (début ou espace avant ;
+ * espace, `:`, `,` ou fin après). `catalogue/abc.md` ne compte pas pour `catalogue/ab.md`, ni
+ * `data/catalogue/ab.md` pour `catalogue/ab.md` ; « en double : A et B » compte pour A et B.
+ */
+const errorCount = (path: string) => {
+  const re = new RegExp(`(?:^|\\s)${escapeRe(path)}(?=[\\s:,]|$)`);
+  return store.state?.errors.filter((e) => re.test(e)).length ?? 0;
+};
 </script>
 
 <template>

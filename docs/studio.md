@@ -101,8 +101,8 @@ Retirer d'abord les usages.
 Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des séances.
 
 1. « Reporter les niveaux » n'est permis qu'une fois le programme **terminé** (aujourd'hui ≥
-   début + nombre de semaines). Le calcul est fait à l'ouverture : la raison d'un refus s'affiche
-   alors à côté du bouton.
+   début + nombre de semaines). Avant, le bouton est grisé, avec la raison. L'aperçu est
+   calculé à l'ouverture ; il se referme si le programme est modifié entre-temps.
 2. Une fenêtre montre l'aperçu avant → après et les programmes concernés, puis demande
    confirmation.
 3. Dans l'éditeur, le bouton est grisé tant que le programme n'est pas enregistré.
