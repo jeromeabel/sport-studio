@@ -145,6 +145,13 @@ function cuesOf(v: unknown): string[] {
   return v;
 }
 
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+function decodeBase64(v: string, name: string): Uint8Array {
+  if (v.length % 4 !== 0 || !BASE64.test(v)) throw new HttpError(400, `${name} : base64 invalide`);
+  return new Uint8Array(Buffer.from(v, "base64"));
+}
+
 const isPng = (data: Uint8Array) =>
   data.length >= 8 && PNG_SIGNATURE.every((b, i) => data[i] === b);
 
@@ -188,7 +195,7 @@ function fieldsOf(e: ZodError): Record<string, string> {
   return fields;
 }
 
-/** Chemin et texte de la note ; schéma puis fuite (catalogue public) → 422. */
+/** Chemin et texte de la note ; schéma, puis fuite (catalogue public) → 422. */
 function buildNote(kind: Kind, slug: string, input: Json): { path: string; text: string } {
   const data = input.data;
   if (!isRecord(data)) throw new HttpError(400, "data : objet attendu");
@@ -199,16 +206,15 @@ function buildNote(kind: Kind, slug: string, input: Json): { path: string; text:
   const path = notePath(kind, slug, data.private === true);
   const text = serializeNote(data, body);
   const parsed = SCHEMAS[kind].safeParse(parseNote(text).data);
-  const fields = parsed.success ? undefined : fieldsOf(parsed.error);
+  if (!parsed.success) {
+    throw new HttpError(422, `${path} : note invalide`, { fields: fieldsOf(parsed.error) });
+  }
   if (path.startsWith("catalogue/")) {
     const leaks = findLeaks([{ path, content: text }]);
     if (leaks.length > 0) {
-      throw new HttpError(422, `fuite vers le catalogue public refusée : ${leaks.join(" ; ")}`, {
-        fields,
-      });
+      throw new HttpError(422, `fuite vers le catalogue public refusée : ${leaks.join(" ; ")}`);
     }
   }
-  if (fields) throw new HttpError(422, `${path} : note invalide`, { fields });
   return { path, text };
 }
 
@@ -252,6 +258,26 @@ async function writeAll(root: string, ops: WriteOp[]) {
   }
 }
 
+/** Images (chemins relatifs à la racine) citées par les postures d'une note ; illisible → aucune. */
+function posturesOf(path: string, text: string): string[] {
+  try {
+    const postures = parseNote(text).data.postures;
+    if (!Array.isArray(postures)) return [];
+    return postures.flatMap((p: unknown) =>
+      isRecord(p) && typeof p.image === "string" ? [`${dirname(path)}/${p.image}`] : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Images citées par une note, à l'exception de `except`. */
+function referencedImages(files: StudioFiles, except?: string): Set<string> {
+  return new Set(
+    files.notes.filter((n) => n.path !== except).flatMap((n) => posturesOf(n.path, n.text)),
+  );
+}
+
 // --- Routes --------------------------------------------------------------------------------
 
 async function putNote(root: string, input: Json) {
@@ -261,8 +287,20 @@ async function putNote(root: string, input: Json) {
   const data = isRecord(input.data) ? input.data : {};
   checkBase(files, kind, slug, notePath(kind, slug, data.private === true), input.base);
   const { path, text } = buildNote(kind, slug, input);
-  refuseNewErrors(checkFuture(files, [{ path, text }]));
+  // Postures retirées : leur PNG n'est plus cité par rien d'autre → supprimé avec l'enregistrement.
+  const orphans: string[] = [];
+  if (kind === "exercise") {
+    const before = textAt(files, path);
+    const kept = new Set(posturesOf(path, text));
+    const others = referencedImages(files, path);
+    for (const image of before === undefined ? [] : posturesOf(path, before)) {
+      if (!kept.has(image) && !others.has(image) && files.images.has(image)) orphans.push(image);
+    }
+  }
+  const unique = [...new Set(orphans)];
+  refuseNewErrors(checkFuture(files, [{ path, text }], { remove: unique }));
   await writeText(root, path, text);
+  for (const image of unique) await rm(join(root, image), { force: true }).catch(() => {});
   return json(await readState(root));
 }
 
@@ -280,12 +318,14 @@ async function createExercise(root: string, input: Json) {
     if (typeof img.base64 !== "string") throw new HttpError(400, `${img.name} : base64 attendu`);
     return {
       path: `${dir}/${img.name}`,
-      data: pngOf(new Uint8Array(Buffer.from(img.base64, "base64"))),
+      data: pngOf(decodeBase64(img.base64, img.name)),
     };
   });
   const paths = images.map((i) => i.path);
   if (new Set(paths).size !== paths.length) throw new HttpError(400, "image en double");
-  const existing = paths.find((p) => files.images.has(p));
+  // Un PNG déjà sur disque mais cité par aucune note est un reste : il est écrasé.
+  const cited = referencedImages(files);
+  const existing = paths.find((p) => files.images.has(p) && cited.has(p));
   if (existing) throw new HttpError(409, `${existing} : existe déjà`);
 
   const { path, text } = buildNote("exercise", slug, input);
@@ -348,12 +388,37 @@ async function deleteNote(root: string, input: Json) {
   return json(await readState(root));
 }
 
+/** La publication ne doit introduire aucune erreur (séance, programme…) : sinon 422, rien déplacé. */
+async function checkPublishFuture(root: string, slug: string) {
+  const files = await loadStudioFiles(root);
+  const source = notePath("exercise", slug, true);
+  const before = textAt(files, source);
+  if (before === undefined || textAt(files, notePath("exercise", slug, false)) !== undefined)
+    return;
+  const note = parseNote(before);
+  const target = notePath("exercise", slug, false);
+  const images = posturesOf(source, before).filter((i) => files.images.has(i));
+  const text = serializeNote({ ...note.data, private: false }, note.body);
+  const moved = images.map((i) => `catalogue/${i.slice(i.lastIndexOf("/") + 1)}`);
+  refuseNewErrors(
+    checkFuture(
+      files,
+      [
+        { path: source, text: null },
+        { path: target, text },
+      ],
+      { add: moved, remove: images },
+    ),
+  );
+}
+
 async function publish(root: string, slug: string) {
+  await checkPublishFuture(root, slug);
   try {
     await publishExercise(root, slug);
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    throw new HttpError(e instanceof PublishError ? e.status : 422, message);
+    if (e instanceof PublishError) throw new HttpError(e.status, e.message);
+    throw e; // erreur disque : 500 (NoteError : 422) par handleStudio
   }
   return json(await readState(root));
 }

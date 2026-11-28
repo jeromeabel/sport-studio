@@ -26,6 +26,8 @@ export function studioPlugin(): Plugin {
         };
         const tooBig = () => {
           res.setHeader("Connection", "close");
+          // La réponse part d'abord ; ensuite on coupe l'envoi du reste du corps.
+          res.once("finish", () => req.destroy());
           send(
             413,
             "application/json; charset=utf-8",
@@ -35,12 +37,20 @@ export function studioPlugin(): Plugin {
 
         if (Number(req.headers["content-length"] ?? 0) > MAX_BODY) {
           tooBig();
-          req.resume();
           return;
         }
         const chunks: Buffer[] = [];
         let size = 0;
         let refused = false;
+        req.on("error", () => {
+          if (refused || res.headersSent) return;
+          refused = true;
+          send(
+            400,
+            "application/json; charset=utf-8",
+            JSON.stringify({ error: "requête interrompue" }),
+          );
+        });
         req.on("data", (chunk: Buffer) => {
           if (refused) return;
           size += chunk.length;
