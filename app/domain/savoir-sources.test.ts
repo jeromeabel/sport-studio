@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { SAVOIR_WHITELIST, isWhitelistedUrl } from "./savoir-sources";
+
+describe("isWhitelistedUrl", () => {
+  it.each([
+    ["https://www.has-sante.fr/jcms/x", true],
+    ["https://has-sante.fr", true],
+    ["https://WWW.HAS-SANTE.FR/x", true],
+    ["https://bjsm.bmj.com/content/1", true],
+    ["https://www.bmj.com/x", false],
+    ["https://has-sante.fr.evil.com/x", false],
+    ["https://faux-has-sante.fr/x", false],
+    ["http://www.has-sante.fr/x", false],
+    ["pas une url", false],
+    ["", false],
+    ["https://example.org/a", false],
+  ])("%s → %s", (url, expected) => expect(isWhitelistedUrl(url)).toBe(expected));
+});
+
+describe("SAVOIR_WHITELIST", () => {
+  const domains = SAVOIR_WHITELIST.map((e) => e.domain);
+  it("domaines uniques, en minuscules, sans www ni schéma", () => {
+    expect(new Set(domains).size).toBe(domains.length);
+    for (const d of domains) {
+      expect(d).toBe(d.toLowerCase());
+      expect(d).not.toMatch(/^www\.|:\/\/|\//);
+    }
+  });
+  it("ensemble exact des 13 domaines", () => {
+    expect([...domains].sort()).toEqual(
+      [
+        "has-sante.fr",
+        "inserm.fr",
+        "ameli.fr",
+        "santepubliquefrance.fr",
+        "who.int",
+        "nhs.uk",
+        "acsm.org",
+        "sfphysio.fr",
+        "ordremk.fr",
+        "cochrane.org",
+        "cochranelibrary.com",
+        "bjsm.bmj.com",
+        "jospt.org",
+      ].sort(),
+    );
+  });
+});

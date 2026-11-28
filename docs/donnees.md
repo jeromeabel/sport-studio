@@ -218,6 +218,40 @@ items:
 Au téléphone : au plus 2 conseils par exercice et 3 par séance ; réglables par source dans
 Données.
 
+## Savoir (`data/savoir/{sport,medical}/<slug>.md`)
+
+Une note par sujet, lue par le coach, jamais compilée dans le bundle. Frontmatter :
+
+| Champ       | Rôle                                                                        |
+| ----------- | --------------------------------------------------------------------------- |
+| `origine`   | `soignant`, `vault` ou `web` (rang décroissant : le soignant l'emporte)     |
+| `source`    | obligatoire : URL principale (`web`), lien de note du vault, avis cité      |
+| `date`      | `AAAA-MM-JJ`                                                                |
+| `confiance` | `haute`, `moyenne` ou `basse`                                               |
+| `concerne`  | étiquettes libres (slugs d'exercices, notions), non contrôlées              |
+
+Une note `origine: web` (écrite par le skill `savoir`) porte des règles courtes avec renvois `[n]`
+et une section finale `## Sources` numérotée (titre, organisme, URL, date de consultation).
+`pnpm coach:check` refuse alors : une `source` hors liste blanche (`app/domain/savoir-sources.ts`,
+https seulement), une section `## Sources` absente, sans URL ou avec une URL hors liste, une
+`source` absente de `## Sources`, une URL hors liste ailleurs dans le corps, une entrée `n.` sans URL, un renvoi `[n]` sans entrée `n.`. Les notes `vault` et
+`soignant` ne sont contrôlées que sur leur format. Exemple (inventé) :
+
+```markdown
+---
+origine: web
+source: https://www.has-sante.fr/exemple
+date: 2026-12-07
+confiance: haute
+concerne: [planche, gainage]
+---
+- Règle courte et actionnable. [1]
+
+## Sources
+
+1. Titre — HAS — https://www.has-sante.fr/exemple — consulté le 2026-12-07
+```
+
 ## Journal (téléphone)
 
 Le journal vit dans le téléphone (IndexedDB) ; il n'en sort que par l'export, à la demande.
