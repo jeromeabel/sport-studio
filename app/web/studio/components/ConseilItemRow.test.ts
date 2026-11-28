@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test } from "vitest";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
+import type { ConseilItem } from "../../../domain/proposition";
 import ConseilItemRow from "./ConseilItemRow.vue";
 
 enableAutoUnmount(afterEach);
@@ -33,4 +34,20 @@ test("désactiver : sans texte connu, seul le slug", () => {
     },
   });
   expect(w.find("[data-testid=target-text]").exists()).toBe(false);
+});
+
+const addItem: ConseilItem = { id: "c1", action: "add", text: "Souffler", why: "Test", refs: [] };
+
+test("le champ suit item.final quand la prop change après montage", async () => {
+  const w = mount(ConseilItemRow, { props: { ...props, item: addItem } });
+  await w.find("[data-action=modify]").trigger("click");
+  expect((w.find("[data-field=final]").element as HTMLInputElement).value).toBe("Souffler");
+  await w.setProps({ item: { ...addItem, decision: "modified", final: "Expirer" } });
+  expect((w.find("[data-field=final]").element as HTMLInputElement).value).toBe("Expirer");
+});
+
+test("locked : ni boutons ni champ (non actionnable)", () => {
+  const w = mount(ConseilItemRow, { props: { ...props, locked: true, item: addItem } });
+  expect(w.find("button").exists()).toBe(false);
+  expect(w.find("[data-field=final]").exists()).toBe(false);
 });

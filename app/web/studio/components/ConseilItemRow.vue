@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { ConseilText } from "../../../domain/conseil";
 import type { ConseilItem } from "../../../domain/proposition";
@@ -25,6 +25,12 @@ const DECISION_LABELS = { accepted: "accepté", modified: "modifié", refused: "
 
 const editing = ref(false);
 const text = ref(props.item.final ?? props.item.text ?? "");
+watch(
+  () => [props.item.final, props.item.text],
+  () => {
+    text.value = props.item.final ?? props.item.text ?? "";
+  },
+);
 const valid = computed(() => ConseilText.safeParse(text.value).success);
 const same = computed(() => text.value === props.item.text);
 
