@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { findLeaks, findOrphanImages, isCatalogueNote } from "../domain/leaks";
 import { serializeNote } from "../domain/note";
-import { stagedFiles, trackedFiles } from "./staged";
+import { orphanImagesInRepo, stagedFiles, trackedFiles } from "./staged";
 
 const note = (isPrivate: boolean) =>
   serializeNote(
@@ -86,5 +86,15 @@ describe("stagedFiles + findLeaks", () => {
     const r = orphans();
     expect(r).toHaveLength(1);
     expect(r[0]).toMatch(/^catalogue\/x-2\.png/);
+  });
+
+  test("PNG orphelin déjà suivi, hors du commit → signalé", () => {
+    writeFileSync(join(dir, "catalogue/vieux.png"), "png");
+    git("add", "catalogue");
+    git("commit", "-q", "-m", "png");
+    expect(stagedFiles(dir)).toEqual([]);
+    const r = orphanImagesInRepo(dir);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/^catalogue\/vieux\.png/);
   });
 });

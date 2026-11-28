@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { NoteError, parseNote } from "./note";
 import { ExerciseFrontmatter, formatZodError } from "./schema";
 
@@ -7,6 +8,12 @@ export type TrackedFile = { path: string; content: string };
 export const isCatalogueNote = (path: string) => {
   const p = path.toLowerCase();
   return p.startsWith("catalogue/") && p.endsWith(".md");
+};
+
+/** Chemin d'une image de posture relatif au dépôt, normalisé, en minuscules. */
+const resolveImage = (notePath: string, image: string) => {
+  const dir = notePath.slice(0, notePath.lastIndexOf("/") + 1);
+  return posix.normalize(`${dir}${image}`).toLowerCase();
 };
 
 function checkCatalogueNote({ path, content }: TrackedFile): string[] {
@@ -24,7 +31,13 @@ function checkCatalogueNote({ path, content }: TrackedFile): string[] {
       `${path} : note \`private: true\` interdite dans catalogue/ (public) ; sa place est data/catalogue/`,
     ];
   }
-  return [];
+  const escaping = parsed.data.postures.filter(
+    (p) => !resolveImage(path, p.image).startsWith("catalogue/"),
+  );
+  return escaping.map(
+    (p) =>
+      `${path} : image « ${p.image} » sort de catalogue/ (public) ; une posture doit citer un PNG sous catalogue/`,
+  );
 }
 
 /** Garde anti-fuite : un message par fuite (chemin interdit, zip, note du catalogue non publique). */
@@ -51,8 +64,7 @@ function postureImages({ path, content }: TrackedFile): string[] {
   }
   const parsed = ExerciseFrontmatter.safeParse(data);
   if (!parsed.success) return [];
-  const dir = path.slice(0, path.lastIndexOf("/") + 1);
-  return parsed.data.postures.map((p) => `${dir}${p.image}`.toLowerCase());
+  return parsed.data.postures.map((p) => resolveImage(path, p.image));
 }
 
 /**

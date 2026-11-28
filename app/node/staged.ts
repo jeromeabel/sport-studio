@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { isCatalogueNote, type TrackedFile } from "../domain/leaks";
+import { findOrphanImages, isCatalogueNote, type TrackedFile } from "../domain/leaks";
 
 const git = (cwd: string, args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
@@ -20,3 +20,18 @@ export const stagedFiles = (cwd: string): TrackedFile[] =>
 
 /** Fichiers suivis, contenu lu depuis l'index. */
 export const trackedFiles = (cwd: string): TrackedFile[] => readPaths(cwd, ["ls-files", "-z"]);
+
+/**
+ * PNG orphelins du catalogue : ceux du commit et ceux déjà suivis par git
+ * (`git ls-files catalogue/*.png`), qu'aucune posture d'une note ne cite.
+ */
+export const orphanImagesInRepo = (cwd: string): string[] => {
+  const pngs = new Set([
+    ...stagedFiles(cwd).map((f) => f.path),
+    ...git(cwd, ["ls-files", "-z", "--", "catalogue/*.png"]).split("\0").filter(Boolean),
+  ]);
+  return findOrphanImages(
+    [...pngs],
+    trackedFiles(cwd).filter((f) => isCatalogueNote(f.path)),
+  );
+};
