@@ -1,0 +1,115 @@
+/** Raster RGBA 8 bits, 4 octets par pixel, ligne par ligne. */
+export type Rgba = { width: number; height: number; data: Uint8ClampedArray };
+
+export type Color = [number, number, number];
+
+export type BgCheck = { kind: "uniform"; color: Color } | { kind: "transparent" };
+
+export class ImageError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ImageError";
+  }
+}
+
+const UNIFORM_SHARE = 0.98;
+const UNIFORM_DIST = 24;
+const TRANSPARENT_ALPHA = 8;
+const CHECKER_SHARE = 0.9;
+const CHECKER_GROUP_SHARE = 0.3;
+const CHECKER_LIGHT = 150;
+const FLOOD_DIST = 80;
+const OPAQUE_FROM = 40;
+
+const MSG_NOT_UNIFORM =
+  "fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)";
+const MSG_CHECKER = "faux damier : regénérer sur fond blanc uni";
+
+/** Distance de couleur : plus grand écart absolu sur R, G, B. */
+function dist(data: Uint8ClampedArray, o: number, c: Color): number {
+  return Math.max(
+    Math.abs(data[o] - c[0]),
+    Math.abs(data[o + 1] - c[1]),
+    Math.abs(data[o + 2] - c[2]),
+  );
+}
+
+/** Indices (en pixels) du bord, sans doublon. */
+function borderIndices(img: Rgba): number[] {
+  const { width: w, height: h } = img;
+  const out: number[] = [];
+  for (let y = 0; y < h; y++) {
+    if (y === 0 || y === h - 1) for (let x = 0; x < w; x++) out.push(y * w + x);
+    else {
+      out.push(y * w);
+      if (w > 1) out.push(y * w + w - 1);
+    }
+  }
+  return out;
+}
+
+function median(values: number[]): number {
+  const s = [...values].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+}
+
+/** Deux groupes clairs distincts couvrant ≥ 90 % du bord, chacun ≥ 30 %. */
+function isFakeChecker(img: Rgba, border: number[]): boolean {
+  const d = img.data;
+  const light = border.filter(
+    (p) =>
+      d[p * 4] >= CHECKER_LIGHT && d[p * 4 + 1] >= CHECKER_LIGHT && d[p * 4 + 2] >= CHECKER_LIGHT,
+  );
+  if (light.length < border.length * CHECKER_SHARE) return false;
+  const sum = (p: number) => d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2];
+  const ref = (p: number): Color => [d[p * 4], d[p * 4 + 1], d[p * 4 + 2]];
+  const a = ref(light.reduce((best, p) => (sum(p) > sum(best) ? p : best)));
+  const rest = light.filter((p) => dist(d, p * 4, a) > UNIFORM_DIST);
+  if (rest.length === 0) return false;
+  const b = ref(rest[0]);
+  const inB = rest.filter((p) => dist(d, p * 4, b) <= UNIFORM_DIST).length;
+  const inA = light.length - rest.length;
+  const need = border.length * CHECKER_GROUP_SHARE;
+  return inA >= need && inB >= need && inA + inB >= border.length * CHECKER_SHARE;
+}
+
+/** Contrôle le fond : transparent, uni, ou refus (`ImageError`). */
+export function checkBackground(img: Rgba): BgCheck {
+  const border = borderIndices(img);
+  const d = img.data;
+  const clear = border.filter((p) => d[p * 4 + 3] <= TRANSPARENT_ALPHA).length;
+  if (clear >= border.length * UNIFORM_SHARE) return { kind: "transparent" };
+  const color: Color = [0, 1, 2].map((c) => median(border.map((p) => d[p * 4 + c]))) as Color;
+  const close = border.filter((p) => dist(d, p * 4, color) <= UNIFORM_DIST).length;
+  if (close >= border.length * UNIFORM_SHARE) return { kind: "uniform", color };
+  throw new ImageError(isFakeChecker(img, border) ? MSG_CHECKER : MSG_NOT_UNIFORM);
+}
+
+/** Fond → alpha : diffusion 4-connexe depuis le bord ; renvoie un nouveau raster. */
+export function backgroundToAlpha(img: Rgba, color: Color): Rgba {
+  const { width: w, height: h } = img;
+  const data = new Uint8ClampedArray(img.data);
+  const seen = new Uint8Array(w * h);
+  const queue: number[] = [];
+  const push = (p: number) => {
+    if (seen[p] || dist(img.data, p * 4, color) > FLOOD_DIST) return;
+    seen[p] = 1;
+    queue.push(p);
+  };
+  for (const p of borderIndices(img)) push(p);
+  for (let head = 0; head < queue.length; head++) {
+    const p = queue[head];
+    const x = p % w;
+    const y = (p - x) / w;
+    if (x > 0) push(p - 1);
+    if (x < w - 1) push(p + 1);
+    if (y > 0) push(p - w);
+    if (y < h - 1) push(p + w);
+  }
+  for (const p of queue) {
+    const d = dist(img.data, p * 4, color);
+    data[p * 4 + 3] = d <= OPAQUE_FROM ? 0 : Math.round((255 * (d - OPAQUE_FROM)) / OPAQUE_FROM);
+  }
+  return { width: w, height: h, data };
+}
