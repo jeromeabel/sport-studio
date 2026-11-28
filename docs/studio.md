@@ -55,6 +55,35 @@ Rien de personnel ne doit être dans la note publiée (voir « Règle de partage
 [donnees.md](donnees.md)). Équivalent en ligne de commande : `pnpm exo:publish <slug>`. Dépublier
 n'existe pas.
 
+## Ajouter ou reprendre un exercice
+
+Le skill Claude Code `catalogue` prépare la fiche d'un exercice et nettoie son image. Il n'écrit
+que dans `catalogue/` et `data/catalogue/`, propose avant d'écrire, et ne publie jamais.
+
+- **Nouveau** (« ajoute un exercice … ») : le skill propose slug, nom, type, zones, matériel,
+  dose générique, consignes et postures prévues. Il donne ensuite le prompt Gemini, une copie par
+  posture. Vous générez l'image dans Gemini et donnez le chemin du PNG ; le skill lance
+  `pnpm exo:image`, écrit la note (privée, dans `data/catalogue/`) après accord, puis
+  `pnpm compile`.
+- **Reprise** (« reprends `<slug>` ») : le skill lit la note, dit ce qui manque et propose un
+  avant / après. Il ajoute ou corrige ; une consigne n'est jamais effacée ni réécrite sans votre
+  accord sur cette consigne. L'image n'est refaite que si vous fournissez un nouveau PNG.
+
+Le prompt Gemini vit dans le skill (`.claude/skills/catalogue/SKILL.md`). Il demande un **fond
+blanc pur uni**, jamais « transparent » (Gemini dessinerait un faux damier), et aucun texte dans
+l'image.
+
+`pnpm exo:image <png> <slug> [--posture <n>]` rend le fond transparent, recadre la figure avec une
+marge et ramène le grand côté à 768 px (jamais d'agrandissement). L'image va à côté de la note
+(`catalogue/` ou `data/catalogue/`, par défaut ce dernier) : `<slug>.png`, ou `<slug>-<n>.png`
+avec `--posture <n>` (n ≥ 2). Une image existante est remplacée (message « remplacée »). La
+commande n'écrit que l'image, jamais la note.
+
+Elle refuse, sans rien écrire (code de sortie 1) : fond pas uni, faux damier, image vide après
+détourage, fichier qui n'est pas un PNG, slug invalide, `--posture` invalide. Dans les trois
+premiers cas, regénérer l'image avec le prompt du skill. Elle signale sans refuser un petit logo
+retiré dans un coin, une petite source ou un fichier lourd.
+
 ## Supprimer
 
 Un exercice ou une séance **utilisé** ne peut pas être supprimé : le studio affiche la liste de

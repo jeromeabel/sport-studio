@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 6 et 7a faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach). Le reste du lot 7 (skills `savoir` et `catalogue`) reste à faire ; l'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 6, 7a et 7b faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image`). Le reste du lot 7 (skill `savoir`) reste à faire ; l'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -24,11 +24,11 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 - Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
 - Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
   le comportement du minuteur, le journal et le PDF).
-- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : six livrés, le lot 7 en cours (7a conseils ancrés fait ; reste skills `savoir` et `catalogue`).
+- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : six livrés, le lot 7 en cours (7a conseils ancrés et 7b skill `catalogue` faits ; reste le skill `savoir`).
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak-guard`, `captures`, `coach:check`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:image`, `leak-guard`, `captures`, `coach:check`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -39,6 +39,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `leak
 | `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip`                     |
 | `pnpm migrate <dossier>`    | Migration unique depuis les scripts du vault (refuse si déjà fait)  |
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
+| `pnpm exo:image <png> <slug> [--posture <n>]` | Posture sur fond transparent, recadrée, 768 px → `catalogue/` ou `data/catalogue/` |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]`    | Captures 360×640 / 412×915, sombre et clair → `data/captures/` (skill `captures`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
@@ -146,7 +147,7 @@ export), composants minces. UI en français.
 | Skill | Rôle |
 | ----- | ---- |
 | `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, programme, progression, conseils) |
-| `catalogue` (prévu, lot 7) | PNG → note d'exercice ; porte le prompt Gemini de style |
+| `catalogue` (existe) | PNG → note d'exercice ; porte le prompt Gemini de style |
 | `savoir` (prévu, lot 7) | recherche web sur liste blanche → notes sourcées |
 | `import-vault` (existe) | copie les notes utiles de `secondbrain`, garde le lien |
 

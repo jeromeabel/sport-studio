@@ -1,0 +1,104 @@
+---
+name: catalogue
+description: Catalogue d'exercices du studio. Mode nouveau (« ajoute un exercice … ») : propose la fiche, donne le prompt Gemini, nettoie le PNG avec `pnpm exo:image`, écrit la note après accord. Mode reprise (« reprends <slug> ») : propose des ajouts et corrections à une note existante, nouvelle image si fournie. N'écrit que dans `catalogue/` et `data/catalogue/`.
+---
+
+# catalogue
+
+Le skill **propose**, l'utilisateur **décide**. Il décrit une méthode : aucun fait du profil ne
+s'y écrit. Il n'écrit que dans `catalogue/` et `data/catalogue/` (note et PNG). Il n'appelle pas
+Gemini : l'utilisateur génère l'image lui-même et donne le chemin du PNG.
+
+Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conseil de traitement.
+
+## Lectures d'abord
+
+1. `app/domain/schema.ts` : champs, types, matériel et lieux autorisés (`ExerciseFrontmatter`).
+2. Le catalogue (`catalogue/`, `data/catalogue/`) : éviter les doublons de slug ou de nom,
+   reprendre le ton des consignes existantes.
+3. `docs/donnees.md` : format d'une note d'exercice.
+
+## Mode nouveau (« ajoute un exercice … »)
+
+1. Proposer **en une fois** : slug (`a-z`, `0-9`, `-`), `name`, `type`, `zones[]`, `equipment[]`,
+   `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 2 à 4
+   consignes courtes, et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
+2. Donner le prompt Gemini ci-dessous : une copie par posture, seule la dernière ligne change.
+3. L'utilisateur dépose le PNG (chemin donné dans la conversation) : lancer
+   `pnpm exo:image <png> <slug>` (`--posture <n>` pour la 2e image et suivantes, n ≥ 2). En cas
+   de refus, expliquer (table ci-dessous) et redonner le prompt avec la correction utile.
+4. Écrire `data/catalogue/<slug>.md` après accord : `private: true`, `postures[]` (`image`,
+   `label`), consignes = liste en tête du corps.
+5. `pnpm compile` ; signaler toute erreur et la corriger.
+
+## Mode reprise (« reprends <slug> »), un exercice à la fois
+
+1. Lire la note et son image. Dire ce qui manque : zones vides, une seule consigne, image opaque
+   ou hétérogène. Pour l'image, donner le prompt si l'utilisateur veut la refaire.
+2. Proposer un **avant / après** du frontmatter et des consignes : ajouts et corrections seulement.
+   Aucune consigne n'est effacée ni réécrite sans accord explicite sur cette consigne. Le reste
+   du corps (notes libres, ligne « Migré du vault ») est gardé tel quel.
+3. Image : seulement si l'utilisateur fournit un nouveau PNG généré au prompt ; sinon l'ancienne
+   reste. Les anciens PNG ne sont ni convertis ni passés en gris : une reprise d'image = une
+   nouvelle image Gemini. Scinder une ancienne image à deux temps (gauche · droite, départ ·
+   arrivée) = deux nouvelles images, `pnpm exo:image` pour chacune, et `postures[]` mis à jour
+   (un `label` par image).
+4. Écrire après accord, à l'endroit où la note vit déjà (`catalogue/` ou `data/catalogue/`) ;
+   `pnpm compile`, et `pnpm leak-guard` si la note est dans `catalogue/`.
+
+`pnpm exo:image` n'écrit que l'image, jamais la note : ajouter ou modifier `{image, label}` dans
+`postures[]` se fait ici, avec accord, dans le même pas que l'écriture de la note.
+
+## Règles communes
+
+- La note décrit l'exercice **pour n'importe qui**. Tout ce qui concerne l'utilisateur (son
+  dosage, son palier, ses statuts, une douleur, un avis de soignant) est refusé dans la note et
+  renvoyé vers le coach (conseil) ou le studio (séance).
+- Aucun diagnostic, aucune cause, aucun traitement dans les consignes.
+- Ne jamais toucher à `data/seances/`, `data/programmes/`, `data/conseils/`.
+- Ne jamais lancer `pnpm exo:publish` : publier est une décision de l'utilisateur.
+
+## Prompt Gemini
+
+Pas de « fond transparent » dans le prompt : Gemini dessine alors un faux damier opaque. On
+demande un fond blanc pur uni, `exo:image` fait la transparence. Copier le bloc, remplacer la
+dernière ligne.
+
+```text
+Illustration d'une seule personne réalisant un exercice au poids du corps. Une seule posture
+dans l'image. Silhouette simple et neutre : pas de visage détaillé, pas de genre marqué, pas de
+tenue de marque. Corps entier visible dans le cadre.
+Style : aplat gris moyen uniforme pour le corps, contour gris foncé net et épais. Pas de
+dégradé, pas d'ombre portée, pas de sol dessiné.
+Fond : blanc pur uni (#FFFFFF), rien d'autre dans l'image.
+Jamais de texte, de lettres, de chiffres, de flèches, de logo ni de filigrane.
+Si l'exercice utilise du matériel (chaise, élastique, mur, matelas...), le dessiner dans le même
+style, en gris plus clair que le corps.
+Posture : <description en une phrase>, vue de <profil|face|trois-quarts>
+```
+
+Un exercice à plusieurs temps (départ / arrivée, gauche / droite) = plusieurs images, une par
+posture, chacune avec son `label` dans `postures[]`.
+
+## Refus de `pnpm exo:image`
+
+Un refus affiche le message puis « image refusée, rien d'écrit » (code de sortie 1). Le succès
+affiche `<chemin> écrite (<l>×<h>, <n> Ko)`, suivi de ` — remplacée` si une image existait
+(c'est la reprise : l'ancienne reste récupérable dans git), puis des lignes `note : …`.
+
+| Message | À dire / corriger dans le prompt |
+| --- | --- |
+| `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre » ; vérifier que la figure ne touche pas le bord ; ancien PNG coloré : regénérer |
+| `faux damier : regénérer sur fond blanc uni` | Ne pas demander de transparence ; redemander « fond blanc pur uni » |
+| `image vide après détourage` | L'image est toute blanche ou toute de la couleur du fond : regénérer avec une figure grise à contour foncé |
+| `pas un PNG` | Exporter ou enregistrer au format PNG |
+| `slug invalide (a-z, 0-9, -)` | Corriger le slug (minuscules, chiffres, tirets) |
+| `--posture : entier ≥ 2` | `--posture` prend un entier de 2 ou plus (la 1re image n'en a pas) |
+
+Notes non bloquantes (image écrite) :
+
+- `logo retiré dans un coin` : un petit élément détaché en coin a été retiré (filigrane Gemini).
+  Vérifier l'image ; si c'était une partie du dessin, regénérer.
+- `petite source (<l>×<h>) : gardée sans agrandissement` : demander une image plus grande si la
+  netteté compte.
+- `fichier lourd (<n> Ko)` : sans conséquence ; simplifier le dessin si cela se répète.
