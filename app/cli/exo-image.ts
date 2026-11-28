@@ -1,0 +1,28 @@
+import { resolve } from "node:path";
+import { ImageError } from "../domain/posture-bg";
+import { exoImage } from "../node/exo-image";
+
+const args = process.argv.slice(2);
+const flag = args.indexOf("--posture");
+let posture: number | undefined;
+if (flag !== -1) {
+  posture = Number(args[flag + 1]);
+  args.splice(flag, 2);
+}
+const [src, slug] = args;
+if (!src || !slug) {
+  console.error("usage : pnpm exo:image <png> <slug> [--posture <n>]");
+  process.exit(1);
+}
+try {
+  const r = await exoImage(process.cwd(), resolve(src), slug, posture);
+  console.log(
+    `${r.path} écrite (${r.width}×${r.height}, ${Math.round(r.bytes / 1024)} Ko)${r.replaced ? " — remplacée" : ""}`,
+  );
+  for (const n of r.notes) console.log(`note : ${n}`);
+} catch (e) {
+  if (!(e instanceof ImageError)) throw e;
+  console.error(e.message);
+  console.error("image refusée, rien d'écrit");
+  process.exit(1);
+}
