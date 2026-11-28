@@ -20,7 +20,10 @@ export async function compileToDisk(root: string, now: Date): Promise<CompileRes
   const buildDir = join(root, "data", "build");
   await mkdir(buildDir, { recursive: true });
   const ignore = join(root, "data", ".gitignore");
-  await access(ignore).catch(() => writeFile(ignore, "build/\n"));
+  await access(ignore).catch((e: NodeJS.ErrnoException) => {
+    if (e.code !== "ENOENT") throw e;
+    return writeFile(ignore, "build/\n");
+  });
   await writeFileAtomic(join(buildDir, "bundle.zip"), result.zip);
   return { ok: true, path: "data/build/bundle.zip", bytes: result.zip.length, count: result.count };
 }

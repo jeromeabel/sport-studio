@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -40,6 +40,13 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("stagedFiles + findLeaks", () => {
+  test("fichier remplacé par un lien symbolique (statut T) → listé", () => {
+    rmSync(join(dir, "catalogue/x.md"));
+    symlinkSync("elsewhere.md", join(dir, "catalogue/x.md"));
+    git("add", "catalogue/x.md");
+    expect(stagedFiles(dir).map((f) => f.path)).toEqual(["catalogue/x.md"]);
+  });
+
   test("rien d'indexé → rien", () => {
     expect(findLeaks(stagedFiles(dir))).toEqual([]);
   });

@@ -30,7 +30,7 @@ import { checkStudio, usedBy, type StudioFiles } from "../domain/studio";
 import { compileToDisk, localDate } from "./compile-disk";
 import { loadStudioFiles } from "./load";
 import { loadPropositions } from "./propositions";
-import { publishExercise } from "./publish";
+import { PublishError, publishExercise } from "./publish";
 import { checkFuture, notePath, readState, sha256, type FileOp, type Kind } from "./studio-state";
 import { writeFileAtomic } from "./write";
 
@@ -353,8 +353,7 @@ async function publish(root: string, slug: string) {
     await publishExercise(root, slug);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    const status = /existe déjà/.test(message) ? 409 : /introuvable/.test(message) ? 404 : 422;
-    throw new HttpError(status, message);
+    throw new HttpError(e instanceof PublishError ? e.status : 422, message);
   }
   return json(await readState(root));
 }

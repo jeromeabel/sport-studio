@@ -16,7 +16,7 @@ const FRONTMATTER = /^---\n([\s\S]*?)^---[ \t]*(?:\n|$)/m;
  * Sépare le frontmatter YAML du corps. Un frontmatter vide donne `{}` ; un YAML qui n'est pas
  * un objet (scalaire, liste) est refusé.
  */
-export function parseNote(raw: string): { data: unknown; body: string } {
+export function parseNote(raw: string): { data: Record<string, unknown>; body: string } {
   const text = normalize(raw);
   const match = text.startsWith("---\n") ? FRONTMATTER.exec(text) : null;
   if (!match) throw new NoteError("bloc de frontmatter `---` absent en tête de la note");
@@ -30,7 +30,7 @@ export function parseNote(raw: string): { data: unknown; body: string } {
   if (typeof data !== "object" || Array.isArray(data)) {
     throw new NoteError("le frontmatter doit être un objet YAML (clé: valeur)");
   }
-  return { data, body: text.slice(match[0].length) };
+  return { data: data as Record<string, unknown>, body: text.slice(match[0].length) };
 }
 
 /** `---\n<yaml>---\n<corps>` ; maps de `dose` et items de `postures` en flow, le reste en bloc. */

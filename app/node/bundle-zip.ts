@@ -22,7 +22,12 @@ export async function compileBundleZip(
 
   const files: Record<string, Uint8Array> = { ...bundle.files };
   for (const [target, source] of Object.entries(bundle.postures)) {
-    files[target] = new Uint8Array(await readFile(join(root, source)));
+    try {
+      files[target] = new Uint8Array(await readFile(join(root, source)));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+      return { errors: [`${source} : PNG introuvable`] };
+    }
   }
   return { zip: zipSync(files), count: Object.keys(files).length, errors: [] };
 }

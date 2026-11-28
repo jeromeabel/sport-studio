@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { publishExercise } from "./publish";
+import { PublishError, publishExercise } from "./publish";
 
 const note = (extra = "") => `---
 name: Pont fessier
@@ -115,5 +115,20 @@ describe("publishExercise", () => {
     expect(existsSync(join(root, "data/catalogue/pont.png"))).toBe(true);
     expect(existsSync(join(root, "catalogue/pont.md"))).toBe(false);
     expect(await readFile(join(root, "catalogue/pont.png"), "utf8")).toBe("autre");
+  });
+
+  it("erreurs typées : slug inconnu 404, cible existante 409, PNG introuvable 422", async () => {
+    const status = (p: Promise<unknown>) =>
+      p.then(
+        () => 0,
+        (e) => (e instanceof PublishError ? e.status : -1),
+      );
+    expect(await status(publishExercise(root, "absent"))).toBe(404);
+    await seed();
+    await writeFile(join(root, "catalogue/pont.md"), "déjà là");
+    expect(await status(publishExercise(root, "pont"))).toBe(409);
+    await rm(join(root, "catalogue/pont.md"));
+    await rm(join(root, "data/catalogue/pont.png"));
+    expect(await status(publishExercise(root, "pont"))).toBe(422);
   });
 });
