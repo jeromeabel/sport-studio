@@ -7,13 +7,17 @@ export class NoteError extends Error {
   }
 }
 
+/** Retire le BOM et normalise les fins de ligne (`\r\n` → `\n`). */
+const normalize = (text: string): string => text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+
 const FRONTMATTER = /^---\n([\s\S]*?)^---[ \t]*(?:\n|$)/m;
 
 /**
  * Sépare le frontmatter YAML du corps. Un frontmatter vide donne `{}` ; un YAML qui n'est pas
  * un objet (scalaire, liste) est refusé.
  */
-export function parseNote(text: string): { data: unknown; body: string } {
+export function parseNote(raw: string): { data: unknown; body: string } {
+  const text = normalize(raw);
   const match = text.startsWith("---\n") ? FRONTMATTER.exec(text) : null;
   if (!match) throw new NoteError("bloc de frontmatter `---` absent en tête de la note");
   let data: unknown;
@@ -51,8 +55,9 @@ export function splitCues(body: string): { cues: string[]; rest: string } {
   let i = 0;
   while (i < lines.length && lines[i].trim() === "") i++;
   const cues: string[] = [];
-  while (i < lines.length && lines[i].startsWith("- ")) {
-    cues.push(lines[i].slice(2).trim());
+  while (i < lines.length && /^-( |$)/.test(lines[i])) {
+    const cue = lines[i].slice(1).trim();
+    if (cue !== "") cues.push(cue);
     i++;
   }
   if (cues.length === 0) return { cues, rest: body };
@@ -66,7 +71,8 @@ export function joinCues(cues: string[], rest: string): string {
 }
 
 /** Vrai si le frontmatter porte des commentaires YAML (perdus à la réécriture). */
-export function hasFrontmatterComments(text: string): boolean {
+export function hasFrontmatterComments(raw: string): boolean {
+  const text = normalize(raw);
   const match = text.startsWith("---\n") ? FRONTMATTER.exec(text) : null;
   if (!match) return false;
   const doc = parseDocument(match[1]);

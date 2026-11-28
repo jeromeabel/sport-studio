@@ -45,13 +45,13 @@ const parseSegment = (segment: string): Dose | undefined => {
 
 /** Lit un texte de dose libre ; `undefined` si rien n'est reconnu (le minuteur fera « Fait »). */
 export const parseDose = (detail: string, phaseSubtitle?: string): Dose | undefined => {
-  const dose = detail
-    .split(/\s·\s|\sou\s/)
-    .map(parseSegment)
-    .find((d) => d !== undefined);
-  if (!dose) return undefined;
   const rest = phaseSubtitle ? REST_RE.exec(phaseSubtitle) : null;
   const restSeconds = rest ? Number(rest[1]) : 0;
-  const full = dose.sets !== undefined && restSeconds > 0 ? { ...dose, rest: restSeconds } : dose;
-  return Dose.safeParse(full).success ? full : undefined;
+  return detail
+    .split(/\s·\s|\sou\s/)
+    .map(parseSegment)
+    .map((dose) =>
+      dose && dose.sets !== undefined && restSeconds > 0 ? { ...dose, rest: restSeconds } : dose,
+    )
+    .find((d): d is Dose => d !== undefined && Dose.safeParse(d).success);
 };

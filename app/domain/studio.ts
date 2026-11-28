@@ -67,6 +67,12 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   const studio: Studio = { exercises: [], seances: [], programmes: [], conseils: [] };
   const exercisePaths = new Map<string, string>();
   const imageOwners = new Map<string, string>();
+  const unreadable = new Set<string>();
+  for (const image of files.images) {
+    if (/\.PNG$/i.test(image) && !image.endsWith(".png")) {
+      errors.push(`${image} : extension en minuscules attendue (.png)`);
+    }
+  }
 
   for (const { path, text } of files.notes) {
     const folder = folderOf(path);
@@ -81,6 +87,7 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       const r = parseWith(path, text, ExerciseFrontmatter);
       if (!r.ok) {
         errors.push(...r.errors);
+        unreadable.add(slug);
         continue;
       }
       const { data, body } = r.value;
@@ -88,12 +95,14 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
         errors.push(
           `${path} : exercice \`private: true\` interdit dans catalogue/ (public) ; sa place est data/catalogue/`,
         );
+        unreadable.add(slug);
         continue;
       }
       if (folder === "data/catalogue" && !data.private) {
         errors.push(
           `${path} : exercice \`private: false\` dans data/catalogue/ ; lancer \`pnpm exo:publish ${slug}\``,
         );
+        unreadable.add(slug);
         continue;
       }
       const first = exercisePaths.get(slug);
@@ -142,7 +151,7 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   for (const s of studio.seances) {
     for (const phase of s.phases) {
       for (const step of phase.steps) {
-        if (step.slug !== undefined && !known.has(step.slug)) {
+        if (step.slug !== undefined && !known.has(step.slug) && !unreadable.has(step.slug)) {
           errors.push(
             `data/seances/${s.slug}.md : étape ${step.id} : exercice « ${step.slug} » introuvable`,
           );
@@ -172,7 +181,9 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       "exercice" in c.anchor
         ? (["exercice", c.anchor.exercice, known.has(c.anchor.exercice)] as const)
         : (["séance", c.anchor.seance, seanceKnown.has(c.anchor.seance)] as const);
-    if (!ok) errors.push(`data/conseils/${c.slug}.md : anchor : ${kind} « ${target} » introuvable`);
+    if (!ok && !(kind === "exercice" && unreadable.has(target))) {
+      errors.push(`data/conseils/${c.slug}.md : anchor : ${kind} « ${target} » introuvable`);
+    }
   }
 
   return { studio, errors };

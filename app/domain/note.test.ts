@@ -57,3 +57,24 @@ test("hasFrontmatterComments", () => {
   expect(hasFrontmatterComments("---\nname: x\n---\n")).toBe(false);
   expect(hasFrontmatterComments("---\nname: x\n---\ncorps # pas un commentaire\n")).toBe(false);
 });
+
+const BOM = String.fromCharCode(0xfeff);
+
+test("BOM et CRLF : frontmatter et cues lus", () => {
+  const lf = "---\nname: x\n---\n- cue\n";
+  for (const text of [
+    `${BOM}${lf}`,
+    lf.replace(/\n/g, "\r\n"),
+    `${BOM}${lf.replace(/\n/g, "\r\n")}`,
+  ]) {
+    const { data, body } = parseNote(text);
+    expect(data).toEqual({ name: "x" });
+    expect(splitCues(body).cues).toEqual(["cue"]);
+  }
+  expect(hasFrontmatterComments(`${BOM}---\r\nname: x # c\r\n---\r\n`)).toBe(true);
+});
+
+test("cue réduit à un `-` nu : ignoré, la liste continue", () => {
+  const { body } = parseNote("---\nname: x\n---\n- a\n-\n- b\n");
+  expect(splitCues(body).cues).toEqual(["a", "b"]);
+});
