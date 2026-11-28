@@ -1,5 +1,6 @@
 import type { Conseil, ConseilAnchor, ConseilSource } from "../../domain/conseil";
 import type { Studio } from "../../domain/studio";
+import { deepEqual } from "./equal";
 
 /** Même règle que `notePath("conseil", …)` côté serveur (app/node/studio-state.ts). */
 export const conseilPath = (slug: string): string => `data/conseils/${slug}.md`;
@@ -107,5 +108,5 @@ export function conseilPayload(f: ConseilForm): { data: Record<string, unknown>;
   };
 }
 
-export const sameConseilForm = (a: ConseilForm, b: ConseilForm): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
+/** Égalité profonde, ordre des clés indifférent. */
+export const sameConseilForm = (a: ConseilForm, b: ConseilForm): boolean => deepEqual(a, b);

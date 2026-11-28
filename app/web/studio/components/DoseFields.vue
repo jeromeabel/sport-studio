@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, useId, watch } from "vue";
+import { deepEqualDose } from "../../../domain/dose-view";
 import { formatRangeInput, parseRangeInput } from "../../../domain/studio-edit";
 import type { Dose } from "../../../domain/schema";
 
@@ -52,7 +53,8 @@ const parsed = computed<Parsed>(() => {
   return { errors, dose: Object.keys(dose).length > 0 ? dose : undefined };
 });
 
-const same = (a: Dose | undefined, b: Dose | undefined) => JSON.stringify(a) === JSON.stringify(b);
+// Égalité profonde : une même dose dont les clés sont dans un autre ordre n'est pas un changement.
+const same = (a: Dose | undefined, b: Dose | undefined) => deepEqualDose(a, b);
 
 // Une dose changée de l'extérieur (rechargement) remplace la saisie.
 watch(

@@ -3,7 +3,9 @@ import { addWeeks, resolveSchedule } from "../../domain/programme";
 import { withTotalWeeks } from "../../domain/programme-edit";
 import {
   DAYS,
+  type Activity,
   type Block,
+  type Change,
   type Day,
   type DayItem,
   type DayPlan,
@@ -13,6 +15,7 @@ import {
   type Seance,
 } from "../../domain/schema";
 import { mondayOf } from "../../domain/week";
+import { ddmmyyyy } from "./text";
 
 /** Même règle que `notePath("programme", …)` côté serveur (app/node/studio-state.ts). */
 export const programmePath = (slug: string): string => `data/programmes/${slug}.md`;
@@ -78,8 +81,18 @@ export function programmeFrontmatter(f: ProgrammeForm): ProgrammeFrontmatter {
   });
 }
 
-export function programmePayload(f: ProgrammeForm): { data: ProgrammeFrontmatter; body: string } {
-  return { data: programmeFrontmatter(f), body: f.body };
+/** Bloc tel qu'écrit dans la note : `changes` absent quand il n'y en a pas. */
+export type PayloadBlock = Omit<Block, "changes"> & { changes?: Change[] };
+export type ProgrammePayloadData = Omit<ProgrammeFrontmatter, "blocks"> & {
+  blocks: PayloadBlock[];
+};
+
+export function programmePayload(f: ProgrammeForm): { data: ProgrammePayloadData; body: string } {
+  const fm = programmeFrontmatter(f);
+  const blocks = fm.blocks.map(({ changes, ...b }): PayloadBlock =>
+    changes.length > 0 ? { ...b, changes } : b,
+  );
+  return { data: { ...fm, blocks }, body: f.body };
 }
 
 export function programmeForm(p: ProgrammeFrontmatter, body: string): ProgrammeForm {
@@ -124,19 +137,19 @@ const sameBlock = (a: Block, b: Block): boolean =>
 
 /** Comparaison champ par champ, après nettoyage (doses : ordre des clés indifférent). */
 export function sameProgrammeForm(a: ProgrammeForm, b: ProgrammeForm): boolean {
-  const x = programmePayload(a);
-  const y = programmePayload(b);
+  const x = programmeFrontmatter(a);
+  const y = programmeFrontmatter(b);
   return (
-    x.body === y.body &&
-    x.data.name === y.data.name &&
-    x.data.start === y.data.start &&
-    x.data.goal === y.data.goal &&
+    a.body === b.body &&
+    x.name === y.name &&
+    x.start === y.start &&
+    x.goal === y.goal &&
     sameList(
-      x.data.rules,
-      y.data.rules,
+      x.rules,
+      y.rules,
       (r, s) => r.title === s.title && r.items.join("\n") === s.items.join("\n"),
     ) &&
-    sameList(x.data.blocks, y.data.blocks, sameBlock)
+    sameList(x.blocks, y.blocks, sameBlock)
   );
 }
 
@@ -167,6 +180,14 @@ export const removeDayItem = (days: Days, day: Day, index: number): Days =>
 
 export const setDayNote = (days: Days, day: Day, note: string): Days =>
   withPlan(days, day, (p) => ({ ...p, note }));
+
+/** Libellé français d'une activité, repris comme libellé par défaut d'un nouvel élément. */
+export const ACTIVITY_LABELS: Record<Activity, string> = {
+  karate: "Karaté",
+  velo: "Vélo",
+  marche: "Marche",
+  footing: "Footing",
+};
 
 export const setActivityLabel = (days: Days, day: Day, index: number, label: string): Days =>
   withPlan(days, day, (p) => ({
@@ -199,7 +220,10 @@ export type GridItem = { label: string; main: boolean; steps: GridStep[] };
 export type GridCell = { day: Day; note?: string; items: GridItem[]; changed: boolean };
 export type GridWeek = { week: number; block: number; cells: GridCell[] };
 
-/** Semaines × jours, doses résolues ; étapes filtrées par jour comme sur le téléphone. */
+/**
+ * Semaines × jours, doses résolues ; étapes filtrées par jour et étapes `paused` retirées,
+ * comme sur le téléphone.
+ */
 export function gridModel(
   p: Programme,
   seances: Seance[],
@@ -211,7 +235,7 @@ export function gridModel(
     const s = bySlug.get(it.seance);
     const doses = w.doses[it.seance] ?? {};
     const steps = (s?.phases.flatMap((ph) => ph.steps) ?? [])
-      .filter((st) => !st.days || st.days.includes(day))
+      .filter((st) => st.status !== "paused" && (!st.days || st.days.includes(day)))
       .flatMap((st): GridStep[] => {
         const dose = doses[st.id];
         if (!dose) return [];
@@ -240,8 +264,6 @@ export function gridModel(
 }
 
 // --- Divers ----------------------------------------------------------------------------------
-
-const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Lundis proposés : 12 semaines avant ce lundi, 52 après, plus la valeur actuelle. */
 export function mondayOptions(today: string, current: string): { value: string; label: string }[] {

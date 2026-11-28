@@ -10,7 +10,8 @@ import { useStudioStore } from "../store";
 /**
  * « Reporter les niveaux » du programme `slug` dans les séances : aperçu avant / après et
  * programmes affectés, puis confirmation. Refusé tant que le programme n'est pas terminé, ou
- * quand l'appelant le bloque (`blocked`).
+ * quand l'appelant le bloque (`blocked`). Le plan est demandé au serveur à chaque ouverture,
+ * jamais avant : une liste de programmes ne fait pas un GET par ligne à chaque nouvel état.
  */
 const props = defineProps<{
   slug: string;
@@ -29,27 +30,33 @@ const errors = ref<string[]>([]);
 let seq = 0;
 async function fetchPlan(): Promise<void> {
   const id = ++seq;
+  plan.value = null;
+  loadError.value = null;
   const res = await carryPlan(props.slug);
   if (id !== seq) return;
-  if (res.ok) {
-    // Le client typé large (api.ts) : la réponse suit `planCarryLevels`.
-    plan.value = res.data as unknown as CarryPlan;
-    loadError.value = null;
-  } else {
-    plan.value = null;
-    loadError.value = res.error;
-  }
+  if (res.ok) plan.value = res.data;
+  else loadError.value = res.error;
 }
 
-// Recalculé à chaque nouvel état (écriture, édition ailleurs).
+function toggle(): void {
+  open.value = !open.value;
+  if (open.value) void fetchPlan();
+  else seq++; // une réponse en route après fermeture est ignorée
+}
+
+// Bloqué par l'appelant (formulaire modifié) ou autre programme : l'aperçu ouvert serait
+// périmé, il se referme ; la prochaine ouverture recalcule.
 watch(
-  () => [props.slug, store.state] as const,
-  () => void fetchPlan(),
-  { immediate: true },
+  () => [props.slug, !!props.blocked] as const,
+  () => {
+    open.value = false;
+    seq++;
+  },
 );
 
 const reason = computed(() => {
   if (props.blocked) return props.blocked;
+  if (!open.value) return null;
   if (loadError.value) return loadError.value;
   if (!plan.value) return "calcul…";
   if (!plan.value.allowed) return plan.value.reason;
@@ -100,10 +107,10 @@ async function confirm(): Promise<void> {
       <Button
         type="button"
         variant="outline"
-        :disabled="reason !== null || busy"
+        :disabled="!!blocked || busy"
         :aria-expanded="open"
         data-action="carry"
-        @click="open = !open"
+        @click="toggle"
       >
         Reporter les niveaux de « {{ slug }} »
       </Button>

@@ -17,13 +17,19 @@ API. Il est à l'adresse `/studio`.
 
 | Écran      | Rôle                                                        | Création              |
 | ---------- | ----------------------------------------------------------- | --------------------- |
-| Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `catalogue/nouveau`   |
+| Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `catalogue/_nouveau`  |
 | Séances    | Phases et étapes, doses, jours, ordre                       | `seances/_nouvelle`   |
 | Programmes | Semaine type par bloc, changements, grille semaines × jours | `programmes/_nouveau` |
 | Conseils   | Conseils par ancre (exercice ou séance), éditeur            | `conseils/_nouveau`   |
 | Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle | -                     |
 
+Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : un exercice de slug
+`nouveau` s'ouvre normalement sur `catalogue/nouveau`.
+
 Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
+
+La grille d'un programme montre les étapes comme le téléphone : filtrées par jour, sans les étapes
+`paused`.
 
 ## Règle d'écriture
 
@@ -95,7 +101,8 @@ Retirer d'abord les usages.
 Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des séances.
 
 1. « Reporter les niveaux » n'est permis qu'une fois le programme **terminé** (aujourd'hui ≥
-   début + nombre de semaines).
+   début + nombre de semaines). Le calcul est fait à l'ouverture : la raison d'un refus s'affiche
+   alors à côté du bouton.
 2. Une fenêtre montre l'aperçu avant → après et les programmes concernés, puis demande
    confirmation.
 3. Dans l'éditeur, le bouton est grisé tant que le programme n'est pas enregistré.

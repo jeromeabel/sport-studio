@@ -162,8 +162,13 @@ function edit(op: (p: ProgrammeFrontmatter) => ProgrammeFrontmatter): void {
   form.blocks = op(frontmatter()).blocks;
 }
 
+/** Raison de refuser la suppression, par bloc : calculée une fois par bloc, pas par usage. */
+const removalBlockers = computed(() =>
+  form.blocks.map((_, bi) => blockRemovalBlocker(form.blocks, bi)),
+);
+
 function dropBlock(bi: number): void {
-  if (blockRemovalBlocker(form.blocks, bi)) return;
+  if (removalBlockers.value[bi]) return;
   const b = form.blocks[bi]!;
   const filled = Object.keys(b.days).length > 0 || b.changes.length > 0;
   if (filled && !window.confirm(`Supprimer le bloc ${bi + 1} ?`)) return;
@@ -407,18 +412,18 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
             <Button
               type="button"
               variant="outline"
-              :disabled="blockRemovalBlocker(form.blocks, bi) !== null"
+              :disabled="removalBlockers[bi] != null"
               data-action="remove-block"
               @click="dropBlock(bi)"
             >
               Supprimer le bloc
             </Button>
             <span
-              v-if="blockRemovalBlocker(form.blocks, bi)"
+              v-if="removalBlockers[bi]"
               class="text-sm text-muted-foreground"
               data-testid="remove-block-reason"
             >
-              {{ blockRemovalBlocker(form.blocks, bi) }}
+              {{ removalBlockers[bi] }}
             </span>
           </div>
           <p v-if="invalid.has(`${gen}:weeks:${bi}`)" class="text-sm text-destructive">

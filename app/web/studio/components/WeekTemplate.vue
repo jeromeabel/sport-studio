@@ -12,7 +12,13 @@ import {
 } from "../../../domain/schema";
 import type { Warning } from "../../../domain/rules";
 import RuleWarnings from "./RuleWarnings.vue";
-import { addDayItem, removeDayItem, setActivityLabel, setDayNote } from "../programme";
+import {
+  ACTIVITY_LABELS,
+  addDayItem,
+  removeDayItem,
+  setActivityLabel,
+  setDayNote,
+} from "../programme";
 
 /** Semaine type d'un bloc : 7 colonnes L→D, éléments, marque « principal », note du jour. */
 const props = defineProps<{
@@ -35,7 +41,10 @@ const title = (slug: string) => props.seances.find((s) => s.slug === slug)?.titl
 function add(day: Day): void {
   const [kind, value] = choice[day].split(":") as [string, string];
   if (!value) return;
-  const item = kind === "s" ? { seance: value } : { activity: value as Activity, label: value };
+  const item =
+    kind === "s"
+      ? { seance: value }
+      : { activity: value as Activity, label: ACTIVITY_LABELS[value as Activity] };
   emit("update:days", addDayItem(props.days, day, item));
   choice[day] = "";
 }
@@ -59,7 +68,7 @@ function add(day: Day): void {
       >
         <div class="flex items-start gap-1">
           <span class="min-w-0 flex-1 break-words text-sm">
-            {{ "seance" in it ? title(it.seance) : it.activity }}
+            {{ "seance" in it ? title(it.seance) : ACTIVITY_LABELS[it.activity] }}
           </span>
           <Button
             type="button"
@@ -107,7 +116,9 @@ function add(day: Day): void {
           <option v-for="s in seances" :key="s.slug" :value="`s:${s.slug}`">{{ s.title }}</option>
         </optgroup>
         <optgroup label="Activités">
-          <option v-for="a in ACTIVITIES" :key="a" :value="`a:${a}`">{{ a }}</option>
+          <option v-for="a in ACTIVITIES" :key="a" :value="`a:${a}`">
+            {{ ACTIVITY_LABELS[a] }}
+          </option>
         </optgroup>
       </select>
       <label :for="`${id}-${d}-note`" class="text-sm text-muted-foreground">Note du jour</label>

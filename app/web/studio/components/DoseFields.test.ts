@@ -51,4 +51,10 @@ describe("DoseFields", () => {
     expect(w.emitted("valid")?.at(-1)).toEqual([true]);
     expect(w.find("[data-error=reps]").exists()).toBe(false);
   });
+
+  test("même dose, autre ordre des clés : rien n'est émis", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { hold: 30, sets: 2 } } });
+    await w.find("[data-field=sets]").setValue("2");
+    expect(w.emitted("update:modelValue")).toBeUndefined();
+  });
 });

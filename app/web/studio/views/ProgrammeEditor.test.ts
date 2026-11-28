@@ -54,6 +54,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.mocked(api.getState).mockResolvedValue({ ok: true, data: structuredClone(state) });
   vi.mocked(api.saveNote).mockReset();
+  vi.mocked(api.carryPlan).mockReset();
   vi.mocked(api.carryPlan).mockResolvedValue({
     ok: true,
     data: { allowed: false, reason: "programme en cours jusqu'au 27/12" },
@@ -78,14 +79,16 @@ describe("ProgrammeEditor", () => {
     expect(mainButtons(w, 0, "jeu")).toEqual(["false", "true"]);
   });
 
-  test("« Reporter les niveaux » désactivé avec la raison quand le report est refusé", async () => {
+  test("« Reporter les niveaux » : à l'ouverture, la raison du refus, sans aperçu", async () => {
     const { w } = await mountEditor("demo");
+    expect(api.carryPlan).not.toHaveBeenCalled();
+    await w.find("[data-action=carry]").trigger("click");
+    await flushPromises();
     expect(api.carryPlan).toHaveBeenCalledWith("demo");
-    const button = w.find("[data-action=carry]");
-    expect(button.attributes("disabled")).toBeDefined();
     expect(w.find("[data-testid=carry-reason]").text()).toContain(
       "programme en cours jusqu'au 27/12",
     );
+    expect(w.find("[data-testid=carry-preview]").exists()).toBe(false);
   });
 
   test("« Reporter les niveaux » désactivé tant que le formulaire n'est pas enregistré", async () => {
@@ -159,12 +162,14 @@ describe("ProgrammeEditor", () => {
     expect((w.find("[data-field=start]").element as HTMLSelectElement).value).toBe("2026-12-28");
     expect(w.findAll("[data-testid=block]")).toHaveLength(1);
     expect(w.find("[data-testid=total-weeks]").text()).toContain("2");
+    await w.find("[data-action=carry]").trigger("click");
+    await flushPromises();
     expect(api.carryPlan).toHaveBeenCalledWith("demo");
     await w.find("form").trigger("submit");
     await flushPromises();
     const req = vi.mocked(api.saveNote).mock.calls[0]![0];
     expect(req).toMatchObject({ kind: "programme", slug: "demo-suite", base: null });
-    expect((req.data as { blocks: { changes: unknown[] }[] }).blocks[0]!.changes).toEqual([]);
+    expect((req.data as { blocks: object[] }).blocks[0]!).not.toHaveProperty("changes");
     expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo-suite");
   });
 });
