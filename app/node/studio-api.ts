@@ -300,7 +300,12 @@ async function putNote(root: string, input: Json) {
   const unique = [...new Set(orphans)];
   refuseNewErrors(checkFuture(files, [{ path, text }], { remove: unique }));
   await writeText(root, path, text);
-  for (const image of unique) await rm(join(root, image), { force: true }).catch(() => {});
+  for (const image of unique) {
+    // Enregistrement fait : un PNG qui résiste ne bloque pas, mais reste signalé (le garde anti-fuite le verra).
+    await rm(join(root, image), { force: true }).catch((e: unknown) =>
+      console.warn(`${image} : PNG orphelin non supprimé, à retirer à la main (${String(e)})`),
+    );
+  }
   return json(await readState(root));
 }
 

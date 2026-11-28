@@ -12,6 +12,7 @@ import {
   maxShownWord,
 } from "../conseils";
 import { useStudioStore } from "../store";
+import { errorsFor } from "../text";
 
 const store = useStudioStore();
 
@@ -21,8 +22,7 @@ const groups = computed(() =>
 const invalid = computed(() =>
   (store.state?.invalid ?? []).filter((i) => i.path.startsWith("data/conseils/")),
 );
-const errors = (slug: string) =>
-  (store.state?.errors ?? []).filter((e) => e.includes(conseilPath(slug)));
+const errors = (slug: string) => errorsFor(store.state?.errors ?? [], conseilPath(slug));
 const newQuery = (g: (typeof groups.value)[number]) =>
   "exercice" in g.anchor ? { exercice: anchorSlug(g.anchor) } : { seance: anchorSlug(g.anchor) };
 </script>

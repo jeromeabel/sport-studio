@@ -68,6 +68,7 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   const exercisePaths = new Map<string, string>();
   const imageOwners = new Map<string, string>();
   const unreadable = new Set<string>();
+  const unreadableSeances = new Set<string>();
   for (const image of files.images) {
     if (/\.PNG$/i.test(image) && !image.endsWith(".png")) {
       errors.push(`${image} : extension en minuscules attendue (.png)`);
@@ -134,8 +135,10 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       studio.exercises.push({ ...data, slug, cues, notes: rest });
     } else if (folder === "data/seances") {
       const r = parseWith(path, text, SeanceFrontmatter);
-      if (!r.ok) errors.push(...r.errors);
-      else studio.seances.push({ ...r.value.data, slug, notes: r.value.body });
+      if (!r.ok) {
+        errors.push(...r.errors);
+        unreadableSeances.add(slug);
+      } else studio.seances.push({ ...r.value.data, slug, notes: r.value.body });
     } else if (folder === "data/conseils") {
       const r = parseWith(path, text, ConseilFrontmatter);
       if (!r.ok) errors.push(...r.errors);
@@ -165,7 +168,11 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
     p.blocks.forEach((block, bi) => {
       for (const [day, plan] of Object.entries(block.days)) {
         for (const item of plan?.items ?? []) {
-          if ("seance" in item && !seanceSlugs.has(item.seance)) {
+          if (
+            "seance" in item &&
+            !seanceSlugs.has(item.seance) &&
+            !unreadableSeances.has(item.seance)
+          ) {
             errors.push(
               `data/programmes/${p.slug}.md : blocks.${bi}.days.${day} : séance « ${item.seance} » introuvable`,
             );
@@ -181,7 +188,8 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       "exercice" in c.anchor
         ? (["exercice", c.anchor.exercice, known.has(c.anchor.exercice)] as const)
         : (["séance", c.anchor.seance, seanceKnown.has(c.anchor.seance)] as const);
-    if (!ok && !(kind === "exercice" && unreadable.has(target))) {
+    const cascade = kind === "exercice" ? unreadable.has(target) : unreadableSeances.has(target);
+    if (!ok && !cascade) {
       errors.push(`data/conseils/${c.slug}.md : anchor : ${kind} « ${target} » introuvable`);
     }
   }

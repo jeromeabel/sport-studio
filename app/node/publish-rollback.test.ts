@@ -49,7 +49,7 @@ afterEach(async () => {
 });
 
 describe("publishExercise : rollback", () => {
-  it("écriture en échec : l'erreur d'origine remonte même si rm échoue, catalogue/ créé retiré", async () => {
+  it("écriture en échec : l'erreur d'origine remonte même si rm échoue, originaux intacts", async () => {
     hooks.breakRmOnWrite = true;
     await expect(publishExercise(root, "pont")).rejects.toThrow("écriture impossible");
     expect(existsSync(join(root, "data/catalogue/pont.md"))).toBe(true);

@@ -206,4 +206,14 @@ describe("checkStudio : lot 8", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("catalogue/planche.md");
   });
+
+  it("séance illisible : pas de cascade « introuvable » dans les programmes ni les conseils", () => {
+    const f = withNote(base(), "data/seances/s.md", "pas de frontmatter");
+    const { errors } = checkStudio({
+      ...f,
+      notes: [...f.notes, { path: "data/conseils/c.md", text: conseil("{ seance: s }") }],
+    });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("data/seances/s.md");
+  });
 });

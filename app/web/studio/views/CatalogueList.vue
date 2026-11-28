@@ -6,7 +6,7 @@ import { EXERCISE_TYPES } from "../../../domain/schema";
 import { exercisePath, TYPE_LABELS } from "../catalogue";
 import InvalidNote from "../components/InvalidNote.vue";
 import { useStudioStore } from "../store";
-import { stripAccents } from "../text";
+import { errorsFor, stripAccents } from "../text";
 
 const store = useStudioStore();
 
@@ -41,17 +41,7 @@ const invalid = computed(() =>
   ),
 );
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Erreurs de `checkStudio` qui nomment la note : chemin entier, borné (début ou espace avant ;
- * espace, `:`, `,` ou fin après). `catalogue/abc.md` ne compte pas pour `catalogue/ab.md`, ni
- * `data/catalogue/ab.md` pour `catalogue/ab.md` ; « en double : A et B » compte pour A et B.
- */
-const errorCount = (path: string) => {
-  const re = new RegExp(`(?:^|\\s)${escapeRe(path)}(?=[\\s:,]|$)`);
-  return store.state?.errors.filter((e) => re.test(e)).length ?? 0;
-};
+const errorCount = (path: string) => errorsFor(store.state?.errors ?? [], path).length;
 </script>
 
 <template>

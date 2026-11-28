@@ -1,3 +1,4 @@
+import { constants } from "node:fs";
 import { access, copyFile, mkdir, readFile, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 import { findLeaks } from "../domain/leaks";
@@ -9,7 +10,7 @@ import { writeFileAtomic } from "./write";
 export class PublishError extends Error {
   constructor(
     message: string,
-    readonly status: 404 | 409 | 422,
+    readonly status: 404 | 409 | 422 | 500,
   ) {
     super(message);
     this.name = "PublishError";
@@ -81,8 +82,16 @@ export async function publishExercise(
   const copied: string[] = [];
   try {
     for (const image of images) {
-      await copyFile(join(root, "data/catalogue", image), join(root, "catalogue", image));
-      copied.push(image);
+      copied.push(image); // avant la copie : une copie partielle est retirée aussi
+      await copyFile(
+        join(root, "data/catalogue", image),
+        join(root, "catalogue", image),
+        constants.COPYFILE_EXCL,
+      ).catch((e: NodeJS.ErrnoException) => {
+        // Fichier déjà là (course) : il n'est pas le nôtre, on n'y touche pas au retour arrière.
+        if (e.code === "EEXIST") copied.pop();
+        throw e;
+      });
     }
     await writeFileAtomic(join(root, target), new TextEncoder().encode(content));
   } catch (e) {
@@ -92,8 +101,16 @@ export async function publishExercise(
     if (createdDir) await rmdir(join(root, "catalogue")).catch(() => {});
     throw e;
   }
-  await rm(join(root, source));
-  for (const image of images) await rm(join(root, "data/catalogue", image));
+  // La copie publique est complète : en cas d'échec ici, on ne la retire pas (rien ne doit se perdre),
+  // on nomme le fichier resté dans data/catalogue/ pour qu'il soit supprimé à la main.
+  for (const leftover of [source, ...images.map((i) => `data/catalogue/${i}`)]) {
+    await rm(join(root, leftover)).catch((e: unknown) => {
+      throw new PublishError(
+        `${target} publié, mais ${leftover} n'a pas pu être supprimé (${e instanceof Error ? e.message : String(e)}) : supprimez-le à la main`,
+        500,
+      );
+    });
+  }
   const fm = parsed.data;
   return { body, dose: fm.dose, doseNote: fm.doseNote };
 }

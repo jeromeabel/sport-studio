@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import InvalidNote from "../components/InvalidNote.vue";
 import { programmesUsing, seancePath, stepCount } from "../seance";
 import { useStudioStore } from "../store";
+import { errorsFor } from "../text";
 
 const store = useStudioStore();
 
@@ -15,7 +16,7 @@ const seances = computed(() =>
       ...s,
       steps: stepCount(s),
       usedIn: programmesUsing(store.state!.studio, s.slug),
-      errors: store.state!.errors.filter((e) => e.includes(seancePath(s.slug))).length,
+      errors: errorsFor(store.state!.errors, seancePath(s.slug)).length,
     })),
 );
 
