@@ -32,6 +32,16 @@ beforeEach(async () => {
 afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("exoImage", () => {
+  it("figure couleur → refusée sans --couleur, écrite avec", async () => {
+    const bytes = decodeToRgba(figure());
+    for (let o = 0; o < bytes.data.length; o += 4)
+      if (bytes.data[o] === 90) bytes.data.set([40, 80, 160], o);
+    await writeFile(srcPath, encode({ ...bytes, depth: 8, channels: 4 }));
+    await expect(exoImage(root, srcPath, "planche")).rejects.toThrow(/couleurs/);
+    expect(await readdir(join(root, "data", "catalogue"))).toEqual([]);
+    const r = await exoImage(root, srcPath, "planche", undefined, { couleur: true });
+    expect(decodeToRgba(await readFile(join(root, r.path))).data[3]).toBe(0);
+  });
   it("sans note → data/catalogue/<slug>.png, fond transparent", async () => {
     const r = await exoImage(root, srcPath, "planche");
     expect(r.path).toBe("data/catalogue/planche.png");

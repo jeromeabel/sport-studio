@@ -2,6 +2,7 @@ import {
   backgroundToAlpha,
   checkBackground,
   checkGrey,
+  keyHoles,
   ImageError,
   type Rgba,
 } from "./posture-bg.ts";
@@ -167,12 +168,22 @@ export function padAndFit(img: Rgba, maxSide = MAX_SIDE): { image: Rgba; upscale
   return { image: padded, upscaleSkipped: paddedMax < maxSide };
 }
 
-/** Fond → alpha, logo retiré, recadrage, marge, réduction. */
-export function cleanPosture(img: Rgba): { image: Rgba; notes: string[] } {
+/**
+ * Fond → alpha, logo retiré, recadrage, marge, réduction.
+ * `couleur` : image migrée en couleur — pas de contrôle du gris, zones enclavées du fond détourées.
+ */
+export function cleanPosture(
+  img: Rgba,
+  opts: { couleur?: boolean } = {},
+): { image: Rgba; notes: string[] } {
   const bg = checkBackground(img);
-  const keyed = bg.kind === "uniform" ? backgroundToAlpha(img, bg.color) : img;
+  let keyed = img;
+  if (bg.kind === "uniform") {
+    keyed = backgroundToAlpha(img, bg.color);
+    if (opts.couleur) keyed = keyHoles(keyed, bg.color);
+  }
   const { image: clean, noted } = removeCornerSpecks(keyed);
-  checkGrey(clean);
+  if (!opts.couleur) checkGrey(clean);
   const { image, upscaleSkipped } = padAndFit(trimToContent(clean));
   const notes: string[] = [];
   if (noted) notes.push("logo retiré dans un coin");

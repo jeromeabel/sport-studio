@@ -3,6 +3,9 @@ import { ImageError } from "../domain/posture-bg.ts";
 import { exoImage } from "../node/exo-image.ts";
 
 const args = process.argv.slice(2);
+const colourFlag = args.indexOf("--couleur");
+const couleur = colourFlag !== -1;
+if (couleur) args.splice(colourFlag, 1);
 const flag = args.indexOf("--posture");
 let posture: number | undefined;
 if (flag !== -1) {
@@ -11,11 +14,11 @@ if (flag !== -1) {
 }
 const [src, slug] = args;
 if (!src || !slug) {
-  console.error("usage : pnpm exo:image <png> <slug> [--posture <n>]");
+  console.error("usage : pnpm exo:image <png> <slug> [--posture <n>] [--couleur]");
   process.exit(1);
 }
 try {
-  const r = await exoImage(process.cwd(), resolve(src), slug, posture);
+  const r = await exoImage(process.cwd(), resolve(src), slug, posture, { couleur });
   console.log(
     `${r.path} écrite (${r.width}×${r.height}, ${Math.round(r.bytes / 1024)} Ko)${r.replaced ? " — remplacée" : ""}`,
   );
