@@ -24,7 +24,8 @@ function guard(): string | null {
   const top = git(data, ["rev-parse", "--show-toplevel"]);
   if (!existsSync(data) || top === null || realpathSync(top.trim()) !== realpathSync(data))
     return "data/ n'est pas un dépôt git : rien d'écrit (pas de retour arrière possible)";
-  if (git(data, ["status", "--porcelain", "--", "catalogue"])?.trim())
+  const priv = git(data, ["status", "--porcelain", "--", "catalogue"]);
+  if (priv === null || priv.trim())
     return "data/catalogue/ a des modifications non commitées : commiter d'abord, rien d'écrit";
   const pub = git(root, ["status", "--porcelain", "--", "catalogue"]);
   if (pub === null || pub.trim())
