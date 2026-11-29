@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { BookOpen, Database, House, Wrench } from "@lucide/vue";
 import { msToNextMidnight } from "../domain/home";
 import { useAppStore } from "./stores/app";
+import { useThemePrefs } from "./composables/useThemePrefs";
+import { applyTheme } from "./lib/theme";
+
+const themePrefs = useThemePrefs();
+watch(themePrefs, (p) => applyTheme(document.documentElement, p), { immediate: true, deep: true });
 
 const route = useRoute();
 const store = useAppStore();

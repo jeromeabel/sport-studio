@@ -10,6 +10,7 @@ import { buildJournalExport } from "../../domain/journal";
 import { ddmm } from "../../domain/home";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSignalPrefs } from "../composables/useSignals";
+import { useThemePrefs } from "../composables/useThemePrefs";
 
 const store = useAppStore();
 const router = useRouter();
@@ -80,6 +81,16 @@ const CONSEIL_SOURCES = [
   { id: "moi", label: "Moi" },
   { id: "soignant", label: "Soignant" },
   { id: "coach", label: "Coach" },
+] as const;
+const themePrefs = useThemePrefs();
+const THEME_CHOICES = [
+  { id: "calme", label: "Calme" },
+  { id: "calme-jour", label: "Plein jour" },
+] as const;
+const MODE_CHOICES = [
+  { id: "system", label: "Système" },
+  { id: "dark", label: "Sombre" },
+  { id: "light", label: "Clair" },
 ] as const;
 const lastExportAt = useStorage<string | null>("lastExportAt", null);
 const exported = ref<number | null>(null);
@@ -233,6 +244,36 @@ async function onPick(e: Event) {
 
       <div class="flex flex-col gap-1 rounded-lg border border-border p-4">
         <h2 class="text-base font-semibold">Réglages</h2>
+        <p class="pt-1 text-sm text-muted-foreground">Thème</p>
+        <div role="radiogroup" aria-label="Thème" class="flex gap-2">
+          <button
+            v-for="c in THEME_CHOICES"
+            :key="c.id"
+            type="button"
+            role="radio"
+            :aria-checked="themePrefs.name === c.id"
+            :data-testid="`theme-${c.id}`"
+            class="min-h-12 flex-1 rounded-md border border-border px-3 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground"
+            @click="themePrefs.name = c.id"
+          >
+            {{ c.label }}
+          </button>
+        </div>
+        <p class="pt-2 text-sm text-muted-foreground">Affichage</p>
+        <div role="radiogroup" aria-label="Affichage" class="flex gap-2">
+          <button
+            v-for="c in MODE_CHOICES"
+            :key="c.id"
+            type="button"
+            role="radio"
+            :aria-checked="themePrefs.mode === c.id"
+            :data-testid="`mode-${c.id}`"
+            class="min-h-12 flex-1 rounded-md border border-border px-3 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground"
+            @click="themePrefs.mode = c.id"
+          >
+            {{ c.label }}
+          </button>
+        </div>
         <label class="flex min-h-12 items-center justify-between">
           <span>Son</span>
           <input v-model="sound" type="checkbox" class="size-6" data-testid="sound" />
