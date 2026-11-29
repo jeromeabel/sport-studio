@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 > **État : lots 1 à 9 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise`). L'architecture ci-dessous reste celle prévue par le design.
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10a en cours : thèmes calme / calme-jour, écran de séance « Studio calme », essai au sol attendu). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -42,7 +42,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm exo:image <png> <slug> [--posture <n>] [--couleur]` | Posture sur fond transparent, recadrée, 768 px → `catalogue/` ou `data/catalogue/` |
 | `pnpm postures:reprise [--ecrire]` | Détoure toutes les postures existantes (mode couleur), à sec par défaut |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
-| `pnpm captures [--demo]`    | Captures 360×640 / 412×915, sombre et clair → `data/captures/` (skill `captures`) |
+| `pnpm captures [--demo] [--theme <nom>]` | Captures 2 thèmes × sombre/clair × 360×640 / 412×915 → `data/captures/` (skill `captures`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |

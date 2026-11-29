@@ -26,9 +26,13 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 ## Faire une séance
 
 1. Accueil : la semaine, puis la séance du jour (un tap).
-2. « Commencer » : une étape à la fois, un grand minuteur, une seule action principale. L'écran
-   reste allumé ; son et vibration marquent la fin d'un segment.
-3. « Passer » une étape demande la raison en un tap. Au-delà de 3 sur 10 de douleur, on passe
+2. « Commencer » : une étape à la fois, une seule action principale. En haut, la frise des étapes ;
+   puis le nom, la posture et le minuteur dans un anneau (pas d'anneau pour les répétitions), avec
+   la série et le côté (G / D). L'écran reste allumé ; son et vibration marquent la fin d'un
+   segment. Un avertissement de prudence (`caution`) reste toujours visible, et « Ensuite » aussi.
+3. Sous l'action principale : « Passer » (ou « Passer le repos »), qui demande la raison en un tap,
+   et « Imprévu » (appui long : ouvre le menu de séance et met en pause). Le bouton « Consignes »
+   déplie les consignes et les conseils de l'étape. Au-delà de 3 sur 10 de douleur, on passe
    l'étape, pas la séance.
 4. En fin de séance : douleur de 0 à 10, note facultative, enregistrement.
 
@@ -48,4 +52,10 @@ que sur ce téléphone : l'exporter de temps en temps en garde une copie. Sur l'
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).
 
-Son et vibration se règlent dans le même écran (« Réglages »).
+Son et vibration se règlent dans le même écran (« Réglages »), ainsi que l'apparence :
+
+- **Thème** : « Calme » (par défaut) ou « Plein jour » ;
+- **Affichage** : Système, Sombre ou Clair.
+
+Le choix est gardé sur le téléphone et appliqué dès l'ouverture ; la couleur de la barre du
+navigateur suit.
