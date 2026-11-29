@@ -1,64 +1,157 @@
 /*
  * Direction : outil de séance, lu à 1-2 m, mains occupées, parfois en plein jour.
- * Sombre par défaut (fond #16181d, pas noir pur), clair si le système le demande.
- * Neutres + un seul accent (teal) ; les états ont chacun un jeton (`--state-*`) et ne reposent
- * jamais sur la couleur seule. `--state-work/rest/prep` sont des fonds (lecteur), pas des encres. Police système, échelle fixe 14 / 16 / 20 / 28 + minuteur.
- * Contrastes calculés : texte et jetons >= 7:1 sur fond et surface dans les deux thèmes
- * (muted sombre 7,4:1 minimum, clair 8,1:1) ; texte sur accent >= 8:1.
+ * Deux thèmes, « calme » (défaut : encres chaudes, accent ambre/terre cuite) et « calme-jour »
+ * (mêmes teintes, encres plus franches, pour le plein soleil). Chacun a un mode sombre et un mode
+ * clair. Sombre par défaut ; clair si `data-mode="light"`, ou si le système est clair et que
+ * `data-mode` n'est pas « dark » ; `data-theme="calme-jour"` choisit le second thème (sans
+ * attribut ou `calme` = premier). Les états ont chacun un jeton (`--state-*`) et ne reposent jamais
+ * sur la couleur seule. `--state-work/rest/prep` sont des fonds (lecteur), pas des encres.
+ * Police système pour l'interface et les chiffres ; Fraunces (`font-display`) pour les titres.
+ * Échelle fixe 14 / 16 / 20 / 28 + minuteur.
+ * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts) :
+ *  calme sombre  : texte 15,1:1 fond / 13,8:1 surface, atténué >= 8,4:1, texte sur accent 8,5:1,
+ *                  fonds d'état >= 12,0:1, anneau 8,2:1.
+ *  calme clair   : texte 14,6:1 / 15,9:1, atténué >= 8,3:1, texte sur accent >= 7:1,
+ *                  fonds d'état >= 12,3:1, anneau >= 6:1.
+ *  jour sombre   : texte 17,8:1 / 16,3:1, atténué >= 10,8:1, texte sur accent 9,6:1,
+ *                  fonds d'état >= 14,5:1, anneau 9,4:1.
+ *  jour clair    : texte 17,6:1 / 18,8:1, atténué >= 11,5:1, texte sur accent 9,3:1,
+ *                  fonds d'état >= 15,1:1, anneau 8,7:1.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
 
 :root {
   color-scheme: dark;
-  --background: #16181d;
-  --surface: #1f2229;
-  --foreground: #f2f4f7;
-  --muted-foreground: #aab1bd;
-  --border: #353a44;
-  --accent: #2dd4bf;
-  --accent-foreground: #04201c;
-  --destructive: #ff8a8a;
-  --ring: #2dd4bf;
-
-  /*
-   * Fonds plein écran du lecteur (on voit à 2 m si l'on travaille ou récupère ; le libellé dit
-   * la même chose en texte). Contrastes WCAG calculés (luminance relative, script node) :
-   * texte #f2f4f7 sur prep 12,6:1, work 11,7:1, rest 13,0:1 ; --player-muted >= 8,3:1.
-   */
-  --state-work: #0a3833;
-  --state-rest: #142a4d;
-  --state-prep: #3a2a06;
-  --player-muted: #c9d0da;
+  --background: #1a1714;
+  --surface: #241f1a;
+  --foreground: #f2ebdd;
+  --muted-foreground: #c4b9a6;
+  --border: #40382f;
+  --accent: #e8a15a;
+  --accent-foreground: #1a1209;
+  --destructive: #ff9b8a;
+  --ring: #e8a15a;
+  --state-work: #2e2a12;
+  --state-rest: #10302a;
+  --state-prep: #3a2512;
+  --player-muted: #d8cdb9;
   --state-caution: #ffa066;
-  --state-done: #8fd98f;
-
-  --radius: 0.5rem;
+  --state-done: #9bd98f;
+  --timer-ring: #e8a15a;
+  --timer-ring-track: #40382f;
+  --radius: 1rem;
   --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-state: 200ms;
 }
 
+/* calme, clair : système clair (sauf mode sombre forcé) ou mode clair forcé. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-mode="dark"]) {
     color-scheme: light;
-    --background: #f6f7f9;
-    --surface: #ffffff;
-    --foreground: #14171c;
-    --muted-foreground: #444c59;
-    --border: #cfd4dc;
-    --accent: #085a50;
+    --background: #f7f2e8;
+    --surface: #fffcf5;
+    --foreground: #22201c;
+    --muted-foreground: #4d463c;
+    --border: #d6cdbb;
+    --accent: #8e3c0c;
     --accent-foreground: #ffffff;
     --destructive: #a82020;
-    --ring: #085a50;
-
-    /* Texte #14171c sur prep 15,4:1, work 15,0:1, rest 14,6:1 ; --player-muted >= 8,4:1. */
-    --state-work: #d3f1eb;
-    --state-rest: #dfe8fb;
-    --state-prep: #fbeccb;
-    --player-muted: #3a414d;
-    --state-caution: #8a3406;
+    --ring: #8e3c0c;
+    --state-work: #f6dcc0;
+    --state-rest: #cfe6dd;
+    --state-prep: #f4e3b8;
+    --player-muted: #4a4338;
+    --state-caution: #8c1f1f;
     --state-done: #185a22;
+    --timer-ring: #8e3c0c;
+    --timer-ring-track: #d6cdbb;
   }
+}
+:root[data-mode="light"] {
+  color-scheme: light;
+  --background: #f7f2e8;
+  --surface: #fffcf5;
+  --foreground: #22201c;
+  --muted-foreground: #4d463c;
+  --border: #d6cdbb;
+  --accent: #8e3c0c;
+  --accent-foreground: #ffffff;
+  --destructive: #a82020;
+  --ring: #8e3c0c;
+  --state-work: #f6dcc0;
+  --state-rest: #cfe6dd;
+  --state-prep: #f4e3b8;
+  --player-muted: #4a4338;
+  --state-caution: #8c1f1f;
+  --state-done: #185a22;
+  --timer-ring: #8e3c0c;
+  --timer-ring-track: #d6cdbb;
+}
+
+/* calme-jour : mêmes jetons, encres plus franches ; les blocs clairs viennent après. */
+:root[data-theme="calme-jour"] {
+  color-scheme: dark;
+  --background: #14110e;
+  --surface: #1f1a15;
+  --foreground: #fff8ea;
+  --muted-foreground: #d6cbb8;
+  --border: #4a4136;
+  --accent: #f0a860;
+  --accent-foreground: #140d04;
+  --destructive: #ffa898;
+  --ring: #f0a860;
+  --state-work: #2a2308;
+  --state-rest: #0b2a24;
+  --state-prep: #33200c;
+  --player-muted: #e6dcc9;
+  --state-caution: #ffb07a;
+  --state-done: #a8e39c;
+  --timer-ring: #f0a860;
+  --timer-ring-track: #4a4136;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="calme-jour"]:not([data-mode="dark"]) {
+    color-scheme: light;
+    --background: #fbf7ee;
+    --surface: #ffffff;
+    --foreground: #14110e;
+    --muted-foreground: #3a342b;
+    --border: #c9bfac;
+    --accent: #7a3009;
+    --accent-foreground: #ffffff;
+    --destructive: #8f1414;
+    --ring: #7a3009;
+    --state-work: #f8e3cc;
+    --state-rest: #d8ede5;
+    --state-prep: #f7e9c4;
+    --player-muted: #352f26;
+    --state-caution: #7a1a1a;
+    --state-done: #0f4a18;
+    --timer-ring: #7a3009;
+    --timer-ring-track: #c9bfac;
+  }
+}
+:root[data-theme="calme-jour"][data-mode="light"] {
+  color-scheme: light;
+  --background: #fbf7ee;
+  --surface: #ffffff;
+  --foreground: #14110e;
+  --muted-foreground: #3a342b;
+  --border: #c9bfac;
+  --accent: #7a3009;
+  --accent-foreground: #ffffff;
+  --destructive: #8f1414;
+  --ring: #7a3009;
+  --state-work: #f8e3cc;
+  --state-rest: #d8ede5;
+  --state-prep: #f7e9c4;
+  --player-muted: #352f26;
+  --state-caution: #7a1a1a;
+  --state-done: #0f4a18;
+  --timer-ring: #7a3009;
+  --timer-ring-track: #c9bfac;
 }
 
 @theme {
@@ -74,7 +167,7 @@
   --text-timer--line-height: 1;
 }
 
-/* Thème : les jetons ci-dessus changent avec le système, donc pas de variante `dark:`. */
+/* Thème : les jetons ci-dessus changent avec le thème et le mode, donc pas de variante `dark:`. */
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -95,9 +188,12 @@
   --color-state-caution: var(--state-caution);
   --color-state-done: var(--state-done);
   --color-player-muted: var(--player-muted);
+  --color-timer-ring: var(--timer-ring);
+  --color-timer-ring-track: var(--timer-ring-track);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, serif;
 }
 
 html,
