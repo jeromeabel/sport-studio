@@ -89,7 +89,12 @@ export function checkSeance(s: SeanceFrontmatter, exercises: Exercise[]): Warnin
 
 const LEG_SET = new Set(LEG_ZONES.map(normalise));
 
-function isHardLegStep(step: Step, day: Day, exercises: Exercise[]): boolean {
+/** Charge dure jambes : étape renfo sur une zone jambes, non `paused`, prévue ce jour-là. */
+export function isHardLegStep(
+  step: Step,
+  day: Day,
+  exercises: readonly Pick<Exercise, "slug" | "type" | "zones">[],
+): boolean {
   if (step.status === "paused" || !step.slug) return false;
   if (step.days && !step.days.includes(day)) return false;
   const exo = exercises.find((e) => e.slug === step.slug);

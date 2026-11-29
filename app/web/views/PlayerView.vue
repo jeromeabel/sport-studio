@@ -5,7 +5,14 @@ import { useWakeLock } from "@vueuse/core";
 import { ChevronDown, TriangleAlert } from "@lucide/vue";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
-import { currentSegment, isAtEnd, toSeanceEntry, type PlayerState } from "../../domain/player";
+import { buildImprevuEntry, imprevuOptions, type ImprevuOption } from "../../domain/imprevu";
+import {
+  currentSegment,
+  imprevuProgress,
+  isAtEnd,
+  toSeanceEntry,
+  type PlayerState,
+} from "../../domain/player";
 import { painLine, sessionFacts } from "../../domain/session-end";
 import {
   announce,
@@ -19,11 +26,13 @@ import {
   toneOf,
   upcoming,
 } from "../../domain/player-view";
-import type { SkipReason } from "../../domain/journal";
+import type { ImprevuReason, SkipReason } from "../../domain/journal";
+import { dayOf, isPrincipalSeance } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import ConseilList from "@/components/ConseilList.vue";
 import DoseText from "@/components/DoseText.vue";
+import ImprevuSheet from "@/components/ImprevuSheet.vue";
 import PainScale from "@/components/PainScale.vue";
 import SkipSheet from "@/components/SkipSheet.vue";
 import TimerRing from "@/components/TimerRing.vue";
@@ -31,6 +40,7 @@ import { usePostureUrl } from "../composables/usePostureUrl";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSessionPlayer } from "../composables/useSessionPlayer";
 import { useSignals } from "../composables/useSignals";
+import { useStartSession } from "../composables/useStartSession";
 import { appDeps, useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -41,7 +51,7 @@ const signals = useSignals();
 const wake = useWakeLock();
 
 const ready = ref(false);
-const menuOpen = ref(false);
+const imprevuOpen = ref(false);
 const confirmFinish = ref(false);
 const skipOpen = ref(false);
 
@@ -158,11 +168,21 @@ async function release(): Promise<void> {
 watch(skipOpen, (open) => {
   if (!open) void release();
 });
-watch(menuOpen, (open) => {
-  if (open) return;
-  confirmFinish.value = false;
-  void release();
+/** La feuille cède la place à la confirmation de « Terminer » sans relancer entre les deux. */
+watch(imprevuOpen, (open) => {
+  if (!open && !confirmFinish.value) void release();
 });
+watch(confirmFinish, (open) => {
+  if (!open && !imprevuOpen.value) void release();
+});
+function askFinish(): void {
+  confirmFinish.value = true;
+  imprevuOpen.value = false;
+}
+function backToSheet(): void {
+  imprevuOpen.value = true;
+  confirmFinish.value = false;
+}
 
 async function onSkip(choice: { reason: SkipReason; pain?: number }) {
   resumeOnClose = false; // `skip` clôt la pause ; l'étape suivante démarre normalement.
@@ -172,7 +192,54 @@ async function onSkip(choice: { reason: SkipReason; pain?: number }) {
 async function finish(): Promise<void> {
   resumeOnClose = false;
   await player.send({ type: "finish" });
-  menuOpen.value = false;
+  confirmFinish.value = false;
+}
+
+/** Imprévu pendant la séance : choix proposés pour la séance du lecteur, datés de sa date. */
+const imprevuState = computed(() => {
+  const r = row.value;
+  return r ? imprevuProgress(r.plan, r.state) : null;
+});
+const optionsFor = (reason: ImprevuReason): ImprevuOption[] => {
+  const r = row.value;
+  const b = store.bundle;
+  if (!r || !b) return [];
+  const pain = imprevuState.value?.pain;
+  return imprevuOptions({
+    bundle: b,
+    date: r.date,
+    today: store.today,
+    seance: r.seance,
+    reason,
+    // Séance reprise un autre jour : hors programme (seulement laisser tomber ou repos).
+    inProgramme: r.date === store.today && isPrincipalSeance(b, r.date, store.journal, r.seance),
+    entries: store.journal,
+    painOver3: pain !== undefined && pain > 3,
+  });
+};
+
+const starter = useStartSession();
+
+/** Un choix clôt la séance sans l'enregistrer ; l'imprévu garde l'avancement et la douleur. */
+async function chooseImprevu(c: { reason: ImprevuReason; option: ImprevuOption }): Promise<void> {
+  const r = row.value;
+  const kept = imprevuState.value; // { progress, pain? }
+  if (!r || !kept) return;
+  resumeOnClose = false; // la séance s'arrête : rien à relancer à la fermeture de la feuille.
+  await store.addEntry(
+    buildImprevuEntry({
+      date: r.date,
+      seance: r.seance,
+      reason: c.reason,
+      option: c.option,
+      ...(r.programme !== undefined && r.week !== null && { programme: r.programme, week: r.week }),
+      ...kept,
+    }),
+  );
+  await player.discard();
+  await router.replace({ name: "home" });
+  if (c.option.choice === "replaced")
+    await starter.request(c.option.replacement, dayOf(r.date), { replaces: r.seance });
 }
 
 const endPain = ref<number | null>(null);
@@ -192,6 +259,7 @@ function buildEntry(pain: number) {
     date: r.date,
     ...(r.programme !== undefined ? { programme: r.programme } : {}),
     ...(r.week !== null ? { week: r.week } : {}),
+    ...(r.replaces !== undefined ? { replaces: r.replaces } : {}),
     pain,
     note: endNote.value.trim(),
     now: Date.now(),
@@ -546,7 +614,7 @@ onMounted(async () => {
             variant="ghost"
             size="xl"
             class="flex-1 px-2 text-base"
-            @click="holdFor(() => (menuOpen = true))"
+            @click="holdFor(() => (imprevuOpen = true))"
           >
             Imprévu
           </Button>
@@ -556,41 +624,38 @@ onMounted(async () => {
 
     <SkipSheet v-model:open="skipOpen" @choose="onSkip" />
 
-    <Dialog v-model:open="menuOpen">
-      <DialogContent data-testid="menu" class="gap-4">
-        <template v-if="confirmFinish">
-          <DialogTitle>Terminer maintenant ?</DialogTitle>
-          <DialogDescription>Les étapes restantes seront notées passées.</DialogDescription>
-          <div class="flex flex-col gap-3">
-            <Button size="xl" data-testid="confirm-finish" @click="finish">Terminer</Button>
-            <Button size="xl" variant="outline" @click="confirmFinish = false">Revenir</Button>
-          </div>
-        </template>
-        <template v-else>
-          <DialogTitle>Séance</DialogTitle>
-          <div class="flex flex-col gap-3">
-            <Button
-              size="xl"
-              variant="outline"
-              :aria-pressed="signals.sound.value"
-              @click="signals.sound.value = !signals.sound.value"
-            >
-              Son : {{ signals.sound.value ? "activé" : "coupé" }}
-            </Button>
-            <Button
-              size="xl"
-              variant="outline"
-              :aria-pressed="signals.vibration.value"
-              @click="signals.vibration.value = !signals.vibration.value"
-            >
-              Vibration : {{ signals.vibration.value ? "activée" : "coupée" }}
-            </Button>
-            <Button size="xl" variant="outline" @click="confirmFinish = true">
-              Terminer la séance
-            </Button>
-            <Button size="xl" variant="secondary" @click="menuOpen = false">Fermer</Button>
-          </div>
-        </template>
+    <ImprevuSheet v-model:open="imprevuOpen" :options="optionsFor" @choose="chooseImprevu">
+      <template #extra>
+        <div class="flex flex-col gap-3 border-t border-border pt-3">
+          <Button
+            size="xl"
+            variant="outline"
+            :aria-pressed="signals.sound.value"
+            @click="signals.sound.value = !signals.sound.value"
+          >
+            Son : {{ signals.sound.value ? "activé" : "coupé" }}
+          </Button>
+          <Button
+            size="xl"
+            variant="outline"
+            :aria-pressed="signals.vibration.value"
+            @click="signals.vibration.value = !signals.vibration.value"
+          >
+            Vibration : {{ signals.vibration.value ? "activée" : "coupée" }}
+          </Button>
+          <Button size="xl" variant="outline" @click="askFinish">Terminer la séance</Button>
+        </div>
+      </template>
+    </ImprevuSheet>
+
+    <Dialog v-model:open="confirmFinish">
+      <DialogContent data-testid="confirm-finish-dialog" class="gap-4">
+        <DialogTitle>Terminer maintenant ?</DialogTitle>
+        <DialogDescription>Les étapes restantes seront notées passées.</DialogDescription>
+        <div class="flex flex-col gap-3">
+          <Button size="xl" data-testid="confirm-finish" @click="finish">Terminer</Button>
+          <Button size="xl" variant="outline" @click="backToSheet">Revenir</Button>
+        </div>
       </DialogContent>
     </Dialog>
   </div>

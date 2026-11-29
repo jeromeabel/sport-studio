@@ -46,6 +46,27 @@ describe("buildBundle", () => {
     );
   });
 
+  it("light traverse la compilation et le schéma du bundle", async () => {
+    const base = await load();
+    const studio = {
+      ...base,
+      seances: base.seances.map((s, i) => (i === 0 ? { ...s, light: true } : s)),
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    const seances = parse(r.files, "seances.json") as { slug: string; light?: boolean }[];
+    expect(seances[0]?.light).toBe(true);
+    expect(seances.slice(1).every((s) => !("light" in s))).toBe(true);
+    const parsed = BundleSchema.parse({
+      manifest: parse(r.files, "manifest.json"),
+      exos: parse(r.files, "exos.json"),
+      seances,
+      programme: parse(r.files, "programme.json"),
+      conseils: parse(r.files, "conseils.json"),
+    });
+    expect(parsed.seances[0]?.light).toBe(true);
+  });
+
   it("conseils.json : actifs seulement, id = slug, sans ref ni notes ni active", async () => {
     const base = await load();
     const mk = (slug: string, active: boolean) => ({

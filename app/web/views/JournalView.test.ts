@@ -69,6 +69,23 @@ describe("Journal et export", () => {
     expect(w.findAll("details")).toHaveLength(1);
   });
 
+  test("imprévu : titre, raison et issue", async () => {
+    const w = await setup(JournalView, [
+      {
+        kind: "imprevu",
+        id: "imprevu-2026-11-24-renfo",
+        date: "2026-11-24",
+        seance: "renfo",
+        reason: "fatigue",
+        choice: "moved",
+        to: "2026-11-26",
+      },
+    ]);
+    expect(w.get("[data-testid=entry]").text()).toContain(
+      "24/11 · renfo — Imprévu · Fatigue · décalée à jeudi",
+    );
+  });
+
   test("Copier en lignes : une ligne par séance, pas les activités", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });

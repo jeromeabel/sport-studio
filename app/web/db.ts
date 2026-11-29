@@ -20,6 +20,8 @@ export type SessionRow = {
   date: string;
   week: number | null;
   programme?: string;
+  /** Séance prévue que celle-ci remplace (imprévu « séance légère »). */
+  replaces?: string;
   plan: PlanStep[];
   state: PlayerState;
   lastSeenAt: number;

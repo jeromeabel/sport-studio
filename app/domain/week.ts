@@ -1,5 +1,5 @@
 import type { Bundle } from "./bundle.ts";
-import type { JournalEntry } from "./journal.ts";
+import type { ImprevuEntry, JournalEntry } from "./journal.ts";
 import { DAYS, type Day, type DayItem, type DayPlan } from "./schema.ts";
 
 export type BundleProgramme = NonNullable<Bundle["programme"]>;
@@ -53,27 +53,93 @@ export function principalItem(plan: DayPlan): DayItem | undefined {
   return plan.items.find((i) => i.main) ?? plan.items[0];
 }
 
+/** Imprévu posé sur une séance un jour donné ; s'il y en a plusieurs, le dernier l'emporte. */
+export function imprevuFor(
+  entries: JournalEntry[],
+  date: string,
+  seance: string,
+): ImprevuEntry | undefined {
+  return entries.findLast(
+    (e): e is ImprevuEntry => e.kind === "imprevu" && e.date === date && e.seance === seance,
+  );
+}
+
+/** Élément du jour, éventuellement décalé d'un autre jour (`movedFrom` = date d'origine). */
+export type DayItemView = DayItem & { movedFrom?: string };
+
+/**
+ * Éléments du programme + séances décalées vers ce jour (imprévus `moved`, séance encore au
+ * bundle, pas déjà faite à son jour d'origine). Sans `main` au programme, la première décalée devient l'élément principal.
+ */
+export function effectiveItems(
+  plan: DayPlan | undefined,
+  date: string,
+  entries: JournalEntry[],
+  bundle: Bundle | null,
+): DayItemView[] {
+  const items: DayItemView[] = plan?.items ?? [];
+  const moved = entries.filter(
+    (e): e is ImprevuEntry =>
+      e.kind === "imprevu" &&
+      e.choice === "moved" &&
+      e.to === date &&
+      !!bundle?.seances.some((s) => s.slug === e.seance) &&
+      !isItemDone({ seance: e.seance }, e.date, entries),
+  );
+  if (moved.length === 0) return items;
+  const hasMain = items.some((i) => i.main);
+  return [
+    ...items,
+    ...moved.map((e, i) => ({
+      seance: e.seance,
+      ...(!hasMain && i === 0 && { main: true }),
+      movedFrom: e.date,
+    })),
+  ];
+}
+
+/** La séance est l'élément principal effectif (programme ou décalée) de ce jour-là. */
+export function isPrincipalSeance(
+  bundle: Bundle,
+  date: string,
+  entries: JournalEntry[],
+  seance: string,
+): boolean {
+  if (!bundle.programme) return false;
+  const plan = programmeWeek(bundle.programme, date).plan.days[dayOf(date)];
+  const main = principalItem({ items: effectiveItems(plan, date, entries, bundle) });
+  return !!main && "seance" in main && main.seance === seance;
+}
+
+/** Séance : faite ce jour-là, ou remplacée par une séance faite (`replaces`). */
 export function isItemDone(item: DayItem, date: string, entries: JournalEntry[]): boolean {
   return entries.some((e) => {
     if (e.date !== date) return false;
-    if ("seance" in item) return e.kind === "seance" && e.seance === item.seance;
+    if ("seance" in item)
+      return e.kind === "seance" && (e.seance === item.seance || e.replaces === item.seance);
     return e.kind === "activity" && e.activity === item.activity;
   });
 }
 
-export type DayStatus = "rest" | "done" | "missed" | "today" | "upcoming";
+export type DayStatus = "rest" | "done" | "missed" | "today" | "upcoming" | "changed";
 
-/** Un jour avant `start` n'est jamais « manqué » ; `today` reste `today` (Commencer permis). */
+/**
+ * Un jour avant `start` n'est jamais « manqué » ; `today` reste `today` (Commencer permis).
+ * Imprévu sur l'élément principal : repos santé → tenu ; autre choix → `changed`, jamais manqué.
+ */
 export function dayStatus(a: {
   date: string;
   today: string;
   start: string | null;
   plan: DayPlan | undefined;
   entries: JournalEntry[];
+  bundle: Bundle | null;
 }): DayStatus {
-  const main = a.plan && principalItem(a.plan);
+  const main = principalItem({ items: effectiveItems(a.plan, a.date, a.entries, a.bundle) });
   if (!main) return "rest";
   if (isItemDone(main, a.date, a.entries)) return "done";
+  const imprevu = "seance" in main ? imprevuFor(a.entries, a.date, main.seance) : undefined;
+  if (imprevu) return imprevu.choice === "rest" ? "done" : "changed";
   if (a.date === a.today) return "today";
   if (a.date > a.today || (a.start !== null && a.date < a.start)) return "upcoming";
   return "missed";

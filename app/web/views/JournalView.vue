@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toVaultLine, type SeanceEntry } from "../../domain/journal";
 import { groupByWeek, stepCounts, stepText } from "../../domain/journal-view";
 import { ddmm } from "../../domain/home";
+import { imprevuLine } from "../../domain/imprevu";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -64,7 +65,14 @@ async function copyLines() {
               </details>
             </template>
             <p v-else class="min-h-12 py-2">
-              <span class="font-semibold">{{ ddmm(e.date) }} · {{ e.label }}</span>
+              <span class="font-semibold"
+                >{{ ddmm(e.date) }} ·
+                {{
+                  e.kind === "activity"
+                    ? e.label
+                    : `${titleOf(e.seance)} — ${imprevuLine(e, titleOf)}`
+                }}</span
+              >
             </p>
           </li>
         </ul>

@@ -8,6 +8,8 @@ import {
   low,
   StepLog,
   toVaultLine,
+  imprevuId,
+  IMPREVU_REASON_TEXT,
   type ActivityEntry,
   type SeanceEntry,
 } from "./journal.ts";
@@ -144,5 +146,54 @@ describe("buildJournalExport", () => {
     expect(JournalExport.safeParse({ format: 2, exportedAt: "x", entries: [] }).success).toBe(
       false,
     );
+  });
+});
+
+describe("ImprevuEntry", () => {
+  const base = {
+    kind: "imprevu",
+    id: "imprevu-2026-11-20-renfo-a",
+    date: "2026-11-20",
+    seance: "renfo-a",
+    reason: "time",
+    choice: "dropped",
+  };
+  const ok = (e: object) => JournalEntry.safeParse({ ...base, ...e }).success;
+
+  test("un imprévu valide parse", () => {
+    expect(ok({})).toBe(true);
+    expect(ok({ choice: "moved", to: "2026-11-22", progress: { done: 2, of: 5 } })).toBe(true);
+    expect(ok({ choice: "replaced", replacement: "bureau" })).toBe(true);
+    expect(ok({ choice: "rest", reason: "health", pain: 4 })).toBe(true);
+  });
+
+  test("to sans moved, replacement sans replaced, rest sans health : refusés", () => {
+    expect(ok({ to: "2026-11-22" })).toBe(false);
+    expect(ok({ choice: "moved" })).toBe(false);
+    expect(ok({ replacement: "bureau" })).toBe(false);
+    expect(ok({ choice: "replaced" })).toBe(false);
+    expect(ok({ choice: "rest" })).toBe(false);
+  });
+
+  test("id et libellés", () => {
+    expect(imprevuId("2026-11-20", "renfo-a")).toBe(base.id);
+    expect(IMPREVU_REASON_TEXT.health).toBe("Santé / douleur");
+  });
+
+  test("ancien export (séance + activité) parse toujours ; replaces optionnel", () => {
+    expect(JournalEntry.safeParse({ ...entry(), replaces: "renfo-a" }).success).toBe(true);
+    expect(
+      JournalExport.safeParse({
+        format: JOURNAL_FORMAT,
+        exportedAt: "x",
+        entries: [entry(), { ...base, kind: "imprevu" }],
+      }).success,
+    ).toBe(true);
+  });
+
+  test("buildJournalExport trie un imprévu comme une activité", () => {
+    const i = JournalEntry.parse(base);
+    const r = buildJournalExport([entry(), i], "x");
+    expect(r.entries.map((e) => e.kind)).toContain("imprevu");
   });
 });

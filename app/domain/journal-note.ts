@@ -1,4 +1,5 @@
 import { formatDose } from "./dose-view.ts";
+import { imprevuLine } from "./imprevu.ts";
 import { JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
 import { parseNote, serializeNote } from "./note.ts";
 
@@ -10,7 +11,7 @@ const safe = (s: string) =>
 
 /** `<date>-<seance|activité>-<id>.md`, segments réduits à `[a-z0-9-]` ; préfixe déjà dans l'id non répété. */
 export function noteFileName(e: JournalEntry): string {
-  const what = safe(e.kind === "seance" ? e.seance : e.activity);
+  const what = safe(e.kind === "activity" ? e.activity : e.seance);
   const id = safe(e.id) || "x";
   const rest = id.startsWith(`${what}-`) ? id.slice(what.length + 1) : id;
   return `${safe(e.date) || "sans-date"}-${what}-${rest}.md`;
@@ -42,7 +43,12 @@ function seanceBody(e: SeanceEntry): string {
 
 /** Note de journal : frontmatter = l'entrée telle quelle ; corps régénéré, jamais relu. */
 export function entryToNote(e: JournalEntry): string {
-  const body = e.kind === "seance" ? seanceBody(e) : `# ${e.label} — ${e.date}\n\nFait.\n`;
+  const body =
+    e.kind === "seance"
+      ? seanceBody(e)
+      : e.kind === "imprevu"
+        ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}\n`
+        : `# ${e.label} — ${e.date}\n\nFait.\n`;
   return serializeNote(e, `\n${body}`);
 }
 

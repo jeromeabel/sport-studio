@@ -13,6 +13,7 @@ import {
 const form = (): SeanceForm => ({
   title: "Renfo",
   quick: false,
+  light: false,
   body: "Intention.",
   phases: [
     {
@@ -67,6 +68,13 @@ describe("seancePayload", () => {
     const { data } = seancePayload(f);
     expect(data.quick).toBe(true);
     expect(data.phases[0].steps[1].days).toEqual(["lun", "jeu"]);
+  });
+
+  test("light vrai écrit, faux absent", () => {
+    const f = form();
+    expect("light" in seancePayload(f).data).toBe(false);
+    f.light = true;
+    expect(seancePayload(f).data.light).toBe(true);
   });
 });
 

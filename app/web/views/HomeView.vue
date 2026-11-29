@@ -3,6 +3,16 @@ import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { Backpack } from "@lucide/vue";
 import {
+  buildImprevuEntry,
+  imprevuFor,
+  imprevuLine,
+  imprevuOptions,
+  imprevuOutcome,
+  type ImprevuOption,
+} from "../../domain/imprevu";
+import type { ImprevuReason } from "../../domain/journal";
+import {
+  DAY_NAMES,
   dateOfMs,
   dayHeading,
   ddmm,
@@ -13,16 +23,19 @@ import {
 } from "../../domain/home";
 import { ACTIVITY_EQUIPMENT, formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace } from "../../domain/player";
-import type { Activity, Day, DayItem } from "../../domain/schema";
+import type { Activity, Day } from "../../domain/schema";
 import {
   dayOf,
   dayStatus,
+  effectiveItems,
   isItemDone,
   principalItem,
   programmeWeek,
   weekDates,
+  type DayItemView,
 } from "../../domain/week";
 import { Button } from "@/components/ui/button";
+import ImprevuSheet from "@/components/ImprevuSheet.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import WeekStrip, { type StripDay } from "@/components/WeekStrip.vue";
 import { useStartSession } from "../composables/useStartSession";
@@ -61,6 +74,7 @@ const stripDays = computed<StripDay[]>(() =>
         start: programme.value?.start ?? null,
         plan: prog.value?.plan.days[key],
         entries: store.journal,
+        bundle: bundle.value,
       }),
     };
   }),
@@ -109,17 +123,22 @@ type ItemView = {
   done: boolean;
   entryId?: string;
   principal: boolean;
+  /** Séance décalée vers ce jour : « décalée de lundi ». */
+  movedFrom?: string;
+  /** Imprévu posé sur cette séance ce jour-là. */
+  imprevu?: { id: string; outcome: string };
 };
 
 const items = computed<ItemView[]>(() => {
-  const plan = dayPlan.value;
   const b = bundle.value;
-  if (!plan || !b) return [];
-  const main = principalItem(plan);
-  return plan.items.map((item: DayItem, i) => {
+  if (!b) return [];
+  const all = effectiveItems(dayPlan.value, selected.value, store.journal, b);
+  const main = principalItem({ items: all });
+  return all.map((item: DayItemView, i) => {
     const done = isItemDone(item, selected.value, store.journal);
     const principal = item === main;
     if ("seance" in item) {
+      const imprevu = imprevuFor(store.journal, selected.value, item.seance);
       const steps = buildPlan({
         bundle: b,
         seance: item.seance,
@@ -135,6 +154,10 @@ const items = computed<ItemView[]>(() => {
         kit: formatKit(planEquipment(steps), planPlace(steps)),
         done,
         principal,
+        ...(item.movedFrom !== undefined && {
+          movedFrom: DAY_NAMES[dayOf(item.movedFrom)].toLowerCase(),
+        }),
+        ...(imprevu && { imprevu: { id: imprevu.id, outcome: imprevuOutcome(imprevu, titleOf) } }),
       };
     }
     const entry = store.journal.find(
@@ -155,7 +178,11 @@ const items = computed<ItemView[]>(() => {
 const quick = computed(() => bundle.value?.seances.filter((s) => s.quick) ?? []);
 const recent = computed(() => store.journal.slice(-3).reverse());
 const recentTitle = (e: (typeof store.journal)[number]) =>
-  e.kind === "seance" ? titleOf(e.seance) : e.label;
+  e.kind === "activity"
+    ? e.label
+    : e.kind === "imprevu"
+      ? `${titleOf(e.seance)} — ${imprevuLine(e, titleOf)}`
+      : titleOf(e.seance);
 
 const goSeance = (slug: string) =>
   router.push({ name: "seance", params: { slug }, query: { day: dayKey.value } });
@@ -165,6 +192,52 @@ const starter = useStartSession();
 const start = (slug: string) => starter.request(slug, dayKey.value);
 
 const busy = ref(false);
+
+/** Imprévu avant de commencer : séance principale d'aujourd'hui retirée (feuille partagée). */
+const imprevuSeance = ref<string | null>(null);
+const imprevuOpen = computed({
+  get: () => imprevuSeance.value !== null,
+  set: (o: boolean) => {
+    if (!o) imprevuSeance.value = null;
+  },
+});
+const canImprevu = (item: ItemView) =>
+  isToday.value && item.principal && !item.done && !item.imprevu;
+
+const optionsFor = (reason: ImprevuReason): ImprevuOption[] => {
+  const b = bundle.value;
+  const seance = imprevuSeance.value;
+  if (!b || !seance) return [];
+  return imprevuOptions({
+    bundle: b,
+    date: today.value,
+    today: today.value,
+    seance,
+    reason,
+    inProgramme: true, // seul l'élément principal du jour (programme ou décalé) l'ouvre
+    entries: store.journal,
+    painOver3: false,
+  });
+};
+
+async function chooseImprevu(c: { reason: ImprevuReason; option: ImprevuOption }): Promise<void> {
+  const seance = imprevuSeance.value;
+  if (!seance) return;
+  imprevuSeance.value = null;
+  const week = store.currentWeek;
+  const slug = bundle.value?.programme?.slug;
+  await store.addEntry(
+    buildImprevuEntry({
+      date: today.value,
+      seance,
+      reason: c.reason,
+      option: c.option,
+      ...(week !== null && slug !== undefined && { programme: slug, week }),
+    }),
+  );
+  if (c.option.choice === "replaced")
+    await starter.request(c.option.replacement, dayOf(today.value), { replaces: seance });
+}
 
 async function toggleActivity(item: ItemView): Promise<void> {
   if (busy.value) return;
@@ -284,6 +357,9 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 
           <article v-for="item in items" :key="item.key" class="flex flex-col gap-2">
             <p class="text-lg font-medium">{{ item.label }}</p>
+            <p v-if="item.movedFrom" class="text-sm text-muted-foreground">
+              décalée de {{ item.movedFrom }}
+            </p>
             <p v-if="item.seance && item.steps === 0" class="text-muted-foreground">
               Aucune étape aujourd'hui.
             </p>
@@ -299,6 +375,10 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
               <span>À prévoir : {{ item.kit }}</span>
             </p>
 
+            <p v-if="item.imprevu && !item.done" data-testid="imprevu-outcome" class="text-lg">
+              {{ item.imprevu.outcome }}
+            </p>
+
             <template v-if="item.seance">
               <template v-if="isToday && item.steps">
                 <Button
@@ -310,13 +390,30 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
                   Faite ✓
                 </Button>
                 <Button
-                  v-else
-                  :size="isPrimary(item) ? 'primary-action' : 'xl'"
-                  :variant="isPrimary(item) ? 'default' : 'outline'"
-                  @click="start(item.seance)"
+                  v-else-if="item.imprevu"
+                  variant="outline"
+                  size="xl"
+                  @click="store.removeEntry(item.imprevu.id)"
                 >
-                  Commencer
+                  Annuler
                 </Button>
+                <template v-else>
+                  <Button
+                    :size="isPrimary(item) ? 'primary-action' : 'xl'"
+                    :variant="isPrimary(item) ? 'default' : 'outline'"
+                    @click="start(item.seance)"
+                  >
+                    Commencer
+                  </Button>
+                  <Button
+                    v-if="canImprevu(item)"
+                    variant="outline"
+                    size="xl"
+                    @click="imprevuSeance = item.seance"
+                  >
+                    Imprévu
+                  </Button>
+                </template>
                 <Button v-if="item.done" variant="outline" size="xl" @click="start(item.seance)">
                   Refaire
                 </Button>
@@ -389,6 +486,7 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
       </section>
     </template>
 
+    <ImprevuSheet v-model:open="imprevuOpen" :options="optionsFor" @choose="chooseImprevu" />
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
       :unsaved="starter.pending.value?.unsaved ?? false"

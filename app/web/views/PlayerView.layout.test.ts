@@ -211,7 +211,7 @@ describe("PlayerView : disposition", () => {
     );
   });
 
-  test("Terminer est dans le menu, avec confirmation", async () => {
+  test("Terminer est dans la feuille Imprévu, avec confirmation", async () => {
     await mountPlayer();
     await byLabel("Imprévu").trigger("click");
     await flushPromises();
@@ -226,6 +226,31 @@ describe("PlayerView : disposition", () => {
       expect((await db.session.get("current"))?.state.finished).toBe(true),
     );
     expect(w.text()).toContain("Séance terminée");
+  });
+
+  test("Terminer → Revenir : la feuille revient, pause gardée ; Fermer relance", async () => {
+    await mountPlayer();
+    const byText = (t: string) =>
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t)!;
+    const pausedAt = async () => (await db.session.get("current"))!.state.pausedAt;
+    await primary().trigger("click"); // Démarrer
+    await advance(5 * SEC);
+    await byLabel("Imprévu").trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
+    byText("Terminer la séance").click();
+    await flushPromises();
+    await advance(0);
+    expect(await pausedAt()).not.toBeNull();
+    byText("Revenir").click();
+    await flushPromises();
+    await advance(0);
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=imprevu-sheet]")).not.toBeNull(),
+    );
+    expect(await pausedAt()).not.toBeNull();
+    byText("Fermer").click();
+    await vi.waitFor(async () => expect(await pausedAt()).toBeNull());
   });
 
   test("menu et « Passer » : pause à l'ouverture, relance à la fermeture seulement si ça tournait", async () => {
@@ -324,14 +349,16 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=posture]").classes()).toContain("min-h-[22dvh]");
   });
 
-  test("Imprévu ouvre le menu et met en pause", async () => {
+  test("Imprévu ouvre la feuille et met en pause", async () => {
     await mountPlayer();
     await primary().trigger("click");
     await advance(5 * SEC);
     expect(w.find("[aria-label='Menu de la séance']").exists()).toBe(false);
     await byLabel("Imprévu").trigger("click");
     await flushPromises();
-    await vi.waitFor(() => expect(document.querySelector("[data-testid=menu]")).not.toBeNull());
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=imprevu-sheet]")).not.toBeNull(),
+    );
     await vi.waitFor(async () =>
       expect((await db.session.get("current"))!.state.pausedAt).not.toBeNull(),
     );

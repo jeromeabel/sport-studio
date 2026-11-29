@@ -31,6 +31,7 @@ export type SessionStart = {
   date: string;
   week: number | null;
   programme?: string;
+  replaces?: string;
 };
 
 const UNDOABLE = new Set<PlayerInput["type"]>(["primary", "skipRest", "skip"]);
@@ -57,6 +58,8 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
   let loop: ReturnType<typeof setInterval> | null = null;
   let lastWrite = 0;
+  /** Portée close (écran démonté) : plus aucune boucle ne démarre, rien ne l'arrêterait. */
+  let disposed = false;
   let writes: Promise<unknown> = Promise.resolve();
 
   const remaining = computed<number | null>(() =>
@@ -117,7 +120,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   }
 
   function startLoop(): void {
-    if (loop === null) loop = setInterval(step, LOOP_MS);
+    if (loop === null && !disposed) loop = setInterval(step, LOOP_MS);
   }
   function stopLoop(): void {
     if (loop !== null) clearInterval(loop);
@@ -148,6 +151,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
       date: a.date,
       week: a.week,
       ...(a.programme !== undefined ? { programme: a.programme } : {}),
+      ...(a.replaces !== undefined ? { replaces: a.replaces } : {}),
       plan,
       state: createPlayer(plan, at),
       lastSeenAt: at,
@@ -234,6 +238,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
 
   if (getCurrentScope()) {
     onScopeDispose(() => {
+      disposed = true;
       stopLoop();
       clearUndo();
       if (typeof document !== "undefined") {

@@ -80,7 +80,8 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 
 ## Séance (`data/seances/<slug>.md`)
 
-Frontmatter : `title`, `quick` (facultatif), `phases[]` avec `title`, `subtitle?` et `steps[]`.
+Frontmatter : `title`, `quick` (facultatif), `light` (facultatif : séance légère, proposée en
+remplacement en cas d'imprévu), `phases[]` avec `title`, `subtitle?` et `steps[]`.
 Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la séance), `slug`
 (exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
 `status?` (`paused` | `caution`).
@@ -135,7 +136,7 @@ blocks:
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
 | `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
-| `seances.json`   | séances : `slug`, `title`, `quick?`, `phases`                              |
+| `seances.json`   | séances : `slug`, `title`, `quick?`, `light?`, `phases`                    |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `postures/`      | les PNG des exercices                                                      |
@@ -262,11 +263,18 @@ Bouton « Exporter le journal » (écran Données) : fichier `journal-AAAA-MM-JJ
 { "format": 1, "exportedAt": "…", "entries": [ … ] }
 ```
 
-`entries` est trié par date puis heure de début. Deux sortes d'entrées, distinguées par `kind` :
+`entries` est trié par date puis heure de début. Trois sortes d'entrées, distinguées par `kind` :
 
 - `seance` : `id`, `date`, `startedAt`, `seance` (slug), `programme?`, `week?`, `durationSec`,
-  `pain` (0–10, douleur de fin), `note`, `steps[]` ;
-- `activity` : `id`, `date`, `activity` (`karate` | `velo` | `marche` | `footing`), `label`.
+  `pain` (0–10, douleur de fin), `note`, `steps[]`, `replaces?` (slug de la séance prévue, quand
+  celle-ci est une séance légère faite à sa place) ;
+- `activity` : `id`, `date`, `activity` (`karate` | `velo` | `marche` | `footing`), `label` ;
+- `imprevu` : un imprévu sur la séance prévue d'un jour. `id` (`imprevu-<date>-<séance>` : un seul
+  par séance et par jour, refaire un choix l'écrase), `date` (jour prévu), `seance` (slug),
+  `programme?`, `week?`, `reason` (`time` | `fatigue` | `health` | `other`), `choice` (`moved` |
+  `replaced` | `rest` | `dropped`), `to?` (date cible, si `moved`), `replacement?` (séance légère,
+  si `replaced`), `progress?` (`{ done, of }`, si le choix vient en cours de séance), `pain?`
+  (douleur la plus forte d'une étape passée pour douleur).
 
 Une étape : `id` (stable), `slug?`, `label` (libellé au moment de la séance), `state` (`done` |
 `skipped`), `planned?` et `done?` (doses), `adjusted?` (`true` si ajustée sur le téléphone),
@@ -277,18 +285,25 @@ de séance de 3 ou moins.
 
 **Ligne vault** : « Copier en lignes » (écran Journal) copie une ligne par séance (pas les
 activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
-sont aplatis.
+sont aplatis. « Copier en lignes » ignore les imprévus (et les activités) ; ils apparaissent dans l'écran Journal
+et dans la note Markdown de `data/journal/`.
 
 ## Journal (ordinateur, `data/journal/`)
 
 `pnpm pull` (USB) ou un dépôt sur la page `pnpm share` (wifi) fusionne un export dans
 `data/journal/` : **une note par entrée**, `AAAA-MM-JJ-<séance ou activité>-<id>.md` (suffixe
 `-2`, `-3`… si le nom est déjà pris). Le frontmatter est l'entrée telle quelle (validée au relu) ;
-le corps est une lecture humaine régénérée (durée, douleur, note, étapes cochées), jamais relue.
+le corps est une lecture humaine régénérée (durée, douleur, note, étapes cochées ; pour un imprévu,
+la ligne « Imprévu · <raison> · <issue> »), jamais relue.
 
 Fusion par `id` : entrée absente → nouvelle note ; identique → ignorée ; même `id` au contenu
 différent → **conflit signalé, la note existante n'est jamais écrasée**. Export invalide ou note
 existante illisible → refus, rien d'écrit.
+
+Une note déjà tirée n'est jamais réécrite ni supprimée par `pull`. Un imprévu refait sur le téléphone
+après un `pnpm pull` (même `id`, autre choix) sort en conflit et l'ancienne note reste ; un imprévu
+annulé sur le téléphone n'est plus dans l'export, mais sa note reste dans `data/journal/` : la
+supprimer à la main.
 
 ## Configuration (`studio.config.json`, gitignoré, facultatif)
 
