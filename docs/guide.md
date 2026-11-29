@@ -105,17 +105,18 @@ Sortie dans `data/pdf/` (gitignoré) : `AAAAMMJJ_seances-sN.pdf` et un
 
 ## 4. Vérifier l'appli
 
-### Captures automatiques (360×640 et 412×915, sombre et clair)
+### Captures automatiques (2 thèmes × sombre et clair × 2 formats : 360×640 et 412×915)
 
 ```bash
 pnpm captures             # ton bundle (data/build/bundle.zip), date du jour
+pnpm captures --theme calme-jour                 # un seul thème (calme ou calme-jour)
 pnpm captures --demo      # studio fictif app/demo/studio, lundi 2026-11-30
 pnpm captures --date 2026-12-03T09:00            # simuler un autre jour
 pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm preview)
 ```
 
-Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque format, dans
-un navigateur vierge : accueil vide, Données (vide, fichier invalide, import), accueil, chaque
+Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque thème
+(Calme, Plein jour), chaque mode (sombre, clair) et chaque format, dans un navigateur vierge : accueil vide, Données (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
 feuille Passer, échelle de douleur, menu), l'écran de fin, le journal, Données.
 
@@ -128,11 +129,11 @@ Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent
 
 À l'œil, sur la planche : texte coupé ou chevauché, minuteur et bouton principal visibles sans
 défiler en 360×640, contraste des avertissements, image de posture lisible, cohérence entre les
-deux thèmes.
+thèmes et entre sombre et clair.
 
 À la main (DevTools, `Ctrl+Shift+M`), pour un cas précis : formats ajoutés via *Dimensions →
-Edit*, thème via *More tools → Rendering → prefers-color-scheme*. L'appli suit le thème du
-système, elle n'a pas de bouton de thème.
+Edit*, sombre ou clair via *More tools → Rendering → prefers-color-scheme*. Dans l'appli, Données →
+Réglages propose Thème (Calme / Plein jour) et Affichage (Système / Sombre / Clair).
 
 ### Sur un vrai téléphone
 
@@ -146,7 +147,8 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le thème
 | Wake Lock | Mise en veille réglée à 15–30 s, lancer une étape plus longue | L'écran reste allumé pendant la séance, s'éteint à nouveau ensuite |
 | Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Données → Réglages | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
 | Son | Volume **média** monté ; essayer en mode silencieux et avec un casque | Bip en fin de segment |
-| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, thème sombre et clair (thème du système) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
+| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, thèmes Calme et Plein jour, chacun en Sombre et en Clair (forcés dans Réglages) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
 | Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Données → Réglages | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
+| Étape chargée | Étape avec côté (G / D), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
 | Journal | Finir une séance, ouvrir Journal, puis Données → « Exporter le journal » | Séance listée ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

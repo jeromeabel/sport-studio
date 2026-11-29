@@ -30,9 +30,10 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
    puis le nom, la posture et le minuteur dans un anneau (pas d'anneau pour les répétitions), avec
    la série et le côté (G / D). L'écran reste allumé ; son et vibration marquent la fin d'un
    segment. Un avertissement de prudence (`caution`) reste toujours visible, et « Ensuite » aussi.
-3. Sous l'action principale : « Passer » (ou « Passer le repos »), qui demande la raison en un tap,
-   et « Imprévu » (appui long : ouvre le menu de séance et met en pause). Le bouton « Consignes »
-   déplie les consignes et les conseils de l'étape. Au-delà de 3 sur 10 de douleur, on passe
+3. Sous l'action principale : « Passer » (raison en un tap) et, pendant le repos, « Passer le
+   repos », et « Imprévu » (un tap : met en pause et ouvre le menu de séance — son, vibration,
+   terminer). Le bouton « Consignes » déplie les consignes et les conseils de l'étape, à la place
+   de l'image de posture. Au-delà de 3 sur 10 de douleur, on passe
    l'étape, pas la séance.
 4. En fin de séance : douleur de 0 à 10, note facultative, enregistrement.
 

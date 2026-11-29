@@ -365,7 +365,7 @@ onMounted(async () => {
             variant="ghost"
             class="-my-3 -mr-3 min-h-12 shrink-0 px-3 text-base"
             :aria-expanded="showHints"
-            aria-controls="player-hints"
+            :aria-controls="showHints ? 'player-hints' : undefined"
             @click="hintsOpen = !hintsOpen"
           >
             Consignes

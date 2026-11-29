@@ -43,6 +43,6 @@ Sortie : `data/captures/<horodatage>/` (gitignoré).
 - Si l'UI change (libellés, `data-testid`), adapter `app/cli/captures.ts` : il repère les écrans
   par `data-testid` (`file-input`, `current-bundle`, `player`, `primary`, `end`, `pain-N`, `note`,
   `save`, `confirm-finish`) et par libellés (« Commencer », « Passer », « Douleur »,
-  « Menu de la séance », « Terminer »).
+  « Imprévu », « Terminer »).
 - Ce que les captures ne montrent pas (installation, partage, hors ligne, Wake Lock, vibration,
   son, lecture à 2 m) se vérifie sur un vrai téléphone : `docs/guide.md` § 4.
