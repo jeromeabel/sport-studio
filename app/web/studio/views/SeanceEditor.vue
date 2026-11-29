@@ -47,7 +47,7 @@ let uidCounter = 0;
 const withUids = (phases: SeanceForm["phases"]): SeanceForm["phases"] =>
   phases.map((p) => (p.uid ? p : { ...p, uid: `phase-${++uidCounter}` }));
 
-const empty = (): SeanceForm => ({ title: "", quick: false, phases: [], body: "" });
+const empty = (): SeanceForm => ({ title: "", quick: false, light: false, phases: [], body: "" });
 const creating = computed(() => props.slug === null);
 const form = reactive<SeanceForm>(empty());
 const snapshot = ref<SeanceForm>(empty());
@@ -102,6 +102,7 @@ function fill(s: Seance): void {
   Object.assign(form, {
     title: s.title,
     quick: s.quick === true,
+    light: s.light === true,
     phases: withUids(structuredClone(toRaw(s).phases)),
     body: s.notes,
   });
@@ -289,6 +290,10 @@ async function reload(): Promise<void> {
           <label class="flex items-center gap-2 pb-1 text-sm">
             <input v-model="form.quick" type="checkbox" data-field="quick" />
             Accès rapide
+          </label>
+          <label class="flex items-center gap-2 pb-1 text-sm">
+            <input v-model="form.light" type="checkbox" data-field="light" />
+            Séance légère (remplacement en cas d'imprévu)
           </label>
         </div>
         <p v-if="creating && slug && slugError" class="text-sm text-destructive">

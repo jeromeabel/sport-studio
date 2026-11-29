@@ -42,6 +42,7 @@ const invalid = computed(() =>
           <span class="flex-1">
             <span class="font-medium">{{ s.title }}</span>
             <span v-if="s.quick" class="ml-2 text-sm text-muted-foreground">accès rapide</span>
+            <span v-if="s.light" class="ml-2 text-sm text-muted-foreground">légère</span>
             <span class="block text-sm text-muted-foreground">
               {{ s.steps }} étape(s) ·
               {{ s.usedIn.length ? `programmes : ${s.usedIn.join(", ")}` : "aucun programme" }}

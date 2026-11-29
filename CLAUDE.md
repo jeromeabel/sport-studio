@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 9 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10a en cours : thèmes calme / calme-jour, écran de séance « Studio calme », essai au sol attendu). L'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 9 et 10b faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10a en cours : thèmes calme / calme-jour, écran de séance « Studio calme », essai au sol attendu). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -100,7 +100,10 @@ Trois lieux de données, jamais mélangés :
 - **Journal** : par séance `{date, seance, programme?, semaine?, durée, douleur, note, steps[]}` ;
   par étape `{id, état, dose_prévue, dose_faite, raison?, douleur?}`. « Passer » demande la raison
   en un tap. **Étape propre** = faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3.
-  Convertible en ligne `| AAAA-MM-JJ | séance | 0-10 | note |`.
+  Convertible en ligne `| AAAA-MM-JJ | séance | 0-10 | note |`. **Imprévu** (lot 10b) : entrée
+  `kind: imprevu` `{id, date, seance, reason, choice, to?, replacement?, progress?, pain?}`, un par
+  séance et par jour (refaire écrase, « Annuler » efface) ; `replaces?` sur la séance légère faite à
+  sa place ; jamais « manqué » ; le programme et le bundle ne changent pas.
 - **Savoir** (`data/savoir/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
   `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
   génériques, jamais le profil.
@@ -118,8 +121,8 @@ Trois lieux de données, jamais mélangés :
 - **Minuteur** (dose → interaction) : `hold` → compte à rebours ; `reps` → « Série faite » ;
   `rest` → repos auto ; `side` → G puis D ; `duration` → long compte à rebours ou « Fait » ; dose
   non structurable → « Fait ». Étapes filtrées par jour.
-- **Jour tenu** = élément principal du jour fait ; activités non guidées (vélo, marche, karaté) =
-  cochées « Fait ».
+- **Jour tenu** = élément principal du jour fait, ou repos santé choisi (imprévu `health` + `rest`) ;
+  activités non guidées (vélo, marche, karaté) = cochées « Fait ».
 - **PDF** : vues d'impression dans l'appli (`@page`, `window.print()`) ; `pnpm pdf` en Chrome
   headless.
 - **Sauvegarde** : `data/` = dépôt git local sans remote ; `pnpm backup` vers un disque local.

@@ -26,6 +26,10 @@ API. Il est à l'adresse `/studio`.
 Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : un exercice de slug
 `nouveau` s'ouvre normalement sur `catalogue/nouveau`.
 
+Dans l'éditeur de séance, la case « Séance légère (remplacement en cas d'imprévu) » marque une
+séance courte que le téléphone propose à la place d'une séance prévue (`light: true`, copié au
+bundle) ; la liste des séances la signale « légère ». « Accès rapide » reste à part.
+
 Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
 
 La grille d'un programme montre les étapes comme le téléphone : filtrées par jour, sans les étapes

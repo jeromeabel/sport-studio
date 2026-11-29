@@ -5,10 +5,11 @@ import type { Studio } from "../../domain/studio";
 /** Même règle que `notePath("seance", …)` côté serveur (app/node/studio-state.ts). */
 export const seancePath = (slug: string): string => `data/seances/${slug}.md`;
 
-/** Formulaire d'une séance : le frontmatter, `quick` en booléen, le corps tel quel. */
+/** Formulaire d'une séance : le frontmatter, `quick` et `light` en booléens, le corps tel quel. */
 export type SeanceForm = {
   title: string;
   quick: boolean;
+  light: boolean;
   /** `uid` : clé locale de l'éditeur (stabilité au déplacement), jamais envoyée. */
   phases: (SeanceFrontmatter["phases"][number] & { uid?: string })[];
   body: string;
@@ -36,6 +37,7 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
     data: {
       title: f.title,
       ...(f.quick ? { quick: true } : {}),
+      ...(f.light ? { light: true } : {}),
       phases: f.phases.map((p) => ({
         title: p.title,
         ...(p.subtitle ? { subtitle: p.subtitle } : {}),
@@ -68,6 +70,7 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
   return (
     a.title === b.title &&
     a.quick === b.quick &&
+    a.light === b.light &&
     a.body === b.body &&
     sameList(
       a.phases,

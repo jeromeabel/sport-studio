@@ -92,6 +92,11 @@ Déclencheur : « point », « bilan ».
 
 1. Période : journal depuis le dernier point `done` (`since` = sa date), sinon depuis le début du
    programme. Commencer la réponse et le corps par `N séances notées sur la période`.
+   Le journal contient aussi des entrées `kind: imprevu` (raison `time` | `fatigue` | `health` |
+   `other`, choix `moved` | `replaced` | `rest` | `dropped`, `progress?`, `pain?`). Les lire comme
+   contexte seulement : ce ne sont pas des séances faites. Un `rest` pour `health` compte comme
+   jour tenu ; un imprévu n'est jamais un échec ni une raison de redescendre à lui seul. Une
+   douleur ou un « Santé / douleur » répété : « voir avec le soignant », rien d'autre.
 2. Signal d'alerte dans une note de journal : stop, « consulter », aucune proposition.
 3. Pour chaque étape suivie, une ligne `items[]` :
    - **`up`** seulement si l'étape est **propre deux séances de suite** (fonction `isCleanStep`

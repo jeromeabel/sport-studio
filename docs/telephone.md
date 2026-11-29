@@ -39,6 +39,37 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 
 Une dose peut être ajustée étape par étape ; l'ajustement est noté au journal.
 
+## Un imprévu
+
+Pas le temps, fatigue, douleur : un imprévu se note en deux taps (raison, puis choix), sans
+culpabilité. Le programme et le bundle ne changent jamais ; seul le journal garde la trace.
+
+**Avant** : sur la séance du jour pas encore faite, le bouton « Imprévu » (le principal reste
+« Commencer ») ouvre la feuille. Raison : « Pas le temps », « Fatigue », « Santé / douleur »,
+« Autre ». Choix :
+
+- « Décaler à <jour> » : un jour après aujourd'hui, dans la même semaine, sans séance prévue ;
+  jamais à moins de 48 h d'une autre charge dure sur les jambes. Dimanche, plus rien à décaler.
+- « Séance légère : <titre> » : une séance marquée légère dans le studio (au plus 3 propositions).
+  Absente si la raison est « Santé / douleur ».
+- « Repos » (raison santé : le jour compte comme tenu) ou « Laisser tomber » (autres raisons).
+
+La raison santé affiche seulement « En cas de doute, voir avec le soignant. ». Une fois posé, la
+carte du jour montre l'issue (« Décalée à jeudi », « Repos noté », « Laissée », « Remplacée par … »)
+et un bouton « Annuler » qui efface l'imprévu (celui d'aujourd'hui seulement). Le jour n'est jamais
+marqué « manqué » : il est « changé ».
+
+**Pendant** : « Imprévu » ouvre la feuille depuis le menu de la séance. Un choix clôt la séance en
+cours **sans l'enregistrer** ; l'imprévu garde le nombre d'étapes faites. Pas de séance légère si une
+étape a été passée avec plus de 3 sur 10 de douleur. « Terminer la séance » reste le moyen de
+garder ce qui a été fait.
+
+**Hors programme** (accès rapide, « Toutes les séances ») : seulement « Laisser tomber » (ou
+« Repos » pour la santé).
+
+Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une
+séance décalée dont la séance a disparu du bundle ne s'affiche simplement plus.
+
 Les conseils s'affichent sur une ligne, à leur ancre : dans l'écran de l'exercice pour un conseil
 d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup pendant un
 minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Écran
