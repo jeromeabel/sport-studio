@@ -57,6 +57,20 @@ const bundle: Bundle = {
         },
       ],
     },
+    {
+      slug: "leger",
+      title: "Léger",
+      light: true,
+      phases: [
+        {
+          title: "Corps",
+          steps: [
+            { id: "cercles", label: "Cercles", dose: { reps: 5 } },
+            { id: "souffle", label: "Souffle", dose: { reps: 3 } },
+          ],
+        },
+      ],
+    },
   ],
   conseils: [
     {
@@ -305,6 +319,104 @@ describe("fin de séance", () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await reachEnd();
     expect(w.html()).not.toMatch(/continuer/i);
+  });
+});
+
+describe("Imprévu pendant la séance", () => {
+  const openImprevu = async () => {
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Imprévu")!
+      .trigger("click");
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=imprevu-sheet]")).not.toBeNull(),
+    );
+  };
+
+  test("Fatigue → Laisser tomber : imprévu avec avancement, aucune séance au journal, retour accueil", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await w.get("[data-testid=primary]").trigger("click"); // 1re série des pompes
+    await flushPromises();
+    await openImprevu();
+    await click(byText("Fatigue"));
+    await click(byText("Laisser tomber"));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    await flushPromises();
+    const entries = await db.journal.toArray();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual({
+      kind: "imprevu",
+      id: "imprevu-2026-11-23-s",
+      date: "2026-11-23",
+      seance: "s",
+      reason: "fatigue",
+      choice: "dropped",
+      progress: { done: 1, of: 3 },
+    });
+    expect(await db.session.get("current")).toBeUndefined();
+    expect(useAppStore().session).toBeNull();
+  });
+
+  test("étape passée avec douleur 5 : pas de « Séance légère », la douleur est gardée", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Passer")!
+      .trigger("click");
+    await flushPromises();
+    await click(byText("Douleur"));
+    await click(document.querySelector("[data-testid=pain-5]"));
+    await flushPromises();
+    await openImprevu();
+    await click(byText("Pas le temps"));
+    expect(document.body.textContent).not.toContain("Séance légère");
+    await click(byText("Laisser tomber"));
+    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
+    const [e] = await db.journal.toArray();
+    expect(e).toMatchObject({ kind: "imprevu", progress: { done: 0, of: 3 }, pain: 5 });
+  });
+
+  test("Séance légère : la séance en cours s'efface, la légère démarre et s'enregistre avec `replaces`", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await openImprevu();
+    await click(byText("Pas le temps"));
+    await click(byText("Séance légère : Léger"));
+    await vi.waitFor(() => expect(router.currentRoute.value.params.slug).toBe("leger"));
+    await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
+    await flushPromises();
+    expect(await db.session.get("current")).toMatchObject({ seance: "leger", replaces: "s" });
+    expect(await db.journal.toArray()).toEqual([
+      expect.objectContaining({ kind: "imprevu", choice: "replaced", replacement: "leger" }),
+    ]);
+    router.back();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    router.forward();
+    await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
+    await flushPromises();
+    await reachEnd();
+    await w.get("[data-testid=pain-1]").trigger("click");
+    await w.get("[data-testid=save]").trigger("click");
+    await vi.waitFor(async () => expect(await db.journal.count()).toBe(2));
+    const saved = (await db.journal.toArray()).find((e) => e.kind === "seance");
+    expect(saved).toMatchObject({ seance: "leger", replaces: "s" });
+  });
+
+  test("son, vibration et « Terminer la séance » restent dans la feuille", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await openImprevu();
+    const sheet = document.querySelector("[data-testid=imprevu-sheet]")!;
+    const texts = [...sheet.querySelectorAll("button")].map((b) => b.textContent?.trim());
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        "Son : activé",
+        "Vibration : activée",
+        "Terminer la séance",
+        "Fermer",
+      ]),
+    );
+    await click(byText("Vibration : activée"));
+    expect(byText("Vibration : coupée")).toBeDefined();
   });
 });
 

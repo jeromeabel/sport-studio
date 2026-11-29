@@ -89,6 +89,15 @@ describe("useSessionPlayer", () => {
     expect((await stored()).lastSeenAt).toBe(3 * SEC);
   });
 
+  test("instance dont la portée est close : start écrit la séance mais ne lance aucune boucle", async () => {
+    vi.useFakeTimers({ toFake: FAKED });
+    const p = player();
+    scopes.splice(0).forEach((s) => s.stop()); // l'écran qui l'a créée est démonté
+    await p.start(startArgs(planOf({ hold: 20 })));
+    expect((await stored()).seance).toBe("renfo");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   test("la séance du store suit le lecteur (start, send, discard)", async () => {
     const store = useAppStore();
     const p = player();

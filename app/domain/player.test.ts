@@ -9,6 +9,7 @@ import {
   buildSegments,
   createPlayer,
   currentSegment,
+  imprevuProgress,
   isAtEnd,
   planEquipment,
   planPlace,
@@ -570,5 +571,34 @@ describe("lecteur : persistance et rattrapage", () => {
     expect(late.setsDone).toEqual([1, 0]);
     expect(late.timer).toBeNull();
     expect(late.finished).toBe(false);
+  });
+});
+
+describe("toSeanceEntry : remplacement", () => {
+  test("`replaces` recopié s'il est donné, absent sinon", () => {
+    const plan = planOf({ reps: 10 });
+    const s = createPlayer(plan, 0);
+    const with_ = toSeanceEntry(plan, s, { ...entryArgs(SEC), replaces: "renfo" });
+    expect(with_.replaces).toBe("renfo");
+    expect(SeanceEntry.parse(with_).replaces).toBe("renfo");
+    expect("replaces" in toSeanceEntry(plan, s, entryArgs(SEC))).toBe(false);
+  });
+});
+
+describe("imprevuProgress", () => {
+  test("étapes faites sur le plan ; douleur = max des étapes passées", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 }, { sets: 2, reps: 5 }, { reps: 3 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 1 }); // faite
+    s = reducePlayer(plan, s, { type: "skip", now: 2, reason: "pain", pain: 2 });
+    s = reducePlayer(plan, s, { type: "primary", now: 3 }); // 1re série de la 3e
+    expect(imprevuProgress(plan, s)).toEqual({ progress: { done: 2, of: 4 }, pain: 2 });
+    s = reducePlayer(plan, s, { type: "skip", now: 4, reason: "pain", pain: 5 });
+    expect(imprevuProgress(plan, s).pain).toBe(5);
+  });
+
+  test("aucune douleur notée : pas de clé `pain`", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 });
+    const s = reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1, reason: "time" });
+    expect(imprevuProgress(plan, s)).toEqual({ progress: { done: 0, of: 2 } });
   });
 });

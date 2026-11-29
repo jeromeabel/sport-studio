@@ -306,6 +306,28 @@ function activeSeconds(s: PlayerState, now: number): number {
   return Math.max(0, Math.round((end - s.startedAt - paused) / 1000));
 }
 
+/** Étape faite : passée à la main jamais ; avant l'étape courante, ou courante avec une série finie. */
+function isStepDone(s: PlayerState, i: number): boolean {
+  if (s.skipped[i]) return false;
+  return i < s.stepIndex || (i === s.stepIndex && (s.setsDone[i] ?? 0) > 0);
+}
+
+/**
+ * Imprévu en cours de séance : étapes faites sur les étapes du plan (déjà filtré par jour, sans
+ * `paused`) ; `pain` = la plus forte douleur des étapes passées, seulement si une a été notée.
+ */
+export function imprevuProgress(
+  plan: PlanStep[],
+  s: PlayerState,
+): { progress: { done: number; of: number }; pain?: number } {
+  const done = plan.filter((_, i) => isStepDone(s, i)).length;
+  const pains = s.skipped.flatMap((x) => (x?.pain !== undefined ? [x.pain] : []));
+  return {
+    progress: { done, of: plan.length },
+    ...(pains.length > 0 && { pain: Math.max(...pains) }),
+  };
+}
+
 /**
  * Entrée de journal. Étapes non atteintes, ou courante sans série finie : `skipped` sans raison.
  * `pain` n'est écrit que s'il a été signalé.
@@ -319,6 +341,8 @@ export function toSeanceEntry(
     date: string;
     programme?: string;
     week?: number;
+    /** Séance prévue que celle-ci remplace (imprévu « Séance légère »). */
+    replaces?: string;
     pain: number;
     note: string;
     now: number;
@@ -335,10 +359,8 @@ export function toSeanceEntry(
     };
     const skip = s.skipped[i];
     if (skip) return { ...base, ...skip };
-    const count = s.setsDone[i] ?? 0;
-    const done = i < s.stepIndex || (i === s.stepIndex && count > 0);
-    if (!done) return base;
-    const dose = doneDose(p, count);
+    if (!isStepDone(s, i)) return base;
+    const dose = doneDose(p, s.setsDone[i] ?? 0);
     return { ...base, state: "done", ...(dose ? { done: dose } : {}) };
   });
   return {
@@ -349,6 +371,7 @@ export function toSeanceEntry(
     seance: a.seance,
     ...(a.programme !== undefined ? { programme: a.programme } : {}),
     ...(a.week !== undefined ? { week: a.week } : {}),
+    ...(a.replaces !== undefined ? { replaces: a.replaces } : {}),
     durationSec: activeSeconds(s, a.now),
     pain: a.pain,
     note: a.note,

@@ -8,6 +8,7 @@ import {
   dayStatus,
   effectiveItems,
   isItemDone,
+  isPrincipalSeance,
   mondayOf,
   principalItem,
   programmeWeek,
@@ -309,5 +310,24 @@ describe("dayStatus avec imprévu", () => {
     expect(
       dayStatus({ ...base, date: "2026-11-26", plan: undefined, entries: [moved], bundle: b }),
     ).toBe("rest");
+  });
+});
+
+describe("isPrincipalSeance", () => {
+  const moved = imprevu({ date: "2026-11-23", seance: "renfo", choice: "moved", to: "2026-11-26" });
+
+  test("élément principal du jour au programme", () => {
+    expect(isPrincipalSeance(bundleFixture, "2026-11-23", [], "renfo")).toBe(true);
+    expect(isPrincipalSeance(bundleFixture, "2026-11-23", [], "mixte")).toBe(false);
+    expect(isPrincipalSeance(bundleFixture, "2026-11-24", [], "renfo")).toBe(false);
+  });
+
+  test("séance décalée vers ce jour : principale ce jour-là", () => {
+    expect(isPrincipalSeance(bundleFixture, "2026-11-26", [moved], "renfo")).toBe(true);
+  });
+
+  test("sans programme : jamais", () => {
+    const b = { ...bundleFixture, programme: null };
+    expect(isPrincipalSeance(b, "2026-11-23", [], "renfo")).toBe(false);
   });
 });

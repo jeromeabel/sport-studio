@@ -97,6 +97,19 @@ export function effectiveItems(
   ];
 }
 
+/** La séance est l'élément principal effectif (programme ou décalée) de ce jour-là. */
+export function isPrincipalSeance(
+  bundle: Bundle,
+  date: string,
+  entries: JournalEntry[],
+  seance: string,
+): boolean {
+  if (!bundle.programme) return false;
+  const plan = programmeWeek(bundle.programme, date).plan.days[dayOf(date)];
+  const main = principalItem({ items: effectiveItems(plan, date, entries, bundle) });
+  return !!main && "seance" in main && main.seance === seance;
+}
+
 /** Séance : faite ce jour-là, ou remplacée par une séance faite (`replaces`). */
 export function isItemDone(item: DayItem, date: string, entries: JournalEntry[]): boolean {
   return entries.some((e) => {

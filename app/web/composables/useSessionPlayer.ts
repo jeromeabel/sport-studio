@@ -58,6 +58,8 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
   let loop: ReturnType<typeof setInterval> | null = null;
   let lastWrite = 0;
+  /** Portée close (écran démonté) : plus aucune boucle ne démarre, rien ne l'arrêterait. */
+  let disposed = false;
   let writes: Promise<unknown> = Promise.resolve();
 
   const remaining = computed<number | null>(() =>
@@ -118,7 +120,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   }
 
   function startLoop(): void {
-    if (loop === null) loop = setInterval(step, LOOP_MS);
+    if (loop === null && !disposed) loop = setInterval(step, LOOP_MS);
   }
   function stopLoop(): void {
     if (loop !== null) clearInterval(loop);
@@ -236,6 +238,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
 
   if (getCurrentScope()) {
     onScopeDispose(() => {
+      disposed = true;
       stopLoop();
       clearUndo();
       if (typeof document !== "undefined") {
