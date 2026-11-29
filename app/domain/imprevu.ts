@@ -88,7 +88,10 @@ function moveTargets(a: {
   });
 }
 
-/** Choix proposés, dans l'ordre : décaler, séance légère, repos (santé) ou laisser tomber. */
+/**
+ * Choix proposés, dans l'ordre : décaler, séance légère, repos (santé) ou laisser tomber.
+ * Hors programme (accès rapide, « Toutes les séances ») : seulement repos ou laisser tomber.
+ */
 export function imprevuOptions(a: {
   bundle: Bundle;
   date: string;
@@ -104,7 +107,7 @@ export function imprevuOptions(a: {
     ? moveTargets(a).map((to) => ({ choice: "moved", to, label: `Décaler à ${dayName(to)}` }))
     : [];
   const replaced: ImprevuOption[] =
-    health || a.painOver3
+    health || a.painOver3 || !a.inProgramme
       ? []
       : a.bundle.seances
           .filter((s) => s.light && s.slug !== a.seance)

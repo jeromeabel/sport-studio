@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import { buildPlan } from "../../domain/player";
-import { bundleFixture } from "../../test/fixtures/bundle";
+import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import App from "../App.vue";
 import PainScale from "../components/PainScale.vue";
 import SkipSheet from "../components/SkipSheet.vue";
@@ -115,13 +115,23 @@ let db: SportDb;
 let w: VueWrapper;
 let router: ReturnType<typeof makeRouter>;
 
-async function mountAt(path: string, ready: string, o: { session?: boolean } = {}) {
+async function mountAt(
+  path: string,
+  ready: string,
+  o: { session?: boolean; bundle?: Bundle } = {},
+) {
+  const b = o.bundle ?? bundle;
   db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => "2026-11-23";
-  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
   if (path.endsWith("/go") && o.session !== false) {
-    await seedSession(db, { bundle, seance: path.split("/")[2]!, day: "lun", date: "2026-11-23" });
+    await seedSession(db, {
+      bundle: b,
+      seance: path.split("/")[2]!,
+      day: "lun",
+      date: "2026-11-23",
+    });
   }
   router = makeRouter(createMemoryHistory());
   void router.push(path);
@@ -323,6 +333,19 @@ describe("fin de séance", () => {
 });
 
 describe("Imprévu pendant la séance", () => {
+  /** Lundi 2026-11-23 : « s » est la séance principale du programme. */
+  const withProgramme: Bundle = {
+    ...bundle,
+    programme: {
+      ...programmeFixture,
+      schedule: programmeFixture.schedule.map((w) => ({
+        ...w,
+        days: { lun: { items: [{ seance: "s", main: true }] } },
+        doses: {},
+        changed: [],
+      })),
+    },
+  };
   const openImprevu = async () => {
     await w
       .findAll("button")
@@ -340,6 +363,9 @@ describe("Imprévu pendant la séance", () => {
     await flushPromises();
     await openImprevu();
     await click(byText("Fatigue"));
+    // Hors programme : ni décalage ni séance légère.
+    expect(document.body.textContent).not.toContain("Séance légère");
+    expect(document.body.textContent).not.toContain("Décaler");
     await click(byText("Laisser tomber"));
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
     await flushPromises();
@@ -359,7 +385,7 @@ describe("Imprévu pendant la séance", () => {
   });
 
   test("étape passée avec douleur 5 : pas de « Séance légère », la douleur est gardée", async () => {
-    await mountAt("/seance/s/go", "[data-testid=where]");
+    await mountAt("/seance/s/go", "[data-testid=where]", { bundle: withProgramme });
     await w
       .findAll("button")
       .find((b) => b.text() === "Passer")!
@@ -370,6 +396,7 @@ describe("Imprévu pendant la séance", () => {
     await flushPromises();
     await openImprevu();
     await click(byText("Pas le temps"));
+    expect(byText("Décaler à mardi")).toBeDefined(); // au programme : le choix est bien ouvert
     expect(document.body.textContent).not.toContain("Séance légère");
     await click(byText("Laisser tomber"));
     await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
@@ -378,7 +405,7 @@ describe("Imprévu pendant la séance", () => {
   });
 
   test("Séance légère : la séance en cours s'efface, la légère démarre et s'enregistre avec `replaces`", async () => {
-    await mountAt("/seance/s/go", "[data-testid=where]");
+    await mountAt("/seance/s/go", "[data-testid=where]", { bundle: withProgramme });
     await openImprevu();
     await click(byText("Pas le temps"));
     await click(byText("Séance légère : Léger"));

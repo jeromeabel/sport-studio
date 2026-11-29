@@ -237,7 +237,7 @@ describe("imprevuOptions : décaler", () => {
 
 describe("imprevuOptions : séance légère, repos, laisser tomber", () => {
   test("au plus 3 séances légères, jamais la séance elle-même, puis « Laisser tomber »", () => {
-    const opts = imprevuOptions({ ...base, inProgramme: false, seance: "mobi" });
+    const opts = imprevuOptions({ ...base, seance: "mobi" }).filter((o) => o.choice !== "moved");
     expect(opts).toEqual([
       { choice: "replaced", replacement: "douce", label: "Séance légère : Douce" },
       { choice: "replaced", replacement: "courte", label: "Séance légère : Courte" },
@@ -265,6 +265,16 @@ describe("imprevuOptions : séance légère, repos, laisser tomber", () => {
   test("étape passée avec douleur > 3 : aucune séance légère", () => {
     const opts = imprevuOptions({ ...base, painOver3: true });
     expect(opts.map((o) => o.choice)).toEqual(["moved", "dropped"]);
+  });
+
+  test("hors programme : seulement « Laisser tomber », ou « Repos » pour la santé", () => {
+    const out = { ...base, inProgramme: false };
+    expect(imprevuOptions({ ...out, reason: "fatigue" })).toEqual([
+      { choice: "dropped", label: "Laisser tomber" },
+    ]);
+    expect(imprevuOptions({ ...out, reason: "health" })).toEqual([
+      { choice: "rest", label: "Repos" },
+    ]);
   });
 
   test("ligne santé fixe", () => {
