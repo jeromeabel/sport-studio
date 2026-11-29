@@ -107,6 +107,7 @@ export function checkBackground(img: Rgba): BgCheck {
 
 const HOLE_MIN = 64;
 const HOLE_SHARE = 0.002;
+const HOLE_RING = 2;
 
 /** Alpha selon l'écart à la couleur du fond : 0 jusqu'à 40, rampe jusqu'à 80. */
 function rampAlpha(src: Uint8ClampedArray, out: Uint8ClampedArray, p: number, color: Color): void {
@@ -159,6 +160,8 @@ export function backgroundToAlpha(img: Rgba, color: Color): Rgba {
 /**
  * Zones enclavées de la couleur du fond (mur vu de face, vide entre bras et jambe) → alpha.
  * Seules celles d'au moins `max(64, 0,2 % de l'image)` pixels ; yeux et reflets restent.
+ * Autour du trou, seul un anneau de 2 px (antialiasing, écart ≤ 80) reçoit la rampe d'alpha :
+ * un aplat clair voisin (peau, tissu) n'est pas grignoté.
  */
 export function keyHoles(img: Rgba, color: Color): Rgba {
   const { width: w, height: h } = img;
@@ -171,8 +174,29 @@ export function keyHoles(img: Rgba, color: Color): Rgba {
       continue;
     const hole = flood(img, color, [p], UNIFORM_DIST, core, true);
     if (hole.length < min) continue;
-    for (const q of flood(img, color, hole, FLOOD_DIST, grown, true))
-      rampAlpha(img.data, data, q, color);
+    for (const q of hole) grown[q] = 1;
+    let front = hole;
+    for (let step = 0; step <= HOLE_RING && front.length; step++) {
+      for (const q of front) rampAlpha(img.data, data, q, color);
+      if (step === HOLE_RING) break;
+      const next: number[] = [];
+      for (const q of front) {
+        const x = q % w;
+        const y = (q - x) / w;
+        for (const n of [
+          x > 0 ? q - 1 : -1,
+          x < w - 1 ? q + 1 : -1,
+          y > 0 ? q - w : -1,
+          y < h - 1 ? q + w : -1,
+        ]) {
+          if (n < 0 || grown[n] || img.data[n * 4 + 3] === 0) continue;
+          if (dist(img.data, n * 4, color) > FLOOD_DIST) continue;
+          grown[n] = 1;
+          next.push(n);
+        }
+      }
+      front = next;
+    }
   }
   return { width: w, height: h, data };
 }

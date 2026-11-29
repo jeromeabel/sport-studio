@@ -52,6 +52,12 @@ describe("reprise", () => {
     );
     expect(pont.data[3]).toBe(0);
   });
+  it("dossier nommé .png (illisible) → erreur sur cette ligne, les autres traités", async () => {
+    await mkdir(join(root, "data", "catalogue", "dossier.png"));
+    const rows = await reprise(root, true);
+    expect(rows.find((r) => r.path.endsWith("dossier.png"))?.error).toBeDefined();
+    expect(rows.find((r) => r.path.endsWith("pont.png"))?.error).toBeUndefined();
+  });
   it("seconde passe sur la sortie → aucune erreur", async () => {
     await reprise(root, true);
     const rows = await reprise(root, true);

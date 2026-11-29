@@ -96,9 +96,9 @@ deviennent aussi transparentes. Une image neuve reste en gris, avec le prompt du
 
 `pnpm postures:reprise` passe toutes les postures de `catalogue/` et `data/catalogue/` en mode
 couleur : à sec par défaut (une ligne par image, poids avant → après), `--ecrire` pour réécrire en
-place. `--ecrire` refuse si `data/` n'est pas un dépôt git ou si `data/catalogue/` a des
-modifications non commitées (le retour arrière passe par git). Repasser sur une image déjà détourée
-ne la change pas.
+place (une image illisible est signalée, les autres sont traitées). `--ecrire` refuse si `data/` n'est pas son propre dépôt git ou si `data/catalogue/` ou
+`catalogue/` ont des modifications non commitées (le retour arrière passe par git). Repasser sur une image déjà détourée
+ne la change qu'à peine (arrondi d'un pixel, tache de coin).
 
 ## Supprimer
 

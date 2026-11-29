@@ -1,25 +1,41 @@
 import { execFileSync } from "node:child_process";
+import { existsSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { reprise } from "../node/postures-reprise.ts";
 
 const write = process.argv.includes("--ecrire");
 const root = process.cwd();
 
-if (write) {
-  let dirty: string;
+/** Sortie de git dans `dir`, ou `null` si git échoue. */
+function git(dir: string, args: string[]): string | null {
   try {
-    dirty = execFileSync("git", ["-C", "data", "status", "--porcelain", "--", "catalogue"], {
-      cwd: root,
+    return execFileSync("git", ["-C", dir, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     });
   } catch {
-    console.error("data/ n'est pas un dépôt git : rien d'écrit (pas de retour arrière possible)");
-    process.exit(1);
+    return null;
   }
-  if (dirty.trim()) {
-    console.error(
-      "data/catalogue/ a des modifications non commitées : commiter d'abord, rien d'écrit",
-    );
+}
+
+/** Refus d'écrire sans retour arrière : `data/` doit être son propre dépôt, et les deux dossiers propres. */
+function guard(): string | null {
+  const data = join(root, "data");
+  const top = git(data, ["rev-parse", "--show-toplevel"]);
+  if (!existsSync(data) || top === null || realpathSync(top.trim()) !== realpathSync(data))
+    return "data/ n'est pas un dépôt git : rien d'écrit (pas de retour arrière possible)";
+  if (git(data, ["status", "--porcelain", "--", "catalogue"])?.trim())
+    return "data/catalogue/ a des modifications non commitées : commiter d'abord, rien d'écrit";
+  const pub = git(root, ["status", "--porcelain", "--", "catalogue"]);
+  if (pub === null || pub.trim())
+    return "catalogue/ a des modifications non commitées : commiter d'abord, rien d'écrit";
+  return null;
+}
+
+if (write) {
+  const refused = guard();
+  if (refused) {
+    console.error(refused);
     process.exit(1);
   }
 }

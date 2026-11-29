@@ -144,6 +144,16 @@ describe("backgroundToAlpha", () => {
       expect(a).toBeGreaterThan(0);
       expect(a).toBeLessThan(255);
     });
+    it("aplat clair contigu au trou → seul l'anneau de 2 px est touché", () => {
+      // trou 20×20 entouré d'un aplat peau (dist 51 au blanc) de 10 px, puis le cadre gris
+      let img = rect(blank(100, 100, T), 20, 20, 60, 60, G);
+      img = rect(img, 30, 30, 40, 40, [255, 228, 204, 255]);
+      img = rect(img, 40, 40, 20, 20, WH);
+      const out = keyHoles(img, [255, 255, 255]);
+      expect(px(out, 50, 50)[3]).toBe(0);
+      expect(px(out, 39, 50)[3]).toBeLessThan(255);
+      expect(px(out, 34, 50)[3]).toBe(255);
+    });
     it("ne modifie pas l'entrée", () => {
       const img = framed(20);
       keyHoles(img, [255, 255, 255]);
