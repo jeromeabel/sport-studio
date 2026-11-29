@@ -136,7 +136,7 @@ blocks:
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
 | `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
-| `seances.json`   | séances : `slug`, `title`, `quick?`, `light?`, `phases`                              |
+| `seances.json`   | séances : `slug`, `title`, `quick?`, `light?`, `phases`                    |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `postures/`      | les PNG des exercices                                                      |
@@ -299,6 +299,11 @@ la ligne « Imprévu · <raison> · <issue> »), jamais relue.
 Fusion par `id` : entrée absente → nouvelle note ; identique → ignorée ; même `id` au contenu
 différent → **conflit signalé, la note existante n'est jamais écrasée**. Export invalide ou note
 existante illisible → refus, rien d'écrit.
+
+Une note déjà tirée n'est jamais réécrite ni supprimée par `pull`. Un imprévu refait sur le téléphone
+après un `pnpm pull` (même `id`, autre choix) sort en conflit et l'ancienne note reste ; un imprévu
+annulé sur le téléphone n'est plus dans l'export, mais sa note reste dans `data/journal/` : la
+supprimer à la main.
 
 ## Configuration (`studio.config.json`, gitignoré, facultatif)
 

@@ -246,6 +246,34 @@ describe("imprevuOptions : séance légère, repos, laisser tomber", () => {
     ]);
   });
 
+  test("séance légère sans étape ce jour-là (jours, pause) : jamais proposée", () => {
+    const b: Bundle = {
+      ...bundle,
+      seances: bundle.seances.map((s) =>
+        s.slug === "douce"
+          ? {
+              ...s,
+              phases: [
+                { title: "Corps", steps: [{ ...s.phases[0]!.steps[0]!, days: ["mar"] as Day[] }] },
+              ],
+            }
+          : s.slug === "courte"
+            ? {
+                ...s,
+                phases: [
+                  {
+                    title: "Corps",
+                    steps: [{ ...s.phases[0]!.steps[0]!, status: "paused" as const }],
+                  },
+                ],
+              }
+            : s,
+      ),
+    };
+    const light = imprevuOptions({ ...base, bundle: b }).filter((o) => o.choice === "replaced");
+    expect(light.map((o) => o.replacement)).toEqual(["mobi", "calme"]);
+  });
+
   test("ordre : décaler, séance légère, laisser tomber", () => {
     expect(imprevuOptions(base).map((o) => o.choice)).toEqual([
       "moved",

@@ -223,6 +223,14 @@ describe("effectiveItems", () => {
     });
   });
 
+  test("séance déjà faite au jour d'origine (elle-même ou remplacée) : pas ajoutée au jour cible", () => {
+    const on = (e: JournalEntry) =>
+      effectiveItems(undefined, "2026-11-26", [e, moved], bundleFixture);
+    expect(on(seanceEntry("2026-11-23"))).toEqual([]);
+    expect(on(seanceEntry("2026-11-23", "douce", "renfo"))).toEqual([]);
+    expect(on(seanceEntry("2026-11-24"))).toHaveLength(1);
+  });
+
   test("autre jour, autre choix, séance absente du bundle ou bundle nul : ignorée", () => {
     const gone = imprevu({
       date: "2026-11-23",

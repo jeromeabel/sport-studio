@@ -83,6 +83,11 @@ export type PlanStep = {
   segments: Segment[];
 };
 
+/** Étape jouée ce jour-là : pas `paused`, et `days` absent ou contenant le jour. */
+export function isStepPlayable(step: Pick<Step, "status" | "days">, day: Day): boolean {
+  return step.status !== "paused" && (step.days === undefined || step.days.includes(day));
+}
+
 /**
  * Plan d'une séance pour un jour : ordre de la note, étapes `paused` retirées, `days` filtrés.
  * `week` : semaine déjà bornée par `programmeWeek`, ou `null` sans programme (dose de base).
@@ -98,8 +103,7 @@ export function buildPlan(a: {
   if (!seance) return [];
   return seance.phases.flatMap((phase) =>
     phase.steps
-      .filter((step) => step.status !== "paused")
-      .filter((step) => step.days === undefined || step.days.includes(a.day))
+      .filter((step) => isStepPlayable(step, a.day))
       .map((step): PlanStep => {
         const adj = a.adjustments.find((x) => x.seance === a.seance && x.step === step.id);
         const { dose, adjusted } = effectiveDose(

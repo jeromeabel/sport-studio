@@ -31,8 +31,8 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
    la série et le côté (G / D). L'écran reste allumé ; son et vibration marquent la fin d'un
    segment. Un avertissement de prudence (`caution`) reste toujours visible, et « Ensuite » aussi.
 3. Sous l'action principale : « Passer » (raison en un tap) et, pendant le repos, « Passer le
-   repos », et « Imprévu » (un tap : met en pause et ouvre le menu de séance — son, vibration,
-   terminer). Le bouton « Consignes » déplie les consignes et les conseils de l'étape, à la place
+   repos », et « Imprévu » (un tap : met en pause et ouvre la feuille Imprévu — les raisons, puis
+   son, vibration et « Terminer la séance »). Le bouton « Consignes » déplie les consignes et les conseils de l'étape, à la place
    de l'image de posture. Au-delà de 3 sur 10 de douleur, on passe
    l'étape, pas la séance.
 4. En fin de séance : douleur de 0 à 10, note facultative, enregistrement.
@@ -49,8 +49,10 @@ culpabilité. Le programme et le bundle ne changent jamais ; seul le journal gar
 « Autre ». Choix :
 
 - « Décaler à <jour> » : un jour après aujourd'hui, dans la même semaine, sans séance prévue ;
-  jamais à moins de 48 h d'une autre charge dure sur les jambes. Dimanche, plus rien à décaler.
-- « Séance légère : <titre> » : une séance marquée légère dans le studio (au plus 3 propositions).
+  si la séance est elle-même une charge dure sur les jambes, jamais à moins de 48 h d'une autre.
+  Dimanche, plus rien à décaler.
+- « Séance légère : <titre> » : une séance marquée légère dans le studio, avec au moins une étape
+  ce jour-là (au plus 3 propositions).
   Absente si la raison est « Santé / douleur ».
 - « Repos » (raison santé : le jour compte comme tenu) ou « Laisser tomber » (autres raisons).
 
@@ -59,12 +61,14 @@ carte du jour montre l'issue (« Décalée à jeudi », « Repos noté », « La
 et un bouton « Annuler » qui efface l'imprévu (celui d'aujourd'hui seulement). Le jour n'est jamais
 marqué « manqué » : il est « changé ».
 
-**Pendant** : « Imprévu » ouvre la feuille depuis le menu de la séance. Un choix clôt la séance en
+**Pendant** : « Imprévu » met la séance en pause et ouvre la même feuille (raisons, puis son,
+vibration et « Terminer la séance »). Un choix clôt la séance en
 cours **sans l'enregistrer** ; l'imprévu garde le nombre d'étapes faites. Pas de séance légère si une
 étape a été passée avec plus de 3 sur 10 de douleur. « Terminer la séance » reste le moyen de
 garder ce qui a été fait.
 
-**Hors programme** (accès rapide, « Toutes les séances ») : seulement « Laisser tomber » (ou
+**Hors programme** (accès rapide, « Toutes les séances », ou séance commencée un autre jour et
+reprise aujourd'hui) : seulement « Laisser tomber » (ou
 « Repos » pour la santé).
 
 Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une

@@ -195,7 +195,7 @@ async function finish(): Promise<void> {
   confirmFinish.value = false;
 }
 
-/** Imprévu pendant la séance : choix proposés pour la séance du lecteur, à sa date. */
+/** Imprévu pendant la séance : choix proposés pour la séance du lecteur, datés de sa date. */
 const imprevuState = computed(() => {
   const r = row.value;
   return r ? imprevuProgress(r.plan, r.state) : null;
@@ -208,10 +208,11 @@ const optionsFor = (reason: ImprevuReason): ImprevuOption[] => {
   return imprevuOptions({
     bundle: b,
     date: r.date,
-    today: r.date,
+    today: store.today,
     seance: r.seance,
     reason,
-    inProgramme: isPrincipalSeance(b, r.date, store.journal, r.seance),
+    // Séance reprise un autre jour : hors programme (seulement laisser tomber ou repos).
+    inProgramme: r.date === store.today && isPrincipalSeance(b, r.date, store.journal, r.seance),
     entries: store.journal,
     painOver3: pain !== undefined && pain > 3,
   });

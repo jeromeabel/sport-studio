@@ -69,7 +69,7 @@ export type DayItemView = DayItem & { movedFrom?: string };
 
 /**
  * Éléments du programme + séances décalées vers ce jour (imprévus `moved`, séance encore au
- * bundle). Sans `main` au programme, la première décalée devient l'élément principal.
+ * bundle, pas déjà faite à son jour d'origine). Sans `main` au programme, la première décalée devient l'élément principal.
  */
 export function effectiveItems(
   plan: DayPlan | undefined,
@@ -83,7 +83,8 @@ export function effectiveItems(
       e.kind === "imprevu" &&
       e.choice === "moved" &&
       e.to === date &&
-      !!bundle?.seances.some((s) => s.slug === e.seance),
+      !!bundle?.seances.some((s) => s.slug === e.seance) &&
+      !isItemDone({ seance: e.seance }, e.date, entries),
   );
   if (moved.length === 0) return items;
   const hasMain = items.some((i) => i.main);

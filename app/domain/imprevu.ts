@@ -8,6 +8,7 @@ import {
   type JournalEntry,
   type Pain,
 } from "./journal.ts";
+import { isStepPlayable } from "./player.ts";
 import { isHardLegStep } from "./rules.ts";
 import type { Day } from "./schema.ts";
 import {
@@ -89,7 +90,8 @@ function moveTargets(a: {
 }
 
 /**
- * Choix proposés, dans l'ordre : décaler, séance légère, repos (santé) ou laisser tomber.
+ * Choix proposés, dans l'ordre : décaler, séance légère (avec au moins une étape jouée ce jour-là),
+ * repos (santé) ou laisser tomber.
  * Hors programme (accès rapide, « Toutes les séances ») : seulement repos ou laisser tomber.
  */
 export function imprevuOptions(a: {
@@ -103,6 +105,7 @@ export function imprevuOptions(a: {
   painOver3: boolean;
 }): ImprevuOption[] {
   const health = a.reason === "health";
+  const day = dayOf(a.date);
   const moved: ImprevuOption[] = a.inProgramme
     ? moveTargets(a).map((to) => ({ choice: "moved", to, label: `Décaler à ${dayName(to)}` }))
     : [];
@@ -111,6 +114,7 @@ export function imprevuOptions(a: {
       ? []
       : a.bundle.seances
           .filter((s) => s.light && s.slug !== a.seance)
+          .filter((s) => s.phases.some((ph) => ph.steps.some((st) => isStepPlayable(st, day))))
           .slice(0, MAX_LIGHT)
           .map((s) => ({
             choice: "replaced",
