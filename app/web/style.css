@@ -9,7 +9,7 @@
  * Police système pour l'interface et les chiffres ; Fraunces (`font-display`) pour les titres.
  * Échelle fixe 14 / 16 / 20 / 28 + minuteur.
  * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts) ; « états » = fonds work/rest/prep,
- * texte et `--player-muted` mesurés dessus. Caution : teinte jaune-olive, >= 27° d'écart de teinte
+ * texte et `--player-muted` mesurés dessus. Caution : teinte jaune-olive, >= 26,5° d'écart de teinte
  * avec l'accent (ambre / terre cuite) dans les quatre combinaisons.
  *  calme sombre : texte 15,1:1 fond / 13,8:1 surface, atténué 9,2 / 8,4, texte sur accent 8,5,
  *                 états : texte >= 12,0, player-muted >= 9,0 ; anneau 8,2 ; caution 13,1.
