@@ -15,4 +15,9 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+// `registerType: "autoUpdate"` suppose que le nouveau worker s'active sans attendre : sinon il
+// reste « en attente » tant que l'ancien sert une fenêtre, et une PWA Android gardée en mémoire
+// ne se met jamais à jour. Le rechargement qui suit est sans perte : la séance en cours est en
+// base et reprend (`useSessionPlayer().resume`).
+self.addEventListener("install", () => void self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
