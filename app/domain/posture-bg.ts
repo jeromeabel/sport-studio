@@ -105,18 +105,36 @@ export function checkBackground(img: Rgba): BgCheck {
   throw new ImageError(isFakeChecker(img, border) ? MSG_CHECKER : MSG_NOT_UNIFORM);
 }
 
-/** Fond → alpha : diffusion 4-connexe depuis le bord ; renvoie un nouveau raster. */
-export function backgroundToAlpha(img: Rgba, color: Color): Rgba {
+const HOLE_MIN = 64;
+const HOLE_SHARE = 0.002;
+
+/** Alpha selon l'écart à la couleur du fond : 0 jusqu'à 40, rampe jusqu'à 80. */
+function rampAlpha(src: Uint8ClampedArray, out: Uint8ClampedArray, p: number, color: Color): void {
+  const d = dist(src, p * 4, color);
+  out[p * 4 + 3] = d <= OPAQUE_FROM ? 0 : Math.round((255 * (d - OPAQUE_FROM)) / OPAQUE_FROM);
+}
+
+/**
+ * Diffusion 4-connexe depuis `seeds` tant que l'écart au fond reste ≤ `limit`
+ * (`opaqueOnly` : ne traverse pas les pixels déjà transparents).
+ */
+function flood(
+  img: Rgba,
+  color: Color,
+  seeds: number[],
+  limit: number,
+  seen: Uint8Array,
+  opaqueOnly = false,
+): number[] {
   const { width: w, height: h } = img;
-  const data = new Uint8ClampedArray(img.data);
-  const seen = new Uint8Array(w * h);
   const queue: number[] = [];
   const push = (p: number) => {
-    if (seen[p] || dist(img.data, p * 4, color) > FLOOD_DIST) return;
+    if (seen[p] || (opaqueOnly && img.data[p * 4 + 3] === 0)) return;
+    if (dist(img.data, p * 4, color) > limit) return;
     seen[p] = 1;
     queue.push(p);
   };
-  for (const p of borderIndices(img)) push(p);
+  for (const p of seeds) push(p);
   for (let head = 0; head < queue.length; head++) {
     const p = queue[head];
     const x = p % w;
@@ -126,9 +144,35 @@ export function backgroundToAlpha(img: Rgba, color: Color): Rgba {
     if (y > 0) push(p - w);
     if (y < h - 1) push(p + w);
   }
-  for (const p of queue) {
-    const d = dist(img.data, p * 4, color);
-    data[p * 4 + 3] = d <= OPAQUE_FROM ? 0 : Math.round((255 * (d - OPAQUE_FROM)) / OPAQUE_FROM);
+  return queue;
+}
+
+/** Fond → alpha : diffusion 4-connexe depuis le bord ; renvoie un nouveau raster. */
+export function backgroundToAlpha(img: Rgba, color: Color): Rgba {
+  const data = new Uint8ClampedArray(img.data);
+  const seen = new Uint8Array(img.width * img.height);
+  for (const p of flood(img, color, borderIndices(img), FLOOD_DIST, seen))
+    rampAlpha(img.data, data, p, color);
+  return { width: img.width, height: img.height, data };
+}
+
+/**
+ * Zones enclavées de la couleur du fond (mur vu de face, vide entre bras et jambe) → alpha.
+ * Seules celles d'au moins `max(64, 0,2 % de l'image)` pixels ; yeux et reflets restent.
+ */
+export function keyHoles(img: Rgba, color: Color): Rgba {
+  const { width: w, height: h } = img;
+  const data = new Uint8ClampedArray(img.data);
+  const min = Math.max(HOLE_MIN, Math.round(w * h * HOLE_SHARE));
+  const core = new Uint8Array(w * h);
+  const grown = new Uint8Array(w * h);
+  for (let p = 0; p < w * h; p++) {
+    if (core[p] || img.data[p * 4 + 3] === 0 || dist(img.data, p * 4, color) > UNIFORM_DIST)
+      continue;
+    const hole = flood(img, color, [p], UNIFORM_DIST, core, true);
+    if (hole.length < min) continue;
+    for (const q of flood(img, color, hole, FLOOD_DIST, grown, true))
+      rampAlpha(img.data, data, q, color);
   }
   return { width: w, height: h, data };
 }

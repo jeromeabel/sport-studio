@@ -70,4 +70,29 @@ describe("posture-fit", () => {
     expect(r.image.height).toBe(224);
     expect(r.notes).toContain("logo retiré dans un coin");
   });
+  it("couleur : figure bleue sur blanc → refusée sans option, acceptée avec", () => {
+    const src = rect(blank(300, 300, W), 100, 50, 100, 200, [40, 80, 160, 255]);
+    expect(() => cleanPosture(src)).toThrow(/couleurs/);
+    const r = cleanPosture(src, { couleur: true });
+    expect(px(r.image, 0, 0)[3]).toBe(0);
+  });
+  it("couleur : trou blanc enclavé → transparent", () => {
+    const src = rect(
+      rect(blank(300, 300, W), 100, 50, 100, 200, [40, 80, 160, 255]),
+      130,
+      100,
+      40,
+      40,
+      W,
+    );
+    const r = cleanPosture(src, { couleur: true });
+    // recadré 100×200 + marge 12 de chaque côté : trou en (42..81, 62..101)
+    expect(px(r.image, 60, 80)[3]).toBe(0);
+  });
+  it("couleur : image déjà détourée → repasse sans refus, mêmes dimensions", () => {
+    const src = rect(blank(300, 300, W), 100, 50, 100, 200, [40, 80, 160, 255]);
+    const once = cleanPosture(src, { couleur: true }).image;
+    const twice = cleanPosture(once, { couleur: true }).image;
+    expect([twice.width, twice.height]).toEqual([once.width, once.height]);
+  });
 });
