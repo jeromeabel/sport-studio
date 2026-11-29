@@ -79,7 +79,7 @@ Le prompt Gemini vit dans le skill (`.claude/skills/catalogue/SKILL.md`). Il dem
 blanc pur uni**, jamais « transparent » (Gemini dessinerait un faux damier), et aucun texte dans
 l'image.
 
-`pnpm exo:image <png> <slug> [--posture <n>]` rend le fond transparent, recadre la figure avec une
+`pnpm exo:image <png> <slug> [--posture <n>] [--couleur]` rend le fond transparent, recadre la figure avec une
 marge et ramène le grand côté à 768 px (jamais d'agrandissement). L'image va à côté de la note
 (`catalogue/` ou `data/catalogue/`, par défaut ce dernier) : `<slug>.png`, ou `<slug>-<n>.png`
 avec `--posture <n>` (n ≥ 2). Une image existante est remplacée (message « remplacée »). La
@@ -89,6 +89,16 @@ Elle refuse, sans rien écrire (code de sortie 1) : fond pas uni, faux damier, c
 uniquement), image vide après détourage, fichier introuvable ou qui n'est pas un PNG, slug
 invalide, `--posture` invalide. Dans les quatre premiers cas, regénérer l'image avec le prompt du skill. Elle signale sans refuser un petit logo
 retiré dans un coin, une petite source ou un fichier lourd.
+
+`--couleur` sert aux anciennes images en couleur (celles migrées du vault) : pas de refus
+« couleurs », et les grandes zones de fond enclavées (mur vu de face, vide entre bras et jambe)
+deviennent aussi transparentes. Une image neuve reste en gris, avec le prompt du skill.
+
+`pnpm postures:reprise` passe toutes les postures de `catalogue/` et `data/catalogue/` en mode
+couleur : à sec par défaut (une ligne par image, poids avant → après), `--ecrire` pour réécrire en
+place. `--ecrire` refuse si `data/` n'est pas un dépôt git ou si `data/catalogue/` a des
+modifications non commitées (le retour arrière passe par git). Repasser sur une image déjà détourée
+ne la change pas.
 
 ## Supprimer
 

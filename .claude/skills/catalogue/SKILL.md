@@ -90,7 +90,7 @@ affiche `<chemin> écrite (<l>×<h>, <n> Ko)`, suivi de ` — remplacée` si une
 | Message | À dire / corriger dans le prompt |
 | --- | --- |
 | `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Le fond n'est pas un blanc uni : dégradé, ombre, sol, ou figure trop coupée au bord. Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre, corps entier dans le cadre » |
-| `couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)` | Ancien PNG coloré, ou Gemini a ajouté de la couleur : regénérer en insistant « uniquement gris, aucune couleur » |
+| `couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)` | Gemini a ajouté de la couleur : regénérer en insistant « uniquement gris, aucune couleur ». Ancienne image migrée en couleur (pas une neuve) : `--couleur` l'accepte telle quelle |
 | `faux damier : regénérer sur fond blanc uni` | Ne pas demander de transparence ; redemander « fond blanc pur uni » |
 | `image vide après détourage` | L'image est toute blanche ou toute de la couleur du fond : regénérer avec une figure grise à contour foncé |
 | `pas un PNG` | Exporter ou enregistrer au format PNG |
