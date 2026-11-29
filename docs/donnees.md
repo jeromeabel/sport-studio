@@ -285,7 +285,8 @@ de séance de 3 ou moins.
 
 **Ligne vault** : « Copier en lignes » (écran Journal) copie une ligne par séance (pas les
 activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
-sont aplatis. Un imprévu donne une ligne `| AAAA-MM-JJ | <titre> — Imprévu · <raison> · <issue> |`.
+sont aplatis. « Copier en lignes » ignore les imprévus (et les activités) ; ils apparaissent dans l'écran Journal
+et dans la note Markdown de `data/journal/`.
 
 ## Journal (ordinateur, `data/journal/`)
 
