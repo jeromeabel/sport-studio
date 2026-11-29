@@ -49,10 +49,28 @@ function resolve(theme: keyof typeof themes, mode: "dark" | "light"): Tokens {
 }
 
 function lum(hex: string): number {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`jeton absent ou non hexadécimal : ${hex}`);
   const c = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+}
+/** Teinte HSL en degrés (0-360). */
+function hue(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+/** Écart de teinte le plus court sur le cercle, en degrés. */
+function hueGap(a: string, b: string): number {
+  const d = Math.abs(hue(a) - hue(b));
+  return Math.min(d, 360 - d);
 }
 function ratio(a: string, b: string): number {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
@@ -64,7 +82,15 @@ const combos = (["calme", "calme-jour"] as const).flatMap((t) =>
 );
 
 describe.each(combos)("%s %s", (theme, mode) => {
-  const t = resolve(theme, mode);
+  // Proxy : un jeton manquant échoue avec son nom, pas avec un `undefined` obscur.
+  const raw = resolve(theme, mode);
+  const t = new Proxy(raw, {
+    get(target, key: string) {
+      const v = target[key];
+      if (v === undefined) throw new Error(`jeton ${key} non défini (${theme} ${mode})`);
+      return v;
+    },
+  });
   const label = mode === "dark" ? "sombre" : "clair";
   const stateMin = theme === "calme-jour" ? 12 : 7;
 
@@ -89,9 +115,11 @@ describe.each(combos)("%s %s", (theme, mode) => {
     expect(ratio(t["--ring"]!, t["--background"]!)).toBeGreaterThanOrEqual(3);
     expect(t["--timer-ring-track"]).toBeTruthy();
   });
-  it(`${theme} ${label} : caution ≥ 7:1 et ≠ accent`, () => {
+  it(`${theme} ${label} : caution ≥ 7:1 et distincte de l'accent`, () => {
     expect(ratio(t["--state-caution"]!, t["--background"]!)).toBeGreaterThanOrEqual(7);
-    expect(t["--state-caution"]!.toLowerCase()).not.toBe(t["--accent"]!.toLowerCase());
+    // Métrique : écart de teinte HSL >= 25° (cercle). Deux couleurs de même teinte mais de clarté
+    // différente se confondent encore pour un oeil fatigué ; l'écart de teinte les sépare vraiment.
+    expect(hueGap(t["--state-caution"]!, t["--accent"]!)).toBeGreaterThanOrEqual(25);
   });
 });
 

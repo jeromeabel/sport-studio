@@ -8,15 +8,17 @@
  * sur la couleur seule. `--state-work/rest/prep` sont des fonds (lecteur), pas des encres.
  * Police système pour l'interface et les chiffres ; Fraunces (`font-display`) pour les titres.
  * Échelle fixe 14 / 16 / 20 / 28 + minuteur.
- * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts) :
- *  calme sombre  : texte 15,1:1 fond / 13,8:1 surface, atténué >= 8,4:1, texte sur accent 8,5:1,
- *                  fonds d'état >= 12,0:1, anneau 8,2:1.
- *  calme clair   : texte 14,6:1 / 15,9:1, atténué >= 8,3:1, texte sur accent >= 7:1,
- *                  fonds d'état >= 12,3:1, anneau >= 6:1.
- *  jour sombre   : texte 17,8:1 / 16,3:1, atténué >= 10,8:1, texte sur accent 9,6:1,
- *                  fonds d'état >= 14,5:1, anneau 9,4:1.
- *  jour clair    : texte 17,6:1 / 18,8:1, atténué >= 11,5:1, texte sur accent 9,3:1,
- *                  fonds d'état >= 15,1:1, anneau 8,7:1.
+ * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts) ; « états » = fonds work/rest/prep,
+ * texte et `--player-muted` mesurés dessus. Caution : teinte jaune-olive, >= 27° d'écart de teinte
+ * avec l'accent (ambre / terre cuite) dans les quatre combinaisons.
+ *  calme sombre : texte 15,1:1 fond / 13,8:1 surface, atténué 9,2 / 8,4, texte sur accent 8,5,
+ *                 états : texte >= 12,0, player-muted >= 9,0 ; anneau 8,2 ; caution 13,1.
+ *  calme clair  : texte 14,6 / 15,9, atténué 8,3 / 9,1, texte sur accent 7,5,
+ *                 états : texte >= 12,3, player-muted >= 7,4 ; anneau 6,7 ; caution 7,6.
+ *  jour sombre  : texte 17,8 / 16,3, atténué 11,7 / 10,8, texte sur accent 9,6,
+ *                 états : texte >= 14,5, player-muted >= 11,3 ; anneau 9,4 ; caution 15,0.
+ *  jour clair   : texte 17,6 / 18,8, atténué 11,5 / 12,3, texte sur accent 9,3,
+ *                 états : texte >= 15,1, player-muted >= 10,6 ; anneau 8,7 ; caution 8,5.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -36,7 +38,7 @@
   --state-rest: #10302a;
   --state-prep: #3a2512;
   --player-muted: #d8cdb9;
-  --state-caution: #ffa066;
+  --state-caution: #e8e25c;
   --state-done: #9bd98f;
   --timer-ring: #e8a15a;
   --timer-ring-track: #40382f;
@@ -62,7 +64,7 @@
     --state-rest: #cfe6dd;
     --state-prep: #f4e3b8;
     --player-muted: #4a4338;
-    --state-caution: #8c1f1f;
+    --state-caution: #5a4c00;
     --state-done: #185a22;
     --timer-ring: #8e3c0c;
     --timer-ring-track: #d6cdbb;
@@ -83,7 +85,7 @@
   --state-rest: #cfe6dd;
   --state-prep: #f4e3b8;
   --player-muted: #4a4338;
-  --state-caution: #8c1f1f;
+  --state-caution: #5a4c00;
   --state-done: #185a22;
   --timer-ring: #8e3c0c;
   --timer-ring-track: #d6cdbb;
@@ -105,7 +107,7 @@
   --state-rest: #0b2a24;
   --state-prep: #33200c;
   --player-muted: #e6dcc9;
-  --state-caution: #ffb07a;
+  --state-caution: #f2ea68;
   --state-done: #a8e39c;
   --timer-ring: #f0a860;
   --timer-ring-track: #4a4136;
@@ -127,7 +129,7 @@
     --state-rest: #d8ede5;
     --state-prep: #f7e9c4;
     --player-muted: #352f26;
-    --state-caution: #7a1a1a;
+    --state-caution: #554800;
     --state-done: #0f4a18;
     --timer-ring: #7a3009;
     --timer-ring-track: #c9bfac;
@@ -148,7 +150,7 @@
   --state-rest: #d8ede5;
   --state-prep: #f7e9c4;
   --player-muted: #352f26;
-  --state-caution: #7a1a1a;
+  --state-caution: #554800;
   --state-done: #0f4a18;
   --timer-ring: #7a3009;
   --timer-ring-track: #c9bfac;
