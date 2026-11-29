@@ -67,12 +67,12 @@ const bundle: Bundle = {
 let db: SportDb;
 let w: VueWrapper;
 
-async function mountPlayer() {
+async function mountPlayer(b: Bundle = bundle) {
   db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => "2026-11-23";
-  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
-  await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });
+  await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
+  await seedSession(db, { bundle: b, seance: "s", day: "lun", date: "2026-11-23" });
   const router = makeRouter(createMemoryHistory());
   void router.push("/seance/s/go");
   await router.isReady();
@@ -84,6 +84,19 @@ async function mountPlayer() {
 
 const primaries = () => w.findAll("[data-size=primary-action]");
 const primary = () => w.get("[data-testid=primary]");
+const byLabel = (t: string) => w.findAll("button").find((b) => b.text() === t)!;
+async function openCues() {
+  await byLabel("Consignes").trigger("click");
+  await flushPromises();
+}
+async function skipFirst() {
+  await byLabel("Passer").trigger("click");
+  await flushPromises();
+  [...document.querySelectorAll("button")]
+    .find((b) => b.textContent?.trim() === "Pas le temps")!
+    .click();
+  await flushPromises();
+}
 /** La boucle du lecteur tourne toutes les 250 ms : un pas de plus pour franchir la fin. */
 async function advance(ms: number) {
   await vi.advanceTimersByTimeAsync(ms + 250);
@@ -111,6 +124,7 @@ describe("PlayerView : disposition", () => {
     await mountPlayer();
     expect(w.text()).toContain("Corps · étape 1/2");
     expect(primary().text()).toBe("Démarrer");
+    await openCues();
     expect(w.findAll("[data-testid=cues] li")).toHaveLength(3);
     checkLayout();
 
@@ -199,7 +213,7 @@ describe("PlayerView : disposition", () => {
 
   test("Terminer est dans le menu, avec confirmation", async () => {
     await mountPlayer();
-    await w.get("[aria-label='Menu de la séance']").trigger("click");
+    await byLabel("Imprévu").trigger("click");
     await flushPromises();
     const byText = (t: string) =>
       [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t);
@@ -219,7 +233,7 @@ describe("PlayerView : disposition", () => {
     const byText = (t: string) =>
       [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t)!;
     const pausedAt = async () => (await db.session.get("current"))!.state.pausedAt;
-    const openMenu = () => w.get("[aria-label='Menu de la séance']").trigger("click");
+    const openMenu = () => byLabel("Imprévu").trigger("click");
     const openSkip = () =>
       w
         .findAll("button")
@@ -254,5 +268,112 @@ describe("PlayerView : disposition", () => {
       expect(await pausedAt()).not.toBeNull();
       expect(primary().text()).toBe("Reprendre");
     }
+  });
+
+  test("frise : un segment par étape, l'étape en cours marquée", async () => {
+    await mountPlayer();
+    const cells = w.findAll("[data-testid=track] [data-state]");
+    expect(cells).toHaveLength(2);
+    expect(cells.map((c) => c.attributes("data-state"))).toEqual(["now", "todo"]);
+  });
+
+  test("anneau pendant la tenue et le repos, pas sur les répétitions", async () => {
+    await mountPlayer();
+    expect(w.find("[data-testid=ring]").exists()).toBe(false); // avant Démarrer
+    await primary().trigger("click");
+    await advance(5 * SEC);
+    expect(w.get("[data-testid=label]").text()).toBe("TENIR");
+    expect(w.find("[data-testid=ring]").exists()).toBe(true);
+    expect(w.get("[data-testid=ring]").element.contains(w.get("[data-testid=timer]").element)).toBe(
+      true,
+    );
+    await advance(20 * SEC);
+    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.find("[data-testid=ring]").exists()).toBe(true);
+
+    w.unmount();
+    await mountPlayer();
+    await skipFirst();
+    expect(w.text()).toContain("Squats");
+    expect(w.find("[data-testid=ring]").exists()).toBe(false);
+    expect(w.find("[data-testid=reps]").exists()).toBe(true);
+  });
+
+  test("anneau figé et minuteur atténué en pause", async () => {
+    await mountPlayer();
+    await primary().trigger("click");
+    await advance(5 * SEC);
+    await advance(2 * SEC); // anneau entamé
+    await primary().trigger("click"); // Pause
+    await flushPromises();
+    const ring = w.get("[data-testid=ring]");
+    expect(ring.attributes("data-paused")).toBe("true");
+    expect(w.get("[data-testid=timer]").classes()).toContain("opacity-40");
+    const arc = ring.get("[data-testid=ring-arc]");
+    expect(arc.classes()).not.toContain("transition-[stroke-dashoffset]");
+    const offset = arc.attributes("stroke-dashoffset");
+    expect(Number(offset)).toBeGreaterThan(0);
+    await advance(3 * SEC);
+    expect(w.get("[data-testid=ring] [data-testid=ring-arc]").attributes("stroke-dashoffset")).toBe(
+      offset,
+    );
+  });
+
+  test("posture : hauteur minimale garantie", async () => {
+    await mountPlayer();
+    expect(w.get("[data-testid=posture]").classes()).toContain("min-h-[22dvh]");
+  });
+
+  test("Imprévu ouvre le menu et met en pause", async () => {
+    await mountPlayer();
+    await primary().trigger("click");
+    await advance(5 * SEC);
+    expect(w.find("[aria-label='Menu de la séance']").exists()).toBe(false);
+    await byLabel("Imprévu").trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(document.querySelector("[data-testid=menu]")).not.toBeNull());
+    await vi.waitFor(async () =>
+      expect((await db.session.get("current"))!.state.pausedAt).not.toBeNull(),
+    );
+  });
+
+  test("consignes repliées ; caution visible sans ouvrir", async () => {
+    await mountPlayer();
+    expect(w.find("[data-testid=cues]").exists()).toBe(false);
+    const toggle = byLabel("Consignes");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(toggle.classes()).toContain("min-h-12");
+    await openCues();
+    expect(w.find("[data-testid=cues]").exists()).toBe(true);
+    expect(byLabel("Consignes").attributes("aria-expanded")).toBe("true");
+
+    await skipFirst();
+    expect(w.text()).toContain("Squats");
+    expect(w.find("[data-testid=caution]").exists()).toBe(true);
+  });
+
+  test("côté G/D en pastilles sur un segment avec côté", async () => {
+    await mountPlayer();
+    await primary().trigger("click");
+    await advance(5 * SEC);
+    expect(w.find("[data-testid=side]").exists()).toBe(false); // gainage : pas de côté
+
+    w.unmount();
+    const step = bundle.seances[0]!.phases[0]!.steps[0]!;
+    await mountPlayer({
+      ...bundle,
+      seances: [
+        {
+          slug: "s",
+          title: "Essai",
+          phases: [{ title: "Corps", steps: [{ ...step, dose: { hold: 20, side: true } }] }],
+        },
+      ],
+    });
+    await primary().trigger("click");
+    await advance(5 * SEC);
+    const pills = w.findAll("[data-testid=side] [data-side]");
+    expect(pills.map((p) => p.text())).toEqual(["G", "D"]);
+    expect(pills.map((p) => p.attributes("data-on"))).toEqual(["true", "false"]);
   });
 });

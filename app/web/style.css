@@ -258,6 +258,29 @@ body {
   transition: none;
 }
 
+/*
+ * Anneau du minuteur : la boîte prend jusqu'à 30dvh et cède sa hauteur avant la posture (qui garde
+ * 22dvh) ; l'anneau reste carré dans la boîte. Dedans, les chiffres tiennent >= 88 px à 360x640
+ * (min(24.5vw, 13.75dvh) = 88 px) ; au-delà de 4 caractères (>= 10:00), ils se réduisent pour rester
+ * dans le cercle.
+ */
+.player-ring-box {
+  container-type: size;
+  flex: 0 1 30dvh;
+  min-height: 10rem;
+}
+.player-ring {
+  width: min(100cqh, 100cqw, 72vw);
+  height: min(100cqh, 100cqw, 72vw);
+}
+.player-ring .player-timer {
+  font-size: min(24.5vw, 13.75dvh);
+  letter-spacing: -0.04em;
+}
+.player-ring .player-timer[data-long] {
+  font-size: min(18vw, 10dvh);
+}
+
 /* Impression (vues /imprimer/*) : A4 paysage, toujours clair, lisible en N&B.
    Échelle en pt : titre 18 · phase 11 · étape 9.5 · texte 8.5 · notes 7.5.
    Hiérarchie séance → phase → étape portée par la taille et la graisse, jamais la couleur. */

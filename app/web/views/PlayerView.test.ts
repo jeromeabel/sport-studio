@@ -128,7 +128,10 @@ const click = async (el: Element | null | undefined) => {
 async function reachEnd() {
   await w.get("[data-testid=primary]").trigger("click");
   await flushPromises();
-  await w.get("[aria-label='Menu de la séance']").trigger("click");
+  await w
+    .findAll("button")
+    .find((b) => b.text() === "Imprévu")!
+    .trigger("click");
   await flushPromises();
   await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
   await click(byText("Terminer la séance"));
@@ -267,7 +270,10 @@ describe("fin de séance", () => {
         pain: 5,
       }),
     );
-    await w.get("[aria-label='Menu de la séance']").trigger("click");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Imprévu")!
+      .trigger("click");
     await flushPromises();
     await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
     await click(byText("Terminer la séance"));
@@ -382,9 +388,16 @@ describe("ajustement par étape", () => {
 
 describe("conseils au lecteur", () => {
   const lines = () => w.findAll("[data-testid=conseil]").map((l) => l.text());
+  const cuesToggle = () => w.findAll("button").find((b) => b.text() === "Consignes");
+  /** Consignes et conseils sont repliés : on ouvre s'il y a de quoi. */
+  async function openCues() {
+    await cuesToggle()?.trigger("click");
+    await flushPromises();
+  }
 
   test("sous les cues, deux lignes au plus, soignant daté d'abord", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
+    await openCues();
     expect(lines()).toEqual([
       "Soignant · 20/11 Rester dans le confortable",
       "Moi Souffler en montant",
@@ -393,9 +406,11 @@ describe("conseils au lecteur", () => {
 
   test("absentes pendant l'aperçu de l'étape suivante", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
+    await openCues();
     await w.get("[data-testid=primary]").trigger("click"); // série faite : repos
     await flushPromises();
     expect(w.find("[data-testid=upcoming]").exists()).toBe(true);
+    expect(cuesToggle()).toBeUndefined();
     expect(lines()).toEqual([]);
   });
 
@@ -405,11 +420,13 @@ describe("conseils au lecteur", () => {
       JSON.stringify({ all: false, moi: true, soignant: true, coach: true }),
     );
     await mountAt("/seance/s/go", "[data-testid=where]");
+    await openCues();
     expect(lines()).toEqual([]);
   });
 
   test("étape caution : pas de coach, soignant gardé, avertissement présent", async () => {
     await mountAt("/seance/g/go", "[data-testid=where]");
+    await openCues();
     expect(w.find("[data-testid=caution]").exists()).toBe(true);
     expect(lines()).toEqual(["Soignant · 05/11 Avis daté"]);
   });
@@ -420,12 +437,14 @@ describe("conseils au lecteur", () => {
       JSON.stringify({ all: false, moi: true, soignant: true, coach: true }),
     );
     await mountAt("/seance/g/go", "[data-testid=where]");
+    await openCues();
     expect(lines()).toEqual([]);
     expect(w.find("[data-testid=caution]").exists()).toBe(true);
   });
 
   test("structure : lignes bornées à 2 lignes, dans un bloc défilant ; minuteur hors du bloc", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
+    await openCues();
     const hints = w.get("[data-testid=hints]");
     expect(hints.classes()).toContain("overflow-y-auto");
     expect(hints.classes()).toContain("min-h-0");

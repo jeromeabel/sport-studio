@@ -204,7 +204,7 @@ async function runCombo(theme: (typeof THEMES)[number], size: (typeof SIZES)[num
           await page.keyboard.press("Escape");
         } else if (!menuShown && skipShown) {
           menuShown = true;
-          await page.getByRole("button", { name: "Menu de la séance" }).click();
+          await page.getByRole("button", { name: "Imprévu" }).click();
           await shot("lecteur-menu", false);
           await page.keyboard.press("Escape");
         }
@@ -218,7 +218,7 @@ async function runCombo(theme: (typeof THEMES)[number], size: (typeof SIZES)[num
     }
 
     if (!(await end.isVisible())) {
-      await page.getByRole("button", { name: "Menu de la séance" }).click();
+      await page.getByRole("button", { name: "Imprévu" }).click();
       await page.getByRole("button", { name: "Terminer", exact: true }).first().click();
       await page.getByTestId("confirm-finish").click();
       await end.waitFor({ timeout: 5000 });
