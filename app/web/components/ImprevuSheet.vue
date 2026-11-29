@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { HEALTH_LINE, type ImprevuOption } from "../../domain/imprevu";
 import { IMPREVU_REASONS, IMPREVU_REASON_TEXT, type ImprevuReason } from "../../domain/journal";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{ options: (reason: ImprevuReason) => ImprevuOption[] }>();
@@ -30,6 +30,7 @@ function choose(option: ImprevuOption): void {
       class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-3 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
       <DialogTitle>Imprévu</DialogTitle>
+      <DialogDescription class="sr-only">Choisir une raison, puis ce que devient la séance.</DialogDescription>
       <template v-if="reason === null">
         <div class="flex flex-col gap-3">
           <Button

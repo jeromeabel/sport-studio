@@ -1,5 +1,5 @@
-import { ref, type Ref } from "vue";
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
+import { inject, ref, type Ref } from "vue";
+import { matchedRouteKey, onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import type { ApiResult } from "./api";
 import { useStudioStore } from "./store";
@@ -18,8 +18,12 @@ export const COMMENTS_MESSAGE =
 export function useLeaveGuard(dirty: Readonly<Ref<boolean>>) {
   let released = false;
   const allow = () => released || !dirty.value || window.confirm(LEAVE_MESSAGE);
-  onBeforeRouteLeave(allow);
-  onBeforeRouteUpdate(allow);
+  // Hors d'un RouterView (tests qui montent l'éditeur seul), vue-router ignorerait les gardes
+  // en avertissant : on ne les pose que sous une route.
+  if (inject(matchedRouteKey, null)) {
+    onBeforeRouteLeave(allow);
+    onBeforeRouteUpdate(allow);
+  }
   useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
     if (!released && dirty.value) e.preventDefault();
   });
