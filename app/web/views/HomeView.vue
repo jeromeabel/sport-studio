@@ -61,6 +61,7 @@ const stripDays = computed<StripDay[]>(() =>
         start: programme.value?.start ?? null,
         plan: prog.value?.plan.days[key],
         entries: store.journal,
+        bundle: bundle.value,
       }),
     };
   }),

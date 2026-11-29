@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Circle, Minus, Moon } from "@lucide/vue";
+import { ArrowRight, Check, Circle, Minus, Moon } from "@lucide/vue";
 import type { DayStatus } from "../../domain/week";
 
 export type StripDay = {
@@ -20,8 +20,16 @@ const STATUS_TEXT: Record<DayStatus, string> = {
   today: "aujourd'hui",
   upcoming: "à venir",
   rest: "repos",
+  changed: "changé",
 };
-const STATUS_ICON = { done: Check, missed: Minus, today: Circle, upcoming: Circle, rest: Moon };
+const STATUS_ICON = {
+  done: Check,
+  missed: Minus,
+  today: Circle,
+  upcoming: Circle,
+  rest: Moon,
+  changed: ArrowRight,
+};
 
 const textOf = (d: StripDay): string =>
   d.isToday && d.status !== "today"

@@ -1,19 +1,29 @@
 import { describe, expect, test } from "vitest";
 import { BundleSchema } from "./bundle.ts";
-import type { JournalEntry } from "./journal.ts";
+import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import type { DayPlan } from "./schema.ts";
 import { bundleFixture, programmeFixture as prog } from "../test/fixtures/bundle.ts";
-import { dayOf, dayStatus, mondayOf, principalItem, programmeWeek, weekDates } from "./week.ts";
+import {
+  dayOf,
+  dayStatus,
+  effectiveItems,
+  isItemDone,
+  mondayOf,
+  principalItem,
+  programmeWeek,
+  weekDates,
+} from "./week.ts";
 
 const lun: DayPlan = { items: [{ seance: "renfo", main: true }] };
 const mer: DayPlan = { items: [{ activity: "marche", label: "Marche" }] };
 
-const seanceEntry = (date: string, seance = "renfo"): JournalEntry => ({
+const seanceEntry = (date: string, seance = "renfo", replaces?: string): JournalEntry => ({
   kind: "seance",
   id: "e1",
   date,
   startedAt: `${date}T08:00:00`,
   seance,
+  ...(replaces !== undefined && { replaces }),
   durationSec: 600,
   pain: 0,
   note: "",
@@ -88,18 +98,25 @@ test("jour tenu : séance principale faite ce jour-là", () => {
       start: prog.start,
       plan: lun,
       entries: e,
+      bundle: bundleFixture,
     }),
   ).toBe("done");
 });
 
 test("séance faite un autre jour ou une autre séance : pas tenu", () => {
-  const base = { date: "2026-11-23", today: "2026-11-26", start: prog.start, plan: lun };
+  const base = {
+    date: "2026-11-23",
+    today: "2026-11-26",
+    start: prog.start,
+    plan: lun,
+    bundle: bundleFixture,
+  };
   expect(dayStatus({ ...base, entries: [seanceEntry("2026-11-24")] })).toBe("missed");
   expect(dayStatus({ ...base, entries: [seanceEntry("2026-11-23", "autre")] })).toBe("missed");
 });
 
 test("manqué, aujourd'hui, à venir, repos", () => {
-  const base = { today: "2026-11-25", start: prog.start, entries: [] };
+  const base = { today: "2026-11-25", start: prog.start, entries: [], bundle: bundleFixture };
   expect(dayStatus({ ...base, date: "2026-11-23", plan: lun })).toBe("missed");
   expect(dayStatus({ ...base, date: "2026-11-25", plan: mer })).toBe("today");
   expect(dayStatus({ ...base, date: "2026-11-30", plan: lun })).toBe("upcoming");
@@ -115,6 +132,7 @@ test("activité cochée : jour tenu", () => {
       start: prog.start,
       plan: mer,
       entries: [activityEntry("2026-11-25")],
+      bundle: bundleFixture,
     }),
   ).toBe("done");
 });
@@ -127,6 +145,7 @@ test("jour passé avant le début du programme : jamais manqué", () => {
       start: "2026-11-02",
       plan: lun,
       entries: [],
+      bundle: bundleFixture,
     }),
   ).toBe("upcoming");
 });
@@ -139,13 +158,21 @@ test("aujourd'hui avant le début : reste today (Commencer permis)", () => {
       start: "2026-11-02",
       plan: lun,
       entries: [],
+      bundle: bundleFixture,
     }),
   ).toBe("today");
 });
 
 test("sans programme (start null) : un jour passé est manqué", () => {
   expect(
-    dayStatus({ date: "2026-11-23", today: "2026-11-25", start: null, plan: lun, entries: [] }),
+    dayStatus({
+      date: "2026-11-23",
+      today: "2026-11-25",
+      start: null,
+      plan: lun,
+      entries: [],
+      bundle: null,
+    }),
   ).toBe("missed");
 });
 
@@ -156,4 +183,131 @@ test("sans élément main : le premier élément est principal", () => {
     main: true,
   });
   expect(principalItem({ items: [] })).toBeUndefined();
+});
+
+const imprevu = (over: Partial<ImprevuEntry> & Pick<ImprevuEntry, "date" | "seance">) =>
+  ({
+    kind: "imprevu",
+    id: imprevuId(over.date, over.seance),
+    reason: "time",
+    choice: "dropped",
+    ...over,
+  }) as ImprevuEntry;
+
+describe("effectiveItems", () => {
+  const moved = imprevu({ date: "2026-11-23", seance: "renfo", choice: "moved", to: "2026-11-26" });
+
+  test("sans imprévu : les éléments du programme", () => {
+    expect(effectiveItems(lun, "2026-11-23", [], bundleFixture)).toEqual(lun.items);
+    expect(effectiveItems(undefined, "2026-11-23", [], bundleFixture)).toEqual([]);
+  });
+
+  test("séance décalée vers un jour vide : élément principal, marquée « décalée de »", () => {
+    expect(effectiveItems(undefined, "2026-11-26", [moved], bundleFixture)).toEqual([
+      { seance: "renfo", main: true, movedFrom: "2026-11-23" },
+    ]);
+  });
+
+  test("jour avec activité seule : la décalée passe principale, après l'activité", () => {
+    const items = effectiveItems(mer, "2026-11-26", [moved], bundleFixture);
+    expect(items).toEqual([...mer.items, { seance: "renfo", main: true, movedFrom: "2026-11-23" }]);
+    expect(principalItem({ items })).toMatchObject({ seance: "renfo" });
+  });
+
+  test("jour avec un main au programme : la décalée reste secondaire", () => {
+    const plan: DayPlan = { items: [{ activity: "marche", label: "Marche", main: true }] };
+    expect(effectiveItems(plan, "2026-11-26", [moved], bundleFixture).at(-1)).toEqual({
+      seance: "renfo",
+      movedFrom: "2026-11-23",
+    });
+  });
+
+  test("autre jour, autre choix, séance absente du bundle ou bundle nul : ignorée", () => {
+    const gone = imprevu({
+      date: "2026-11-23",
+      seance: "absente",
+      choice: "moved",
+      to: "2026-11-26",
+    });
+    expect(effectiveItems(undefined, "2026-11-27", [moved], bundleFixture)).toEqual([]);
+    expect(effectiveItems(undefined, "2026-11-26", [gone], bundleFixture)).toEqual([]);
+    expect(effectiveItems(undefined, "2026-11-26", [moved], null)).toEqual([]);
+    expect(
+      effectiveItems(
+        undefined,
+        "2026-11-26",
+        [imprevu({ date: "2026-11-23", seance: "renfo" })],
+        bundleFixture,
+      ),
+    ).toEqual([]);
+  });
+});
+
+test("isItemDone : séance faite ou remplacée", () => {
+  const replaced = seanceEntry("2026-11-23", "mixte", "renfo");
+  expect(isItemDone({ seance: "renfo" }, "2026-11-23", [replaced])).toBe(true);
+  expect(isItemDone({ seance: "mixte" }, "2026-11-23", [replaced])).toBe(true);
+  expect(isItemDone({ seance: "renfo" }, "2026-11-24", [replaced])).toBe(false);
+});
+
+describe("dayStatus avec imprévu", () => {
+  const base = {
+    date: "2026-11-23",
+    today: "2026-11-26",
+    start: prog.start,
+    plan: lun,
+    bundle: bundleFixture,
+  };
+
+  test("repos santé : jour tenu", () => {
+    const e = [imprevu({ date: "2026-11-23", seance: "renfo", choice: "rest", reason: "health" })];
+    expect(dayStatus({ ...base, entries: e })).toBe("done");
+  });
+
+  test("laissée, décalée ou remplacée non faite : changé, jamais manqué", () => {
+    for (const e of [
+      imprevu({ date: "2026-11-23", seance: "renfo", choice: "dropped" }),
+      imprevu({ date: "2026-11-23", seance: "renfo", choice: "moved", to: "2026-11-27" }),
+      imprevu({ date: "2026-11-23", seance: "renfo", choice: "replaced", replacement: "mixte" }),
+    ]) {
+      expect(dayStatus({ ...base, entries: [e] })).toBe("changed");
+      expect(dayStatus({ ...base, today: "2026-11-23", entries: [e] })).toBe("changed");
+    }
+  });
+
+  test("remplacement fait : jour tenu", () => {
+    const e = [
+      imprevu({ date: "2026-11-23", seance: "renfo", choice: "replaced", replacement: "mixte" }),
+      seanceEntry("2026-11-23", "mixte", "renfo"),
+    ];
+    expect(dayStatus({ ...base, entries: e })).toBe("done");
+  });
+
+  test("jour qui reçoit la séance décalée : à venir, puis tenu une fois faite", () => {
+    const moved = imprevu({
+      date: "2026-11-23",
+      seance: "renfo",
+      choice: "moved",
+      to: "2026-11-27",
+    });
+    const target = { ...base, date: "2026-11-27", plan: undefined };
+    expect(dayStatus({ ...target, entries: [moved] })).toBe("upcoming");
+    expect(dayStatus({ ...target, entries: [moved, seanceEntry("2026-11-27")] })).toBe("done");
+  });
+
+  test("décalée vers jeudi puis bundle sans cette séance : jeudi au repos, sans erreur", () => {
+    const moved = imprevu({
+      date: "2026-11-23",
+      seance: "renfo",
+      choice: "moved",
+      to: "2026-11-26",
+    });
+    const b = {
+      ...bundleFixture,
+      seances: bundleFixture.seances.filter((s) => s.slug !== "renfo"),
+    };
+    expect(
+      dayStatus({ ...base, date: "2026-11-26", plan: undefined, entries: [moved], bundle: b }),
+    ).toBe("rest");
+  });
 });
