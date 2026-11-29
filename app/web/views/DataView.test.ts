@@ -52,6 +52,11 @@ describe("DataView", () => {
     setActivePinia(createPinia());
   });
 
+  test("affiche la version du build, pour vérifier la mise à jour du téléphone", async () => {
+    const { w } = await mountView();
+    expect(w.text()).toMatch(/Version \S+ · \d{4}-\d{2}-\d{2}/);
+  });
+
   test("premier lancement : trois étapes pour obtenir un bundle", async () => {
     const { w } = await mountView();
     expect(w.get("[data-testid=empty]").findAll("li")).toHaveLength(3);

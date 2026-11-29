@@ -12,6 +12,7 @@ import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSignalPrefs } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
 
+const appVersion = __APP_VERSION__;
 const store = useAppStore();
 const router = useRouter();
 const route = useRoute();
@@ -336,5 +337,6 @@ async function onPick(e: Event) {
         </ul>
       </div>
     </template>
+    <p class="mt-6 text-center text-xs text-muted-foreground">Version {{ appVersion }}</p>
   </section>
 </template>

@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execSync } from "node:child_process";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
@@ -10,7 +11,22 @@ import { studioPlugin } from "./app/node/studio-plugin.ts";
 // ancre à la racine plutôt que `**/data/**`, qui bloquerait aussi un `data/` de dépendance.
 const root = fileURLToPath(new URL(".", import.meta.url)).replace(/[\\/]$/, "");
 
+// Version affichée en bas de Données : commit court + date du build. Sert à voir d'un coup d'œil
+// si le téléphone a bien pris la dernière version.
+function appVersion(): string {
+  let sha = process.env.GITHUB_SHA?.slice(0, 7) ?? "";
+  if (!sha) {
+    try {
+      sha = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+    } catch {
+      sha = "dev";
+    }
+  }
+  return `${sha} · ${new Date().toISOString().slice(0, 10)}`;
+}
+
 export default defineConfig(({ command }) => ({
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   base: command === "build" ? "/sport-studio/" : "/",
   plugins: [
     vue(),
