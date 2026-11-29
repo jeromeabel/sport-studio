@@ -1,6 +1,6 @@
 ---
 name: captures
-description: Capturer et relire les écrans de la PWA sport-studio aux formats téléphone (360×640, 412×915) en thème sombre et clair, avec Playwright. Utiliser pour vérifier une UI après un changement, avant une revue, ou quand l'utilisateur demande des captures, une revue visuelle ou une vérification des écrans.
+description: Capturer et relire les écrans de la PWA sport-studio aux formats téléphone (360×640, 412×915) pour chaque thème (calme, calme-jour) en sombre et clair, avec Playwright. Utiliser pour vérifier une UI après un changement, avant une revue, ou quand l'utilisateur demande des captures, une revue visuelle ou une vérification des écrans.
 ---
 
 # Captures d'écran de l'appli
@@ -13,6 +13,7 @@ Outil : `pnpm captures` (`app/cli/captures.ts`). Guide utilisateur : `docs/guide
 | --- | --- |
 | Écrans avec le vrai bundle, aujourd'hui | `pnpm compile && pnpm captures` |
 | Écrans sans données perso, tous les cas du minuteur | `pnpm captures --demo` |
+| Un seul thème (`calme` ou `calme-jour`) | `pnpm captures --demo --theme calme-jour` |
 | Un autre jour (séance d'un jour précis) | `pnpm captures --date 2026-12-03T09:00` |
 | Le build avec service worker | `pnpm build && pnpm preview` puis `pnpm captures --url http://localhost:4173/sport-studio/` |
 

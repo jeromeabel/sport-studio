@@ -1,8 +1,10 @@
 /**
- * Captures d'écran de l'appli à 360×640 et 412×915, thème sombre et clair, pour la revue à l'œil.
+ * Captures d'écran de l'appli à 360×640 et 412×915, pour chaque thème (calme, calme-jour),
+ * en sombre et en clair, pour la revue à l'œil.
  *
  *   pnpm captures            bundle réel (data/build/bundle.zip), date du jour
  *   pnpm captures --demo     studio fictif (app/demo/studio), lundi 2026-11-30
+ *   pnpm captures --theme calme-jour   un seul thème
  *   pnpm captures --bundle chemin.zip --date 2026-12-01T09:00 --url http://127.0.0.1:4173/sport-studio/
  *
  * Sortie : data/captures/<horodatage>/ (gitignoré : les captures montrent des données perso),
@@ -13,13 +15,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "playwright";
+import { captureCombos, type CaptureCombo } from "../node/capture-combos.ts";
 import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver.ts";
 
-const SIZES = [
-  { width: 360, height: 640 },
-  { width: 412, height: 915 },
-] as const;
-const THEMES = ["dark", "light"] as const;
 const DEMO_DATE = "2026-11-30T09:00:00"; // lundi, semaine 1 du programme de démonstration
 const MAX_PLAYER_SHOTS = 16;
 const MAX_PLAYER_ACTIONS = 60;
@@ -30,9 +28,11 @@ const { values: args } = parseArgs({
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
+    theme: { type: "string" },
   },
 });
 
+const combos = captureCombos(args.theme);
 const root = process.cwd();
 
 const zip = await loadBundleZip({
@@ -86,21 +86,24 @@ async function audit(page: Page): Promise<string[]> {
   });
 }
 
-async function runCombo(theme: (typeof THEMES)[number], size: (typeof SIZES)[number]) {
-  const combo = `${theme}-${size.width}x${size.height}`;
+async function runCombo({ theme, scheme, width, height, dir: combo }: CaptureCombo) {
   const dir = join(outDir, combo);
   await mkdir(dir, { recursive: true });
 
   const browser = await chromium.launch();
   const context = await browser.newContext({
-    viewport: size,
+    viewport: { width, height },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
-    colorScheme: theme,
+    colorScheme: scheme,
     locale: "fr-FR",
     timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
+  await context.addInitScript(
+    (prefs) => localStorage.setItem("theme", prefs),
+    JSON.stringify({ name: theme, mode: "system" }),
+  );
   const page = await context.newPage();
   await page.clock.install({ time: clockTime });
 
@@ -167,8 +170,14 @@ async function runCombo(theme: (typeof THEMES)[number], size: (typeof SIZES)[num
 
   await step("lecteur", async () => {
     await go("/");
-    const start = page.getByRole("button", { name: "Commencer", exact: true }).first();
-    if (!(await start.isVisible())) throw new Error("aucune séance à commencer ce jour-là");
+    let start = page.getByRole("button", { name: "Commencer", exact: true }).first();
+    if (!(await start.isVisible())) {
+      // Pas de séance ce jour-là : le lecteur est quand même capturé, via la 1re séance du bundle.
+      if (!seances[0]) throw new Error("aucune séance dans le bundle");
+      await go(`/seance/${seances[0]}`);
+      start = page.getByRole("button", { name: "Commencer", exact: true }).first();
+      if (!(await start.isVisible())) throw new Error("pas de « Commencer » sur la séance");
+    }
     await start.click();
     await page.getByTestId("player").waitFor({ timeout: 5000 });
     await shot("lecteur-debut", false);
@@ -269,7 +278,7 @@ ${names.map((n) => `<tr><th>${n}</th>${combos.map((c) => cell(c, n)).join("")}</
 }
 
 try {
-  for (const theme of THEMES) for (const size of SIZES) await runCombo(theme, size);
+  for (const combo of combos) await runCombo(combo);
   await writeFile(join(outDir, "index.html"), sheet());
   await writeFile(
     join(outDir, "rapport.md"),
