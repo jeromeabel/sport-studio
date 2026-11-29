@@ -86,31 +86,37 @@ export function decodeToRgba(bytes: Uint8Array): Rgba {
   return { width, height, data: out };
 }
 
-/** Détoure une posture et l'écrit dans `catalogue/` (note publique) ou `data/catalogue/`. */
-export async function exoImage(
-  root: string,
-  src: string,
-  slug: string,
-  posture?: number,
-): Promise<ExoImageResult> {
-  if (!SLUG.test(slug)) throw new ImageError("slug invalide (a-z, 0-9, -)");
-  if (posture !== undefined && (!Number.isInteger(posture) || posture < 2)) {
-    throw new ImageError("--posture : entier ≥ 2");
-  }
-  const input = new Uint8Array(await readFile(src));
-  const { image, notes } = cleanPosture(decodeToRgba(input));
-  const dir = existsSync(join(root, "catalogue", `${slug}.md`))
-    ? "catalogue"
-    : join("data", "catalogue");
-  const path = join(dir, posture === undefined ? `${slug}.png` : `${slug}-${posture}.png`);
-  const replaced = existsSync(join(root, path));
-  const png = encode({
+/** Raster → PNG RGBA 8 bits. */
+export function toPng(image: Rgba): Uint8Array {
+  return encode({
     width: image.width,
     height: image.height,
     data: image.data,
     depth: 8,
     channels: 4,
   });
+}
+
+/** Détoure une posture et l'écrit dans `catalogue/` (note publique) ou `data/catalogue/`. */
+export async function exoImage(
+  root: string,
+  src: string,
+  slug: string,
+  posture?: number,
+  opts: { couleur?: boolean } = {},
+): Promise<ExoImageResult> {
+  if (!SLUG.test(slug)) throw new ImageError("slug invalide (a-z, 0-9, -)");
+  if (posture !== undefined && (!Number.isInteger(posture) || posture < 2)) {
+    throw new ImageError("--posture : entier ≥ 2");
+  }
+  const input = new Uint8Array(await readFile(src));
+  const { image, notes } = cleanPosture(decodeToRgba(input), opts);
+  const dir = existsSync(join(root, "catalogue", `${slug}.md`))
+    ? "catalogue"
+    : join("data", "catalogue");
+  const path = join(dir, posture === undefined ? `${slug}.png` : `${slug}-${posture}.png`);
+  const replaced = existsSync(join(root, path));
+  const png = toPng(image);
   const allNotes = [...notes];
   if (png.length > HEAVY) allNotes.push(`fichier lourd (${Math.round(png.length / 1024)} Ko)`);
   await mkdir(join(root, dir), { recursive: true });
