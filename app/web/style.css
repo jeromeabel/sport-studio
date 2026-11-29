@@ -259,26 +259,35 @@ body {
 }
 
 /*
- * Anneau du minuteur : la boîte prend jusqu'à 30dvh et cède sa hauteur avant la posture (qui garde
- * 22dvh) ; l'anneau reste carré dans la boîte. Dedans, les chiffres tiennent >= 88 px à 360x640
- * (min(24.5vw, 13.75dvh) = 88 px) ; au-delà de 4 caractères (>= 10:00), ils se réduisent pour rester
- * dans le cercle.
+ * Anneau du minuteur. La posture garde son plancher de 22dvh (invariant testé) : quand l'écran est
+ * chargé (côtés, caution, « Ensuite » ensemble), c'est la boîte de l'anneau qui cède, jusqu'à
+ * 8rem, pour que l'avertissement caution ne passe jamais sous l'action principale.
+ * Les chiffres suivent alors l'anneau (unités de conteneur sur `.player-ring`) : ils rapetissent
+ * mais restent toujours dans le cercle. Cas normal, 360x640 : anneau 192 px, chiffres
+ * min(24.5vw, 13.75dvh, 46cqw) = 88 px. Entre les deux exigences (>= 88 px, dans le cercle), on
+ * garde le cercle : un chiffre qui déborde se lit mal, un chiffre un peu plus petit se lit encore.
+ * `data-wide` (« 1:30 ») resserre l'approche pour laisser du jour avec le trait ; `data-long`
+ * (>= 10:00) réduit la taille.
  */
 .player-ring-box {
   container-type: size;
   flex: 0 1 30dvh;
-  min-height: 10rem;
+  min-height: 8rem;
 }
 .player-ring {
+  container-type: size;
   width: min(100cqh, 100cqw, 72vw);
   height: min(100cqh, 100cqw, 72vw);
 }
 .player-ring .player-timer {
-  font-size: min(24.5vw, 13.75dvh);
+  font-size: min(24.5vw, 13.75dvh, 46cqw);
   letter-spacing: -0.04em;
 }
+.player-ring .player-timer[data-wide] {
+  letter-spacing: -0.07em;
+}
 .player-ring .player-timer[data-long] {
-  font-size: min(18vw, 10dvh);
+  font-size: min(18vw, 10dvh, 34cqw);
 }
 
 /* Impression (vues /imprimer/*) : A4 paysage, toujours clair, lisible en N&B.

@@ -356,28 +356,14 @@ onMounted(async () => {
             :data-state="cell"
           />
         </ol>
-        <p class="truncate text-base text-player-muted" data-testid="where">{{ where }}</p>
-      </div>
-
-      <main class="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-1">
-        <div class="flex shrink-0 items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h1 class="font-display text-[26px] leading-tight font-semibold">
-              {{ item?.step.label }}
-            </h1>
-            <p class="text-base text-player-muted">
-              <DoseText
-                :detail="item?.step.detail"
-                :dose="item?.dose"
-                :base="item?.step.dose"
-                :adjusted="item?.adjusted ?? false"
-              />
-            </p>
-          </div>
+        <div class="flex items-center justify-between gap-3">
+          <p class="min-w-0 truncate text-base text-player-muted" data-testid="where">
+            {{ where }}
+          </p>
           <Button
             v-if="hasHints"
             variant="ghost"
-            class="min-h-12 shrink-0 px-3 text-base"
+            class="-my-3 -mr-3 min-h-12 shrink-0 px-3 text-base"
             :aria-expanded="showHints"
             aria-controls="player-hints"
             @click="hintsOpen = !hintsOpen"
@@ -389,6 +375,22 @@ onMounted(async () => {
               aria-hidden="true"
             />
           </Button>
+        </div>
+      </div>
+
+      <main class="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-1">
+        <div class="shrink-0">
+          <h1 class="font-display text-[26px] leading-tight font-semibold">
+            {{ item?.step.label }}
+          </h1>
+          <p class="text-base text-player-muted">
+            <DoseText
+              :detail="item?.step.detail"
+              :dose="item?.dose"
+              :base="item?.step.dose"
+              :adjusted="item?.adjusted ?? false"
+            />
+          </p>
         </div>
 
         <div
@@ -428,6 +430,7 @@ onMounted(async () => {
               role="timer"
               class="player-timer"
               :class="{ 'opacity-40': paused }"
+              :data-wide="clock.length > 2 ? '' : undefined"
               :data-long="clock.length > 4 ? '' : undefined"
               data-testid="timer"
             >
@@ -457,12 +460,8 @@ onMounted(async () => {
 
         <div v-if="set || side" class="flex shrink-0 items-center justify-center gap-4">
           <p v-if="set" class="text-xl font-medium" data-testid="set">{{ set }}</p>
-          <p
-            v-if="side"
-            class="flex gap-2 text-lg font-bold"
-            :aria-label="sideLabel(side)"
-            data-testid="side"
-          >
+          <p v-if="side" class="flex gap-2 text-lg font-bold" data-testid="side">
+            <span class="sr-only">{{ sideLabel(side) }}</span>
             <span
               v-for="s in ['G', 'D'] as const"
               :key="s"
@@ -501,7 +500,7 @@ onMounted(async () => {
 
         <p
           v-if="item?.caution"
-          class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1.5 text-lg font-semibold"
+          class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1 text-base font-semibold"
           data-testid="caution"
         >
           <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
