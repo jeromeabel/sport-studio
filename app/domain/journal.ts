@@ -31,6 +31,8 @@ export const SeanceEntry = z
     date: z.string(),
     startedAt: z.string(),
     seance: z.string(),
+    /** Slug de la séance de la semaine que celle-ci remplace (imprévu « remplacer »). */
+    replaces: z.string().optional(),
     programme: z.string().optional(),
     week: z.number().int().min(1).optional(),
     durationSec: z.number().int().min(0),
@@ -52,7 +54,55 @@ export const ActivityEntry = z
   .strict();
 export type ActivityEntry = z.infer<typeof ActivityEntry>;
 
-export const JournalEntry = z.discriminatedUnion("kind", [SeanceEntry, ActivityEntry]);
+export const IMPREVU_REASONS = ["time", "fatigue", "health", "other"] as const;
+export const IMPREVU_CHOICES = ["moved", "replaced", "rest", "dropped"] as const;
+export type ImprevuReason = (typeof IMPREVU_REASONS)[number];
+export type ImprevuChoice = (typeof IMPREVU_CHOICES)[number];
+
+export const IMPREVU_REASON_TEXT: Record<ImprevuReason, string> = {
+  time: "Pas le temps",
+  fatigue: "Fatigue",
+  health: "Santé / douleur",
+  other: "Autre",
+};
+
+/** Retrait d'une séance : id déterministe, un seul imprévu par séance et par jour. */
+export const imprevuId = (date: string, seance: string): string => `imprevu-${date}-${seance}`;
+
+export const ImprevuEntry = z
+  .object({
+    kind: z.literal("imprevu"),
+    id: z.string(),
+    date: z.string(),
+    seance: z.string(),
+    programme: z.string().optional(),
+    week: z.number().int().min(1).optional(),
+    reason: z.enum(IMPREVU_REASONS),
+    choice: z.enum(IMPREVU_CHOICES),
+    to: z.string().optional(),
+    replacement: z.string().optional(),
+    progress: z
+      .object({ done: z.number().int().min(0), of: z.number().int().min(1) })
+      .strict()
+      .optional(),
+    pain: Pain.optional(),
+  })
+  .strict()
+  .superRefine((e, ctx) => {
+    const bad = (message: string) => ctx.addIssue({ code: "custom", message });
+    if ((e.to !== undefined) !== (e.choice === "moved"))
+      bad("`to` va avec `moved`, et seulement lui");
+    if ((e.replacement !== undefined) !== (e.choice === "replaced"))
+      bad("`replacement` va avec `replaced`, et seulement lui");
+    if (e.choice === "rest" && e.reason !== "health") bad("`rest` demande la raison `health`");
+  });
+export type ImprevuEntry = z.infer<typeof ImprevuEntry>;
+
+export const JournalEntry = z.discriminatedUnion("kind", [
+  SeanceEntry,
+  ActivityEntry,
+  ImprevuEntry,
+]);
 export type JournalEntry = z.infer<typeof JournalEntry>;
 
 export const JOURNAL_FORMAT = 1;
@@ -99,7 +149,7 @@ export function toVaultLine(entry: SeanceEntry, title: string): string {
 
 const startedAt = (e: JournalEntry) => (e.kind === "seance" ? e.startedAt : "");
 
-/** Tri par date puis `startedAt` (une activité n'en a pas : elle passe d'abord). */
+/** Tri par date puis `startedAt` (activité et imprévu n'en ont pas : ils passent d'abord). */
 export function buildJournalExport(entries: JournalEntry[], now: string): JournalExport {
   const sorted = [...entries].sort(
     (a, b) => a.date.localeCompare(b.date) || startedAt(a).localeCompare(startedAt(b)),

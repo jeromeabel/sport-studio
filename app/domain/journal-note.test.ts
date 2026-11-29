@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ActivityEntry, SeanceEntry } from "./journal.ts";
+import type { ActivityEntry, ImprevuEntry, SeanceEntry } from "./journal.ts";
 import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "./journal-note.ts";
 
 const seance: SeanceEntry = {
@@ -34,10 +34,24 @@ const activity: ActivityEntry = {
   label: "Vélo",
 };
 
+const imprevu: ImprevuEntry = {
+  kind: "imprevu",
+  id: "renfo-a-x1",
+  date: "2026-11-21",
+  seance: "renfo-a",
+  reason: "time",
+  choice: "moved",
+  to: "2026-11-23",
+};
+
 describe("noteFileName", () => {
   it("date, séance ou activité, id assaini", () => {
     expect(noteFileName(seance)).toBe("2026-11-20-renfo-a-k3j9x2.md");
     expect(noteFileName(activity)).toBe("2026-11-21-velo-z-9-x.md");
+  });
+
+  it("imprévu : date, séance, id", () => {
+    expect(noteFileName(imprevu)).toBe("2026-11-21-renfo-a-x1.md");
   });
 
   it("date hostile : aucun séparateur de chemin", () => {
@@ -54,6 +68,16 @@ describe("noteFileName", () => {
 describe("entryToNote / noteToEntry", () => {
   it("aller-retour sans perte", () => {
     for (const e of [seance, activity]) expect(noteToEntry(entryToNote(e))).toEqual(e);
+  });
+
+  it("imprévu : aller-retour et corps", () => {
+    expect(noteToEntry(entryToNote(imprevu))).toEqual(imprevu);
+    expect(entryToNote(imprevu)).toContain(
+      "# renfo-a — 2026-11-21\n\nImprévu · Pas le temps · décalée au 23/11\n",
+    );
+    const r = { ...imprevu, choice: "replaced", replacement: "bureau" } as ImprevuEntry;
+    delete r.to;
+    expect(entryToNote(r)).toContain("remplacée par bureau");
   });
 
   it("corps lisible : note, étapes faites et passées", () => {

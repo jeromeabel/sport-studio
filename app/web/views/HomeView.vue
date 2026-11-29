@@ -155,7 +155,7 @@ const items = computed<ItemView[]>(() => {
 const quick = computed(() => bundle.value?.seances.filter((s) => s.quick) ?? []);
 const recent = computed(() => store.journal.slice(-3).reverse());
 const recentTitle = (e: (typeof store.journal)[number]) =>
-  e.kind === "seance" ? titleOf(e.seance) : e.label;
+  e.kind === "activity" ? e.label : titleOf(e.seance);
 
 const goSeance = (slug: string) =>
   router.push({ name: "seance", params: { slug }, query: { day: dayKey.value } });

@@ -94,6 +94,7 @@ export const SeanceFrontmatter = z
   .object({
     title: z.string(),
     quick: z.boolean().optional(),
+    light: z.boolean().optional(),
     phases: z
       .array(
         z

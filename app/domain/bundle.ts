@@ -47,6 +47,7 @@ const BundleSeance = z.object({
   slug: z.string(),
   title: z.string(),
   quick: z.boolean().optional(),
+  light: z.boolean().optional(),
   phases: z.array(
     z.object({ title: z.string(), subtitle: z.string().optional(), steps: z.array(Step) }),
   ),
@@ -109,6 +110,7 @@ const toSeance = (s: Seance): Bundle["seances"][number] => ({
   slug: s.slug,
   title: s.title,
   ...(s.quick !== undefined && { quick: s.quick }),
+  ...(s.light !== undefined && { light: s.light }),
   phases: s.phases,
 });
 

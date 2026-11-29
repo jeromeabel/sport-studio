@@ -52,9 +52,9 @@ export async function loadJournalIndex(root: string): Promise<JournalRef[]> {
     try {
       const e = noteToEntry(await readFile(join(root, JOURNAL_DIR, name), "utf8"));
       refs.push(
-        e.kind === "seance"
-          ? { id: e.id, date: e.date, seance: e.seance, label: "" }
-          : { id: e.id, date: e.date, seance: null, label: e.label },
+        e.kind === "activity"
+          ? { id: e.id, date: e.date, seance: null, label: e.label }
+          : { id: e.id, date: e.date, seance: e.seance, label: "" },
       );
     } catch {
       continue;
