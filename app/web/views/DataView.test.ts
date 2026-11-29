@@ -210,7 +210,7 @@ describe("DataView", () => {
     expect(JSON.parse(localStorage.getItem("conseils")!).all).toBe(false);
     localStorage.clear();
   });
-  test("Réglages : choisir Plein jour et Sombre écrit localStorage.theme et l'attribut html", async () => {
+  test("Réglages : choisir Plein jour et Sombre écrit localStorage.theme", async () => {
     localStorage.clear();
     const { w } = await mountView();
     expect(w.find("[role=radiogroup][aria-label=Thème]").exists()).toBe(true);

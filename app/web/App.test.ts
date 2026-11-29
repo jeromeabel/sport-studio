@@ -105,4 +105,28 @@ describe("App : base locale inaccessible", () => {
     expect(w.text()).not.toContain("Chargement");
     expect(w.text()).not.toContain("!");
   });
+  test("theme-color suit un changement de schéma du système à chaud", async () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#000">';
+    const root = document.documentElement;
+    root.style.setProperty("--background", "#111111");
+    const listeners: Array<(e: { matches: boolean }) => void> = [];
+    let dark = true;
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return dark;
+      },
+      addEventListener: (_: string, l: (e: { matches: boolean }) => void) => listeners.push(l),
+      removeEventListener: () => {},
+    }));
+    const w = await mountAt("/");
+    const meta = () => document.querySelector('meta[name="theme-color"]')!.getAttribute("content");
+    expect(meta()).toBe("#111111");
+    root.style.setProperty("--background", "#fafafa");
+    dark = false;
+    listeners.forEach((l) => l({ matches: dark }));
+    await vi.waitFor(() => expect(meta()).toBe("#fafafa"));
+    w.unmount();
+    vi.unstubAllGlobals();
+    root.style.removeProperty("--background");
+  });
 });

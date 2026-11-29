@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, watch } from "vue";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { BookOpen, Database, House, Wrench } from "@lucide/vue";
 import { msToNextMidnight } from "../domain/home";
@@ -9,7 +9,12 @@ import { useThemePrefs } from "./composables/useThemePrefs";
 import { applyTheme } from "./lib/theme";
 
 const themePrefs = useThemePrefs();
-watch(themePrefs, (p) => applyTheme(document.documentElement, p), { immediate: true, deep: true });
+// Le schéma du système est une source : `theme-color` suit un changement à chaud en mode Système.
+const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
+watch([themePrefs, systemDark], () => applyTheme(document.documentElement, themePrefs.value), {
+  immediate: true,
+  deep: true,
+});
 
 const route = useRoute();
 const store = useAppStore();
