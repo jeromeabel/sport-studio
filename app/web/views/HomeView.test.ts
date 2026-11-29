@@ -135,6 +135,13 @@ const seanceEntry = (date: string, seance = "renfo"): JournalEntry => ({
 });
 
 describe("HomeView", () => {
+  test("version du build en bas, avec ou sans bundle", async () => {
+    for (const bundle of [undefined, null]) {
+      const { w } = await mountHome({ today: "2026-11-23", bundle });
+      expect(w.text()).toMatch(/Version \S+ · \d{4}-\d{2}-\d{2}/);
+    }
+  });
+
   test("semaine 4/4 et Commencer sur la séance du jour", async () => {
     const { w } = await mountHome({ today: "2026-11-23" });
     expect(w.text()).toContain("semaine 4/4");
