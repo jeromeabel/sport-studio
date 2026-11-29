@@ -30,6 +30,26 @@ export function segmentLabel(seg: Segment | undefined, paused: boolean): string 
   }
 }
 
+/**
+ * Part restante de l'anneau, bornée à [0, 1] : `remaining / seconds`. `null` sur un segment sans
+ * durée (manuel, `start`), sur une durée nulle, ou sans décompte.
+ */
+export function ringFraction(seg: Segment | undefined, remaining: number | null): number | null {
+  if (!seg || !("seconds" in seg) || !seg.seconds || remaining === null) return null;
+  return Math.min(1, Math.max(0, remaining / seg.seconds));
+}
+
+export type TrackCell = "done" | "now" | "todo";
+
+/** Frise des étapes : celles avant `stepIndex` sont faites, `stepIndex` en cours, le reste à faire. */
+export function stepTrack(length: number, stepIndex: number): TrackCell[] {
+  return Array.from({ length }, (_, i): TrackCell => {
+    if (i < stepIndex) return "done";
+    if (i === stepIndex) return "now";
+    return "todo";
+  });
+}
+
 /** `45` sous la minute, `1:30` au-delà. */
 export function formatClock(sec: number): string {
   if (sec < 60) return String(sec);

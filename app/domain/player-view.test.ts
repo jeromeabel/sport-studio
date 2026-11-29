@@ -3,8 +3,10 @@ import {
   announce,
   formatClock,
   repsView,
+  ringFraction,
   segmentLabel,
   setInfo,
+  stepTrack,
   toneOf,
   upcoming,
 } from "./player-view.ts";
@@ -109,5 +111,25 @@ describe("vue du lecteur", () => {
     expect(announce(plan[0], segs[4])).toBe("Côté droit, tenir 30 secondes");
     expect(announce(plan[0], segs[1])).toBe("Prêt, 5 secondes");
     expect(announce(undefined, undefined)).toBe("Séance terminée");
+  });
+
+  test("anneau : part restante bornée, null hors segment minuté", () => {
+    const timer = { kind: "work", mode: "timer", seconds: 30, set: 1, sets: 1 } as const;
+    expect(ringFraction(timer, 24)).toBe(0.8);
+    expect(ringFraction(timer, 40)).toBe(1);
+    expect(ringFraction(timer, -1)).toBe(0);
+    expect(
+      ringFraction({ kind: "work", mode: "manual", label: "Fait", set: 1, sets: 1 }, 5),
+    ).toBeNull();
+    expect(ringFraction({ kind: "start" }, 5)).toBeNull();
+    expect(ringFraction(timer, null)).toBeNull();
+    expect(ringFraction(undefined, 5)).toBeNull();
+    expect(ringFraction({ kind: "rest", seconds: 0 }, 0)).toBeNull();
+  });
+
+  test("frise : fait, en cours, à faire ; fin de séance tout fait", () => {
+    expect(stepTrack(4, 2)).toEqual(["done", "done", "now", "todo"]);
+    expect(stepTrack(3, 3)).toEqual(["done", "done", "done"]);
+    expect(stepTrack(0, 0)).toEqual([]);
   });
 });
