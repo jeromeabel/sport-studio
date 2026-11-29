@@ -6,6 +6,9 @@ import type { Day } from "../../domain/schema";
 import { appDeps, useAppStore } from "../stores/app";
 import { useSessionPlayer } from "./useSessionPlayer";
 
+/** `replaces` : séance prévue que la séance lancée remplace (imprévu). */
+type StartOpts = { replaces?: string };
+
 /**
  * « Commencer » depuis l'accueil ou l'aperçu : même séance en cours → on la reprend ; autre
  * séance en cours, ou séance finie non enregistrée → `pending` porte son titre et attend
@@ -15,12 +18,18 @@ export function useStartSession() {
   const store = useAppStore();
   const router = useRouter();
   const player = useSessionPlayer(appDeps.db);
-  const pending = ref<{ title: string; slug: string; day: Day; unsaved: boolean } | null>(null);
+  const pending = ref<{
+    title: string;
+    slug: string;
+    day: Day;
+    unsaved: boolean;
+    opts: StartOpts;
+  } | null>(null);
 
   const titleOf = (slug: string) =>
     store.bundle?.seances.find((s) => s.slug === slug)?.title ?? slug;
 
-  async function launch(slug: string, day: Day): Promise<void> {
+  async function launch(slug: string, day: Day, opts: StartOpts): Promise<void> {
     const bundle = store.bundle;
     if (!bundle) return;
     const week = store.currentWeek;
@@ -32,11 +41,12 @@ export function useStartSession() {
       date: store.today,
       week,
       ...(week !== null && bundle.programme ? { programme: bundle.programme.slug } : {}),
+      ...(opts.replaces !== undefined ? { replaces: opts.replaces } : {}),
     });
     await router.push({ name: "player", params: { slug } });
   }
 
-  async function request(slug: string, day: Day): Promise<void> {
+  async function request(slug: string, day: Day, opts: StartOpts = {}): Promise<void> {
     const current = store.session;
     if (current?.seance === slug && !isSessionUnsaved(current)) {
       await router.push({ name: "player", params: { slug } });
@@ -47,9 +57,10 @@ export function useStartSession() {
         slug,
         day,
         unsaved: isSessionUnsaved(current),
+        opts,
       };
     } else {
-      await launch(slug, day);
+      await launch(slug, day, opts);
     }
   }
 
@@ -58,7 +69,7 @@ export function useStartSession() {
     pending.value = null;
     if (!p) return;
     await player.discard();
-    await launch(p.slug, p.day);
+    await launch(p.slug, p.day, p.opts);
   }
 
   return { pending, request, confirm, cancel: () => (pending.value = null) };

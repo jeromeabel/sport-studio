@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import {
+  buildImprevuEntry,
   HEALTH_LINE,
   imprevuFor,
   imprevuOptions,
@@ -8,7 +9,7 @@ import {
   isHardLegSeance,
   type ImprevuOption,
 } from "./imprevu.ts";
-import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
+import { ImprevuEntry, imprevuId, type JournalEntry } from "./journal.ts";
 import type { Day, DayPlan } from "./schema.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
 
@@ -295,5 +296,54 @@ describe("imprevuFor", () => {
     expect(imprevuFor([a, other, b, done(LUN, "jambes")], LUN, "jambes")).toBe(b);
     expect(imprevuFor([a], "2026-11-24", "jambes")).toBeUndefined();
     expect(imprevuFor([other], LUN, "jambes")).toBeUndefined();
+  });
+});
+
+describe("buildImprevuEntry", () => {
+  const base = { date: LUN, seance: "jambes" };
+  test("id déterministe, champs du choix seulement, entrée valide", () => {
+    const moved = buildImprevuEntry({
+      ...base,
+      reason: "time",
+      option: { choice: "moved", to: "2026-11-26", label: "Décaler à jeudi" },
+      programme: "base",
+      week: 2,
+    });
+    expect(moved).toEqual({
+      kind: "imprevu",
+      id: imprevuId(LUN, "jambes"),
+      date: LUN,
+      seance: "jambes",
+      programme: "base",
+      week: 2,
+      reason: "time",
+      choice: "moved",
+      to: "2026-11-26",
+    });
+    expect(ImprevuEntry.safeParse(moved).success).toBe(true);
+    const replaced = buildImprevuEntry({
+      ...base,
+      reason: "fatigue",
+      option: { choice: "replaced", replacement: "douce", label: "Séance légère : Douce" },
+    });
+    expect(replaced).toEqual({
+      kind: "imprevu",
+      id: imprevuId(LUN, "jambes"),
+      date: LUN,
+      seance: "jambes",
+      reason: "fatigue",
+      choice: "replaced",
+      replacement: "douce",
+    });
+    const rest = buildImprevuEntry({
+      ...base,
+      reason: "health",
+      option: { choice: "rest", label: "Repos" },
+      progress: { done: 2, of: 5 },
+      pain: 5,
+    });
+    expect(rest).toMatchObject({ choice: "rest", progress: { done: 2, of: 5 }, pain: 5 });
+    expect(rest).not.toHaveProperty("to");
+    expect(ImprevuEntry.safeParse(rest).success).toBe(true);
   });
 });

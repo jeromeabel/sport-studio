@@ -31,6 +31,7 @@ export type SessionStart = {
   date: string;
   week: number | null;
   programme?: string;
+  replaces?: string;
 };
 
 const UNDOABLE = new Set<PlayerInput["type"]>(["primary", "skipRest", "skip"]);
@@ -148,6 +149,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
       date: a.date,
       week: a.week,
       ...(a.programme !== undefined ? { programme: a.programme } : {}),
+      ...(a.replaces !== undefined ? { replaces: a.replaces } : {}),
       plan,
       state: createPlayer(plan, at),
       lastSeenAt: at,

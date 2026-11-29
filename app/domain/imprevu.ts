@@ -1,6 +1,12 @@
 import type { Bundle } from "./bundle.ts";
 import { DAY_NAMES } from "./home.ts";
-import { imprevuId, type ImprevuEntry, type ImprevuReason, type JournalEntry } from "./journal.ts";
+import {
+  imprevuId,
+  type ImprevuEntry,
+  type ImprevuReason,
+  type JournalEntry,
+  type Pain,
+} from "./journal.ts";
 import { isHardLegStep } from "./rules.ts";
 import type { Day } from "./schema.ts";
 import {
@@ -125,4 +131,32 @@ export function imprevuOutcome(e: ImprevuEntry, titleOf: (slug: string) => strin
     case "dropped":
       return "Laissée";
   }
+}
+
+/** Entrée de journal d'un choix : id déterministe, seuls les champs du choix. */
+export function buildImprevuEntry(a: {
+  date: string;
+  seance: string;
+  reason: ImprevuReason;
+  option: ImprevuOption;
+  programme?: string;
+  week?: number;
+  progress?: { done: number; of: number };
+  pain?: Pain;
+}): ImprevuEntry {
+  const o = a.option;
+  return {
+    kind: "imprevu",
+    id: imprevuId(a.date, a.seance),
+    date: a.date,
+    seance: a.seance,
+    ...(a.programme !== undefined && { programme: a.programme }),
+    ...(a.week !== undefined && { week: a.week }),
+    reason: a.reason,
+    choice: o.choice,
+    ...(o.choice === "moved" && { to: o.to }),
+    ...(o.choice === "replaced" && { replacement: o.replacement }),
+    ...(a.progress !== undefined && { progress: a.progress }),
+    ...(a.pain !== undefined && { pain: a.pain }),
+  };
 }
