@@ -1,6 +1,7 @@
 import type { Bundle } from "./bundle.ts";
 import { DAY_NAMES } from "./home.ts";
 import {
+  IMPREVU_REASON_TEXT,
   imprevuId,
   type ImprevuEntry,
   type ImprevuReason,
@@ -131,6 +132,13 @@ export function imprevuOutcome(e: ImprevuEntry, titleOf: (slug: string) => strin
     case "dropped":
       return "Laissée";
   }
+}
+
+/** Ligne de journal : « Imprévu · Fatigue · décalée à jeudi » (issue de `imprevuOutcome`). */
+export function imprevuLine(e: ImprevuEntry, titleOf: (slug: string) => string): string {
+  const outcome = imprevuOutcome(e, titleOf);
+  const issue = outcome.charAt(0).toLowerCase() + outcome.slice(1);
+  return `Imprévu · ${IMPREVU_REASON_TEXT[e.reason]} · ${issue}`;
 }
 
 /** Entrée de journal d'un choix : id déterministe, seuls les champs du choix. */

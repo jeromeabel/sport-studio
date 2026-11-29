@@ -592,7 +592,7 @@ describe("HomeView", () => {
       expect(router.currentRoute.value.params.slug).toBe("renfo");
     });
 
-    test("derniers jours : « <titre> · imprévu »", async () => {
+    test("derniers jours : « <titre> — Imprévu · <raison> · <issue> »", async () => {
       const { w } = await mountHome({
         today: "2026-11-24",
         journal: [
@@ -606,7 +606,9 @@ describe("HomeView", () => {
           },
         ],
       });
-      expect(w.get("[data-testid=recent]").text()).toContain("23/11 · Renfo · imprévu");
+      expect(w.get("[data-testid=recent]").text()).toContain(
+        "23/11 · Renfo — Imprévu · Autre · laissée",
+      );
     });
   });
 });

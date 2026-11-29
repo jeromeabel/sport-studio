@@ -4,6 +4,7 @@ import {
   buildImprevuEntry,
   HEALTH_LINE,
   imprevuFor,
+  imprevuLine,
   imprevuOptions,
   imprevuOutcome,
   isHardLegSeance,
@@ -345,5 +346,27 @@ describe("buildImprevuEntry", () => {
     expect(rest).toMatchObject({ choice: "rest", progress: { done: 2, of: 5 }, pain: 5 });
     expect(rest).not.toHaveProperty("to");
     expect(ImprevuEntry.safeParse(rest).success).toBe(true);
+  });
+});
+
+describe("imprevuLine", () => {
+  const titleOf = (s: string) => (s === "douce" ? "Douce" : s);
+  test("« Imprévu · <raison> · <issue> », issue en minuscule comme imprevuOutcome", () => {
+    const e = { date: LUN, seance: "jambes" };
+    expect(imprevuLine(imprevu({ ...e, choice: "moved", to: "2026-11-26" }), titleOf)).toBe(
+      "Imprévu · Pas le temps · décalée à jeudi",
+    );
+    expect(
+      imprevuLine(
+        imprevu({ ...e, choice: "replaced", replacement: "douce", reason: "fatigue" }),
+        titleOf,
+      ),
+    ).toBe("Imprévu · Fatigue · remplacée par Douce");
+    expect(imprevuLine(imprevu({ ...e, choice: "rest", reason: "health" }), titleOf)).toBe(
+      "Imprévu · Santé / douleur · repos noté",
+    );
+    expect(imprevuLine(imprevu({ ...e, choice: "dropped", reason: "other" }), titleOf)).toBe(
+      "Imprévu · Autre · laissée",
+    );
   });
 });

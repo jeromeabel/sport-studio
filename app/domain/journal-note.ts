@@ -1,12 +1,6 @@
 import { formatDose } from "./dose-view.ts";
-import { ddmm } from "./home.ts";
-import {
-  IMPREVU_REASON_TEXT,
-  JournalEntry,
-  type ImprevuEntry,
-  type SeanceEntry,
-  type SkipReason,
-} from "./journal.ts";
+import { imprevuLine } from "./imprevu.ts";
+import { JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
 import { parseNote, serializeNote } from "./note.ts";
 
 const safe = (s: string) =>
@@ -47,19 +41,13 @@ function seanceBody(e: SeanceEntry): string {
   return [...head, ...note, "", ...steps, ""].join("\n");
 }
 
-function imprevuIssue(e: ImprevuEntry): string {
-  if (e.choice === "moved") return `décalée au ${ddmm(e.to ?? "")}`;
-  if (e.choice === "replaced") return `remplacée par ${e.replacement ?? ""}`;
-  return e.choice === "rest" ? "repos" : "laissée";
-}
-
 /** Note de journal : frontmatter = l'entrée telle quelle ; corps régénéré, jamais relu. */
 export function entryToNote(e: JournalEntry): string {
   const body =
     e.kind === "seance"
       ? seanceBody(e)
       : e.kind === "imprevu"
-        ? `# ${e.seance} — ${e.date}\n\nImprévu · ${IMPREVU_REASON_TEXT[e.reason]} · ${imprevuIssue(e)}\n`
+        ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}\n`
         : `# ${e.label} — ${e.date}\n\nFait.\n`;
   return serializeNote(e, `\n${body}`);
 }

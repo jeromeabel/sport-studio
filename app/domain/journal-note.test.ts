@@ -73,7 +73,7 @@ describe("entryToNote / noteToEntry", () => {
   it("imprévu : aller-retour et corps", () => {
     expect(noteToEntry(entryToNote(imprevu))).toEqual(imprevu);
     expect(entryToNote(imprevu)).toContain(
-      "# renfo-a — 2026-11-21\n\nImprévu · Pas le temps · décalée au 23/11\n",
+      "# renfo-a — 2026-11-21\n\nImprévu · Pas le temps · décalée à lundi\n",
     );
     const r = { ...imprevu, choice: "replaced", replacement: "bureau" } as ImprevuEntry;
     delete r.to;

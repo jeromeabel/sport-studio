@@ -5,6 +5,7 @@ import { Backpack } from "@lucide/vue";
 import {
   buildImprevuEntry,
   imprevuFor,
+  imprevuLine,
   imprevuOptions,
   imprevuOutcome,
   type ImprevuOption,
@@ -180,7 +181,7 @@ const recentTitle = (e: (typeof store.journal)[number]) =>
   e.kind === "activity"
     ? e.label
     : e.kind === "imprevu"
-      ? `${titleOf(e.seance)} · imprévu`
+      ? `${titleOf(e.seance)} — ${imprevuLine(e, titleOf)}`
       : titleOf(e.seance);
 
 const goSeance = (slug: string) =>
