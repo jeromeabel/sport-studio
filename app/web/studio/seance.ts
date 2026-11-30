@@ -128,6 +128,19 @@ export function programmesUsing(studio: Studio, slug: string): string[] {
     .map((p) => p.slug);
 }
 
+export type LibraryGroup = { key: "light" | "used" | "other"; title: string; hint: string };
+export const LIBRARY_GROUPS: LibraryGroup[] = [
+  { key: "light", title: "Légères", hint: "proposées par l'imprévu au téléphone" },
+  { key: "used", title: "Dans un programme", hint: "placées un jour de la grille" },
+  { key: "other", title: "Hors programme", hint: "prêtes à placer ou à alléger" },
+];
+
+/** Groupe d'une séance dans la bibliothèque : légère d'abord, puis utilisée, puis le reste. */
+export function libraryGroup(s: { light?: boolean }, usedIn: string[]): LibraryGroup["key"] {
+  if (s.light) return "light";
+  return usedIn.length > 0 ? "used" : "other";
+}
+
 export const stepCount = (s: { phases: { steps: unknown[] }[] }): number =>
   s.phases.reduce((n, p) => n + p.steps.length, 0);
 

@@ -1,5 +1,5 @@
 import { deepEqualDose, formatDose } from "../../domain/dose-view";
-import { addWeeks, resolveSchedule } from "../../domain/programme";
+import { addWeeks, pickActiveProgramme, resolveSchedule } from "../../domain/programme";
 import { withTotalWeeks } from "../../domain/programme-edit";
 import {
   DAYS,
@@ -14,7 +14,7 @@ import {
   type ProgrammeFrontmatter,
   type Seance,
 } from "../../domain/schema";
-import { mondayOf } from "../../domain/week";
+import { mondayOf, principalItem } from "../../domain/week";
 import { ddmmyyyy } from "./text";
 
 /** Même règle que `notePath("programme", …)` côté serveur (app/node/studio-state.ts). */
@@ -216,6 +216,7 @@ export function changeTargets(seances: Seance[]): ChangeTarget[] {
 // --- Grille ----------------------------------------------------------------------------------
 
 export type GridStep = { id: string; label: string; dose: string; changed: boolean };
+/** `main` : la clé du jour (`principalItem`, comme au téléphone). */
 export type GridItem = { label: string; main: boolean; steps: GridStep[] };
 export type GridCell = { day: Day; note?: string; items: GridItem[]; changed: boolean };
 export type GridWeek = { week: number; block: number; cells: GridCell[] };
@@ -230,8 +231,8 @@ export function gridModel(
 ): { weeks: GridWeek[]; errors: string[] } {
   const { weeks, errors } = resolveSchedule(p, seances);
   const bySlug = new Map(seances.map((s) => [s.slug, s]));
-  const item = (it: DayItem, day: Day, w: (typeof weeks)[number]): GridItem => {
-    if (!("seance" in it)) return { label: it.label, main: it.main === true, steps: [] };
+  const item = (it: DayItem, day: Day, w: (typeof weeks)[number], key: boolean): GridItem => {
+    if (!("seance" in it)) return { label: it.label, main: key, steps: [] };
     const s = bySlug.get(it.seance);
     const doses = w.doses[it.seance] ?? {};
     const steps = (s?.phases.flatMap((ph) => ph.steps) ?? [])
@@ -242,7 +243,7 @@ export function gridModel(
         const changed = w.changed.some((c) => c.seance === it.seance && c.step === st.id);
         return [{ id: st.id, label: st.label, dose: formatDose(dose), changed }];
       });
-    return { label: s?.title ?? it.seance, main: it.main === true, steps };
+    return { label: s?.title ?? it.seance, main: key, steps };
   };
   return {
     errors,
@@ -251,7 +252,8 @@ export function gridModel(
       block: w.block,
       cells: DAYS.map((day): GridCell => {
         const plan = w.days[day];
-        const items = (plan?.items ?? []).map((it) => item(it, day, w));
+        const key = plan && principalItem(plan);
+        const items = (plan?.items ?? []).map((it) => item(it, day, w, it === key));
         return {
           day,
           ...(plan?.note ? { note: plan.note } : {}),
@@ -262,6 +264,68 @@ export function gridModel(
     })),
   };
 }
+
+/** Semaine du programme qui contient `today` (1..weeks), `null` avant le début ou après la fin. */
+export function currentWeek(p: { start: string; weeks: number }, today: string): number | null {
+  if (today < p.start || today >= programmeEnd(p)) return null;
+  for (let w = p.weeks; w >= 1; w--) if (today >= addWeeks(p.start, w - 1)) return w;
+  return null;
+}
+
+export type WeekDay = { day: Day; date: string; key?: string; others: number; changed: boolean };
+export type WeekSummary = {
+  slug: string;
+  name: string;
+  goal?: string;
+  phase: "before" | "during" | "after";
+  /** Semaine affichée : en cours, ou la 1 avant le début ; absente après la fin. */
+  week?: number;
+  of: number;
+  start: string;
+  days: WeekDay[];
+};
+
+/** Accueil du studio : la semaine du programme actif, la clé de chaque jour (comme au téléphone). */
+export function weekSummary(
+  programmes: Programme[],
+  seances: Seance[],
+  today: string,
+): WeekSummary | null {
+  const p = pickActiveProgramme(programmes, today);
+  if (!p) return null;
+  const now = currentWeek(p, today);
+  const phase = now !== null ? "during" : today < p.start ? "before" : "after";
+  const base = {
+    slug: p.slug,
+    name: p.name,
+    ...(p.goal ? { goal: p.goal } : {}),
+    phase,
+    of: p.weeks,
+    start: p.start,
+  } as const;
+  if (phase === "after") return { ...base, days: [] };
+  const week = now ?? 1;
+  const row = gridModel(p, seances).weeks.find((w) => w.week === week);
+  const monday = addWeeks(p.start, week - 1);
+  const days = DAYS.map((day, i): WeekDay => {
+    const cell = row?.cells.find((c) => c.day === day);
+    const key = cell?.items.find((it) => it.main)?.label;
+    return {
+      day,
+      date: addDays(monday, i),
+      ...(key ? { key } : {}),
+      others: (cell?.items.length ?? 0) - (key ? 1 : 0),
+      changed: cell?.changed ?? false,
+    };
+  });
+  return { ...base, week, days };
+}
+
+const addDays = (iso: string, n: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 
 // --- Divers ----------------------------------------------------------------------------------
 

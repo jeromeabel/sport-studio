@@ -26,19 +26,19 @@ import {
   programmeSlugError,
   sameProgrammeForm,
   splitProgrammeErrors,
+  currentWeek,
   studioClock,
   type ProgrammeForm,
 } from "../programme";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 import CarryDialog from "../components/CarryDialog.vue";
-import ChangesEditor from "../components/ChangesEditor.vue";
+import BlockEditor from "../components/BlockEditor.vue";
 import InvalidNote from "../components/InvalidNote.vue";
-import ListEditor from "../components/ListEditor.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import ProgrammeGrid from "../components/ProgrammeGrid.vue";
 import { checkProgramme } from "../../../domain/rules";
-import WeekTemplate from "../components/WeekTemplate.vue";
+import RulesEditor from "../components/RulesEditor.vue";
 
 /** `slug` nul : création (de rien, ou à la suite de `?suite=<slug>`). */
 const props = defineProps<{ slug: string | null }>();
@@ -195,8 +195,6 @@ function setValid(key: string, valid: boolean): void {
 
 const prefill = (bi: number) => (seance: string, step: string) =>
   doseAtBlock(frontmatter(), seances.value, bi - 1, seance, step);
-
-const addRule = () => form.rules.push({ title: "", items: [] });
 
 // --- Enregistrement ------------------------------------------------------------------------
 
@@ -359,95 +357,27 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
           />
         </div>
 
-        <fieldset class="flex flex-col gap-3">
-          <legend class="mb-1 font-semibold">Règles</legend>
-          <div
-            v-for="(rule, ri) in form.rules"
-            :key="ri"
-            class="flex flex-col gap-2 border-l-2 border-border pl-3"
-          >
-            <div class="flex items-end gap-2">
-              <div class="flex flex-1 flex-col gap-1">
-                <label :for="`pr-rule-${ri}`" class="text-sm text-muted-foreground">Titre</label>
-                <input
-                  :id="`pr-rule-${ri}`"
-                  v-model="rule.title"
-                  class="rounded-md border border-border bg-background px-2 py-1"
-                />
-              </div>
-              <Button type="button" variant="outline" @click="form.rules.splice(ri, 1)">
-                Retirer la règle
-              </Button>
-            </div>
-            <ListEditor v-model="rule.items" label="Points" />
-          </div>
-          <Button type="button" variant="outline" class="self-start" @click="addRule">
-            Ajouter une règle
-          </Button>
-        </fieldset>
+        <RulesEditor v-model="form.rules" />
 
-        <div
+        <BlockEditor
           v-for="(b, bi) in form.blocks"
           :key="`${gen}-${bi}`"
-          class="flex flex-col gap-3 border border-border p-3"
-          data-testid="block"
-        >
-          <div class="flex flex-wrap items-end gap-3">
-            <h2 class="font-semibold">Bloc {{ bi + 1 }}</h2>
-            <div class="flex w-28 flex-col gap-1">
-              <label :for="`pr-b${bi}-weeks`" class="text-sm text-muted-foreground">
-                Semaines
-              </label>
-              <input
-                :id="`pr-b${bi}-weeks`"
-                :value="b.weeks"
-                type="number"
-                min="1"
-                data-field="block-weeks"
-                :aria-invalid="invalid.has(`${gen}:weeks:${bi}`) ? 'true' : undefined"
-                class="rounded-md border border-border bg-background px-2 py-1"
-                @input="setWeeks(bi, ($event.target as HTMLInputElement).value)"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              :disabled="removalBlockers[bi] != null"
-              data-action="remove-block"
-              @click="dropBlock(bi)"
-            >
-              Supprimer le bloc
-            </Button>
-            <span
-              v-if="removalBlockers[bi]"
-              class="text-sm text-muted-foreground"
-              data-testid="remove-block-reason"
-            >
-              {{ removalBlockers[bi] }}
-            </span>
-          </div>
-          <p v-if="invalid.has(`${gen}:weeks:${bi}`)" class="text-sm text-destructive">
-            Semaines : un entier, 1 au moins.
-          </p>
-          <ul v-if="split.blocks[bi]" class="list-disc pl-5 text-sm text-destructive">
-            <li v-for="e in split.blocks[bi]" :key="e">{{ e }}</li>
-          </ul>
-          <WeekTemplate
-            :days="b.days"
-            :seances="seances"
-            :warnings="warnings"
-            :block="bi"
-            @update:days="setDays(bi, $event)"
-            @main="(day, i) => main(bi, day, i)"
-          />
-          <ChangesEditor
-            v-if="bi > 0"
-            v-model:changes="b.changes"
-            :targets="targets"
-            :prefill="prefill(bi)"
-            @valid="setValid(`${gen}:changes:${bi}`, $event)"
-          />
-        </div>
+          :block="b"
+          :index="bi"
+          :seances="seances"
+          :warnings="warnings"
+          :targets="targets"
+          :prefill="prefill(bi)"
+          :weeks-invalid="invalid.has(`${gen}:weeks:${bi}`)"
+          :removal-blocker="removalBlockers[bi] ?? null"
+          :errors="split.blocks[bi]"
+          @weeks="setWeeks(bi, $event)"
+          @remove="dropBlock(bi)"
+          @update:days="setDays(bi, $event)"
+          @update:changes="b.changes = $event"
+          @main="(day, i) => main(bi, day, i)"
+          @valid="setValid(`${gen}:changes:${bi}`, $event)"
+        />
         <Button
           type="button"
           variant="outline"
@@ -498,7 +428,11 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
 
       <section class="flex flex-col gap-2">
         <h2 class="font-semibold">Grille (formulaire en cours)</h2>
-        <ProgrammeGrid :programme="preview" :seances="seances" />
+        <ProgrammeGrid
+          :programme="preview"
+          :seances="seances"
+          :current="currentWeek(preview, today)"
+        />
       </section>
     </template>
   </section>

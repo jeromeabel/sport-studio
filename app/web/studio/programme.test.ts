@@ -4,6 +4,7 @@ import {
   addDayItem,
   blockRemovalBlocker,
   changeTargets,
+  currentWeek,
   gridModel,
   mondayOptions,
   programmeFrontmatter,
@@ -12,6 +13,7 @@ import {
   sameProgrammeForm,
   setDayNote,
   splitProgrammeErrors,
+  weekSummary,
   type ProgrammeForm,
 } from "./programme";
 
@@ -169,11 +171,14 @@ describe("gridModel", () => {
     expect(lun1.items[0]!.steps[0]!.dose).toBe("2 × 30 s · repos 60 s");
     const jeu1 = weeks[0]!.cells.find((c) => c.day === "jeu")!;
     expect(jeu1.items[0]!.steps.map((s) => s.id)).toEqual(["planche", "pont"]);
+    // Clé = même règle que le téléphone (`principalItem`) : sans `main`, le premier élément.
+    expect(jeu1.items[0]!.main).toBe(true);
     const lun2 = weeks[1]!.cells.find((c) => c.day === "lun")!;
     expect(lun2.changed).toBe(true);
     expect(lun2.items[0]!.steps[0]).toMatchObject({ changed: true, dose: "2 × 40 s" });
     const mer2 = weeks[1]!.cells.find((c) => c.day === "mer")!;
     expect(mer2.items[0]).toMatchObject({ label: "Marche 30 min", steps: [] });
+    expect(lun2.items[0]!.main).toBe(true);
     expect(weeks[1]!.cells.find((c) => c.day === "mar")!.items).toEqual([]);
   });
 
@@ -254,5 +259,76 @@ describe("splitProgrammeErrors", () => {
       blocks: { 0: ["weeks : trop petit"], 1: ["changes.0.dose : requis"] },
       other: [["rules.0.title", "requis"]],
     });
+  });
+});
+
+describe("currentWeek", () => {
+  const p = { start: "2026-11-02", weeks: 4 };
+  test("pendant : numéro de la semaine", () => {
+    expect(currentWeek(p, "2026-11-02")).toBe(1);
+    expect(currentWeek(p, "2026-11-15")).toBe(2);
+    expect(currentWeek(p, "2026-11-29")).toBe(4);
+  });
+  test("avant ou après : null", () => {
+    expect(currentWeek(p, "2026-11-01")).toBeNull();
+    expect(currentWeek(p, "2026-11-30")).toBeNull();
+  });
+});
+
+describe("weekSummary", () => {
+  const prog = (start: string) => ({
+    slug: "p",
+    notes: "",
+    ...programmeFrontmatter(
+      form({
+        start,
+        goal: "Tenir",
+        blocks: [
+          block({
+            weeks: 2,
+            days: {
+              lun: { items: [{ seance: "renfo", main: true }] },
+              mer: {
+                items: [{ activity: "marche", label: "Marche" }, { seance: "renfo" }],
+              },
+            },
+          }),
+        ],
+      }),
+    ),
+  });
+
+  test("aucun programme : null", () => {
+    expect(weekSummary([], seances, "2026-11-30")).toBeNull();
+  });
+
+  test("pendant : semaine en cours, dates, clé de chaque jour, autres éléments comptés", () => {
+    const s = weekSummary([prog("2026-11-23")], seances, "2026-12-02")!;
+    expect(s).toMatchObject({ name: expect.any(String), goal: "Tenir", phase: "during", week: 2 });
+    expect(s.of).toBe(2);
+    expect(s.days.map((d) => d.date)).toEqual([
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+    ]);
+    expect(s.days[0]).toMatchObject({ day: "lun", key: "Renfo", others: 0 });
+    expect(s.days[1]).toMatchObject({ day: "mar", others: 0 });
+    expect(s.days[1]!.key).toBeUndefined();
+    expect(s.days[2]).toMatchObject({ day: "mer", key: "Marche", others: 1 });
+  });
+
+  test("avant le début : semaine 1 ; après la fin : pas de jours", () => {
+    expect(weekSummary([prog("2026-12-07")], seances, "2026-11-30")).toMatchObject({
+      phase: "before",
+      week: 1,
+    });
+    const after = weekSummary([prog("2026-11-02")], seances, "2026-11-30")!;
+    expect(after.phase).toBe("after");
+    expect(after.week).toBeUndefined();
+    expect(after.days).toEqual([]);
   });
 });

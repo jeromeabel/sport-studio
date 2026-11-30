@@ -11,8 +11,25 @@ const demo = studio.programmes.find((p) => p.slug === "demo")!;
 const cell = (w: ReturnType<typeof mount>, week: number, day: string) =>
   w.find(`[data-week="${week}"] [data-day="${day}"]`);
 
-test("grille de la démo : semaine 3 lundi, planche « changé » à 2 × 40 s ; semaine 1 non", () => {
+test("compacte par défaut : séances et clé, pas de doses ; « changé » sur la cellule touchée", () => {
   const w = mount(ProgrammeGrid, { props: { programme: demo, seances: studio.seances } });
+  expect(w.find("[data-step]").exists()).toBe(false);
+  expect(cell(w, 3, "lun").find('[data-testid="changed"]').exists()).toBe(true);
+  expect(cell(w, 1, "lun").find('[data-testid="changed"]').exists()).toBe(false);
+  expect(cell(w, 1, "lun").find("[data-key]").text()).toContain("clé");
+});
+
+test("semaine en cours surlignée", () => {
+  const w = mount(ProgrammeGrid, {
+    props: { programme: demo, seances: studio.seances, current: 2 },
+  });
+  expect(w.find('[data-week="2"]').attributes("aria-current")).toBe("date");
+  expect(w.find('[data-week="1"]').attributes("aria-current")).toBeUndefined();
+});
+
+test("grille de la démo : semaine 3 lundi, planche « changé » à 2 × 40 s ; semaine 1 non", async () => {
+  const w = mount(ProgrammeGrid, { props: { programme: demo, seances: studio.seances } });
+  await w.find('[data-action="toggle-doses"]').trigger("click");
 
   const w3 = cell(w, 3, "lun");
   expect(w3.classes()).toContain("changed");

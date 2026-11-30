@@ -60,3 +60,20 @@ test("libellé de la sorte : conseil", async () => {
   await flushPromises();
   expect(w.text()).toContain("10/11 · conseil");
 });
+
+test("traitées repliées sous « Traitées (n) », ouvertes d'abord", async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/studio/propositions/:slug", component: { template: "<div />" } }],
+  });
+  const done = note("old", [], []);
+  (done.proposition as { status: string }).status = "accepted";
+  useStudioStore().state = { propositions: [done, note("new", [], [])] } as never;
+  const w = mount(PropositionList, { global: { plugins: [router] } });
+  await flushPromises();
+  expect(w.find("[data-testid=propositions]").text()).toContain("Point new");
+  expect(w.find("[data-testid=propositions]").text()).not.toContain("Point old");
+  const details = w.find("[data-testid=propositions-done]");
+  expect(details.find("summary").text()).toBe("Traitées (1)");
+  expect(details.text()).toContain("Point old");
+});

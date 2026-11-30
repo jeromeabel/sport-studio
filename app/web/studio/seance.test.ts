@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Programme, Seance } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 import {
+  libraryGroup,
   programmesUsing,
   sameSeanceForm,
   seancePayload,
@@ -144,5 +145,13 @@ describe("seanceSlugError", () => {
     expect(seanceSlugError("", [])).toMatch(/a-z/);
     expect(seanceSlugError("renfo", ["renfo"])).toMatch(/existe déjà/);
     expect(seanceSlugError("renfo", [])).toBeNull();
+  });
+});
+
+describe("libraryGroup", () => {
+  test("légère d'abord (même placée), puis utilisée, puis hors programme", () => {
+    expect(libraryGroup({ light: true }, ["automne"])).toBe("light");
+    expect(libraryGroup({}, ["automne"])).toBe("used");
+    expect(libraryGroup({ light: false }, [])).toBe("other");
   });
 });

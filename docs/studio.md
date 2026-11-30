@@ -15,6 +15,11 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
+L'accueil du studio montre d'abord **cette semaine** : le programme en cours (semaine N/M, ou
+« commence le … » / « terminé »), son objectif, les 7 jours avec la **clé** de chacun (l'élément
+`main`, sinon le premier : même règle que le téléphone) et le nombre de propositions du coach à
+trancher. Erreurs des notes et « Compiler » viennent ensuite.
+
 | Écran      | Rôle                                                        | Création              |
 | ---------- | ----------------------------------------------------------- | --------------------- |
 | Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `catalogue/_nouveau`  |
@@ -28,12 +33,16 @@ Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : u
 
 Dans l'éditeur de séance, la case « Séance légère (remplacement en cas d'imprévu) » marque une
 séance courte que le téléphone propose à la place d'une séance prévue (`light: true`, copié au
-bundle) ; la liste des séances la signale « légère ». « Accès rapide » reste à part.
+bundle). La liste des séances est une **bibliothèque** en trois groupes : légères (proposées par
+l'imprévu), dans un programme, hors programme. « Accès rapide » reste à part.
 
 Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
 
-La grille d'un programme montre les étapes comme le téléphone : filtrées par jour, sans les étapes
-`paused`.
+La grille d'un programme est compacte : séances du jour, « clé », « changé » ; la semaine en cours
+est surlignée. « Afficher les doses » déplie les étapes, comme le téléphone : filtrées par jour,
+sans les étapes `paused`.
+
+Les propositions à trancher viennent d'abord ; les traitées sont repliées sous « Traitées (n) ».
 
 ## Règle d'écriture
 
