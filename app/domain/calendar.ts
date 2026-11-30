@@ -23,6 +23,8 @@ const cardSubjectToMark = (s: CardSubject): MarkSubject =>
     ? { kind: "seance", ...(s.type !== undefined && { type: s.type }) }
     : { kind: "activity", ...(s.activity !== undefined && { activity: s.activity }) };
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const titleOf = (bundle: Bundle, slug: string) =>
   bundle.seances.find((s) => s.slug === slug)?.title ?? slug;
 
@@ -96,9 +98,7 @@ export function dayMark(a: {
     case "planned":
     case "running":
     case "stopped":
-      return a.held
-        ? { mark: "done", subject: subject() }
-        : { mark: "planned", subject: subject() };
+      return { mark: "planned", subject: subject() };
     case "dropped":
     case "moved":
       return { mark: "dropped", subject: subject() };
@@ -186,8 +186,6 @@ export function calendarWeeks(a: CalInput): CalWeek[] {
   }
   return weeks;
 }
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export type ListRow = { date: string; title: string; sub: string; subject: MarkSubject | null };
 

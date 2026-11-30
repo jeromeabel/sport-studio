@@ -89,6 +89,18 @@ describe("dayMark", () => {
     expect(mark({ state: "planned", subject }).subject).toEqual({ kind: "seance", type: "renfo" });
   });
 
+  test("arrêtée et tenue : reste planned", () => {
+    const stopped = {
+      state: "stopped",
+      subject,
+      entryId: "e",
+      minutes: 1,
+      done: 1,
+      of: 2,
+    } as const;
+    expect(mark(stopped, true).mark).toBe("planned");
+  });
+
   test("vide et tenu : done avec le sujet de l'activité du jour", () => {
     const r = mark({ state: "empty" }, true, [activity("2026-11-02")]);
     expect(r).toEqual({ mark: "done", subject: { kind: "activity", activity: "karate" } });
