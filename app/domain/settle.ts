@@ -1,5 +1,11 @@
 import type { SeanceEntry } from "./journal.ts";
-import { hasProgress, toSeanceEntry, type PlanStep, type PlayerState } from "./player.ts";
+import {
+  hasProgress,
+  reducePlayer,
+  toSeanceEntry,
+  type PlanStep,
+  type PlayerState,
+} from "./player.ts";
 
 /** Ce que `settle` lit d'une séance en cours (ligne `session` de la base). */
 export type SessionLike = {
@@ -47,7 +53,13 @@ export function settle(
   today: string,
   now: number,
 ): { entry: SeanceEntry | null; discard: boolean } {
-  if (isDone(row)) return { entry: finishedEntry(row, now), discard: true };
+  // Appli tuée pendant un minuteur : les segments minutés écoulés depuis sont rattrapés (un
+  // segment manuel arrête le rattrapage), une séance qui finissait là est finie.
+  const ticked =
+    row.state.pausedAt === null
+      ? { ...row, state: reducePlayer(row.plan, row.state, { type: "tick", now }) }
+      : row;
+  if (isDone(ticked)) return { entry: finishedEntry(ticked, now), discard: true };
   if (row.date < today) return { entry: stoppedEntry(row, now), discard: true };
   return { entry: null, discard: false };
 }

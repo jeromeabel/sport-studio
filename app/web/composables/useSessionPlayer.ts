@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, type Ref } from "vue";
+import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type Ref } from "vue";
 import {
   createPlayer,
   isAtEnd,
@@ -232,6 +232,20 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   }
 
   const onVisibility = () => (document.visibilityState === "hidden" ? onHidden() : onVisible());
+
+  // Séance réglée par le store (jour passé, fin trouvée au chargement) : le lecteur la lâche
+  // aussitôt, sinon sa boucle la réécrirait en base.
+  watch(
+    () => store.session,
+    (s) => {
+      if (s === null && session.value) {
+        stopLoop();
+        clearSkip();
+        session.value = null;
+      }
+    },
+    { flush: "sync" },
+  );
 
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibility);

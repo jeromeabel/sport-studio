@@ -43,7 +43,7 @@ const plan = computed<PlanStep[]>(() =>
         day: day.value,
         week: store.currentWeek,
         adjustments: store.adjustments,
-        ...(day.value === dayOf(store.today) && { today: store.today }),
+        ...(isToday.value && { today: store.today }),
       })
     : [],
 );
@@ -138,7 +138,7 @@ async function validateAdjust(dose: Dose, scope: "once" | "always"): Promise<voi
     return;
   }
   // « Les prochaines fois aussi » vaut aussi pour aujourd'hui : le daté du jour s'efface.
-  if (pickAdjustment(store.adjustments, slug.value, step, store.today)?.date)
+  if (isToday.value && pickAdjustment(store.adjustments, slug.value, step, store.today)?.date)
     await store.clearAdjustment(slug.value, step, store.today);
   if (isNoChange(base, dose)) await store.clearAdjustment(slug.value, step);
   else await store.setAdjustment({ seance: slug.value, step, basedOn: base, dose });
@@ -147,7 +147,12 @@ async function validateAdjust(dose: Dose, scope: "once" | "always"): Promise<voi
 async function resetAdjust(): Promise<void> {
   const p = adjusting.value;
   if (!p) return;
-  const a = pickAdjustment(store.adjustments, slug.value, p.step.id, store.today);
+  const a = pickAdjustment(
+    store.adjustments,
+    slug.value,
+    p.step.id,
+    isToday.value ? store.today : undefined,
+  );
   await store.clearAdjustment(slug.value, p.step.id, a?.date);
 }
 </script>
@@ -251,7 +256,7 @@ async function resetAdjust(): Promise<void> {
       :planned="adjustPlanned"
       :current="adjusting.dose ?? adjustPlanned"
       :adjusted="adjusting.adjusted"
-      scoped
+      :scoped="isToday"
       @validate="validateAdjust"
       @reset="resetAdjust"
     />

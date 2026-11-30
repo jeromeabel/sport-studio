@@ -168,8 +168,9 @@ export const useAppStore = defineStore("app", () => {
 
   /** Seul chemin d'effacement de la séance en cours (le lecteur passe sa propre base). */
   async function discard(target: SportDb = appDeps.db): Promise<void> {
-    await target.session.delete("current");
+    // D'abord le store : le lecteur ouvert lâche la séance avant l'effacement en base.
     session.value = null;
+    await target.session.delete("current");
   }
 
   async function setAdjustment(a: Adjustment): Promise<void> {

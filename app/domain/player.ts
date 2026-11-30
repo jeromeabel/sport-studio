@@ -395,14 +395,22 @@ function isStepDone(s: PlayerState, i: number): boolean {
   return i < s.stepIndex || (i === s.stepIndex && (s.setsDone[i] ?? 0) > 0);
 }
 
-/** Une série finie ou une étape passée : il y a quelque chose à garder. */
+/** Une série finie, une étape passée ou notée : il y a quelque chose à garder. */
 export function hasProgress(s: PlayerState): boolean {
-  return s.stepIndex > 0 || s.setsDone.some((n) => n > 0) || s.skipped.some((x) => x !== null);
+  return (
+    s.stepIndex > 0 ||
+    s.setsDone.some((n) => n > 0) ||
+    s.skipped.some((x) => x !== null) ||
+    !!s.notes?.some((n) => !!n)
+  );
 }
 
-/** Étape atteinte : avant la courante, ou courante avec une série finie ou passée. */
+/** Étape atteinte : avant la courante, ou courante avec une série finie, passée ou notée. */
 function isReached(s: PlayerState, i: number): boolean {
-  return i < s.stepIndex || (i === s.stepIndex && ((s.setsDone[i] ?? 0) > 0 || !!s.skipped[i]));
+  return (
+    i < s.stepIndex ||
+    (i === s.stepIndex && ((s.setsDone[i] ?? 0) > 0 || !!s.skipped[i] || !!s.notes?.[i]))
+  );
 }
 
 /**

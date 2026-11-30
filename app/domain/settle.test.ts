@@ -70,6 +70,28 @@ describe("settle", () => {
     });
   });
 
+  test("appli tuée pendant la dernière tenue : finie au chargement, écrite et jetée", () => {
+    const p2 = planOf({ reps: 5 }, { hold: 30 });
+    let s = createPlayer(p2, 1000);
+    for (let i = 0; i < 2; i++) s = reducePlayer(p2, s, { type: "primary", now: 1000 + i });
+    expect(s.stepIndex).toBe(1);
+    expect(s.finished).toBe(false);
+    const a = settle({ ...row(s), plan: p2 }, "2026-11-30", 1000 + 10 * 60_000);
+    expect(a.discard).toBe(true);
+    expect(a.entry?.status).toBeUndefined();
+    expect(a.entry?.steps).toHaveLength(2);
+  });
+
+  test("dernière tenue pas encore finie : gardée", () => {
+    const p2 = planOf({ reps: 5 }, { hold: 30 });
+    let s = createPlayer(p2, 1000);
+    for (let i = 0; i < 2; i++) s = reducePlayer(p2, s, { type: "primary", now: 1000 + i });
+    expect(settle({ ...row(s), plan: p2 }, "2026-11-30", 2000)).toEqual({
+      entry: null,
+      discard: false,
+    });
+  });
+
   test("séance du jour en cours : gardée", () => {
     expect(settle(row(taps(2)), "2026-11-30", 9000)).toEqual({ entry: null, discard: false });
   });

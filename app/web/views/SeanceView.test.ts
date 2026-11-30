@@ -209,6 +209,19 @@ describe("SeanceView, « Cette fois »", () => {
     document.body.innerHTML = "";
   });
 
+  test("un autre jour que aujourd'hui : pas de « Cette fois », ajustement durable", async () => {
+    const w = await mountSeance("/seance/renfo?day=mer");
+    await w.findAll("[data-testid=adjust]")[0]!.trigger("click");
+    await flushPromises();
+    expect(document.querySelector("input[value=once]")).toBeNull();
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(1));
+    expect((await appDeps.db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    w.unmount();
+    document.body.innerHTML = "";
+  });
+
   test("« Les prochaines fois aussi » efface le daté du jour", async () => {
     const w = await mountSeance("/seance/renfo");
     await adjustOnce(w); // daté 2

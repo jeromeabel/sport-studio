@@ -362,6 +362,14 @@ describe("passer, note, ajuster", () => {
     await click(sheet()!.querySelector(`[data-testid=pain-${pain}]`));
   }
 
+  test("séance réglée par le store (jour passé) : retour à l'accueil, rien de réécrit", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await useAppStore().discard();
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
+    await flushPromises();
+    expect(await db.session.get("current")).toBeUndefined();
+  });
+
   test("« Passer » : bandeau « Passé : Pompes » ; Annuler revient ; une action le retire", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();

@@ -294,6 +294,11 @@ async function stop(): Promise<void> {
 
 const retry = () => (failed.value === "stop" ? stop() : finish());
 
+// Séance écrite et jetée ailleurs (jour passé, au retour au premier plan) : on rentre à l'accueil.
+watch(row, (r) => {
+  if (r === null && ready.value && !saving.value) void router.replace({ name: "home" });
+});
+
 watch([atEnd, ready], ([end, r]) => {
   if (end && r) void finish();
 });

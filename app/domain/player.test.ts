@@ -714,6 +714,17 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     expect(toSeanceEntry(plan, s, { ...entryArgs(SEC), stopped: true }).steps).toHaveLength(2);
   });
 
+  test("toSeanceEntry stopped : note de douleur sur l'étape courante gardée", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 }, { reps: 10 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 1 },
+      { type: "note", now: 2, step: 1, note: { note: "Mal", pain: 6 } },
+    ]);
+    const e = toSeanceEntry(plan, s, { ...entryArgs(SEC), stopped: true });
+    expect(e.steps).toHaveLength(2);
+    expect(e.steps[1]).toMatchObject({ note: "Mal", pain: 6 });
+  });
+
   test("état d'avant 11c (sans notes, skipped avec raison) : lu sans planter", () => {
     const plan = planOf({ reps: 10 }, { reps: 10 }, { reps: 10 });
     const old = {

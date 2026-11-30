@@ -282,6 +282,18 @@ describe("useSessionPlayer", () => {
     expect((await stored()).state.setsDone).toEqual([1]);
   });
 
+  test("séance réglée par le store (jour passé) : le lecteur la lâche et ne la réécrit pas", async () => {
+    const store = useAppStore();
+    const p = player();
+    await p.start(startArgs(planOf({ reps: 10 }, { reps: 8 })));
+    await store.discard();
+    expect(p.session.value).toBeNull();
+    clock = 5 * SEC;
+    await p.send({ type: "primary" });
+    expect(store.session).toBeNull();
+    expect(await db.session.get("current")).toBeUndefined();
+  });
+
   test("leave met en pause un minuteur qui tourne", async () => {
     const p = player();
     await p.start(startArgs(planOf({ hold: 30 })));
