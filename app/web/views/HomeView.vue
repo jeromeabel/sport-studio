@@ -224,6 +224,8 @@ type Mini = {
   icon: Component;
   done: boolean;
   seance?: string;
+  /** Dernière déclaration (« Fait » à l'accueil) de cette séance ce jour-là : seule annulable. */
+  declaredId?: string;
   activity?: { activity: ActivityEntry["activity"]; label: string; entryId?: string };
 };
 
@@ -242,17 +244,35 @@ const secondary = computed<Mini[]>(() => {
       const done = isItemDone(item, selected.value, store.journal);
       if ("seance" in item) {
         const s = b.seances.find((x) => x.slug === item.seance);
+        const declared = store.journal.findLast(
+          (e) =>
+            e.kind === "seance" &&
+            e.date === selected.value &&
+            e.seance === item.seance &&
+            e.status === "declared",
+        );
+        const real = store.journal.some(
+          (e) =>
+            e.kind === "seance" &&
+            e.date === selected.value &&
+            e.seance === item.seance &&
+            e.status !== "declared",
+        );
         return {
           key: `${i}-${item.seance}`,
           title: titleOf(item.seance),
           icon: seanceIcon(s?.type),
           done,
           seance: item.seance,
+          ...(declared && !real && { declaredId: declared.id }),
         };
       }
       const entry = store.journal.findLast(
         (e) => e.kind === "activity" && e.date === selected.value && e.activity === item.activity,
       );
+      // Une entrée qui porte une note ou une durée ne s'efface pas d'un tap.
+      const removable =
+        entry?.kind === "activity" && !entry.note && entry.durationMin === undefined;
       return {
         key: `${i}-${item.activity}`,
         title: item.label,
@@ -261,7 +281,7 @@ const secondary = computed<Mini[]>(() => {
         activity: {
           activity: item.activity,
           label: item.label,
-          ...(entry && { entryId: entry.id }),
+          ...(entry && removable && { entryId: entry.id }),
         },
       };
     });
@@ -403,14 +423,16 @@ function saveActivityNote(n: { durationMin?: number; note?: string }): void {
 function onMiniDone(m: Mini): void {
   if (m.seance !== undefined) {
     const seance = m.seance;
-    if (!m.done)
+    const id = m.declaredId;
+    if (m.done && id !== undefined) void once(() => store.removeEntry(id));
+    else if (!m.done)
       void once(() =>
         store.addEntry(declaredSeanceEntry({ date: selected.value, seance, now: now() })),
       );
     return;
   }
   const a = m.activity;
-  if (!a) return;
+  if (!a || (m.done && a.entryId === undefined)) return;
   void once(() =>
     a.entryId !== undefined
       ? store.removeEntry(a.entryId)
@@ -561,7 +583,7 @@ async function discard(): Promise<void> {
           :title="p.title"
           :sub="p.dots"
           :icon="p.icon"
-          @view="router.push({ name: 'seance', params: { slug: p.slug } })"
+          @view="goSeance(p.slug)"
           @done="onPauseDone(p.slug)"
         />
       </div>

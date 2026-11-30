@@ -324,6 +324,7 @@ describe("HomeView", () => {
       .trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("bureau");
+    expect(router.currentRoute.value.query.day).toBe("lun");
   });
 
   test("séance faite : « Faite · … », « Ajouter une note » → feuille → note et updatedAt", async () => {
@@ -404,6 +405,63 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ seance: "kit", status: "declared" });
     expect(full(w)).toHaveLength(1);
+  });
+
+  const miniDone = (w: VueWrapper) =>
+    w
+      .get("[data-testid=secondary]")
+      .findAll("button")
+      .find((b) => b.text() === "Fait")!;
+
+  test("élément secondaire : « Fait » deux fois → la déclaration s'annule", async () => {
+    const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
+    const { w, store } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
+    await miniDone(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    await miniDone(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+  });
+
+  test("élément secondaire fait au lecteur : « Fait » ne l'efface pas", async () => {
+    const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
+    const { w, store } = await mountHome({
+      today: "2026-11-23",
+      bundle: bundleWith(days),
+      journal: [seanceEntry("2026-11-23", "kit")],
+    });
+    await miniDone(w).trigger("click");
+    await new Promise((r) => setTimeout(r, 100));
+    await flushPromises();
+    expect(store.journal).toHaveLength(1);
+  });
+
+  test("activité secondaire avec note : « Fait » ne l'efface pas", async () => {
+    const days: Days = {
+      lun: {
+        items: [
+          { seance: "renfo", main: true },
+          { activity: "marche", label: "Marche" },
+        ],
+      },
+    };
+    const walk: JournalEntry = {
+      kind: "activity",
+      id: "a-1",
+      date: "2026-11-23",
+      label: "Marche",
+      activity: "marche",
+      note: "x",
+    } as JournalEntry;
+    const { w, store } = await mountHome({
+      today: "2026-11-23",
+      bundle: bundleWith(days),
+      journal: [walk],
+    });
+    await miniDone(w).trigger("click");
+    await new Promise((r) => setTimeout(r, 100));
+    await flushPromises();
+    expect(store.journal).toHaveLength(1);
   });
 
   test("séance prévue à la place : Commencer part avec `replaces`", async () => {

@@ -50,14 +50,15 @@ export function otherChoices(a: {
     minutes: s.minutes,
     favorite: favorites.includes(s.slug),
   });
-  const activityChoice = (label: string, activity?: Activity): Choice => ({
-    kind: "activity",
-    label,
-    ...(activity && { activity }),
-    ...(lastDuration(entries, label) !== undefined && {
-      lastMinutes: lastDuration(entries, label),
-    }),
-  });
+  const activityChoice = (label: string, activity?: Activity): Choice => {
+    const lastMinutes = lastDuration(entries, label);
+    return {
+      kind: "activity",
+      label,
+      ...(activity && { activity }),
+      ...(lastMinutes !== undefined && { lastMinutes }),
+    };
+  };
   const keep = (c: Choice): boolean => !onlyFavorites || (c.kind === "seance" && c.favorite);
   const offered = (s: Bundle["seances"][number]): boolean => !s.quick && s.slug !== planned;
   const bySlug = new Map(bundle.seances.map((s) => [s.slug, s]));

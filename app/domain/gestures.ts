@@ -107,12 +107,13 @@ export function withNote(
     delete next.pain;
     return n.pain === undefined ? next : { ...next, pain: n.pain };
   }
-  return {
+  const next: ActivityEntry = {
     ...e,
-    note: n.note,
     ...(n.durationMin !== undefined && { durationMin: n.durationMin }),
     updatedAt: now,
   };
+  delete next.note;
+  return n.note.trim() === "" ? next : { ...next, note: n.note };
 }
 
 /** Pauses du jour : entrées de séance de ce slug, tout statut. */

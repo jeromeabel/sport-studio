@@ -37,7 +37,6 @@ async function mountSeance(url: string, conseils: (typeof bundleFixture)["consei
   return w;
 }
 
-const mountView_ = mountSeance;
 
 const startButtons = (w: Awaited<ReturnType<typeof mountSeance>>) =>
   w.findAll("button").filter((b) => b.text() === "Commencer");
@@ -92,7 +91,7 @@ describe("SeanceView", () => {
   });
 
   test("replaces : Commencer plein + « La prévoir aujourd'hui » contour", async () => {
-    const w = await mountView_("/seance/mixte?replaces=renfo");
+    const w = await mountSeance("/seance/mixte?replaces=renfo");
     const plan = w.findAll("button").find((b) => b.text() === "La prévoir aujourd'hui")!;
     expect(plan.attributes("data-variant")).toBe("outline");
     expect(startButtons(w)[0]!.attributes("data-variant")).toBe("default");
@@ -109,12 +108,12 @@ describe("SeanceView", () => {
   });
 
   test("sans replaces : pas de « La prévoir aujourd'hui »", async () => {
-    const w = await mountView_("/seance/renfo");
+    const w = await mountSeance("/seance/renfo");
     expect(w.text()).not.toContain("La prévoir aujourd'hui");
   });
 
   test("séance quick : « Fait » plein, pas de Commencer, déclarée", async () => {
-    const w = await mountView_("/seance/bureau");
+    const w = await mountSeance("/seance/bureau");
     expect(startButtons(w)).toHaveLength(0);
     const fait = w.findAll("button").find((b) => b.text() === "Fait")!;
     expect(fait.attributes("data-variant")).toBe("default");
@@ -130,7 +129,7 @@ describe("SeanceView", () => {
 
   test("étoile : aria-pressed bascule les favoris", async () => {
     localStorage.clear();
-    const w = await mountView_("/seance/renfo");
+    const w = await mountSeance("/seance/renfo");
     const star = w.get("[data-testid=favorite]");
     expect(star.attributes("aria-pressed")).toBe("false");
     await star.trigger("click");

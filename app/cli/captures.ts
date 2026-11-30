@@ -267,24 +267,27 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
     await settle();
   };
 
-  await step("accueil, activité prévue faite", async () => {
-    await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
-    await shot("accueil-activite-prevue");
-    await page.getByRole("button", { name: "C'est fait", exact: true }).click();
-    await shot("accueil-activite-prevue-faite");
-  });
+  // Dates et programme de démo : sans `--demo`, ces écrans écriraient dans le vrai journal.
+  if (args.demo) {
+    await step("accueil, activité prévue faite", async () => {
+      await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
+      await shot("accueil-activite-prevue");
+      await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await shot("accueil-activite-prevue-faite");
+    });
 
-  await step("accueil, activité à la place", async () => {
-    await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
-    await page.getByRole("button", { name: "Autre chose", exact: true }).click();
-    await page.getByRole("button", { name: "Ajouter une activité" }).click();
-    await page.getByLabel("Nom de l'activité").fill("Footing");
-    await page.getByRole("button", { name: "Continuer", exact: true }).click();
-    await shot("activite-feuille", false);
-    await page.getByRole("button", { name: "C'est fait", exact: true }).click();
-    await page.getByTestId("day-card").waitFor({ timeout: 5000 });
-    await shot("accueil-activite");
-  });
+    await step("accueil, activité à la place", async () => {
+      await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
+      await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+      await page.getByRole("button", { name: "Ajouter une activité" }).click();
+      await page.getByLabel("Nom de l'activité").fill("Footing");
+      await page.getByRole("button", { name: "Continuer", exact: true }).click();
+      await shot("activite-feuille", false);
+      await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await page.getByTestId("day-card").waitFor({ timeout: 5000 });
+      await shot("accueil-activite");
+    });
+  }
 
   await step("journal", async () => {
     await go("/journal");
