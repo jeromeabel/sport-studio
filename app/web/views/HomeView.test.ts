@@ -522,6 +522,27 @@ describe("HomeView", () => {
       expect(articles[1]!.text()).toContain("optionnel");
     });
 
+    test("bande : un jour de repos avec une séance est tenu, comme dans le compte", async () => {
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        journal: [seanceEntry("2026-11-24", "kit")],
+      });
+      expect(w.get("[data-testid=day-mar]").text()).toContain("tenu");
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 1 ce mois");
+    });
+
+    test("bande avant le début : jour compté tenu = jour coché tenu", async () => {
+      const b = bundleWith();
+      const later = { ...b, programme: { ...b.programme!, start: "2026-11-30" } };
+      const { w } = await mountHome({
+        today: "2026-11-24",
+        bundle: later,
+        journal: [seanceEntry("2026-11-23", "kit")],
+      });
+      expect(w.get("[data-testid=day-lun]").text()).toContain("tenu");
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 1 ce mois");
+    });
+
     test("rien de tenu : pas de ligne de jours tenus, aucun mot négatif", async () => {
       const { w } = await mountHome({ today: "2026-11-25" });
       expect(w.find("[data-testid=held]").exists()).toBe(false);

@@ -126,6 +126,14 @@ test("manqué, aujourd'hui, à venir, repos", () => {
   expect(dayStatus({ ...base, date: "2026-11-24", plan: { items: [] } })).toBe("rest");
 });
 
+test("jour de repos avec une séance ou une activité enregistrée : tenu (même règle que held.ts)", () => {
+  const base = { today: "2026-11-25", start: prog.start, bundle: bundleFixture, plan: undefined };
+  const date = "2026-11-24";
+  expect(dayStatus({ ...base, date, entries: [seanceEntry(date, "mixte")] })).toBe("done");
+  expect(dayStatus({ ...base, date, entries: [activityEntry(date)] })).toBe("done");
+  expect(dayStatus({ ...base, date, entries: [seanceEntry("2026-11-23")] })).toBe("rest");
+});
+
 test("activité cochée : jour tenu", () => {
   expect(
     dayStatus({

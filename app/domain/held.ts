@@ -10,10 +10,7 @@ import { dayOf, dayStatus, programmeWeek, weekDates } from "./week.ts";
 export function isHeldDay(date: string, entries: JournalEntry[], bundle: Bundle | null): boolean {
   const p = bundle?.programme ?? null;
   const plan = p && date >= p.start ? programmeWeek(p, date).plan.days[dayOf(date)] : undefined;
-  const status = dayStatus({ date, today: date, start: null, plan, entries, bundle });
-  if (status === "rest")
-    return entries.some((e) => e.date === date && (e.kind === "seance" || e.kind === "activity"));
-  return status === "done";
+  return dayStatus({ date, today: date, start: null, plan, entries, bundle }) === "done";
 }
 
 function shift(date: string, days: number): string {

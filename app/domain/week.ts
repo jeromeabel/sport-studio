@@ -126,6 +126,7 @@ export type DayStatus = "rest" | "done" | "missed" | "today" | "upcoming" | "cha
 /**
  * Un jour avant `start` n'est jamais « manqué » ; `today` reste `today` (Commencer permis).
  * Imprévu sur l'élément principal : repos santé → tenu ; autre choix → `changed`, jamais manqué.
+ * Jour sans élément principal : `done` s'il porte une séance ou une activité, sinon `rest`.
  */
 export function dayStatus(a: {
   date: string;
@@ -136,7 +137,13 @@ export function dayStatus(a: {
   bundle: Bundle | null;
 }): DayStatus {
   const main = principalItem({ items: effectiveItems(a.plan, a.date, a.entries, a.bundle) });
-  if (!main) return "rest";
+  // Jour sans élément principal : tenu s'il porte une séance ou une activité (une petite séance compte).
+  if (!main)
+    return a.entries.some(
+      (e) => e.date === a.date && (e.kind === "seance" || e.kind === "activity"),
+    )
+      ? "done"
+      : "rest";
   if (isItemDone(main, a.date, a.entries)) return "done";
   const imprevu = "seance" in main ? imprevuFor(a.entries, a.date, main.seance) : undefined;
   if (imprevu) return imprevu.choice === "rest" ? "done" : "changed";

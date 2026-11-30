@@ -10,7 +10,7 @@ import {
   imprevuOutcome,
   type ImprevuOption,
 } from "../../domain/imprevu";
-import { heldCounts, heldLine } from "../../domain/held";
+import { heldCounts, heldLine, isHeldDay } from "../../domain/held";
 import type { ImprevuReason } from "../../domain/journal";
 import {
   DAY_NAMES,
@@ -70,14 +70,17 @@ const stripDays = computed<StripDay[]>(() =>
       letter: key.slice(0, 1),
       num: Number(date.slice(8, 10)),
       isToday: date === today.value,
-      status: dayStatus({
-        date,
-        today: today.value,
-        start: programme.value?.start ?? null,
-        plan: prog.value?.plan.days[key],
-        entries: store.journal,
-        bundle: bundle.value,
-      }),
+      // Jour tenu : même source que les comptes (`held.ts`) ; sinon le statut du programme.
+      status: isHeldDay(date, store.journal, bundle.value)
+        ? "done"
+        : dayStatus({
+            date,
+            today: today.value,
+            start: programme.value?.start ?? null,
+            plan: prog.value?.plan.days[key],
+            entries: store.journal,
+            bundle: bundle.value,
+          }),
     };
   }),
 );
