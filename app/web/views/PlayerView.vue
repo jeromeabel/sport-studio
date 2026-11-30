@@ -479,24 +479,6 @@ onMounted(async () => {
             </p>
           </TimerRing>
         </div>
-        <div v-if="seg?.kind === 'rest' && !paused" class="flex shrink-0 justify-center gap-6">
-          <Button
-            variant="outline"
-            size="xl"
-            class="min-w-24 text-base tabular-nums"
-            @click="player.send({ type: 'restDelta', seconds: -15 })"
-          >
-            −15 s
-          </Button>
-          <Button
-            variant="outline"
-            size="xl"
-            class="min-w-24 text-base tabular-nums"
-            @click="player.send({ type: 'restDelta', seconds: 15 })"
-          >
-            +15 s
-          </Button>
-        </div>
         <div v-else-if="timed" class="flex shrink-0 flex-col items-center">
           <p class="text-xl font-semibold tracking-widest" data-testid="label">{{ label }}</p>
           <p
@@ -516,6 +498,24 @@ onMounted(async () => {
         <p v-else-if="paused" class="shrink-0 text-center text-xl font-semibold tracking-widest">
           EN PAUSE
         </p>
+        <div v-if="seg?.kind === 'rest' && !paused" class="flex shrink-0 justify-center gap-6">
+          <Button
+            variant="outline"
+            size="xl"
+            class="min-w-24 text-base tabular-nums"
+            @click="player.send({ type: 'restDelta', seconds: -15 })"
+          >
+            −15 s
+          </Button>
+          <Button
+            variant="outline"
+            size="xl"
+            class="min-w-24 text-base tabular-nums"
+            @click="player.send({ type: 'restDelta', seconds: 15 })"
+          >
+            +15 s
+          </Button>
+        </div>
 
         <div v-if="side" class="flex shrink-0 items-center justify-center gap-4">
           <p class="flex gap-2 text-lg font-bold" data-testid="side">

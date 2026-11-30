@@ -167,6 +167,21 @@ describe("PlayerView : disposition", () => {
     expect(primary().text()).toBe("Pause");
   });
 
+  test("un seul minuteur : tenue, pause, repos", async () => {
+    await mountPlayer();
+    await primary().trigger("click"); // Démarrer
+    await flushPromises();
+    expect(w.findAll("[data-testid=timer]")).toHaveLength(1);
+    await primary().trigger("click"); // Pause
+    await flushPromises();
+    expect(w.findAll("[data-testid=timer]")).toHaveLength(1);
+    expect(w.findAll("[data-testid=label]")).toHaveLength(1);
+    await primary().trigger("click"); // Reprendre
+    await advance(25 * SEC);
+    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.findAll("[data-testid=timer]")).toHaveLength(1);
+  });
+
   test("repos : « Passer le repos » plein passe à la série suivante", async () => {
     await mountPlayer();
     await primary().trigger("click");

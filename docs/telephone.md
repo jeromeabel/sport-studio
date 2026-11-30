@@ -33,7 +33,6 @@ du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un 
 | --- | --- | --- |
 | Prévue | « Commencer » (activité : « C'est fait ») | « Pas aujourd'hui », « Voir », « Autre chose » |
 | En cours | « Reprendre » | |
-| À enregistrer | « Enregistrer » | |
 | Faite (carte inversée) : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
 | Arrêtée : « Arrêtée · 12 min · 4 exercices sur 9 » | « Reprendre à l'exercice 5 » | « Ajouter une note » |
 | Pas aujourd'hui (barrée) | | « Finalement, je la fais » |
@@ -86,37 +85,38 @@ Programme fini : « Programme terminé. »
 
 ## Faire une séance
 
-1. Accueil : la carte du jour.
-2. « Commencer » : une étape à la fois, une seule action principale. En haut, la frise des étapes ;
-   puis le nom, la posture et le minuteur dans un anneau (pas d'anneau pour les répétitions), avec
-   la série et le côté (G / D). L'écran reste allumé ; son et vibration marquent la fin d'un
-   segment. Un avertissement de prudence (`caution`) reste toujours visible, et « Ensuite » aussi.
-3. Sous l'action principale : « Passer » (raison en un tap) et, pendant le repos, « Passer le
-   repos », et « Imprévu » (un tap : met en pause et ouvre la feuille Imprévu — les raisons, puis
-   son, vibration et « Terminer la séance »). Le bouton « Consignes » déplie les consignes et les conseils de l'étape, à la place
-   de l'image de posture. Au-delà de 3 sur 10 de douleur, on passe
-   l'étape, pas la séance.
-4. En fin de séance : les faits (durée, étapes faites), les jours tenus de la semaine et du mois
-   (la séance comprise), douleur de 0 à 10, note facultative, enregistrement.
+1. Accueil : la carte du jour, puis « Commencer ».
+2. Une étape à la fois, une seule action principale (« Démarrer », « Série faite », « Pause »,
+   « Passer le repos »). En haut, la frise des étapes et où l'on en est ; à droite, **ⓘ**
+   (consignes, conseils de l'étape et « Ajouter une note ») et **☰** (le menu). Puis la posture,
+   aussi grande que possible, et le minuteur. L'écran reste allumé ; son et vibration marquent la
+   fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible, et
+   « À suivre : » aussi.
+3. **Passer** : un tap, sans raison. L'étape suivante démarre et un bandeau « Passé : <exercice> »
+   offre « Annuler » (retour sur l'étape) et « Note » (un mot, la douleur si on veut). Le bandeau
+   part à l'action suivante.
+4. **Repos** : « Passer le repos » en bouton plein, « −15 s » et « +15 s » dessous.
+5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
+   on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
+6. **Menu ☰** : « Ajuster la dose », « Exercice précédent », son et vibration, « Arrêter la
+   séance » (ce qui est fait est gardé).
+7. Fin de séance : pas d'écran de fin ; la séance s'écrit au journal et l'accueil montre la carte
+   faite (« Ajouter une note » pour la douleur ou un mot).
 
-Une dose peut être ajustée étape par étape ; l'ajustement est noté au journal.
+**Ajuster la dose** (☰ pendant la séance, ou « Ajuster » sur la vue de la séance) : « Cette fois »
+(par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
+tant que le programme ne change pas cette dose). « Rétablir la dose prévue » efface l'ajustement
+qui s'applique.
+
+**Arrêter et reprendre** : une séance arrêtée est écrite telle quelle ; la carte du jour dit
+« Arrêtée · 12 min · 4 exercices sur 9 » et propose « Reprendre à l'exercice 5 ». Une séance
+laissée ouverte (appli fermée) est retrouvée en cours le jour même, écrite seule un autre jour.
 
 ## Un imprévu
 
 Pas le temps, fatigue, douleur : à l'accueil, « Pas aujourd'hui » (un tap, sans raison) ou « Autre
-chose » ; voir plus haut. Le programme et le bundle ne changent jamais ; seul le journal garde la
-trace, sans culpabilité.
-
-Pendant une séance, « Imprévu » reste disponible (feuille décrite ici) :
-
-**Pendant** : « Imprévu » met la séance en pause et ouvre la même feuille (raisons, puis son,
-vibration et « Terminer la séance »). Un choix clôt la séance en
-cours **sans l'enregistrer** ; l'imprévu garde le nombre d'étapes faites. Pas de séance légère si une
-étape a été passée avec plus de 3 sur 10 de douleur. « Terminer la séance » reste le moyen de
-garder ce qui a été fait.
-
-**Hors programme** (séance choisie dans « Séances » ou séance commencée un autre jour et reprise
-aujourd'hui) : seulement « Laisser tomber » (ou « Repos » pour la santé).
+chose » ; voir plus haut. Pendant une séance : « Arrêter la séance » dans ☰. Le programme et le
+bundle ne changent jamais ; seul le journal garde la trace, sans culpabilité.
 
 Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une
 séance décalée dont la séance a disparu du bundle ne s'affiche simplement plus.
