@@ -31,8 +31,8 @@ optionnel porte la mention « optionnel », et ne pas le faire ne change rien.
 
 Puis une ligne factuelle : « 3 jours tenus cette semaine, 11 ce mois ». Un jour est **tenu** quand
 son élément principal est fait (séance, séance légère choisie à sa place, activité cochée
-« Fait »), ou quand un repos pour raison de santé y est noté. Un jour de repos compte s'il porte
-une séance ou une activité. Pas de série, pas de badge, pas de comparaison : la ligne disparaît
+« Fait »). Un repos pour raison de santé ne compte pas. Un jour de repos compte s'il porte
+une activité ou une séance autre qu'une pause bureau déclarée. Pas de série, pas de badge, pas de comparaison : la ligne disparaît
 quand il n'y a encore rien à compter.
 
 Une clé passée de la semaine pas faite (et sans imprévu) : un tap sur son jour, puis « Imprévu »

@@ -44,7 +44,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]` | Captures sombre/clair × 360×640 / 412×915 → `data/captures/` (skill `captures`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
-| `pnpm coach:revue [semaine\|mois] [date]` | Faits de la période (jours tenus, imprévus, douleurs) pour la revue du coach |
+| `pnpm coach:revue [semaine\|mois] [date]` | Faits de la période (jours tenus, séances, activités, imprévus, douleurs, notes) pour la revue du coach |
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
 | `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |
@@ -99,10 +99,13 @@ Trois lieux de données, jamais mélangés :
 - **Progression jamais automatique** : journal → skill `coach` → proposition sourcée
   (`data/propositions/`) → acceptée, modifiée ou refusée dans le studio → entre dans le bloc suivant.
 - **Journal** : par séance `{date, seance, programme?, semaine?, durée, douleur, note, steps[]}` ;
-  par étape `{id, état, dose_prévue, dose_faite, raison?, douleur?}`. « Passer » demande la raison
-  en un tap. **Étape propre** = faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3.
+  par étape `{id, état, dose_prévue, dose_faite, raison?, douleur?, note?}`. Format 2 (sur-ensemble
+  du 1) : `douleur` de séance facultative, `status?` (`stopped` + `plannedSteps` | `declared`, sans
+  étapes), `note?`, activités libres (`label`, `durationMin?`, `replaces?`). « Passer » ne demande
+  plus de raison. **Étape propre** = faite à la dose prévue, sans douleur signalée, douleur de fin
+  absente ou ≤ 3; une séance déclarée ne compte pas, une arrêtée seulement pour ses étapes.
   Convertible en ligne `| AAAA-MM-JJ | séance | 0-10 | note |`. **Imprévu** (lot 10b) : entrée
-  `kind: imprevu` `{id, date, seance, reason, choice, to?, replacement?, progress?, pain?}`, un par
+  `kind: imprevu` `{id, date, seance, reason?, note?, choice, to?, replacement?, progress?, pain?}`, un par
   séance et par jour (refaire écrase, « Annuler » efface) ; `replaces?` sur la séance légère faite à
   sa place ; jamais « manqué » ; le programme et le bundle ne changent pas.
 - **Savoir** (`data/savoir/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
@@ -122,9 +125,9 @@ Trois lieux de données, jamais mélangés :
 - **Minuteur** (dose → interaction) : `hold` → compte à rebours ; `reps` → « Série faite » ;
   `rest` → repos auto ; `side` → G puis D ; `duration` → long compte à rebours ou « Fait » ; dose
   non structurable → « Fait ». Étapes filtrées par jour.
-- **Jour tenu** = élément principal du jour fait (séance légère `replaces` comprise), ou repos santé
-  choisi (imprévu `health` + `rest`) ; jour sans élément principal = tenu s'il porte une séance ou
-  une activité ; activités non guidées (vélo, marche, karaté) = cochées « Fait ». Comptes semaine et
+- **Jour tenu** = élément principal du jour fait (séance légère ou activité `replaces` comprises) ;
+  le repos santé n'en est plus un ; jour sans élément principal = tenu s'il porte une activité ou
+  une séance hors `quick` (des pauses bureau déclarées ne tiennent pas un jour) ; activités non guidées (vélo, marche, karaté) = cochées « Fait ». Comptes semaine et
   mois (`app/domain/held.ts`) à l'accueil et en fin de séance ; jamais de série ni de badge.
 - **PDF** : vues d'impression dans l'appli (`@page`, `window.print()`) ; `pnpm pdf` en Chrome
   headless.

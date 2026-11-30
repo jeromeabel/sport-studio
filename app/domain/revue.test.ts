@@ -71,11 +71,11 @@ describe("buildReview", () => {
     const r = buildReview({ entries, bundle: b, period });
     expect(r.days).toBe(7);
     expect(r.held).toBe(3);
-    expect(r.seances).toEqual({ done: 2, light: 1 });
-    expect(r.activities).toBe(1);
+    expect(r.seances).toEqual({ done: 2, light: 1, stopped: 0, declared: 0 });
+    expect(r.activities).toEqual({ done: 1, replacing: 0 });
   });
 
-  test("imprévus listés dans l'ordre, comptés par raison", () => {
+  test("imprévus listés dans l'ordre (ancienne raison toujours lue)", () => {
     const entries: JournalEntry[] = [
       {
         kind: "imprevu",
@@ -88,7 +88,6 @@ describe("buildReview", () => {
     ];
     const r = buildReview({ entries, bundle: b, period });
     expect(r.imprevus.map((e) => e.date)).toEqual(["2026-11-23"]);
-    expect(r.reasons).toEqual({ health: 1 });
   });
 
   test("douleurs : fin > 3, douleur d'étape signalée, étape passée pour douleur", () => {
@@ -102,7 +101,7 @@ describe("buildReview", () => {
     const entries = [seance("2026-11-23", { pain: 5, steps }), seance("2026-11-24", { pain: 3 })];
     const r = buildReview({ entries, bundle: b, period });
     expect(r.pains).toEqual([
-      { date: "2026-11-23", seance: "renfo", what: "fin", pain: 5 },
+      { date: "2026-11-23", seance: "renfo", what: "séance", pain: 5 },
       { date: "2026-11-23", seance: "renfo", what: "étape", label: "Pont", pain: 2 },
       { date: "2026-11-23", seance: "renfo", what: "passée", label: "Fente" },
       { date: "2026-11-23", seance: "renfo", what: "passée", label: "Planche" },
@@ -112,8 +111,74 @@ describe("buildReview", () => {
   test("notes non vides gardées telles quelles", () => {
     const entries = [seance("2026-11-23", { note: "  dos raide  " }), seance("2026-11-24")];
     expect(buildReview({ entries, bundle: b, period }).notes).toEqual([
-      { date: "2026-11-23", seance: "renfo", note: "dos raide" },
+      { date: "2026-11-23", what: "renfo", note: "dos raide" },
     ]);
+  });
+});
+
+describe("revue format 2", () => {
+  const period = { kind: "semaine", from: "2026-11-23", to: "2026-11-29" } as const;
+  const bundle = {
+    ...b,
+    seances: [...b.seances, { ...b.seances[0]!, slug: "bureau", quick: true }],
+  };
+  const declared = (date: string, slug: string): JournalEntry => ({
+    ...(seance(date, { slug }) as Extract<JournalEntry, { kind: "seance" }>),
+    status: "declared",
+    durationSec: 0,
+  });
+
+  test("arrêtée, déclarée, légère ; pause bureau déclarée exclue", () => {
+    const entries: JournalEntry[] = [
+      seance("2026-11-23", { slug: "mixte", replaces: "renfo" }),
+      {
+        ...(seance("2026-11-24") as Extract<JournalEntry, { kind: "seance" }>),
+        status: "stopped",
+        plannedSteps: 4,
+      },
+      declared("2026-11-25", "renfo"),
+      declared("2026-11-26", "bureau"),
+      { kind: "activity", id: "z", date: "2026-11-27", label: "Natation", replaces: "renfo" },
+    ];
+    const r = buildReview({ entries, bundle, period });
+    expect(r.seances).toEqual({ done: 3, light: 1, stopped: 1, declared: 1 });
+    expect(r.activities).toEqual({ done: 1, replacing: 1 });
+    const text = reviewText(r, titleOf);
+    expect(text).toContain(
+      "Séances faites : 3 (dont 1 à la place d'une séance prévue, 1 arrêtée, 1 déclarée sans détail)",
+    );
+    expect(text).toContain("Activités : 1 (dont 1 à la place d'une séance prévue)");
+  });
+
+  test("séance sans douleur : aucune ligne ; notes d'étape, d'activité, d'imprévu", () => {
+    const base = seance("2026-11-23", {
+      steps: [{ id: "x", label: "Pont", state: "done", note: "tiré" }],
+    });
+    const noPain = Object.fromEntries(
+      Object.entries(base).filter(([k]) => k !== "pain"),
+    ) as typeof base;
+    const entries: JournalEntry[] = [
+      noPain,
+      { kind: "activity", id: "z", date: "2026-11-24", label: "Natation", note: "belle" },
+      {
+        kind: "imprevu",
+        id: imprevuId("2026-11-25", "renfo"),
+        date: "2026-11-25",
+        seance: "renfo",
+        choice: "dropped",
+        note: "voyage",
+      },
+    ];
+    const r = buildReview({ entries, bundle, period });
+    expect(r.pains).toEqual([]);
+    expect(r.notes).toEqual([
+      { date: "2026-11-23", what: "renfo · Pont", note: "tiré" },
+      { date: "2026-11-24", what: "Natation", note: "belle" },
+      { date: "2026-11-25", what: "renfo", note: "voyage" },
+    ]);
+    const text = reviewText(r, titleOf);
+    expect(text).toContain("Imprévus : 1\n");
+    expect(text).toContain("- 2026-11-23 Renfo · Pont : « tiré »");
   });
 });
 
@@ -142,11 +207,11 @@ describe("reviewText", () => {
         "Revue semaine du 2026-11-23 au 2026-11-29 (7 jours)",
         "Jours tenus : 1 / 7",
         "Séances faites : 1",
-        "Activités cochées : 0",
-        "Imprévus : 1 (Pas le temps ×1)",
+        "Activités : 0",
+        "Imprévus : 1",
         "- 2026-11-25 Renfo : Imprévu · Pas le temps · laissée",
         "Douleurs : 2",
-        "- 2026-11-23 Renfo : douleur de fin 4/10",
+        "- 2026-11-23 Renfo : douleur de séance 4/10",
         "- 2026-11-23 Renfo : Fente passée (douleur)",
         "Notes : 1",
         "- 2026-11-23 Renfo : « fatigué »",
