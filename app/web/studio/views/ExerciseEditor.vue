@@ -2,8 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
-import DoseText from "@/components/DoseText.vue";
-import { formatKit, EQUIPMENT_LABELS, PLACE_LABELS } from "../../../domain/kit";
+import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../../domain/kit";
 import {
   EQUIPMENT,
   EXERCISE_TYPES,
@@ -19,6 +18,8 @@ import { deepEqual } from "../equal";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 import DoseFields from "../components/DoseFields.vue";
+import ExercisePreview from "../components/ExercisePreview.vue";
+import PostureList, { type PostureRow } from "../components/PostureList.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
@@ -30,7 +31,7 @@ const props = defineProps<{ slug: string | null }>();
 const store = useStudioStore();
 const router = useRouter();
 
-type Posture = { image: string; label: string; url: string; file?: File };
+type Posture = PostureRow;
 type Form = {
   name: string;
   slug: string;
@@ -215,16 +216,6 @@ async function addFiles(files: FileList | File[] | null | undefined): Promise<vo
   }
 }
 
-const onDrop = (e: DragEvent) => void addFiles(e.dataTransfer?.files);
-const onPick = (e: Event) => {
-  const input = e.target as HTMLInputElement;
-  void addFiles(input.files).then(() => (input.value = ""));
-};
-function movePosture(i: number, by: -1 | 1): void {
-  const p = form.postures;
-  [p[i], p[i + by]] = [p[i + by], p[i]];
-}
-
 async function toBase64(file: Blob): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let s = "";
@@ -308,8 +299,6 @@ async function reload(): Promise<void> {
   loaded.value = false;
   if (exercise.value) fill(exercise.value);
 }
-
-const kit = computed(() => formatKit(form.equipment, form.place || undefined));
 </script>
 
 <template>
@@ -444,72 +433,12 @@ const kit = computed(() => formatKit(form.equipment, form.place || undefined));
             />
           </div>
 
-          <fieldset class="flex flex-col gap-2">
-            <legend class="mb-1 text-sm text-muted-foreground">Postures</legend>
-            <div
-              v-for="(p, i) in form.postures"
-              :key="`${i}-${p.url}`"
-              class="flex items-center gap-3"
-              data-testid="posture"
-            >
-              <img
-                :src="p.url"
-                :alt="p.label"
-                class="size-16 rounded-md bg-surface object-contain"
-              />
-              <span class="w-40 truncate text-sm text-muted-foreground">
-                {{ p.file ? "nommé à l'enregistrement" : p.image }}
-              </span>
-              <input
-                v-model="p.label"
-                :aria-label="`Libellé de la posture ${i + 1}`"
-                placeholder="Libellé"
-                class="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                :disabled="i === 0"
-                data-action="posture-up"
-                @click="movePosture(i, -1)"
-              >
-                Monter
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                :disabled="i === form.postures.length - 1"
-                data-action="posture-down"
-                @click="movePosture(i, 1)"
-              >
-                Descendre
-              </Button>
-              <Button type="button" variant="ghost" size="sm" @click="form.postures.splice(i, 1)">
-                Retirer
-              </Button>
-            </div>
-            <div
-              class="flex flex-col items-start gap-2 border border-dashed border-border p-4"
-              data-testid="dropzone"
-              @dragover.prevent
-              @drop.prevent="onDrop"
-            >
-              <p class="text-sm text-muted-foreground">
-                Déposer un PNG ici{{
-                  creating ? "" : " (envoyé tout de suite, à enregistrer ensuite)"
-                }}
-              </p>
-              <label class="cursor-pointer text-sm underline underline-offset-4">
-                ou choisir un fichier
-                <input type="file" accept="image/png" multiple class="sr-only" @change="onPick" />
-              </label>
-            </div>
-            <p v-if="fieldError('postures')" class="text-sm text-destructive">
-              {{ fieldError("postures") }}
-            </p>
-          </fieldset>
+          <PostureList
+            v-model="form.postures"
+            :creating="creating"
+            :error="fieldError('postures')"
+            @files="addFiles"
+          />
 
           <ListEditor v-model="form.cues" label="Consignes" />
 
@@ -552,28 +481,15 @@ const kit = computed(() => formatKit(form.equipment, form.place || undefined));
           </div>
         </form>
 
-        <aside class="flex flex-col gap-2">
-          <p class="text-sm text-muted-foreground">Aperçu (téléphone)</p>
-          <div class="flex items-start gap-3 rounded-md border border-border p-3">
-            <img
-              v-if="form.postures[0]"
-              :src="form.postures[0].url"
-              :alt="form.postures[0].label"
-              class="size-16 shrink-0 rounded-md bg-surface object-contain"
-            />
-            <div class="flex min-w-0 flex-col gap-0.5">
-              <p class="text-lg font-medium">{{ form.name || "Sans nom" }}</p>
-              <p class="text-muted-foreground">
-                <DoseText :dose="form.dose" :base="form.dose" />
-              </p>
-              <p v-if="form.doseNote" class="text-sm text-muted-foreground">{{ form.doseNote }}</p>
-              <p v-if="kit" class="text-sm text-muted-foreground">{{ kit }}</p>
-            </div>
-          </div>
-          <ul v-if="form.cues.length" class="list-disc pl-5 text-sm">
-            <li v-for="(c, i) in form.cues" :key="i">{{ c }}</li>
-          </ul>
-        </aside>
+        <ExercisePreview
+          :name="form.name"
+          :dose="form.dose"
+          :dose-note="form.doseNote"
+          :equipment="form.equipment"
+          :place="form.place"
+          :cues="form.cues"
+          :posture="form.postures[0]"
+        />
       </div>
     </template>
   </section>
