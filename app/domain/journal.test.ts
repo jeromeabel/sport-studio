@@ -10,6 +10,9 @@ import {
   toVaultLine,
   imprevuId,
   IMPREVU_REASON_TEXT,
+  ActivityEntry as ActivitySchema,
+  ImprevuEntry as ImprevuSchema,
+  SeanceEntry as SeanceSchema,
   type ActivityEntry,
   type SeanceEntry,
 } from "./journal.ts";
@@ -143,7 +146,7 @@ describe("buildJournalExport", () => {
     expect(buildJournalExport([s, v], "x").entries.map((e) => e.id)).toEqual(["v", "s"]);
   });
   test("JournalExport refuse un autre format", () => {
-    expect(JournalExport.safeParse({ format: 2, exportedAt: "x", entries: [] }).success).toBe(
+    expect(JournalExport.safeParse({ format: 3, exportedAt: "x", entries: [] }).success).toBe(
       false,
     );
   });
@@ -195,5 +198,78 @@ describe("ImprevuEntry", () => {
     const i = JournalEntry.parse(base);
     const r = buildJournalExport([entry(), i], "x");
     expect(r.entries.map((e) => e.kind)).toContain("imprevu");
+  });
+});
+
+describe("format 2", () => {
+  const seanceV1 = entry();
+  const activityV1 = activity();
+  const imprevuV1 = {
+    kind: "imprevu" as const,
+    id: "imprevu-2026-11-20-renfo",
+    date: "2026-11-20",
+    seance: "renfo",
+    reason: "health" as const,
+    choice: "rest" as const,
+  };
+
+  test("relit un export format 1 tel quel", () => {
+    const v1 = {
+      format: 1,
+      exportedAt: "2026-11-29T10:00:00.000Z",
+      entries: [seanceV1, activityV1, imprevuV1],
+    };
+    expect(JournalExport.parse(v1).entries).toEqual(v1.entries);
+  });
+  test("écrit le format 2", () => {
+    expect(buildJournalExport([], "2026-11-30T00:00:00.000Z").format).toBe(2);
+  });
+  test("accepte une séance sans douleur de fin", () => {
+    const e: Partial<SeanceEntry> = { ...seanceV1 };
+    delete e.pain;
+    expect(SeanceSchema.safeParse(e).success).toBe(true);
+  });
+  test("séance arrêtée : plannedSteps obligatoire", () => {
+    expect(SeanceSchema.safeParse({ ...seanceV1, status: "stopped" }).success).toBe(false);
+    expect(
+      SeanceSchema.safeParse({ ...seanceV1, status: "stopped", plannedSteps: 9 }).success,
+    ).toBe(true);
+  });
+  test("séance déclarée : ni étapes ni durée", () => {
+    expect(SeanceSchema.safeParse({ ...seanceV1, status: "declared" }).success).toBe(false);
+    expect(
+      SeanceSchema.safeParse({ ...seanceV1, status: "declared", steps: [], durationSec: 0 })
+        .success,
+    ).toBe(true);
+  });
+  test("activité libre : libellé seul, durée, note, replaces", () => {
+    const e = {
+      kind: "activity",
+      id: "a1",
+      date: "2026-11-30",
+      label: "Natation",
+      durationMin: 40,
+      note: "mer calme",
+      replaces: "renfo",
+    };
+    expect(ActivitySchema.safeParse(e).success).toBe(true);
+    expect(ActivitySchema.safeParse({ ...e, label: "   " }).success).toBe(false);
+    expect(ActivitySchema.safeParse({ ...e, durationMin: 0 }).success).toBe(false);
+  });
+  test("imprévu sans raison", () => {
+    const e = {
+      kind: "imprevu",
+      id: "imprevu-2026-11-30-renfo",
+      date: "2026-11-30",
+      seance: "renfo",
+      choice: "dropped",
+    };
+    expect(ImprevuSchema.safeParse(e).success).toBe(true);
+  });
+  test("note sur une étape passée", () => {
+    expect(
+      StepLog.safeParse({ id: "planche", label: "Planche", state: "skipped", note: "trop dur" })
+        .success,
+    ).toBe(true);
   });
 });

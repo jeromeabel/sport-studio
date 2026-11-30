@@ -11,7 +11,7 @@ const safe = (s: string) =>
 
 /** `<date>-<seance|activité>-<id>.md`, segments réduits à `[a-z0-9-]` ; préfixe déjà dans l'id non répété. */
 export function noteFileName(e: JournalEntry): string {
-  const what = safe(e.kind === "activity" ? e.activity : e.seance);
+  const what = safe(e.kind === "activity" ? (e.activity ?? e.label) : e.seance);
   const id = safe(e.id) || "x";
   const rest = id.startsWith(`${what}-`) ? id.slice(what.length + 1) : id;
   return `${safe(e.date) || "sans-date"}-${what}-${rest}.md`;
@@ -25,7 +25,8 @@ function seanceBody(e: SeanceEntry): string {
   const head = [
     `# ${e.seance} — ${e.date}`,
     "",
-    `Durée : ${minutes(e.durationSec)} · Douleur de fin : ${e.pain}/10` +
+    `Durée : ${minutes(e.durationSec)}` +
+      (e.pain !== undefined ? ` · Douleur de fin : ${e.pain}/10` : "") +
       (e.week !== undefined ? ` · semaine ${e.week}` : ""),
   ];
   const steps = e.steps.map((s) => {

@@ -20,10 +20,14 @@ export const StepLog = z
     adjusted: z.literal(true).optional(),
     reason: SkipReason.optional(),
     pain: Pain.optional(),
+    note: z.string().optional(),
   })
   .strict();
 export type StepLog = z.infer<typeof StepLog>;
 
+export const SEANCE_STATUSES = ["stopped", "declared"] as const;
+
+/** `status` absent = séance menée au bout ; `stopped` = arrêtée ; `declared` = faite, sans détail. */
 export const SeanceEntry = z
   .object({
     kind: z.literal("seance"),
@@ -36,11 +40,21 @@ export const SeanceEntry = z
     programme: z.string().optional(),
     week: z.number().int().min(1).optional(),
     durationSec: z.number().int().min(0),
-    pain: Pain,
+    pain: Pain.optional(),
     note: z.string(),
     steps: z.array(StepLog),
+    status: z.enum(SEANCE_STATUSES).optional(),
+    plannedSteps: z.number().int().min(1).optional(),
+    updatedAt: z.string().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((e, ctx) => {
+    const bad = (message: string) => ctx.addIssue({ code: "custom", message });
+    if (e.status === "stopped" && e.plannedSteps === undefined)
+      bad("`stopped` demande `plannedSteps`");
+    if (e.status === "declared" && (e.steps.length > 0 || e.durationSec !== 0))
+      bad("`declared` : ni étapes ni durée");
+  });
 export type SeanceEntry = z.infer<typeof SeanceEntry>;
 
 export const ActivityEntry = z
@@ -48,8 +62,13 @@ export const ActivityEntry = z
     kind: z.literal("activity"),
     id: z.string(),
     date: z.string(),
-    activity: z.enum(ACTIVITIES),
-    label: z.string(),
+    /** Absent = activité libre. */
+    activity: z.enum(ACTIVITIES).optional(),
+    label: z.string().trim().min(1),
+    durationMin: z.number().int().min(1).optional(),
+    note: z.string().optional(),
+    replaces: z.string().optional(),
+    updatedAt: z.string().optional(),
   })
   .strict();
 export type ActivityEntry = z.infer<typeof ActivityEntry>;
@@ -77,7 +96,7 @@ export const ImprevuEntry = z
     seance: z.string(),
     programme: z.string().optional(),
     week: z.number().int().min(1).optional(),
-    reason: z.enum(IMPREVU_REASONS),
+    reason: z.enum(IMPREVU_REASONS).optional(),
     choice: z.enum(IMPREVU_CHOICES),
     to: z.string().optional(),
     replacement: z.string().optional(),
@@ -86,6 +105,8 @@ export const ImprevuEntry = z
       .strict()
       .optional(),
     pain: Pain.optional(),
+    note: z.string().optional(),
+    updatedAt: z.string().optional(),
   })
   .strict()
   .superRefine((e, ctx) => {
@@ -105,11 +126,11 @@ export const JournalEntry = z.discriminatedUnion("kind", [
 ]);
 export type JournalEntry = z.infer<typeof JournalEntry>;
 
-export const JOURNAL_FORMAT = 1;
+export const JOURNAL_FORMAT = 2;
 
 export const JournalExport = z
   .object({
-    format: z.literal(JOURNAL_FORMAT),
+    format: z.union([z.literal(1), z.literal(JOURNAL_FORMAT)]),
     exportedAt: z.string(),
     entries: z.array(JournalEntry),
   })
@@ -126,7 +147,8 @@ const CLEAN_END_PAIN = 3;
 
 /** Étape propre : faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3. */
 export function isCleanStep(step: StepLog, entry: SeanceEntry): boolean {
-  if (step.state !== "done" || step.pain !== undefined || entry.pain > CLEAN_END_PAIN) return false;
+  if (step.state !== "done" || step.pain !== undefined || (entry.pain ?? 0) > CLEAN_END_PAIN)
+    return false;
   const { planned, done } = step;
   if (!planned) return true;
   return COMPARED.every((k) => {
@@ -144,7 +166,7 @@ export function toVaultLine(entry: SeanceEntry, title: string): string {
       .replace(/\s*[\r\n]+\s*/g, " ")
       .replace(/\|/g, "\\|")
       .trim();
-  return `| ${entry.date} | ${clean(title)} | ${entry.pain} | ${clean(entry.note)} |`;
+  return `| ${entry.date} | ${clean(title)} | ${entry.pain ?? ""} | ${clean(entry.note)} |`;
 }
 
 const startedAt = (e: JournalEntry) => (e.kind === "seance" ? e.startedAt : "");

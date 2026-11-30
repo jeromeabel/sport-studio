@@ -573,7 +573,9 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
             <ul v-if="recent.length" class="flex flex-col gap-1">
               <li v-for="e in recent" :key="e.id" class="flex justify-between gap-2">
                 <span>{{ ddmm(e.date) }} · {{ recentTitle(e) }}</span>
-                <span v-if="e.kind === 'seance'" class="text-muted-foreground"
+                <span
+                  v-if="e.kind === 'seance' && e.pain !== undefined"
+                  class="text-muted-foreground"
                   >douleur {{ e.pain }}/10</span
                 >
               </li>

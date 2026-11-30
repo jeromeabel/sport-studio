@@ -147,7 +147,8 @@ export function imprevuOutcome(e: ImprevuEntry, titleOf: (slug: string) => strin
 export function imprevuLine(e: ImprevuEntry, titleOf: (slug: string) => string): string {
   const outcome = imprevuOutcome(e, titleOf);
   const issue = outcome.charAt(0).toLowerCase() + outcome.slice(1);
-  return `Imprévu · ${IMPREVU_REASON_TEXT[e.reason]} · ${issue}`;
+  const reason = e.reason === undefined ? "" : `${IMPREVU_REASON_TEXT[e.reason]} · `;
+  return `Imprévu · ${reason}${issue}`;
 }
 
 /** Entrée de journal d'un choix : id déterministe, seuls les champs du choix. */

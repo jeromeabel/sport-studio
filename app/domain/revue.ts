@@ -85,12 +85,13 @@ export function buildReview(a: {
     if (e.kind === "activity") r.activities++;
     else if (e.kind === "imprevu") {
       r.imprevus.push(e);
-      r.reasons[e.reason] = (r.reasons[e.reason] ?? 0) + 1;
+      if (e.reason !== undefined) r.reasons[e.reason] = (r.reasons[e.reason] ?? 0) + 1;
     } else {
       r.seances.done++;
       if (e.replaces !== undefined) r.seances.light++;
       const at = { date: e.date, seance: e.seance };
-      if (e.pain > END_PAIN) r.pains.push({ ...at, what: "fin", pain: e.pain });
+      if (e.pain !== undefined && e.pain > END_PAIN)
+        r.pains.push({ ...at, what: "fin", pain: e.pain });
       for (const s of e.steps) {
         // Une ligne par étape : « passée pour douleur » l'emporte ; une douleur à 0 n'en est pas une.
         if (s.state === "skipped" && s.reason === "pain") {

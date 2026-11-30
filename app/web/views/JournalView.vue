@@ -54,7 +54,8 @@ async function copyLines() {
                 <summary class="min-h-12 cursor-pointer">
                   <span class="font-semibold">{{ ddmm(e.date) }} · {{ titleOf(e.seance) }}</span>
                   <span class="block text-sm text-muted-foreground">
-                    {{ minutes(e.durationSec) }} · douleur {{ e.pain }}/10 ·
+                    {{ minutes(e.durationSec) }} ·
+                    <template v-if="e.pain !== undefined">douleur {{ e.pain }}/10 ·</template>
                     {{ stepCounts(e.steps) }}
                   </span>
                   <span v-if="e.note" class="block text-sm">{{ e.note }}</span>
