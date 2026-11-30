@@ -9,7 +9,7 @@ const emit = defineEmits<{ view: []; done: [] }>();
 
 <template>
   <div
-    class="flex items-center gap-3 rounded-2xl p-3"
+    class="flex items-center gap-2 rounded-2xl p-3"
     :class="done ? 'bg-foreground text-background' : 'bg-surface'"
   >
     <component :is="icon" class="size-6 shrink-0" aria-hidden="true" />
@@ -19,7 +19,14 @@ const emit = defineEmits<{ view: []; done: [] }>();
         {{ sub }}
       </p>
     </div>
-    <Button v-if="!hideView" type="button" variant="outline" size="xl" @click="emit('view')"
+    <!-- Boutons compacts (px-3, text-base) : le titre garde la place à 360 px ; cibles ≥ 48 px. -->
+    <Button
+      v-if="!hideView"
+      type="button"
+      variant="outline"
+      size="xl"
+      class="min-w-12 px-3 text-base"
+      @click="emit('view')"
       >Voir</Button
     >
     <Button
@@ -27,6 +34,7 @@ const emit = defineEmits<{ view: []; done: [] }>();
       variant="outline"
       size="xl"
       :aria-pressed="done ?? false"
+      class="min-w-12 px-3 text-base"
       :class="
         done
           ? 'border-background/60 bg-transparent text-background hover:bg-transparent hover:text-background'

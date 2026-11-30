@@ -5,12 +5,13 @@ import type { ActivityEntry, ImprevuEntry, JournalEntry, Pain, SeanceEntry } fro
 import type { Activity } from "./schema.ts";
 import { dayOf } from "./week.ts";
 
-type Ctx = { date: string; seance: string; programme?: string; week?: number };
+type Ctx = { date: string; seance: string; programme?: string; week?: number; now?: string };
 const ctx = (a: Ctx) => ({
   date: a.date,
   seance: a.seance,
   ...(a.programme !== undefined && { programme: a.programme }),
   ...(a.week !== undefined && { week: a.week }),
+  ...(a.now !== undefined && { now: a.now }),
 });
 
 /** « Laisser tomber » en un tap : imprévu sans raison. */

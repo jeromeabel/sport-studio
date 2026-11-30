@@ -188,7 +188,11 @@ describe("dayCard", () => {
 
   test("remplacée par une activité", () => {
     const c = card([activityEntry({ durationMin: 40, replaces: "renfo" })]);
-    expect(c).toMatchObject({ state: "done", subject: { kind: "activity" } });
+    expect(c).toMatchObject({
+      state: "done",
+      subject: { kind: "activity" },
+      replaces: { slug: "renfo", title: "Renfo" },
+    });
     expect(cardSummary(c)).toBe("Fait · 40 min · à la place de Renfo");
   });
 
@@ -196,6 +200,7 @@ describe("dayCard", () => {
     const c = card([
       seanceEntry({ seance: "legere", replaces: "renfo", durationSec: 600, steps: [] }),
     ]);
+    expect(c).toMatchObject({ replaces: { slug: "renfo", title: "Renfo" } });
     expect(cardSummary(c)).toBe("Faite · 10 min · à la place de Renfo");
   });
 
@@ -213,7 +218,7 @@ describe("dayCard", () => {
     expect(c).toMatchObject({
       state: "planned",
       subject: { slug: "legere" },
-      replaces: "Renfo",
+      replaces: { slug: "renfo", title: "Renfo" },
     });
     expect(cardSummary(c)).toMatch(/ · à la place de Renfo$/);
   });
@@ -242,6 +247,33 @@ describe("dayCard", () => {
     const done = card([activityEntry({ date: MAR, activity: "karate", label: "Karaté" })], {}, MAR);
     expect(done.state).toBe("done");
     expect(cardSummary(done)).toBe("Fait");
+  });
+
+  test("jour cible d'une séance décalée (movedFrom) : planned, puis done une fois faite", () => {
+    const moved = imprevu({ choice: "moved", to: JEU });
+    expect(card([moved], {}, JEU)).toMatchObject({
+      state: "planned",
+      subject: { kind: "seance", slug: "renfo", title: "Renfo" },
+    });
+    expect(card([moved], {}, JEU)).not.toHaveProperty("replaces");
+    const done = card([moved, seanceEntry({ date: JEU })], {}, JEU);
+    expect(done).toMatchObject({ state: "done", subject: { slug: "renfo" } });
+    // Le jour d'origine montre la séance mise à jeudi.
+    expect(cardSummary(card([moved]))).toBe("Mise à jeudi");
+  });
+
+  test("imprévu un jour d'activité principale : la carte reste sur l'activité", () => {
+    const i = imprevu({ id: imprevuId(MAR, "renfo"), date: MAR, choice: "dropped" });
+    expect(card([i], {}, MAR)).toMatchObject({
+      state: "planned",
+      subject: { kind: "activity", label: "Karaté" },
+    });
+    const done = card(
+      [i, activityEntry({ date: MAR, activity: "karate", label: "Karaté" })],
+      {},
+      MAR,
+    );
+    expect(done).toMatchObject({ state: "done", subject: { kind: "activity" } });
   });
 
   test("séance absente du bundle : titre = slug, 0 exercice", () => {

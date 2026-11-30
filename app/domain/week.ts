@@ -64,12 +64,21 @@ export function imprevuFor(
   );
 }
 
+/**
+ * Séance faite ce jour-là par une séance (elle-même ou une séance à sa place). Une activité
+ * `replaces` n'en est pas : après elle, « La mettre <jour> » doit encore décaler la séance (R10).
+ */
+const seanceDoneOn = (seance: string, date: string, entries: JournalEntry[]): boolean =>
+  entries.some(
+    (e) => e.kind === "seance" && e.date === date && (e.seance === seance || e.replaces === seance),
+  );
+
 /** Élément du jour, éventuellement décalé d'un autre jour (`movedFrom` = date d'origine). */
 export type DayItemView = DayItem & { movedFrom?: string };
 
 /**
  * Éléments du programme + séances décalées vers ce jour (imprévus `moved`, séance encore au
- * bundle, pas déjà faite à son jour d'origine). Sans `main` au programme, la première décalée devient l'élément principal.
+ * bundle, pas déjà faite par une séance à son jour d'origine). Sans `main` au programme, la première décalée devient l'élément principal.
  */
 export function effectiveItems(
   plan: DayPlan | undefined,
@@ -84,7 +93,7 @@ export function effectiveItems(
       e.choice === "moved" &&
       e.to === date &&
       !!bundle?.seances.some((s) => s.slug === e.seance) &&
-      !isItemDone({ seance: e.seance }, e.date, entries),
+      !seanceDoneOn(e.seance, e.date, entries),
   );
   if (moved.length === 0) return items;
   const hasMain = items.some((i) => i.main);

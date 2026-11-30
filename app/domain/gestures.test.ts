@@ -19,6 +19,7 @@ import {
   type JournalEntry,
 } from "./journal.ts";
 import type { Day, DayPlan } from "./schema.ts";
+import { mergeJournal } from "./journal-note.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
 
 type Exo = Bundle["exos"][number];
@@ -73,6 +74,19 @@ describe("entrées d'imprévu", () => {
     expect(m.id).toBe(dropEntry({ date: LUN, seance: "haut" }).id);
     expect(m).toMatchObject({ choice: "moved", to: "2026-11-24", programme: "p", week: 2 });
     expect(ImprevuEntry.safeParse(m).success).toBe(true);
+  });
+
+  test("« Pas aujourd'hui » puis « La mettre mardi » : l'export du second remplace le premier (R11)", () => {
+    const d = dropEntry({ date: LUN, seance: "haut", now: "2026-11-23T08:00:00.000Z" });
+    const m = moveEntry({
+      date: LUN,
+      seance: "haut",
+      to: "2026-11-24",
+      now: "2026-11-23T08:01:00.000Z",
+    });
+    expect(d.updatedAt).toBe("2026-11-23T08:00:00.000Z");
+    expect(mergeJournal([d], [m])).toMatchObject({ updated: [m], conflicts: [] });
+    expect(mergeJournal([m], [d])).toMatchObject({ updated: [], same: 1, conflicts: [] });
   });
 
   test("planReplacementEntry : replaced + replacement", () => {

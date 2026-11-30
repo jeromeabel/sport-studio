@@ -444,6 +444,7 @@ describe("Imprévu pendant la séance", () => {
       reason: "fatigue",
       choice: "dropped",
       progress: { done: 1, of: 3 },
+      updatedAt: expect.any(String),
     });
     expect(await db.session.get("current")).toBeUndefined();
     expect(useAppStore().session).toBeNull();

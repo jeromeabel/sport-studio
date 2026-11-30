@@ -26,9 +26,12 @@ export type CardSubject =
     }
   | { kind: "activity"; activity?: Activity; label: string };
 
+/** Séance prévue remplacée : `slug` pour le journal et les routes, `title` pour l'affichage. */
+export type Replaced = { slug: string; title: string };
+
 export type DayCard =
   | { state: "empty" }
-  | { state: "planned"; subject: CardSubject; replaces?: string }
+  | { state: "planned"; subject: CardSubject; replaces?: Replaced }
   | { state: "running"; subject: CardSubject; at: number; of: number }
   | { state: "unsaved"; subject: CardSubject }
   | {
@@ -38,7 +41,7 @@ export type DayCard =
       minutes?: number;
       done?: number;
       of?: number;
-      replaces?: string;
+      replaces?: Replaced;
       declared: boolean;
     }
   | {
@@ -78,7 +81,10 @@ export function dayCard(a: {
   });
   if (!main) return { state: "empty" };
 
-  const titleOf = (slug: string) => bundle.seances.find((s) => s.slug === slug)?.title ?? slug;
+  const replaced = (slug: string): Replaced => ({
+    slug,
+    title: bundle.seances.find((s) => s.slug === slug)?.title ?? slug,
+  });
   const seanceSubject = (slug: string): CardSubject => {
     const seance = bundle.seances.find((s) => s.slug === slug);
     const steps = buildPlan({
@@ -164,7 +170,7 @@ export function dayCard(a: {
         },
         entryId: finished.id,
         ...(finished.durationMin !== undefined && { minutes: finished.durationMin }),
-        replaces: titleOf(slug),
+        replaces: replaced(slug),
         declared: false,
       };
     const declared = finished.status === "declared";
@@ -181,7 +187,7 @@ export function dayCard(a: {
           done: finished.steps.filter((x) => x.state === "done").length,
           of: finished.steps.length,
         }),
-      ...(finished.seance !== slug && { replaces: titleOf(slug) }),
+      ...(finished.seance !== slug && { replaces: replaced(slug) }),
     };
   }
 
@@ -209,7 +215,7 @@ export function dayCard(a: {
         to: imprevu.to,
       };
     if (replacement !== undefined)
-      return { state: "planned", subject: seanceSubject(replacement), replaces: titleOf(slug) };
+      return { state: "planned", subject: seanceSubject(replacement), replaces: replaced(slug) };
     return { state: "dropped", subject: seanceSubject(slug), imprevuId: imprevu.id };
   }
 
@@ -238,7 +244,7 @@ export function cardSummary(card: DayCard): string {
         s.kind === "seance" && s.minutes !== undefined && `${s.minutes} min`,
         s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
-        card.replaces !== undefined && `à la place de ${card.replaces}`,
+        card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     }
     case "done":
@@ -248,7 +254,7 @@ export function cardSummary(card: DayCard): string {
         card.done !== undefined &&
           card.of !== undefined &&
           `${plural(card.done, "exercice")} sur ${card.of}`,
-        card.replaces !== undefined && `à la place de ${card.replaces}`,
+        card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     case "stopped":
       return join([

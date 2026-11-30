@@ -31,8 +31,14 @@ const planned = computed(() => {
     session: store.session,
   });
   if (card.state !== "planned" || card.subject.kind !== "seance") return undefined;
-  const { slug, title, minutes } = card.subject;
-  return { slug: card.replaces ?? slug, title, minutes };
+  // Déjà remplacée (imprévu `replaced`) : on remplace toujours la séance d'origine.
+  if (!card.replaces) {
+    const { slug, title, minutes } = card.subject;
+    return { slug, title, minutes };
+  }
+  const { slug, title } = card.replaces;
+  const minutes = store.bundle.seances.find((s) => s.slug === slug)?.minutes;
+  return { slug, title, minutes };
 });
 
 const choices = computed(() =>

@@ -241,6 +241,19 @@ describe("effectiveItems", () => {
     expect(on(seanceEntry("2026-11-24"))).toHaveLength(1);
   });
 
+  test("activité faite à la place au jour d'origine : la séance décalée arrive quand même (R10)", () => {
+    const act: JournalEntry = {
+      kind: "activity",
+      id: "a-r",
+      date: "2026-11-23",
+      label: "Footing",
+      replaces: "renfo",
+    };
+    expect(effectiveItems(undefined, "2026-11-26", [act, moved], bundleFixture)).toEqual([
+      { seance: "renfo", main: true, movedFrom: "2026-11-23" },
+    ]);
+  });
+
   test("autre jour, autre choix, séance absente du bundle ou bundle nul : ignorée", () => {
     const gone = imprevu({
       date: "2026-11-23",

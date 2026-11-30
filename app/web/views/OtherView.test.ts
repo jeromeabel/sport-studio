@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
+import { imprevuId, type JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
@@ -22,8 +23,11 @@ const bundle: Bundle = {
   ),
 };
 
-async function mountView(today = "2026-11-23", b: Bundle = bundle) {
-  const db = makeDb(crypto.randomUUID());
+async function mountView(
+  today = "2026-11-23",
+  b: Bundle = bundle,
+  db = makeDb(crypto.randomUUID()),
+) {
   appDeps.db = db;
   appDeps.today = () => today;
   await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
@@ -37,6 +41,16 @@ async function mountView(today = "2026-11-23", b: Bundle = bundle) {
   await flushPromises();
   return { w, store, router };
 }
+
+/** Renfo prévue lundi, déjà remplacée par Mixte. */
+const replacedByMixte: JournalEntry = {
+  kind: "imprevu",
+  id: imprevuId("2026-11-23", "renfo"),
+  date: "2026-11-23",
+  seance: "renfo",
+  choice: "replaced",
+  replacement: "mixte",
+};
 
 const choice = (w: Awaited<ReturnType<typeof mountView>>["w"], text: string) =>
   w.findAll("[data-testid=choice]").find((c) => c.text().includes(text))!;
@@ -105,6 +119,32 @@ describe("OtherView", () => {
       replaces: "renfo",
     });
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  test("séance déjà remplacée (imprévu replaced) : replaces = slug de la séance prévue, pas son titre", async () => {
+    const db = makeDb(crypto.randomUUID());
+    await db.journal.put(replacedByMixte);
+    const { w, store, router } = await mountView("2026-11-23", bundle, db);
+    expect(w.get("[data-testid=context]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    await choice(w, "Marche").trigger("click");
+    await flushPromises();
+    [...document.body.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("C'est fait"))!
+      .click();
+    await flushPromises();
+    await vi.waitFor(() => expect(store.journal.some((e) => e.kind === "activity")).toBe(true));
+    expect(store.journal.find((e) => e.kind === "activity")).toMatchObject({ replaces: "renfo" });
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  test("séance déjà remplacée : choisir une séance part avec ?replaces=<slug>", async () => {
+    const db = makeDb(crypto.randomUUID());
+    await db.journal.put(replacedByMixte);
+    const { w, router } = await mountView("2026-11-23", bundle, db);
+    await choice(w, "Tout en pause").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("seance");
+    expect(router.currentRoute.value.query.replaces).toBe("renfo");
   });
 
   test("activité libre : libellé puis même feuille", async () => {

@@ -80,10 +80,16 @@ describe("DayCard", () => {
     expect(full(w)).toHaveLength(0);
   });
 
-  test("activité principale : C'est fait plein", () => {
+  test("activité principale : C'est fait plein, Autre chose seul geste (R9)", () => {
     const w = show({ state: "planned", subject: activity });
     expect(full(w).map((b) => b.text())).toEqual(["C'est fait"]);
-    expect(labels(w)).toContain("Autre chose");
+    expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
+  });
+
+  test("activité, autre jour : pas de Voir (R9)", () => {
+    expect(labels(show({ state: "planned", subject: activity }, false))).toEqual([]);
+    const done: Card = { state: "done", subject: activity, entryId: "e", declared: false };
+    expect(labels(show(done, false))).toEqual([]);
   });
 
   test("autre jour : seulement Voir", () => {

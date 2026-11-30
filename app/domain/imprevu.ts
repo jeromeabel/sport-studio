@@ -151,7 +151,10 @@ export function imprevuLine(e: ImprevuEntry, titleOf: (slug: string) => string):
   return `Imprévu · ${reason}${issue}`;
 }
 
-/** Entrée de journal d'un choix : id déterministe, seuls les champs du choix. */
+/**
+ * Entrée de journal d'un choix : id déterministe, seuls les champs du choix. `updatedAt` (`now`,
+ * maintenant par défaut) : refaire un geste écrase le même id, l'import garde le plus récent.
+ */
 export function buildImprevuEntry(a: {
   date: string;
   seance: string;
@@ -161,6 +164,7 @@ export function buildImprevuEntry(a: {
   week?: number;
   progress?: { done: number; of: number };
   pain?: Pain;
+  now?: string;
 }): ImprevuEntry {
   const o = a.option;
   return {
@@ -176,6 +180,7 @@ export function buildImprevuEntry(a: {
     ...(o.choice === "replaced" && { replacement: o.replacement }),
     ...(a.progress !== undefined && { progress: a.progress }),
     ...(a.pain !== undefined && { pain: a.pain }),
+    updatedAt: a.now ?? new Date().toISOString(),
   };
 }
 

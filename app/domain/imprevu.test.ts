@@ -349,6 +349,7 @@ describe("imprevuFor", () => {
 
 describe("buildImprevuEntry", () => {
   const base = { date: LUN, seance: "jambes" };
+  const NOW = "2026-11-23T09:00:00.000Z";
   test("id déterministe, champs du choix seulement, entrée valide", () => {
     const moved = buildImprevuEntry({
       ...base,
@@ -356,6 +357,7 @@ describe("buildImprevuEntry", () => {
       option: { choice: "moved", to: "2026-11-26", label: "Décaler à jeudi" },
       programme: "base",
       week: 2,
+      now: NOW,
     });
     expect(moved).toEqual({
       kind: "imprevu",
@@ -367,12 +369,14 @@ describe("buildImprevuEntry", () => {
       reason: "time",
       choice: "moved",
       to: "2026-11-26",
+      updatedAt: NOW,
     });
     expect(ImprevuEntry.safeParse(moved).success).toBe(true);
     const replaced = buildImprevuEntry({
       ...base,
       reason: "fatigue",
       option: { choice: "replaced", replacement: "douce", label: "Séance légère : Douce" },
+      now: NOW,
     });
     expect(replaced).toEqual({
       kind: "imprevu",
@@ -382,6 +386,7 @@ describe("buildImprevuEntry", () => {
       reason: "fatigue",
       choice: "replaced",
       replacement: "douce",
+      updatedAt: NOW,
     });
     const rest = buildImprevuEntry({
       ...base,
@@ -393,6 +398,14 @@ describe("buildImprevuEntry", () => {
     expect(rest).toMatchObject({ choice: "rest", progress: { done: 2, of: 5 }, pain: 5 });
     expect(rest).not.toHaveProperty("to");
     expect(ImprevuEntry.safeParse(rest).success).toBe(true);
+  });
+
+  test("updatedAt : horodatage du choix, maintenant par défaut (R11)", () => {
+    const e = buildImprevuEntry({
+      ...base,
+      option: { choice: "dropped", label: "Laisser tomber" },
+    });
+    expect(e.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
   });
 });
 

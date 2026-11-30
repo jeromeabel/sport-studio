@@ -291,16 +291,20 @@ async function once(fn: () => Promise<unknown>): Promise<void> {
   }
 }
 
-const goSeance = (slug: string, day: Day = dayKey.value) =>
-  router.push({ name: "seance", params: { slug }, query: { day } });
+/** `replaces` : séance prévue que celle-ci remplace (SeanceView la relaie au lancement). */
+const goSeance = (slug: string, day: Day = dayKey.value, replaces?: string) =>
+  router.push({
+    name: "seance",
+    params: { slug },
+    query: { day, ...(replaces !== undefined && { replaces }) },
+  });
 const goPlayer = (slug: string) => router.push({ name: "player", params: { slug } });
 
 function onStart(): void {
   const c = card.value;
   if (c.state !== "planned" || c.subject.kind !== "seance") return;
-  const replaces = c.replaces !== undefined ? mainSlug.value : undefined;
   void starter.request(c.subject.slug, dayKey.value, {
-    ...(replaces !== undefined && { replaces }),
+    ...(c.replaces !== undefined && { replaces: c.replaces.slug }),
   });
 }
 
@@ -309,12 +313,15 @@ function onResume(): void {
   if (row) void goPlayer(row.seance);
 }
 
+/** Activités : pas de « Voir » sur leur carte (R9) ; le garde reste. */
 function onView(): void {
   const c = card.value;
   if (c.state === "empty" || c.subject.kind !== "seance") return;
-  void goSeance(c.subject.slug);
+  const replaces = c.state === "planned" ? c.replaces?.slug : undefined;
+  void goSeance(c.subject.slug, dayKey.value, replaces);
 }
 
+/** Activités : pas de « Pas aujourd'hui » (R9) ; sans séance principale, rien n'est écrit. */
 function onDrop(): void {
   const slug = mainSlug.value;
   if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));

@@ -66,7 +66,9 @@ const noteClass = computed(() =>
       </div>
 
       <template v-if="!interactive">
-        <Button type="button" variant="outline" size="xl" @click="emit('view')">Voir</Button>
+        <Button v-if="!isActivity" type="button" variant="outline" size="xl" @click="emit('view')"
+          >Voir</Button
+        >
       </template>
       <template v-else>
         <Button
@@ -108,9 +110,12 @@ const noteClass = computed(() =>
           >{{ resumeLabel }}</Button
         >
 
+        <!-- Activité : ni « Pas aujourd'hui » ni « Voir » (R9), « Autre chose » seulement. -->
         <div v-if="card.state === 'planned'" class="flex gap-2">
-          <GestureButton :icon="Ban" label="Pas aujourd'hui" @click="emit('drop')" />
-          <GestureButton :icon="Eye" label="Voir" @click="emit('view')" />
+          <template v-if="!isActivity">
+            <GestureButton :icon="Ban" label="Pas aujourd'hui" @click="emit('drop')" />
+            <GestureButton :icon="Eye" label="Voir" @click="emit('view')" />
+          </template>
           <GestureButton :icon="Plus" label="Autre chose" @click="emit('other')" />
         </div>
         <Button

@@ -423,6 +423,35 @@ describe("HomeView", () => {
     expect(await db.session.get("current")).toMatchObject({ seance: "mixte", replaces: "renfo" });
   });
 
+  test("séance prévue à la place : « Voir » ouvre la remplaçante avec ?replaces=<slug>", async () => {
+    const replaced: JournalEntry = {
+      kind: "imprevu",
+      id: imprevuId("2026-11-23", "renfo"),
+      date: "2026-11-23",
+      seance: "renfo",
+      choice: "replaced",
+      replacement: "mixte",
+    };
+    const { w, router } = await mountHome({ today: "2026-11-23", journal: [replaced] });
+    await tap(w, "Voir");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
+    expect(router.currentRoute.value.params.slug).toBe("mixte");
+    expect(router.currentRoute.value.query).toMatchObject({ day: "lun", replaces: "renfo" });
+  });
+
+  test("activité principale : ni « Pas aujourd'hui » ni « Voir », aujourd'hui comme un autre jour (R9)", async () => {
+    const { w } = await mountHome({ today: "2026-11-04" }); // mercredi : marche
+    const labels = card(w)
+      .findAll("button")
+      .map((b) => b.text().replace(/\s+/g, " ").trim());
+    expect(labels).toEqual(["C'est fait", "Autre chose"]);
+    w.unmount();
+    const { w: w2 } = await mountHome({ today: "2026-11-02" }); // lundi, mercredi à venir
+    await w2.get("[data-testid=day-mer]").trigger("click");
+    expect(card(w2).text()).toContain("Marche");
+    expect(card(w2).findAll("button")).toHaveLength(0);
+  });
+
   describe("bande de la semaine", () => {
     test("marques et icônes tirées de la carte de chaque jour", async () => {
       const { w } = await mountHome({
