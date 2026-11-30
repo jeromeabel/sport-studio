@@ -24,6 +24,25 @@ export async function checkDist(dir: string): Promise<string[]> {
   return hits;
 }
 
+/** Ce que le service worker doit précacher pour que la séance tienne hors ligne. */
+const PRECACHE_NEEDS: { label: string; test: (url: string) => boolean }[] = [
+  { label: "index.html", test: (u) => u === "index.html" },
+  { label: "assets/*.js", test: (u) => /^assets\/[^/]+\.js$/.test(u) },
+  { label: "assets/*.css", test: (u) => /^assets\/[^/]+\.css$/.test(u) },
+  { label: "assets/*.woff2", test: (u) => /^assets\/[^/]+\.woff2$/.test(u) },
+];
+
+/** URL du manifeste de précache injecté dans `sw.js`. */
+export function precacheUrls(sw: string): string[] {
+  return [...sw.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1]!);
+}
+
+/** Ce qui manque au précache de `sw.js` (vide si tout y est). */
+export function missingPrecache(sw: string): string[] {
+  const urls = precacheUrls(sw);
+  return PRECACHE_NEEDS.filter((n) => !urls.some(n.test)).map((n) => n.label);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const hits = await checkDist("dist");
   if (hits.length > 0) {
@@ -31,4 +50,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   console.log("dist/ : aucun code du studio.");
+  const missing = missingPrecache(await readFile(join("dist", "sw.js"), "utf8"));
+  if (missing.length > 0) {
+    console.error(`Précache du service worker incomplet, manque : ${missing.join(", ")}`);
+    process.exit(1);
+  }
+  console.log("dist/sw.js : précache complet (index.html, js, css, woff2).");
 }
