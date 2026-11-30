@@ -190,6 +190,30 @@ describe("SeanceView", () => {
     expect(w.vm.$route.params.date).toBe("2026-11-23");
   });
 
+  test("jour passé + autre=1 : Je l'ai faite écrit une séance déclarée datée, sans replaces", async () => {
+    const w = await mountSeance("/seance/mixte?date=2026-11-24&autre=1", [], "2026-11-26");
+    const did = w.findAll("button").find((b) => b.text() === "Je l'ai faite")!;
+    await did.trigger("click");
+    await did.trigger("click"); // double tap : une seule entrée
+    await flushPromises();
+    const store = useAppStore();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "seance",
+      date: "2026-11-24",
+      seance: "mixte",
+      status: "declared",
+    });
+    expect("replaces" in store.journal[0]!).toBe(false);
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("day"));
+    expect(await appDeps.db.journal.count()).toBe(1);
+  });
+
+  test("autre jour sans étape : « Aucune étape ce jour-là. »", async () => {
+    const w = await mountSeance("/seance/tout-en-pause?date=2026-11-27", [], "2026-11-23");
+    expect(w.text()).toContain("Aucune étape ce jour-là.");
+  });
+
   test("jour passé sans replaces : ni Commencer ni Je l'ai faite", async () => {
     const w = await mountSeance("/seance/renfo?date=2026-11-23", [], "2026-11-25");
     expect(startButtons(w)).toHaveLength(0);

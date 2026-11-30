@@ -217,6 +217,26 @@ describe("OtherView", () => {
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23", replaces: "renfo" });
   });
 
+  test("jour passé sans séance prévue : séance choisie avec autre=1, sans replaces", async () => {
+    const { w, router } = await mountView(
+      "2026-11-26",
+      bundle,
+      undefined,
+      "/autre?date=2026-11-24", // mardi : rien de prévu
+    );
+    await choice(w, "Mixte").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-24", autre: "1" });
+  });
+
+  test("jour à venir avec activité prévue : rien à remplacer, aucune séance", async () => {
+    const { w } = await mountView("2026-11-23", bundle, undefined, "/autre?date=2026-11-25");
+    expect(w.text()).toContain("Rien à remplacer ce jour-là.");
+    expect(w.findAll("[data-testid=choice]")).toHaveLength(0);
+    expect(w.find("[data-testid=chip-favoris]").exists()).toBe(false);
+    expect(w.text()).not.toContain("Ajouter une activité");
+  });
+
   test("puce Favoris filtre", async () => {
     localStorage.setItem("favoris", JSON.stringify(["mixte"]));
     const { w } = await mountView();

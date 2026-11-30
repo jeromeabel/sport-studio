@@ -74,6 +74,12 @@ const replaces = computed(() => {
   const q = route.query.replaces;
   return typeof q === "string" && q !== "" ? q : undefined;
 });
+/** `autre=1` : venue de « Autre chose » un jour passé sans séance à remplacer. */
+const fromOther = computed(() => route.query.autre === "1");
+/** Jour passé : « Je l'ai faite » seulement venu de « Autre chose » (la carte a son bouton). */
+const canDeclarePast = computed(
+  () => mode.value === "past" && (replaces.value !== undefined || fromOther.value),
+);
 const quick = computed(() => seance.value?.quick === true);
 const { isFavorite, toggle } = useFavorites();
 
@@ -83,27 +89,44 @@ const gestureCtx = () => ({
   ...(week.value !== null && { week: week.value }),
 });
 
-/** « La prévoir aujourd'hui » / « ce jour-là » : prend la place de la prévue, sans la lancer. */
-async function planInstead(): Promise<void> {
-  if (!replaces.value) return;
-  await store.addEntry(
-    planReplacementEntry({ ...gestureCtx(), seance: replaces.value, replacement: slug.value }),
-  );
-  await router.push(back.value);
+/** Un geste qui écrit ne part qu'une fois (double tap). */
+const busy = ref(false);
+async function once(fn: () => Promise<unknown>): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await fn();
+  } finally {
+    busy.value = false;
+  }
 }
 
-/** « Je l'ai faite » (jour passé, à la place de la prévue) : séance déclarée, datée du jour vu. */
-async function declarePast(): Promise<void> {
-  if (!replaces.value) return;
-  await store.addEntry(
-    declaredSeanceEntry({
-      date: date.value,
-      seance: slug.value,
-      replaces: replaces.value,
-      now: new Date().toISOString(),
-    }),
-  );
-  await router.push(back.value);
+/** « La prévoir aujourd'hui » / « ce jour-là » : prend la place de la prévue, sans la lancer. */
+function planInstead(): Promise<void> {
+  const seance = replaces.value;
+  if (!seance) return Promise.resolve();
+  return once(async () => {
+    await store.addEntry(
+      planReplacementEntry({ ...gestureCtx(), seance, replacement: slug.value }),
+    );
+    await router.push(back.value);
+  });
+}
+
+/** « Je l'ai faite » (jour passé) : séance déclarée, datée du jour vu, `replaces` s'il y en a. */
+function declarePast(): Promise<void> {
+  const r = replaces.value;
+  return once(async () => {
+    await store.addEntry(
+      declaredSeanceEntry({
+        date: date.value,
+        seance: slug.value,
+        ...(r !== undefined && { replaces: r }),
+        now: new Date().toISOString(),
+      }),
+    );
+    await router.push(back.value);
+  });
 }
 
 /** « Fait » sur une séance rapide : déclarée, sans détail. */
@@ -214,7 +237,9 @@ async function resetAdjust(): Promise<void> {
 
       <ConseilList :lines="conseils" />
 
-      <p v-if="plan.length === 0">Aucune étape aujourd'hui.</p>
+      <p v-if="plan.length === 0">
+        {{ isToday ? "Aucune étape aujourd'hui." : "Aucune étape ce jour-là." }}
+      </p>
 
       <section v-for="(phase, i) in phases" :key="`${i}-${phase.title}`" class="flex flex-col">
         <h2 class="text-base font-semibold text-muted-foreground">{{ phase.title }}</h2>
@@ -265,11 +290,11 @@ async function resetAdjust(): Promise<void> {
         </Button>
       </div>
       <div
-        v-else-if="plan.length > 0 && replaces"
+        v-else-if="plan.length > 0 && (canDeclarePast || (mode === 'future' && replaces))"
         class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
       >
         <Button
-          v-if="mode === 'past'"
+          v-if="canDeclarePast"
           type="button"
           variant="default"
           size="primary-action"

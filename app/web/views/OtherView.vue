@@ -56,9 +56,14 @@ const choices = computed(() => {
     onlyFavorites: onlyFavorites.value,
   });
   if (mode.value !== "future") return all;
-  const seances = (list: Choice[]) => list.filter((c) => c.kind === "seance");
+  // Jour à venir : seulement des séances, et seulement à la place d'une séance prévue.
+  const seances = (list: Choice[]) =>
+    planned.value ? list.filter((c) => c.kind === "seance") : [];
   return { shorter: seances(all.shorter), recent: seances(all.recent), all: seances(all.all) };
 });
+
+/** Jour à venir sans séance prévue : rien à remplacer, rien à proposer. */
+const nothing = computed(() => mode.value === "future" && !planned.value);
 
 const context = computed(() =>
   planned.value
@@ -94,7 +99,9 @@ function pick(c: Choice): void {
       params: { slug: c.slug },
       query: {
         ...(mode.value !== "today" && { date: date.value }),
-        ...(planned.value && { replaces: planned.value.slug }),
+        ...(planned.value
+          ? { replaces: planned.value.slug }
+          : mode.value === "past" && { autre: "1" }),
       },
     });
     return;
@@ -142,69 +149,78 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
       <p v-if="context" data-testid="context" class="text-muted-foreground">{{ context }}</p>
     </div>
 
-    <button
-      type="button"
-      data-testid="chip-favoris"
-      :aria-pressed="onlyFavorites"
-      class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
-      @click="onlyFavorites = !onlyFavorites"
-    >
-      <Star class="size-5" aria-hidden="true" />
-      Favoris
-    </button>
+    <p v-if="nothing" data-testid="nothing" class="text-muted-foreground">
+      Rien à remplacer ce jour-là.
+    </p>
 
-    <template
-      v-for="section in [
-        { id: 'shorter', title: 'Plus court', list: choices.shorter },
-        { id: 'recent', title: 'Récents et favoris', list: choices.recent },
-        { id: 'all', title: 'Tout', list: choices.all },
-      ]"
-      :key="section.id"
-    >
-      <section
-        v-if="section.id !== 'shorter' || section.list.length > 0"
-        :data-testid="`section-${section.id}`"
-        class="flex flex-col gap-2"
+    <template v-else>
+      <button
+        type="button"
+        data-testid="chip-favoris"
+        :aria-pressed="onlyFavorites"
+        class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+        @click="onlyFavorites = !onlyFavorites"
       >
-        <h2 class="text-base font-semibold text-muted-foreground">{{ section.title }}</h2>
-        <ul class="flex flex-col gap-2">
-          <li v-for="c in section.list" :key="c.kind === 'seance' ? `s:${c.slug}` : `a:${c.label}`">
-            <button
-              type="button"
-              data-testid="choice"
-              class="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left"
-              @click="pick(c)"
-            >
-              <component :is="iconOf(c)" class="size-6 shrink-0" aria-hidden="true" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-lg font-semibold">{{ titleOf(c) }}</span>
-                <span v-if="subOf(c)" class="block text-sm text-muted-foreground">{{
-                  subOf(c)
-                }}</span>
-              </span>
-            </button>
-          </li>
-        </ul>
-      </section>
-    </template>
+        <Star class="size-5" aria-hidden="true" />
+        Favoris
+      </button>
 
-    <div v-if="mode !== 'future'" class="flex flex-col gap-2">
-      <Button v-if="!adding" type="button" variant="outline" size="xl" @click="adding = true">
-        <Plus class="size-5" aria-hidden="true" />
-        Ajouter une activité
-      </Button>
-      <form v-else class="flex flex-col gap-2" @submit.prevent="startFree">
-        <label class="flex flex-col gap-1">
-          <span class="text-base">Nom de l'activité</span>
-          <input
-            v-model="freeLabel"
-            type="text"
-            class="min-h-12 rounded-lg border border-border bg-background px-3 text-base"
-          />
-        </label>
-        <Button type="submit" variant="outline" size="xl">Continuer</Button>
-      </form>
-    </div>
+      <template
+        v-for="section in [
+          { id: 'shorter', title: 'Plus court', list: choices.shorter },
+          { id: 'recent', title: 'Récents et favoris', list: choices.recent },
+          { id: 'all', title: 'Tout', list: choices.all },
+        ]"
+        :key="section.id"
+      >
+        <section
+          v-if="section.id !== 'shorter' || section.list.length > 0"
+          :data-testid="`section-${section.id}`"
+          class="flex flex-col gap-2"
+        >
+          <h2 class="text-base font-semibold text-muted-foreground">{{ section.title }}</h2>
+          <ul class="flex flex-col gap-2">
+            <li
+              v-for="c in section.list"
+              :key="c.kind === 'seance' ? `s:${c.slug}` : `a:${c.label}`"
+            >
+              <button
+                type="button"
+                data-testid="choice"
+                class="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left"
+                @click="pick(c)"
+              >
+                <component :is="iconOf(c)" class="size-6 shrink-0" aria-hidden="true" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-lg font-semibold">{{ titleOf(c) }}</span>
+                  <span v-if="subOf(c)" class="block text-sm text-muted-foreground">{{
+                    subOf(c)
+                  }}</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </template>
+
+      <div v-if="mode !== 'future'" class="flex flex-col gap-2">
+        <Button v-if="!adding" type="button" variant="outline" size="xl" @click="adding = true">
+          <Plus class="size-5" aria-hidden="true" />
+          Ajouter une activité
+        </Button>
+        <form v-else class="flex flex-col gap-2" @submit.prevent="startFree">
+          <label class="flex flex-col gap-1">
+            <span class="text-base">Nom de l'activité</span>
+            <input
+              v-model="freeLabel"
+              type="text"
+              class="min-h-12 rounded-lg border border-border bg-background px-3 text-base"
+            />
+          </label>
+          <Button type="submit" variant="outline" size="xl">Continuer</Button>
+        </form>
+      </div>
+    </template>
 
     <ActivitySheet
       v-if="sheet"
