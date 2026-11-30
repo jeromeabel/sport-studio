@@ -10,8 +10,8 @@ import { isSessionActive } from "../../domain/home";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
-import { DAYS, type Day, type Dose } from "../../domain/schema";
-import { dayOf } from "../../domain/week";
+import type { Day, Dose } from "../../domain/schema";
+import { dayOf, weekAt } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import ConseilList from "@/components/ConseilList.vue";
 import AdjustDialog from "@/components/AdjustDialog.vue";
@@ -20,6 +20,7 @@ import StepCard from "@/components/StepCard.vue";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useFavorites } from "../composables/useFavorites";
 import { useStartSession } from "../composables/useStartSession";
+import { useViewedDate } from "../composables/useViewedDate";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -28,12 +29,13 @@ const router = useRouter();
 const starter = useStartSession();
 
 const slug = computed(() => String(route.params.slug));
-const day = computed<Day>(() => {
-  const q = route.query.day;
-  return typeof q === "string" && (DAYS as readonly string[]).includes(q)
-    ? (q as Day)
-    : dayOf(store.today);
-});
+/** Jour vu (`?date=`, défaut aujourd'hui) : son jour de semaine et sa semaine de programme. */
+const { date, mode, back } = useViewedDate();
+const day = computed<Day>(() => dayOf(date.value));
+/** Aujourd'hui : la semaine courante, celle que « Commencer » lance ; sinon celle du jour vu. */
+const week = computed<number | null>(() =>
+  mode.value === "today" ? store.currentWeek : weekAt(store.bundle?.programme, date.value),
+);
 const seance = computed(() => store.bundle?.seances.find((s) => s.slug === slug.value));
 const plan = computed<PlanStep[]>(() =>
   store.bundle && seance.value
@@ -41,7 +43,7 @@ const plan = computed<PlanStep[]>(() =>
         bundle: store.bundle,
         seance: slug.value,
         day: day.value,
-        week: store.currentWeek,
+        week: week.value,
         adjustments: store.adjustments,
         ...(isToday.value && { today: store.today }),
       })
@@ -66,7 +68,7 @@ const phases = computed(() =>
 );
 
 /** Commencer seulement le jour même : l'entrée de journal est datée d'aujourd'hui. */
-const isToday = computed(() => day.value === dayOf(store.today));
+const isToday = computed(() => mode.value === "today");
 
 const replaces = computed(() => {
   const q = route.query.replaces;
@@ -76,18 +78,32 @@ const quick = computed(() => seance.value?.quick === true);
 const { isFavorite, toggle } = useFavorites();
 
 const gestureCtx = () => ({
-  date: store.today,
+  date: date.value,
   ...(store.bundle?.programme && { programme: store.bundle.programme.slug }),
-  ...(store.currentWeek !== null && { week: store.currentWeek }),
+  ...(week.value !== null && { week: week.value }),
 });
 
-/** « La prévoir aujourd'hui » : la séance prend la place de la prévue, sans la lancer. */
+/** « La prévoir aujourd'hui » / « ce jour-là » : prend la place de la prévue, sans la lancer. */
 async function planInstead(): Promise<void> {
   if (!replaces.value) return;
   await store.addEntry(
     planReplacementEntry({ ...gestureCtx(), seance: replaces.value, replacement: slug.value }),
   );
-  await router.push({ name: "home" });
+  await router.push(back.value);
+}
+
+/** « Je l'ai faite » (jour passé, à la place de la prévue) : séance déclarée, datée du jour vu. */
+async function declarePast(): Promise<void> {
+  if (!replaces.value) return;
+  await store.addEntry(
+    declaredSeanceEntry({
+      date: date.value,
+      seance: slug.value,
+      replaces: replaces.value,
+      now: new Date().toISOString(),
+    }),
+  );
+  await router.push(back.value);
 }
 
 /** « Fait » sur une séance rapide : déclarée, sans détail. */
@@ -102,10 +118,14 @@ const inProgress = computed(
   () => isSessionActive(store.session) && store.session?.seance === slug.value,
 );
 
-/** Ajustement : jamais sur une étape `caution` ; la base est la dose prévue de la semaine bornée. */
+/**
+ * Ajustement : jamais sur une étape `caution` ; la base est la dose prévue de la semaine bornée.
+ * Un jour vu dans une autre semaine n'en a pas : sa base serait élaguée au prochain chargement.
+ */
 const planned = (p: PlanStep): Dose | undefined =>
   store.bundle ? plannedDose(store.bundle, slug.value, p.step.id, store.currentWeek) : undefined;
-const canAdjust = (p: PlanStep): boolean => !p.caution && adjustFields(planned(p)).length > 0;
+const canAdjust = (p: PlanStep): boolean =>
+  week.value === store.currentWeek && !p.caution && adjustFields(planned(p)).length > 0;
 
 const adjusting = ref<PlanStep | null>(null);
 const adjustOpen = computed({
@@ -244,7 +264,28 @@ async function resetAdjust(): Promise<void> {
           La prévoir aujourd'hui
         </Button>
       </div>
-      <p v-else-if="plan.length > 0" class="text-muted-foreground" data-testid="not-today">
+      <div
+        v-else-if="plan.length > 0 && replaces"
+        class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
+      >
+        <Button
+          v-if="mode === 'past'"
+          type="button"
+          variant="default"
+          size="primary-action"
+          @click="declarePast"
+        >
+          Je l'ai faite
+        </Button>
+        <Button v-else type="button" variant="outline" size="xl" @click="planInstead">
+          La prévoir ce jour-là
+        </Button>
+      </div>
+      <p
+        v-else-if="plan.length > 0 && mode === 'future'"
+        class="text-muted-foreground"
+        data-testid="not-today"
+      >
         À commencer le jour même.
       </p>
     </template>

@@ -27,6 +27,7 @@ async function mountView(
   today = "2026-11-23",
   b: Bundle = bundle,
   db = makeDb(crypto.randomUUID()),
+  url = "/autre",
 ) {
   appDeps.db = db;
   appDeps.today = () => today;
@@ -35,7 +36,7 @@ async function mountView(
   const store = useAppStore();
   await store.load();
   const router = makeRouter(createMemoryHistory());
-  await router.push("/autre");
+  await router.push(url);
   await router.isReady();
   const w = mount(OtherView, { global: { plugins: [router] }, attachTo: document.body });
   await flushPromises();
@@ -162,6 +163,58 @@ describe("OtherView", () => {
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ label: "Yoga", replaces: "renfo" });
+  });
+
+  test("jour passé : contexte « Lundi 23, à la place de Renfo »", async () => {
+    const { w } = await mountView("2026-11-26", bundle, undefined, "/autre?date=2026-11-23");
+    expect(w.get("[data-testid=context]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
+  });
+
+  test("jour passé : activité enregistrée datée du jour vu avec replaces, retour /jour/:date", async () => {
+    const { w, store, router } = await mountView(
+      "2026-11-26",
+      bundle,
+      undefined,
+      "/autre?date=2026-11-23",
+    );
+    await choice(w, "Marche").trigger("click");
+    await flushPromises();
+    [...document.body.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("C'est fait"))!
+      .click();
+    await flushPromises();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "activity",
+      date: "2026-11-23",
+      label: "Marche",
+      replaces: "renfo",
+    });
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("day"));
+    expect(router.currentRoute.value.params.date).toBe("2026-11-23");
+  });
+
+  test("jour à venir : aucune activité proposée", async () => {
+    const { w } = await mountView("2026-11-17", bundle, undefined, "/autre?date=2026-11-23");
+    expect(w.get("[data-testid=context]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
+    const names = w.findAll("[data-testid=choice]").map((c) => c.text());
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.some((n) => n.includes("Marche"))).toBe(false);
+    expect(w.text()).not.toContain("Ajouter une activité");
+  });
+
+  test("séance choisie : /seance/:slug?date=…&replaces=…", async () => {
+    const { w, router } = await mountView(
+      "2026-11-26",
+      bundle,
+      undefined,
+      "/autre?date=2026-11-23",
+    );
+    await choice(w, "Mixte").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("seance");
+    expect(router.currentRoute.value.params.slug).toBe("mixte");
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23", replaces: "renfo" });
   });
 
   test("puce Favoris filtre", async () => {

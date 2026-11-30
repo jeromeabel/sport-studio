@@ -17,6 +17,13 @@ function fromDayNumber(n: number): string {
   return new Date(n * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** `AAAA-MM-JJ` d'un vrai jour du calendrier. */
+export function isDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 /** Jour de la semaine (L→D) d'une date `AAAA-MM-JJ`. */
 export function dayOf(date: string): Day {
   const index = (((dayNumber(date) + 3) % 7) + 7) % 7; // 1970-01-01 = jeudi
@@ -46,6 +53,13 @@ export function programmeWeek(
   const plan = p.schedule.find((w) => w.week === week) ?? p.schedule[0];
   if (!plan) throw new Error("programme sans semaine");
   return { week, of: p.weeks, phase, plan };
+}
+
+/** Semaine du programme à `date` ; `null` sans programme ou hors de ses semaines. */
+export function weekAt(p: BundleProgramme | null | undefined, date: string): number | null {
+  if (!p) return null;
+  const w = programmeWeek(p, date);
+  return w.phase === "during" ? w.week : null;
 }
 
 /** Élément principal : `main`, sinon le premier. */

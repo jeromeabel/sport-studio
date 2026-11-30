@@ -11,13 +11,7 @@ import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintMonth from "./print/PrintMonth.vue";
 import { useAppStore } from "./stores/app";
-
-/** `AAAA-MM-JJ` d'un vrai jour du calendrier. */
-function isDate(s: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-}
+import { isDate } from "../domain/week";
 
 /** Routes du studio ajoutées (dev seulement) ; à attendre avant la première navigation. */
 export let studioReady: Promise<void> = Promise.resolve();

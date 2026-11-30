@@ -18,10 +18,14 @@ const conseil = (id: string, source: "moi" | "soignant" | "coach", date: string)
   text: `texte ${id}`,
 });
 
-async function mountSeance(url: string, conseils: (typeof bundleFixture)["conseils"] = []) {
+async function mountSeance(
+  url: string,
+  conseils: (typeof bundleFixture)["conseils"] = [],
+  today = "2026-11-23", // lundi, semaine 4
+) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
-  appDeps.today = () => "2026-11-23"; // lundi
+  appDeps.today = () => today;
   await db.bundle.put({
     id: "current",
     bundle: { ...bundleFixture, conseils },
@@ -50,19 +54,19 @@ describe("SeanceView", () => {
   });
 
   test("jour affiché = aujourd'hui : Commencer", async () => {
-    expect(startButtons(await mountSeance("/seance/renfo?day=lun"))).toHaveLength(1);
+    expect(startButtons(await mountSeance("/seance/renfo?date=2026-11-23"))).toHaveLength(1);
     expect(startButtons(await mountSeance("/seance/renfo"))).toHaveLength(1);
   });
 
   test("autre jour : pas de Commencer (le journal serait daté d'aujourd'hui)", async () => {
-    const w = await mountSeance("/seance/renfo?day=mar");
+    const w = await mountSeance("/seance/renfo?date=2026-11-24");
     expect(startButtons(w)).toHaveLength(0);
     expect(w.findAll("[data-size=primary-action]")).toHaveLength(0);
     expect(w.findAll("[data-testid=step]").length).toBeGreaterThan(0);
   });
 
   test("conseils de séance : trois au plus, avant Commencer", async () => {
-    const w = await mountSeance("/seance/renfo?day=lun", [
+    const w = await mountSeance("/seance/renfo?date=2026-11-23", [
       conseil("a", "soignant", "2026-11-20"),
       conseil("b", "moi", "2026-11-10"),
       conseil("c", "coach", "2026-11-12"),
@@ -84,7 +88,9 @@ describe("SeanceView", () => {
       "conseils",
       JSON.stringify({ all: false, moi: true, soignant: true, coach: true }),
     );
-    const w = await mountSeance("/seance/renfo?day=lun", [conseil("a", "moi", "2026-11-10")]);
+    const w = await mountSeance("/seance/renfo?date=2026-11-23", [
+      conseil("a", "moi", "2026-11-10"),
+    ]);
     expect(w.find("[data-testid=conseil]").exists()).toBe(false);
     localStorage.clear();
   });
@@ -124,6 +130,72 @@ describe("SeanceView", () => {
       status: "declared",
     });
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
+  });
+
+  test("date absente ou invalide : aujourd'hui", async () => {
+    expect(startButtons(await mountSeance("/seance/renfo"))).toHaveLength(1);
+    expect(startButtons(await mountSeance("/seance/renfo?date=2026-13-45"))).toHaveLength(1);
+  });
+
+  test("jour à venir de la semaine 2 : doses de la semaine 2", async () => {
+    // Vendredi de la semaine 1 (pompes 3 × 10) ; lundi suivant en semaine 2 (3 × 12).
+    const now = await mountSeance("/seance/renfo", [], "2026-11-06");
+    expect(now.findAll("[data-testid=step]")[0]!.text()).toContain("3 × 10 rép.");
+    const w = await mountSeance("/seance/renfo?date=2026-11-09", [], "2026-11-06");
+    expect(w.findAll("[data-testid=step]")[0]!.text()).toContain("3 × 12 rép.");
+    expect(startButtons(w)).toHaveLength(0);
+  });
+
+  test("jour passé + replaces : Je l'ai faite écrit une séance déclarée datée, avec replaces, puis /jour/:date", async () => {
+    const w = await mountSeance("/seance/mixte?date=2026-11-23&replaces=renfo", [], "2026-11-25");
+    expect(startButtons(w)).toHaveLength(0);
+    const did = w.findAll("button").find((b) => b.text() === "Je l'ai faite")!;
+    expect(did.attributes("data-variant")).toBe("default");
+    await did.trigger("click");
+    await flushPromises();
+    const store = useAppStore();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "seance",
+      date: "2026-11-23",
+      seance: "mixte",
+      status: "declared",
+      replaces: "renfo",
+    });
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("day"));
+    expect(w.vm.$route.params.date).toBe("2026-11-23");
+  });
+
+  test("jour à venir + replaces : La prévoir ce jour-là écrit un imprévu replaced daté", async () => {
+    // Mardi de la semaine 3 ; le lundi vu est en semaine 4.
+    const w = await mountSeance("/seance/mixte?date=2026-11-23&replaces=renfo", [], "2026-11-17");
+    expect(startButtons(w)).toHaveLength(0);
+    expect(w.findAll("[data-size=primary-action]")).toHaveLength(0);
+    expect(w.text()).not.toContain("La prévoir aujourd'hui");
+    const plan = w.findAll("button").find((b) => b.text() === "La prévoir ce jour-là")!;
+    await plan.trigger("click");
+    await flushPromises();
+    const store = useAppStore();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "imprevu",
+      date: "2026-11-23",
+      seance: "renfo",
+      choice: "replaced",
+      replacement: "mixte",
+      programme: "base",
+      week: 4,
+    });
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("day"));
+    expect(w.vm.$route.params.date).toBe("2026-11-23");
+  });
+
+  test("jour passé sans replaces : ni Commencer ni Je l'ai faite", async () => {
+    const w = await mountSeance("/seance/renfo?date=2026-11-23", [], "2026-11-25");
+    expect(startButtons(w)).toHaveLength(0);
+    expect(w.text()).not.toContain("Je l'ai faite");
+    expect(w.find("[data-testid=not-today]").exists()).toBe(false);
+    expect(w.findAll("[data-testid=step]").length).toBeGreaterThan(0);
   });
 
   test("étoile : aria-pressed bascule les favoris", async () => {
@@ -210,7 +282,7 @@ describe("SeanceView, « Cette fois »", () => {
   });
 
   test("un autre jour que aujourd'hui : pas de « Cette fois », ajustement durable", async () => {
-    const w = await mountSeance("/seance/renfo?day=mer");
+    const w = await mountSeance("/seance/renfo?date=2026-11-25");
     await w.findAll("[data-testid=adjust]")[0]!.trigger("click");
     await flushPromises();
     expect(document.querySelector("input[value=once]")).toBeNull();

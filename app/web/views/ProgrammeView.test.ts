@@ -68,7 +68,8 @@ describe("Vue Programme", () => {
     const link = lun.get("a");
     expect(link.text()).toBe("Renfo");
     expect(link.attributes("href")).toBe(
-      router.resolve({ name: "seance", params: { slug: "renfo" }, query: { day: "lun" } }).href,
+      router.resolve({ name: "seance", params: { slug: "renfo" }, query: { date: "2026-11-09" } })
+        .href,
     );
     expect(lun.text()).toContain("Marche");
     expect(lun.text()).toContain("optionnel");

@@ -335,11 +335,11 @@ onMounted(async () => {
     ready.value = true;
     return;
   }
-  const q = route.query.day;
+  const q = route.query.date;
   await router.replace({
     name: "seance",
     params: { slug: slug.value },
-    ...(typeof q === "string" ? { query: { day: q } } : {}),
+    ...(typeof q === "string" ? { query: { date: q } } : {}),
   });
 });
 </script>

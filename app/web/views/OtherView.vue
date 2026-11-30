@@ -7,27 +7,32 @@ import { Plus, Star } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import { dayCard } from "../../domain/day-card";
 import { activityEntry } from "../../domain/gestures";
+import { dayHeading } from "../../domain/home";
+import { weekAt } from "../../domain/week";
 import type { Activity } from "../../domain/schema";
 import { lastDuration, otherChoices, type Choice } from "../../domain/other-choices";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useFavorites } from "../composables/useFavorites";
+import { useViewedDate } from "../composables/useViewedDate";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
 const router = useRouter();
 const { favorites } = useFavorites();
 const onlyFavorites = ref(false);
+/** Jour vu (`?date=`, défaut aujourd'hui) ; un jour à venir ne reçoit pas d'activité. */
+const { date, mode, back } = useViewedDate();
 
-/** Séance prévue aujourd'hui, celle que « autre chose » remplace. */
+/** Séance prévue au jour vu, celle que « autre chose » remplace. */
 const planned = computed(() => {
   if (!store.bundle) return undefined;
   const card = dayCard({
     bundle: store.bundle,
     entries: store.journal,
     adjustments: store.adjustments,
-    date: store.today,
+    date: date.value,
     today: store.today,
-    week: store.currentWeek,
+    week: weekAt(store.bundle.programme, date.value),
     session: store.session,
   });
   if (card.state !== "planned" || card.subject.kind !== "seance") return undefined;
@@ -41,21 +46,23 @@ const planned = computed(() => {
   return { slug, title, minutes };
 });
 
-const choices = computed(() =>
-  store.bundle
-    ? otherChoices({
-        bundle: store.bundle,
-        entries: store.journal,
-        favorites: favorites.value,
-        planned: planned.value?.slug,
-        onlyFavorites: onlyFavorites.value,
-      })
-    : { shorter: [], recent: [], all: [] },
-);
+const choices = computed(() => {
+  if (!store.bundle) return { shorter: [], recent: [], all: [] };
+  const all = otherChoices({
+    bundle: store.bundle,
+    entries: store.journal,
+    favorites: favorites.value,
+    planned: planned.value?.slug,
+    onlyFavorites: onlyFavorites.value,
+  });
+  if (mode.value !== "future") return all;
+  const seances = (list: Choice[]) => list.filter((c) => c.kind === "seance");
+  return { shorter: seances(all.shorter), recent: seances(all.recent), all: seances(all.all) };
+});
 
 const context = computed(() =>
   planned.value
-    ? `Aujourd'hui, à la place de ${planned.value.title}${
+    ? `${dayHeading(date.value, store.today)}, à la place de ${planned.value.title}${
         planned.value.minutes !== undefined ? ` (${planned.value.minutes} min)` : ""
       }`
     : null,
@@ -85,7 +92,10 @@ function pick(c: Choice): void {
     void router.push({
       name: "seance",
       params: { slug: c.slug },
-      ...(planned.value && { query: { replaces: planned.value.slug } }),
+      query: {
+        ...(mode.value !== "today" && { date: date.value }),
+        ...(planned.value && { replaces: planned.value.slug }),
+      },
     });
     return;
   }
@@ -112,7 +122,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
   if (!s) return;
   await store.addEntry(
     activityEntry({
-      date: store.today,
+      date: date.value,
       label: s.label,
       ...(s.activity !== undefined && { activity: s.activity }),
       ...v,
@@ -120,7 +130,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
       now: new Date().toISOString(),
     }),
   );
-  await router.push({ name: "home" });
+  await router.push(back.value);
 }
 </script>
 
@@ -178,7 +188,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
       </section>
     </template>
 
-    <div class="flex flex-col gap-2">
+    <div v-if="mode !== 'future'" class="flex flex-col gap-2">
       <Button v-if="!adding" type="button" variant="outline" size="xl" @click="adding = true">
         <Plus class="size-5" aria-hidden="true" />
         Ajouter une activité

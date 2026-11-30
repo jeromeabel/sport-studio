@@ -190,9 +190,9 @@ afterEach(() => {
 
 describe("lecteur sans séance en cours", () => {
   test("route directe sans séance : renvoi vers l'aperçu, aucune séance créée", async () => {
-    await mountAt("/seance/s/go?day=lun", "h1", { session: false });
+    await mountAt("/seance/s/go?date=2026-11-23", "h1", { session: false });
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
-    expect(router.currentRoute.value.query.day).toBe("lun");
+    expect(router.currentRoute.value.query.date).toBe("2026-11-23");
     expect(await db.session.get("current")).toBeUndefined();
     expect(useAppStore().session).toBeNull();
   });
