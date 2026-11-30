@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 9, 10b à 10f faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10d : accueil simple, le reste sous « Plus », vue Programme à l'avance, plus de barre du bas ; lot 10e : mode revue du coach (`pnpm coach:revue`), mode séance légère (`variantOf`, vérifiée par `coach:check`) ; lot 10f : studio simplifié (accueil « cette semaine », grille compacte avec clé, propositions traitées repliées, bibliothèque des séances en groupes, éditeurs découpés) ; lot 10a : thèmes calme / calme-jour, écran de séance « Studio calme », choix du thème et essais repoussés à la revue finale sur ordinateur). L'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 10 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10d : accueil simple, le reste sous « Plus », vue Programme à l'avance, plus de barre du bas ; lot 10e : mode revue du coach (`pnpm coach:revue`), mode séance légère (`variantOf`, vérifiée par `coach:check`) ; lot 10f : studio simplifié (accueil « cette semaine », grille compacte avec clé, propositions traitées repliées, bibliothèque des séances en groupes, éditeurs découpés) ; lot 10a : écran de séance « Studio calme », un seul thème aux encres franches (sombre / clair), essais repoussés à la revue finale sur ordinateur). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -24,7 +24,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 - Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
 - Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
   le comportement du minuteur, le journal et le PDF).
-- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : neuf livrés (le lot 7 en trois morceaux : 7a conseils ancrés, 7b skill `catalogue`, 7c skill `savoir`).
+- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : dix livrés (le lot 7 en trois morceaux : 7a, 7b, 7c ; le lot 10 en six : 10a à 10f).
 
 ## Commandes
 
@@ -42,7 +42,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm exo:image <png> <slug> [--posture <n>] [--couleur]` | Posture sur fond transparent, recadrée, 768 px → `catalogue/` ou `data/catalogue/` |
 | `pnpm postures:reprise [--ecrire]` | Détoure toutes les postures existantes (mode couleur), à sec par défaut |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
-| `pnpm captures [--demo] [--theme <nom>]` | Captures 2 thèmes × sombre/clair × 360×640 / 412×915 → `data/captures/` (skill `captures`) |
+| `pnpm captures [--demo]` | Captures sombre/clair × 360×640 / 412×915 → `data/captures/` (skill `captures`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
 | `pnpm coach:revue [semaine\|mois] [date]` | Faits de la période (jours tenus, imprévus, douleurs) pour la revue du coach |
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |

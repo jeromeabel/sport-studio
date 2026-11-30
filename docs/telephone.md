@@ -122,10 +122,9 @@ que sur ce téléphone : l'exporter de temps en temps en garde une copie. Sur l'
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).
 
-Son et vibration se règlent dans le même écran (« Réglages »), ainsi que l'apparence :
-
-- **Thème** : « Calme » (par défaut) ou « Plein jour » ;
-- **Affichage** : Système, Sombre ou Clair.
+Son et vibration se règlent dans le même écran (« Réglages »), ainsi que l'affichage :
+Système (par défaut), Sombre ou Clair. Un seul thème, « Studio calme », aux encres franches pour
+rester lisible en plein jour.
 
 Le choix est gardé sur le téléphone et appliqué dès l'ouverture ; la couleur de la barre du
 navigateur suit.

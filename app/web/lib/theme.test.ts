@@ -4,26 +4,24 @@ import { applyTheme, readThemePrefs } from "./theme";
 
 describe("readThemePrefs", () => {
   test("défauts pour null et JSON invalide", () => {
-    expect(readThemePrefs(null)).toEqual({ name: "calme", mode: "system" });
-    expect(readThemePrefs("pas du json")).toEqual({ name: "calme", mode: "system" });
+    expect(readThemePrefs(null)).toEqual({ mode: "system" });
+    expect(readThemePrefs("pas du json")).toEqual({ mode: "system" });
   });
-  test("champ par champ", () => {
-    expect(readThemePrefs('{"name":"x","mode":"light"}')).toEqual({ name: "calme", mode: "light" });
-    expect(readThemePrefs('{"name":"calme-jour","mode":"dark"}')).toEqual({
-      name: "calme-jour",
-      mode: "dark",
-    });
-    expect(readThemePrefs("null")).toEqual({ name: "calme", mode: "system" });
+  test("mode inconnu → défaut ; ancien champ name ignoré", () => {
+    expect(readThemePrefs('{"mode":"x"}')).toEqual({ mode: "system" });
+    expect(readThemePrefs('{"name":"calme-jour","mode":"dark"}')).toEqual({ mode: "dark" });
+    expect(readThemePrefs("null")).toEqual({ mode: "system" });
   });
 });
 
 describe("applyTheme", () => {
-  test("pose data-theme et data-mode, theme-color suit --background", () => {
+  test("pose data-mode, retire un ancien data-theme, theme-color suit --background", () => {
     document.head.innerHTML = '<meta name="theme-color" content="#000" media="(x)">';
     const root = document.documentElement;
     root.style.setProperty("--background", " #fafafa ");
-    applyTheme(root, { name: "calme-jour", mode: "light" });
-    expect(root.dataset.theme).toBe("calme-jour");
+    root.dataset.theme = "calme-jour";
+    applyTheme(root, { mode: "light" });
+    expect(root.dataset.theme).toBeUndefined();
     expect(root.dataset.mode).toBe("light");
     const m = document.querySelector('meta[name="theme-color"]')!;
     expect(m.getAttribute("content")).toBe("#fafafa");
@@ -33,7 +31,7 @@ describe("applyTheme", () => {
     document.head.innerHTML = '<meta name="theme-color" content="#000">';
     const root = document.documentElement;
     root.style.removeProperty("--background");
-    applyTheme(root, { name: "calme", mode: "system" });
+    applyTheme(root, { mode: "system" });
     expect(document.querySelector('meta[name="theme-color"]')!.getAttribute("content")).toBe(
       "#000",
     );
