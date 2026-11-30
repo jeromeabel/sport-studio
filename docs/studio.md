@@ -150,12 +150,20 @@ dans le studio, écran **Propositions**.
 
 - **Séance** : un brouillon, avec ses sources. « Ouvrir dans l'éditeur » crée la séance puis
   l'ouvre ; « Refuser » ne crée rien.
+- **Séance légère** : un brouillon `variantOf: <base>`, `light: true`, marqué « Variante légère
+  de … ». `coach:check` refuse une variante plus dure que sa base (dose plus haute, repos plus
+  court, pause ou prudence levée, ordre changé). Une fois compilée, l'imprévu du téléphone la propose.
 - **Point** : une ligne par étape (monter, tenir, descendre, voir avec le soignant). Accepter,
   modifier ou refuser chaque ligne ; « Appliquer » coupe le bloc, le changement prend effet la
   semaine suivante ; « Clore » traite la proposition sans toucher au programme.
 - Étape `paused` / `caution` : seule action permise, voir avec le soignant, jamais de dose.
 - Les éditeurs affichent des avertissements de règles (ordre de séance, tenue passive hors retour
   au calme, 48 h entre deux jours de jambes). Ils n'empêchent jamais d'enregistrer.
+
+**Revue** (« revue de la semaine », « revue du mois ») : le coach lit `pnpm coach:revue
+[semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus par raison, douleurs, notes, en
+faits), répond en quelques lignes et ne propose au plus que trois suites (séance légère, point,
+conseil), écrites seulement après accord. La revue ne s'écrit pas en proposition.
 
 `pnpm coach:check [fichier]` valide les propositions (toutes sans argument) et les notes de
 `data/savoir/` et `data/conseils/`. Le skill `import-vault` copie les notes sport utiles du vault `secondbrain`

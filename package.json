@@ -14,6 +14,7 @@
     "compile": "tsx app/cli/compile.ts",
     "leak-guard": "tsx app/cli/leak-guard.ts",
     "coach:check": "tsx app/cli/coach-check.ts",
+    "coach:revue": "tsx app/cli/coach-revue.ts",
     "migrate": "tsx app/cli/migrate.ts",
     "exo:publish": "tsx app/cli/publish-exo.ts",
     "exo:image": "tsx app/cli/exo-image.ts",

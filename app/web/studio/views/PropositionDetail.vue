@@ -46,6 +46,11 @@ const unclaimed = computed(() =>
 );
 const point = computed(() => (proposition.value?.kind === "point" ? proposition.value : null));
 const seance = computed(() => (proposition.value?.kind === "seance" ? proposition.value : null));
+const variantTitle = computed(() => {
+  const of = seance.value?.variantOf;
+  if (!of) return null;
+  return store.state?.studio.seances.find((s) => s.slug === of)?.title ?? of;
+});
 const conseil = computed(() => (proposition.value?.kind === "conseil" ? proposition.value : null));
 const done = computed(() => proposition.value?.status === "done");
 
@@ -273,6 +278,9 @@ const asSeance = (): SeanceProposition => seance.value!;
       <p v-if="note.body.trim()" class="whitespace-pre-line text-sm">{{ note.body.trim() }}</p>
 
       <template v-if="seance">
+        <p v-if="variantTitle" class="text-sm text-muted-foreground" data-testid="variant-of">
+          Variante légère de {{ variantTitle }}
+        </p>
         <SeancePreview
           :proposition="asSeance()"
           :warnings="warnings"

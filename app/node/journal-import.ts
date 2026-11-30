@@ -26,7 +26,8 @@ export function parseJournalExport(text: string): JournalExport {
   return r.data;
 }
 
-async function loadEntries(dir: string): Promise<JournalEntry[]> {
+/** Entrées de journal des notes de `dir`, triées par nom ; lève sur une note illisible. */
+export async function loadEntries(dir: string): Promise<JournalEntry[]> {
   const names = await readdir(dir).catch((e: NodeJS.ErrnoException) => {
     if (e.code === "ENOENT") return [];
     throw e;

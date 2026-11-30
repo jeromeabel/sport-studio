@@ -157,6 +157,36 @@ describe("checkRefs", () => {
     });
     expect(checkRefs(p, studio)).toEqual(["étape aaa111 : exercice « inconnu » introuvable"]);
   });
+  const variant = (variantOf: string, slug = "renfo-leger", light = true) =>
+    SeanceProposition.parse({
+      kind: "seance",
+      date: "2026-12-07",
+      status: "open",
+      summary: "s",
+      slug,
+      variantOf,
+      seance: {
+        title: "T",
+        light,
+        phases: [{ title: "C", steps: [{ id: "bbb222", label: "B" }] }],
+      },
+    });
+  it("variante : base introuvable", () => {
+    expect(checkRefs(variant("absente"), studio)).toEqual([
+      "variante de « absente » : séance introuvable",
+    ]);
+  });
+  it("variante : même slug que la base refusé", () => {
+    expect(checkRefs(variant("renfo", "renfo"), studio)).toContain(
+      "variante : le slug doit différer de sa base « renfo »",
+    );
+  });
+  it("variante : contrôles de variante légère appliqués", () => {
+    expect(checkRefs(variant("renfo", "renfo-leger", false), studio)).toEqual([
+      "variante légère : `light: true` manquant",
+      "étape bbb222 : en prudence dans renfo, garder `status: caution`",
+    ]);
+  });
 });
 
 describe("parsePropositionNote", () => {
