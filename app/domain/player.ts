@@ -1,6 +1,6 @@
 import type { Bundle } from "./bundle.ts";
 import { effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
-import { low, type SeanceEntry, type SkipReason, type StepLog } from "./journal.ts";
+import { low, type Pain, type SeanceEntry, type SkipReason, type StepLog } from "./journal.ts";
 import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema.ts";
 
 /** Temps de mise en place avant un tenu, et entre deux tenus sans repos. */
@@ -145,12 +145,18 @@ export type Timer = { endsAt: number } | { remainingMs: number };
  * encore `finished`. `pausedAt` / `pausedMs` : pause en cours et pauses cumulées. `endedAt` :
  * instant logique de fin (dernier segment fini, ou `finish`).
  */
+/** Note posée sur un exercice pendant la séance (texte, douleur 0–10 facultative). */
+export type StepNote = { note?: string; pain?: Pain };
+
 export type PlayerState = {
   stepIndex: number;
   segmentIndex: number;
   timer: Timer | null;
   setsDone: number[];
-  skipped: ({ reason: SkipReason; pain?: number } | null)[];
+  /** `{}` : passée (lot 11c, sans raison) ; `reason` / `pain` : états d'avant 11c. */
+  skipped: ({ reason?: SkipReason; pain?: number } | null)[];
+  /** Absent sur un état enregistré avant le lot 11c. */
+  notes?: (StepNote | null)[];
   finished: boolean;
   startedAt: number;
   pausedAt: number | null;
@@ -159,8 +165,14 @@ export type PlayerState = {
 };
 
 export type PlayerEvent =
-  | { type: "tick" | "primary" | "pause" | "resume" | "skipRest" | "finish"; now: number }
-  | { type: "skip"; now: number; reason: SkipReason; pain?: number };
+  | {
+      type: "tick" | "primary" | "pause" | "resume" | "skipRest" | "finish" | "previous";
+      now: number;
+    }
+  /** `reason` / `pain` : lecteur d'avant 11c ; « Passer » n'en envoie plus. */
+  | { type: "skip"; now: number; reason?: SkipReason; pain?: number }
+  | { type: "restDelta"; now: number; seconds: number }
+  | { type: "note"; now: number; step: number; note: StepNote };
 
 export function isAtEnd(plan: PlanStep[], s: PlayerState): boolean {
   return s.stepIndex >= plan.length;
@@ -213,6 +225,7 @@ export function createPlayer(plan: PlanStep[], now: number): PlayerState {
       timer: null,
       setsDone: plan.map(() => 0),
       skipped: plan.map(() => null),
+      notes: plan.map(() => null),
       finished: false,
       startedAt: now,
       pausedAt: null,
@@ -242,9 +255,20 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
       endedAt: s.endedAt ?? e.now,
     };
   }
+  if (e.type === "note") {
+    if (e.step < 0 || e.step >= plan.length) return s;
+    const notes = plan.map((_, i) => (i === e.step ? e.note : (s.notes?.[i] ?? null)));
+    return { ...s, notes };
+  }
   if (s.pausedAt !== null) {
-    // « Passer » reste toujours possible : la pause est close, puis le skip normal s'applique.
-    if (e.type === "skip" && !isAtEnd(plan, s)) {
+    if (e.type === "restDelta" && s.timer && "remainingMs" in s.timer) {
+      if (currentSegment(plan, s)?.kind !== "rest") return s;
+      const remainingMs = Math.max(0, s.timer.remainingMs + e.seconds * 1000);
+      return { ...s, timer: { remainingMs } };
+    }
+    // « Passer » et « Exercice précédent » restent possibles : la pause est close, puis
+    // l'événement s'applique normalement.
+    if ((e.type === "skip" && !isAtEnd(plan, s)) || e.type === "previous") {
       const unpaused = { ...s, pausedAt: null, pausedMs: s.pausedMs + (e.now - s.pausedAt) };
       return reducePlayer(plan, unpaused, e);
     }
@@ -273,9 +297,34 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
     }
     case "resume":
       return s;
+    case "previous": {
+      if (plan.length === 0) return s;
+      const to = s.stepIndex === 0 ? 0 : Math.min(s.stepIndex, plan.length) - 1;
+      const clear = (i: number) => i === to || i === s.stepIndex;
+      return enter(
+        plan,
+        {
+          ...s,
+          stepIndex: to,
+          segmentIndex: 0,
+          setsDone: s.setsDone.map((n, i) => (clear(i) ? 0 : n)),
+          skipped: s.skipped.map((x, i) => (clear(i) ? null : x)),
+          endedAt: null,
+        },
+        e.now,
+      );
+    }
+    case "restDelta": {
+      if (seg?.kind !== "rest" || !s.timer || !("endsAt" in s.timer)) return s;
+      const endsAt = s.timer.endsAt + e.seconds * 1000;
+      return endsAt <= e.now ? advance(plan, s, e.now) : { ...s, timer: { endsAt } };
+    }
     case "skip": {
       if (atEnd) return s;
-      const mark = e.pain === undefined ? { reason: e.reason } : { reason: e.reason, pain: e.pain };
+      const mark = {
+        ...(e.reason !== undefined && { reason: e.reason }),
+        ...(e.pain !== undefined && { pain: e.pain }),
+      };
       const skipped = s.skipped.map((x, i) => (i === s.stepIndex ? mark : x));
       return enter(plan, { ...s, skipped, stepIndex: s.stepIndex + 1, segmentIndex: 0 }, e.now);
     }
@@ -332,9 +381,21 @@ export function imprevuProgress(
   };
 }
 
+/** Une série finie ou une étape passée : il y a quelque chose à garder. */
+export function hasProgress(s: PlayerState): boolean {
+  return s.setsDone.some((n) => n > 0) || s.skipped.some((x) => x !== null);
+}
+
+/** Étape atteinte : avant la courante, ou courante avec une série finie ou passée. */
+function isReached(s: PlayerState, i: number): boolean {
+  return i < s.stepIndex || (i === s.stepIndex && ((s.setsDone[i] ?? 0) > 0 || !!s.skipped[i]));
+}
+
 /**
- * Entrée de journal. Étapes non atteintes, ou courante sans série finie : `skipped` sans raison.
- * `pain` n'est écrit que s'il a été signalé.
+ * Entrée de journal, sans douleur ni note de séance (fin sans écran). Séance menée au bout :
+ * étapes non atteintes, ou courante sans série finie, `skipped` sans raison. `stopped` : seules
+ * les étapes atteintes sont écrites, `plannedSteps` = longueur du plan. Notes d'exercice reportées
+ * dans `note` / `pain` de l'étape.
  */
 export function toSeanceEntry(
   plan: PlanStep[],
@@ -347,12 +408,21 @@ export function toSeanceEntry(
     week?: number;
     /** Séance prévue que celle-ci remplace (imprévu « Séance légère »). */
     replaces?: string;
-    pain: number;
-    note: string;
     now: number;
+    /** Séance arrêtée : `status: "stopped"`, étapes atteintes seulement. */
+    stopped?: boolean;
   },
 ): SeanceEntry {
-  const steps = plan.map((p, i): StepLog => {
+  const withNote = (log: StepLog, i: number): StepLog => {
+    const n = s.notes?.[i];
+    if (!n) return log;
+    return {
+      ...log,
+      ...(n.note !== undefined && n.note.trim() !== "" && { note: n.note }),
+      ...(n.pain !== undefined && { pain: n.pain }),
+    };
+  };
+  const all = plan.map((p, i): StepLog => {
     const base: StepLog = {
       id: p.step.id,
       ...(p.step.slug !== undefined ? { slug: p.step.slug } : {}),
@@ -362,11 +432,12 @@ export function toSeanceEntry(
       ...(p.adjusted ? { adjusted: true as const } : {}),
     };
     const skip = s.skipped[i];
-    if (skip) return { ...base, ...skip };
-    if (!isStepDone(s, i)) return base;
+    if (skip) return withNote({ ...base, ...skip }, i);
+    if (!isStepDone(s, i)) return withNote(base, i);
     const dose = doneDose(p, s.setsDone[i] ?? 0);
-    return { ...base, state: "done", ...(dose ? { done: dose } : {}) };
+    return withNote({ ...base, state: "done", ...(dose ? { done: dose } : {}) }, i);
   });
+  const steps = a.stopped ? all.filter((_, i) => isReached(s, i)) : all;
   return {
     kind: "seance",
     id: a.id,
@@ -377,8 +448,9 @@ export function toSeanceEntry(
     ...(a.week !== undefined ? { week: a.week } : {}),
     ...(a.replaces !== undefined ? { replaces: a.replaces } : {}),
     durationSec: activeSeconds(s, a.now),
-    pain: a.pain,
-    note: a.note,
+    note: "",
     steps,
+    ...(a.stopped && { status: "stopped" as const, plannedSteps: Math.max(1, plan.length) }),
+    updatedAt: new Date(a.now).toISOString(),
   };
 }

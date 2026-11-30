@@ -253,7 +253,7 @@ const endPainLine = computed(() => (endPain.value === null ? null : painLine(end
 /** L'entrée telle qu'elle serait écrite : sert aux faits affichés comme à l'enregistrement. */
 function buildEntry(pain: number) {
   const r = row.value!;
-  return toSeanceEntry(r.plan, r.state, {
+  const entry = toSeanceEntry(r.plan, r.state, {
     // Même id à chaque essai : un nouvel essai écrase, il ne duplique pas.
     id: `${r.seance}-${r.state.startedAt}`,
     seance: r.seance,
@@ -261,10 +261,10 @@ function buildEntry(pain: number) {
     ...(r.programme !== undefined ? { programme: r.programme } : {}),
     ...(r.week !== null ? { week: r.week } : {}),
     ...(r.replaces !== undefined ? { replaces: r.replaces } : {}),
-    pain,
-    note: endNote.value.trim(),
     now: Date.now(),
   });
+  const note = endNote.value.trim();
+  return { ...entry, pain, ...(note !== "" && { note }) };
 }
 const facts = computed(() => (row.value && atEnd.value ? sessionFacts(buildEntry(0)) : ""));
 /** Bilan factuel : jours tenus, la séance qui va être enregistrée comprise. */
