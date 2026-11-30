@@ -23,6 +23,13 @@ const lastOfMonth = (date: string): string => {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 };
 
+/** `AAAA-MM-JJ` strict et date réelle (pas de 2026-02-31). */
+export function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
 /** Semaine (lundi → dimanche) ou mois de `date`, jamais au-delà d'aujourd'hui. */
 export function reviewPeriod(kind: PeriodKind, date: string, today: string): Period {
   const from = kind === "semaine" ? mondayOf(date) : `${date.slice(0, 8)}01`;
@@ -85,10 +92,11 @@ export function buildReview(a: {
       const at = { date: e.date, seance: e.seance };
       if (e.pain > END_PAIN) r.pains.push({ ...at, what: "fin", pain: e.pain });
       for (const s of e.steps) {
-        if (s.pain !== undefined)
-          r.pains.push({ ...at, what: "étape", label: s.label, pain: s.pain });
+        // Une ligne par étape : « passée pour douleur » l'emporte ; une douleur à 0 n'en est pas une.
         if (s.state === "skipped" && s.reason === "pain") {
           r.pains.push({ ...at, what: "passée", label: s.label });
+        } else if (s.pain !== undefined && s.pain > 0) {
+          r.pains.push({ ...at, what: "étape", label: s.label, pain: s.pain });
         }
       }
       if (e.note.trim()) r.notes.push({ ...at, note: e.note.trim() });

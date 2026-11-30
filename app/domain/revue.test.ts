@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { bundleFixture as b } from "../test/fixtures/bundle.ts";
 import { imprevuId, type JournalEntry, type StepLog } from "./journal.ts";
-import { buildReview, reviewPeriod, reviewText } from "./revue.ts";
+import { buildReview, isIsoDate, reviewPeriod, reviewText } from "./revue.ts";
 
 // Programme de la fixture : du lundi 2026-11-02, 4 semaines ; lun = renfo (clé), mer = marche.
 let n = 0;
@@ -28,6 +28,15 @@ const marche = (date: string): JournalEntry => ({
   label: "Marche",
 });
 const titleOf = (slug: string) => ({ renfo: "Renfo", mixte: "Mixte" })[slug] ?? slug;
+
+describe("isIsoDate", () => {
+  test("date réelle seulement", () => {
+    expect(isIsoDate("2026-02-28")).toBe(true);
+    expect(isIsoDate("2026-02-31")).toBe(false);
+    expect(isIsoDate("2026-13-01")).toBe(false);
+    expect(isIsoDate("26-01-01")).toBe(false);
+  });
+});
 
 describe("reviewPeriod", () => {
   test("semaine : lundi → dimanche, borné à aujourd'hui", () => {
@@ -87,6 +96,8 @@ describe("buildReview", () => {
       { id: "x", label: "Pont", state: "done", pain: 2 },
       { id: "y", label: "Fente", state: "skipped", reason: "pain" },
       { id: "z", label: "Gainage", state: "skipped", reason: "time" },
+      { id: "w", label: "Planche", state: "skipped", reason: "pain", pain: 6 },
+      { id: "v", label: "Squat", state: "done", pain: 0 },
     ];
     const entries = [seance("2026-11-23", { pain: 5, steps }), seance("2026-11-24", { pain: 3 })];
     const r = buildReview({ entries, bundle: b, period });
@@ -94,6 +105,7 @@ describe("buildReview", () => {
       { date: "2026-11-23", seance: "renfo", what: "fin", pain: 5 },
       { date: "2026-11-23", seance: "renfo", what: "étape", label: "Pont", pain: 2 },
       { date: "2026-11-23", seance: "renfo", what: "passée", label: "Fente" },
+      { date: "2026-11-23", seance: "renfo", what: "passée", label: "Planche" },
     ]);
   });
 

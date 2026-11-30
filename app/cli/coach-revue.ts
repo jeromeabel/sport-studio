@@ -1,4 +1,5 @@
 import { localDate } from "../node/compile-disk.ts";
+import { isIsoDate } from "../domain/revue.ts";
 import { revueLines } from "../node/revue.ts";
 
 const USAGE = "usage : pnpm coach:revue [semaine|mois] [AAAA-MM-JJ]";
@@ -9,7 +10,7 @@ if ((kind !== "semaine" && kind !== "mois") || rest.length > 0) {
   console.error(USAGE);
   process.exit(1);
 }
-if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+if (date !== undefined && !isIsoDate(date)) {
   console.error(`date invalide : ${date}\n${USAGE}`);
   process.exit(1);
 }

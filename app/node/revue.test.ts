@@ -37,6 +37,11 @@ describe("revueLines", () => {
     expect(r.text).toContain("Séances faites : 1");
   });
 
+  it("période à venir : refusée", async () => {
+    const r = await revueLines(root, "mois", "2027-01-10", new Date("2026-12-02T12:00:00"));
+    expect(r).toEqual({ ok: false, errors: ["période à venir (2027-01-01)"] });
+  });
+
   it("journal absent : comptes à zéro", async () => {
     const r = await revueLines(root, "mois", "2026-11-30", new Date("2026-12-02T12:00:00"));
     expect(r.ok && r.text).toContain("Séances faites : 0");

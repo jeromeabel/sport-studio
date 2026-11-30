@@ -45,7 +45,7 @@ describe("variantIssues", () => {
   });
 
   it("dose plus haute que la base : refusée, champ nommé", () => {
-    const v = light([[st("bbb222", { dose: { sets: 4, reps: 12 } })]]);
+    const v = light([[st("bbb222", { dose: { sets: 4, reps: 10 } })]]);
     expect(variantIssues(v, base)).toEqual([
       "étape bbb222 : sets plus haut que dans renfo (4 > 3)",
     ]);
@@ -56,7 +56,11 @@ describe("variantIssues", () => {
     const ko = light([[st("bbb222", { dose: { reps: [10, 14] } })]]);
     expect(variantIssues(ok, base)).toEqual([]);
     expect(variantIssues(ko, base)).toEqual([
-      "étape bbb222 : reps plus haut que dans renfo (14 > 12)",
+      "étape bbb222 : reps plus haut que dans renfo (10-14 > 10-12)",
+    ]);
+    const floor = light([[st("bbb222", { dose: { reps: [11, 12] } })]]);
+    expect(variantIssues(floor, base)).toEqual([
+      "étape bbb222 : reps plus haut que dans renfo (11-12 > 10-12)",
     ]);
   });
 
@@ -65,11 +69,15 @@ describe("variantIssues", () => {
     expect(variantIssues(v, base)).toEqual(["étape aaa111 : sets absent de renfo"]);
   });
 
-  it("repos plus court ou côté : libres", () => {
+  it("repos plus long ou côté retiré : libres ; repos plus court refusé", () => {
     const v = light([
-      [st("bbb222", { dose: { sets: 2, rest: 30 } }), st("ccc333", { status: "caution" })],
+      [st("bbb222", { dose: { sets: 2, rest: 90 } }), st("ccc333", { status: "caution" })],
     ]);
     expect(variantIssues(v, base)).toEqual([]);
+    const short = light([[st("bbb222", { dose: { sets: 2, rest: 30 } })]]);
+    expect(variantIssues(short, base)).toEqual([
+      "étape bbb222 : repos plus court que dans renfo (30 < 60)",
+    ]);
   });
 
   it("prudence ou pause de la base : jamais levée", () => {

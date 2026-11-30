@@ -34,8 +34,9 @@ export async function revueLines(
   const built = buildBundle(studio, today, now.toISOString());
   if (built.errors.length > 0) return { ok: false, errors: built.errors };
 
-  const entries = await loadEntries(join(root, JOURNAL_DIR));
   const period = reviewPeriod(kind, date, today);
+  if (period.from > today) return { ok: false, errors: [`période à venir (${period.from})`] };
+  const entries = await loadEntries(join(root, JOURNAL_DIR));
   const review = buildReview({ entries, bundle: bundleOf(built.files), period });
   const titleOf = (slug: string) => studio.seances.find((s) => s.slug === slug)?.title ?? slug;
   return { ok: true, text: reviewText(review, titleOf) };

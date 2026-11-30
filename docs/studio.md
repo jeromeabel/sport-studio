@@ -151,8 +151,8 @@ dans le studio, écran **Propositions**.
 - **Séance** : un brouillon, avec ses sources. « Ouvrir dans l'éditeur » crée la séance puis
   l'ouvre ; « Refuser » ne crée rien.
 - **Séance légère** : un brouillon `variantOf: <base>`, `light: true`, marqué « Variante légère
-  de … ». `coach:check` refuse une variante plus dure que sa base (dose plus haute, pause ou
-  prudence levée, ordre changé). Une fois compilée, l'imprévu du téléphone la propose.
+  de … ». `coach:check` refuse une variante plus dure que sa base (dose plus haute, repos plus
+  court, pause ou prudence levée, ordre changé). Une fois compilée, l'imprévu du téléphone la propose.
 - **Point** : une ligne par étape (monter, tenir, descendre, voir avec le soignant). Accepter,
   modifier ou refuser chaque ligne ; « Appliquer » coupe le bloc, le changement prend effet la
   semaine suivante ; « Clore » traite la proposition sans toucher au programme.

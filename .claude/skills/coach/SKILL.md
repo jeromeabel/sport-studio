@@ -99,8 +99,9 @@ But : une séance courte, à ranger dans la bibliothèque, que l'imprévu « sé
 2. Alléger, sans jamais durcir : garder l'échauffement et le retour au calme, réduire le corps
    (moins d'étapes, moins de séries, tenues plus courtes). Viser environ la moitié de la durée.
 3. Une étape reprise de la base **garde son `id`** ; sa dose ne dépasse jamais celle de la base
-   (champ par champ : `sets`, `reps`, `hold`, `duration` ; `rest` et `side` libres) ; l'ordre de
-   la base est gardé. Étape `paused` : la retirer (ou la laisser `paused`). Étape `caution` :
+   (champ par champ : `sets`, `reps`, `hold`, `duration`, bornes basse et haute ; `rest` jamais
+   plus court ; `side` libre) ; l'ordre de la base est gardé. Une étape nouvelle (id absent de la
+   base) reste rare et à dose basse : `coach:check` ne la compare à rien. Étape `paused` : la retirer (ou la laisser `paused`). Étape `caution` :
    garder `status: caution`.
 4. Proposition `seance` (comme le mode séance) avec `variantOf: <base>`, `light: true` dans
    `seance`, `slug` différent de la base (ex. `<base>-legere`), titre « … légère ».
