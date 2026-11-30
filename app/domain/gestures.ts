@@ -53,10 +53,11 @@ export function declaredSeanceEntry(a: {
   seance: string;
   now: string;
   replaces?: string;
+  id?: string;
 }): SeanceEntry {
   return {
     kind: "seance",
-    id: crypto.randomUUID(),
+    id: a.id ?? crypto.randomUUID(),
     date: a.date,
     startedAt: a.now,
     seance: a.seance,

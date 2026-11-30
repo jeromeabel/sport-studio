@@ -169,6 +169,30 @@ describe("dayCard", () => {
       expect(card([e], { session: sess(over) })).not.toHaveProperty("resumeAt");
   });
 
+  test("aucun exercice fait : « 9 exercices », jamais « 0 exercice sur 9 »", () => {
+    const stopped = seanceEntry({ status: "stopped", plannedSteps: 9, durationSec: 60, steps: [] });
+    expect(cardSummary(card([stopped]))).toBe("Arrêtée · 1 min · 9 exercices");
+    const skipped = seanceEntry({
+      steps: steps(9).map((s) => ({ id: s.id, label: s.label, state: "skipped" })),
+    });
+    expect(cardSummary(card([skipped]))).toBe("Faite · 32 min · 9 exercices");
+  });
+
+  test("arrêtée puis séance de remplacement en cours : running sur la remplaçante", () => {
+    const stopped = seanceEntry({ status: "stopped", plannedSteps: 9, steps: [] });
+    const replaced = imprevu({ choice: "replaced", replacement: "legere" });
+    const session = {
+      seance: "legere",
+      date: LUN,
+      plan: [0],
+      state: { stepIndex: 0, finished: false },
+    };
+    expect(card([stopped, replaced], { session, today: LUN })).toMatchObject({
+      state: "running",
+      subject: { slug: "legere" },
+    });
+  });
+
   test("séance faite + activité replaces le même slug : done sur la séance", () => {
     const c = card([seanceEntry(), activityEntry({ replaces: "renfo" })]);
     expect(c).toMatchObject({ state: "done", subject: { kind: "seance", slug: "renfo" } });

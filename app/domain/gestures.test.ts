@@ -134,6 +134,9 @@ describe("declaredSeanceEntry", () => {
     });
     expect(SeanceEntry.safeParse(e).success).toBe(true);
   });
+  test("id injectable", () => {
+    expect(declaredSeanceEntry({ date: LUN, seance: "haut", now: NOW, id: "x" }).id).toBe("x");
+  });
   test("replaces repris", () => {
     expect(
       declaredSeanceEntry({ date: LUN, seance: "m", now: NOW, replaces: "haut" }).replaces,

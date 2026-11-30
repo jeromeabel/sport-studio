@@ -1,4 +1,5 @@
 import type { Bundle } from "./bundle.ts";
+import { addDays } from "./calendar.ts";
 import { formatDose } from "./dose-view.ts";
 import { estimateMinutes } from "./minutes.ts";
 import { addWeeks } from "./programme.ts";
@@ -116,9 +117,4 @@ export function programmeSummary(a: { bundle: Bundle; today: string }): Programm
     changes,
     rules: p.rules,
   };
-}
-
-function addDays(date: string, n: number): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d! + n)).toISOString().slice(0, 10);
 }

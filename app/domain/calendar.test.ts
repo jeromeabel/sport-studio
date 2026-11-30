@@ -127,6 +127,12 @@ describe("calendarRange", () => {
       }),
     ).toMatchObject({ from: "2026-09-07" });
   });
+  test("programme long : au plus 12 semaines après la semaine courante", () => {
+    expect(calendarRange({ bundle: withProgramme(TODAY, 30), entries: [], today: TODAY })).toEqual({
+      from: "2026-11-30",
+      to: "2027-02-28",
+    });
+  });
   test("sans programme : dimanche de la semaine courante + 2 semaines", () => {
     expect(calendarRange({ bundle: noProgramme, entries: [], today: TODAY })).toEqual({
       from: "2026-11-30",
@@ -241,5 +247,16 @@ describe("calendarList", () => {
     const all = calendarList(input(b, [], "2026-12-01"));
     expect(all.done).toEqual([]);
     expect(all.today?.title).toBe("Karaté");
+  });
+  test("aujourd'hui sans élément principal : ligne de l'entrée si tenu, sinon rien", () => {
+    const WED = "2026-12-02";
+    expect(calendarList(input(b, [], WED)).today).toBeNull();
+    const held = calendarList(input(b, [activity(WED, { label: "Vélo", activity: "velo" })], WED));
+    expect(held.today).toEqual({
+      date: WED,
+      title: "Vélo",
+      sub: "Fait",
+      subject: { kind: "activity", activity: "velo" },
+    });
   });
 });
