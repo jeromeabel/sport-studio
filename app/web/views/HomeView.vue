@@ -1,336 +1,438 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, toRaw, watch, type Component } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { useStorage } from "@vueuse/core";
-import { Backpack, Check, ChevronRight } from "@lucide/vue";
+import { dayCard, type DayCard as Card } from "../../domain/day-card";
 import {
-  buildImprevuEntry,
-  canUndoImprevu,
-  imprevuFor,
-  imprevuLine,
-  imprevuOptions,
-  imprevuOutcome,
-  type ImprevuOption,
-} from "../../domain/imprevu";
-import { heldCounts, heldLine, isHeldDay } from "../../domain/held";
-import type { ImprevuReason } from "../../domain/journal";
+  activityEntry,
+  declaredSeanceEntry,
+  dropEntry,
+  moveEntry,
+  moveSuggestion,
+  pauseCount,
+  pauseDots,
+  withNote,
+} from "../../domain/gestures";
+import { isHeldDay } from "../../domain/held";
 import {
   DAY_NAMES,
   dateOfMs,
-  dayHeading,
-  ddmm,
   isSessionActive,
   isSessionUnsaved,
-  sessionProgress,
   startedLabel,
 } from "../../domain/home";
-import { ACTIVITY_EQUIPMENT, formatKit } from "../../domain/kit";
-import { buildPlan, planEquipment, planPlace } from "../../domain/player";
-import type { Activity, Day } from "../../domain/schema";
+import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
+import { MONTHS_FR } from "../../domain/print";
+import type { Day } from "../../domain/schema";
 import {
   dayOf,
-  dayStatus,
-  type DayStatus,
   effectiveItems,
   isItemDone,
   principalItem,
   programmeWeek,
   weekDates,
-  weekKeys,
-  type DayItemView,
 } from "../../domain/week";
 import { Button } from "@/components/ui/button";
-import ImprevuSheet from "@/components/ImprevuSheet.vue";
+import ActivitySheet from "@/components/ActivitySheet.vue";
+import DayCard from "@/components/DayCard.vue";
+import MiniCard from "@/components/MiniCard.vue";
+import NoteSheet from "@/components/NoteSheet.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import WeekStrip, { type StripDay } from "@/components/WeekStrip.vue";
+import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
 const appBuild = __APP_BUILD__;
 const router = useRouter();
+const starter = useStartSession();
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
 const programme = computed(() => bundle.value?.programme ?? null);
-const prog = computed(() => (programme.value ? programmeWeek(programme.value, today.value) : null));
 const selected = ref(store.today);
-const confirming = ref(false);
+const isToday = computed(() => selected.value === today.value);
+const dayKey = computed<Day>(() => dayOf(selected.value));
 // Jour changé, appli restée ouverte : la sélection sur l'ancien « aujourd'hui » suit le nouveau.
 watch(today, (now, before) => {
   if (selected.value === before) selected.value = now;
 });
 
-// « Plus » : replié par défaut, état mémorisé ; sans programme, ouvert d'office.
-const moreOpen = useStorage("home-more", false);
-function onMoreToggle(e: Event) {
-  if (programme.value) moreOpen.value = (e.target as HTMLDetailsElement).open;
-}
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const month = computed(() => capitalize(MONTHS_FR[Number(today.value.slice(5, 7)) - 1] ?? ""));
+const dateLine = computed(
+  () => `${DAY_NAMES[dayOf(today.value)].toLowerCase()} ${Number(today.value.slice(8, 10))}`,
+);
 
 const titleOf = (slug: string) => bundle.value?.seances.find((s) => s.slug === slug)?.title ?? slug;
+const now = () => new Date().toISOString();
+const weekOf = (date: string) =>
+  programme.value ? programmeWeek(programme.value, date).week : null;
 
-/** Jour tenu : même source que les comptes (`held.ts`) ; sinon le statut du programme. */
-function statusOf(date: string): DayStatus {
-  return isHeldDay(date, store.journal, bundle.value)
-    ? "done"
-    : dayStatus({
-        date,
-        today: today.value,
-        start: programme.value?.start ?? null,
-        plan: prog.value?.plan.days[dayOf(date)],
-        entries: store.journal,
-        bundle: bundle.value,
-      });
-}
-const MARK: Record<DayStatus, StripDay["mark"]> = {
+/** Séance en cours vue par la carte : « finie » couvre aussi la fin du plan atteinte. */
+const cardSession = computed(() => {
+  const row = store.session;
+  if (!row) return null;
+  return {
+    seance: row.seance,
+    date: row.date,
+    plan: row.plan,
+    state: { stepIndex: row.state.stepIndex, finished: isSessionUnsaved(row) },
+  };
+});
+
+const cardOf = (date: string): Card => {
+  const b = bundle.value;
+  if (!b) return { state: "empty" };
+  return dayCard({
+    bundle: b,
+    entries: store.journal,
+    adjustments: store.adjustments,
+    date,
+    today: today.value,
+    week: weekOf(date),
+    session: cardSession.value,
+  });
+};
+const card = computed(() => cardOf(selected.value));
+
+const MARK: Record<Card["state"], StripDay["mark"]> = {
+  empty: "none",
+  planned: "planned",
+  running: "planned",
+  unsaved: "planned",
+  stopped: "planned",
   done: "done",
-  missed: "none",
-  today: "planned",
-  upcoming: "planned",
-  rest: "none",
-  changed: "dropped",
+  dropped: "dropped",
+  moved: "dropped",
+};
+const iconOf = (c: Card): Component | null => {
+  if (c.state === "empty") return null;
+  const s = c.subject;
+  return s.kind === "seance" ? seanceIcon(s.type) : activityIcon(s.activity);
 };
 
-/** Semaine bornée par `programmeWeek` : jamais la semaine brute. */
 const stripDays = computed<StripDay[]>(() =>
   weekDates(today.value).map((date) => {
     const key = dayOf(date);
+    const c = cardOf(date);
+    // Jour tenu sans élément principal (activité, séance hors programme) : même règle que les comptes.
+    const held = isHeldDay(date, store.journal, bundle.value);
     return {
       key,
       date,
       letter: key.slice(0, 1),
       num: Number(date.slice(8, 10)),
       isToday: date === today.value,
-      icon: null,
-      mark: MARK[statusOf(date)],
+      icon: iconOf(c),
+      mark: held ? "done" : MARK[c.state],
     };
   }),
 );
 
-const banner = computed(() => {
-  if (!programme.value || !prog.value) return null;
-  const { week, of, phase } = prog.value;
-  const tail =
-    phase === "before"
-      ? ` · commence le ${ddmm(programme.value.start)}`
-      : phase === "after"
-        ? " · programme terminé"
-        : "";
-  return `${programme.value.name} · semaine ${week}/${of}${tail}`;
-});
-
-/** « Ce qui compte » : l'objectif, la clé de chaque jour de la semaine ; le reste est optionnel. */
-const matters = computed(() => {
-  const r = weekKeys({ bundle: bundle.value, entries: store.journal, today: today.value });
-  return {
-    keys: r.keys.map((k) => ({
-      date: k.date,
-      label: `${dayOf(k.date)} · ${"seance" in k.item ? titleOf(k.item.seance) : k.item.label}`,
-      done: k.done,
-    })),
-    optional: r.optional,
-  };
-});
-const held = computed(() =>
-  heldLine(heldCounts({ bundle: bundle.value, entries: store.journal, today: today.value })),
+/** La carte montre-t-elle déjà la séance en cours (ou sa reprise) ? */
+const cardHoldsSession = computed(
+  () =>
+    card.value.state === "running" ||
+    card.value.state === "unsaved" ||
+    (card.value.state === "stopped" && card.value.resumeAt !== undefined),
 );
 
+/** Séance en cours d'une autre séance (ou d'un autre jour) : bloc à part, Reprendre / Abandonner. */
 const session = computed(() => {
   const row = store.session;
-  if (!row || !isSessionActive(row)) return null;
+  if (!row || !isSessionActive(row) || cardHoldsSession.value) return null;
   return {
     slug: row.seance,
     title: titleOf(row.seance),
-    progress: sessionProgress(row.state.stepIndex, row.plan.length),
+    progress: `Exercice ${Math.min(row.state.stepIndex + 1, row.plan.length)} sur ${row.plan.length}`,
     started: startedLabel(dateOfMs(row.state.startedAt), today.value),
   };
 });
-
-/** Séance finie, pas encore au journal : prend la place de l'action principale du jour. */
+/** Séance finie, pas encore au journal, que la carte ne montre pas. */
 const unsaved = computed(() => {
   const row = store.session;
-  return row && isSessionUnsaved(row) ? { slug: row.seance, title: titleOf(row.seance) } : null;
+  return row && isSessionUnsaved(row) && !cardHoldsSession.value
+    ? { slug: row.seance, title: titleOf(row.seance) }
+    : null;
 });
-
-const dayKey = computed<Day>(() => dayOf(selected.value));
-const dayPlan = computed(() => prog.value?.plan.days[dayKey.value]);
-const isToday = computed(() => selected.value === today.value);
-/** Clé d'un jour passé de la semaine pas faite, sans imprévu : les choix de l'imprévu s'y ouvrent. */
-const isMissed = computed(() => statusOf(selected.value) === "missed");
-
-type ItemView = {
-  key: string;
-  label: string;
-  seance?: string;
-  activity?: Activity;
-  steps?: number;
-  kit: string;
-  done: boolean;
-  entryId?: string;
-  principal: boolean;
-  /** Séance décalée vers ce jour : « décalée de lundi ». */
-  movedFrom?: string;
-  /** Imprévu posé sur cette séance ce jour-là. */
-  imprevu?: { id: string; outcome: string; canUndo: boolean };
-};
-
-const items = computed<ItemView[]>(() => {
-  const b = bundle.value;
-  if (!b) return [];
-  const all = effectiveItems(dayPlan.value, selected.value, store.journal, b);
-  const main = principalItem({ items: all });
-  return all.map((item: DayItemView, i) => {
-    const done = isItemDone(item, selected.value, store.journal);
-    const principal = item === main;
-    if ("seance" in item) {
-      const imprevu = imprevuFor(store.journal, selected.value, item.seance);
-      const steps = buildPlan({
-        bundle: b,
-        seance: item.seance,
-        day: dayKey.value,
-        week: prog.value?.week ?? null,
-        adjustments: store.adjustments,
-      });
-      return {
-        key: `${i}-${item.seance}`,
-        label: titleOf(item.seance),
-        seance: item.seance,
-        steps: steps.length,
-        kit: formatKit(planEquipment(steps), planPlace(steps)),
-        done,
-        principal,
-        ...(item.movedFrom !== undefined && {
-          movedFrom: DAY_NAMES[dayOf(item.movedFrom)].toLowerCase(),
-        }),
-        ...(imprevu && {
-          imprevu: {
-            id: imprevu.id,
-            outcome: imprevuOutcome(imprevu, titleOf),
-            canUndo: canUndoImprevu(imprevu, today.value, store.journal),
-          },
-        }),
-      };
-    }
-    const entry = store.journal.find(
-      (e) => e.kind === "activity" && e.date === selected.value && e.activity === item.activity,
-    );
-    return {
-      key: `${i}-${item.activity}`,
-      label: item.label,
-      activity: item.activity,
-      kit: formatKit(ACTIVITY_EQUIPMENT[item.activity]),
-      done,
-      ...(entry ? { entryId: entry.id } : {}),
-      principal,
-    };
-  });
-});
-
-const quick = computed(() => bundle.value?.seances.filter((s) => s.quick) ?? []);
-const recent = computed(() => store.journal.slice(-3).reverse());
-const recentTitle = (e: (typeof store.journal)[number]) =>
-  e.kind === "activity"
-    ? e.label
-    : e.kind === "imprevu"
-      ? `${titleOf(e.seance)} — ${imprevuLine(e, titleOf)}`
-      : titleOf(e.seance);
-
-const goSeance = (slug: string) =>
-  router.push({ name: "seance", params: { slug }, query: { day: dayKey.value } });
-
-/** Commencer : crée la séance en cours puis ouvre le lecteur (confirmation si une autre tourne). */
-const starter = useStartSession();
-const start = (slug: string) => starter.request(slug, dayKey.value);
-
-const busy = ref(false);
 
 /**
- * Imprévu avant de commencer (aujourd'hui) ou sur une clé manquée (jour passé de la semaine) :
- * séance principale du jour sélectionné retirée (feuille partagée), datée de ce jour.
+ * Gestes seulement aujourd'hui ; un bloc de séance en cours garde le seul bouton plein, la carte
+ * prévue perd alors ses gestes (« Commencer » remplacerait la séance en cours).
  */
-const imprevuSeance = ref<string | null>(null);
-const imprevuDate = ref(store.today);
-const openImprevu = (seance: string) => {
-  imprevuDate.value = selected.value;
-  imprevuSeance.value = seance;
-};
-const imprevuOpen = computed({
-  get: () => imprevuSeance.value !== null,
-  set: (o: boolean) => {
-    if (!o) imprevuSeance.value = null;
-  },
-});
-const canImprevu = (item: ItemView) =>
-  (isToday.value || isMissed.value) && item.principal && !item.done && !item.imprevu;
+const interactive = computed(
+  () =>
+    isToday.value &&
+    !((session.value !== null || unsaved.value !== null) && card.value.state === "planned"),
+);
 
-const optionsFor = (reason: ImprevuReason): ImprevuOption[] => {
+/** Élément principal du jour sélectionné (programme ou décalé) : la séance d'origine. */
+const mainItem = computed(() => {
   const b = bundle.value;
-  const seance = imprevuSeance.value;
-  if (!b || !seance) return [];
-  return imprevuOptions({
+  const p = programme.value;
+  if (!b || !p) return undefined;
+  const plan = programmeWeek(p, selected.value).plan.days[dayKey.value];
+  return principalItem({ items: effectiveItems(plan, selected.value, store.journal, b) });
+});
+const mainSlug = computed(() =>
+  mainItem.value && "seance" in mainItem.value ? mainItem.value.seance : undefined,
+);
+
+const ctx = (seance: string) => {
+  const week = store.currentWeek;
+  const slug = programme.value?.slug;
+  return {
+    date: selected.value,
+    seance,
+    ...(week !== null && slug !== undefined && { programme: slug, week }),
+  };
+};
+
+const entryById = (id: string) => store.journal.find((e) => e.id === id);
+
+/** Séance à décaler : retirée aujourd'hui, ou remplacée par une activité faite (sans imprévu). */
+const toMove = computed(() => {
+  const c = card.value;
+  if (!isToday.value) return undefined;
+  if (c.state === "dropped" && c.subject.kind === "seance") return c.subject.slug;
+  if (c.state !== "done" || c.subject.kind !== "activity") return undefined;
+  const e = entryById(c.entryId);
+  const slug = e?.kind === "activity" ? e.replaces : undefined;
+  const moved = store.journal.some(
+    (x) => x.kind === "imprevu" && x.date === selected.value && x.seance === slug,
+  );
+  return slug !== undefined && !moved ? slug : undefined;
+});
+const suggestion = computed(() => {
+  const b = bundle.value;
+  const seance = toMove.value;
+  if (!b || seance === undefined) return null;
+  const s = moveSuggestion({
     bundle: b,
-    date: imprevuDate.value,
+    date: selected.value,
     today: today.value,
     seance,
-    reason,
-    inProgramme: true, // seul l'élément principal du jour (programme ou décalé) l'ouvre
     entries: store.journal,
-    painOver3: false,
   });
+  return s && { ...s, seance };
+});
+
+type Mini = {
+  key: string;
+  title: string;
+  icon: Component;
+  done: boolean;
+  seance?: string;
+  activity?: { activity: ActivityEntry["activity"]; label: string; entryId?: string };
 };
 
-async function chooseImprevu(c: { reason: ImprevuReason; option: ImprevuOption }): Promise<void> {
-  const seance = imprevuSeance.value;
-  if (!seance) return;
-  imprevuSeance.value = null;
-  const week = store.currentWeek;
-  const slug = bundle.value?.programme?.slug;
-  await store.addEntry(
-    buildImprevuEntry({
-      date: imprevuDate.value,
-      seance,
-      reason: c.reason,
-      option: c.option,
-      ...(week !== null && slug !== undefined && { programme: slug, week }),
-    }),
-  );
-  if (c.option.choice === "replaced")
-    await starter.request(c.option.replacement, dayOf(today.value), { replaces: seance });
-}
+/** Éléments secondaires du jour (les séances `quick` ont leur carte de pause). */
+const secondary = computed<Mini[]>(() => {
+  const b = bundle.value;
+  const p = programme.value;
+  if (!b || !p || !isToday.value) return [];
+  const plan = programmeWeek(p, selected.value).plan.days[dayKey.value];
+  const items = effectiveItems(plan, selected.value, store.journal, b);
+  const main = principalItem({ items });
+  return items
+    .filter((item) => item !== main)
+    .filter((item) => !("seance" in item) || !b.seances.find((s) => s.slug === item.seance)?.quick)
+    .map((item, i) => {
+      const done = isItemDone(item, selected.value, store.journal);
+      if ("seance" in item) {
+        const s = b.seances.find((x) => x.slug === item.seance);
+        return {
+          key: `${i}-${item.seance}`,
+          title: titleOf(item.seance),
+          icon: seanceIcon(s?.type),
+          done,
+          seance: item.seance,
+        };
+      }
+      const entry = store.journal.findLast(
+        (e) => e.kind === "activity" && e.date === selected.value && e.activity === item.activity,
+      );
+      return {
+        key: `${i}-${item.activity}`,
+        title: item.label,
+        icon: activityIcon(item.activity),
+        done,
+        activity: {
+          activity: item.activity,
+          label: item.label,
+          ...(entry && { entryId: entry.id }),
+        },
+      };
+    });
+});
 
-async function toggleActivity(item: ItemView): Promise<void> {
+const pauses = computed(() =>
+  isToday.value
+    ? (bundle.value?.seances ?? [])
+        .filter((s) => s.quick)
+        .map((s) => ({
+          slug: s.slug,
+          title: s.title,
+          icon: seanceIcon(s.type ?? "bureau"),
+          dots: pauseDots(pauseCount(store.journal, today.value, s.slug)),
+        }))
+    : [],
+);
+
+const busy = ref(false);
+async function once(fn: () => Promise<unknown>): Promise<void> {
   if (busy.value) return;
   busy.value = true;
   try {
-    if (item.entryId) {
-      await store.removeEntry(item.entryId);
-    } else if (item.activity) {
-      await store.addEntry({
-        kind: "activity",
-        id: crypto.randomUUID(),
-        date: selected.value,
-        activity: item.activity,
-        label: item.label,
-      });
-    }
+    await fn();
   } finally {
     busy.value = false;
   }
 }
 
+const goSeance = (slug: string, day: Day = dayKey.value) =>
+  router.push({ name: "seance", params: { slug }, query: { day } });
+const goPlayer = (slug: string) => router.push({ name: "player", params: { slug } });
+
+function onStart(): void {
+  const c = card.value;
+  if (c.state !== "planned" || c.subject.kind !== "seance") return;
+  const replaces = c.replaces !== undefined ? mainSlug.value : undefined;
+  void starter.request(c.subject.slug, dayKey.value, {
+    ...(replaces !== undefined && { replaces }),
+  });
+}
+
+function onResume(): void {
+  const row = store.session;
+  if (row) void goPlayer(row.seance);
+}
+
+function onView(): void {
+  const c = card.value;
+  if (c.state === "empty" || c.subject.kind !== "seance") return;
+  void goSeance(c.subject.slug);
+}
+
+function onDrop(): void {
+  const slug = mainSlug.value;
+  if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));
+}
+
+function onUndo(): void {
+  const c = card.value;
+  if (c.state === "dropped" || c.state === "moved") void once(() => store.removeEntry(c.imprevuId));
+}
+
+function onMove(): void {
+  const s = suggestion.value;
+  if (s) void once(() => store.addEntry(moveEntry({ ...ctx(s.seance), to: s.to })));
+}
+
+function onDoneActivity(): void {
+  const c = card.value;
+  if (c.state !== "planned" || c.subject.kind !== "activity") return;
+  const { activity, label } = c.subject;
+  void once(() =>
+    store.addEntry(
+      activityEntry({
+        date: selected.value,
+        label,
+        ...(activity !== undefined && { activity }),
+        now: now(),
+      }),
+    ),
+  );
+}
+
+/** Feuilles de note : entrée visée (séance ou activité). */
+const noteEntry = ref<SeanceEntry | ActivityEntry | null>(null);
+const sheetOpen = (kind: "seance" | "activity") =>
+  computed({
+    get: () => noteEntry.value?.kind === kind,
+    set: (o: boolean) => {
+      if (!o) noteEntry.value = null;
+    },
+  });
+const noteOpen = sheetOpen("seance");
+const activityOpen = sheetOpen("activity");
+const seanceNote = computed(() => (noteEntry.value?.kind === "seance" ? noteEntry.value : null));
+const activityNote = computed(() =>
+  noteEntry.value?.kind === "activity" ? noteEntry.value : null,
+);
+
+function onNote(): void {
+  const c = card.value;
+  if (c.state !== "done" && c.state !== "stopped") return;
+  const e = entryById(c.entryId);
+  if (e?.kind === "seance" || e?.kind === "activity") noteEntry.value = e;
+}
+
+function saveSeanceNote(n: { note: string; pain?: number }): void {
+  const e = seanceNote.value && toRaw(seanceNote.value); // IndexedDB ne clone pas un proxy
+  if (!e) return;
+  void once(() =>
+    store.addEntry(
+      withNote(e, { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) }, now()),
+    ),
+  );
+}
+
+function saveActivityNote(n: { durationMin?: number; note?: string }): void {
+  const e = activityNote.value && toRaw(activityNote.value);
+  if (!e) return;
+  void once(() =>
+    store.addEntry(
+      withNote(
+        e,
+        { note: n.note ?? "", ...(n.durationMin !== undefined && { durationMin: n.durationMin }) },
+        now(),
+      ),
+    ),
+  );
+}
+
+function onMiniDone(m: Mini): void {
+  if (m.seance !== undefined) {
+    const seance = m.seance;
+    if (!m.done)
+      void once(() =>
+        store.addEntry(declaredSeanceEntry({ date: selected.value, seance, now: now() })),
+      );
+    return;
+  }
+  const a = m.activity;
+  if (!a) return;
+  void once(() =>
+    a.entryId !== undefined
+      ? store.removeEntry(a.entryId)
+      : store.addEntry(
+          activityEntry({
+            date: selected.value,
+            label: a.label,
+            ...(a.activity !== undefined && { activity: a.activity }),
+            now: now(),
+          }),
+        ),
+  );
+}
+
+function onPauseDone(slug: string): void {
+  void once(() =>
+    store.addEntry(declaredSeanceEntry({ date: today.value, seance: slug, now: now() })),
+  );
+}
+
+const confirming = ref(false);
 async function discard(): Promise<void> {
   await store.discard();
   confirming.value = false;
 }
-
-/** Une seule action principale : Reprendre, sinon l'élément principal du jour sélectionné. */
-const isSlot = (item: ItemView) =>
-  isToday.value && item.principal && session.value === null && unsaved.value === null;
-const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
+  <section class="relative mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
     <h1 class="sr-only">Accueil</h1>
 
     <div v-if="!bundle" class="flex flex-col gap-3">
@@ -338,16 +440,23 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
       <p class="text-muted-foreground">
         Les séances viennent de l'ordinateur, dans un fichier <code>bundle.zip</code>.
       </p>
-      <Button size="primary-action" @click="router.push({ name: 'data' })"
+      <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
         >Importer un bundle</Button
       >
     </div>
 
     <template v-else>
+      <div class="flex items-baseline justify-between gap-2">
+        <p class="text-xl font-semibold">{{ month }}</p>
+        <p class="text-muted-foreground">{{ dateLine }}</p>
+      </div>
+
+      <WeekStrip :days="stripDays" :selected="selected" @select="selected = $event" />
+
       <div
         v-if="session"
         data-testid="session"
-        class="flex flex-col gap-3 rounded-lg border-2 border-foreground p-4"
+        class="flex flex-col gap-3 rounded-2xl border-2 border-foreground p-4"
       >
         <div>
           <p class="text-xl font-semibold">{{ session.title }}</p>
@@ -356,12 +465,9 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
             }}<template v-if="session.started"> · {{ session.started }}</template>
           </p>
         </div>
-        <Button
-          size="primary-action"
-          @click="router.push({ name: 'player', params: { slug: session.slug } })"
+        <Button variant="default" size="primary-action" @click="goPlayer(session.slug)"
+          >Reprendre</Button
         >
-          Reprendre
-        </Button>
         <div
           v-if="confirming"
           role="alertdialog"
@@ -390,233 +496,106 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
       <div
         v-if="unsaved"
         data-testid="unsaved"
-        class="flex flex-col gap-3 rounded-lg border-2 border-foreground p-4"
+        class="flex flex-col gap-3 rounded-2xl border-2 border-foreground p-4"
       >
         <div>
           <p class="text-xl font-semibold">Séance à enregistrer</p>
           <p class="text-muted-foreground">{{ unsaved.title }}</p>
         </div>
-        <Button
-          size="primary-action"
-          @click="router.push({ name: 'player', params: { slug: unsaved.slug } })"
+        <Button variant="default" size="primary-action" @click="goPlayer(unsaved.slug)"
+          >Enregistrer</Button
         >
-          Enregistrer
-        </Button>
       </div>
 
-      <p v-if="banner" class="text-sm text-muted-foreground">{{ banner }}</p>
+      <DayCard
+        :card="card"
+        :interactive="interactive"
+        @start="onStart"
+        @resume="onResume"
+        @save="onResume"
+        @drop="onDrop"
+        @undo="onUndo"
+        @view="onView"
+        @other="router.push({ name: 'autre' })"
+        @note="onNote"
+        @done-activity="onDoneActivity"
+      />
 
-      <section
-        v-if="programme || held"
-        data-testid="what-matters"
-        aria-label="Ce qui compte"
-        class="flex flex-col gap-1"
+      <p
+        v-if="suggestion"
+        data-testid="suggestion"
+        class="flex flex-wrap items-center gap-x-2 text-muted-foreground"
       >
-        <p v-if="programme?.goal" class="text-lg font-medium">Objectif : {{ programme.goal }}</p>
-        <ul v-if="matters.keys.length" data-testid="keys" class="flex flex-wrap gap-x-4 gap-y-1">
-          <li v-for="k in matters.keys" :key="k.date" class="flex items-center gap-1">
-            <span>{{ k.label }}</span>
-            <Check v-if="k.done" class="size-4 stroke-3" role="img" aria-label="tenue" />
-          </li>
-        </ul>
-        <p v-if="matters.optional" class="text-sm text-muted-foreground">Le reste est optionnel.</p>
-        <p v-if="held" data-testid="held" class="text-muted-foreground">{{ held }}</p>
-      </section>
-
-      <template v-if="programme">
-        <WeekStrip :days="stripDays" :selected="selected" @select="selected = $event" />
-
-        <div class="flex flex-col gap-3" data-testid="day">
-          <h2 class="text-xl font-semibold">{{ dayHeading(selected, today) }}</h2>
-          <p v-if="dayPlan?.note" class="text-sm text-muted-foreground">{{ dayPlan.note }}</p>
-          <p v-if="items.length === 0">Repos.</p>
-
-          <article v-for="item in items" :key="item.key" class="flex flex-col gap-2">
-            <p class="text-lg font-medium">{{ item.label }}</p>
-            <p v-if="!item.principal" class="text-sm text-muted-foreground">optionnel</p>
-            <p v-if="item.movedFrom" class="text-sm text-muted-foreground">
-              décalée de {{ item.movedFrom }}
-            </p>
-            <p v-if="item.seance && item.steps === 0" class="text-muted-foreground">
-              Aucune étape aujourd'hui.
-            </p>
-            <p v-else-if="item.seance" class="text-muted-foreground">
-              {{ item.steps }} {{ item.steps === 1 ? "étape" : "étapes" }}
-            </p>
-            <p
-              v-if="item.kit"
-              data-testid="kit"
-              class="flex items-center gap-2 text-sm text-muted-foreground"
-            >
-              <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
-              <span>À prévoir : {{ item.kit }}</span>
-            </p>
-
-            <p v-if="item.imprevu && !item.done" data-testid="imprevu-outcome" class="text-lg">
-              {{ item.imprevu.outcome }}
-            </p>
-
-            <template v-if="item.seance">
-              <template v-if="isToday && item.steps">
-                <Button
-                  v-if="item.done"
-                  :size="isSlot(item) ? 'primary-action' : 'xl'"
-                  variant="secondary"
-                  disabled
-                >
-                  Faite ✓
-                </Button>
-                <Button
-                  v-else-if="item.imprevu"
-                  variant="outline"
-                  size="xl"
-                  @click="store.removeEntry(item.imprevu.id)"
-                >
-                  Annuler
-                </Button>
-                <template v-else>
-                  <Button
-                    :size="isPrimary(item) ? 'primary-action' : 'xl'"
-                    :variant="isPrimary(item) ? 'default' : 'outline'"
-                    @click="start(item.seance)"
-                  >
-                    Commencer
-                  </Button>
-                  <Button
-                    v-if="canImprevu(item)"
-                    variant="outline"
-                    size="xl"
-                    @click="openImprevu(item.seance)"
-                  >
-                    Imprévu
-                  </Button>
-                </template>
-                <Button v-if="item.done" variant="outline" size="xl" @click="start(item.seance)">
-                  Refaire
-                </Button>
-              </template>
-              <Button
-                v-if="!isToday && canImprevu(item)"
-                variant="outline"
-                size="xl"
-                @click="openImprevu(item.seance)"
-              >
-                Imprévu
-              </Button>
-              <Button
-                v-if="!isToday && item.imprevu && !item.done && item.imprevu.canUndo"
-                variant="outline"
-                size="xl"
-                @click="store.removeEntry(item.imprevu.id)"
-              >
-                Annuler
-              </Button>
-              <Button variant="outline" size="xl" @click="goSeance(item.seance)"
-                >Voir la séance</Button
-              >
-            </template>
-
-            <Button
-              v-else-if="isToday"
-              :size="isSlot(item) ? 'primary-action' : 'xl'"
-              :variant="item.done ? 'secondary' : isPrimary(item) ? 'default' : 'outline'"
-              :aria-pressed="item.done"
-              :disabled="busy"
-              @click="toggleActivity(item)"
-            >
-              {{ item.done ? "Fait ✓" : "Fait" }}
-            </Button>
-          </article>
-        </div>
-      </template>
-
-      <details
-        data-testid="more"
-        :open="moreOpen || !programme"
-        class="group/more flex flex-col gap-4"
-        @toggle="onMoreToggle"
-      >
-        <summary
-          class="flex min-h-12 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden"
+        <span>{{ suggestion.text }} ·</span>
+        <Button
+          type="button"
+          variant="link"
+          class="min-h-12 px-0 text-base text-foreground underline underline-offset-4"
+          @click="onMove"
+          >{{ suggestion.action }}</Button
         >
-          <ChevronRight
-            class="size-5 shrink-0 transition-transform group-open/more:rotate-90 motion-reduce:transition-none"
-            aria-hidden="true"
-          />
-          Plus
-        </summary>
-        <div class="flex flex-col gap-4">
-          <RouterLink
-            v-if="programme"
-            :to="{ name: 'programme' }"
-            class="flex min-h-12 items-center underline underline-offset-4"
-          >
-            Programme à l'avance
-          </RouterLink>
-          <section v-if="quick.length" data-testid="quick" class="flex flex-col gap-2">
-            <h2 class="text-base font-semibold">Accès rapide</h2>
-            <Button
-              v-for="s in quick"
-              :key="s.slug"
-              variant="outline"
-              size="xl"
-              @click="router.push({ name: 'seance', params: { slug: s.slug } })"
-            >
-              {{ s.title }}
-            </Button>
-          </section>
+      </p>
 
-          <section data-testid="all-seances" class="flex flex-col gap-2">
-            <h2 class="text-base font-semibold">Toutes les séances</h2>
-            <ul class="flex flex-col">
-              <li v-for="s in bundle.seances" :key="s.slug">
-                <RouterLink
-                  :to="{ name: 'seance', params: { slug: s.slug } }"
-                  class="flex min-h-12 items-center underline underline-offset-4"
-                >
-                  {{ s.title }}
-                </RouterLink>
-              </li>
-            </ul>
-          </section>
+      <div v-if="secondary.length" data-testid="secondary" class="flex flex-col gap-2">
+        <MiniCard
+          v-for="m in secondary"
+          :key="m.key"
+          :title="m.title"
+          :icon="m.icon"
+          :done="m.done"
+          :hide-view="m.seance === undefined"
+          @view="m.seance !== undefined && goSeance(m.seance)"
+          @done="onMiniDone(m)"
+        />
+      </div>
 
-          <section data-testid="recent" class="flex flex-col gap-2">
-            <h2 class="text-base font-semibold">Derniers jours</h2>
-            <ul v-if="recent.length" class="flex flex-col gap-1">
-              <li v-for="e in recent" :key="e.id" class="flex justify-between gap-2">
-                <span>{{ ddmm(e.date) }} · {{ recentTitle(e) }}</span>
-                <span
-                  v-if="e.kind === 'seance' && e.pain !== undefined"
-                  class="text-muted-foreground"
-                  >douleur {{ e.pain }}/10</span
-                >
-              </li>
-            </ul>
-            <p v-else class="text-muted-foreground">Rien d'enregistré pour l'instant.</p>
-            <RouterLink
-              :to="{ name: 'journal' }"
-              class="flex min-h-12 items-center underline underline-offset-4"
-            >
-              Tout le journal
-            </RouterLink>
-          </section>
-          <RouterLink
-            :to="{ name: 'data' }"
-            class="flex min-h-12 items-center underline underline-offset-4"
-          >
-            Données
-          </RouterLink>
-        </div>
-      </details>
+      <div v-for="p in pauses" :key="p.slug" data-testid="pause-bureau">
+        <MiniCard
+          :title="p.title"
+          :sub="p.dots"
+          :icon="p.icon"
+          @view="router.push({ name: 'seance', params: { slug: p.slug } })"
+          @done="onPauseDone(p.slug)"
+        />
+      </div>
+
+      <nav aria-label="Pied" class="mt-auto flex gap-6 pt-4">
+        <RouterLink
+          v-if="programme"
+          :to="{ name: 'programme' }"
+          class="flex min-h-12 items-center underline underline-offset-4"
+          >Programme</RouterLink
+        >
+        <RouterLink
+          :to="{ name: 'seances' }"
+          class="flex min-h-12 items-center underline underline-offset-4"
+          >Séances</RouterLink
+        >
+      </nav>
     </template>
 
-    <ImprevuSheet v-model:open="imprevuOpen" :options="optionsFor" @choose="chooseImprevu" />
+    <NoteSheet
+      v-model:open="noteOpen"
+      :note="seanceNote?.note ?? ''"
+      :pain="seanceNote?.pain"
+      @save="saveSeanceNote"
+    />
+    <ActivitySheet
+      v-model:open="activityOpen"
+      :label="activityNote?.label ?? ''"
+      :icon="activityIcon(activityNote?.activity)"
+      :minutes="activityNote?.durationMin"
+      :note="activityNote?.note"
+      @save="saveActivityNote"
+    />
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
       :unsaved="starter.pending.value?.unsaved ?? false"
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />
-    <p class="mt-6 text-center text-xs text-muted-foreground">Version {{ appBuild }}</p>
+    <p data-testid="version" class="absolute right-2 bottom-1 text-[10px] text-muted-foreground">
+      {{ appBuild }}
+    </p>
   </section>
 </template>

@@ -2,18 +2,38 @@
 import type { Component } from "vue";
 import { Button } from "@/components/ui/button";
 
-defineProps<{ title: string; sub?: string; icon: Component }>();
+/** `done` : carte inversée, « Fait » pressé ; `hideView` : pas de « Voir » (activité). */
+defineProps<{ title: string; sub?: string; icon: Component; done?: boolean; hideView?: boolean }>();
 const emit = defineEmits<{ view: []; done: [] }>();
 </script>
 
 <template>
-  <div class="flex items-center gap-3 rounded-2xl bg-surface p-3">
+  <div
+    class="flex items-center gap-3 rounded-2xl p-3"
+    :class="done ? 'bg-foreground text-background' : 'bg-surface'"
+  >
     <component :is="icon" class="size-6 shrink-0" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <p class="truncate text-lg font-semibold">{{ title }}</p>
-      <p v-if="sub" class="truncate text-sm text-muted-foreground">{{ sub }}</p>
+      <p v-if="sub" class="truncate text-sm" :class="done ? '' : 'text-muted-foreground'">
+        {{ sub }}
+      </p>
     </div>
-    <Button type="button" variant="outline" size="xl" @click="emit('view')">Voir</Button>
-    <Button type="button" variant="outline" size="xl" @click="emit('done')">Fait</Button>
+    <Button v-if="!hideView" type="button" variant="outline" size="xl" @click="emit('view')"
+      >Voir</Button
+    >
+    <Button
+      type="button"
+      variant="outline"
+      size="xl"
+      :aria-pressed="done ?? false"
+      :class="
+        done
+          ? 'border-background/60 bg-transparent text-background hover:bg-transparent hover:text-background'
+          : ''
+      "
+      @click="emit('done')"
+      >Fait</Button
+    >
   </div>
 </template>
