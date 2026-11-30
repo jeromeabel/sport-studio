@@ -118,12 +118,22 @@ describe("EntryView", () => {
       const e = store.journal.find((x) => x.id === "s-1");
       expect(e?.kind === "seance" && e.note).toBe("Bien");
     });
+    expect(store.journal.find((x) => x.id === "s-1")).toMatchObject({ pain: 2 });
   });
 
-  test("entrée introuvable : message et lien Calendrier", async () => {
+  test("entrée introuvable : message, ‹ Retour vers le jour et lien Calendrier", async () => {
     const { w } = await mountEntry("nope");
     expect(w.text()).toContain("Entrée introuvable.");
+    expect(link(w, "Retour")!.attributes("href")).toBe(`/jour/${DATE}`);
     expect(link(w, "Calendrier")!.attributes("href")).toBe("/calendrier");
+  });
+
+  test("entrée sans étape : pas de « 0 faite »", async () => {
+    const empty = { ...entry, id: "s-0", steps: [] } as JournalEntry;
+    const { w } = await mountEntry("s-0", [empty]);
+    const summary = w.get("[data-testid=summary]").text().replace(/\s+/g, " ").trim();
+    expect(summary).not.toContain("faite");
+    expect(summary).toBe("40 min · douleur 2/10");
   });
 
   test("‹ retour vers /jour/:date", async () => {

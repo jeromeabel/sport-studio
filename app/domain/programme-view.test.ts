@@ -53,6 +53,17 @@ const renfo = {
 
 const bundle: Bundle = { ...bundleFixture, seances: [renfo], programme };
 const at = (today: string) => programmeSummary({ bundle, today });
+const s_order = (s: { weekly: { key: string }[] }) => s.weekly.map((l) => l.key);
+
+/** Programme d'une semaine dont les jours sont donnés tels quels. */
+const oneWeek = (days: Programme["schedule"][number]["days"]): Bundle => ({
+  ...bundle,
+  programme: {
+    ...programme,
+    weeks: 1,
+    schedule: [{ week: 1, block: 1, days, doses: {}, changed: [] }],
+  },
+});
 
 describe("programmeSummary", () => {
   it("semaine type : Renfo lun et jeu, une ligne, durée estimée", () => {
@@ -108,11 +119,29 @@ describe("programmeSummary", () => {
     expect(shortDate("2026-11-30")).toBe("30 nov.");
   });
 
+  it("ordre : l'élément principal du jour d'abord, puis les autres dans l'ordre du jour", () => {
+    const b = oneWeek({
+      lun: {
+        items: [
+          { activity: "marche", label: "Marche" },
+          { seance: "renfo", main: true },
+        ],
+      },
+      mar: { items: [{ activity: "karate", label: "Karaté" }] },
+    });
+    const s = programmeSummary({ bundle: b, today: "2026-11-30" })!;
+    expect(s_order(s)).toEqual(["renfo", "activity:Marche", "activity:Karaté"]);
+  });
+
+  it("séance absente du bundle : libellé = slug, ni type ni durée", () => {
+    const b = oneWeek({ lun: { items: [{ seance: "disparue", main: true }] } });
+    const [line] = programmeSummary({ bundle: b, today: "2026-11-30" })!.weekly;
+    expect(line).toEqual({ key: "disparue", label: "disparue", seance: "disparue", days: ["lun"] });
+  });
+
   it("pas de programme → null", () => {
     const rest: Partial<Bundle> = { ...bundle };
     delete rest.programme;
     expect(programmeSummary({ bundle: rest as Bundle, today: "2026-12-01" })).toBeNull();
   });
 });
-
-const s_order = (s: { weekly: { key: string }[] }) => s.weekly.map((l) => l.key);

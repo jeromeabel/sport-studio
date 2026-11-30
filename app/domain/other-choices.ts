@@ -33,6 +33,11 @@ export function lastDuration(entries: JournalEntry[], label: string): number | u
   return newestFirst(activityLogs(entries).filter((e) => e.label === label))[0]?.durationMin;
 }
 
+/** Activité de la liste dont c'est le libellé (« Vélo » tapé à la main garde son icône). */
+export function activityFromLabel(label: string): Activity | undefined {
+  return ACTIVITIES.find((x) => ACTIVITY_LABEL[x] === label);
+}
+
 export function otherChoices(a: {
   bundle: Bundle;
   entries: JournalEntry[];
@@ -50,8 +55,12 @@ export function otherChoices(a: {
     minutes: s.minutes,
     favorite: favorites.includes(s.slug),
   });
+  // Une passe : dernière durée de chaque libellé (plutôt qu'un `lastDuration` par choix).
+  const lastByLabel = new Map<string, number | undefined>();
+  for (const e of newestFirst(activityLogs(entries)))
+    if (!lastByLabel.has(e.label)) lastByLabel.set(e.label, e.durationMin);
   const activityChoice = (label: string, activity?: Activity): Choice => {
-    const lastMinutes = lastDuration(entries, label);
+    const lastMinutes = lastByLabel.get(label);
     return {
       kind: "activity",
       label,
@@ -83,16 +92,15 @@ export function otherChoices(a: {
     } else if (e.kind === "activity") {
       if (seen.has(`a:${e.label}`)) continue;
       seen.add(`a:${e.label}`);
-      recentLogs.push(activityChoice(e.label, e.activity));
+      recentLogs.push(activityChoice(e.label, e.activity ?? activityFromLabel(e.label)));
     }
   }
   const recent = [...favoriteSlugs.map((slug) => seanceChoice(bySlug.get(slug)!)), ...recentLogs]
     .filter(keep)
     .slice(0, RECENT_MAX);
 
-  const known = new Set<string>(ACTIVITIES.map((x) => ACTIVITY_LABEL[x]));
   const freeLabels = [...new Set(activityLogs(entries).map((e) => e.label))].filter(
-    (l) => !known.has(l),
+    (l) => activityFromLabel(l) === undefined,
   );
   const title = (c: Choice): string => (c.kind === "seance" ? c.title : c.label);
   const all = [

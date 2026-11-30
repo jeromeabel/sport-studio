@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Bundle } from "./bundle";
 import type { JournalEntry } from "./journal";
-import { lastDuration, otherChoices, type Choice } from "./other-choices";
+import { activityFromLabel, lastDuration, otherChoices, type Choice } from "./other-choices";
 
 const seance = (slug: string, extra: Partial<Bundle["seances"][number]> = {}) => ({
   slug,
@@ -124,6 +124,58 @@ describe("otherChoices", () => {
     expect(slugs(r.shorter)).toEqual(["renfo-court"]);
     expect(slugs(r.recent)).toEqual(["renfo-court", "mobilite"]);
     expect(slugs(r.all).sort()).toEqual(["mobilite", "renfo-court"]);
+  });
+});
+
+describe("otherChoices, cas de bord", () => {
+  it("recent : un favori aussi au journal n'apparaît qu'une fois, en tête", () => {
+    const entries = [sea("2026-11-04", "mobilite"), sea("2026-11-03", "etire")];
+    const r = otherChoices({ ...base, entries, favorites: ["mobilite"] });
+    expect(slugs(r.recent)).toEqual(["mobilite", "etire"]);
+  });
+
+  it("recent : favori quick ou prévu écarté", () => {
+    const r = otherChoices({ ...base, favorites: ["bureau", "renfo", "etire"], planned: "renfo" });
+    expect(slugs(r.recent)).toEqual(["etire"]);
+  });
+
+  it("recent : imprévus ignorés, activités dédoublonnées par libellé (la plus récente)", () => {
+    const imprevu = {
+      kind: "imprevu",
+      id: "i",
+      date: "2026-11-09",
+      seance: "etire",
+      choice: "dropped",
+    } as JournalEntry;
+    const entries = [act("2026-11-01", "Yoga", 10), imprevu, act("2026-11-05", "Yoga", 30)];
+    const r = otherChoices({ ...base, entries });
+    expect(r.recent).toEqual([{ kind: "activity", label: "Yoga", lastMinutes: 30 }]);
+  });
+
+  it("recent : activité de la liste tapée en libellé libre garde son icône", () => {
+    const r = otherChoices({ ...base, entries: [act("2026-11-04", "Vélo", 25)] });
+    expect(r.recent).toEqual([
+      { kind: "activity", label: "Vélo", activity: "velo", lastMinutes: 25 },
+    ]);
+  });
+
+  it("all : ni séance quick ni séance prévue ; sans prévue, toutes les autres", () => {
+    expect(slugs(otherChoices({ ...base, planned: "renfo" }).all)).not.toContain("renfo");
+    const all = slugs(otherChoices(base).all);
+    expect(all).toContain("renfo");
+    expect(all).not.toContain("bureau");
+  });
+
+  it("onlyFavorites sans favori : tout vide", () => {
+    const r = otherChoices({ ...base, planned: "renfo", onlyFavorites: true });
+    expect(r).toEqual({ shorter: [], recent: [], all: [] });
+  });
+});
+
+describe("activityFromLabel", () => {
+  it("libellé connu → activité, sinon undefined", () => {
+    expect(activityFromLabel("Vélo")).toBe("velo");
+    expect(activityFromLabel("Yoga")).toBeUndefined();
   });
 });
 

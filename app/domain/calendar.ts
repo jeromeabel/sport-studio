@@ -11,12 +11,13 @@ export type Mark = "done" | "planned" | "dropped" | "none";
 export type MarkSubject =
   { kind: "seance"; type?: SeanceType } | { kind: "activity"; activity?: Activity };
 
-function shift(date: string, days: number): string {
+/** `date + days` jours, en UTC, `AAAA-MM-JJ`. */
+export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10);
 }
 
-const sundayOf = (date: string) => shift(mondayOf(date), 6);
+const sundayOf = (date: string) => addDays(mondayOf(date), 6);
 
 const cardSubjectToMark = (s: CardSubject): MarkSubject =>
   s.kind === "seance"
@@ -133,13 +134,13 @@ export function calendarRange(a: { bundle: Bundle; entries: JournalEntry[]; toda
   const currentMonday = mondayOf(a.today);
   const starts = [a.today, ...(p ? [p.start] : []), ...a.entries.map((e) => e.date)];
   const earliest = starts.reduce((x, y) => (y < x ? y : x));
-  const from = [mondayOf(earliest), shift(currentMonday, -84)].reduce((x, y) => (y > x ? y : x));
+  const from = [mondayOf(earliest), addDays(currentMonday, -84)].reduce((x, y) => (y > x ? y : x));
   const ends = [
-    shift(sundayOf(a.today), 14),
-    ...(p ? [sundayOf(shift(p.start, p.weeks * 7 - 1))] : []),
+    addDays(sundayOf(a.today), 14),
+    ...(p ? [sundayOf(addDays(p.start, p.weeks * 7 - 1))] : []),
   ];
   const latest = ends.reduce((x, y) => (y > x ? y : x));
-  const to = [latest, shift(sundayOf(a.today), 84)].reduce((x, y) => (y < x ? y : x));
+  const to = [latest, addDays(sundayOf(a.today), 84)].reduce((x, y) => (y < x ? y : x));
   return { from, to };
 }
 
@@ -163,10 +164,10 @@ export function dayCell(a: CalInput, date: string) {
 export function calendarWeeks(a: CalInput): CalWeek[] {
   const { from, to } = calendarRange(a);
   const weeks: CalWeek[] = [];
-  for (let monday = from; monday <= to; monday = shift(monday, 7)) {
+  for (let monday = from; monday <= to; monday = addDays(monday, 7)) {
     const days: CalDay[] = [];
     for (let i = 0; i < 7; i++) {
-      const date = shift(monday, i);
+      const date = addDays(monday, i);
       const { mark, subject } = dayCell(a, date);
       days.push({
         date,
@@ -195,8 +196,10 @@ export function calendarList(a: CalInput): {
   today: ListRow | null;
   done: ListRow[];
 } {
-  const row = (date: string): ListRow | null => {
+  /** Ligne d'un jour si sa marque est `want` (aujourd'hui : toute marque) ; une seule `dayCell`. */
+  const row = (date: string, want?: Mark): ListRow | null => {
     const c = dayCell(a, date);
+    if (want !== undefined && c.mark !== want) return null;
     if (c.card.state === "empty") {
       const line = c.held ? dayDone({ date, entries: a.entries, bundle: a.bundle })[0] : undefined;
       return line ? { date, title: line.title, sub: line.sub, subject: line.subject } : null;
@@ -207,16 +210,13 @@ export function calendarList(a: CalInput): {
   };
   const upcoming: ListRow[] = [];
   for (let i = 1; i <= 13; i++) {
-    const date = shift(a.today, i);
-    if (dayCell(a, date).mark !== "planned") continue;
-    const r = row(date);
+    const r = row(addDays(a.today, i), "planned");
     if (r) upcoming.push(r);
   }
   const { from } = calendarRange(a);
   const done: ListRow[] = [];
-  for (let date = shift(a.today, -1); date >= from; date = shift(date, -1)) {
-    if (dayCell(a, date).mark !== "done") continue;
-    const r = row(date);
+  for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) {
+    const r = row(date, "done");
     if (r) done.push(r);
   }
   return { upcoming, today: row(a.today), done };

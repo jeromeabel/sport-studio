@@ -13,6 +13,8 @@ import { useAppStore } from "../stores/app";
 
 /** Au-delà, un retour après absence met le lecteur en pause là où on l'a quitté. */
 export const ABSENCE_LIMIT_MS = 120_000;
+/** « Passer » le dernier exercice : la fin attend ce délai, le temps d'« Annuler ». */
+export const SKIP_END_GRACE_MS = 5_000;
 const LOOP_MS = 250;
 const HEARTBEAT_MS = 5_000;
 

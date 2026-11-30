@@ -203,18 +203,26 @@ describe("CalendarView", () => {
     const { w, router } = await mountCal();
     const back = byText(w, "Retour")[0]!;
     expect(back.attributes("href")).toBe("/");
+    expect(back.attributes("aria-label")).toBe("Retour vers l'accueil");
     await tap(w, "Retour");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
   });
 
-  test("à l'ouverture, la semaine courante est amenée à l'écran", async () => {
+  test("à l'ouverture, le mois courant est amené en haut, son titre visible", async () => {
     const spy = vi.fn();
     Element.prototype.scrollIntoView = spy;
     try {
-      await mountCal();
-      expect(spy).toHaveBeenCalledWith({ block: "center" });
+      const { w } = await mountCal();
+      expect(spy).toHaveBeenCalledWith({ block: "start" });
       const el = spy.mock.contexts[0] as HTMLElement;
-      expect(el.querySelector(`[data-testid="cal-${TODAY}"]`)).not.toBeNull();
+      // Le titre du mois de la semaine courante : le dernier avant elle.
+      const heads = w.findAll("[data-testid=cal-month], [data-current-week]").map((x) => x.element);
+      const at = heads.findIndex((x) => x.hasAttribute("data-current-week"));
+      const head = heads
+        .slice(0, at)
+        .findLast((x) => x.getAttribute("data-testid") === "cal-month");
+      expect(el).toBe(head);
+      expect(el.classList).toContain("scroll-mt-4");
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;
     }

@@ -47,7 +47,7 @@ describe("Vue Programme", () => {
   test("objectif, période et barre d'avancement", async () => {
     const { w } = await mountProgramme("2026-11-02");
     expect(w.get("h1").text()).toBe("Régularité");
-    expect(w.text()).toContain("2 nov. → 29 nov. · 4 semaines");
+    expect(w.get('[data-testid="periode"]').text()).toBe("2 nov. → 29 nov. · 4 semaines");
     const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
     expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "false", "false", "false"]);
   });
@@ -81,7 +81,11 @@ describe("Vue Programme", () => {
   test("Ce qui change : semaine et texte, absent sans changement", async () => {
     const { w } = await mountProgramme("2026-11-11");
     expect(w.text()).toContain("Ce qui change");
-    expect(w.text()).toMatch(/Semaine 2\s*.+3 × 12/);
+    const rows = w.findAll('[data-testid="changement"]');
+    expect(rows).toHaveLength(1);
+    const [week, text] = rows[0]!.findAll("span").map((x) => x.text());
+    expect(week).toBe("Semaine 2");
+    expect(text).toBe("Pompes 3 × 12 rép. · repos 60 s");
     const none: Bundle = {
       ...withRules,
       programme: {
@@ -91,6 +95,13 @@ describe("Vue Programme", () => {
     };
     const { w: w2 } = await mountProgramme("2026-11-11", none);
     expect(w2.text()).not.toContain("Ce qui change");
+  });
+
+  test("après la fin : barre entièrement pleine, « Programme terminé »", async () => {
+    const { w } = await mountProgramme("2026-12-10");
+    expect(w.text()).toContain("Programme terminé le 29 nov.");
+    const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
+    expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "true", "true", "true"]);
   });
 
   test("Règles", async () => {

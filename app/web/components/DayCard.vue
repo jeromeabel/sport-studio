@@ -13,7 +13,7 @@ const props = defineProps<{
   secondary?: boolean;
   /** La carte `done` vient d'une séance déclarée. */
   declared?: boolean;
-  /** La carte `done` a un détail d'exercices. */
+  /** La carte `done` ou `stopped` a un détail d'exercices. */
   viewable?: boolean;
 }>();
 const emit = defineEmits<{
@@ -148,8 +148,9 @@ const noteClass = computed(() =>
           @click="emit('undeclare')"
           >Pas faite finalement</Button
         >
+        <!-- Jour passé, faite ou arrêtée au lecteur : le détail de ses exercices. -->
         <Button
-          v-else-if="card.state === 'done' && isPast && viewable"
+          v-else-if="isPast && viewable"
           type="button"
           variant="outline"
           size="xl"

@@ -81,11 +81,22 @@ function open(date: string): void {
 }
 
 const grid = ref<HTMLElement | null>(null);
-/** Amène la semaine courante à l'écran (jsdom n'a pas `scrollIntoView`). */
+/**
+ * Amène le mois courant en haut, son titre visible : la semaine courante suit, un mois tient
+ * sur l'écran. Sans titre avant elle, la semaine au centre (jsdom n'a pas `scrollIntoView`).
+ */
 async function showCurrentWeek(): Promise<void> {
   await nextTick();
-  const el = grid.value?.querySelector<HTMLElement>("[data-current-week]");
-  if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center" });
+  const nodes = [
+    ...(grid.value?.querySelectorAll<HTMLElement>("[data-testid=cal-month], [data-current-week]") ??
+      []),
+  ];
+  const at = nodes.findIndex((n) => n.hasAttribute("data-current-week"));
+  const week = nodes[at];
+  if (!week || typeof week.scrollIntoView !== "function") return;
+  const head = nodes.slice(0, at).at(-1);
+  if (head) head.scrollIntoView({ block: "start" });
+  else week.scrollIntoView({ block: "center" });
 }
 onMounted(() => {
   if (view.value === "mois") void showCurrentWeek();
@@ -100,6 +111,7 @@ watch(view, (v) => {
     <div class="flex items-center justify-between gap-2">
       <RouterLink
         :to="{ name: 'home' }"
+        aria-label="Retour vers l'accueil"
         class="flex min-h-12 items-center gap-1 underline underline-offset-4"
       >
         <ChevronLeft class="size-5" aria-hidden="true" />
@@ -153,7 +165,7 @@ watch(view, (v) => {
             <h2
               v-if="w.monthLabel"
               data-testid="cal-month"
-              class="px-2.5 pt-3 pb-1 text-base font-semibold"
+              class="scroll-mt-4 px-2.5 pt-3 pb-1 text-base font-semibold"
             >
               {{ w.monthLabel }}
             </h2>

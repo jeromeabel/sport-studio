@@ -145,6 +145,23 @@ describe("DayCard", () => {
     expect(labels(show(done, "past"))).toEqual(["Ajouter une note"]);
   });
 
+  test("past stopped viewable : Voir émet view, sans bouton plein", async () => {
+    const stopped: Card = {
+      state: "stopped",
+      subject: seance,
+      entryId: "e",
+      minutes: 10,
+      done: 3,
+      of: 6,
+    };
+    const w = show(stopped, "past", { viewable: true });
+    expect(labels(w)).toEqual(["Voir", "Ajouter une note"]);
+    expect(full(w)).toHaveLength(0);
+    await w.findAll("button")[0]!.trigger("click");
+    expect(w.emitted("view")).toHaveLength(1);
+    expect(labels(show(stopped, "past"))).toEqual(["Ajouter une note"]);
+  });
+
   test("dropped : la ligne suit le mode (Pas aujourd'hui, Pas faite, Pas ce jour-là)", () => {
     const line = (m: Mode) => show(CARDS[6]!, m).findAll("p")[1]!.text();
     expect(line("today")).toBe("Pas aujourd'hui");

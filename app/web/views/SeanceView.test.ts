@@ -144,6 +144,64 @@ describe("SeanceView", () => {
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
   });
 
+  test("séance quick : « Fait » touché deux fois n'écrit qu'une entrée", async () => {
+    const w = await mountSeance("/seance/bureau");
+    const fait = w.findAll("button").find((b) => b.text() === "Fait")!;
+    void fait.trigger("click");
+    void fait.trigger("click");
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
+    await flushPromises();
+    expect(useAppStore().journal).toHaveLength(1);
+  });
+
+  test("séance en cours : « Reprendre » le jour même seulement, pas sur un autre jour", async () => {
+    const { buildPlan } = await import("../../domain/player");
+    const putSession = async () => {
+      const plan = buildPlan({
+        bundle: bundleFixture,
+        seance: "renfo",
+        day: "lun",
+        week: 1,
+        adjustments: [],
+      });
+      await appDeps.db.session.put({
+        id: "current",
+        seance: "renfo",
+        date: "2026-11-23",
+        week: 1,
+        plan,
+        state: {
+          stepIndex: 0,
+          segmentIndex: 0,
+          timer: null,
+          setsDone: [],
+          skipped: [],
+          finished: false,
+          startedAt: new Date(2026, 10, 23, 9).getTime(),
+          pausedAt: null,
+          pausedMs: 0,
+          endedAt: null,
+        },
+        lastSeenAt: new Date(2026, 10, 23, 9).getTime(),
+      });
+      await useAppStore().load();
+      await flushPromises();
+    };
+    const reprendre = (w: Awaited<ReturnType<typeof mountSeance>>) =>
+      w.findAll("button").filter((b) => b.text() === "Reprendre");
+
+    const today = await mountSeance("/seance/renfo");
+    await putSession();
+    expect(reprendre(today)).toHaveLength(1);
+    today.unmount();
+
+    const other = await mountSeance("/seance/renfo?date=2026-11-25");
+    await putSession();
+    expect(reprendre(other)).toHaveLength(0);
+    expect(startButtons(other)).toHaveLength(0);
+    expect(other.find("[data-testid=not-today]").exists()).toBe(true);
+  });
+
   test("date absente ou invalide : aujourd'hui", async () => {
     expect(startButtons(await mountSeance("/seance/renfo"))).toHaveLength(1);
     expect(startButtons(await mountSeance("/seance/renfo?date=2026-13-45"))).toHaveLength(1);
@@ -307,7 +365,7 @@ describe("SeanceView, « Cette fois »", () => {
     document.body.innerHTML = "";
   });
 
-  test("« Rétablir la dose prévue » sur un daté : efface le daté seulement", async () => {
+  test("« Rétablir la dose prévue » sur daté + durable : un tap revient au prévu", async () => {
     const w = await mountSeance("/seance/renfo");
     const store = useAppStore();
     await store.setAdjustment({
@@ -326,8 +384,11 @@ describe("SeanceView, « Cette fois »", () => {
         (b) => b.textContent?.trim() === "Rétablir la dose prévue",
       ),
     );
-    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(1));
-    expect((await appDeps.db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(0));
+    expect(useAppStore().adjustments).toHaveLength(0);
+    await flushPromises();
+    expect(firstStep(w)).not.toContain("ajusté");
+    expect(firstStep(w)).toContain("3 × 12 rép.");
     w.unmount();
     document.body.innerHTML = "";
   });

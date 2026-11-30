@@ -10,6 +10,8 @@ import App from "../App.vue";
 import { makeDb, type SportDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps } from "../stores/app";
+import { finishedEntry } from "../../domain/settle";
+import { SKIP_END_GRACE_MS } from "../composables/useSessionPlayer";
 import { seedSession } from "../../test/session";
 
 const SEC = 1000;
@@ -242,6 +244,48 @@ describe("PlayerView : disposition", () => {
     expect(e && "status" in e).toBe(false);
     expect(e && "pain" in e).toBe(false);
     expect(await db.session.get("current")).toBeUndefined();
+  });
+
+  test("« Passer » le dernier exercice : bandeau « Annuler » avant la fin, annuler y revient", async () => {
+    const { router } = await mountPlayer();
+    await skipFirst();
+    await skipFirst(); // dernier exercice
+    expect(w.get("[data-testid=skip-banner]").text()).toContain("Squats");
+    expect(router.currentRoute.value.name).toBe("player");
+    expect(await db.journal.count()).toBe(0);
+    await w.get("[data-testid=skip-undo]").trigger("click");
+    await flushPromises();
+    await advance(SKIP_END_GRACE_MS);
+    expect(router.currentRoute.value.name).toBe("player");
+    expect(w.get("[data-testid=where]").text()).toBe("2/2 · Squats");
+    expect(await db.journal.count()).toBe(0);
+  });
+
+  test("« Passer » le dernier exercice sans annuler : la séance finit après le bandeau", async () => {
+    const { router } = await mountPlayer();
+    await skipFirst();
+    await skipFirst();
+    await advance(SKIP_END_GRACE_MS);
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const [e] = await db.journal.toArray();
+    expect(e!.kind === "seance" && e!.steps.map((x) => x.state)).toEqual(["skipped", "skipped"]);
+    expect(await db.session.get("current")).toBeUndefined();
+  });
+
+  test("arrêter sur un segment manuel : le temps d'après l'arrêt ne compte pas", async () => {
+    const { router } = await mountPlayer();
+    await skipFirst(); // Squats, « Démarrer » : segment manuel
+    await advance(10 * SEC);
+    await menuButton().trigger("click");
+    await flushPromises();
+    [...document.querySelectorAll("[data-testid=player-menu] button")]
+      .find((b) => b.textContent?.trim().startsWith("Arrêter la séance"))!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const row = (await db.session.get("current"))!;
+    const atStop = finishedEntry(row, Date.now()).durationSec;
+    await advance(60 * SEC); // reprise avant la limite d'absence
+    expect(finishedEntry(row, Date.now()).durationSec).toBe(atStop);
   });
 
   test("☰ : pause à l'ouverture, « Reprendre » relance seulement si ça tournait", async () => {
