@@ -282,6 +282,28 @@ describe("DayView", () => {
     );
   });
 
+  test("jour passé arrêté : Voir ouvre le détail de l'entrée arrêtée", async () => {
+    const { w, router } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
+    ]);
+    expect(card(w).attributes("data-state")).toBe("stopped");
+    expect(full(w)).toHaveLength(0);
+    await tap(w, "Voir");
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
+    );
+  });
+
+  test("deux entrées de la même séance secondaire : la seconde reste dans Aussi ce jour-là", async () => {
+    const { w } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "materiel", { id: "m-1", startedAt: "2026-11-30T08:00:00.000Z" }),
+      seanceEntry("2026-11-30", "materiel", { id: "m-2", startedAt: "2026-11-30T18:00:00.000Z" }),
+    ]);
+    expect(w.get("[data-testid=secondary]").text()).toContain("Matériel");
+    expect(w.get("[data-testid=also]").text()).toContain("Matériel");
+    expect(w.text().split("Matériel")).toHaveLength(3);
+  });
+
   test("jour hors programme : Rien de prévu, seulement ce qui a été fait", async () => {
     // Jeudi 26 novembre : avant le début du programme (le jeudi y porte Renfo).
     const { w } = await mountDay("2026-11-26", [velo("2026-11-26")]);

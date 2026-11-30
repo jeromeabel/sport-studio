@@ -156,6 +156,8 @@ type Mini = {
   icon: Component;
   done: boolean;
   seance?: string;
+  /** Entrée du jour que la mini-carte montre (la dernière) ; les autres restent à « Aussi ». */
+  entryId?: string;
   /** Dernière déclaration (« Fait ») de cette séance ce jour-là : seule annulable. */
   declaredId?: string;
   activity?: { activity: ActivityEntry["activity"]; label: string; entryId?: string };
@@ -179,15 +181,17 @@ const secondary = computed<Mini[]>(() => {
         const declaredEntry = store.journal.findLast(
           (e) => same(e) && e.kind === "seance" && e.status === "declared",
         );
-        const real = store.journal.some(
+        const real = store.journal.findLast(
           (e) => same(e) && e.kind === "seance" && e.status !== "declared",
         );
+        const shown = real ?? declaredEntry;
         return {
           key: `${i}-${item.seance}`,
           title: titleOf(item.seance),
           icon: seanceIcon(s?.type),
           done,
           seance: item.seance,
+          ...(shown && { entryId: shown.id }),
           ...(declaredEntry && !real && { declaredId: declaredEntry.id }),
         };
       }
@@ -202,6 +206,7 @@ const secondary = computed<Mini[]>(() => {
         title: item.label,
         icon: activityIcon(item.activity),
         done,
+        ...(entry && { entryId: entry.id }),
         activity: {
           activity: item.activity,
           label: item.label,
@@ -214,12 +219,7 @@ const secondary = computed<Mini[]>(() => {
 /** Entrées déjà montrées par la carte ou une mini-carte : la page du jour ne les répète pas. */
 const shownIds = computed<string[]>(() => {
   const ids = cardEntry.value ? [cardEntry.value.id] : [];
-  for (const m of secondary.value)
-    for (const e of store.journal) {
-      if (e.date !== props.date) continue;
-      if (m.seance !== undefined && e.kind === "seance" && e.seance === m.seance) ids.push(e.id);
-      if (m.activity && e.kind === "activity" && e.activity === m.activity.activity) ids.push(e.id);
-    }
+  for (const m of secondary.value) if (m.entryId !== undefined) ids.push(m.entryId);
   return ids;
 });
 
@@ -275,10 +275,10 @@ function onResume(): void {
   if (row) void goPlayer(row.seance);
 }
 
-/** Carte faite au lecteur, jour passé : détail de l'entrée ; sinon la séance. */
+/** Carte faite ou arrêtée au lecteur, jour passé : détail de l'entrée ; sinon la séance. */
 function onView(): void {
   const c = card.value;
-  if (c.state === "done" && viewable.value) {
+  if ((c.state === "done" || c.state === "stopped") && viewable.value) {
     void router.push({ name: "entry", params: { date: props.date, id: c.entryId } });
     return;
   }

@@ -2,8 +2,21 @@
 import type { Component } from "vue";
 import { Button } from "@/components/ui/button";
 
-/** `done` : carte inversée, « Fait » pressé ; `hideView` : pas de « Voir » (activité). */
-defineProps<{ title: string; sub?: string; icon: Component; done?: boolean; hideView?: boolean }>();
+/**
+ * `done` : carte inversée, « Fait » pressé (bascule) ; absent (pause bureau), « Fait » compte
+ * sans bascule, donc sans `aria-pressed`. `hideView` : pas de « Voir » (activité).
+ */
+// Défaut explicite : sans lui, Vue change un booléen absent en `false`.
+withDefaults(
+  defineProps<{
+    title: string;
+    sub?: string;
+    icon: Component;
+    done?: boolean;
+    hideView?: boolean;
+  }>(),
+  { sub: undefined, done: undefined },
+);
 const emit = defineEmits<{ view: []; done: [] }>();
 </script>
 
@@ -33,7 +46,7 @@ const emit = defineEmits<{ view: []; done: [] }>();
       type="button"
       variant="outline"
       size="xl"
-      :aria-pressed="done ?? false"
+      :aria-pressed="done"
       class="min-w-12 px-3 text-base"
       :class="
         done

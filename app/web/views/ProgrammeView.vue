@@ -11,6 +11,11 @@ const store = useAppStore();
 const summary = computed(() =>
   store.bundle ? programmeSummary({ bundle: store.bundle, today: store.today }) : null,
 );
+/** « 2 nov. → 29 nov. · 4 semaines », d'un seul tenant (pas de blancs du gabarit). */
+const period = computed(() => {
+  const s = summary.value;
+  return s ? `${shortDate(s.start)} → ${shortDate(s.end)} · ${s.weeks} semaines` : "";
+});
 const lineIcon = (l: WeeklyLine) =>
   l.seance !== undefined ? seanceIcon(l.type) : activityIcon(l.activity);
 </script>
@@ -24,10 +29,7 @@ const lineIcon = (l: WeeklyLine) =>
     <template v-else>
       <header class="flex flex-col gap-1">
         <h1 class="text-xl font-semibold">{{ summary.goal }}</h1>
-        <p class="text-muted-foreground">
-          {{ shortDate(summary.start) }} → {{ shortDate(summary.end) }} · {{ summary.weeks }}
-          semaines
-        </p>
+        <p data-testid="periode" class="text-muted-foreground">{{ period }}</p>
         <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
           <i
             v-for="n in summary.weeks"
