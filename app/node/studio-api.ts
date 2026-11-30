@@ -665,6 +665,9 @@ async function closeProposition(root: string, slug: string, input: Json) {
   return json(await readState(root));
 }
 
+const withVariantOf = <T extends object>(seance: T, variantOf: string | undefined) =>
+  variantOf === undefined ? seance : { ...seance, variantOf };
+
 async function seanceFromProposition(root: string, slug: string, input: Json) {
   const name = slugOf(input.slug);
   const { files, note } = await propositionOf(root, slug, input.base);
@@ -675,7 +678,7 @@ async function seanceFromProposition(root: string, slug: string, input: Json) {
   if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
   const path = notePath("seance", name);
   if (textAt(files, path) !== undefined) throw new HttpError(409, `${path} : existe déjà`);
-  const ops: WriteOp[] = [{ path, text: serializeNote(p.seance, "") }];
+  const ops: WriteOp[] = [{ path, text: serializeNote(withVariantOf(p.seance, p.variantOf), "") }];
   refuseNewErrors(checkFuture(files, ops));
   ops.push({ path: note.path, text: withDone(note, { ...p, status: "done" }), before: note.text });
   await writeAll(root, ops);

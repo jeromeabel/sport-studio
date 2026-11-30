@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { checkDist } from "./check-dist.ts";
+import { checkDist, missingPrecache } from "./check-dist.ts";
 
 let dir = "";
 afterEach(() => rm(dir, { recursive: true, force: true }));
@@ -28,5 +28,25 @@ describe("checkDist", () => {
     await writeFile(join(dir, "a.js"), "ok");
     await writeFile(join(dir, "i.png"), Buffer.from([0x89, 0x50]));
     expect(await checkDist(dir)).toEqual([]);
+  });
+});
+
+describe("missingPrecache", () => {
+  const sw = (urls: string[]) =>
+    `precacheAndRoute([${urls.map((u) => `{"revision":"x","url":"${u}"}`).join(",")}])`;
+
+  test("rien ne manque quand index.html, js, css et woff2 sont précachés", () => {
+    const urls = ["index.html", "assets/i-1.js", "assets/i-2.css", "assets/f-3.woff2"];
+    expect(missingPrecache(sw(urls))).toEqual([]);
+  });
+
+  test("signale tout ce qui manque (précache réduit aux icônes)", () => {
+    const urls = ["pwa-192x192.png", "pwa-512x512.png", "manifest.webmanifest"];
+    expect(missingPrecache(sw(urls))).toEqual([
+      "index.html",
+      "assets/*.js",
+      "assets/*.css",
+      "assets/*.woff2",
+    ]);
   });
 });

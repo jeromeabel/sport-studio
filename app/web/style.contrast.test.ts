@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Lit style.css : les valeurs de palette ne sont jamais dupliquées ici.
-const css = readFileSync(new URL("./style.css", import.meta.url), "utf8").replace(
-  /\/\*[\s\S]*?\*\//g,
-  "",
-);
+const source = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
 
 type Tokens = Record<string, string>;
 
@@ -39,34 +37,68 @@ function resolve(mode: "dark" | "light"): Tokens {
   return Object.assign({}, ...modes[mode].map(block));
 }
 
-function lum(hex: string): number {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`jeton absent ou non hexadécimal : ${hex}`);
-  const c = [1, 3, 5]
-    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+type Oklch = { l: number; c: number; h: number };
+
+/** `oklch(L C H)` (sans alpha) ou `#rrggbb` → OKLCH. */
+function parse(value: string): Oklch {
+  const m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
+  if (m) return { l: Number(m[1]), c: Number(m[2]), h: Number(m[3]) };
+  if (/^#[0-9a-f]{6}$/i.test(value)) {
+    const [r, g, b] = [1, 3, 5].map((i) => toLinear(parseInt(value.slice(i, i + 2), 16) / 255)) as [
+      number,
+      number,
+      number,
+    ];
+    // sRGB linéaire → OKLab (Björn Ottosson).
+    const l_ = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m_ = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s_ = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+    const A = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+    const B = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+    return { l: L, c: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 };
+  }
+  throw new Error(`jeton absent ou ni OKLCH ni hexadécimal : ${value}`);
 }
-/** Teinte HSL en degrés (0-360). */
-function hue(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
-    number,
-    number,
-    number,
+function toLinear(v: number): number {
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+/** OKLCH → sRGB linéaire, borné à [0, 1] (les valeurs du thème restent dans sRGB). */
+function linearRgb({ l, c, h }: Oklch): [number, number, number] {
+  const a = c * Math.cos((h * Math.PI) / 180);
+  const b = c * Math.sin((h * Math.PI) / 180);
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return [
+    clamp(4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_),
+    clamp(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_),
+    clamp(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_),
   ];
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
 }
-/** Écart de teinte le plus court sur le cercle, en degrés. */
-function hueGap(a: string, b: string): number {
-  const d = Math.abs(hue(a) - hue(b));
-  return Math.min(d, 360 - d);
+function lum(value: string): number {
+  const [r, g, b] = linearRgb(parse(value));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 function ratio(a: string, b: string): number {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 }
+/** Écart de teinte OKLCH le plus court sur le cercle, en degrés. */
+function hueGap(a: string, b: string): number {
+  const d = Math.abs(parse(a).h - parse(b).h);
+  return Math.min(d, 360 - d);
+}
+
+describe("lecture OKLCH", () => {
+  it("le blanc et le noir donnent 21:1, l'hexadécimal et l'OKLCH s'accordent", () => {
+    expect(ratio("oklch(1 0 0)", "oklch(0 0 0)")).toBeCloseTo(21, 1);
+    expect(ratio("#ffffff", "#000000")).toBeCloseTo(21, 1);
+    // Valeur notée en commentaire dans style.css : oklch(0.17 0.008 70) = #120f0c.
+    expect(lum("oklch(0.17 0.008 70)")).toBeCloseTo(lum("#120f0c"), 3);
+  });
+});
 
 describe.each(["dark", "light"] as const)("%s", (mode) => {
   // Proxy : un jeton manquant échoue avec son nom, pas avec un `undefined` obscur.
@@ -79,30 +111,57 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     },
   });
   const label = mode === "dark" ? "sombre" : "clair";
+  const surfaces = ["--background", "--surface", "--surface-2"];
 
-  it(`${label} : texte ≥ 7:1 sur fond et surface`, () => {
+  it(`${label} : couleurs en OKLCH (blanc pur admis en hexadécimal)`, () => {
+    for (const [k, v] of Object.entries(raw)) {
+      if (k === "--scrim") expect(v, k).toMatch(/^oklch\(0 0 0 \/ [\d.]+\)$/);
+      else if (/^(oklch|#)/.test(v))
+        expect(v === "#ffffff" || v.startsWith("oklch("), k).toBe(true);
+    }
+  });
+  it(`${label} : texte et texte atténué ≥ 7:1 sur fond, surface et surface pressée`, () => {
     for (const fg of ["--foreground", "--muted-foreground"])
-      for (const bg of ["--background", "--surface"])
+      for (const bg of surfaces)
         expect(ratio(t[fg]!, t[bg]!), `${fg} sur ${bg}`).toBeGreaterThanOrEqual(7);
   });
   it(`${label} : texte sur accent ≥ 7:1`, () => {
     expect(ratio(t["--accent-foreground"]!, t["--accent"]!)).toBeGreaterThanOrEqual(7);
   });
-  it(`${label} : fonds d'état ≥ 12:1 (minuteur au soleil)`, () => {
+  it(`${label} : erreur ≥ 4,5:1 sur fond et surfaces`, () => {
+    for (const bg of surfaces)
+      expect(ratio(t["--destructive"]!, t[bg]!), `sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it(`${label} : lecteur, texte ≥ 12:1 et atténué ≥ 7:1 sur les fonds d'état`, () => {
     for (const s of ["--state-work", "--state-rest", "--state-prep"]) {
       expect(ratio(t["--foreground"]!, t[s]!), `foreground sur ${s}`).toBeGreaterThanOrEqual(12);
+      expect(ratio(t["--muted-foreground"]!, t[s]!), `muted sur ${s}`).toBeGreaterThanOrEqual(7);
       expect(ratio(t["--player-muted"]!, t[s]!), `player-muted sur ${s}`).toBeGreaterThanOrEqual(7);
     }
   });
-  it(`${label} : anneau ≥ 3:1`, () => {
-    expect(ratio(t["--timer-ring"]!, t["--background"]!)).toBeGreaterThanOrEqual(3);
-    expect(ratio(t["--ring"]!, t["--background"]!)).toBeGreaterThanOrEqual(3);
+  it(`${label} : contours de contrôle ≥ 3:1 (contour fort, bouton plein, anneaux)`, () => {
+    for (const bg of surfaces) {
+      expect(
+        ratio(t["--border-strong"]!, t[bg]!),
+        `border-strong sur ${bg}`,
+      ).toBeGreaterThanOrEqual(3);
+      expect(ratio(t["--accent"]!, t[bg]!), `accent sur ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+    for (const bg of ["--background", "--state-rest", "--state-prep"]) {
+      expect(ratio(t["--timer-ring"]!, t[bg]!), `timer-ring sur ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(ratio(t["--ring"]!, t[bg]!), `ring sur ${bg}`).toBeGreaterThanOrEqual(3);
+    }
     expect(t["--timer-ring-track"]).toBeTruthy();
   });
-  it(`${label} : caution ≥ 7:1 et distincte de l'accent`, () => {
-    expect(ratio(t["--state-caution"]!, t["--background"]!)).toBeGreaterThanOrEqual(7);
-    // Métrique : écart de teinte HSL >= 25° (cercle). Deux couleurs de même teinte mais de clarté
-    // différente se confondent encore pour un oeil fatigué ; l'écart de teinte les sépare vraiment.
+  it(`${label} : « fait » par inversion, le marqueur plein vaut le texte`, () => {
+    expect(ratio(t["--foreground"]!, t["--background"]!)).toBeGreaterThanOrEqual(15);
+  });
+  it(`${label} : caution ≥ 4,5:1 en texte, ≥ 3:1 au lecteur, distincte de l'accent`, () => {
+    for (const bg of ["--background", "--surface"])
+      expect(ratio(t["--state-caution"]!, t[bg]!), `sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+    for (const s of ["--state-work", "--state-rest", "--state-prep"])
+      expect(ratio(t["--state-caution"]!, t[s]!), `sur ${s}`).toBeGreaterThanOrEqual(3);
+    // Écart de teinte OKLCH >= 25° : deux teintes voisines se confondent pour un oeil fatigué.
     expect(hueGap(t["--state-caution"]!, t["--accent"]!)).toBeGreaterThanOrEqual(25);
   });
 });
@@ -117,5 +176,36 @@ describe("cascade", () => {
   });
   it("aucun autre thème", () => {
     expect(all.filter((r) => r.selector.includes("data-theme"))).toEqual([]);
+  });
+  it("jetons de rôle et de mouvement présents", () => {
+    const dark = resolve("dark");
+    for (const k of [
+      "--background",
+      "--surface",
+      "--surface-2",
+      "--border",
+      "--border-strong",
+      "--foreground",
+      "--muted-foreground",
+      "--accent",
+      "--accent-foreground",
+      "--ring",
+      "--destructive",
+      "--state-caution",
+      "--timer-ring",
+      "--timer-ring-track",
+      "--radius",
+      "--ease-state",
+    ])
+      expect(dark[k], k).toBeTruthy();
+    expect(dark["--duration-fast"]).toBe("100ms");
+    expect(dark["--duration-state"]).toBe("200ms");
+    expect(dark["--duration-slow"]).toBe("300ms");
+  });
+  it("« fait » par inversion : plus de --state-done", () => {
+    expect(source).not.toMatch(/--(color-)?state-done/);
+  });
+  it("palette Tailwind par défaut retirée", () => {
+    expect(css).toMatch(/@theme\s*\{[^}]*--color-\*:\s*initial;/);
   });
 });

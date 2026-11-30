@@ -149,6 +149,45 @@ describe("SeanceEditor", () => {
     expect(req.body).toBe("Séance simple.");
   });
 
+  test("charger puis enregistrer sans toucher : note identique, type et variantOf compris", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const legere = {
+      ...structuredClone(state.studio.seances[0]!),
+      slug: "renfo-leger",
+      title: "Renfo léger",
+      light: true,
+      type: "renfo" as const,
+      variantOf: "renfo-base",
+    };
+    const withLight = structuredClone(state);
+    withLight.studio.seances.push(legere);
+    withLight.versions["data/seances/renfo-leger.md"] = "v2";
+    vi.mocked(api.getState).mockResolvedValue({ ok: true, data: structuredClone(withLight) });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: "/studio/seances/:slug", name: "studio-seance", component: Stub }],
+    });
+    await router.push("/studio/seances/renfo-leger");
+    await router.isReady();
+    useStudioStore().state = structuredClone(withLight);
+    const w = mount(SeanceEditor, {
+      props: { slug: "renfo-leger" },
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    const req = vi.mocked(api.saveNote).mock.calls[0]![0];
+    expect(req.data).toEqual({
+      title: "Renfo léger",
+      light: true,
+      type: "renfo",
+      variantOf: "renfo-base",
+      phases: legere.phases,
+    });
+    expect(req.body).toBe(legere.notes);
+  });
+
   test("descendre la dernière étape d'une phase : en tête de la suivante, id inchangé", async () => {
     const { w } = await mountEditor("renfo-base");
     await w.find("[data-step-id=marche-1] [data-action=step-down]").trigger("click");

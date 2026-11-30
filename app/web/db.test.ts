@@ -119,7 +119,7 @@ describe("importBundle", () => {
     const r = await importBundle(db, zipOf(withPosture("pompe")), TODAY);
     expect(r).toEqual({
       ok: true,
-      summary: "6 exercices, 5 séances, programme « Programme de base » (semaine 2/4)",
+      summary: "6 exercices, 6 séances, programme « Programme de base » (semaine 2/4)",
       droppedAdjustments: 0,
     });
     expect((await db.bundle.get("current"))?.importedAt).toBeTypeOf("string");

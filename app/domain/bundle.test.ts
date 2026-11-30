@@ -67,6 +67,34 @@ describe("buildBundle", () => {
     expect(parsed.seances[0]?.light).toBe(true);
   });
 
+  it("type, variantOf et minutes traversent la compilation ; minutes sans type", async () => {
+    const base = await load();
+    const studio = {
+      ...base,
+      seances: base.seances.map((s, i) =>
+        i === 0 ? { ...s, type: "renfo" as const, variantOf: "autre" } : s,
+      ),
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    const seances = parse(r.files, "seances.json") as {
+      type?: string;
+      variantOf?: string;
+      minutes: number;
+    }[];
+    expect(seances[0]).toMatchObject({ type: "renfo", variantOf: "autre" });
+    expect(seances.every((s) => Number.isInteger(s.minutes) && s.minutes >= 1)).toBe(true);
+    expect(seances.slice(1).every((s) => !("type" in s))).toBe(true);
+    const parsed = BundleSchema.parse({
+      manifest: parse(r.files, "manifest.json"),
+      exos: parse(r.files, "exos.json"),
+      seances,
+      programme: parse(r.files, "programme.json"),
+      conseils: parse(r.files, "conseils.json"),
+    });
+    expect(parsed.seances[0]?.type).toBe("renfo");
+  });
+
   it("conseils.json : actifs seulement, id = slug, sans ref ni notes ni active", async () => {
     const base = await load();
     const mk = (slug: string, active: boolean) => ({

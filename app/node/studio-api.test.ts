@@ -1030,6 +1030,37 @@ describe("propositions", () => {
     expect((parseNote(await read(SEANCE)).data as { status: string }).status).toBe("done");
   });
 
+  it("seance : une proposition portant variantOf l'écrit dans la note", async () => {
+    await writeFile(
+      join(root, SEANCE),
+      `---
+kind: seance
+date: 2026-12-07
+status: open
+summary: Variante légère
+slug: renfo-leger
+variantOf: renfo-base
+seance:
+  title: Renfo léger
+  light: true
+  phases:
+    - title: Corps
+      steps:
+        - { id: gainage-1, slug: gainage-lateral, label: Gainage latéral, dose: { sets: 1, hold: 20 } }
+---
+Raisonnement.
+`,
+    );
+    const s = await state();
+    const r = await call(
+      req("POST", url(SEANCE_SLUG, "seance"), { base: s.versions[SEANCE], slug: "renfo-leger" }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const note = parseNote(await read("data/seances/renfo-leger.md"));
+    expect((note.data as { variantOf?: string }).variantOf).toBe("renfo-base");
+  });
+
   it("seance : slug pris → 409, slug invalide → 400, rien écrit", async () => {
     const s = await state();
     const before = await read(SEANCE);

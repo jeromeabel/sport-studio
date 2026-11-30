@@ -4,7 +4,6 @@ import { createWebHashHistory } from "vue-router";
 import App from "./App.vue";
 import { makeRouter, studioReady } from "./router";
 import { registerSW } from "virtual:pwa-register";
-import "@fontsource-variable/fraunces";
 import "./style.css";
 
 const router = makeRouter(createWebHashHistory());

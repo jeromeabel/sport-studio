@@ -38,6 +38,20 @@ describe("readBundle", () => {
     expect(r.ok && Array.from(r.postures["postures/pompe.png"]!)).toEqual(Array.from(PNG));
   });
 
+  test("séances sans type, variantOf ni minutes (bundle lot 10) : lues ; avec : conservées", () => {
+    expect(bundleFixture.seances.every((s) => !("minutes" in s))).toBe(true);
+    expect(readBundle(zipOf(validFiles)).ok).toBe(true);
+    const seances = bundleFixture.seances.map((s, i) =>
+      i === 0 ? { ...s, type: "renfo" as const, variantOf: "mixte", minutes: 7 } : s,
+    );
+    const r = readBundle(zipOf(filesOf({ ...withPosture, seances })));
+    expect(r.ok && r.bundle.seances[0]).toMatchObject({
+      type: "renfo",
+      variantOf: "mixte",
+      minutes: 7,
+    });
+  });
+
   test.each([
     ["pas un zip", strToU8("bonjour"), "fichier illisible : ce n'est pas un zip"],
     [
@@ -145,7 +159,7 @@ describe("summarize", () => {
       week: 2,
     });
     expect(s.compiledAt).toBe("2026-11-01T08:00:00.000Z");
-    expect(s.text).toBe("6 exercices, 5 séances, programme « Programme de base » (semaine 2/4)");
+    expect(s.text).toBe("6 exercices, 6 séances, programme « Programme de base » (semaine 2/4)");
   });
 
   test("sans programme, singulier", () => {

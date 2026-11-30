@@ -216,4 +216,40 @@ describe("checkStudio : lot 8", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("data/seances/s.md");
   });
+
+  describe("variantOf", () => {
+    const variant = (of: string, extra = "") =>
+      `---\ntitle: V\nlight: true\nvariantOf: ${of}\n${extra}phases:\n  - title: Corps\n    steps:\n      - { id: etape-1, slug: planche, label: E }\n---\n`;
+    const run = (path: string, text: string) => checkStudio(withNote(base(), path, text)).errors;
+
+    it("variante valide : aucune erreur", () => {
+      expect(run("data/seances/v.md", variant("s"))).toEqual([]);
+    });
+    it("vers une séance absente", () => {
+      expect(run("data/seances/v.md", variant("absente"))).toEqual([
+        expect.stringContaining("data/seances/v.md : variantOf : séance « absente » introuvable"),
+      ]);
+    });
+    it("vers soi-même", () => {
+      expect(run("data/seances/v.md", variant("v"))).toEqual([
+        expect.stringContaining(
+          "data/seances/v.md : variantOf : une séance ne peut pas être sa propre base",
+        ),
+      ]);
+    });
+    it("vers une autre variante", () => {
+      const f = withNote(base(), "data/seances/v1.md", variant("s"));
+      const errors = checkStudio(withNote(f, "data/seances/v2.md", variant("v1"))).errors;
+      expect(errors).toEqual([
+        expect.stringContaining(
+          "data/seances/v2.md : variantOf : « v1 » est elle-même une variante",
+        ),
+      ]);
+    });
+    it("plus dure que sa base : messages de variantIssues préfixés du chemin", () => {
+      const hard = variant("s").replace("label: E }", "label: E, dose: { reps: 99 } }");
+      const errors = run("data/seances/v.md", hard);
+      expect(errors.every((e) => e.startsWith("data/seances/v.md : "))).toBe(true);
+    });
+  });
 });

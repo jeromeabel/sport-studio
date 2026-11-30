@@ -103,6 +103,8 @@ function fill(s: Seance): void {
     title: s.title,
     quick: s.quick === true,
     light: s.light === true,
+    type: s.type,
+    variantOf: s.variantOf,
     phases: withUids(structuredClone(toRaw(s).phases)),
     body: s.notes,
   });

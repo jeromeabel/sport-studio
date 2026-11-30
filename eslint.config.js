@@ -6,7 +6,7 @@ import vueTsEslintConfig from "@vue/eslint-config-typescript";
 import vueEslintConfigPrettier from "@vue/eslint-config-prettier";
 
 export default tseslint.config(
-  { ignores: ["data/**", "dist/**", ".claude/**", ".vitest/**"] },
+  { ignores: ["data/**", "dist/**", ".claude/**", ".vitest/**", ".specs/**", ".impeccable/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },

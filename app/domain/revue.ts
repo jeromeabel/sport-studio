@@ -1,12 +1,7 @@
 import type { Bundle } from "./bundle.ts";
 import { isHeldDay } from "./held.ts";
 import { imprevuLine } from "./imprevu.ts";
-import {
-  IMPREVU_REASON_TEXT,
-  type ImprevuEntry,
-  type ImprevuReason,
-  type JournalEntry,
-} from "./journal.ts";
+import type { ImprevuEntry, JournalEntry } from "./journal.ts";
 import { mondayOf } from "./week.ts";
 
 export type PeriodKind = "semaine" | "mois";
@@ -38,7 +33,7 @@ export function reviewPeriod(kind: PeriodKind, date: string, today: string): Per
 }
 
 export type ReviewPain =
-  | { date: string; seance: string; what: "fin"; pain: number }
+  | { date: string; seance: string; what: "séance"; pain: number }
   | { date: string; seance: string; what: "étape"; label: string; pain: number }
   | { date: string; seance: string; what: "passée"; label: string };
 
@@ -46,15 +41,14 @@ export type Review = {
   period: Period;
   days: number;
   held: number;
-  seances: { done: number; light: number };
-  activities: number;
+  seances: { done: number; light: number; stopped: number; declared: number };
+  activities: { done: number; replacing: number };
   imprevus: ImprevuEntry[];
-  reasons: Partial<Record<ImprevuReason, number>>;
   pains: ReviewPain[];
-  notes: { date: string; seance: string; note: string }[];
+  notes: { date: string; what: string; note: string }[];
 };
 
-/** Douleur de fin au-delà de laquelle une séance n'est plus « propre ». */
+/** Douleur de séance au-delà de laquelle on arrête l'exercice. */
 const END_PAIN = 3;
 
 /** Faits d'une période, tirés du journal : rien d'interprété, aucune tendance. */
@@ -69,67 +63,89 @@ export function buildReview(a: {
   const inside = a.entries
     .filter((e) => e.date >= from && e.date <= to)
     .sort((x, y) => x.date.localeCompare(y.date));
+  const quick = new Set(a.bundle?.seances.filter((s) => s.quick).map((s) => s.slug));
 
   const r: Review = {
     period: a.period,
     days: dates.length,
     held: dates.filter((d) => isHeldDay(d, a.entries, a.bundle)).length,
-    seances: { done: 0, light: 0 },
-    activities: 0,
+    seances: { done: 0, light: 0, stopped: 0, declared: 0 },
+    activities: { done: 0, replacing: 0 },
     imprevus: [],
-    reasons: {},
     pains: [],
     notes: [],
   };
+  const note = (date: string, what: string, text: string | undefined) => {
+    if (text?.trim()) r.notes.push({ date, what, note: text.trim() });
+  };
   for (const e of inside) {
-    if (e.kind === "activity") r.activities++;
-    else if (e.kind === "imprevu") {
+    if (e.kind === "activity") {
+      r.activities.done++;
+      if (e.replaces !== undefined) r.activities.replacing++;
+      note(e.date, e.label, e.note);
+    } else if (e.kind === "imprevu") {
       r.imprevus.push(e);
-      r.reasons[e.reason] = (r.reasons[e.reason] ?? 0) + 1;
+      note(e.date, e.seance, e.note);
     } else {
-      r.seances.done++;
-      if (e.replaces !== undefined) r.seances.light++;
+      // Une pause bureau déclarée n'est pas une séance faite.
+      if (!(e.status === "declared" && quick.has(e.seance))) {
+        r.seances.done++;
+        if (e.replaces !== undefined) r.seances.light++;
+        if (e.status === "stopped") r.seances.stopped++;
+        if (e.status === "declared") r.seances.declared++;
+      }
       const at = { date: e.date, seance: e.seance };
-      if (e.pain > END_PAIN) r.pains.push({ ...at, what: "fin", pain: e.pain });
+      if (e.pain !== undefined && e.pain > END_PAIN)
+        r.pains.push({ ...at, what: "séance", pain: e.pain });
       for (const s of e.steps) {
-        // Une ligne par étape : « passée pour douleur » l'emporte ; une douleur à 0 n'en est pas une.
+        // Une ligne par étape : « passée pour douleur » (ancien format) l'emporte.
         if (s.state === "skipped" && s.reason === "pain") {
           r.pains.push({ ...at, what: "passée", label: s.label });
         } else if (s.pain !== undefined && s.pain > 0) {
           r.pains.push({ ...at, what: "étape", label: s.label, pain: s.pain });
         }
       }
-      if (e.note.trim()) r.notes.push({ ...at, note: e.note.trim() });
+      note(e.date, e.seance, e.note);
+      for (const s of e.steps) note(e.date, `${e.seance} · ${s.label}`, s.note);
     }
   }
   return r;
 }
 
 const painText = (p: ReviewPain): string =>
-  p.what === "fin"
-    ? `douleur de fin ${p.pain}/10`
+  p.what === "séance"
+    ? `douleur de séance ${p.pain}/10`
     : p.what === "étape"
       ? `${p.label} : douleur ${p.pain}/10`
       : `${p.label} passée (douleur)`;
 
+const withParts = (parts: string[]): string => (parts.length ? ` (dont ${parts.join(", ")})` : "");
+
 /** Texte lu par le coach (`pnpm coach:revue`) : comptes puis listes datées. */
 export function reviewText(r: Review, titleOf: (slug: string) => string): string {
-  const reasons = Object.entries(r.reasons)
-    .map(([k, v]) => `${IMPREVU_REASON_TEXT[k as ImprevuReason]} ×${v}`)
-    .join(", ");
-  const light =
-    r.seances.light > 0 ? ` (dont ${r.seances.light} à la place d'une séance prévue)` : "";
+  const s = r.seances;
+  const seances = withParts([
+    ...(s.light > 0 ? [`${s.light} à la place d'une séance prévue`] : []),
+    ...(s.stopped > 0 ? [`${s.stopped} arrêtée${s.stopped > 1 ? "s" : ""}`] : []),
+    ...(s.declared > 0 ? [`${s.declared} déclarée${s.declared > 1 ? "s" : ""} sans détail`] : []),
+  ]);
+  const activities = withParts(
+    r.activities.replacing > 0 ? [`${r.activities.replacing} à la place d'une séance prévue`] : [],
+  );
   const lines = [
     `Revue ${r.period.kind} du ${r.period.from} au ${r.period.to} (${r.days} jours)`,
     `Jours tenus : ${r.held} / ${r.days}`,
-    `Séances faites : ${r.seances.done}${light}`,
-    `Activités cochées : ${r.activities}`,
-    `Imprévus : ${r.imprevus.length}${reasons ? ` (${reasons})` : ""}`,
+    `Séances faites : ${s.done}${seances}`,
+    `Activités : ${r.activities.done}${activities}`,
+    `Imprévus : ${r.imprevus.length}`,
     ...r.imprevus.map((e) => `- ${e.date} ${titleOf(e.seance)} : ${imprevuLine(e, titleOf)}`),
     `Douleurs : ${r.pains.length}`,
     ...r.pains.map((p) => `- ${p.date} ${titleOf(p.seance)} : ${painText(p)}`),
     `Notes : ${r.notes.length}`,
-    ...r.notes.map((x) => `- ${x.date} ${titleOf(x.seance)} : « ${x.note} »`),
+    ...r.notes.map(
+      (x) =>
+        `- ${x.date} ${titleOf(x.what.split(" · ")[0]!)}${x.what.includes(" · ") ? ` · ${x.what.split(" · ").slice(1).join(" · ")}` : ""} : « ${x.note} »`,
+    ),
   ];
   return `${lines.join("\n")}\n`;
 }

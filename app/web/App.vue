@@ -10,10 +10,11 @@ import { applyTheme } from "./lib/theme";
 const themePrefs = useThemePrefs();
 // Le schéma du système est une source : `theme-color` suit un changement à chaud en mode Système.
 const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
-watch([themePrefs, systemDark], () => applyTheme(document.documentElement, themePrefs.value), {
-  immediate: true,
-  deep: true,
-});
+watch(
+  [themePrefs, systemDark],
+  () => applyTheme(document.documentElement, themePrefs.value, systemDark.value),
+  { immediate: true, deep: true },
+);
 
 const route = useRoute();
 const store = useAppStore();

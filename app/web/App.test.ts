@@ -9,6 +9,7 @@ import App from "./App.vue";
 import { makeDb } from "./db";
 import { makeRouter } from "./router";
 import { appDeps } from "./stores/app";
+import { THEME_COLOR } from "./lib/theme";
 import { seedSession } from "../test/session";
 
 async function mountAt(path: string) {
@@ -112,9 +113,8 @@ describe("App : base locale inaccessible", () => {
     expect(w.text()).not.toContain("!");
   });
   test("theme-color suit un changement de schéma du système à chaud", async () => {
+    // Meta sans `media` : en mode Système, sa couleur vient du schéma réel du système.
     document.head.innerHTML = '<meta name="theme-color" content="#000">';
-    const root = document.documentElement;
-    root.style.setProperty("--background", "#111111");
     const listeners: Array<(e: { matches: boolean }) => void> = [];
     let dark = true;
     vi.stubGlobal("matchMedia", () => ({
@@ -126,13 +126,11 @@ describe("App : base locale inaccessible", () => {
     }));
     const w = await mountAt("/");
     const meta = () => document.querySelector('meta[name="theme-color"]')!.getAttribute("content");
-    expect(meta()).toBe("#111111");
-    root.style.setProperty("--background", "#fafafa");
+    expect(meta()).toBe(THEME_COLOR.dark);
     dark = false;
     listeners.forEach((l) => l({ matches: dark }));
-    await vi.waitFor(() => expect(meta()).toBe("#fafafa"));
+    await vi.waitFor(() => expect(meta()).toBe(THEME_COLOR.light));
     w.unmount();
     vi.unstubAllGlobals();
-    root.style.removeProperty("--background");
   });
 });

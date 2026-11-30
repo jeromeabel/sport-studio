@@ -46,7 +46,7 @@ import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
-const appVersion = __APP_VERSION__;
+const appBuild = __APP_BUILD__;
 const router = useRouter();
 
 const bundle = computed(() => store.bundle);
@@ -573,7 +573,9 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
             <ul v-if="recent.length" class="flex flex-col gap-1">
               <li v-for="e in recent" :key="e.id" class="flex justify-between gap-2">
                 <span>{{ ddmm(e.date) }} · {{ recentTitle(e) }}</span>
-                <span v-if="e.kind === 'seance'" class="text-muted-foreground"
+                <span
+                  v-if="e.kind === 'seance' && e.pain !== undefined"
+                  class="text-muted-foreground"
                   >douleur {{ e.pain }}/10</span
                 >
               </li>
@@ -603,6 +605,6 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />
-    <p class="mt-6 text-center text-xs text-muted-foreground">Version {{ appVersion }}</p>
+    <p class="mt-6 text-center text-xs text-muted-foreground">Version {{ appBuild }}</p>
   </section>
 </template>

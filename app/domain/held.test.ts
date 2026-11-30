@@ -46,10 +46,10 @@ describe("isHeldDay", () => {
     expect(isHeldDay("2026-11-23", [seance("2026-11-23", "mixte", "renfo")], b)).toBe(true);
   });
 
-  test("repos santé → tenu ; laisser tomber → non", () => {
+  test("repos santé → plus tenu ; laisser tomber → non", () => {
     expect(
       isHeldDay("2026-11-23", [imprevu("2026-11-23", { reason: "health", choice: "rest" })], b),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       isHeldDay("2026-11-23", [imprevu("2026-11-23", { reason: "time", choice: "dropped" })], b),
     ).toBe(false);

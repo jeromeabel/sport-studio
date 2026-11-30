@@ -170,7 +170,7 @@ dans le studio, écran **Propositions**.
   au calme, 48 h entre deux jours de jambes). Ils n'empêchent jamais d'enregistrer.
 
 **Revue** (« revue de la semaine », « revue du mois ») : le coach lit `pnpm coach:revue
-[semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus par raison, douleurs, notes, en
+[semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus, douleurs, notes, en
 faits), répond en quelques lignes et ne propose au plus que trois suites (séance légère, point,
 conseil), écrites seulement après accord. La revue ne s'écrit pas en proposition.
 

@@ -131,6 +131,12 @@ export const bundleFixture: Bundle = {
       ],
     },
     {
+      slug: "bureau",
+      title: "Bureau",
+      quick: true,
+      phases: [{ title: "Corps", steps: [{ id: "epaules", label: "Épaules" }] }],
+    },
+    {
       slug: "tout-en-pause",
       title: "Tout en pause",
       phases: [{ title: "Corps", steps: [{ id: "pause-a", label: "Étape A", status: "paused" }] }],

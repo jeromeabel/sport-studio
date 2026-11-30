@@ -145,14 +145,16 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
 
 1. Lancer `pnpm coach:revue semaine` (ou `mois`, et une date `AAAA-MM-JJ` pour une période
    passée). Ce sont **les faits** : ne rien recompter à la main, ne rien ajouter.
-2. Garde-fous d'abord : signal d'alerte dans une note → « consulter », rien d'autre. Raison
-   « Santé / douleur » deux fois ou plus, ou une même étape douloureuse deux fois → « voir avec le
-   soignant », sans autre suite sur cette étape.
+2. Garde-fous d'abord : signal d'alerte dans une note → « consulter », rien d'autre. Une même
+   étape douloureuse deux fois, ou une douleur dite dans les notes à répétition → « voir avec le
+   soignant », sans autre suite sur cette étape. Les raisons d'imprévu ne sont plus saisies : lire
+   les notes libres et la douleur chiffrée quand elle existe ; une séance sans douleur notée se
+   lit « rien signalé ».
 3. Répondre en **5 lignes au plus** : jours tenus (un fait, jamais un reproche, jamais de série
-   ni de comparaison avec une autre période), ce qui a sauté et pourquoi (les raisons de
-   l'imprévu, telles quelles), les douleurs datées. Un imprévu n'est jamais un échec.
+   ni de comparaison avec une autre période), ce qui a sauté et ce que les notes en disent
+   (telles quelles), les douleurs datées. Un imprévu, un « pas aujourd'hui » ne sont jamais un échec.
 4. Puis **au plus trois suites**, chacune existante, à écrire seulement après un oui :
-   - même séance sautée deux fois ou plus pour « Pas le temps » ou « Fatigue », et pas de séance
+   - même séance sautée deux fois ou plus (imprévus), sans douleur en cause, et pas de séance
      légère qui la remplace → mode légère ;
    - assez de séances notées pour décider d'un palier → mode point ;
    - consigne qui manque sur une étape souvent passée → mode conseil.
@@ -166,15 +168,18 @@ Déclencheur : « point », « bilan ».
 
 1. Période : journal depuis le dernier point `done` (`since` = sa date), sinon depuis le début du
    programme. Commencer la réponse et le corps par `N séances notées sur la période`.
-   Le journal contient aussi des entrées `kind: imprevu` (raison `time` | `fatigue` | `health` |
-   `other`, choix `moved` | `replaced` | `rest` | `dropped`, `progress?`, `pain?`). Les lire comme
-   contexte seulement : ce ne sont pas des séances faites. Un `rest` pour `health` compte comme
-   jour tenu ; un imprévu n'est jamais un échec ni une raison de redescendre à lui seul. Une
-   douleur ou un « Santé / douleur » répété : « voir avec le soignant », rien d'autre.
+   Le journal contient aussi des entrées `kind: imprevu` (choix `moved` | `replaced` | `rest` | `dropped`, `note?`, `progress?`, `pain?` ; une
+   ancienne `reason` reste lisible mais n'est plus saisie). Les lire comme contexte seulement : ce
+   ne sont pas des séances faites. Le repos santé n'est plus un jour tenu ; un imprévu ou
+   « pas aujourd'hui » n'est jamais un échec ni une raison de redescendre à lui seul. Une douleur
+   répétée : « voir avec le soignant », rien d'autre. Une séance sans douleur notée se lit « rien
+   signalé ».
 2. Signal d'alerte dans une note de journal : stop, « consulter », aucune proposition.
 3. Pour chaque étape suivie, une ligne `items[]` :
    - **`up`** seulement si l'étape est **propre deux séances de suite** (fonction `isCleanStep`
-     du domaine : faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3). Un seul
+     du domaine : faite à la dose prévue, sans douleur signalée, douleur de fin absente ou ≤ 3). Une séance déclarée (`status: declared`)
+     ne compte pas : pas de détail ; une séance arrêtée (`stopped`) ne compte que pour les étapes
+     qu'elle porte. Un seul
      palier (une dimension de la dose, un cran). **Au plus un `up` par séance et par point.**
    - **`hold`** : moins de deux occurrences, ou une seule séance propre, ou rien de net. Sans `to`.
    - **`down`** : douleur > 3 ou étape passée pour douleur.

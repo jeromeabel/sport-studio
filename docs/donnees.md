@@ -81,7 +81,11 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 ## Séance (`data/seances/<slug>.md`)
 
 Frontmatter : `title`, `quick` (facultatif), `light` (facultatif : séance légère, proposée en
-remplacement en cas d'imprévu), `phases[]` avec `title`, `subtitle?` et `steps[]`.
+remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `kine`),
+`variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
+compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Le
+studio n'a pas encore de champ pour `type` et `variantOf` : ils se posent à la main dans la note et
+le studio les garde en enregistrant.
 Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la séance), `slug`
 (exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
 `status?` (`paused` | `caution`).
@@ -136,7 +140,7 @@ blocks:
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
 | `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
-| `seances.json`   | séances : `slug`, `title`, `quick?`, `light?`, `phases`                    |
+| `seances.json`   | séances : `slug`, `title`, `quick?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `postures/`      | les PNG des exercices                                                      |
@@ -260,28 +264,38 @@ Bouton « Exporter le journal » (écran Données) : fichier `journal-AAAA-MM-JJ
 (*Partager*) si le navigateur le permet, sinon téléchargé.
 
 ```json
-{ "format": 1, "exportedAt": "…", "entries": [ … ] }
+{ "format": 2, "exportedAt": "…", "entries": [ … ] }
 ```
+
+Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible tel quel.
 
 `entries` est trié par date puis heure de début. Trois sortes d'entrées, distinguées par `kind` :
 
 - `seance` : `id`, `date`, `startedAt`, `seance` (slug), `programme?`, `week?`, `durationSec`,
-  `pain` (0–10, douleur de fin), `note`, `steps[]`, `replaces?` (slug de la séance prévue, quand
-  celle-ci est une séance légère faite à sa place) ;
-- `activity` : `id`, `date`, `activity` (`karate` | `velo` | `marche` | `footing`), `label` ;
+  `pain?` (0–10, douleur de séance, facultative), `note`, `steps[]`, `replaces?` (slug de la séance
+  prévue, quand celle-ci est une séance légère faite à sa place), `status?` (absent = menée au
+  bout ; `stopped` = arrêtée, avec `plannedSteps` = nombre d'étapes prévues ; `declared` = faite
+  sans détail, ni étapes ni durée), `plannedSteps?`, `updatedAt?` (date-heure de la dernière
+  modification) ;
+- `activity` : `id`, `date`, `activity?` (`karate` | `velo` | `marche` | `footing` ; absent =
+  activité libre), `label` (non vide), `durationMin?`, `note?`, `replaces?` (slug de la séance
+  prévue qu'elle remplace), `updatedAt?` ;
 - `imprevu` : un imprévu sur la séance prévue d'un jour. `id` (`imprevu-<date>-<séance>` : un seul
   par séance et par jour, refaire un choix l'écrase), `date` (jour prévu), `seance` (slug),
-  `programme?`, `week?`, `reason` (`time` | `fatigue` | `health` | `other`), `choice` (`moved` |
+  `programme?`, `week?`, `reason?` (`time` | `fatigue` | `health` | `other` ; `health` obligatoire
+  pour `rest`), `choice` (`moved` |
   `replaced` | `rest` | `dropped`), `to?` (date cible, si `moved`), `replacement?` (séance légère,
   si `replaced`), `progress?` (`{ done, of }`, si le choix vient en cours de séance), `pain?`
-  (douleur la plus forte d'une étape passée pour douleur).
+  (douleur la plus forte d'une étape passée pour douleur), `note?`, `updatedAt?`.
 
 Une étape : `id` (stable), `slug?`, `label` (libellé au moment de la séance), `state` (`done` |
 `skipped`), `planned?` et `done?` (doses), `adjusted?` (`true` si ajustée sur le téléphone),
-`reason?` (`pain` | `time` | `other`, pour une étape passée), `pain?` (douleur signalée).
+`reason?` (`pain` | `time` | `other`, facultative pour une étape passée), `pain?` (douleur
+signalée), `note?`.
 
-**Étape propre** : faite à la dose prévue (ou plus), sans douleur signalée, avec une douleur de fin
-de séance de 3 ou moins.
+**Étape propre** : faite à la dose prévue (ou plus), sans douleur signalée, avec une douleur de
+séance absente ou de 3 ou moins. Une séance déclarée ne compte pas (elle n'a pas d'étapes) ; une
+séance arrêtée compte seulement pour les étapes faites avant l'arrêt.
 
 **Ligne vault** : « Copier en lignes » (écran Journal) copie une ligne par séance (pas les
 activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
@@ -297,13 +311,17 @@ le corps est une lecture humaine régénérée (durée, douleur, note, étapes c
 la ligne « Imprévu · <raison> · <issue> »), jamais relue.
 
 Fusion par `id` : entrée absente → nouvelle note ; identique → ignorée ; même `id` au contenu
-différent → **conflit signalé, la note existante n'est jamais écrasée**. Export invalide ou note
+différent → la plus récente gagne : si l'entrée de l'export porte un `updatedAt` plus récent que
+celui de la note (une note sans `updatedAt` compte comme la plus ancienne), **la note est
+réécrite** ; si elle porte un `updatedAt` qui n'est pas plus récent, c'est un export périmé,
+ignoré ; si elle n'a pas d'`updatedAt`, **conflit signalé**, la note existante reste. Le résumé
+donne « N nouvelle(s), N mise(s) à jour, N déjà là » (puis les conflits). Export invalide ou note
 existante illisible → refus, rien d'écrit.
 
-Une note déjà tirée n'est jamais réécrite ni supprimée par `pull`. Un imprévu refait sur le téléphone
-après un `pnpm pull` (même `id`, autre choix) sort en conflit et l'ancienne note reste ; un imprévu
-annulé sur le téléphone n'est plus dans l'export, mais sa note reste dans `data/journal/` : la
-supprimer à la main.
+Une note n'est jamais supprimée par `pull`. Un imprévu refait sur le téléphone après un `pnpm pull`
+(même `id`, autre choix) remplace l'ancienne note s'il porte un `updatedAt` plus récent, sinon il
+sort en conflit et l'ancienne note reste ; un imprévu annulé sur le téléphone n'est plus dans
+l'export, mais sa note reste dans `data/journal/` : la supprimer à la main.
 
 ## Configuration (`studio.config.json`, gitignoré, facultatif)
 

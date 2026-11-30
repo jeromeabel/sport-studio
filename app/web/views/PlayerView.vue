@@ -352,21 +352,19 @@ onMounted(async () => {
       data-testid="end"
     >
       <div class="flex flex-col gap-2 px-1">
-        <h1 class="font-display text-[32px] leading-tight font-semibold">Séance terminée</h1>
+        <h1 class="text-[32px] leading-tight font-semibold">Séance terminée</h1>
         <p class="text-lg text-muted-foreground" data-testid="facts">{{ facts }}</p>
         <p v-if="held" class="text-lg" data-testid="held">{{ held }}</p>
       </div>
 
       <div class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-        <h2 class="font-display text-[22px] leading-tight font-semibold">
-          Douleur en fin de séance
-        </h2>
+        <h2 class="text-[22px] leading-tight font-semibold">Douleur en fin de séance</h2>
         <PainScale v-model="endPain" label="Douleur en fin de séance, de 0 à 10" />
         <p v-if="endPainLine" class="text-lg" data-testid="pain-line">{{ endPainLine }}</p>
       </div>
 
       <label class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-        <span class="font-display text-[22px] leading-tight font-semibold"
+        <span class="text-[22px] leading-tight font-semibold"
           >Note <span class="font-sans text-lg font-normal">(facultatif)</span></span
         >
         <textarea
@@ -457,7 +455,7 @@ onMounted(async () => {
 
       <main class="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-1">
         <div class="shrink-0">
-          <h1 class="font-display text-[26px] leading-tight font-semibold">
+          <h1 class="text-[26px] leading-tight font-semibold">
             {{ item?.step.label }}
           </h1>
           <p class="text-base text-player-muted">
