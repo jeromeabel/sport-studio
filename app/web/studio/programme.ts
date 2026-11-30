@@ -14,7 +14,7 @@ import {
   type ProgrammeFrontmatter,
   type Seance,
 } from "../../domain/schema";
-import { mondayOf } from "../../domain/week";
+import { mondayOf, principalItem } from "../../domain/week";
 import { ddmmyyyy } from "./text";
 
 /** Même règle que `notePath("programme", …)` côté serveur (app/node/studio-state.ts). */
@@ -216,6 +216,7 @@ export function changeTargets(seances: Seance[]): ChangeTarget[] {
 // --- Grille ----------------------------------------------------------------------------------
 
 export type GridStep = { id: string; label: string; dose: string; changed: boolean };
+/** `main` : la clé du jour (`principalItem`, comme au téléphone). */
 export type GridItem = { label: string; main: boolean; steps: GridStep[] };
 export type GridCell = { day: Day; note?: string; items: GridItem[]; changed: boolean };
 export type GridWeek = { week: number; block: number; cells: GridCell[] };
@@ -230,8 +231,8 @@ export function gridModel(
 ): { weeks: GridWeek[]; errors: string[] } {
   const { weeks, errors } = resolveSchedule(p, seances);
   const bySlug = new Map(seances.map((s) => [s.slug, s]));
-  const item = (it: DayItem, day: Day, w: (typeof weeks)[number]): GridItem => {
-    if (!("seance" in it)) return { label: it.label, main: it.main === true, steps: [] };
+  const item = (it: DayItem, day: Day, w: (typeof weeks)[number], key: boolean): GridItem => {
+    if (!("seance" in it)) return { label: it.label, main: key, steps: [] };
     const s = bySlug.get(it.seance);
     const doses = w.doses[it.seance] ?? {};
     const steps = (s?.phases.flatMap((ph) => ph.steps) ?? [])
@@ -242,7 +243,7 @@ export function gridModel(
         const changed = w.changed.some((c) => c.seance === it.seance && c.step === st.id);
         return [{ id: st.id, label: st.label, dose: formatDose(dose), changed }];
       });
-    return { label: s?.title ?? it.seance, main: it.main === true, steps };
+    return { label: s?.title ?? it.seance, main: key, steps };
   };
   return {
     errors,
@@ -251,7 +252,8 @@ export function gridModel(
       block: w.block,
       cells: DAYS.map((day): GridCell => {
         const plan = w.days[day];
-        const items = (plan?.items ?? []).map((it) => item(it, day, w));
+        const key = plan && principalItem(plan);
+        const items = (plan?.items ?? []).map((it) => item(it, day, w, it === key));
         return {
           day,
           ...(plan?.note ? { note: plan.note } : {}),
@@ -261,6 +263,13 @@ export function gridModel(
       }),
     })),
   };
+}
+
+/** Semaine du programme qui contient `today` (1..weeks), `null` avant le début ou après la fin. */
+export function currentWeek(p: { start: string; weeks: number }, today: string): number | null {
+  if (today < p.start || today >= programmeEnd(p)) return null;
+  for (let w = p.weeks; w >= 1; w--) if (today >= addWeeks(p.start, w - 1)) return w;
+  return null;
 }
 
 // --- Divers ----------------------------------------------------------------------------------

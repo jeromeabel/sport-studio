@@ -4,6 +4,7 @@ import {
   addDayItem,
   blockRemovalBlocker,
   changeTargets,
+  currentWeek,
   gridModel,
   mondayOptions,
   programmeFrontmatter,
@@ -169,11 +170,14 @@ describe("gridModel", () => {
     expect(lun1.items[0]!.steps[0]!.dose).toBe("2 × 30 s · repos 60 s");
     const jeu1 = weeks[0]!.cells.find((c) => c.day === "jeu")!;
     expect(jeu1.items[0]!.steps.map((s) => s.id)).toEqual(["planche", "pont"]);
+    // Clé = même règle que le téléphone (`principalItem`) : sans `main`, le premier élément.
+    expect(jeu1.items[0]!.main).toBe(true);
     const lun2 = weeks[1]!.cells.find((c) => c.day === "lun")!;
     expect(lun2.changed).toBe(true);
     expect(lun2.items[0]!.steps[0]).toMatchObject({ changed: true, dose: "2 × 40 s" });
     const mer2 = weeks[1]!.cells.find((c) => c.day === "mer")!;
     expect(mer2.items[0]).toMatchObject({ label: "Marche 30 min", steps: [] });
+    expect(lun2.items[0]!.main).toBe(true);
     expect(weeks[1]!.cells.find((c) => c.day === "mar")!.items).toEqual([]);
   });
 
@@ -254,5 +258,18 @@ describe("splitProgrammeErrors", () => {
       blocks: { 0: ["weeks : trop petit"], 1: ["changes.0.dose : requis"] },
       other: [["rules.0.title", "requis"]],
     });
+  });
+});
+
+describe("currentWeek", () => {
+  const p = { start: "2026-11-02", weeks: 4 };
+  test("pendant : numéro de la semaine", () => {
+    expect(currentWeek(p, "2026-11-02")).toBe(1);
+    expect(currentWeek(p, "2026-11-15")).toBe(2);
+    expect(currentWeek(p, "2026-11-29")).toBe(4);
+  });
+  test("avant ou après : null", () => {
+    expect(currentWeek(p, "2026-11-01")).toBeNull();
+    expect(currentWeek(p, "2026-11-30")).toBeNull();
   });
 });
