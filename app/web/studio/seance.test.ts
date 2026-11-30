@@ -71,6 +71,14 @@ describe("seancePayload", () => {
     expect(data.phases[0].steps[1].days).toEqual(["lun", "jeu"]);
   });
 
+  test("type et variantOf gardés (pas de champ au formulaire d'ici 11e), absents si vides", () => {
+    expect("type" in seancePayload(form()).data).toBe(false);
+    expect("variantOf" in seancePayload(form()).data).toBe(false);
+    const { data } = seancePayload({ ...form(), type: "renfo", variantOf: "renfo-base" });
+    expect(data.type).toBe("renfo");
+    expect(data.variantOf).toBe("renfo-base");
+  });
+
   test("light vrai écrit, faux absent", () => {
     const f = form();
     expect("light" in seancePayload(f).data).toBe(false);
@@ -97,6 +105,12 @@ describe("sameSeanceForm", () => {
     const d = form();
     d.phases[0].steps.reverse();
     expect(sameSeanceForm(form(), d)).toBe(false);
+  });
+
+  test("type et variantOf comparés", () => {
+    expect(sameSeanceForm(form(), { ...form(), type: "renfo" })).toBe(false);
+    expect(sameSeanceForm(form(), { ...form(), variantOf: "x" })).toBe(false);
+    expect(sameSeanceForm({ ...form(), type: "kine" }, { ...form(), type: "kine" })).toBe(true);
   });
 
   test("vides équivalents à absents", () => {

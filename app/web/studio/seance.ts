@@ -1,5 +1,12 @@
 import { deepEqualDose } from "../../domain/dose-view";
-import { DAYS, type Day, type Dose, type SeanceFrontmatter, type Step } from "../../domain/schema";
+import {
+  DAYS,
+  type Day,
+  type Dose,
+  type SeanceFrontmatter,
+  type SeanceType,
+  type Step,
+} from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 
 /** Même règle que `notePath("seance", …)` côté serveur (app/node/studio-state.ts). */
@@ -10,6 +17,9 @@ export type SeanceForm = {
   title: string;
   quick: boolean;
   light: boolean;
+  /** Sans champ au formulaire (d'ici 11e, posés à la main dans la note) : gardés tels quels. */
+  type?: SeanceType;
+  variantOf?: string;
   /** `uid` : clé locale de l'éditeur (stabilité au déplacement), jamais envoyée. */
   phases: (SeanceFrontmatter["phases"][number] & { uid?: string })[];
   body: string;
@@ -38,6 +48,8 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
       title: f.title,
       ...(f.quick ? { quick: true } : {}),
       ...(f.light ? { light: true } : {}),
+      ...(f.type ? { type: f.type } : {}),
+      ...(f.variantOf ? { variantOf: f.variantOf } : {}),
       phases: f.phases.map((p) => ({
         title: p.title,
         ...(p.subtitle ? { subtitle: p.subtitle } : {}),
@@ -71,6 +83,8 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
     a.title === b.title &&
     a.quick === b.quick &&
     a.light === b.light &&
+    (a.type ?? "") === (b.type ?? "") &&
+    (a.variantOf ?? "") === (b.variantOf ?? "") &&
     a.body === b.body &&
     sameList(
       a.phases,
