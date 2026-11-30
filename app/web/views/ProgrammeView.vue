@@ -61,7 +61,7 @@ const lineIcon = (l: WeeklyLine) =>
             v-for="l in summary.weekly"
             :key="l.key"
             data-testid="ligne"
-            class="flex min-h-12 items-center gap-3"
+            class="hover-tint flex min-h-12 items-center gap-3 rounded-lg"
           >
             <component :is="lineIcon(l)" class="size-5 shrink-0" aria-hidden="true" />
             <RouterLink

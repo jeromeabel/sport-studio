@@ -125,6 +125,9 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
       for (const bg of surfaces)
         expect(ratio(t[fg]!, t[bg]!), `${fg} sur ${bg}`).toBeGreaterThanOrEqual(7);
   });
+  it(`${label} : fond de page plus sombre que le fond, distinct`, () => {
+    expect(parse(t["--page"]!).l).toBeLessThan(parse(t["--background"]!).l);
+  });
   it(`${label} : texte sur accent ≥ 7:1`, () => {
     expect(ratio(t["--accent-foreground"]!, t["--accent"]!)).toBeGreaterThanOrEqual(7);
   });
@@ -183,6 +186,7 @@ describe("cascade", () => {
       "--background",
       "--surface",
       "--surface-2",
+      "--page",
       "--border",
       "--border-strong",
       "--foreground",

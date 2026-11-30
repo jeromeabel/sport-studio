@@ -304,7 +304,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
                 <button
                   type="button"
                   data-testid="choice"
-                  class="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left"
+                  class="hover-tint cursor-pointer flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left"
                   @click="pick(c, group.replaces)"
                 >
                   <component :is="iconOf(c)" class="size-6 shrink-0" aria-hidden="true" />

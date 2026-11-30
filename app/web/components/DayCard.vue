@@ -66,7 +66,7 @@ const noteClass = computed(() =>
     data-testid="day-card"
     :data-state="card.state"
     class="flex flex-col gap-3 rounded-2xl p-4"
-    :class="inverted ? 'bg-foreground text-background' : 'bg-surface'"
+    :class="inverted ? 'bg-foreground text-background' : 'hover-tint bg-surface'"
   >
     <template v-if="card.state === 'empty'">
       <p class="text-xl font-semibold">{{ summary }}</p>

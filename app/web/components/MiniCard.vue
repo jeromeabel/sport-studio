@@ -23,7 +23,7 @@ const emit = defineEmits<{ view: []; done: [] }>();
 <template>
   <div
     class="flex items-center gap-2 rounded-2xl p-3"
-    :class="done ? 'bg-foreground text-background' : 'bg-surface'"
+    :class="done ? 'bg-foreground text-background' : 'hover-tint bg-surface'"
   >
     <component :is="icon" class="size-6 shrink-0" aria-hidden="true" />
     <div class="min-w-0 flex-1">

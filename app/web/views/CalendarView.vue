@@ -152,7 +152,7 @@ watch(view, (v) => {
         v-if="banner"
         data-testid="programme-banner"
         :to="{ name: 'programme' }"
-        class="flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-border px-3 py-2"
+        class="hover-tint cursor-pointer flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-border px-3 py-2"
       >
         <span class="min-w-0 truncate"
           ><b>{{ banner.goal }}</b
@@ -192,7 +192,7 @@ watch(view, (v) => {
                   :data-testid="`cal-${d.date}`"
                   :aria-current="d.isToday ? 'date' : undefined"
                   :aria-label="cellLabel(d)"
-                  class="flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border py-1 text-base text-foreground"
+                  class="hover-tint cursor-pointer flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border py-1 text-base text-foreground"
                   :class="
                     d.isToday ? 'border-2 border-foreground font-semibold' : 'border-transparent'
                   "
@@ -237,7 +237,7 @@ watch(view, (v) => {
               <button
                 type="button"
                 :data-testid="`row-${r.date}`"
-                class="flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-1 text-left"
+                class="hover-tint cursor-pointer flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-1 text-left"
                 @click="open(r.date)"
               >
                 <DayDot

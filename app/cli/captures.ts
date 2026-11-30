@@ -83,7 +83,7 @@ async function audit(page: Page): Promise<string[]> {
   });
 }
 
-async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
+async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCombo) {
   const dir = join(outDir, combo);
   await mkdir(dir, { recursive: true });
 
@@ -91,8 +91,8 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: mobile,
+    hasTouch: mobile,
     colorScheme: scheme,
     locale: "fr-FR",
     timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,

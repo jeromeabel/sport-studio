@@ -395,7 +395,7 @@ onMounted(async () => {
       <p v-else class="m-auto text-xl">Enregistrement…</p>
     </section>
 
-    <template v-else>
+    <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
       <div class="flex flex-col gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <ol class="flex gap-[3px]" aria-hidden="true" data-testid="track">
           <li
@@ -609,7 +609,7 @@ onMounted(async () => {
         </Button>
         <Button variant="ghost" size="xl" class="px-2 text-base" @click="onSkip">Passer</Button>
       </footer>
-    </template>
+    </div>
 
     <PlayerMenu
       v-model:open="menuOpen"

@@ -36,6 +36,7 @@
   --background: oklch(0.17 0.008 70); /* #120f0c */
   --surface: oklch(0.215 0.01 70); /* #1c1915 */
   --surface-2: oklch(0.27 0.012 70); /* #2a2520 */
+  --page: oklch(0.13 0.006 70); /* fond hors colonne */
   --border: oklch(0.38 0.014 70); /* #47413a */
   --border-strong: oklch(0.58 0.016 70); /* #817970 */
   --foreground: oklch(0.96 0.01 80); /* #f5f1ea */
@@ -66,6 +67,7 @@
     --background: oklch(0.975 0.006 80); /* #f9f6f2 */
     --surface: #ffffff;
     --surface-2: oklch(0.94 0.008 80); /* #eeebe5 */
+    --page: oklch(0.93 0.008 80); /* fond hors colonne */
     --border: oklch(0.86 0.01 75); /* #d5d0ca */
     --border-strong: oklch(0.58 0.014 70); /* #807972 */
     --foreground: oklch(0.2 0.01 70); /* #191511 */
@@ -89,6 +91,7 @@
   --background: oklch(0.975 0.006 80); /* #f9f6f2 */
   --surface: #ffffff;
   --surface-2: oklch(0.94 0.008 80); /* #eeebe5 */
+  --page: oklch(0.93 0.008 80); /* fond hors colonne */
   --border: oklch(0.86 0.01 75); /* #d5d0ca */
   --border-strong: oklch(0.58 0.014 70); /* #807972 */
   --foreground: oklch(0.2 0.01 70); /* #191511 */
@@ -127,6 +130,7 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-page: var(--page);
   --color-foreground: var(--foreground);
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--muted-foreground);
@@ -175,6 +179,13 @@ body {
   line-height: 1.5;
   touch-action: manipulation;
   font-variant-numeric: tabular-nums;
+}
+
+/* Survol (souris seulement) : fond un cran plus marqué ; rien ne change au toucher. */
+@media (hover: hover) {
+  .hover-tint:hover {
+    background: var(--surface-2);
+  }
 }
 
 :focus-visible {

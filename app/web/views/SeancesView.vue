@@ -44,7 +44,7 @@ const groups = computed(() => {
           <RouterLink
             :to="{ name: 'seance', params: { slug: s.slug } }"
             data-testid="seance-link"
-            class="flex min-h-12 items-center gap-3 rounded-2xl bg-surface p-3"
+            class="hover-tint cursor-pointer flex min-h-12 items-center gap-3 rounded-2xl bg-surface p-3"
           >
             <component :is="seanceIcon(s.type)" class="size-6 shrink-0" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate text-lg font-semibold">{{ s.title }}</span>
