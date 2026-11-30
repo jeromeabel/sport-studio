@@ -4,6 +4,7 @@ import { deepEqualDose } from "./dose-view.ts";
 import { NoteError, parseNote } from "./note.ts";
 import { Dose, SeanceFrontmatter, formatZodError } from "./schema.ts";
 import type { Studio } from "./studio.ts";
+import { variantIssues } from "./variant.ts";
 
 export const ACTIONS = ["up", "hold", "down", "soignant"] as const;
 export const DECISIONS = ["accepted", "modified", "refused", "seen"] as const;
@@ -47,6 +48,8 @@ export const SeanceProposition = z
     status: STATUS,
     summary: z.string(),
     slug: z.string().regex(SLUG, "slug invalide (a-z, 0-9, -)"),
+    /** Variante légère : slug de la séance de base (contrôlée par `variantIssues`). */
+    variantOf: z.string().regex(SLUG, "slug invalide (a-z, 0-9, -)").optional(),
     seance: SeanceFrontmatter,
     sources: z
       .array(
@@ -229,6 +232,14 @@ export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
           errors.push({ message: `étape ${st.id} : exercice « ${st.slug} » introuvable` });
         }
       }
+    }
+    if (p.variantOf !== undefined) {
+      const base = studio.seances.find((s) => s.slug === p.variantOf);
+      if (p.slug === p.variantOf) {
+        errors.push({ message: `variante : le slug doit différer de sa base « ${p.variantOf} »` });
+      }
+      if (!base) errors.push({ message: `variante de « ${p.variantOf} » : séance introuvable` });
+      else errors.push(...variantIssues(p.seance, base).map((message) => ({ message })));
     }
     return errors;
   }

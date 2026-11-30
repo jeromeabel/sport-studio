@@ -335,6 +335,15 @@ describe("PropositionDetail", () => {
     expect(router.currentRoute.value.params.slug).toBe("mobilite");
   });
 
+  test("séance : variante légère → base nommée", async () => {
+    const n = seanceNote();
+    n.proposition = { ...n.proposition!, variantOf: "renfo-demo" } as PropositionNote["proposition"];
+    const { w } = await mountDetail([n]);
+    expect(w.find("[data-testid=variant-of]").text()).toBe("Variante légère de Renfo démo");
+    const { w: plain } = await mountDetail([seanceNote()]);
+    expect(plain.find("[data-testid=variant-of]").exists()).toBe(false);
+  });
+
   test("PropositionDetail : slug pris → champ slug", async () => {
     vi.mocked(api.seanceFromProposition).mockResolvedValue({
       ok: false,
