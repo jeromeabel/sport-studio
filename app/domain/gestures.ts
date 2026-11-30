@@ -1,0 +1,119 @@
+import type { Bundle } from "./bundle.ts";
+import { DAY_NAMES } from "./home.ts";
+import { buildImprevuEntry, moveTargets } from "./imprevu.ts";
+import type { ActivityEntry, ImprevuEntry, JournalEntry, Pain, SeanceEntry } from "./journal.ts";
+import type { Activity } from "./schema.ts";
+import { dayOf } from "./week.ts";
+
+type Ctx = { date: string; seance: string; programme?: string; week?: number };
+const ctx = (a: Ctx) => ({
+  date: a.date,
+  seance: a.seance,
+  ...(a.programme !== undefined && { programme: a.programme }),
+  ...(a.week !== undefined && { week: a.week }),
+});
+
+/** « Laisser tomber » en un tap : imprévu sans raison. */
+export function dropEntry(a: Ctx): ImprevuEntry {
+  return buildImprevuEntry({ ...ctx(a), option: { choice: "dropped", label: "Laisser tomber" } });
+}
+
+/** Premier jour libre où décaler la séance, avec les textes de la suggestion ; sinon `null`. */
+export function moveSuggestion(a: {
+  bundle: Bundle;
+  date: string;
+  today: string;
+  seance: string;
+  entries: JournalEntry[];
+}): { to: string; text: string; action: string } | null {
+  const to = moveTargets(a)[0];
+  if (to === undefined) return null;
+  const name = DAY_NAMES[dayOf(to)];
+  return { to, text: `${name} est libre`, action: `La mettre ${name.toLowerCase()}` };
+}
+
+export function moveEntry(a: Ctx & { to: string }): ImprevuEntry {
+  return buildImprevuEntry({
+    ...ctx(a),
+    option: { choice: "moved", to: a.to, label: "Décaler" },
+  });
+}
+
+export function planReplacementEntry(a: Ctx & { replacement: string }): ImprevuEntry {
+  return buildImprevuEntry({
+    ...ctx(a),
+    option: { choice: "replaced", replacement: a.replacement, label: "Remplacer" },
+  });
+}
+
+/** « Fait » en un tap : séance déclarée, sans détail. */
+export function declaredSeanceEntry(a: {
+  date: string;
+  seance: string;
+  now: string;
+  replaces?: string;
+}): SeanceEntry {
+  return {
+    kind: "seance",
+    id: crypto.randomUUID(),
+    date: a.date,
+    startedAt: a.now,
+    seance: a.seance,
+    ...(a.replaces !== undefined && { replaces: a.replaces }),
+    durationSec: 0,
+    note: "",
+    steps: [],
+    status: "declared",
+    updatedAt: a.now,
+  };
+}
+
+export function activityEntry(a: {
+  date: string;
+  label: string;
+  activity?: Activity;
+  durationMin?: number;
+  note?: string;
+  replaces?: string;
+  now: string;
+  id?: string;
+}): ActivityEntry {
+  return {
+    kind: "activity",
+    id: a.id ?? crypto.randomUUID(),
+    date: a.date,
+    ...(a.activity !== undefined && { activity: a.activity }),
+    label: a.label,
+    ...(a.durationMin !== undefined && { durationMin: a.durationMin }),
+    ...(a.note !== undefined && a.note !== "" && { note: a.note }),
+    ...(a.replaces !== undefined && { replaces: a.replaces }),
+    updatedAt: a.now,
+  };
+}
+
+/** Ajoute note, douleur et durée après coup ; ne mute pas l'entrée. */
+export function withNote<E extends SeanceEntry | ActivityEntry>(
+  e: E,
+  n: { note: string; pain?: Pain; durationMin?: number },
+  now: string,
+): E {
+  const rest: Record<string, unknown> = { ...e };
+  delete rest.pain;
+  return {
+    ...rest,
+    note: n.note,
+    ...(n.pain !== undefined && { pain: n.pain }),
+    ...(e.kind === "activity" && n.durationMin !== undefined && { durationMin: n.durationMin }),
+    updatedAt: now,
+  } as E;
+}
+
+/** Pauses du jour : entrées de séance de ce slug, tout statut. */
+export function pauseCount(entries: JournalEntry[], date: string, slug: string): number {
+  return entries.filter((e) => e.kind === "seance" && e.date === date && e.seance === slug).length;
+}
+
+export const pauseDots = (count: number): string =>
+  count >= 3
+    ? String(count)
+    : Array.from({ length: 2 }, (_, i) => (i < count ? "●" : "○")).join(" ");

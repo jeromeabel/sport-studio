@@ -53,7 +53,7 @@ function shiftDate(date: string, days: number): string {
  * programme ni séance déjà décalée vers eux ; charge dure jambes → ni veille ni lendemain d'une
  * autre charge dure (prévue, décalée ou faite au journal).
  */
-function moveTargets(a: {
+export function moveTargets(a: {
   bundle: Bundle;
   date: string;
   today: string;
@@ -155,7 +155,7 @@ export function imprevuLine(e: ImprevuEntry, titleOf: (slug: string) => string):
 export function buildImprevuEntry(a: {
   date: string;
   seance: string;
-  reason: ImprevuReason;
+  reason?: ImprevuReason;
   option: ImprevuOption;
   programme?: string;
   week?: number;
@@ -170,7 +170,7 @@ export function buildImprevuEntry(a: {
     seance: a.seance,
     ...(a.programme !== undefined && { programme: a.programme }),
     ...(a.week !== undefined && { week: a.week }),
-    reason: a.reason,
+    ...(a.reason !== undefined && { reason: a.reason }),
     choice: o.choice,
     ...(o.choice === "moved" && { to: o.to }),
     ...(o.choice === "replaced" && { replacement: o.replacement }),
