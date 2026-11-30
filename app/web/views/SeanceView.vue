@@ -2,7 +2,8 @@
 import BackHome from "@/components/BackHome.vue";
 import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { Backpack } from "@lucide/vue";
+import { Backpack, Star } from "@lucide/vue";
+import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
 import { plannedDose } from "../../domain/dose-view";
 import { isSessionActive } from "../../domain/home";
@@ -17,6 +18,7 @@ import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import StepCard from "@/components/StepCard.vue";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
+import { useFavorites } from "../composables/useFavorites";
 import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
@@ -65,6 +67,36 @@ const phases = computed(() =>
 /** Commencer seulement le jour même : l'entrée de journal est datée d'aujourd'hui. */
 const isToday = computed(() => day.value === dayOf(store.today));
 
+const replaces = computed(() => {
+  const q = route.query.replaces;
+  return typeof q === "string" && q !== "" ? q : undefined;
+});
+const quick = computed(() => seance.value?.quick === true);
+const { isFavorite, toggle } = useFavorites();
+
+const gestureCtx = () => ({
+  date: store.today,
+  ...(store.bundle?.programme && { programme: store.bundle.programme.slug }),
+  ...(store.currentWeek !== null && { week: store.currentWeek }),
+});
+
+/** « La prévoir aujourd'hui » : la séance prend la place de la prévue, sans la lancer. */
+async function planInstead(): Promise<void> {
+  if (!replaces.value) return;
+  await store.addEntry(
+    planReplacementEntry({ ...gestureCtx(), seance: replaces.value, replacement: slug.value }),
+  );
+  await router.push({ name: "home" });
+}
+
+/** « Fait » sur une séance rapide : déclarée, sans détail. */
+async function declare(): Promise<void> {
+  await store.addEntry(
+    declaredSeanceEntry({ date: store.today, seance: slug.value, now: new Date().toISOString() }),
+  );
+  await router.push({ name: "home" });
+}
+
 const inProgress = computed(
   () => isSessionActive(store.session) && store.session?.seance === slug.value,
 );
@@ -111,7 +143,19 @@ async function resetAdjust(): Promise<void> {
     <template v-else>
       <BackHome />
       <div class="flex flex-col gap-2">
-        <h1 class="text-xl font-semibold">{{ seance.title }}</h1>
+        <div class="flex items-center justify-between gap-2">
+          <h1 class="text-xl font-semibold">{{ seance.title }}</h1>
+          <button
+            type="button"
+            data-testid="favorite"
+            :aria-pressed="isFavorite(slug)"
+            class="flex min-h-12 items-center gap-2 rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+            @click="toggle(slug)"
+          >
+            <Star class="size-5" aria-hidden="true" />
+            Favori
+          </button>
+        </div>
         <p v-if="kit" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">
           <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
           <span>À prévoir : {{ kit }}</span>
@@ -137,17 +181,37 @@ async function resetAdjust(): Promise<void> {
 
       <div
         v-if="plan.length > 0 && (isToday || inProgress)"
-        class="sticky bottom-0 -mx-4 bg-background px-4 pt-2 pb-4"
+        class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
       >
         <Button
+          v-if="quick && !inProgress"
+          type="button"
+          variant="default"
+          size="primary-action"
+          @click="declare"
+        >
+          Fait
+        </Button>
+        <Button
+          v-else
+          variant="default"
           size="primary-action"
           @click="
             inProgress
               ? router.push({ name: 'player', params: { slug } })
-              : starter.request(slug, day)
+              : starter.request(slug, day, replaces ? { replaces } : {})
           "
         >
           {{ inProgress ? "Reprendre" : "Commencer" }}
+        </Button>
+        <Button
+          v-if="replaces && !inProgress"
+          type="button"
+          variant="outline"
+          size="xl"
+          @click="planInstead"
+        >
+          La prévoir aujourd'hui
         </Button>
       </div>
       <p v-else-if="plan.length > 0" class="text-muted-foreground" data-testid="not-today">

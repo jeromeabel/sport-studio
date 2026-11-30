@@ -1,5 +1,7 @@
 import { createRouter, type Router, type RouterHistory } from "vue-router";
 import HomeView from "@/views/HomeView.vue";
+import OtherView from "@/views/OtherView.vue";
+import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import JournalView from "@/views/JournalView.vue";
@@ -23,6 +25,8 @@ export function makeRouter(history: RouterHistory): Router {
         component: PlayerView,
         meta: { immersive: true },
       },
+      { path: "/autre", name: "autre", component: OtherView },
+      { path: "/seances", name: "seances", component: SeancesView },
       { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", name: "journal", component: JournalView },
       { path: "/donnees", name: "data", component: DataView },

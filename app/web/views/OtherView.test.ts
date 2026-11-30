@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import { bundleFixture } from "../../test/fixtures/bundle";
+import { makeDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+import OtherView from "./OtherView.vue";
+
+const bundle: Bundle = {
+  ...bundleFixture,
+  seances: bundleFixture.seances.map((s) =>
+    s.slug === "renfo"
+      ? { ...s, minutes: 30 }
+      : s.slug === "mixte"
+        ? { ...s, variantOf: "renfo", minutes: 15 }
+        : s,
+  ),
+};
+
+async function mountView(today = "2026-11-23", b: Bundle = bundle) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => today;
+  await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
+  setActivePinia(createPinia());
+  const store = useAppStore();
+  await store.load();
+  const router = makeRouter(createMemoryHistory());
+  await router.push("/autre");
+  await router.isReady();
+  const w = mount(OtherView, { global: { plugins: [router] }, attachTo: document.body });
+  await flushPromises();
+  return { w, store, router };
+}
+
+const choice = (w: Awaited<ReturnType<typeof mountView>>["w"], text: string) =>
+  w.findAll("[data-testid=choice]").find((c) => c.text().includes(text))!;
+
+describe("OtherView", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.innerHTML = "";
+  });
+
+  test("titre, contexte, sections et bouton", async () => {
+    const { w } = await mountView();
+    expect(w.get("h1").text()).toBe("Faire autre chose");
+    expect(w.get("[data-testid=context]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    const heads = w.findAll("h2").map((h) => h.text());
+    expect(heads).toEqual(["Plus court", "Récents et favoris", "Tout"]);
+    expect(w.text()).toContain("Ajouter une activité");
+  });
+
+  test("sans variante : pas de « Plus court »", async () => {
+    const { w } = await mountView("2026-11-23", {
+      ...bundle,
+      seances: bundle.seances.map((s) => ({ ...s, variantOf: undefined })),
+    });
+    expect(w.findAll("h2").map((h) => h.text())).not.toContain("Plus court");
+  });
+
+  test("sans séance prévue : pas de contexte, pas de replaces", async () => {
+    const { w, store, router } = await mountView("2026-11-24"); // mardi
+    expect(w.find("[data-testid=context]").exists()).toBe(false);
+    await choice(w, "Marche").trigger("click");
+    await flushPromises();
+    document.body.querySelectorAll("button").forEach((b) => {
+      if (b.textContent?.includes("C'est fait")) b.click();
+    });
+    await flushPromises();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect("replaces" in store.journal[0]!).toBe(false);
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  test("séance → route seance avec replaces", async () => {
+    const { w, router } = await mountView();
+    await choice(w, "Mixte").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("seance");
+    expect(router.currentRoute.value.params.slug).toBe("mixte");
+    expect(router.currentRoute.value.query.replaces).toBe("renfo");
+  });
+
+  test("activité : feuille, « C'est fait » écrit l'entrée avec replaces puis accueil", async () => {
+    const { w, store, router } = await mountView();
+    await choice(w, "Marche").trigger("click");
+    await flushPromises();
+    expect(document.body.querySelector("[data-testid=activity-sheet]")).not.toBeNull();
+    [...document.body.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("C'est fait"))!
+      .click();
+    await flushPromises();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    const e = store.journal[0]!;
+    expect(e).toMatchObject({
+      kind: "activity",
+      label: "Marche",
+      activity: "marche",
+      replaces: "renfo",
+    });
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  test("activité libre : libellé puis même feuille", async () => {
+    const { w, store } = await mountView();
+    await w
+      .findAll("button")
+      .find((b) => b.text().includes("Ajouter une activité"))!
+      .trigger("click");
+    await w.get("input[type=text]").setValue("Yoga");
+    await w.get("form").trigger("submit");
+    await flushPromises();
+    [...document.body.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("C'est fait"))!
+      .click();
+    await flushPromises();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({ label: "Yoga", replaces: "renfo" });
+  });
+
+  test("puce Favoris filtre", async () => {
+    localStorage.setItem("favoris", JSON.stringify(["mixte"]));
+    const { w } = await mountView();
+    const chip = w.get("[data-testid=chip-favoris]");
+    expect(chip.attributes("aria-pressed")).toBe("false");
+    await chip.trigger("click");
+    expect(chip.attributes("aria-pressed")).toBe("true");
+    const names = w.findAll("[data-testid=choice]").map((c) => c.text());
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((n) => n.includes("Mixte"))).toBe(true);
+  });
+});
