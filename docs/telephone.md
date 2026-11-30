@@ -32,7 +32,8 @@ optionnel porte la mention « optionnel », et ne pas le faire ne change rien.
 Puis une ligne factuelle : « 3 jours tenus cette semaine, 11 ce mois ». Un jour est **tenu** quand
 son élément principal est fait (séance, séance légère choisie à sa place, activité cochée
 « Fait »). Un repos pour raison de santé ne compte pas. Un jour de repos compte s'il porte
-une activité ou une séance autre qu'une pause bureau déclarée. Pas de série, pas de badge, pas de comparaison : la ligne disparaît
+une activité ou une séance autre qu'une pause bureau (une pause bureau seule, faite ou déclarée,
+ne tient pas un jour). Pas de série, pas de badge, pas de comparaison : la ligne disparaît
 quand il n'y a encore rien à compter.
 
 Une clé passée de la semaine pas faite (et sans imprévu) : un tap sur son jour, puis « Imprévu »
@@ -87,7 +88,8 @@ culpabilité. Le programme et le bundle ne changent jamais ; seul le journal gar
 - « Séance légère : <titre> » : une séance marquée légère dans le studio, avec au moins une étape
   ce jour-là (au plus 3 propositions).
   Absente si la raison est « Santé / douleur ».
-- « Repos » (raison santé : le jour compte comme tenu) ou « Laisser tomber » (autres raisons).
+- « Repos » (raison santé : noté, le jour ne compte pas comme tenu) ou « Laisser tomber » (autres
+  raisons).
 
 La raison santé affiche seulement « En cas de doute, voir avec le soignant. ». Une fois posé, la
 carte du jour montre l'issue (« Décalée à jeudi », « Repos noté », « Laissée », « Remplacée par … »)
