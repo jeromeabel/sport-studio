@@ -49,7 +49,11 @@ const weeks = computed(() =>
               >
                 <RouterLink
                   v-if="item.seance"
-                  :to="{ name: 'seance', params: { slug: item.seance } }"
+                  :to="{
+                    name: 'seance',
+                    params: { slug: item.seance },
+                    query: { day: dayOf(d.date) },
+                  }"
                   :class="[
                     'inline-flex min-h-12 items-center underline underline-offset-4',
                     item.principal && 'font-semibold',
