@@ -1,24 +1,5 @@
-import type { JournalEntry, SkipReason, StepLog } from "./journal.ts";
+import type { SkipReason, StepLog } from "./journal.ts";
 import { formatDose } from "./dose-view.ts";
-import { mondayOf } from "./week.ts";
-
-export type JournalWeek = { monday: string; entries: JournalEntry[] };
-
-/** Entrées par date décroissante, groupées par semaine (lundi), plus récente d'abord. */
-export function groupByWeek(entries: JournalEntry[]): JournalWeek[] {
-  const startedAt = (e: JournalEntry) => (e.kind === "seance" ? e.startedAt : "");
-  const sorted = [...entries].sort(
-    (a, b) => b.date.localeCompare(a.date) || startedAt(b).localeCompare(startedAt(a)),
-  );
-  const weeks: JournalWeek[] = [];
-  for (const e of sorted) {
-    const monday = mondayOf(e.date);
-    const last = weeks[weeks.length - 1];
-    if (last && last.monday === monday) last.entries.push(e);
-    else weeks.push({ monday, entries: [e] });
-  }
-  return weeks;
-}
 
 export function reasonText(reason: SkipReason | undefined, pain: number | undefined): string {
   if (reason === "pain") return pain !== undefined ? `douleur ${pain}/10` : "douleur";

@@ -29,7 +29,7 @@ describe("App", () => {
   });
 
   test("plus de barre du bas", async () => {
-    const w = await mountAt("/journal");
+    const w = await mountAt("/donnees");
     expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
   });
 
@@ -68,10 +68,18 @@ describe("App", () => {
   });
 });
 
+describe("App : routes retirées", () => {
+  test("/journal redirige vers /calendrier", async () => {
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/journal");
+    expect(router.currentRoute.value.name).toBe("calendar");
+  });
+});
+
 describe("App : aujourd'hui relu", () => {
   test("retour au premier plan ou focus : store.today suit la date injectée", async () => {
     appDeps.today = () => "2026-11-24";
-    const w = await mountAt("/journal");
+    const w = await mountAt("/donnees");
     const { useAppStore } = await import("./stores/app");
     const store = useAppStore();
     expect(store.today).toBe("2026-11-24");

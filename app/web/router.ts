@@ -7,7 +7,6 @@ import OtherView from "@/views/OtherView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
-import JournalView from "@/views/JournalView.vue";
 import DataView from "@/views/DataView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
@@ -40,7 +39,7 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/seances", name: "seances", component: SeancesView },
       { path: "/programme", name: "programme", component: ProgrammeView },
-      { path: "/journal", name: "journal", component: JournalView },
+      { path: "/journal", redirect: { name: "calendar" } },
       { path: "/donnees", name: "data", component: DataView },
       {
         path: "/imprimer/seances",

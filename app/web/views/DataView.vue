@@ -7,7 +7,7 @@ import { readBundle, summarize, type BundleSummary } from "../../domain/read-bun
 import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
 import { useStorage } from "@vueuse/core";
-import { buildJournalExport } from "../../domain/journal";
+import { buildJournalExport, toVaultLine, type SeanceEntry } from "../../domain/journal";
 import { ddmm } from "../../domain/home";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSignalPrefs } from "../composables/useSignals";
@@ -97,6 +97,25 @@ const exportError = ref<string | null>(null);
 const lastExportText = computed(() =>
   lastExportAt.value ? `dernier export le ${ddmm(lastExportAt.value)}` : "jamais exporté",
 );
+
+const copied = ref(false);
+const copyFailed = ref(false);
+const titleOf = (slug: string) => store.bundle?.seances.find((s) => s.slug === slug)?.title ?? slug;
+
+async function copyLines() {
+  const lines = store.journal
+    .filter((e): e is SeanceEntry => e.kind === "seance")
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startedAt.localeCompare(b.startedAt))
+    .map((e) => toVaultLine(e, titleOf(e.seance)));
+  copied.value = false;
+  copyFailed.value = false;
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    copied.value = true;
+  } catch {
+    copyFailed.value = true;
+  }
+}
 
 async function exportJournal() {
   exportError.value = null;
@@ -234,6 +253,11 @@ async function onPick(e: Event) {
           {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
           {{ lastExportText }}
         </p>
+        <Button size="xl" variant="outline" data-testid="copy" @click="copyLines">
+          Copier en lignes
+        </Button>
+        <p v-if="copied" role="status">Copié</p>
+        <p v-if="copyFailed" role="alert">Copie impossible.</p>
         <p class="text-sm text-muted-foreground">Le journal ne vit que sur ce téléphone.</p>
         <p v-if="exported !== null" role="status" data-testid="exported">
           Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}).

@@ -59,9 +59,9 @@ const groups = computed(() => {
 
     <nav class="flex gap-4 border-t border-border pt-4">
       <RouterLink
-        :to="{ name: 'journal' }"
+        :to="{ name: 'calendar' }"
         class="flex min-h-12 items-center underline underline-offset-4"
-        >Journal</RouterLink
+        >Calendrier</RouterLink
       >
       <RouterLink
         :to="{ name: 'data' }"

@@ -292,11 +292,24 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
       await page.getByTestId("day-card").waitFor({ timeout: 5000 });
       await shot("accueil-activite");
     });
+
+    // Jours datés (horloge au jeudi 2026-12-03) : le lundi 30 est passé et tenu, le samedi 5 à venir.
+    await step("jour passé", async () => {
+      await go("/jour/2026-11-30");
+      await shot("jour-passe");
+    });
+
+    await step("jour à venir", async () => {
+      await go("/jour/2026-12-05");
+      await shot("jour-futur");
+    });
   }
 
-  await step("journal", async () => {
-    await go("/journal");
-    await shot("journal");
+  await step("calendrier", async () => {
+    await go("/calendrier");
+    await shot("calendrier");
+    await go("/calendrier?vue=liste");
+    await shot("calendrier-liste");
   });
 
   await step("données après séance", async () => {

@@ -26,7 +26,7 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 ## L'accueil : une carte pour le jour
 
 En haut, le mois et la date, puis la bande de la semaine (une icône de type par jour, le jour
-choisi en évidence). Un tap sur un jour ouvre ce jour. Dessous, **une carte** : l'élément principal
+choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; le mois en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
 du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un bouton plein.
 
 | État de la carte | Bouton plein | Gestes dessous |
@@ -39,7 +39,7 @@ du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un 
 | Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
 | Rien de prévu | | « Autre chose » |
 
-Un jour passé ou à venir montre la même carte, en lecture : « Voir » seulement.
+Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 
 - **Pas aujourd'hui** : un tap, aucune question. La carte reste, barrée ; « Finalement, je la fais »
   efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
@@ -51,7 +51,7 @@ Un jour passé ou à venir montre la même carte, en lecture : « Voir » seulem
   séance rapide, **Pause bureau** : deux points (l'idéal du jour), « Voir », « Fait ». Pas de
   minuteur ; c'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour.
-- Pied : **Programme** et **Séances**. Dans Séances : le **Journal** et les **Données** (import,
+- Pied : **Programme** et **Séances**. Dans Séances : le **Calendrier** et les **Données** (import,
   export, réglages). La version de l'appli est en minuscule dans un coin. Plus de barre en bas ni
   de repli « Plus » ; chaque écran a un lien « Accueil » en tête.
 
@@ -74,14 +74,49 @@ activité**. La puce **★ Favoris** filtre.
 ## Les séances
 
 « Séances » (pied de l'accueil) : la bibliothèque, par groupes de type, avec les favoris. Un tap
-ouvre la séance. En bas : Journal et Données.
+ouvre la séance. En bas : Calendrier et Données.
 
-## Le programme à l'avance
+## Le calendrier
 
-« Programme » : de la semaine en cours à la dernière, par jour les séances et activités prévues
-(l'élément principal d'abord, « optionnel » sur les autres, « Repos » sinon) ; « changé » sur un jour
-dont une séance change cette semaine-là. Un tap ouvre la séance. Lecture seule, sans dose.
-Programme fini : « Programme terminé. »
+« Séances » → « Calendrier » (ou le mois en tête de l'accueil). Deux vues, **Mois** et **Liste**
+(choisies par les deux boutons du haut) :
+
+- **Mois** : les semaines en lignes, du début du programme à sa fin (douze semaines de marge au
+  plus de chaque côté), la semaine en cours amenée à l'écran. Chaque jour porte l'icône de son
+  élément principal : pastille pleine = fait, contour = prévu, contour barré = pas ce jour-là,
+  rien = rien de prévu. Un jour passé sans rien n'est jamais « manqué ». Un tap ouvre la page du
+  jour.
+- **Liste** : « À venir » (les deux prochaines semaines), « Aujourd'hui », puis « Fait », du plus
+  récent au plus ancien.
+
+Une ligne en tête rappelle le programme (objectif, semaine) et mène à la page Programme.
+
+## La page d'un jour
+
+Un tap sur un jour du calendrier ou de la bande ouvre `Jeudi 3 décembre` : la même carte que
+l'accueil, avec les gestes qui ont du sens pour ce jour.
+
+| Jour | Gestes |
+| --- | --- |
+| Passé, prévu | « Je l'ai faite » (déclarée à cette date), « Pas faite », « Voir », « Autre chose » |
+| À venir, prévu | « Pas ce jour-là » (« Ne change que ce jour. »), « Voir », « Autre chose » |
+| Fait | « Ajouter une note » ; « Voir » ouvre le détail de l'entrée ; « Pas faite finalement » pour une séance déclarée |
+| Pas ce jour-là | « Finalement, je la fais » |
+
+Sous la carte, « Aussi ce jour-là » : les autres séances et activités faites ce jour. Hors
+programme (avant le début, après la fin), la page ne montre que ce qui a été fait.
+
+**Détail d'une entrée** : « Voir » sur un jour fait ouvre le titre, « 40 min · douleur 2/10 · 7
+faites, 1 passée », la note, puis les exercices et ce qui a été fait. C'est l'ancien Journal,
+rangé par jour.
+
+## Le programme
+
+« Programme » (pied de l'accueil) : l'objectif et la semaine (« semaine 2 sur 4 »), puis
+« Chaque semaine » : une ligne par séance ou activité de la semaine type, ses jours (« lun, jeu »)
+et sa durée ; un tap ouvre la séance. « Ce qui change » : une ligne par semaine qui modifie une
+dose (« Planche 2 × 40 s »). Puis les règles. Programme fini : « Programme terminé le 27 déc. » et
+les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 
 ## Faire une séance
 
@@ -131,7 +166,9 @@ restent toujours affichés.
 
 Écran Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
 téléchargé. L'écran indique le nombre d'entrées et la date du dernier export. Le journal ne vit
-que sur ce téléphone : l'exporter de temps en temps en garde une copie. Sur l'ordinateur,
+que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier en lignes »,
+au même endroit, copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
+les coller dans un carnet. Sur l'ordinateur,
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).
 
