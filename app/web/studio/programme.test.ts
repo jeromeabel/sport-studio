@@ -13,6 +13,7 @@ import {
   sameProgrammeForm,
   setDayNote,
   splitProgrammeErrors,
+  weekSummary,
   type ProgrammeForm,
 } from "./programme";
 
@@ -271,5 +272,63 @@ describe("currentWeek", () => {
   test("avant ou après : null", () => {
     expect(currentWeek(p, "2026-11-01")).toBeNull();
     expect(currentWeek(p, "2026-11-30")).toBeNull();
+  });
+});
+
+describe("weekSummary", () => {
+  const prog = (start: string) => ({
+    slug: "p",
+    notes: "",
+    ...programmeFrontmatter(
+      form({
+        start,
+        goal: "Tenir",
+        blocks: [
+          block({
+            weeks: 2,
+            days: {
+              lun: { items: [{ seance: "renfo", main: true }] },
+              mer: {
+                items: [{ activity: "marche", label: "Marche" }, { seance: "renfo" }],
+              },
+            },
+          }),
+        ],
+      }),
+    ),
+  });
+
+  test("aucun programme : null", () => {
+    expect(weekSummary([], seances, "2026-11-30")).toBeNull();
+  });
+
+  test("pendant : semaine en cours, dates, clé de chaque jour, autres éléments comptés", () => {
+    const s = weekSummary([prog("2026-11-23")], seances, "2026-12-02")!;
+    expect(s).toMatchObject({ name: expect.any(String), goal: "Tenir", phase: "during", week: 2 });
+    expect(s.of).toBe(2);
+    expect(s.days.map((d) => d.date)).toEqual([
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+    ]);
+    expect(s.days[0]).toMatchObject({ day: "lun", key: "Renfo", others: 0 });
+    expect(s.days[1]).toMatchObject({ day: "mar", others: 0 });
+    expect(s.days[1]!.key).toBeUndefined();
+    expect(s.days[2]).toMatchObject({ day: "mer", key: "Marche", others: 1 });
+  });
+
+  test("avant le début : semaine 1 ; après la fin : pas de jours", () => {
+    expect(weekSummary([prog("2026-12-07")], seances, "2026-11-30")).toMatchObject({
+      phase: "before",
+      week: 1,
+    });
+    const after = weekSummary([prog("2026-11-02")], seances, "2026-11-30")!;
+    expect(after.phase).toBe("after");
+    expect(after.week).toBeUndefined();
+    expect(after.days).toEqual([]);
   });
 });

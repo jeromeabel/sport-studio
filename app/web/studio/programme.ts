@@ -1,5 +1,5 @@
 import { deepEqualDose, formatDose } from "../../domain/dose-view";
-import { addWeeks, resolveSchedule } from "../../domain/programme";
+import { addWeeks, pickActiveProgramme, resolveSchedule } from "../../domain/programme";
 import { withTotalWeeks } from "../../domain/programme-edit";
 import {
   DAYS,
@@ -271,6 +271,61 @@ export function currentWeek(p: { start: string; weeks: number }, today: string):
   for (let w = p.weeks; w >= 1; w--) if (today >= addWeeks(p.start, w - 1)) return w;
   return null;
 }
+
+export type WeekDay = { day: Day; date: string; key?: string; others: number; changed: boolean };
+export type WeekSummary = {
+  slug: string;
+  name: string;
+  goal?: string;
+  phase: "before" | "during" | "after";
+  /** Semaine affichée : en cours, ou la 1 avant le début ; absente après la fin. */
+  week?: number;
+  of: number;
+  start: string;
+  days: WeekDay[];
+};
+
+/** Accueil du studio : la semaine du programme actif, la clé de chaque jour (comme au téléphone). */
+export function weekSummary(
+  programmes: Programme[],
+  seances: Seance[],
+  today: string,
+): WeekSummary | null {
+  const p = pickActiveProgramme(programmes, today);
+  if (!p) return null;
+  const now = currentWeek(p, today);
+  const phase = now !== null ? "during" : today < p.start ? "before" : "after";
+  const base = {
+    slug: p.slug,
+    name: p.name,
+    ...(p.goal ? { goal: p.goal } : {}),
+    phase,
+    of: p.weeks,
+    start: p.start,
+  } as const;
+  if (phase === "after") return { ...base, days: [] };
+  const week = now ?? 1;
+  const row = gridModel(p, seances).weeks.find((w) => w.week === week);
+  const monday = addWeeks(p.start, week - 1);
+  const days = DAYS.map((day, i): WeekDay => {
+    const cell = row?.cells.find((c) => c.day === day);
+    const key = cell?.items.find((it) => it.main)?.label;
+    return {
+      day,
+      date: addDays(monday, i),
+      ...(key ? { key } : {}),
+      others: (cell?.items.length ?? 0) - (key ? 1 : 0),
+      changed: cell?.changed ?? false,
+    };
+  });
+  return { ...base, week, days };
+}
+
+const addDays = (iso: string, n: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 
 // --- Divers ----------------------------------------------------------------------------------
 
