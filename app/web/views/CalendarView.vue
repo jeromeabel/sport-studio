@@ -45,7 +45,10 @@ const view = computed<"mois" | "liste">(() => (route.query.vue === "liste" ? "li
 const preferred = useCalendarView();
 function setView(v: "mois" | "liste"): void {
   preferred.value = v;
-  if (v !== view.value) void router.replace({ query: v === "liste" ? { vue: "liste" } : {} });
+  if (v === view.value) return;
+  const rest = { ...route.query };
+  delete rest.vue;
+  void router.replace({ query: v === "liste" ? { ...rest, vue: "liste" } : rest });
 }
 
 /** Bandeau seulement pendant le programme. */

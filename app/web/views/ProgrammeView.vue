@@ -102,7 +102,7 @@ const lineIcon = (l: WeeklyLine) =>
         <div class="flex flex-col divide-y divide-border">
           <details v-for="r in summary.rules" :key="r.title" data-testid="regle" class="group">
             <summary
-              class="flex min-h-12 cursor-pointer list-none items-center gap-3 font-semibold"
+              class="flex min-h-12 cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center gap-3 font-semibold"
             >
               <ChevronRight
                 class="size-5 shrink-0 transition-transform group-open:rotate-90"

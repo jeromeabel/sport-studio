@@ -297,6 +297,16 @@ describe("CalendarView", () => {
     expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
   });
 
+  test("bascule de vue : ?mois est gardé", async () => {
+    const { w, router } = await mountCal({ path: "/calendrier?mois=2026-12" });
+    await tap(w, "Liste");
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    expect(router.currentRoute.value.query.mois).toBe("2026-12");
+    await tap(w, "Mois");
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBeUndefined());
+    expect(router.currentRoute.value.query.mois).toBe("2026-12");
+  });
+
   test("retour arrière depuis un jour garde la vue Liste", async () => {
     const { w, router } = await mountCal({ path: "/calendrier?vue=liste" });
     expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");

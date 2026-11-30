@@ -113,4 +113,36 @@ describe("returnTo", () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
   });
+
+  test("jour → Autre chose → séance → geste : retombe sur le jour, sans « ‹ Autre chose »", async () => {
+    {
+      const target = { name: "day", params: { date: "2026-11-24" } };
+      router = makeRouter(createTrackedHistory());
+      await router.push("/");
+      await router.push("/jour/2026-11-24");
+      await router.push("/autre?date=2026-11-24");
+      await router.push("/seance/x?date=2026-11-24&autre=1");
+      await returnTo(router, target);
+      await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe("/jour/2026-11-24");
+      const prev = router.options.history.state.back;
+      expect(prev).toBe("/");
+      expect(backLabel(router, String(prev))).toBe("Accueil");
+    }
+  });
+
+  test("calendrier → jour → Autre chose → séance → geste : « ‹ Calendrier »", async () => {
+    await router.push("/calendrier");
+    await router.push("/jour/2026-11-24");
+    await router.push("/autre?date=2026-11-24");
+    await router.push("/seance/x?date=2026-11-24");
+    await returnTo(router, "/jour/2026-11-24");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("day");
+    expect(backLabel(router, String(router.options.history.state.back))).toBe("Calendrier");
+  });
+
+  test("libellé d'une entrée : « Entrée »", () => {
+    expect(backLabel(router, "/jour/2026-11-24/entree/abc")).toBe("Entrée");
+  });
 });

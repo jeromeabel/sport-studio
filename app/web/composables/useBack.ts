@@ -39,7 +39,7 @@ const LABELS: Record<string, string> = {
   programme: "Programme",
   data: "Données",
   seance: "Séance",
-  entry: "Séance",
+  entry: "Entrée",
   autre: "Autre chose",
 };
 
@@ -72,11 +72,28 @@ export function useBack(fallback?: RouteLocationRaw) {
   return { label, to, go };
 }
 
-/** Après un geste : retour à la cible, sans empiler. */
-export function returnTo(router: Router, target: RouteLocationRaw): Promise<unknown> {
-  if (previous(router) === router.resolve(target).fullPath) {
+/** Attend la fin de la prochaine navigation. */
+const nextNavigation = (router: Router): Promise<void> =>
+  new Promise((resolve) => {
+    const off = router.afterEach(() => {
+      off();
+      resolve();
+    });
+  });
+
+/** Après un geste : retour à la cible, sans empiler (en sautant « Autre chose » déjà traité). */
+export async function returnTo(router: Router, target: RouteLocationRaw): Promise<unknown> {
+  const prev = previous(router);
+  const resolved = router.resolve(target);
+  if (prev === resolved.fullPath) {
     router.back();
-    return Promise.resolve();
+    return;
+  }
+  if (prev !== null && resolved.name !== "autre" && router.resolve(prev).name === "autre") {
+    const done = nextNavigation(router);
+    router.back();
+    await done;
+    return returnTo(router, target);
   }
   return router.replace(target);
 }
