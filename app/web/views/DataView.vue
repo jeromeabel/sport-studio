@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackHome from "@/components/BackHome.vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,7 @@ async function onPick(e: Event) {
 
 <template>
   <section class="flex flex-col gap-4 p-4">
+    <BackHome />
     <h1 class="text-xl font-semibold">Données</h1>
 
     <p v-if="store.status === 'loading'" role="status">Lecture des données…</p>

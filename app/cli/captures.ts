@@ -161,6 +161,20 @@ async function runCombo({ theme, scheme, width, height, dir: combo }: CaptureCom
     await shot("accueil");
   });
 
+  await step("accueil, « Plus » ouvert", async () => {
+    const more = page.locator("details[data-testid=more]");
+    if (!(await more.evaluate((d) => (d as HTMLDetailsElement).open))) {
+      await more.locator("summary").click();
+    }
+    await shot("accueil-plus");
+    await more.locator("summary").click(); // refermé : les passes suivantes partent du défaut
+  });
+
+  await step("programme", async () => {
+    await go("/programme");
+    await shot("programme");
+  });
+
   for (const slug of seances) {
     await step(`séance ${slug}`, async () => {
       await go(`/seance/${slug}`);

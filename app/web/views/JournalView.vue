@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackHome from "@/components/BackHome.vue";
 import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { toVaultLine, type SeanceEntry } from "../../domain/journal";
@@ -33,6 +34,7 @@ async function copyLines() {
 
 <template>
   <section class="flex flex-col gap-4 p-4">
+    <BackHome />
     <h1 class="text-xl font-semibold">Journal</h1>
 
     <p v-if="store.journal.length === 0">Aucune séance enregistrée.</p>

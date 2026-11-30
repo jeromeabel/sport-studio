@@ -4,6 +4,7 @@ import SeanceView from "@/views/SeanceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import JournalView from "@/views/JournalView.vue";
 import DataView from "@/views/DataView.vue";
+import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintMonth from "./print/PrintMonth.vue";
 
@@ -22,6 +23,7 @@ export function makeRouter(history: RouterHistory): Router {
         component: PlayerView,
         meta: { immersive: true },
       },
+      { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", name: "journal", component: JournalView },
       { path: "/donnees", name: "data", component: DataView },
       {

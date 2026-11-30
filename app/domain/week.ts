@@ -188,3 +188,45 @@ export function weekKeys(a: { bundle: Bundle | null; entries: JournalEntry[]; to
   }
   return { keys, optional };
 }
+
+export type AheadItem = { label: string; seance?: string; principal: boolean };
+export type AheadDay = { date: string; items: AheadItem[]; changed: boolean };
+export type AheadWeek = { week: number; of: number; monday: string; days: AheadDay[] };
+
+/**
+ * Programme à l'avance (lecture seule) : de la semaine courante (1 avant le début) à la dernière ;
+ * après la fin, rien. Par jour : principal en tête, puis les autres dans l'ordre ; `changed` si un
+ * changement de la semaine vise une séance du jour.
+ */
+export function programmeAhead(a: {
+  programme: BundleProgramme;
+  today: string;
+  titleOf: (slug: string) => string;
+}): AheadWeek[] {
+  const p = a.programme;
+  const { week: current, phase } = programmeWeek(p, a.today);
+  if (phase === "after") return [];
+  const firstMonday = dayNumber(mondayOf(p.start));
+  const weeks: AheadWeek[] = [];
+  for (let week = current; week <= p.weeks; week++) {
+    const plan = p.schedule.find((w) => w.week === week);
+    const monday = fromDayNumber(firstMonday + 7 * (week - 1));
+    const changedSeances = new Set(plan?.changed.map((c) => c.seance) ?? []);
+    const days = weekDates(monday).map((date): AheadDay => {
+      const items = plan?.days[dayOf(date)]?.items ?? [];
+      const main = principalItem({ items });
+      const ordered = main ? [main, ...items.filter((i) => i !== main)] : [];
+      return {
+        date,
+        items: ordered.map((i) => ({
+          label: "seance" in i ? a.titleOf(i.seance) : i.label,
+          ...("seance" in i && { seance: i.seance }),
+          principal: i === main,
+        })),
+        changed: items.some((i) => "seance" in i && changedSeances.has(i.seance)),
+      };
+    });
+    weeks.push({ week, of: p.weeks, monday, days });
+  }
+  return weeks;
+}

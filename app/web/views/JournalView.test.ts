@@ -61,6 +61,16 @@ describe("Journal et export", () => {
     expect(w.text()).toContain("Aucune séance enregistrée.");
   });
 
+  test("lien « Accueil » en tête (Journal et Données)", async () => {
+    for (const c of [JournalView, DataView]) {
+      const w = await setup(c, []);
+      const back = w.findAll("a")[0]!;
+      expect(back.text()).toContain("Accueil");
+      expect(back.attributes("href")).toBe("/");
+      expect(back.classes()).toContain("min-h-12");
+    }
+  });
+
   test("regroupé par semaine, étapes dépliables", async () => {
     const w = await setup(JournalView, [seance("s1", "2026-11-24"), activity]);
     expect(w.text()).toContain("Semaine du 23/11");
