@@ -119,7 +119,13 @@ let router: ReturnType<typeof makeRouter>;
 async function mountAt(
   path: string,
   ready: string,
-  o: { session?: boolean; bundle?: Bundle; today?: string; journal?: JournalEntry[] } = {},
+  o: {
+    session?: boolean;
+    bundle?: Bundle;
+    today?: string;
+    journal?: JournalEntry[];
+    replaces?: string;
+  } = {},
 ) {
   const b = o.bundle ?? bundle;
   db = makeDb(crypto.randomUUID());
@@ -133,6 +139,7 @@ async function mountAt(
       seance: path.split("/")[2]!,
       day: "lun",
       date: "2026-11-23",
+      ...(o.replaces !== undefined && { replaces: o.replaces }),
     });
   }
   router = makeRouter(createMemoryHistory());
@@ -254,6 +261,48 @@ describe("fin de séance", () => {
     await reachEnd();
     expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
     expect(w.text()).not.toMatch(/manqué|série|record|bravo/i);
+  });
+
+  describe("bilan avec un programme (clé « s » le lundi)", () => {
+    const keyed: Bundle = {
+      ...bundle,
+      programme: {
+        ...programmeFixture,
+        schedule: programmeFixture.schedule.map((wk) => ({
+          ...wk,
+          days: { lun: { items: [{ seance: "s", main: true }] } },
+          doses: {},
+          changed: [],
+        })),
+      },
+    };
+    // Vendredi précédent, jour de repos avec une activité : tenu, compté dans le mois.
+    const friday: JournalEntry = {
+      kind: "activity",
+      id: "a",
+      date: "2026-11-20",
+      activity: "marche",
+      label: "Marche",
+    };
+
+    test("autre séance (sans `replaces`) sur le jour à clé : les comptes ne bougent pas", async () => {
+      await mountAt("/seance/leger/go", "[data-testid=where]", {
+        bundle: keyed,
+        journal: [friday],
+      });
+      await reachEnd();
+      expect(w.get("[data-testid=held]").text()).toBe("0 jour tenu cette semaine, 1 ce mois");
+    });
+
+    test("séance légère avec `replaces` : le jour à clé compte", async () => {
+      await mountAt("/seance/leger/go", "[data-testid=where]", {
+        bundle: keyed,
+        journal: [friday],
+        replaces: "s",
+      });
+      await reachEnd();
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
+    });
   });
 
   test("échec d'écriture : message, séance gardée, bouton réactivé ; deux essais = une entrée", async () => {

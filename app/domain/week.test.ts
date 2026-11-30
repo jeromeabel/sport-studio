@@ -379,6 +379,30 @@ describe("weekKeys", () => {
     expect(r.keys[2]!.item).toMatchObject({ seance: "renfo", movedFrom: "2026-11-23" });
   });
 
+  test("avant le début du programme : aucune clé", () => {
+    const later = { ...bundleFixture, programme: { ...prog, start: "2026-11-09" } };
+    expect(weekKeys({ bundle: later, entries: [], today: "2026-11-04" })).toEqual({
+      keys: [],
+      optional: 0,
+    });
+  });
+
+  test("clé tenue par repos santé ou séance légère `replaces` : cochée", () => {
+    const rest: ImprevuEntry = {
+      kind: "imprevu",
+      id: imprevuId("2026-11-23", "renfo"),
+      date: "2026-11-23",
+      seance: "renfo",
+      reason: "health",
+      choice: "rest",
+    };
+    const keyDone = (entries: JournalEntry[]) =>
+      weekKeys({ bundle: bundleFixture, entries, today: "2026-11-25" }).keys[0]!.done;
+    expect(keyDone([rest])).toBe(true);
+    expect(keyDone([seanceEntry("2026-11-23", "mixte", "renfo")])).toBe(true);
+    expect(keyDone([seanceEntry("2026-11-23", "mixte")])).toBe(false);
+  });
+
   test("sans programme : aucune clé", () => {
     const r = weekKeys({
       bundle: { ...bundleFixture, programme: null },
