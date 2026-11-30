@@ -682,14 +682,51 @@ describe("HomeView", () => {
       expect(primaries(w)).toHaveLength(1);
       expect(primaries(w)[0]!.text()).toBe("Commencer");
       expect(buttons(w, "Imprévu")).toHaveLength(1);
-      // Jour d'origine : l'issue s'affiche, sans Annuler (seulement aujourd'hui).
+      // Jour d'origine : l'issue s'affiche, Annuler possible (jour passé de la semaine).
       await w.get("[data-testid=day-lun]").trigger("click");
       expect(w.get("[data-testid=day]").text()).toContain("Décalée à mardi");
-      expect(buttons(w, "Annuler")).toHaveLength(0);
+      expect(buttons(w, "Annuler")).toHaveLength(1);
       await w.get("[data-testid=day-mar]").trigger("click");
       await primaries(w)[0]!.trigger("click");
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
       expect(router.currentRoute.value.params.slug).toBe("renfo");
+    });
+
+    test("Annuler sur un jour passé de la semaine : l'entrée est effacée", async () => {
+      const dropped: JournalEntry = {
+        kind: "imprevu",
+        id: imprevuId(LUN, "renfo"),
+        date: LUN,
+        seance: "renfo",
+        reason: "other",
+        choice: "dropped",
+      };
+      const { w, store } = await mountHome({ today: "2026-11-25", journal: [dropped] });
+      await w.get("[data-testid=day-lun]").trigger("click");
+      await buttons(w, "Annuler")[0]!.trigger("click");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+      await flushPromises();
+      expect(w.get("[data-testid=day]").text()).not.toContain("laissée");
+      expect(buttons(w, "Imprévu")).toHaveLength(1);
+    });
+
+    test("séance décalée déjà faite au jour cible : pas d'Annuler au jour d'origine", async () => {
+      const moved: JournalEntry = {
+        kind: "imprevu",
+        id: imprevuId(LUN, "renfo"),
+        date: LUN,
+        seance: "renfo",
+        reason: "time",
+        choice: "moved",
+        to: "2026-11-24",
+      };
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        journal: [moved, seanceEntry("2026-11-24")],
+      });
+      await w.get("[data-testid=day-lun]").trigger("click");
+      expect(w.get("[data-testid=day]").text()).toContain("Décalée à mardi");
+      expect(buttons(w, "Annuler")).toHaveLength(0);
     });
 
     test("derniers jours : « <titre> — Imprévu · <raison> · <issue> »", async () => {

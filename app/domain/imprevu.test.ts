@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import {
   buildImprevuEntry,
+  canUndoImprevu,
   HEALTH_LINE,
   imprevuFor,
   imprevuLine,
@@ -414,5 +415,24 @@ describe("imprevuLine", () => {
     expect(imprevuLine(imprevu({ ...e, choice: "dropped", reason: "other" }), titleOf)).toBe(
       "Imprévu · Autre · laissée",
     );
+  });
+});
+
+describe("canUndoImprevu", () => {
+  const e = imprevu({ date: LUN, seance: "jambes" });
+  test("aujourd'hui et jours passés de la semaine en cours : oui", () => {
+    expect(canUndoImprevu(e, LUN, [e])).toBe(true);
+    expect(canUndoImprevu(e, "2026-11-27", [e])).toBe(true);
+  });
+
+  test("semaine passée, ou jour à venir : non", () => {
+    expect(canUndoImprevu(e, "2026-11-30", [e])).toBe(false);
+    expect(canUndoImprevu(e, "2026-11-22", [e])).toBe(false);
+  });
+
+  test("séance décalée déjà faite au jour cible : non (l'imprévu a servi)", () => {
+    const moved = imprevu({ date: LUN, seance: "jambes", choice: "moved", to: "2026-11-25" });
+    expect(canUndoImprevu(moved, "2026-11-26", [moved])).toBe(true);
+    expect(canUndoImprevu(moved, "2026-11-26", [moved, done("2026-11-25", "jambes")])).toBe(false);
   });
 });

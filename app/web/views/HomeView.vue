@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from "vue-router";
 import { Backpack, Check } from "@lucide/vue";
 import {
   buildImprevuEntry,
+  canUndoImprevu,
   imprevuFor,
   imprevuLine,
   imprevuOptions,
@@ -151,7 +152,7 @@ type ItemView = {
   /** Séance décalée vers ce jour : « décalée de lundi ». */
   movedFrom?: string;
   /** Imprévu posé sur cette séance ce jour-là. */
-  imprevu?: { id: string; outcome: string };
+  imprevu?: { id: string; outcome: string; canUndo: boolean };
 };
 
 const items = computed<ItemView[]>(() => {
@@ -182,7 +183,13 @@ const items = computed<ItemView[]>(() => {
         ...(item.movedFrom !== undefined && {
           movedFrom: DAY_NAMES[dayOf(item.movedFrom)].toLowerCase(),
         }),
-        ...(imprevu && { imprevu: { id: imprevu.id, outcome: imprevuOutcome(imprevu, titleOf) } }),
+        ...(imprevu && {
+          imprevu: {
+            id: imprevu.id,
+            outcome: imprevuOutcome(imprevu, titleOf),
+            canUndo: canUndoImprevu(imprevu, today.value, store.journal),
+          },
+        }),
       };
     }
     const entry = store.journal.find(
@@ -476,6 +483,14 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
                 @click="openImprevu(item.seance)"
               >
                 Imprévu
+              </Button>
+              <Button
+                v-if="!isToday && item.imprevu && !item.done && item.imprevu.canUndo"
+                variant="outline"
+                size="xl"
+                @click="store.removeEntry(item.imprevu.id)"
+              >
+                Annuler
               </Button>
               <Button variant="outline" size="xl" @click="goSeance(item.seance)"
                 >Voir la séance</Button

@@ -75,7 +75,8 @@ culpabilité. Le programme et le bundle ne changent jamais ; seul le journal gar
 
 La raison santé affiche seulement « En cas de doute, voir avec le soignant. ». Une fois posé, la
 carte du jour montre l'issue (« Décalée à jeudi », « Repos noté », « Laissée », « Remplacée par … »)
-et un bouton « Annuler » qui efface l'imprévu (celui d'aujourd'hui seulement). Le jour n'est jamais
+et un bouton « Annuler » qui efface l'imprévu (aujourd'hui ou un jour passé de la semaine ; pas
+pour une séance décalée déjà faite à son nouveau jour). Le jour n'est jamais
 marqué « manqué » : il est « changé ».
 
 **Pendant** : « Imprévu » met la séance en pause et ouvre la même feuille (raisons, puis son,

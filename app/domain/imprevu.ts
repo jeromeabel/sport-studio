@@ -15,6 +15,7 @@ import {
   dayOf,
   effectiveItems,
   imprevuFor,
+  isItemDone,
   principalItem,
   programmeWeek,
   weekDates,
@@ -175,4 +176,15 @@ export function buildImprevuEntry(a: {
     ...(a.progress !== undefined && { progress: a.progress }),
     ...(a.pain !== undefined && { pain: a.pain }),
   };
+}
+
+/**
+ * « Annuler » un imprévu : aujourd'hui ou un jour passé de la semaine en cours (même fenêtre
+ * que le bouton Imprévu d'un jour clé passé). Pas une séance décalée déjà faite à son jour
+ * cible : l'imprévu a servi, l'effacer laisserait la séance faite hors de son jour.
+ */
+export function canUndoImprevu(e: ImprevuEntry, today: string, entries: JournalEntry[]): boolean {
+  if (e.date > today || !weekDates(today).includes(e.date)) return false;
+  if (e.choice === "moved" && e.to && isItemDone({ seance: e.seance }, e.to, entries)) return false;
+  return true;
 }
