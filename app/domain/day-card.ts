@@ -1,0 +1,256 @@
+import type { Bundle } from "./bundle.ts";
+import type { Adjustment } from "./dose-view.ts";
+import { DAY_NAMES } from "./home.ts";
+import type { ActivityEntry, ImprevuEntry, JournalEntry, SeanceEntry } from "./journal.ts";
+import { ACTIVITY_EQUIPMENT, formatKit } from "./kit.ts";
+import { buildPlan, planEquipment, planPlace } from "./player.ts";
+import type { Activity, DayItem, SeanceType } from "./schema.ts";
+import {
+  dayOf,
+  effectiveItems,
+  imprevuFor,
+  isItemDone,
+  principalItem,
+  programmeWeek,
+} from "./week.ts";
+
+export type CardSubject =
+  | {
+      kind: "seance";
+      slug: string;
+      title: string;
+      type?: SeanceType;
+      minutes?: number;
+      exercises: number;
+      kit: string;
+    }
+  | { kind: "activity"; activity?: Activity; label: string };
+
+export type DayCard =
+  | { state: "empty" }
+  | { state: "planned"; subject: CardSubject; replaces?: string }
+  | { state: "running"; subject: CardSubject; at: number; of: number }
+  | { state: "unsaved"; subject: CardSubject }
+  | {
+      state: "done";
+      subject: CardSubject;
+      entryId: string;
+      minutes?: number;
+      done?: number;
+      of?: number;
+      replaces?: string;
+      declared: boolean;
+    }
+  | {
+      state: "stopped";
+      subject: CardSubject;
+      entryId: string;
+      minutes: number;
+      done: number;
+      of: number;
+      resumeAt?: number;
+    }
+  | { state: "dropped"; subject: CardSubject; imprevuId: string }
+  | { state: "moved"; subject: CardSubject; imprevuId: string; to: string };
+
+type Session = {
+  seance: string;
+  date: string;
+  plan: readonly unknown[];
+  state: { stepIndex: number; finished: boolean };
+};
+
+export function dayCard(a: {
+  bundle: Bundle;
+  entries: JournalEntry[];
+  adjustments: Adjustment[];
+  date: string;
+  today: string;
+  week: number | null;
+  session: Session | null;
+}): DayCard {
+  const { bundle, entries } = a;
+  if (!bundle.programme) return { state: "empty" };
+  const day = dayOf(a.date);
+  const plan = programmeWeek(bundle.programme, a.date).plan.days[day];
+  const main: DayItem | undefined = principalItem({
+    items: effectiveItems(plan, a.date, entries, bundle),
+  });
+  if (!main) return { state: "empty" };
+
+  const titleOf = (slug: string) => bundle.seances.find((s) => s.slug === slug)?.title ?? slug;
+  const seanceSubject = (slug: string): CardSubject => {
+    const seance = bundle.seances.find((s) => s.slug === slug);
+    const steps = buildPlan({
+      bundle,
+      seance: slug,
+      day,
+      week: a.week,
+      adjustments: a.adjustments,
+    });
+    return {
+      kind: "seance",
+      slug,
+      title: seance?.title ?? slug,
+      ...(seance?.type !== undefined && { type: seance.type }),
+      ...(seance?.minutes !== undefined && { minutes: seance.minutes }),
+      exercises: steps.length,
+      kit: formatKit(planEquipment(steps), planPlace(steps)),
+    };
+  };
+
+  if (!("seance" in main)) {
+    const subject: CardSubject = {
+      kind: "activity",
+      activity: main.activity,
+      label: main.label,
+    };
+    const e = entries.findLast(
+      (x) => x.kind === "activity" && x.date === a.date && x.activity === main.activity,
+    );
+    if (e?.kind === "activity" && isItemDone(main, a.date, entries))
+      return {
+        state: "done",
+        subject,
+        entryId: e.id,
+        ...(e.durationMin !== undefined && { minutes: e.durationMin }),
+        declared: false,
+      };
+    return { state: "planned", subject };
+  }
+
+  const slug = main.seance;
+  const imprevu: ImprevuEntry | undefined = imprevuFor(entries, a.date, slug);
+  const replacement = imprevu?.choice === "replaced" ? imprevu.replacement : undefined;
+
+  // 1. Séance en cours ou terminée non enregistrée, aujourd'hui seulement.
+  const s = a.session;
+  if (
+    s &&
+    a.date === a.today &&
+    s.date === a.date &&
+    (s.seance === slug || s.seance === replacement)
+  ) {
+    const subject = seanceSubject(s.seance);
+    return s.state.finished
+      ? { state: "unsaved", subject }
+      : { state: "running", subject, at: s.state.stepIndex + 1, of: s.plan.length };
+  }
+
+  // 2. Entrée qui rend l'élément principal fait (séance du slug, puis `replaces`).
+  const same = entries.filter(
+    (e): e is SeanceEntry => e.kind === "seance" && e.date === a.date && e.seance === slug,
+  );
+  const replacing = entries.filter(
+    (e) =>
+      (e.kind === "seance" || e.kind === "activity") && e.date === a.date && e.replaces === slug,
+  );
+  const finished = [...same, ...replacing].findLast(
+    (e): e is SeanceEntry | ActivityEntry => e.kind !== "seance" || e.status !== "stopped",
+  );
+  if (finished) {
+    if (finished.kind === "activity")
+      return {
+        state: "done",
+        subject: {
+          kind: "activity",
+          ...(finished.activity !== undefined && { activity: finished.activity }),
+          label: finished.label,
+        },
+        entryId: finished.id,
+        ...(finished.durationMin !== undefined && { minutes: finished.durationMin }),
+        replaces: titleOf(slug),
+        declared: false,
+      };
+    const declared = finished.status === "declared";
+    return {
+      state: "done",
+      subject: seanceSubject(finished.seance),
+      entryId: finished.id,
+      declared,
+      ...(!declared && {
+        minutes: Math.round(finished.durationSec / 60),
+      }),
+      ...(!declared &&
+        finished.steps.length > 0 && {
+          done: finished.steps.filter((x) => x.state === "done").length,
+          of: finished.steps.length,
+        }),
+      ...(finished.seance !== slug && { replaces: titleOf(slug) }),
+    };
+  }
+
+  // 3. Arrêtée.
+  const stopped = same.findLast((e) => e.status === "stopped");
+  if (stopped) {
+    const resumable = s !== null && s.seance === slug && s.date === a.date && !s.state.finished;
+    return {
+      state: "stopped",
+      subject: seanceSubject(slug),
+      entryId: stopped.id,
+      minutes: Math.round(stopped.durationSec / 60),
+      done: stopped.steps.filter((x) => x.state === "done").length,
+      of: stopped.plannedSteps ?? stopped.steps.length,
+      ...(resumable && { resumeAt: s.state.stepIndex + 1 }),
+    };
+  }
+
+  // 4. Imprévu.
+  if (imprevu) {
+    if (imprevu.choice === "moved" && imprevu.to !== undefined)
+      return {
+        state: "moved",
+        subject: seanceSubject(slug),
+        imprevuId: imprevu.id,
+        to: imprevu.to,
+      };
+    if (replacement !== undefined)
+      return { state: "planned", subject: seanceSubject(replacement), replaces: titleOf(slug) };
+    return { state: "dropped", subject: seanceSubject(slug), imprevuId: imprevu.id };
+  }
+
+  return { state: "planned", subject: seanceSubject(slug) };
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+const join = (parts: (string | undefined | false)[]) => parts.filter(Boolean).join(" · ");
+
+/** Ligne sous le titre de la carte. */
+export function cardSummary(card: DayCard): string {
+  switch (card.state) {
+    case "empty":
+      return "Rien de prévu";
+    case "dropped":
+      return "Pas aujourd'hui";
+    case "moved":
+      return `Mise à ${DAY_NAMES[dayOf(card.to)].toLowerCase()}`;
+    case "running":
+      return `Exercice ${card.at} sur ${card.of}`;
+    case "unsaved":
+      return "À enregistrer";
+    case "planned": {
+      const s = card.subject;
+      return join([
+        s.kind === "seance" && s.minutes !== undefined && `${s.minutes} min`,
+        s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
+        s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
+        card.replaces !== undefined && `à la place de ${card.replaces}`,
+      ]);
+    }
+    case "done":
+      return join([
+        card.subject.kind === "activity" ? "Fait" : "Faite",
+        card.minutes !== undefined && `${card.minutes} min`,
+        card.done !== undefined &&
+          card.of !== undefined &&
+          `${plural(card.done, "exercice")} sur ${card.of}`,
+        card.replaces !== undefined && `à la place de ${card.replaces}`,
+      ]);
+    case "stopped":
+      return join([
+        "Arrêtée",
+        `${card.minutes} min`,
+        `${plural(card.done, "exercice")} sur ${card.of}`,
+      ]);
+  }
+}

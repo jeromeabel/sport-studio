@@ -1,0 +1,236 @@
+import { describe, expect, test } from "vitest";
+import type { Bundle } from "./bundle.ts";
+import { dayCard, cardSummary } from "./day-card.ts";
+import { buildPlan } from "./player.ts";
+import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
+import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
+
+const steps = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `s${i + 1}`,
+    slug: "gainage",
+    label: `Étape ${i + 1}`,
+    dose: { hold: 30 },
+  }));
+
+const bundle: Bundle = {
+  ...bundleFixture,
+  exos: [
+    ...bundleFixture.exos,
+    {
+      slug: "gainage",
+      name: "Gainage",
+      type: "renfo",
+      zones: [],
+      equipment: ["matelas"],
+      cues: [],
+      postures: [],
+    },
+  ],
+  seances: [
+    ...bundleFixture.seances.filter((s) => s.slug !== "renfo"),
+    {
+      slug: "renfo",
+      title: "Renfo",
+      type: "renfo",
+      minutes: 35,
+      phases: [{ title: "Corps", steps: steps(9) }],
+    },
+    {
+      slug: "legere",
+      title: "Légère",
+      light: true,
+      variantOf: "renfo",
+      minutes: 10,
+      phases: [{ title: "Corps", steps: [{ id: "a", label: "A" }] }],
+    },
+  ],
+  programme: {
+    ...programmeFixture,
+    schedule: programmeFixture.schedule.map((w) => ({
+      ...w,
+      days: {
+        lun: { items: [{ seance: "renfo", main: true }] },
+        mar: { items: [{ activity: "karate", label: "Karaté", main: true }] },
+      },
+    })),
+  },
+};
+
+const LUN = "2026-11-02";
+const MAR = "2026-11-03";
+const JEU = "2026-11-05";
+
+const base = { bundle, adjustments: [], week: 1, session: null };
+const card = (
+  entries: JournalEntry[],
+  over: Partial<Parameters<typeof dayCard>[0]> = {},
+  date = LUN,
+) => dayCard({ ...base, entries, date, today: "2026-11-30", ...over });
+
+const seanceEntry = (over: Record<string, unknown> = {}): JournalEntry =>
+  ({
+    kind: "seance",
+    id: "e1",
+    date: LUN,
+    startedAt: `${LUN}T08:00:00`,
+    seance: "renfo",
+    durationSec: 32 * 60,
+    note: "",
+    steps: steps(9).map((s) => ({ id: s.id, label: s.label, state: "done" })),
+    ...over,
+  }) as JournalEntry;
+
+const activityEntry = (over: Record<string, unknown> = {}): JournalEntry =>
+  ({ kind: "activity", id: "a1", date: LUN, label: "Footing", ...over }) as JournalEntry;
+
+const imprevu = (over: Partial<ImprevuEntry>): JournalEntry => ({
+  kind: "imprevu",
+  id: imprevuId(LUN, "renfo"),
+  date: LUN,
+  seance: "renfo",
+  choice: "dropped",
+  ...over,
+});
+
+describe("dayCard", () => {
+  test("planned : séance principale, exercices du plan, minutes, kit", () => {
+    const c = card([]);
+    expect(c.state).toBe("planned");
+    if (c.state !== "planned" || c.subject.kind !== "seance") throw new Error("attendu");
+    expect(c.subject.exercises).toBe(
+      buildPlan({ bundle, seance: "renfo", day: "lun", week: 1, adjustments: [] }).length,
+    );
+    expect(c.subject.minutes).toBe(35);
+    expect(c.subject.title).toBe("Renfo");
+    expect(cardSummary(c)).toBe("35 min · 9 exercices · matelas");
+  });
+
+  test("singulier et segments vides omis", () => {
+    const c = card([], {
+      bundle: {
+        ...bundle,
+        seances: [{ slug: "renfo", title: "Renfo", phases: [{ title: "C", steps: steps(1) }] }],
+      },
+    });
+    expect(cardSummary(c)).toBe("1 exercice · matelas");
+  });
+
+  test("empty : jour sans élément principal", () => {
+    expect(card([], {}, JEU)).toEqual({ state: "empty" });
+    expect(cardSummary({ state: "empty" })).toBe("Rien de prévu");
+  });
+
+  test("une pause bureau faite seule un jour vide reste empty", () => {
+    const e = seanceEntry({ date: JEU, seance: "bureau" });
+    expect(card([e], {}, JEU)).toEqual({ state: "empty" });
+  });
+
+  test("done complète", () => {
+    const c = card([seanceEntry()]);
+    expect(c.state).toBe("done");
+    expect(cardSummary(c)).toBe("Faite · 32 min · 9 exercices sur 9");
+  });
+
+  test("done déclarée", () => {
+    const c = card([seanceEntry({ status: "declared", durationSec: 0, steps: [] })]);
+    expect(c).toMatchObject({ state: "done", declared: true });
+    expect(cardSummary(c)).toBe("Faite");
+  });
+
+  test("séance faite + activité libre sans replaces : done sur la séance", () => {
+    const c = card([activityEntry(), seanceEntry()]);
+    expect(c).toMatchObject({ state: "done", subject: { kind: "seance", slug: "renfo" } });
+  });
+
+  test("stopped : résumé et resumeAt seulement si la séance en cours correspond", () => {
+    const e = seanceEntry({
+      status: "stopped",
+      plannedSteps: 9,
+      durationSec: 12 * 60,
+      steps: steps(4).map((s) => ({ id: s.id, label: s.label, state: "done" })),
+    });
+    const sess = (over = {}) => ({
+      seance: "renfo",
+      date: LUN,
+      plan: [],
+      state: { stepIndex: 3, finished: false },
+      ...over,
+    });
+    const c = card([e]);
+    expect(cardSummary(c)).toBe("Arrêtée · 12 min · 4 exercices sur 9");
+    expect(c).not.toHaveProperty("resumeAt");
+    expect(card([e], { session: sess() })).toMatchObject({ state: "stopped", resumeAt: 4 });
+    for (const over of [
+      { seance: "autre" },
+      { date: MAR },
+      { state: { stepIndex: 3, finished: true } },
+    ])
+      expect(card([e], { session: sess(over) })).not.toHaveProperty("resumeAt");
+  });
+
+  test("remplacée par une activité", () => {
+    const c = card([activityEntry({ durationMin: 40, replaces: "renfo" })]);
+    expect(c).toMatchObject({ state: "done", subject: { kind: "activity" } });
+    expect(cardSummary(c)).toBe("Fait · 40 min · à la place de Renfo");
+  });
+
+  test("remplacée par une séance", () => {
+    const c = card([
+      seanceEntry({ seance: "legere", replaces: "renfo", durationSec: 600, steps: [] }),
+    ]);
+    expect(cardSummary(c)).toBe("Faite · 10 min · à la place de Renfo");
+  });
+
+  test("dropped et moved", () => {
+    const d = card([imprevu({ choice: "dropped" })]);
+    expect(d.state).toBe("dropped");
+    expect(cardSummary(d)).toBe("Pas aujourd'hui");
+    const m = card([imprevu({ choice: "moved", to: MAR })]);
+    expect(m).toMatchObject({ state: "moved", to: MAR });
+    expect(cardSummary(m)).toBe("Mise à mardi");
+  });
+
+  test("replaced : planned avec la remplaçante", () => {
+    const c = card([imprevu({ choice: "replaced", replacement: "legere" })]);
+    expect(c).toMatchObject({
+      state: "planned",
+      subject: { slug: "legere" },
+      replaces: "Renfo",
+    });
+    expect(cardSummary(c)).toMatch(/ · à la place de Renfo$/);
+  });
+
+  test("running puis unsaved (aujourd'hui seulement)", () => {
+    const session = (finished: boolean) => ({
+      seance: "renfo",
+      date: LUN,
+      plan: new Array(9).fill(0),
+      state: { stepIndex: 2, finished },
+    });
+    expect(card([], { session: session(false), today: LUN })).toMatchObject({
+      state: "running",
+      at: 3,
+      of: 9,
+    });
+    expect(card([], { session: session(true), today: LUN }).state).toBe("unsaved");
+    expect(card([], { session: session(false), today: "2026-11-30" }).state).toBe("planned");
+  });
+
+  test("principal activité : planned puis done", () => {
+    expect(card([], {}, MAR)).toMatchObject({
+      state: "planned",
+      subject: { kind: "activity", label: "Karaté", activity: "karate" },
+    });
+    const done = card([activityEntry({ date: MAR, activity: "karate", label: "Karaté" })], {}, MAR);
+    expect(done.state).toBe("done");
+    expect(cardSummary(done)).toBe("Fait");
+  });
+
+  test("séance absente du bundle : titre = slug, 0 exercice", () => {
+    const c = card([], {
+      bundle: { ...bundle, seances: bundle.seances.filter((s) => s.slug !== "renfo") },
+    });
+    expect(c).toMatchObject({ state: "planned", subject: { title: "renfo", exercises: 0 } });
+  });
+});
