@@ -17,48 +17,76 @@ Sur l'ordinateur, `pnpm send` (câble USB, téléphone déverrouillé en « tran
 copie dans `Download/SportStudio/`. Sans câble, `pnpm share` affiche un QR : l'ouvrir sur le
 téléphone (même wifi), « Télécharger le bundle ». Puis :
 
-- écran Données (accueil, « Plus »), « Importer un bundle », choisir le fichier ; ou
+- écran Données (accueil → « Séances » → « Données »), « Importer un bundle », choisir le fichier ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Importer » le valide.
 
 Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journal est conservé.
 
-## Ce qui compte
+## L'accueil : une carte pour le jour
 
-En tête de l'accueil : l'objectif du programme, puis les séances **clés** de la semaine (l'élément
-principal de chaque jour, coché quand il est tenu). Le reste est **optionnel** : un élément
-optionnel porte la mention « optionnel », et ne pas le faire ne change rien.
+En haut, le mois et la date, puis la bande de la semaine (une icône de type par jour, le jour
+choisi en évidence). Un tap sur un jour ouvre ce jour. Dessous, **une carte** : l'élément principal
+du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un bouton plein.
 
-Puis une ligne factuelle : « 3 jours tenus cette semaine, 11 ce mois ». Un jour est **tenu** quand
-son élément principal est fait (séance, séance légère choisie à sa place, activité cochée
-« Fait »). Un repos pour raison de santé ne compte pas. Un jour de repos compte s'il porte
-une activité ou une séance autre qu'une pause bureau (une pause bureau seule, faite ou déclarée,
-ne tient pas un jour). Pas de série, pas de badge, pas de comparaison : la ligne disparaît
-quand il n'y a encore rien à compter.
+| État de la carte | Bouton plein | Gestes dessous |
+| --- | --- | --- |
+| Prévue | « Commencer » (activité : « C'est fait ») | « Pas aujourd'hui », « Voir », « Autre chose » |
+| En cours | « Reprendre » | |
+| À enregistrer | « Enregistrer » | |
+| Faite (carte inversée) : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
+| Arrêtée : « Arrêtée · 12 min · 4 exercices sur 9 » | « Reprendre à l'exercice 5 » | « Ajouter une note » |
+| Pas aujourd'hui (barrée) | | « Finalement, je la fais » |
+| Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
+| Rien de prévu | | « Autre chose » |
 
-Une clé passée de la semaine pas faite (et sans imprévu) : un tap sur son jour, puis « Imprévu »
-ouvre les mêmes choix qu'en dessous, datés de ce jour-là (décaler après aujourd'hui, repos santé,
-laisser tomber ; jamais de séance légère pour un jour passé).
+Un jour passé ou à venir montre la même carte, en lecture : « Voir » seulement.
 
-## Accueil simple et « Plus »
+- **Pas aujourd'hui** : un tap, aucune question. La carte reste, barrée ; « Finalement, je la fais »
+  efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
+  la semaine, une ligne propose « La mettre <jour> » ; « <Jour> est libre » dit pourquoi.
+- **Voir** : la séance du jour, d'où l'on commence.
+- **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
+  seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
+- Sous la carte : les éléments secondaires du jour (« Voir », « Fait »), et une petite carte par
+  séance rapide, **Pause bureau** : deux points (l'idéal du jour), « Voir », « Fait ». Pas de
+  minuteur ; c'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
+  seule ne tient pas un jour.
+- Pied : **Programme** et **Séances**. Dans Séances : le **Journal** et les **Données** (import,
+  export, réglages). La version de l'appli est en minuscule dans un coin. Plus de barre en bas ni
+  de repli « Plus » ; chaque écran a un lien « Accueil » en tête.
 
-L'accueil montre seulement l'essentiel : la séance en cours, ce qui compte, la semaine et le jour
-choisi (« Commencer », « Imprévu »). Tout le reste est replié sous **« Plus »**, en bas :
+Il n'y a plus de ligne de jours tenus à l'accueil ni de semaine « 2/4 ». Un jour est **tenu**
+quand son élément principal est fait (séance, séance légère ou activité choisie à sa place) ; un
+repos pour raison de santé ne compte pas. Pas de série, pas de badge, pas de comparaison.
 
-- **Programme à l'avance** : de la semaine en cours à la dernière (« Semaine 2/4 · du 09/11 »),
-  par jour les séances et activités prévues (l'élément principal d'abord, « optionnel » sur les
-  autres, « Repos » sinon) ; « changé » sur un jour dont une séance change cette semaine-là. Un
-  tap ouvre la séance. Lecture seule, sans dose. Programme fini : « Programme terminé. » ;
-- **Accès rapide**, **Toutes les séances** ;
-- **Derniers jours** et **Tout le journal** ;
-- **Données** (import, export, réglages).
+## Autre chose
 
-« Plus » reste ouvert ou fermé comme on l'a laissé. Sans programme, il est ouvert d'office. Il
-n'y a plus de barre en bas : Journal, Données, Séance et Programme ont un lien « Accueil » en tête.
+« Autre chose » ouvre une liste : **Plus court** (la version courte de la séance du jour, si elle
+existe), **Récents et favoris**, **Tout** (séances et activités mêlées), et **Ajouter une
+activité**. La puce **★ Favoris** filtre.
+
+- Une séance choisie ouvre « Voir » ; on la commence de là. Faite à la place de la séance prévue,
+  elle s'inscrit « à la place de <titre> ».
+- Une activité ouvre une feuille : durée (pré-remplie avec la dernière valeur), un mot
+  facultatif, « C'est fait ». Pour une activité inconnue : « Ajouter une activité », son nom, puis
+  la même feuille.
+
+## Les séances
+
+« Séances » (pied de l'accueil) : la bibliothèque, par groupes de type, avec les favoris. Un tap
+ouvre la séance. En bas : Journal et Données.
+
+## Le programme à l'avance
+
+« Programme » : de la semaine en cours à la dernière, par jour les séances et activités prévues
+(l'élément principal d'abord, « optionnel » sur les autres, « Repos » sinon) ; « changé » sur un jour
+dont une séance change cette semaine-là. Un tap ouvre la séance. Lecture seule, sans dose.
+Programme fini : « Programme terminé. »
 
 ## Faire une séance
 
-1. Accueil : la semaine, puis la séance du jour (un tap).
+1. Accueil : la carte du jour.
 2. « Commencer » : une étape à la fois, une seule action principale. En haut, la frise des étapes ;
    puis le nom, la posture et le minuteur dans un anneau (pas d'anneau pour les répétitions), avec
    la série et le côté (G / D). L'écran reste allumé ; son et vibration marquent la fin d'un
@@ -75,27 +103,11 @@ Une dose peut être ajustée étape par étape ; l'ajustement est noté au journ
 
 ## Un imprévu
 
-Pas le temps, fatigue, douleur : un imprévu se note en deux taps (raison, puis choix), sans
-culpabilité. Le programme et le bundle ne changent jamais ; seul le journal garde la trace.
+Pas le temps, fatigue, douleur : à l'accueil, « Pas aujourd'hui » (un tap, sans raison) ou « Autre
+chose » ; voir plus haut. Le programme et le bundle ne changent jamais ; seul le journal garde la
+trace, sans culpabilité.
 
-**Avant** : sur la séance du jour pas encore faite, le bouton « Imprévu » (le principal reste
-« Commencer ») ouvre la feuille. Raison : « Pas le temps », « Fatigue », « Santé / douleur »,
-« Autre ». Choix :
-
-- « Décaler à <jour> » : un jour après aujourd'hui, dans la même semaine, sans séance prévue ;
-  si la séance est elle-même une charge dure sur les jambes, jamais à moins de 48 h d'une autre.
-  Dimanche, plus rien à décaler.
-- « Séance légère : <titre> » : une séance marquée légère dans le studio, avec au moins une étape
-  ce jour-là (au plus 3 propositions).
-  Absente si la raison est « Santé / douleur ».
-- « Repos » (raison santé : noté, le jour ne compte pas comme tenu) ou « Laisser tomber » (autres
-  raisons).
-
-La raison santé affiche seulement « En cas de doute, voir avec le soignant. ». Une fois posé, la
-carte du jour montre l'issue (« Décalée à jeudi », « Repos noté », « Laissée », « Remplacée par … »)
-et un bouton « Annuler » qui efface l'imprévu (aujourd'hui ou un jour passé de la semaine ; pas
-pour une séance décalée déjà faite à son nouveau jour). Le jour n'est jamais
-marqué « manqué » : il est « changé ».
+Pendant une séance, « Imprévu » reste disponible (feuille décrite ici) :
 
 **Pendant** : « Imprévu » met la séance en pause et ouvre la même feuille (raisons, puis son,
 vibration et « Terminer la séance »). Un choix clôt la séance en
@@ -103,9 +115,8 @@ cours **sans l'enregistrer** ; l'imprévu garde le nombre d'étapes faites. Pas 
 étape a été passée avec plus de 3 sur 10 de douleur. « Terminer la séance » reste le moyen de
 garder ce qui a été fait.
 
-**Hors programme** (accès rapide, « Toutes les séances », ou séance commencée un autre jour et
-reprise aujourd'hui) : seulement « Laisser tomber » (ou
-« Repos » pour la santé).
+**Hors programme** (séance choisie dans « Séances » ou séance commencée un autre jour et reprise
+aujourd'hui) : seulement « Laisser tomber » (ou « Repos » pour la santé).
 
 Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une
 séance décalée dont la séance a disparu du bundle ne s'affiche simplement plus.
