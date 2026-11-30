@@ -15,7 +15,12 @@ const seance: CardSubject = {
 };
 const activity: CardSubject = { kind: "activity", activity: "velo", label: "Vélo" };
 
-const show = (card: Card, interactive = true) => mount(DayCard, { props: { card, interactive } });
+type Mode = "today" | "past" | "future";
+const show = (
+  card: Card,
+  mode: Mode = "today",
+  extra: { declared?: boolean; viewable?: boolean } = {},
+) => mount(DayCard, { props: { card, mode, ...extra } });
 const labels = (w: ReturnType<typeof show>) =>
   w.findAll("button").map((b) => b.text().replace(/\s+/g, " ").trim());
 const full = (w: ReturnType<typeof show>) => w.findAll('[data-variant="default"]');
@@ -35,7 +40,8 @@ describe("DayCard", () => {
   test("au plus un bouton plein par état", () => {
     for (const c of CARDS) {
       expect(full(show(c)).length).toBeLessThanOrEqual(1);
-      expect(full(show(c, false)).length).toBe(0);
+      expect(full(show(c, "past")).length).toBeLessThanOrEqual(1);
+      expect(full(show(c, "future")).length).toBe(0);
     }
   });
 
@@ -85,14 +91,68 @@ describe("DayCard", () => {
     expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
   });
 
-  test("activité, autre jour : pas de Voir (R9)", () => {
-    expect(labels(show({ state: "planned", subject: activity }, false))).toEqual([]);
-    const done: Card = { state: "done", subject: activity, entryId: "e", declared: false };
-    expect(labels(show(done, false))).toEqual([]);
+  test("past planned : Je l'ai faite plein, Pas faite, Voir, Autre chose", async () => {
+    const w = show({ state: "planned", subject: seance }, "past");
+    expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
+    expect(labels(w)).toEqual(["Je l'ai faite", "Pas faite", "Voir", "Autre chose"]);
+    await full(w)[0]!.trigger("click");
+    expect(w.emitted("declare")).toHaveLength(1);
   });
 
-  test("autre jour : seulement Voir", () => {
-    expect(labels(show({ state: "planned", subject: seance }, false))).toEqual(["Voir"]);
+  test("future planned : aucun bouton plein, Pas ce jour-là, Voir, Autre chose, aide", async () => {
+    const w = show({ state: "planned", subject: seance }, "future");
+    expect(full(w)).toHaveLength(0);
+    expect(labels(w)).toEqual(["Pas ce jour-là", "Voir", "Autre chose"]);
+    expect(w.text()).toContain("Ne change que ce jour.");
+    await w.findAll("button")[0]!.trigger("click");
+    expect(w.emitted("drop")).toHaveLength(1);
+  });
+
+  test("future activité prévue : Autre chose seulement", () => {
+    expect(labels(show({ state: "planned", subject: activity }, "future"))).toEqual([
+      "Autre chose",
+    ]);
+  });
+
+  test("past activité prévue : C'est fait et Autre chose", () => {
+    const w = show({ state: "planned", subject: activity }, "past");
+    expect(full(w).map((b) => b.text())).toEqual(["C'est fait"]);
+    expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
+  });
+
+  const done: Card = {
+    state: "done",
+    subject: seance,
+    entryId: "e",
+    minutes: 30,
+    done: 6,
+    of: 6,
+    declared: false,
+  };
+
+  test("past done déclarée : Pas faite finalement émet undeclare", async () => {
+    const w = show({ ...done, declared: true } as Card, "past", { declared: true, viewable: true });
+    expect(labels(w)).toEqual(["Pas faite finalement", "Ajouter une note"]);
+    await w.findAll("button")[0]!.trigger("click");
+    expect(w.emitted("undeclare")).toHaveLength(1);
+  });
+
+  test("past done viewable : Voir émet view", async () => {
+    const w = show(done, "past", { viewable: true });
+    expect(labels(w)).toEqual(["Voir", "Ajouter une note"]);
+    await w.findAll("button")[0]!.trigger("click");
+    expect(w.emitted("view")).toHaveLength(1);
+    expect(labels(show(done, "past"))).toEqual(["Ajouter une note"]);
+  });
+
+  test("dropped en past et future : Finalement, je la fais", () => {
+    for (const m of ["past", "future"] as const)
+      expect(labels(show(CARDS[6]!, m))).toEqual(["Finalement, je la fais"]);
+  });
+
+  test("empty : Autre chose en past, rien en future", () => {
+    expect(labels(show({ state: "empty" }, "past"))).toEqual(["Autre chose"]);
+    expect(labels(show({ state: "empty" }, "future"))).toEqual([]);
   });
 
   test("émet start", async () => {

@@ -7,7 +7,15 @@ import GestureButton from "./GestureButton.vue";
 import { Button } from "@/components/ui/button";
 
 /** `secondary` : une autre séance tourne, son « Reprendre » garde le seul bouton plein. */
-const props = defineProps<{ card: DayCard; interactive: boolean; secondary?: boolean }>();
+const props = defineProps<{
+  card: DayCard;
+  mode: "today" | "past" | "future";
+  secondary?: boolean;
+  /** La carte `done` vient d'une séance déclarée. */
+  declared?: boolean;
+  /** La carte `done` a un détail d'exercices. */
+  viewable?: boolean;
+}>();
 const emit = defineEmits<{
   start: [];
   resume: [];
@@ -17,6 +25,8 @@ const emit = defineEmits<{
   other: [];
   note: [];
   doneActivity: [];
+  declare: [];
+  undeclare: [];
 }>();
 
 const subject = computed(() => (props.card.state === "empty" ? null : props.card.subject));
@@ -33,10 +43,18 @@ const inverted = computed(() => props.card.state === "done");
 const struck = computed(() => props.card.state === "dropped" || props.card.state === "moved");
 const canStart = computed(() => subject.value?.kind === "seance" && subject.value.exercises > 0);
 const isActivity = computed(() => subject.value?.kind === "activity");
+const isToday = computed(() => props.mode === "today");
+const isPast = computed(() => props.mode === "past");
+const isFuture = computed(() => props.mode === "future");
+const dropLabel = computed(() =>
+  isToday.value ? "Pas aujourd'hui" : isPast.value ? "Pas faite" : "Pas ce jour-là",
+);
 const resumeLabel = computed(() =>
-  props.card.state === "stopped" && props.card.resumeAt !== undefined
-    ? `Reprendre à l'exercice ${props.card.resumeAt}`
-    : null,
+  !isToday.value
+    ? null
+    : props.card.state === "stopped" && props.card.resumeAt !== undefined
+      ? `Reprendre à l'exercice ${props.card.resumeAt}`
+      : null,
 );
 const noteClass = computed(() =>
   inverted.value
@@ -54,7 +72,7 @@ const noteClass = computed(() =>
   >
     <template v-if="card.state === 'empty'">
       <p class="text-xl font-semibold">{{ summary }}</p>
-      <GestureButton v-if="interactive" :icon="Plus" label="Autre chose" @click="emit('other')" />
+      <GestureButton v-if="!isFuture" :icon="Plus" label="Autre chose" @click="emit('other')" />
     </template>
     <template v-else>
       <div class="flex items-start gap-3">
@@ -65,14 +83,9 @@ const noteClass = computed(() =>
         </div>
       </div>
 
-      <template v-if="!interactive">
-        <Button v-if="!isActivity" type="button" variant="outline" size="xl" @click="emit('view')"
-          >Voir</Button
-        >
-      </template>
-      <template v-else>
+      <template v-if="true">
         <Button
-          v-if="card.state === 'planned' && isActivity"
+          v-if="card.state === 'planned' && isActivity && !isFuture"
           type="button"
           :variant="secondary ? 'outline' : 'default'"
           size="primary-action"
@@ -80,7 +93,7 @@ const noteClass = computed(() =>
           >C'est fait</Button
         >
         <Button
-          v-else-if="card.state === 'planned' && canStart"
+          v-else-if="card.state === 'planned' && canStart && isToday"
           type="button"
           :variant="secondary ? 'outline' : 'default'"
           size="primary-action"
@@ -88,7 +101,15 @@ const noteClass = computed(() =>
           >Commencer</Button
         >
         <Button
-          v-else-if="card.state === 'running'"
+          v-else-if="card.state === 'planned' && canStart && isPast"
+          type="button"
+          :variant="secondary ? 'outline' : 'default'"
+          size="primary-action"
+          @click="emit('declare')"
+          >Je l'ai faite</Button
+        >
+        <Button
+          v-else-if="card.state === 'running' && isToday"
           type="button"
           variant="default"
           size="primary-action"
@@ -107,11 +128,17 @@ const noteClass = computed(() =>
         <!-- Activité : ni « Pas aujourd'hui » ni « Voir » (R9), « Autre chose » seulement. -->
         <div v-if="card.state === 'planned'" class="flex gap-2">
           <template v-if="!isActivity">
-            <GestureButton :icon="Ban" label="Pas aujourd'hui" @click="emit('drop')" />
+            <GestureButton :icon="Ban" :label="dropLabel" @click="emit('drop')" />
             <GestureButton :icon="Eye" label="Voir" @click="emit('view')" />
           </template>
           <GestureButton :icon="Plus" label="Autre chose" @click="emit('other')" />
         </div>
+        <p
+          v-if="card.state === 'planned' && isFuture && !isActivity"
+          class="text-sm text-muted-foreground"
+        >
+          Ne change que ce jour.
+        </p>
         <Button
           v-else-if="card.state === 'dropped' || card.state === 'moved'"
           type="button"
@@ -120,17 +147,36 @@ const noteClass = computed(() =>
           @click="emit('undo')"
           >Finalement, je la fais</Button
         >
-        <Button
-          v-else-if="card.state === 'done' || card.state === 'stopped'"
-          type="button"
-          variant="outline"
-          size="xl"
-          :class="noteClass"
-          @click="emit('note')"
-        >
-          <NotebookPen class="size-5" aria-hidden="true" />
-          Ajouter une note
-        </Button>
+        <template v-else-if="card.state === 'done' || card.state === 'stopped'">
+          <Button
+            v-if="card.state === 'done' && !isToday && declared"
+            type="button"
+            variant="outline"
+            size="xl"
+            :class="noteClass"
+            @click="emit('undeclare')"
+            >Pas faite finalement</Button
+          >
+          <Button
+            v-else-if="card.state === 'done' && isPast && viewable"
+            type="button"
+            variant="outline"
+            size="xl"
+            :class="noteClass"
+            @click="emit('view')"
+            >Voir</Button
+          >
+          <Button
+            type="button"
+            variant="outline"
+            size="xl"
+            :class="noteClass"
+            @click="emit('note')"
+          >
+            <NotebookPen class="size-5" aria-hidden="true" />
+            Ajouter une note
+          </Button>
+        </template>
       </template>
     </template>
   </section>

@@ -507,7 +507,11 @@ describe("HomeView", () => {
     const { w: w2 } = await mountHome({ today: "2026-11-02" }); // lundi, mercredi à venir
     await w2.get("[data-testid=day-mer]").trigger("click");
     expect(card(w2).text()).toContain("Marche");
-    expect(card(w2).findAll("button")).toHaveLength(0);
+    expect(
+      card(w2)
+        .findAll("button")
+        .map((b) => b.text().trim()),
+    ).toEqual(["Autre chose"]);
   });
 
   describe("bande de la semaine", () => {
@@ -542,13 +546,13 @@ describe("HomeView", () => {
       expect(w.get("[data-testid=day-lun] [data-mark]").attributes("data-mark")).toBe("dropped");
     });
 
-    test("autre jour : la carte montre l'état et « Voir » seulement", async () => {
+    test("autre jour passé : les gestes du jour passé, ni Commencer ni Pas aujourd'hui", async () => {
       const { w, router } = await mountHome({ today: "2026-11-04" });
       await w.get("[data-testid=day-lun]").trigger("click");
       expect(card(w).text()).toContain("Renfo");
       expect(buttons(w, "Commencer")).toHaveLength(0);
       expect(buttons(w, "Pas aujourd'hui")).toHaveLength(0);
-      expect(full(w)).toHaveLength(0);
+      expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
       expect(w.find("[data-testid=pause-bureau]").exists()).toBe(false);
       await tap(w, "Voir");
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));

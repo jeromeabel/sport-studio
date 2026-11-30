@@ -141,8 +141,9 @@ const session = computed(() => {
     started: startedLabel(dateOfMs(row.state.startedAt), today.value),
   };
 });
-/** Gestes seulement aujourd'hui. */
-const interactive = computed(() => isToday.value);
+const mode = computed<"today" | "past" | "future">(() =>
+  isToday.value ? "today" : selected.value < today.value ? "past" : "future",
+);
 
 /** Élément principal du jour sélectionné (programme ou décalé) : la séance d'origine. */
 const mainItem = computed(() => {
@@ -472,7 +473,7 @@ function onPauseDone(slug: string): void {
 
       <DayCard
         :card="card"
-        :interactive="interactive"
+        :mode="mode"
         :secondary="session !== null"
         @start="onStart"
         @resume="onResume"
