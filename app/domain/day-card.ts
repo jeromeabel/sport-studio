@@ -113,8 +113,7 @@ export function dayCard(a: {
 
   const doneFrom = (
     finished: SeanceEntry | ActivityEntry,
-    replaces: Replaced,
-    plannedSlug: string,
+    replaces: Replaced | undefined,
   ): DayCard => {
     if (finished.kind === "activity")
       return {
@@ -126,7 +125,7 @@ export function dayCard(a: {
         },
         entryId: finished.id,
         ...(finished.durationMin !== undefined && { minutes: finished.durationMin }),
-        replaces,
+        ...(replaces && { replaces }),
         declared: false,
       };
     const declared = finished.status === "declared";
@@ -143,7 +142,7 @@ export function dayCard(a: {
           done: finished.steps.filter((x) => x.state === "done").length,
           of: finished.steps.length,
         }),
-      ...(finished.seance !== plannedSlug && { replaces }),
+      ...(replaces && { replaces }),
     };
   };
 
@@ -172,8 +171,7 @@ export function dayCard(a: {
         x.date === a.date &&
         x.replaces === main.activity,
     );
-    if (by && main.activity !== undefined)
-      return doneFrom(by, { slug: main.activity, title: main.label }, main.activity);
+    if (by) return doneFrom(by, { slug: main.activity, title: main.label });
     return { state: "planned", subject };
   }
 
@@ -211,7 +209,11 @@ export function dayCard(a: {
     replacing.findLast(
       (e): e is SeanceEntry | ActivityEntry => e.kind !== "seance" || e.status !== "stopped",
     );
-  if (finished) return doneFrom(finished, replaced(slug), slug);
+  if (finished)
+    return doneFrom(
+      finished,
+      finished.kind === "seance" && finished.seance === slug ? undefined : replaced(slug),
+    );
 
   // 3. Arrêtée.
   if (stopped) {

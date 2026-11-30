@@ -406,4 +406,23 @@ describe("dayCard : activité principale remplacée", () => {
     );
     expect(c.state).toBe("planned");
   });
+  test("séance de slug karate un jour de séance : replaces lu comme slug, inchangé", () => {
+    const c = card([seanceEntry({ seance: "legere", replaces: "karate" })]);
+    expect(c.state).toBe("planned");
+  });
+  test("séance de slug karate à la place de l'activité karate : replaces conservé", () => {
+    const b: Bundle = {
+      ...bundle,
+      seances: [
+        ...bundle.seances,
+        { slug: "karate", title: "Karaté séance", phases: [{ title: "C", steps: steps(1) }] },
+      ],
+    };
+    const c = card(
+      [seanceEntry({ date: MAR, seance: "karate", replaces: "karate" })],
+      { bundle: b },
+      MAR,
+    );
+    expect(c).toMatchObject({ state: "done", replaces: { slug: "karate", title: "Karaté" } });
+  });
 });
