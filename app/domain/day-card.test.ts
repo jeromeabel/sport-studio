@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
-import { dayCard, cardSummary } from "./day-card.ts";
+import { cardSession, dayCard, cardSummary } from "./day-card.ts";
 import { buildPlan } from "./player.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
@@ -303,6 +303,27 @@ describe("hors programme", () => {
       dayCard({ ...base, bundle: b, entries: [], date: "2026-12-07", today: "2026-11-30" }),
     ).toEqual({
       state: "empty",
+    });
+  });
+});
+
+describe("cardSession", () => {
+  test("ne garde que ce que lit la carte ; absente → null", () => {
+    expect(cardSession(null)).toBeNull();
+    expect(cardSession(undefined)).toBeNull();
+    const row = {
+      id: "current",
+      seance: "renfo",
+      date: "2026-11-23",
+      plan: [1, 2],
+      week: 1,
+      state: { stepIndex: 1, finished: false, startedAt: 0 },
+    };
+    expect(cardSession(row)).toEqual({
+      seance: "renfo",
+      date: "2026-11-23",
+      plan: [1, 2],
+      state: { stepIndex: 1, finished: false },
     });
   });
 });

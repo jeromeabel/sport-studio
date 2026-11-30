@@ -22,12 +22,12 @@ const title = computed(
     `${DAY_NAMES[dayOf(date.value)]} ${Number(date.value.slice(8, 10))} ${MONTHS_FR[Number(date.value.slice(5, 7)) - 1] ?? ""}`,
 );
 
-/** Entrées séance (hors `quick`) et activité du jour, sauf celle de la carte. */
-const also = (cardEntryId: string | undefined) => {
+/** Entrées séance (hors `quick`) et activité du jour, sauf celles déjà montrées au-dessus. */
+const also = (shownIds: string[]) => {
   const b = store.bundle;
   if (!b) return [];
   return dayDone({ date: date.value, entries: store.journal, bundle: b })
-    .filter((l) => l.id !== cardEntryId)
+    .filter((l) => !shownIds.includes(l.id))
     .map((l) => ({
       ...l,
       icon:
@@ -48,12 +48,12 @@ const also = (cardEntryId: string | undefined) => {
     <h1 class="text-xl font-semibold">{{ title }}</h1>
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
-    <DayPanel v-else v-slot="{ cardEntryId }" :date="date">
-      <div v-if="also(cardEntryId).length" data-testid="also" class="flex flex-col gap-2">
+    <DayPanel v-else v-slot="{ shownIds }" :date="date">
+      <div v-if="also(shownIds).length" data-testid="also" class="flex flex-col gap-2">
         <h2 class="text-base font-semibold text-muted-foreground">Aussi ce jour-là</h2>
         <!-- Fait : carte inversée, comme les mini-cartes faites. -->
         <div
-          v-for="l in also(cardEntryId)"
+          v-for="l in also(shownIds)"
           :key="l.id"
           class="flex items-center gap-2 rounded-2xl bg-foreground p-3 text-background"
         >

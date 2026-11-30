@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, type Component } from "vue";
 import { useRouter } from "vue-router";
-import { dayCard, type DayCard as Card } from "../../domain/day-card";
+import { cardSession, dayCard, type DayCard as Card } from "../../domain/day-card";
 import {
   activityEntry,
   declaredSeanceEntry,
@@ -54,16 +54,7 @@ const pw = computed(() => {
 });
 
 /** Séance en cours vue par la carte. */
-const cardSession = computed(() => {
-  const row = store.session;
-  if (!row) return null;
-  return {
-    seance: row.seance,
-    date: row.date,
-    plan: row.plan,
-    state: { stepIndex: row.state.stepIndex, finished: row.state.finished },
-  };
-});
+const sessionView = computed(() => cardSession(store.session));
 
 const card = computed<Card>(() => {
   const b = bundle.value;
@@ -75,7 +66,7 @@ const card = computed<Card>(() => {
     date: props.date,
     today: today.value,
     week: pw.value?.week ?? null,
-    session: cardSession.value,
+    session: sessionView.value,
   });
 });
 
@@ -218,6 +209,18 @@ const secondary = computed<Mini[]>(() => {
         },
       };
     });
+});
+
+/** Entrées déjà montrées par la carte ou une mini-carte : la page du jour ne les répète pas. */
+const shownIds = computed<string[]>(() => {
+  const ids = cardEntry.value ? [cardEntry.value.id] : [];
+  for (const m of secondary.value)
+    for (const e of store.journal) {
+      if (e.date !== props.date) continue;
+      if (m.seance !== undefined && e.kind === "seance" && e.seance === m.seance) ids.push(e.id);
+      if (m.activity && e.kind === "activity" && e.activity === m.activity.activity) ids.push(e.id);
+    }
+  return ids;
 });
 
 const pauses = computed(() =>
@@ -492,8 +495,7 @@ function onPauseDone(slug: string): void {
       />
     </div>
 
-    <!-- Entrée de la carte, pour que la page du jour ne la répète pas. -->
-    <slot :card-entry-id="cardEntry?.id" />
+    <slot :shown-ids="shownIds" />
 
     <NoteSheet
       v-model:open="noteOpen"

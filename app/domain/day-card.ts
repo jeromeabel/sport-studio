@@ -55,12 +55,23 @@ export type DayCard =
   | { state: "dropped"; subject: CardSubject; imprevuId: string }
   | { state: "moved"; subject: CardSubject; imprevuId: string; to: string };
 
-type Session = {
+export type CardSession = {
   seance: string;
   date: string;
   plan: readonly unknown[];
   state: { stepIndex: number; finished: boolean };
 };
+
+/** Séance en cours (ligne du stockage) vue par la carte : seulement ce qu'elle lit. */
+export function cardSession(row: CardSession | null | undefined): CardSession | null {
+  if (!row) return null;
+  return {
+    seance: row.seance,
+    date: row.date,
+    plan: row.plan,
+    state: { stepIndex: row.state.stepIndex, finished: row.state.finished },
+  };
+}
 
 export function dayCard(a: {
   bundle: Bundle;
@@ -69,7 +80,7 @@ export function dayCard(a: {
   date: string;
   today: string;
   week: number | null;
-  session: Session | null;
+  session: CardSession | null;
 }): DayCard {
   const { bundle, entries } = a;
   if (!bundle.programme) return { state: "empty" };

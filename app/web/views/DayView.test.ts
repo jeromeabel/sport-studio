@@ -12,7 +12,10 @@ import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import DayView from "./DayView.vue";
 
-/** Comme le programme de démo : depuis le lundi 2026-11-30, lun et jeu Renfo (+ Mixte), mer Marche. */
+/**
+ * Comme le programme de démo : depuis le lundi 2026-11-30, lun Renfo (+ Matériel), mer Marche,
+ * jeu Renfo (+ Mixte, Bureau).
+ */
 const bundle: Bundle = {
   ...bundleFixture,
   programme: {
@@ -21,7 +24,7 @@ const bundle: Bundle = {
     schedule: programmeFixture.schedule.map((w) => ({
       ...w,
       days: {
-        lun: { items: [{ seance: "renfo", main: true }] },
+        lun: { items: [{ seance: "renfo", main: true }, { seance: "materiel" }] },
         mer: { items: [{ activity: "marche", label: "Marche", main: true }] },
         jeu: {
           items: [{ seance: "renfo", main: true }, { seance: "mixte" }, { seance: "bureau" }],
@@ -106,11 +109,21 @@ describe("DayView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
   });
 
-  test("date invalide : retour à l'accueil", async () => {
-    const router = makeRouter(createMemoryHistory());
+  test("date invalide : retour à l'accueil, aussi quand seule la date change", async () => {
+    const { router } = await mountDay("2026-11-30");
+    expect(router.currentRoute.value.name).toBe("day");
+    await router.push("/jour/2026-02-30"); // même route, autre paramètre
+    expect(router.currentRoute.value.name).toBe("home");
+    await router.push("/jour/2026-11-30");
+    await router.push("/jour/demain");
+    expect(router.currentRoute.value.name).toBe("home");
     await router.push("/jour/2026-13-45");
     expect(router.currentRoute.value.name).toBe("home");
-    await router.push("/jour/demain");
+  });
+
+  test("/jour/<aujourd'hui> : l'accueil", async () => {
+    const { router } = await mountDay("2026-11-30");
+    await router.push(`/jour/${TODAY}`);
     expect(router.currentRoute.value.name).toBe("home");
   });
 
@@ -137,7 +150,12 @@ describe("DayView", () => {
     await tap(w, "Je l'ai faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     await flushPromises();
-    expect(buttons(w, "Voir")).toHaveLength(0);
+    // Séance déclarée : « Pas faite finalement » à la place de « Voir » sur la carte.
+    expect(
+      card(w)
+        .findAll("button")
+        .filter((b) => b.text().trim() === "Voir"),
+    ).toHaveLength(0);
     await tap(w, "Pas faite finalement");
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
     await flushPromises();
@@ -163,6 +181,31 @@ describe("DayView", () => {
     expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
     await tap(w, "Finalement, je la fais");
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+  });
+
+  test("Pas ce jour-là un jour de la semaine 2 : l'imprévu porte la semaine 2, pas la courante", async () => {
+    const { w, store } = await mountDay("2026-12-07");
+    expect(store.currentWeek).toBe(1);
+    await tap(w, "Pas ce jour-là");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "imprevu",
+      date: "2026-12-07",
+      programme: "base",
+      week: 2,
+    });
+  });
+
+  test("jour passé : une séance secondaire faite n'apparaît qu'une fois", async () => {
+    const { w } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "materiel"),
+      velo("2026-11-30"),
+    ]);
+    const secondary = w.get("[data-testid=secondary]");
+    expect(secondary.text()).toContain("Matériel");
+    expect(w.get("[data-testid=also]").text()).not.toContain("Matériel");
+    expect(w.get("[data-testid=also]").text()).toContain("Vélo");
+    expect(w.text().split("Matériel")).toHaveLength(2);
   });
 
   test("jour à venir : Pas ce jour-là puis ligne « Vendredi est libre · La mettre vendredi »", async () => {

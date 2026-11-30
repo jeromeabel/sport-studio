@@ -10,6 +10,7 @@ import DataView from "@/views/DataView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintMonth from "./print/PrintMonth.vue";
+import { useAppStore } from "./stores/app";
 
 /** `AAAA-MM-JJ` d'un vrai jour du calendrier. */
 function isDate(s: string): boolean {
@@ -37,7 +38,6 @@ export function makeRouter(history: RouterHistory): Router {
         path: "/jour/:date",
         name: "day",
         component: DayView,
-        beforeEnter: (to) => (isDate(String(to.params.date)) ? true : { name: "home" }),
       },
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/seances", name: "seances", component: SeancesView },
@@ -64,5 +64,12 @@ export function makeRouter(history: RouterHistory): Router {
       for (const route of m.studioRoutes) router.addRoute(route);
     });
   }
+  // Garde sur chaque navigation (aussi quand seul `:date` change) : date invalide ou aujourd'hui
+  // (qui vit à l'accueil) → accueil.
+  router.beforeEach((to) => {
+    if (to.name !== "day") return true;
+    const date = String(to.params.date);
+    return isDate(date) && date !== useAppStore().today ? true : { name: "home" };
+  });
   return router;
 }

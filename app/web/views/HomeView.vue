@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { dayCell, type MarkSubject } from "../../domain/calendar";
+import { cardSession } from "../../domain/day-card";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { dayOf, weekDates } from "../../domain/week";
@@ -32,18 +33,12 @@ const iconOf = (s: MarkSubject | null) =>
 const stripDays = computed<StripDay[]>(() => {
   const b = bundle.value;
   if (!b) return [];
-  const row = store.session;
   const input = {
     bundle: b,
     entries: store.journal,
     adjustments: store.adjustments,
     today: today.value,
-    session: row && {
-      seance: row.seance,
-      date: row.date,
-      plan: row.plan,
-      state: { stepIndex: row.state.stepIndex, finished: row.state.finished },
-    },
+    session: cardSession(store.session),
   };
   return weekDates(today.value).map((date) => {
     const key = dayOf(date);
