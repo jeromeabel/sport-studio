@@ -1,5 +1,6 @@
 ---
 title: Renfo démo
+type: renfo
 phases:
   - title: Échauffement
     steps:

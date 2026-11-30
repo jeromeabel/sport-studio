@@ -1,4 +1,5 @@
 import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
+import { variantIssues } from "./variant.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
   ExerciseFrontmatter,
@@ -164,6 +165,21 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   }
 
   const seanceSlugs = new Set(studio.seances.map((s) => s.slug));
+  for (const v of studio.seances) {
+    if (v.variantOf === undefined) continue;
+    const at = `data/seances/${v.slug}.md : variantOf : `;
+    const base = studio.seances.find((s) => s.slug === v.variantOf);
+    if (v.variantOf === v.slug) errors.push(`${at}une séance ne peut pas être sa propre base`);
+    else if (!base) {
+      if (!unreadableSeances.has(v.variantOf)) {
+        errors.push(`${at}séance « ${v.variantOf} » introuvable`);
+      }
+    } else if (base.variantOf !== undefined) {
+      errors.push(`${at}« ${base.slug} » est elle-même une variante (une seule génération)`);
+    } else {
+      errors.push(...variantIssues(v, base).map((m) => `data/seances/${v.slug}.md : ${m}`));
+    }
+  }
   for (const p of studio.programmes) {
     p.blocks.forEach((block, bi) => {
       for (const [day, plan] of Object.entries(block.days)) {

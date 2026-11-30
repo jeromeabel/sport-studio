@@ -1,7 +1,17 @@
 import { z } from "zod";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
 import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
-import { Day, DayPlan, Dose, EXERCISE_TYPES, EquipmentList, PLACES, Step } from "./schema.ts";
+import { estimateMinutes } from "./minutes.ts";
+import {
+  Day,
+  DayPlan,
+  Dose,
+  EXERCISE_TYPES,
+  EquipmentList,
+  PLACES,
+  SEANCE_TYPES,
+  Step,
+} from "./schema.ts";
 import type { Exercise, Seance } from "./schema.ts";
 import type { Studio } from "./studio.ts";
 
@@ -48,6 +58,10 @@ const BundleSeance = z.object({
   title: z.string(),
   quick: z.boolean().optional(),
   light: z.boolean().optional(),
+  type: z.enum(SEANCE_TYPES).optional(),
+  variantOf: z.string().optional(),
+  /** Durée estimée (lot 11a) ; facultative : un bundle plus ancien se lit. */
+  minutes: z.number().int().min(1).optional(),
   phases: z.array(
     z.object({ title: z.string(), subtitle: z.string().optional(), steps: z.array(Step) }),
   ),
@@ -111,6 +125,9 @@ const toSeance = (s: Seance): Bundle["seances"][number] => ({
   title: s.title,
   ...(s.quick !== undefined && { quick: s.quick }),
   ...(s.light !== undefined && { light: s.light }),
+  ...(s.type !== undefined && { type: s.type }),
+  ...(s.variantOf !== undefined && { variantOf: s.variantOf }),
+  minutes: estimateMinutes(s),
   phases: s.phases,
 });
 

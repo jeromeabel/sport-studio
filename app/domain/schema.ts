@@ -32,6 +32,10 @@ export type Day = z.infer<typeof Day>;
 
 export const EXERCISE_TYPES = ["renfo", "mobilite", "souplesse", "bureau", "kine"] as const;
 
+/** Types de séance : les mêmes que ceux des exercices (liste provisoire). */
+export const SEANCE_TYPES = EXERCISE_TYPES;
+export type SeanceType = (typeof SEANCE_TYPES)[number];
+
 export const EQUIPMENT = [
   "elastique",
   "matelas",
@@ -95,6 +99,12 @@ export const SeanceFrontmatter = z
     title: z.string(),
     quick: z.boolean().optional(),
     light: z.boolean().optional(),
+    type: z.enum(SEANCE_TYPES).optional(),
+    /** Variante d'une séance de base (slug) ; contrôlée par `checkStudio`. */
+    variantOf: z
+      .string()
+      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug invalide (a-z, 0-9, -)")
+      .optional(),
     phases: z
       .array(
         z

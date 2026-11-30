@@ -211,3 +211,22 @@ describe("matériel et lieu", () => {
     expect(ExerciseFrontmatter.safeParse({ ...base, place: "salle" }).success).toBe(false);
   });
 });
+
+describe("SeanceFrontmatter : type et variantOf", () => {
+  it("accepte type et variantOf", () => {
+    const r = SeanceFrontmatter.safeParse({
+      ...seance([step("aaa")]),
+      type: "mobilite",
+      variantOf: "renfo-base",
+    });
+    expect(r.success).toBe(true);
+  });
+  it("refuse un type inconnu et un variantOf mal formé", () => {
+    expect(SeanceFrontmatter.safeParse({ ...seance([step("aaa")]), type: "yoga" }).success).toBe(
+      false,
+    );
+    expect(
+      SeanceFrontmatter.safeParse({ ...seance([step("aaa")]), variantOf: "Renfo Base" }).success,
+    ).toBe(false);
+  });
+});

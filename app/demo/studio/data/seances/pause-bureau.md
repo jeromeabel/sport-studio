@@ -1,5 +1,6 @@
 ---
 title: Pause bureau
+type: bureau
 quick: true
 phases:
   - title: Mobilité
