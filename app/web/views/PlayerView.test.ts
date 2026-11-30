@@ -5,6 +5,7 @@ import { createPinia } from "pinia";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
+import type { JournalEntry } from "../../domain/journal";
 import { buildPlan } from "../../domain/player";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import App from "../App.vue";
@@ -118,19 +119,27 @@ let router: ReturnType<typeof makeRouter>;
 async function mountAt(
   path: string,
   ready: string,
-  o: { session?: boolean; bundle?: Bundle; today?: string } = {},
+  o: {
+    session?: boolean;
+    bundle?: Bundle;
+    today?: string;
+    journal?: JournalEntry[];
+    replaces?: string;
+  } = {},
 ) {
   const b = o.bundle ?? bundle;
   db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => o.today ?? "2026-11-23";
   await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
+  if (o.journal) await db.journal.bulkPut(o.journal);
   if (path.endsWith("/go") && o.session !== false) {
     await seedSession(db, {
       bundle: b,
       seance: path.split("/")[2]!,
       day: "lun",
       date: "2026-11-23",
+      ...(o.replaces !== undefined && { replaces: o.replaces }),
     });
   }
   router = makeRouter(createMemoryHistory());
@@ -238,6 +247,62 @@ describe("fin de séance", () => {
     expect("programme" in e!).toBe(false);
     expect(await db.session.get("current")).toBeUndefined();
     expect(useAppStore().session).toBeNull();
+  });
+
+  test("bilan : jours tenus, la séance en cours déjà comptée", async () => {
+    const before: JournalEntry = {
+      kind: "activity",
+      id: "a",
+      date: "2026-11-20",
+      activity: "marche",
+      label: "Marche",
+    };
+    await mountAt("/seance/s/go", "[data-testid=where]", { journal: [before] });
+    await reachEnd();
+    expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
+    expect(w.text()).not.toMatch(/manqué|série|record|bravo/i);
+  });
+
+  describe("bilan avec un programme (clé « s » le lundi)", () => {
+    const keyed: Bundle = {
+      ...bundle,
+      programme: {
+        ...programmeFixture,
+        schedule: programmeFixture.schedule.map((wk) => ({
+          ...wk,
+          days: { lun: { items: [{ seance: "s", main: true }] } },
+          doses: {},
+          changed: [],
+        })),
+      },
+    };
+    // Vendredi précédent, jour de repos avec une activité : tenu, compté dans le mois.
+    const friday: JournalEntry = {
+      kind: "activity",
+      id: "a",
+      date: "2026-11-20",
+      activity: "marche",
+      label: "Marche",
+    };
+
+    test("autre séance (sans `replaces`) sur le jour à clé : les comptes ne bougent pas", async () => {
+      await mountAt("/seance/leger/go", "[data-testid=where]", {
+        bundle: keyed,
+        journal: [friday],
+      });
+      await reachEnd();
+      expect(w.get("[data-testid=held]").text()).toBe("0 jour tenu cette semaine, 1 ce mois");
+    });
+
+    test("séance légère avec `replaces` : le jour à clé compte", async () => {
+      await mountAt("/seance/leger/go", "[data-testid=where]", {
+        bundle: keyed,
+        journal: [friday],
+        replaces: "s",
+      });
+      await reachEnd();
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
+    });
   });
 
   test("échec d'écriture : message, séance gardée, bouton réactivé ; deux essais = une entrée", async () => {

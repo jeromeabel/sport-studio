@@ -126,6 +126,7 @@ export type DayStatus = "rest" | "done" | "missed" | "today" | "upcoming" | "cha
 /**
  * Un jour avant `start` n'est jamais « manqué » ; `today` reste `today` (Commencer permis).
  * Imprévu sur l'élément principal : repos santé → tenu ; autre choix → `changed`, jamais manqué.
+ * Jour sans élément principal : `done` s'il porte une séance ou une activité, sinon `rest`.
  */
 export function dayStatus(a: {
   date: string;
@@ -136,11 +137,54 @@ export function dayStatus(a: {
   bundle: Bundle | null;
 }): DayStatus {
   const main = principalItem({ items: effectiveItems(a.plan, a.date, a.entries, a.bundle) });
-  if (!main) return "rest";
+  // Jour sans élément principal : tenu s'il porte une séance ou une activité (une petite séance compte).
+  if (!main)
+    return a.entries.some(
+      (e) => e.date === a.date && (e.kind === "seance" || e.kind === "activity"),
+    )
+      ? "done"
+      : "rest";
   if (isItemDone(main, a.date, a.entries)) return "done";
   const imprevu = "seance" in main ? imprevuFor(a.entries, a.date, main.seance) : undefined;
   if (imprevu) return imprevu.choice === "rest" ? "done" : "changed";
   if (a.date === a.today) return "today";
   if (a.date > a.today || (a.start !== null && a.date < a.start)) return "upcoming";
   return "missed";
+}
+
+/** Clé d'un jour de la semaine : son élément principal effectif. */
+export type WeekKey = { date: string; item: DayItemView; done: boolean };
+
+/**
+ * « Ce qui compte » : l'élément principal effectif de chaque jour de la semaine de `today`
+ * (programme ou séance décalée), à partir du début du programme ; `done` = jour tenu (repos santé
+ * compris) ; les autres éléments sont optionnels (comptés seulement).
+ */
+export function weekKeys(a: { bundle: Bundle | null; entries: JournalEntry[]; today: string }): {
+  keys: WeekKey[];
+  optional: number;
+} {
+  const p = a.bundle?.programme;
+  if (!p) return { keys: [], optional: 0 };
+  const keys: WeekKey[] = [];
+  let optional = 0;
+  for (const date of weekDates(a.today)) {
+    if (date < p.start) continue; // avant le début du programme : pas de clé
+    const plan = programmeWeek(p, date).plan.days[dayOf(date)];
+    const items = effectiveItems(plan, date, a.entries, a.bundle);
+    const main = principalItem({ items });
+    if (!main) continue;
+    // Même définition que le jour tenu : fait, séance légère `replaces`, ou repos santé.
+    const status = dayStatus({
+      date,
+      today: date,
+      start: null,
+      plan,
+      entries: a.entries,
+      bundle: a.bundle,
+    });
+    keys.push({ date, item: main, done: status === "done" });
+    optional += items.length - 1;
+  }
+  return { keys, optional };
 }

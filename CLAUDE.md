@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 9 et 10b faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10a en cours : thèmes calme / calme-jour, écran de séance « Studio calme », essai au sol attendu). L'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 9, 10b et 10c faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10a en cours : thèmes calme / calme-jour, écran de séance « Studio calme », essai au sol attendu). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -121,8 +121,10 @@ Trois lieux de données, jamais mélangés :
 - **Minuteur** (dose → interaction) : `hold` → compte à rebours ; `reps` → « Série faite » ;
   `rest` → repos auto ; `side` → G puis D ; `duration` → long compte à rebours ou « Fait » ; dose
   non structurable → « Fait ». Étapes filtrées par jour.
-- **Jour tenu** = élément principal du jour fait, ou repos santé choisi (imprévu `health` + `rest`) ;
-  activités non guidées (vélo, marche, karaté) = cochées « Fait ».
+- **Jour tenu** = élément principal du jour fait (séance légère `replaces` comprise), ou repos santé
+  choisi (imprévu `health` + `rest`) ; jour sans élément principal = tenu s'il porte une séance ou
+  une activité ; activités non guidées (vélo, marche, karaté) = cochées « Fait ». Comptes semaine et
+  mois (`app/domain/held.ts`) à l'accueil et en fin de séance ; jamais de série ni de badge.
 - **PDF** : vues d'impression dans l'appli (`@page`, `window.print()`) ; `pnpm pdf` en Chrome
   headless.
 - **Sauvegarde** : `data/` = dépôt git local sans remote ; `pnpm backup` vers un disque local.

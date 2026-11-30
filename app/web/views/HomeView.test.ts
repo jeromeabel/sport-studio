@@ -368,7 +368,8 @@ describe("HomeView", () => {
   test("manqué : texte accessible présent, aucune classe de couleur d'alerte", async () => {
     const { w } = await mountHome({ today: "2026-11-04" });
     const lun = w.get("[data-testid=day-lun]");
-    expect(lun.text()).toContain("manqué");
+    expect(lun.text()).toContain("pas fait");
+    expect(w.text()).not.toContain("manqué");
     expect(lun.html()).not.toMatch(/destructive|red|rose|orange/);
   });
 
@@ -496,6 +497,105 @@ describe("HomeView", () => {
     expect(buttons(w, "Reprendre")).toHaveLength(1);
   });
 
+  describe("ce qui compte", () => {
+    test("objectif, clés de la semaine, jours tenus ; le reste optionnel", async () => {
+      const days: Days = {
+        lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] },
+        mer: { items: [{ activity: "marche", label: "Marche" }] },
+      };
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        bundle: bundleWith(days),
+        journal: [seanceEntry("2026-11-23"), seanceEntry("2026-11-16")],
+      });
+      const block = w.get("[data-testid=what-matters]");
+      expect(block.text()).toContain("Objectif : Régularité");
+      const keys = w.findAll("[data-testid=keys] li");
+      expect(keys.map((k) => k.text())).toEqual(["lun · Renfo", "mer · Marche"]);
+      expect(keys[0]!.find("[aria-label=tenue]").exists()).toBe(true);
+      expect(keys[1]!.find("[aria-label=tenue]").exists()).toBe(false);
+      expect(block.text()).toContain("Le reste est optionnel.");
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
+      await w.get("[data-testid=day-lun]").trigger("click");
+      const articles = w.get("[data-testid=day]").findAll("article");
+      expect(articles[0]!.text()).not.toContain("optionnel");
+      expect(articles[1]!.text()).toContain("optionnel");
+    });
+
+    test("bande : un jour de repos avec une séance est tenu, comme dans le compte", async () => {
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        journal: [seanceEntry("2026-11-24", "kit")],
+      });
+      expect(w.get("[data-testid=day-mar]").text()).toContain("tenu");
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 1 ce mois");
+    });
+
+    test("bande avant le début : jour compté tenu = jour coché tenu", async () => {
+      const b = bundleWith();
+      const later = { ...b, programme: { ...b.programme!, start: "2026-11-30" } };
+      const { w } = await mountHome({
+        today: "2026-11-24",
+        bundle: later,
+        journal: [seanceEntry("2026-11-23", "kit")],
+      });
+      expect(w.get("[data-testid=day-lun]").text()).toContain("tenu");
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 1 ce mois");
+    });
+
+    test("rien de tenu : pas de ligne de jours tenus, aucun mot négatif", async () => {
+      const { w } = await mountHome({ today: "2026-11-25" });
+      expect(w.find("[data-testid=held]").exists()).toBe(false);
+      expect(w.text()).not.toMatch(/manqué|raté|échec|série/i);
+    });
+
+    test("repos santé : le jour compte comme tenu", async () => {
+      const rest: JournalEntry = {
+        kind: "imprevu",
+        id: imprevuId("2026-11-23", "renfo"),
+        date: "2026-11-23",
+        seance: "renfo",
+        reason: "health",
+        choice: "rest",
+      };
+      const { w } = await mountHome({ today: "2026-11-24", journal: [rest] });
+      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 1 ce mois");
+    });
+
+    test("clé manquée : « Imprévu » sur le jour passé, sans séance légère, daté de ce jour", async () => {
+      const { w, store } = await mountHome({ today: "2026-11-25", bundle: withLight() });
+      expect(buttons(w, "Imprévu")).toHaveLength(0); // mercredi : marche, pas de séance
+      await w.get("[data-testid=day-lun]").trigger("click");
+      expect(buttons(w, "Commencer")).toHaveLength(0);
+      await buttons(w, "Imprévu")[0]!.trigger("click");
+      await flushPromises();
+      await tapSheet("Fatigue");
+      expect(sheetButton("Séance légère : Douce")).toBeUndefined();
+      await tapSheet("Décaler à jeudi");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect(store.journal[0]).toMatchObject({
+        id: imprevuId("2026-11-23", "renfo"),
+        date: "2026-11-23",
+        choice: "moved",
+        to: "2026-11-26",
+      });
+      await flushPromises();
+      expect(w.get("[data-testid=day-lun]").text()).toContain("changé");
+      expect(buttons(w, "Imprévu")).toHaveLength(0);
+    });
+
+    test("optionnel manqué : rien ne s'ouvre", async () => {
+      const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        bundle: bundleWith(days),
+        journal: [seanceEntry("2026-11-23")],
+      });
+      await w.get("[data-testid=day-lun]").trigger("click");
+      expect(buttons(w, "Imprévu")).toHaveLength(0);
+    });
+  });
+
   describe("imprévu", () => {
     const LUN = "2026-11-23";
 
@@ -582,14 +682,51 @@ describe("HomeView", () => {
       expect(primaries(w)).toHaveLength(1);
       expect(primaries(w)[0]!.text()).toBe("Commencer");
       expect(buttons(w, "Imprévu")).toHaveLength(1);
-      // Jour d'origine : l'issue s'affiche, sans Annuler (seulement aujourd'hui).
+      // Jour d'origine : l'issue s'affiche, Annuler possible (jour passé de la semaine).
       await w.get("[data-testid=day-lun]").trigger("click");
       expect(w.get("[data-testid=day]").text()).toContain("Décalée à mardi");
-      expect(buttons(w, "Annuler")).toHaveLength(0);
+      expect(buttons(w, "Annuler")).toHaveLength(1);
       await w.get("[data-testid=day-mar]").trigger("click");
       await primaries(w)[0]!.trigger("click");
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
       expect(router.currentRoute.value.params.slug).toBe("renfo");
+    });
+
+    test("Annuler sur un jour passé de la semaine : l'entrée est effacée", async () => {
+      const dropped: JournalEntry = {
+        kind: "imprevu",
+        id: imprevuId(LUN, "renfo"),
+        date: LUN,
+        seance: "renfo",
+        reason: "other",
+        choice: "dropped",
+      };
+      const { w, store } = await mountHome({ today: "2026-11-25", journal: [dropped] });
+      await w.get("[data-testid=day-lun]").trigger("click");
+      await buttons(w, "Annuler")[0]!.trigger("click");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+      await flushPromises();
+      expect(w.get("[data-testid=day]").text()).not.toContain("laissée");
+      expect(buttons(w, "Imprévu")).toHaveLength(1);
+    });
+
+    test("séance décalée déjà faite au jour cible : pas d'Annuler au jour d'origine", async () => {
+      const moved: JournalEntry = {
+        kind: "imprevu",
+        id: imprevuId(LUN, "renfo"),
+        date: LUN,
+        seance: "renfo",
+        reason: "time",
+        choice: "moved",
+        to: "2026-11-24",
+      };
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        journal: [moved, seanceEntry("2026-11-24")],
+      });
+      await w.get("[data-testid=day-lun]").trigger("click");
+      expect(w.get("[data-testid=day]").text()).toContain("Décalée à mardi");
+      expect(buttons(w, "Annuler")).toHaveLength(0);
     });
 
     test("derniers jours : « <titre> — Imprévu · <raison> · <issue> »", async () => {

@@ -15,6 +15,7 @@ import {
   dayOf,
   effectiveItems,
   imprevuFor,
+  isItemDone,
   principalItem,
   programmeWeek,
   weekDates,
@@ -91,7 +92,7 @@ function moveTargets(a: {
 
 /**
  * Choix proposés, dans l'ordre : décaler, séance légère (avec au moins une étape jouée ce jour-là),
- * repos (santé) ou laisser tomber.
+ * repos (santé) ou laisser tomber. Séance légère seulement pour une séance d'aujourd'hui.
  * Hors programme (accès rapide, « Toutes les séances ») : seulement repos ou laisser tomber.
  */
 export function imprevuOptions(a: {
@@ -110,7 +111,8 @@ export function imprevuOptions(a: {
     ? moveTargets(a).map((to) => ({ choice: "moved", to, label: `Décaler à ${dayName(to)}` }))
     : [];
   const replaced: ImprevuOption[] =
-    health || a.painOver3 || !a.inProgramme
+    // Jour passé (clé manquée) : la séance légère serait faite aujourd'hui, pas ce jour-là.
+    health || a.painOver3 || !a.inProgramme || a.date !== a.today
       ? []
       : a.bundle.seances
           .filter((s) => s.light && s.slug !== a.seance)
@@ -174,4 +176,15 @@ export function buildImprevuEntry(a: {
     ...(a.progress !== undefined && { progress: a.progress }),
     ...(a.pain !== undefined && { pain: a.pain }),
   };
+}
+
+/**
+ * « Annuler » un imprévu : aujourd'hui ou un jour passé de la semaine en cours (même fenêtre
+ * que le bouton Imprévu d'un jour clé passé). Pas une séance décalée déjà faite à son jour
+ * cible : l'imprévu a servi, l'effacer laisserait la séance faite hors de son jour.
+ */
+export function canUndoImprevu(e: ImprevuEntry, today: string, entries: JournalEntry[]): boolean {
+  if (e.date > today || !weekDates(today).includes(e.date)) return false;
+  if (e.choice === "moved" && e.to && isItemDone({ seance: e.seance }, e.to, entries)) return false;
+  return true;
 }

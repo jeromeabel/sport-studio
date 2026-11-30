@@ -30,7 +30,9 @@ function choose(option: ImprevuOption): void {
       class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-3 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
       <DialogTitle>Imprévu</DialogTitle>
-      <DialogDescription class="sr-only">Choisir une raison, puis ce que devient la séance.</DialogDescription>
+      <DialogDescription class="sr-only"
+        >Choisir une raison, puis ce que devient la séance.</DialogDescription
+      >
       <template v-if="reason === null">
         <div class="flex flex-col gap-3">
           <Button

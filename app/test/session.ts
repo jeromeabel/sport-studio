@@ -6,7 +6,7 @@ import type { SportDb } from "../web/db";
 /** Séance en cours écrite comme le fait « Commencer » (le lecteur n'en crée jamais). */
 export async function seedSession(
   db: SportDb,
-  a: { bundle: Bundle; seance: string; day: Day; date: string; now?: number },
+  a: { bundle: Bundle; seance: string; day: Day; date: string; now?: number; replaces?: string },
 ): Promise<void> {
   const now = a.now ?? Date.now();
   const plan = buildPlan({
@@ -24,5 +24,6 @@ export async function seedSession(
     plan,
     state: createPlayer(plan, now),
     lastSeenAt: now,
+    ...(a.replaces !== undefined && { replaces: a.replaces }),
   });
 }

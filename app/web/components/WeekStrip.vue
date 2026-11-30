@@ -16,7 +16,7 @@ const emit = defineEmits<{ select: [date: string] }>();
 
 const STATUS_TEXT: Record<DayStatus, string> = {
   done: "tenu",
-  missed: "manqué",
+  missed: "pas fait",
   today: "aujourd'hui",
   upcoming: "à venir",
   rest: "repos",
