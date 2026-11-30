@@ -10,6 +10,14 @@ export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   chaussures: "chaussures de jogging",
 };
 
+/** Libellé français d'une activité libre. */
+export const ACTIVITY_LABEL: Record<Activity, string> = {
+  karate: "Karaté",
+  velo: "Vélo",
+  marche: "Marche",
+  footing: "Footing",
+};
+
 export const PLACE_LABELS: Record<Place, string> = {
   interieur: "en intérieur",
   exterieur: "en extérieur",

@@ -1,4 +1,5 @@
 import type { Component } from "vue";
+import { ACTIVITY_LABEL } from "../../domain/kit";
 import {
   Activity as ActivityIcon,
   Armchair,
@@ -38,13 +39,7 @@ const SEANCE_TYPE_ICON: Record<SeanceType, Component> = {
   kine: HandHeart,
 };
 
-/** Libellé français d'une activité libre. */
-export const ACTIVITY_LABEL: Record<Activity, string> = {
-  karate: "Karaté",
-  velo: "Vélo",
-  marche: "Marche",
-  footing: "Footing",
-};
+export { ACTIVITY_LABEL };
 
 const ACTIVITY_ICON: Record<Activity, Component> = {
   karate: HandFist,
