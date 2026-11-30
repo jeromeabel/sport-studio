@@ -68,7 +68,7 @@ const also = (shownIds: string[]) => {
             variant="outline"
             size="xl"
             class="min-w-12 border-background/60 bg-transparent px-3 text-base text-background hover:bg-transparent hover:text-background"
-            @click="router.push(`/jour/${date}/entree/${l.id}`)"
+            @click="router.push({ name: 'entry', params: { date, id: l.id } })"
             >Voir</Button
           >
         </div>

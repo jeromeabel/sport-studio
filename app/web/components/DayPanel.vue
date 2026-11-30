@@ -279,7 +279,7 @@ function onResume(): void {
 function onView(): void {
   const c = card.value;
   if (c.state === "done" && viewable.value) {
-    void router.push(`/jour/${props.date}/entree/${c.entryId}`);
+    void router.push({ name: "entry", params: { date: props.date, id: c.entryId } });
     return;
   }
   if (c.state === "empty" || c.subject.kind !== "seance") return;
