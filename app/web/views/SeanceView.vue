@@ -43,6 +43,7 @@ const plan = computed<PlanStep[]>(() =>
         day: day.value,
         week: store.currentWeek,
         adjustments: store.adjustments,
+        ...(day.value === dayOf(store.today) && { today: store.today }),
       })
     : [],
 );

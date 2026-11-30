@@ -130,3 +130,44 @@ describe("store : bundle format 1", () => {
     expect(store.bundle?.seances.length).toBeGreaterThan(0);
   });
 });
+
+describe("store : ajustement « Cette fois »", () => {
+  test("daté et durable coexistent ; effacer le daté garde le durable", async () => {
+    const db = await seeded("2026-11-23");
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    const base = {
+      seance: "renfo",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 12, rest: 60 },
+      dose: { sets: 2, reps: 8, rest: 60 },
+    };
+    await store.setAdjustment(base);
+    await store.setAdjustment({ ...base, dose: { sets: 1, reps: 8, rest: 60 }, date: "2026-11-23" });
+    expect(store.adjustments).toHaveLength(2);
+    expect(await db.adjustments.get(adjustmentKey("renfo", "pompes", "2026-11-23"))).toBeTruthy();
+    await store.clearAdjustment("renfo", "pompes", "2026-11-23");
+    expect(store.adjustments).toHaveLength(1);
+    expect(store.adjustments[0]).toMatchObject(base);
+    expect(store.adjustments[0]!.date).toBeUndefined();
+    expect(await db.adjustments.count()).toBe(1);
+  });
+
+  test("le lendemain, le daté est élagué", async () => {
+    const db = await seeded("2026-11-23");
+    await db.adjustments.put({
+      seance: "renfo",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 12, rest: 60 },
+      dose: { sets: 1, reps: 8, rest: 60 },
+      date: "2026-11-22",
+      key: adjustmentKey("renfo", "pompes", "2026-11-22"),
+    });
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.adjustments).toEqual([]);
+    expect(await db.adjustments.count()).toBe(0);
+  });
+});

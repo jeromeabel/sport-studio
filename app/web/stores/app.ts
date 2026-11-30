@@ -57,11 +57,11 @@ export const useAppStore = defineStore("app", () => {
    */
   async function pruneStale(all: Adjustment[]): Promise<Adjustment[]> {
     if (!bundle.value) return all;
-    const kept = pruneAdjustments(all, bundle.value, currentWeek.value);
+    const kept = pruneAdjustments(all, bundle.value, currentWeek.value, today.value);
     const gone = all.filter((a) => !kept.includes(a));
     if (gone.length > 0) {
       try {
-        await appDeps.db.adjustments.bulkDelete(gone.map((a) => adjustmentKey(a.seance, a.step)));
+        await appDeps.db.adjustments.bulkDelete(gone.map((a) => adjustmentKey(a.seance, a.step, a.date)));
       } catch {
         // Ajustements périmés restés en base : jamais appliqués (effectiveDose compare la base).
       }
@@ -132,13 +132,15 @@ export const useAppStore = defineStore("app", () => {
   }
 
   async function setAdjustment(a: Adjustment): Promise<void> {
-    await appDeps.db.adjustments.put({ ...a, key: adjustmentKey(a.seance, a.step) });
+    await appDeps.db.adjustments.put({ ...a, key: adjustmentKey(a.seance, a.step, a.date) });
     adjustments.value = await appDeps.db.adjustments.toArray();
   }
 
-  async function clearAdjustment(seance: string, step: string): Promise<void> {
-    await appDeps.db.adjustments.delete(adjustmentKey(seance, step));
-    adjustments.value = adjustments.value.filter((a) => !(a.seance === seance && a.step === step));
+  async function clearAdjustment(seance: string, step: string, date?: string): Promise<void> {
+    await appDeps.db.adjustments.delete(adjustmentKey(seance, step, date));
+    adjustments.value = adjustments.value.filter(
+      (a) => !(a.seance === seance && a.step === step && a.date === date),
+    );
   }
 
   return {

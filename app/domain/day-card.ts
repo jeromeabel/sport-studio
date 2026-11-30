@@ -93,6 +93,7 @@ export function dayCard(a: {
       day,
       week: a.week,
       adjustments: a.adjustments,
+      today: a.date,
     });
     return {
       kind: "seance",

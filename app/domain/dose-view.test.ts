@@ -7,6 +7,7 @@ import {
   doseText,
   effectiveDose,
   formatDose,
+  pickAdjustment,
   plannedDose,
   pruneAdjustments,
   type Adjustment,
@@ -86,11 +87,11 @@ test("effectiveDose : base null et étape sans dose", () => {
 test("pruneAdjustments : étape disparue ou dose résolue changée → abandonné", () => {
   const gone: Adjustment = { ...adj, step: "disparue" };
   const stale: Adjustment = { ...adj, basedOn: { sets: 3, reps: 8, rest: 60 } };
-  expect(pruneAdjustments([adj, gone, stale], bundle, 1)).toEqual([adj]);
+  expect(pruneAdjustments([adj, gone, stale], bundle, 1, "2026-11-23")).toEqual([adj]);
 });
 test("pruneAdjustments : changement de semaine abandonne l'ajustement périmé", () => {
-  expect(pruneAdjustments([adj], bundle, 2)).toEqual([]);
-  expect(pruneAdjustments([adj], bundle, null)).toEqual([adj]);
+  expect(pruneAdjustments([adj], bundle, 2, "2026-11-23")).toEqual([]);
+  expect(pruneAdjustments([adj], bundle, null, "2026-11-23")).toEqual([adj]);
 });
 test("pruneAdjustments : étape sans dose, base null conservée", () => {
   const onNone: Adjustment = {
@@ -99,7 +100,7 @@ test("pruneAdjustments : étape sans dose, base null conservée", () => {
     basedOn: null,
     dose: { reps: 5 },
   };
-  expect(pruneAdjustments([onNone], bundle, 1)).toEqual([onNone]);
+  expect(pruneAdjustments([onNone], bundle, 1, "2026-11-23")).toEqual([onNone]);
 });
 
 test("doseText : semaine 2 du programme, la dose change, le detail n'est plus vrai", () => {
@@ -135,4 +136,38 @@ test("doseText : ajustée → dose formatée ; rien → vide ; sans dose effecti
   expect(doseText({ adjusted: false })).toBe("");
   expect(doseText({ detail: "x", base: dose, adjusted: false })).toBe("x");
   expect(doseText({ detail: "x", dose, base: dose, adjusted: false })).toBe("x");
+});
+
+test("pickAdjustment : daté du jour avant durable ; daté d'un autre jour ignoré", () => {
+  const once: Adjustment = { ...adj, dose: { sets: 1, reps: 10, rest: 60 }, date: "2026-11-23" };
+  expect(pickAdjustment([adj, once], "renfo", "pompes", "2026-11-23")).toBe(once);
+  expect(pickAdjustment([once], "renfo", "pompes", "2026-11-24")).toBeUndefined();
+  expect(pickAdjustment([adj, once], "renfo", "pompes", "2026-11-24")).toBe(adj);
+});
+test("pruneAdjustments : daté d'un autre jour élagué, durable gardé", () => {
+  const old: Adjustment = { ...adj, date: "2026-11-22" };
+  const now: Adjustment = { ...adj, date: "2026-11-23" };
+  expect(pruneAdjustments([adj, old, now], bundle, 1, "2026-11-23")).toEqual([adj, now]);
+});
+test("buildPlan : un ajustement daté du jour s'applique", () => {
+  const once: Adjustment = { ...adj, dose: { sets: 1, reps: 10, rest: 60 }, date: "2026-11-23" };
+  const plan = buildPlan({
+    bundle,
+    seance: "renfo",
+    day: "lun",
+    week: 1,
+    adjustments: [adj, once],
+    today: "2026-11-23",
+  });
+  const step = plan.find((p) => p.step.id === "pompes")!;
+  expect(step).toMatchObject({ adjusted: true, dose: { sets: 1 } });
+  const later = buildPlan({
+    bundle,
+    seance: "renfo",
+    day: "lun",
+    week: 1,
+    adjustments: [once],
+    today: "2026-11-24",
+  });
+  expect(later.find((p) => p.step.id === "pompes")!.adjusted).toBe(false);
 });

@@ -1,5 +1,6 @@
 import { deepEqualDose, formatDose } from "./dose-view.ts";
 import { low } from "./journal.ts";
+export { adjustStep } from "./player.ts";
 import type { Dose, Range } from "./schema.ts";
 
 export const ADJUST_KEYS = ["sets", "reps", "hold", "duration", "rest"] as const;

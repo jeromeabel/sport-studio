@@ -33,7 +33,14 @@ export function useStartSession() {
     const bundle = store.bundle;
     if (!bundle) return;
     const week = store.currentWeek;
-    const plan = buildPlan({ bundle, seance: slug, day, week, adjustments: store.adjustments });
+    const plan = buildPlan({
+      bundle,
+      seance: slug,
+      day,
+      week,
+      adjustments: store.adjustments,
+      today: store.today,
+    });
     if (plan.length === 0) return;
     await player.start({
       seance: slug,

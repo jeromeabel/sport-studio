@@ -1,5 +1,5 @@
 import type { Bundle } from "./bundle.ts";
-import { effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
+import { effectiveDose, pickAdjustment, plannedDose, type Adjustment } from "./dose-view.ts";
 import { low, type Pain, type SeanceEntry, type SkipReason, type StepLog } from "./journal.ts";
 import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema.ts";
 
@@ -98,6 +98,8 @@ export function buildPlan(a: {
   day: Day;
   week: number | null;
   adjustments: Adjustment[];
+  /** Jour courant : sans lui, les ajustements « Cette fois » sont ignorés. */
+  today?: string;
 }): PlanStep[] {
   const seance = a.bundle.seances.find((s) => s.slug === a.seance);
   if (!seance) return [];
@@ -105,7 +107,7 @@ export function buildPlan(a: {
     phase.steps
       .filter((step) => isStepPlayable(step, a.day))
       .map((step): PlanStep => {
-        const adj = a.adjustments.find((x) => x.seance === a.seance && x.step === step.id);
+        const adj = pickAdjustment(a.adjustments, a.seance, step.id, a.today);
         const { dose, adjusted } = effectiveDose(
           plannedDose(a.bundle, a.seance, step.id, a.week),
           adj,
@@ -206,6 +208,35 @@ function advance(plan: PlanStep[], s: PlayerState, at: number): PlayerState {
     ? { stepIndex: s.stepIndex + 1, segmentIndex: 0 }
     : { stepIndex: s.stepIndex, segmentIndex: s.segmentIndex + 1 };
   return enter(plan, { ...s, ...next, setsDone }, at);
+}
+
+/**
+ * Change la dose de l'étape en cours sans perdre les séries faites : reprise sur la série
+ * suivante (repos et préparation qui la précèdent compris) ; si la nouvelle dose n'en a plus,
+ * l'étape est close. Passé, notes et autres étapes intacts.
+ */
+export function adjustStep(
+  plan: PlanStep[],
+  s: PlayerState,
+  dose: Dose,
+  now: number,
+): { plan: PlanStep[]; state: PlayerState } {
+  const i = s.stepIndex;
+  const cur = plan[i];
+  if (!cur) return { plan, state: s };
+  const segments = buildSegments(dose);
+  const nextPlan = plan.map((p, j) => (j === i ? { ...p, dose, adjusted: true, segments } : p));
+  const k = s.setsDone[i] ?? 0;
+  let at = 0;
+  if (k > 0) {
+    at = segments.findIndex((g) => g.kind === "work" && g.set === k + 1);
+    while (at > 0 && (segments[at - 1]!.kind === "rest" || segments[at - 1]!.kind === "prep")) at--;
+  }
+  const pos =
+    at < 0 ? { stepIndex: i + 1, segmentIndex: 0 } : { stepIndex: i, segmentIndex: at };
+  const pausedMs = s.pausedAt === null ? s.pausedMs : s.pausedMs + (now - s.pausedAt);
+  const base = { ...s, ...pos, pausedAt: null, pausedMs, endedAt: null };
+  return { plan: nextPlan, state: enter(nextPlan, base, now) };
 }
 
 function tick(plan: PlanStep[], s: PlayerState, now: number): PlayerState {
