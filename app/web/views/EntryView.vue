@@ -22,6 +22,18 @@ const title = computed(
     store.bundle?.seances.find((s) => s.slug === entry.value?.seance)?.title ?? entry.value?.seance,
 );
 const minutes = (sec: number) => `${Math.max(1, Math.round(sec / 60))} min`;
+/** « 40 min · douleur 2/10 · 2 faites » ; sans étape, pas de « 0 faite ». */
+const summary = computed(() => {
+  const e = entry.value;
+  if (!e) return "";
+  return [
+    minutes(e.durationSec),
+    e.pain !== undefined ? `douleur ${e.pain}/10` : null,
+    e.steps.length > 0 ? stepCounts(e.steps) : null,
+  ]
+    .filter((x) => x !== null)
+    .join(" · ");
+});
 
 const noteOpen = ref(false);
 let busy = false;
@@ -45,20 +57,16 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
 
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
+    <RouterLink
+      :to="`/jour/${date}`"
+      class="flex min-h-12 items-center gap-1 self-start underline underline-offset-4"
+    >
+      <ChevronLeft class="size-5" aria-hidden="true" />
+      Retour
+    </RouterLink>
     <template v-if="entry">
-      <RouterLink
-        :to="`/jour/${date}`"
-        class="flex min-h-12 items-center gap-1 self-start underline underline-offset-4"
-      >
-        <ChevronLeft class="size-5" aria-hidden="true" />
-        Retour
-      </RouterLink>
       <h1 class="text-xl font-semibold">{{ title }}</h1>
-      <p data-testid="summary" class="text-base">
-        {{ minutes(entry.durationSec) }} ·
-        <template v-if="entry.pain !== undefined">douleur {{ entry.pain }}/10 · </template>
-        {{ stepCounts(entry.steps) }}
-      </p>
+      <p data-testid="summary" class="text-base">{{ summary }}</p>
       <p v-if="entry.note" class="text-base">{{ entry.note }}</p>
       <Button type="button" variant="outline" size="xl" @click="noteOpen = true">
         {{ entry.note ? "Modifier la note" : "Ajouter une note" }}

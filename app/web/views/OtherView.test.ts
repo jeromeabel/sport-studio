@@ -148,6 +148,28 @@ describe("OtherView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
   });
 
+  test("durée de la séance remplacée absente du bundle : la dernière durée du journal", async () => {
+    const past: JournalEntry = {
+      kind: "seance",
+      id: "s-old",
+      date: "2026-11-16",
+      startedAt: "2026-11-16T10:00:00.000Z",
+      seance: "renfo",
+      durationSec: 1500,
+      note: "",
+      steps: [],
+    } as JournalEntry;
+    for (const extra of [[], [replacedByMixte]]) {
+      const db = makeDb(crypto.randomUUID());
+      await db.journal.bulkPut([past, ...extra]);
+      const { w } = await mountView("2026-11-23", bundleFixture, db);
+      expect(w.get("[data-testid=context]").text()).toBe(
+        "Aujourd'hui, à la place de Renfo (25 min)",
+      );
+      w.unmount();
+    }
+  });
+
   test("séance déjà remplacée : choisir une séance part avec ?replaces=<slug>", async () => {
     const db = makeDb(crypto.randomUUID());
     await db.journal.put(replacedByMixte);
@@ -173,6 +195,23 @@ describe("OtherView", () => {
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ label: "Yoga", replaces: "renfo" });
+  });
+
+  test("activité libre sans nom : message, pas de feuille ; le message part une fois nommée", async () => {
+    const { w } = await mountView();
+    await w
+      .findAll("button")
+      .find((b) => b.text().includes("Ajouter une activité"))!
+      .trigger("click");
+    await w.get("input[type=text]").setValue("   ");
+    await w.get("form").trigger("submit");
+    await flushPromises();
+    const msg = w.get("[data-testid=free-error]");
+    expect(msg.text()).toBe("Donne un nom à l'activité.");
+    expect(msg.attributes("role")).toBe("alert");
+    expect(document.body.querySelector("[data-testid=activity-sheet]")).toBeNull();
+    await w.get("input[type=text]").setValue("Yoga");
+    expect(w.find("[data-testid=free-error]").exists()).toBe(false);
   });
 
   test("jour passé : contexte « Lundi 23, à la place de Renfo »", async () => {

@@ -140,15 +140,21 @@ function declarePast(): Promise<void> {
 }
 
 /** « Fait » sur une séance rapide : déclarée, sans détail. */
-async function declare(): Promise<void> {
-  await store.addEntry(
-    declaredSeanceEntry({ date: store.today, seance: slug.value, now: new Date().toISOString() }),
-  );
-  await router.push({ name: "home" });
+function declare(): Promise<void> {
+  return once(async () => {
+    await store.addEntry(
+      declaredSeanceEntry({ date: store.today, seance: slug.value, now: new Date().toISOString() }),
+    );
+    await router.push({ name: "home" });
+  });
 }
 
+/** Séance en cours de cette séance, vue à sa propre date (un autre jour n'en a pas). */
 const inProgress = computed(
-  () => isSessionActive(store.session) && store.session?.seance === slug.value,
+  () =>
+    isSessionActive(store.session) &&
+    store.session?.seance === slug.value &&
+    store.session.date === date.value,
 );
 
 /**

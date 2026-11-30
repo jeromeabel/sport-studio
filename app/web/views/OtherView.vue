@@ -2,10 +2,10 @@
 import BackHome from "@/components/BackHome.vue";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import { Button } from "@/components/ui/button";
-import { computed, ref, type Component } from "vue";
+import { computed, ref, watch, type Component } from "vue";
 import { Plus, Star } from "@lucide/vue";
 import { useRouter } from "vue-router";
-import { dayCard } from "../../domain/day-card";
+import { cardSession, dayCard } from "../../domain/day-card";
 import { activityEntry } from "../../domain/gestures";
 import { dayHeading } from "../../domain/home";
 import { weekAt } from "../../domain/week";
@@ -33,18 +33,34 @@ const planned = computed(() => {
     date: date.value,
     today: store.today,
     week: weekAt(store.bundle.programme, date.value),
-    session: store.session,
+    // Même lecture que l'accueil (`DayPanel`) : la carte ne voit que ce qu'elle lit.
+    session: cardSession(store.session),
   });
   if (card.state !== "planned" || card.subject.kind !== "seance") return undefined;
   // Déjà remplacée (imprévu `replaced`) : on remplace toujours la séance d'origine.
   if (!card.replaces) {
     const { slug, title, minutes } = card.subject;
-    return { slug, title, minutes };
+    return { slug, title, minutes: minutes ?? lastSeanceMinutes(slug) };
   }
   const { slug, title } = card.replaces;
-  const minutes = store.bundle.seances.find((s) => s.slug === slug)?.minutes;
+  const minutes =
+    store.bundle.seances.find((s) => s.slug === slug)?.minutes ?? lastSeanceMinutes(slug);
   return { slug, title, minutes };
 });
+
+/** Durée sans `minutes` au bundle : celle de la dernière fois au lecteur (pas une déclaration). */
+function lastSeanceMinutes(slug: string): number | undefined {
+  const last = store.journal
+    .filter(
+      (e) =>
+        e.kind === "seance" && e.seance === slug && e.status !== "declared" && e.durationSec > 0,
+    )
+    .reduce<(typeof store.journal)[number] | undefined>(
+      (a, e) => (!a || e.date >= a.date ? e : a),
+      undefined,
+    );
+  return last?.kind === "seance" ? Math.max(1, Math.round(last.durationSec / 60)) : undefined;
+}
 
 const choices = computed(() => {
   if (!store.bundle) return { shorter: [], recent: [], all: [] };
@@ -110,13 +126,22 @@ function pick(c: Choice): void {
     label: c.label,
     icon: iconOf(c),
     ...(c.activity !== undefined && { activity: c.activity }),
-    minutes: lastDuration(store.journal, c.label) ?? c.lastMinutes,
+    minutes: c.lastMinutes,
   };
 }
 
+/** Libellé vide : un mot, pas de feuille ; il part dès qu'on retape. */
+const freeError = ref(false);
+watch(freeLabel, () => {
+  freeError.value = false;
+});
+
 function startFree(): void {
   const label = freeLabel.value.trim();
-  if (!label) return;
+  if (!label) {
+    freeError.value = true;
+    return;
+  }
   sheet.value = {
     label,
     icon: activityIcon(undefined),
@@ -214,9 +239,20 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
             <input
               v-model="freeLabel"
               type="text"
+              :aria-invalid="freeError || undefined"
+              :aria-describedby="freeError ? 'free-error' : undefined"
               class="min-h-12 rounded-lg border border-border bg-background px-3 text-base"
             />
           </label>
+          <p
+            v-if="freeError"
+            id="free-error"
+            data-testid="free-error"
+            role="alert"
+            class="text-base"
+          >
+            Donne un nom à l'activité.
+          </p>
           <Button type="submit" variant="outline" size="xl">Continuer</Button>
         </form>
       </div>

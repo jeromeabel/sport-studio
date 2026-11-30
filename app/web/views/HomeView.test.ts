@@ -424,6 +424,17 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
   });
 
+  test("« Fait » : bascule (aria-pressed) sur une mini-carte, simple bouton sur la pause", async () => {
+    const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
+    const { w } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
+    expect(miniDone(w).attributes("aria-pressed")).toBe("false");
+    const pause = w
+      .get("[data-testid=pause-bureau]")
+      .findAll("button")
+      .find((b) => b.text() === "Fait")!;
+    expect(pause.attributes("aria-pressed")).toBeUndefined();
+  });
+
   test("élément secondaire fait au lecteur : « Fait » ne l'efface pas", async () => {
     const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
     const { w, store } = await mountHome({
