@@ -46,4 +46,12 @@ describe("revueLines", () => {
     const r = await revueLines(root, "mois", "2026-11-30", new Date("2026-12-02T12:00:00"));
     expect(r.ok && r.text).toContain("Séances faites : 0");
   });
+
+  it("note de journal illisible : erreur claire, pas d'exception", async () => {
+    await mkdir(join(root, "data/journal"), { recursive: true });
+    await writeFile(join(root, "data/journal/abime.md"), "---\nkind: rien\n---\n");
+    const r = await revueLines(root, "semaine", "2026-11-30", new Date("2026-12-02T12:00:00"));
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.errors.join("\n")).toMatch(/abime\.md/);
+  });
 });

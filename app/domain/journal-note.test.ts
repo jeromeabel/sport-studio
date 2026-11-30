@@ -36,7 +36,7 @@ const activity: ActivityEntry = {
 
 const imprevu: ImprevuEntry = {
   kind: "imprevu",
-  id: "renfo-a-x1",
+  id: "imprevu-2026-11-21-renfo-a",
   date: "2026-11-21",
   seance: "renfo-a",
   reason: "time",
@@ -50,8 +50,8 @@ describe("noteFileName", () => {
     expect(noteFileName(activity)).toBe("2026-11-21-velo-z-9-x.md");
   });
 
-  it("imprévu : date, séance, id", () => {
-    expect(noteFileName(imprevu)).toBe("2026-11-21-renfo-a-x1.md");
+  it("imprévu : date, séance, id réel (`imprevu-<date>-<séance>`, nom gardé tel quel)", () => {
+    expect(noteFileName(imprevu)).toBe("2026-11-21-renfo-a-imprevu-2026-11-21-renfo-a.md");
   });
 
   it("date hostile : aucun séparateur de chemin", () => {

@@ -21,8 +21,24 @@ function bundleOf(files: Record<string, Uint8Array>): Bundle {
   });
 }
 
-/** Texte de `pnpm coach:revue` : faits de la semaine ou du mois de `date`, lus du journal. */
+/**
+ * Texte de `pnpm coach:revue` : faits de la semaine ou du mois de `date`, lus du journal.
+ * Ne lève pas : une note illisible (journal, bundle) devient une erreur claire.
+ */
 export async function revueLines(
+  root: string,
+  kind: PeriodKind,
+  date: string,
+  now: Date,
+): Promise<RevueResult> {
+  try {
+    return await revue(root, kind, date, now);
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+  }
+}
+
+async function revue(
   root: string,
   kind: PeriodKind,
   date: string,
