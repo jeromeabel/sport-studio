@@ -18,6 +18,7 @@ import { programmeSummary } from "../../domain/programme-view";
 import { dayOf } from "../../domain/week";
 import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { useCalendarView } from "../composables/useCalendarView";
 import { useAppStore } from "../stores/app";
 
 /** Calendrier continu (Mois) ou à plat (Liste) ; toucher un jour ouvre sa page. */
@@ -41,7 +42,9 @@ const input = computed<CalInput | null>(() => {
 
 /** La vue vit dans l'URL : le retour arrière depuis un jour la retrouve. */
 const view = computed<"mois" | "liste">(() => (route.query.vue === "liste" ? "liste" : "mois"));
+const preferred = useCalendarView();
 function setView(v: "mois" | "liste"): void {
+  preferred.value = v;
   if (v !== view.value) void router.replace({ query: v === "liste" ? { vue: "liste" } : {} });
 }
 
@@ -82,14 +85,23 @@ function open(date: string): void {
 
 const grid = ref<HTMLElement | null>(null);
 /**
- * Amène le mois courant en haut, son titre visible : la semaine courante suit, un mois tient
- * sur l'écran. Sans titre avant elle, la semaine au centre (jsdom n'a pas `scrollIntoView`).
+ * Amène un titre de mois en haut (`?mois=AAAA-MM`, sinon celui de la semaine courante, qui la
+ * suit : un mois tient sur l'écran). Sans titre avant elle, la semaine au centre (jsdom n'a pas
+ * `scrollIntoView`).
  */
-async function showCurrentWeek(): Promise<void> {
+async function showMonth(month?: string): Promise<void> {
   await nextTick();
+  const root = grid.value;
+  if (!root) return;
+  const asked = month
+    ? root.querySelector<HTMLElement>(`[data-testid=cal-month][data-month="${month}"]`)
+    : null;
+  if (asked && typeof asked.scrollIntoView === "function") {
+    asked.scrollIntoView({ block: "start" });
+    return;
+  }
   const nodes = [
-    ...(grid.value?.querySelectorAll<HTMLElement>("[data-testid=cal-month], [data-current-week]") ??
-      []),
+    ...root.querySelectorAll<HTMLElement>("[data-testid=cal-month], [data-current-week]"),
   ];
   const at = nodes.findIndex((n) => n.hasAttribute("data-current-week"));
   const week = nodes[at];
@@ -98,11 +110,16 @@ async function showCurrentWeek(): Promise<void> {
   if (head) head.scrollIntoView({ block: "start" });
   else week.scrollIntoView({ block: "center" });
 }
+const askedMonth = () => (typeof route.query.mois === "string" ? route.query.mois : undefined);
 onMounted(() => {
-  if (view.value === "mois") void showCurrentWeek();
+  if (route.query.vue === undefined && preferred.value === "liste") {
+    void router.replace({ query: { ...route.query, vue: "liste" } });
+    return;
+  }
+  if (view.value === "mois") void showMonth(askedMonth());
 });
 watch(view, (v) => {
-  if (v === "mois") void showCurrentWeek();
+  if (v === "mois") void showMonth();
 });
 </script>
 
@@ -159,6 +176,7 @@ watch(view, (v) => {
             <h2
               v-if="w.monthLabel"
               data-testid="cal-month"
+              :data-month="w.month"
               class="scroll-mt-4 px-2.5 pt-3 pb-1 text-base font-semibold"
             >
               {{ w.monthLabel }}

@@ -97,6 +97,7 @@ const cell = (w: VueWrapper, date: string) => w.get(`[data-testid="cal-${date}"]
 
 beforeEach(() => {
   document.body.innerHTML = "";
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -226,6 +227,58 @@ describe("CalendarView", () => {
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;
     }
+  });
+
+  test("?mois=2026-12 : le titre Décembre est amené en haut", async () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      const { w } = await mountCal({ path: "/calendrier?mois=2026-12" });
+      const head = w.get("[data-month='2026-12']");
+      expect(head.attributes("data-testid")).toBe("cal-month");
+      expect(spy).toHaveBeenCalledWith({ block: "start" });
+      expect(spy.mock.contexts.at(-1)).toBe(head.element);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  test("?mois absent de la grille : comportement actuel (mois courant)", async () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      const { w } = await mountCal({ path: "/calendrier?mois=2030-01" });
+      const el = spy.mock.contexts.at(-1) as HTMLElement;
+      expect(el.getAttribute("data-month")).toBe("2026-11");
+      expect(w.exists()).toBe(true);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  test("choisir Liste puis rouvrir : Liste", async () => {
+    const first = await mountCal();
+    await tap(first.w, "Liste");
+    expect(localStorage.getItem("calendrier-vue")).toBe("liste");
+    first.w.unmount();
+    const { w, router } = await mountCal();
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+  });
+
+  test("choisir Mois après Liste : rouvrir en Mois", async () => {
+    localStorage.setItem("calendrier-vue", "liste");
+    const { w, router } = await mountCal();
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    await tap(w, "Mois");
+    expect(localStorage.getItem("calendrier-vue")).toBe("mois");
+  });
+
+  test("préférence corrompue → Mois", async () => {
+    localStorage.setItem("calendrier-vue", "x");
+    const { w, router } = await mountCal();
+    expect(router.currentRoute.value.query.vue).toBeUndefined();
+    expect(byText(w, "Mois")[0]!.attributes("aria-pressed")).toBe("true");
   });
 
   test("bascule Mois / Liste : aria-pressed, état en ?vue=liste", async () => {

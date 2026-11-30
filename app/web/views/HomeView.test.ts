@@ -565,6 +565,11 @@ describe("HomeView", () => {
       await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
     });
 
+    test("le lien du mois porte ?mois=AAAA-MM", async () => {
+      const { w } = await mountHome({ today: "2026-11-04" });
+      expect(w.get("[data-testid=month]").attributes("href")).toBe("/calendrier?mois=2026-11");
+    });
+
     test("jour changé, appli ouverte : la carte suit le nouveau jour", async () => {
       // Dimanche 22 (rien) → lundi 23 (« renfo »).
       const { w, store } = await mountHome({ today: "2026-11-22" });
