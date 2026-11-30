@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { Backpack } from "@lucide/vue";
+import { Backpack, Check } from "@lucide/vue";
 import {
   buildImprevuEntry,
   imprevuFor,
@@ -10,6 +10,7 @@ import {
   imprevuOutcome,
   type ImprevuOption,
 } from "../../domain/imprevu";
+import { heldCounts, heldLine } from "../../domain/held";
 import type { ImprevuReason } from "../../domain/journal";
 import {
   DAY_NAMES,
@@ -32,6 +33,7 @@ import {
   principalItem,
   programmeWeek,
   weekDates,
+  weekKeys,
   type DayItemView,
 } from "../../domain/week";
 import { Button } from "@/components/ui/button";
@@ -92,6 +94,22 @@ const banner = computed(() => {
   return `${programme.value.name} · semaine ${week}/${of}${tail}`;
 });
 
+/** « Ce qui compte » : l'objectif, la clé de chaque jour de la semaine ; le reste est optionnel. */
+const matters = computed(() => {
+  const r = weekKeys({ bundle: bundle.value, entries: store.journal, today: today.value });
+  return {
+    keys: r.keys.map((k) => ({
+      date: k.date,
+      label: `${dayOf(k.date)} · ${"seance" in k.item ? titleOf(k.item.seance) : k.item.label}`,
+      done: k.done,
+    })),
+    optional: r.optional,
+  };
+});
+const held = computed(() =>
+  heldLine(heldCounts({ bundle: bundle.value, entries: store.journal, today: today.value })),
+);
+
 const session = computed(() => {
   const row = store.session;
   if (!row || !isSessionActive(row)) return null;
@@ -112,6 +130,10 @@ const unsaved = computed(() => {
 const dayKey = computed<Day>(() => dayOf(selected.value));
 const dayPlan = computed(() => prog.value?.plan.days[dayKey.value]);
 const isToday = computed(() => selected.value === today.value);
+/** Clé d'un jour passé de la semaine pas faite, sans imprévu : les choix de l'imprévu s'y ouvrent. */
+const isMissed = computed(
+  () => stripDays.value.find((d) => d.date === selected.value)?.status === "missed",
+);
 
 type ItemView = {
   key: string;
@@ -193,8 +215,16 @@ const start = (slug: string) => starter.request(slug, dayKey.value);
 
 const busy = ref(false);
 
-/** Imprévu avant de commencer : séance principale d'aujourd'hui retirée (feuille partagée). */
+/**
+ * Imprévu avant de commencer (aujourd'hui) ou sur une clé manquée (jour passé de la semaine) :
+ * séance principale du jour sélectionné retirée (feuille partagée), datée de ce jour.
+ */
 const imprevuSeance = ref<string | null>(null);
+const imprevuDate = ref(store.today);
+const openImprevu = (seance: string) => {
+  imprevuDate.value = selected.value;
+  imprevuSeance.value = seance;
+};
 const imprevuOpen = computed({
   get: () => imprevuSeance.value !== null,
   set: (o: boolean) => {
@@ -202,7 +232,7 @@ const imprevuOpen = computed({
   },
 });
 const canImprevu = (item: ItemView) =>
-  isToday.value && item.principal && !item.done && !item.imprevu;
+  (isToday.value || isMissed.value) && item.principal && !item.done && !item.imprevu;
 
 const optionsFor = (reason: ImprevuReason): ImprevuOption[] => {
   const b = bundle.value;
@@ -210,7 +240,7 @@ const optionsFor = (reason: ImprevuReason): ImprevuOption[] => {
   if (!b || !seance) return [];
   return imprevuOptions({
     bundle: b,
-    date: today.value,
+    date: imprevuDate.value,
     today: today.value,
     seance,
     reason,
@@ -228,7 +258,7 @@ async function chooseImprevu(c: { reason: ImprevuReason; option: ImprevuOption }
   const slug = bundle.value?.programme?.slug;
   await store.addEntry(
     buildImprevuEntry({
-      date: today.value,
+      date: imprevuDate.value,
       seance,
       reason: c.reason,
       option: c.option,
@@ -347,6 +377,23 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 
       <p v-if="banner" class="text-sm text-muted-foreground">{{ banner }}</p>
 
+      <section
+        v-if="programme || held"
+        data-testid="what-matters"
+        aria-label="Ce qui compte"
+        class="flex flex-col gap-1"
+      >
+        <p v-if="programme?.goal" class="text-lg font-medium">Objectif : {{ programme.goal }}</p>
+        <ul v-if="matters.keys.length" data-testid="keys" class="flex flex-wrap gap-x-4 gap-y-1">
+          <li v-for="k in matters.keys" :key="k.date" class="flex items-center gap-1">
+            <span>{{ k.label }}</span>
+            <Check v-if="k.done" class="size-4 stroke-3" role="img" aria-label="tenue" />
+          </li>
+        </ul>
+        <p v-if="matters.optional" class="text-sm text-muted-foreground">Le reste est optionnel.</p>
+        <p v-if="held" data-testid="held" class="text-muted-foreground">{{ held }}</p>
+      </section>
+
       <template v-if="programme">
         <WeekStrip :days="stripDays" :selected="selected" @select="selected = $event" />
 
@@ -357,6 +404,7 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
 
           <article v-for="item in items" :key="item.key" class="flex flex-col gap-2">
             <p class="text-lg font-medium">{{ item.label }}</p>
+            <p v-if="!item.principal" class="text-sm text-muted-foreground">optionnel</p>
             <p v-if="item.movedFrom" class="text-sm text-muted-foreground">
               décalée de {{ item.movedFrom }}
             </p>
@@ -409,7 +457,7 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
                     v-if="canImprevu(item)"
                     variant="outline"
                     size="xl"
-                    @click="imprevuSeance = item.seance"
+                    @click="openImprevu(item.seance)"
                   >
                     Imprévu
                   </Button>
@@ -418,6 +466,14 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
                   Refaire
                 </Button>
               </template>
+              <Button
+                v-if="!isToday && canImprevu(item)"
+                variant="outline"
+                size="xl"
+                @click="openImprevu(item.seance)"
+              >
+                Imprévu
+              </Button>
               <Button variant="outline" size="xl" @click="goSeance(item.seance)"
                 >Voir la séance</Button
               >
