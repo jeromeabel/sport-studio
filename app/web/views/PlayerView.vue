@@ -596,7 +596,7 @@ onMounted(async () => {
       :label="adjustTarget.label"
       :planned="adjustTarget.planned"
       :current="adjustTarget.current"
-      :adjusted="item?.adjusted ?? false"
+      :adjusted="false"
       scoped
       @validate="onAdjust"
     />

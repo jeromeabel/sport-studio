@@ -491,10 +491,9 @@ describe("ajustement par étape", () => {
     expect(buttons()).toHaveLength(2); // pompes, squats ; pas « garde » (caution)
     await buttons()[0]!.trigger("click");
     await flushPromises();
-    expect(document.body.textContent).toContain(
-      "Sur ce téléphone, tant que le programme ne change pas cette dose.",
-    );
+    expect(document.body.textContent).toContain("Pour cette séance, ou aussi les prochaines fois.");
     expect(document.body.textContent).not.toMatch(/continuer/i);
+    await click(document.querySelector("input[value=always]"));
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     expect(document.querySelector("[data-testid=adjust-preview]")!.textContent!.trim()).toBe(
       "Prévu : 3 × 10 rép. · repos 60 s → Ajusté : 2 × 10 rép. · repos 60 s",

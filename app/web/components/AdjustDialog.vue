@@ -88,7 +88,7 @@ const result = computed(() => applyValues(props.planned, values.value));
         </label>
       </fieldset>
       <Button size="xl" data-testid="adjust-validate" @click="validate"> Valider </Button>
-      <Button v-if="adjusted && !scoped" size="xl" variant="outline" @click="reset">
+      <Button v-if="adjusted" size="xl" variant="outline" @click="reset">
         Rétablir la dose prévue
       </Button>
       <Button size="xl" variant="secondary" @click="open = false">Annuler</Button>
