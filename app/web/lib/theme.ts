@@ -34,14 +34,16 @@ function metaScheme(meta: Element): "dark" | "light" | undefined {
 
 /**
  * Pose le mode d'affichage, puis aligne `theme-color`. Les `media` d'index.html restent :
- * en mode système chaque meta garde la couleur de son schéma ; en mode forcé toutes prennent
- * la couleur du mode, quel que soit le schéma du système.
+ * en mode système chaque meta garde la couleur de son schéma (une meta sans `media` prend celle
+ * du schéma réel, `systemDark`) ; en mode forcé toutes prennent la couleur du mode, quel que
+ * soit le schéma du système.
  */
-export function applyTheme(root: HTMLElement, prefs: ThemePrefs): void {
+export function applyTheme(root: HTMLElement, prefs: ThemePrefs, systemDark: boolean): void {
   delete root.dataset.theme; // reste d'un ancien réglage à deux thèmes
   root.dataset.mode = prefs.mode;
+  const system = systemDark ? "dark" : "light";
   for (const meta of root.ownerDocument.querySelectorAll('meta[name="theme-color"]')) {
-    const scheme = prefs.mode === "system" ? (metaScheme(meta) ?? "dark") : prefs.mode;
+    const scheme = prefs.mode === "system" ? (metaScheme(meta) ?? system) : prefs.mode;
     meta.setAttribute("content", THEME_COLOR[scheme]);
   }
 }
