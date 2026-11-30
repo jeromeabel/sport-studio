@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { adjustFields, adjustPreview, adjustStep, applyValues, isNoChange } from "./adjust.ts";
-import { buildSegments, createPlayer, currentSegment, reducePlayer, type PlanStep } from "./player.ts";
+import {
+  buildSegments,
+  createPlayer,
+  currentSegment,
+  reducePlayer,
+  type PlanStep,
+} from "./player.ts";
 import type { Dose } from "./schema.ts";
 import { painLine, sessionFacts } from "./session-end.ts";
 

@@ -233,7 +233,6 @@ async function resetAdjust(): Promise<void> {
 
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
-      :unsaved="starter.pending.value?.unsaved ?? false"
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />

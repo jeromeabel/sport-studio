@@ -232,8 +232,7 @@ export function adjustStep(
     at = segments.findIndex((g) => g.kind === "work" && g.set === k + 1);
     while (at > 0 && (segments[at - 1]!.kind === "rest" || segments[at - 1]!.kind === "prep")) at--;
   }
-  const pos =
-    at < 0 ? { stepIndex: i + 1, segmentIndex: 0 } : { stepIndex: i, segmentIndex: at };
+  const pos = at < 0 ? { stepIndex: i + 1, segmentIndex: 0 } : { stepIndex: i, segmentIndex: at };
   const pausedMs = s.pausedAt === null ? s.pausedMs : s.pausedMs + (now - s.pausedAt);
   const base = { ...s, ...pos, pausedAt: null, pausedMs, endedAt: null };
   return { plan: nextPlan, state: enter(nextPlan, base, now) };
@@ -414,7 +413,7 @@ export function imprevuProgress(
 
 /** Une série finie ou une étape passée : il y a quelque chose à garder. */
 export function hasProgress(s: PlayerState): boolean {
-  return s.setsDone.some((n) => n > 0) || s.skipped.some((x) => x !== null);
+  return s.stepIndex > 0 || s.setsDone.some((n) => n > 0) || s.skipped.some((x) => x !== null);
 }
 
 /** Étape atteinte : avant la courante, ou courante avec une série finie ou passée. */

@@ -470,22 +470,6 @@ describe("Imprévu pendant la séance", () => {
     expect(e).toMatchObject({ kind: "imprevu", progress: { done: 0, of: 3 }, pain: 5 });
   });
 
-  test("séance commencée hier, reprise aujourd'hui : ni décalage ni séance légère, imprévu daté d'hier", async () => {
-    // Séance du lundi 2026-11-23 (principale ce jour-là), reprise le mardi.
-    await mountAt("/seance/s/go", "[data-testid=where]", {
-      bundle: withProgramme,
-      today: "2026-11-24",
-    });
-    await openImprevu();
-    await click(byText("Pas le temps"));
-    expect(document.body.textContent).not.toContain("Décaler");
-    expect(document.body.textContent).not.toContain("Séance légère");
-    await click(byText("Laisser tomber"));
-    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
-    const [e] = await db.journal.toArray();
-    expect(e).toMatchObject({ kind: "imprevu", date: "2026-11-23", choice: "dropped" });
-  });
-
   test("Séance légère : la séance en cours s'efface, la légère démarre et s'enregistre avec `replaces`", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]", { bundle: withProgramme });
     await openImprevu();

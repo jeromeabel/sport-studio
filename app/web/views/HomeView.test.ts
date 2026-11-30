@@ -581,8 +581,8 @@ describe("HomeView", () => {
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
     });
 
-    test("une autre séance : Reprendre seul plein, Abandonner demande confirmation", async () => {
-      const { w, store, db } = await mountHome({
+    test("une autre séance : Reprendre seul plein, la carte garde ses gestes, Commencer en contour", async () => {
+      const { w } = await mountHome({
         today: "2026-11-23",
         session: { stepIndex: 3, startedAt: new Date(2026, 10, 22, 10).getTime() },
       });
@@ -590,41 +590,41 @@ describe("HomeView", () => {
       expect(block.text()).toContain("Mixte");
       expect(block.text()).toContain("Exercice 4 sur");
       expect(block.text()).toContain("commencée hier");
+      expect(buttons(w, "Abandonner")).toHaveLength(0);
       expect(full(w)).toHaveLength(1);
       expect(full(w)[0]!.text()).toBe("Reprendre");
       expect(card(w).text()).toContain("Renfo");
-
-      await tap(w, "Abandonner");
-      expect(w.text()).toContain("Abandonner cette séance ? Rien ne sera enregistré.");
-      expect(store.session).not.toBeNull();
-      await w.get("[data-testid=confirm-discard]").trigger("click");
-      await vi.waitFor(() => expect(store.session).toBeNull());
-      await flushPromises();
-      expect(await db.session.get("current")).toBeUndefined();
-      expect(buttons(w, "Reprendre")).toHaveLength(0);
-      expect(full(w)[0]!.text()).toBe("Commencer");
+      expect(buttons(w, "Commencer")).toHaveLength(1);
+      expect(buttons(w, "Commencer")[0]!.attributes("data-variant")).toBe("outline");
+      expect(card(w).text()).toContain("Pas aujourd'hui");
+      expect(card(w).text()).toContain("Autre chose");
     });
 
-    test("séance finie non enregistrée : « Enregistrer » seul plein, ouvre le lecteur", async () => {
-      const { w, router } = await mountHome({
+    test("Commencer pendant une autre séance : « sera arrêtée », confirmer l'écrit arrêtée et lance la nouvelle", async () => {
+      const { w, store, router } = await mountHome({
+        today: "2026-11-23",
+        session: { stepIndex: 2, startedAt: new Date(2026, 10, 23, 7).getTime() },
+      });
+      await tap(w, "Commencer");
+      const dialog = document.querySelector("[data-testid=replace-session]") as HTMLElement;
+      expect(dialog.textContent).toContain("« Mixte » sera arrêtée.");
+      expect(dialog.textContent).toContain("Ce qui est fait est gardé.");
+      (document.querySelector("[data-testid=confirm-replace]") as HTMLElement).click();
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
+      const stopped = store.journal.find((e) => e.kind === "seance" && e.seance === "mixte");
+      expect(stopped).toMatchObject({ status: "stopped", date: "2026-11-23" });
+      expect(store.session?.seance).toBe("renfo");
+    });
+
+    test("séance finie trouvée au chargement : écrite au journal, plus de séance en cours", async () => {
+      const { w, store } = await mountHome({
         today: "2026-11-23",
         session: { stepIndex: 1, startedAt: new Date(2026, 10, 23, 8).getTime(), finished: true },
       });
-      expect(w.get("[data-testid=unsaved]").text()).toContain("Séance à enregistrer");
-      expect(buttons(w, "Reprendre")).toHaveLength(0);
-      expect(full(w)).toHaveLength(1);
-      expect(full(w)[0]!.text()).toBe("Enregistrer");
-      await full(w)[0]!.trigger("click");
-      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
-    });
-
-    test("fin du plan atteinte sans « Terminer » : traitée comme finie", async () => {
-      const { w } = await mountHome({
-        today: "2026-11-23",
-        session: { stepIndex: 4, startedAt: new Date(2026, 10, 23, 8).getTime() }, // mixte du mardi : 4 étapes
-      });
-      expect(w.get("[data-testid=unsaved]").text()).toContain("Séance à enregistrer");
-      expect(w.text()).not.toContain("Reprendre");
+      expect(w.find("[data-testid=unsaved]").exists()).toBe(false);
+      expect(store.session).toBeNull();
+      expect(store.journal.some((e) => e.kind === "seance" && e.seance === "mixte")).toBe(true);
+      expect(w.text()).not.toContain("Séance à enregistrer");
     });
 
     test("séance en cours absente du bundle : slug en titre", async () => {

@@ -13,13 +13,7 @@ import {
   withNote,
 } from "../../domain/gestures";
 import { isHeldDay } from "../../domain/held";
-import {
-  DAY_NAMES,
-  dateOfMs,
-  isSessionActive,
-  isSessionUnsaved,
-  startedLabel,
-} from "../../domain/home";
+import { DAY_NAMES, dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import { MONTHS_FR } from "../../domain/print";
 import type { Day } from "../../domain/schema";
@@ -69,7 +63,7 @@ const now = () => new Date().toISOString();
 const weekOf = (date: string) =>
   programme.value ? programmeWeek(programme.value, date).week : null;
 
-/** Séance en cours vue par la carte : « finie » couvre aussi la fin du plan atteinte. */
+/** Séance en cours vue par la carte. */
 const cardSession = computed(() => {
   const row = store.session;
   if (!row) return null;
@@ -77,7 +71,7 @@ const cardSession = computed(() => {
     seance: row.seance,
     date: row.date,
     plan: row.plan,
-    state: { stepIndex: row.state.stepIndex, finished: isSessionUnsaved(row) },
+    state: { stepIndex: row.state.stepIndex, finished: row.state.finished },
   };
 });
 
@@ -100,7 +94,6 @@ const MARK: Record<Card["state"], StripDay["mark"]> = {
   empty: "none",
   planned: "planned",
   running: "planned",
-  unsaved: "planned",
   stopped: "planned",
   done: "done",
   dropped: "dropped",
@@ -134,11 +127,10 @@ const stripDays = computed<StripDay[]>(() =>
 const cardHoldsSession = computed(
   () =>
     card.value.state === "running" ||
-    card.value.state === "unsaved" ||
     (card.value.state === "stopped" && card.value.resumeAt !== undefined),
 );
 
-/** Séance en cours d'une autre séance (ou d'un autre jour) : bloc à part, Reprendre / Abandonner. */
+/** Séance en cours d'une autre séance : bloc à part, « Reprendre » (l'arrêt est dans le lecteur). */
 const session = computed(() => {
   const row = store.session;
   if (!row || !isSessionActive(row) || cardHoldsSession.value) return null;
@@ -149,23 +141,8 @@ const session = computed(() => {
     started: startedLabel(dateOfMs(row.state.startedAt), today.value),
   };
 });
-/** Séance finie, pas encore au journal, que la carte ne montre pas. */
-const unsaved = computed(() => {
-  const row = store.session;
-  return row && isSessionUnsaved(row) && !cardHoldsSession.value
-    ? { slug: row.seance, title: titleOf(row.seance) }
-    : null;
-});
-
-/**
- * Gestes seulement aujourd'hui ; un bloc de séance en cours garde le seul bouton plein, la carte
- * prévue perd alors ses gestes (« Commencer » remplacerait la séance en cours).
- */
-const interactive = computed(
-  () =>
-    isToday.value &&
-    !((session.value !== null || unsaved.value !== null) && card.value.state === "planned"),
-);
+/** Gestes seulement aujourd'hui. */
+const interactive = computed(() => isToday.value);
 
 /** Élément principal du jour sélectionné (programme ou décalé) : la séance d'origine. */
 const mainItem = computed(() => {
@@ -452,12 +429,6 @@ function onPauseDone(slug: string): void {
     store.addEntry(declaredSeanceEntry({ date: today.value, seance: slug, now: now() })),
   );
 }
-
-const confirming = ref(false);
-async function discard(): Promise<void> {
-  await store.discard();
-  confirming.value = false;
-}
 </script>
 
 <template>
@@ -497,51 +468,14 @@ async function discard(): Promise<void> {
         <Button variant="default" size="primary-action" @click="goPlayer(session.slug)"
           >Reprendre</Button
         >
-        <div
-          v-if="confirming"
-          role="alertdialog"
-          aria-label="Abandonner la séance"
-          class="flex flex-col gap-2"
-        >
-          <p>Abandonner cette séance ? Rien ne sera enregistré.</p>
-          <div class="flex gap-2">
-            <Button
-              variant="outline"
-              size="xl"
-              class="flex-1"
-              data-testid="confirm-discard"
-              @click="discard"
-            >
-              Abandonner
-            </Button>
-            <Button variant="secondary" size="xl" class="flex-1" @click="confirming = false"
-              >Garder</Button
-            >
-          </div>
-        </div>
-        <Button v-else variant="outline" size="xl" @click="confirming = true">Abandonner</Button>
-      </div>
-
-      <div
-        v-if="unsaved"
-        data-testid="unsaved"
-        class="flex flex-col gap-3 rounded-2xl border-2 border-foreground p-4"
-      >
-        <div>
-          <p class="text-xl font-semibold">Séance à enregistrer</p>
-          <p class="text-muted-foreground">{{ unsaved.title }}</p>
-        </div>
-        <Button variant="default" size="primary-action" @click="goPlayer(unsaved.slug)"
-          >Enregistrer</Button
-        >
       </div>
 
       <DayCard
         :card="card"
         :interactive="interactive"
+        :secondary="session !== null"
         @start="onStart"
         @resume="onResume"
-        @save="onResume"
         @drop="onDrop"
         @undo="onUndo"
         @view="onView"
@@ -619,7 +553,6 @@ async function discard(): Promise<void> {
     />
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
-      :unsaved="starter.pending.value?.unsaved ?? false"
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />

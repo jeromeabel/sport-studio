@@ -37,7 +37,6 @@ async function mountSeance(url: string, conseils: (typeof bundleFixture)["consei
   return w;
 }
 
-
 const startButtons = (w: Awaited<ReturnType<typeof mountSeance>>) =>
   w.findAll("button").filter((b) => b.text() === "Commencer");
 

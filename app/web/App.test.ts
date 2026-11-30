@@ -55,6 +55,7 @@ describe("App", () => {
       date: "2026-11-23",
     });
     appDeps.db = db;
+    appDeps.today = () => "2026-11-23"; // séance du jour : pas réglée au chargement
     const router = makeRouter(createMemoryHistory());
     router.push("/seance/renfo/go");
     await router.isReady();

@@ -5,7 +5,6 @@ import {
   ddmm,
   isSessionActive,
   msToNextMidnight,
-  isSessionUnsaved,
   sessionProgress,
   startedLabel,
 } from "./home.ts";
@@ -17,15 +16,6 @@ describe("home", () => {
     expect(isSessionActive({ plan: [1, 2], state: { finished: true, stepIndex: 1 } })).toBe(false);
     // Fin atteinte (écran de fin), pas encore `finished` : plus « en cours ».
     expect(isSessionActive({ plan: [1, 2], state: { finished: false, stepIndex: 2 } })).toBe(false);
-  });
-
-  test("isSessionUnsaved : finie, pas encore au journal", () => {
-    expect(isSessionUnsaved(null)).toBe(false);
-    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 1 } })).toBe(
-      false,
-    );
-    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: true, stepIndex: 1 } })).toBe(true);
-    expect(isSessionUnsaved({ plan: [1, 2], state: { finished: false, stepIndex: 2 } })).toBe(true);
   });
 
   test("msToNextMidnight : jusqu'au minuit local suivant", () => {
