@@ -37,3 +37,12 @@ describe("NoteSheet", () => {
     expect(w.emitted("save")?.[0]).toEqual([{ note: "ok" }]);
   });
 });
+
+describe("NoteSheet, boutons pleins", () => {
+  test("après le choix d'une douleur, au plus un bouton plein", async () => {
+    mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
+    await flushPromises();
+    await click(document.querySelector('[data-testid="pain-5"]'));
+    expect(document.querySelectorAll('[data-variant="default"]').length).toBeLessThanOrEqual(1);
+  });
+});

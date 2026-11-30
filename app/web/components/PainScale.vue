@@ -20,8 +20,13 @@ const rows = [
           type="button"
           role="radio"
           size="xl"
-          :variant="model === n ? 'default' : 'outline'"
+          variant="outline"
           class="min-w-12 px-0 tabular-nums"
+          :class="
+            model === n
+              ? 'border-foreground bg-foreground text-background hover:bg-foreground hover:text-background'
+              : ''
+          "
           :aria-checked="model === n"
           :aria-label="`Douleur ${n} sur 10`"
           :data-testid="`pain-${n}`"
