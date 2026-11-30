@@ -116,7 +116,12 @@ export type CalDay = {
   mark: Mark;
   subject: MarkSubject | null;
 };
-export type CalWeek = { monday: string; monthLabel: string | null; days: CalDay[] };
+export type CalWeek = {
+  monday: string;
+  month: string;
+  monthLabel: string | null;
+  days: CalDay[];
+};
 
 export type CalInput = {
   bundle: Bundle;
@@ -178,11 +183,13 @@ export function calendarWeeks(a: CalInput): CalWeek[] {
         subject,
       });
     }
-    const first = days.find((d) => d.num === 1);
-    const month = first ? first.date : monday === from ? monday : null;
+    const month = monday.slice(0, 7);
+    const monthNum = Number(monday.slice(5, 7));
+    const label = monday === from || Number(monday.slice(8)) <= 7;
     weeks.push({
       monday,
-      monthLabel: month === null ? null : capitalize(MONTHS_FR[Number(month.slice(5, 7)) - 1]!),
+      month,
+      monthLabel: label ? capitalize(MONTHS_FR[monthNum - 1]!) : null,
       days,
     });
   }
