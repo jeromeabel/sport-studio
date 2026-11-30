@@ -10,7 +10,12 @@ import { activityEntry } from "../../domain/gestures";
 import { dayHeading } from "../../domain/home";
 import { weekAt } from "../../domain/week";
 import type { Activity } from "../../domain/schema";
-import { lastDuration, otherChoices, type Choice } from "../../domain/other-choices";
+import {
+  activityFromLabel,
+  lastDuration,
+  otherChoices,
+  type Choice,
+} from "../../domain/other-choices";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useFavorites } from "../composables/useFavorites";
 import { useViewedDate } from "../composables/useViewedDate";
@@ -142,9 +147,11 @@ function startFree(): void {
     freeError.value = true;
     return;
   }
+  const activity = activityFromLabel(label);
   sheet.value = {
     label,
-    icon: activityIcon(undefined),
+    icon: activityIcon(activity),
+    ...(activity !== undefined && { activity }),
     minutes: lastDuration(store.journal, label),
   };
 }

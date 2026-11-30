@@ -197,6 +197,23 @@ describe("OtherView", () => {
     expect(store.journal[0]).toMatchObject({ label: "Yoga", replaces: "renfo" });
   });
 
+  test("activité libre au nom connu : garde l'activité", async () => {
+    const { w, store } = await mountView();
+    await w
+      .findAll("button")
+      .find((b) => b.text().includes("Ajouter une activité"))!
+      .trigger("click");
+    await w.get("input[type=text]").setValue("Vélo");
+    await w.get("form").trigger("submit");
+    await flushPromises();
+    [...document.body.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("C'est fait"))!
+      .click();
+    await flushPromises();
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({ label: "Vélo", activity: "velo" });
+  });
+
   test("activité libre sans nom : message, pas de feuille ; le message part une fois nommée", async () => {
     const { w } = await mountView();
     await w
