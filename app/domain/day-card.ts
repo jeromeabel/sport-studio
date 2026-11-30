@@ -5,14 +5,7 @@ import type { ActivityEntry, ImprevuEntry, JournalEntry, SeanceEntry } from "./j
 import { ACTIVITY_EQUIPMENT, formatKit } from "./kit.ts";
 import { buildPlan, planEquipment, planPlace } from "./player.ts";
 import type { Activity, DayItem, SeanceType } from "./schema.ts";
-import {
-  dayOf,
-  effectiveItems,
-  imprevuFor,
-  isItemDone,
-  principalItem,
-  programmeWeek,
-} from "./week.ts";
+import { dayOf, effectiveItems, imprevuFor, principalItem, programmeWeek } from "./week.ts";
 
 export type CardSubject =
   | {
@@ -124,10 +117,12 @@ export function dayCard(a: {
       activity: main.activity,
       label: main.label,
     };
+    // Même règle que `isItemDone` pour une activité : une entrée de cette activité ce jour-là.
     const e = entries.findLast(
-      (x) => x.kind === "activity" && x.date === a.date && x.activity === main.activity,
+      (x): x is ActivityEntry =>
+        x.kind === "activity" && x.date === a.date && x.activity === main.activity,
     );
-    if (e?.kind === "activity" && isItemDone(main, a.date, entries))
+    if (e)
       return {
         state: "done",
         subject,
@@ -147,7 +142,8 @@ export function dayCard(a: {
   );
   const stopped = same.findLast((e) => e.status === "stopped");
 
-  // 1. Séance en cours, aujourd'hui seulement (une séance finie est déjà au journal).
+  // 1. Séance en cours, aujourd'hui seulement (une séance finie est déjà au journal). Une séance
+  // arrêtée l'emporte sur sa propre reprise, pas sur une autre séance choisie pour la remplacer.
   const s = a.session;
   if (
     s &&
@@ -155,8 +151,7 @@ export function dayCard(a: {
     s.state.stepIndex < s.plan.length &&
     a.date === a.today &&
     s.date === a.date &&
-    !stopped &&
-    (s.seance === slug || s.seance === replacement)
+    (s.seance === slug ? !stopped : s.seance === replacement)
   ) {
     const subject = seanceSubject(s.seance);
     return { state: "running", subject, at: s.state.stepIndex + 1, of: s.plan.length };
@@ -236,6 +231,9 @@ export function dayCard(a: {
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+/** « 4 exercices sur 9 » ; aucun fait → « 9 exercices » (jamais « 0 exercice sur 9 »). */
+const doneOf = (done: number, of: number) =>
+  done === 0 ? plural(of, "exercice") : `${plural(done, "exercice")} sur ${of}`;
 const join = (parts: (string | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
 /** Mode d'affichage d'un jour : aujourd'hui, un jour passé, un jour à venir. */
@@ -272,16 +270,10 @@ export function cardSummary(card: DayCard, mode: DayMode = "today"): string {
       return join([
         card.subject.kind === "activity" ? "Fait" : "Faite",
         card.minutes !== undefined && `${card.minutes} min`,
-        card.done !== undefined &&
-          card.of !== undefined &&
-          `${plural(card.done, "exercice")} sur ${card.of}`,
+        card.done !== undefined && card.of !== undefined && doneOf(card.done, card.of),
         card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     case "stopped":
-      return join([
-        "Arrêtée",
-        `${card.minutes} min`,
-        `${plural(card.done, "exercice")} sur ${card.of}`,
-      ]);
+      return join(["Arrêtée", `${card.minutes} min`, doneOf(card.done, card.of)]);
   }
 }
