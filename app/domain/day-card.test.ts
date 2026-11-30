@@ -354,3 +354,56 @@ describe("cardSession", () => {
     });
   });
 });
+
+describe("dayCard : activité principale remplacée", () => {
+  test("karaté remplacé par une activité : carte faite, replaces = karaté", () => {
+    const c = card(
+      [
+        activityEntry({
+          date: MAR,
+          label: "Vélo",
+          activity: "velo",
+          replaces: "karate",
+          durationMin: 40,
+        }),
+      ],
+      {},
+      MAR,
+    );
+    expect(c).toMatchObject({
+      state: "done",
+      subject: { kind: "activity", label: "Vélo" },
+      minutes: 40,
+      replaces: { slug: "karate", title: "Karaté" },
+    });
+  });
+  test("karaté remplacé par une séance déclarée : declared true", () => {
+    const c = card(
+      [
+        seanceEntry({
+          date: MAR,
+          seance: "legere",
+          replaces: "karate",
+          status: "declared",
+          steps: [],
+        }),
+      ],
+      {},
+      MAR,
+    );
+    expect(c).toMatchObject({
+      state: "done",
+      declared: true,
+      subject: { kind: "seance", slug: "legere" },
+      replaces: { slug: "karate", title: "Karaté" },
+    });
+  });
+  test("karaté remplacé par une séance arrêtée : reste prévu", () => {
+    const c = card(
+      [seanceEntry({ date: MAR, seance: "legere", replaces: "karate", status: "stopped" })],
+      {},
+      MAR,
+    );
+    expect(c.state).toBe("planned");
+  });
+});

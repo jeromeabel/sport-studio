@@ -494,3 +494,18 @@ describe("weekKeys", () => {
     expect(r).toEqual({ keys: [], optional: 0 });
   });
 });
+
+describe("isItemDone : activité principale remplacée", () => {
+  const item = { activity: "karate", label: "Karaté", main: true } as const;
+  test("séance faite avec replaces = activité : faite", () => {
+    const e = seanceEntry("2026-12-01", "souplesse", "karate");
+    expect(isItemDone(item, "2026-12-01", [e])).toBe(true);
+  });
+  test("séance arrêtée à la place : pas faite", () => {
+    const e = {
+      ...seanceEntry("2026-12-01", "souplesse", "karate"),
+      status: "stopped",
+    } as JournalEntry;
+    expect(isItemDone(item, "2026-12-01", [e])).toBe(false);
+  });
+});

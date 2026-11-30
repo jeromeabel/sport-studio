@@ -134,7 +134,7 @@ export function isPrincipalSeance(
   return !!main && "seance" in main && main.seance === seance;
 }
 
-/** Séance : faite ce jour-là, ou remplacée par une séance ou une activité faite (`replaces`). */
+/** Élément : fait ce jour-là, ou remplacé par une séance ou une activité faite (`replaces` = slug de séance ou identifiant d'activité). */
 export function isItemDone(item: DayItem, date: string, entries: JournalEntry[]): boolean {
   return entries.some((e) => {
     if (e.date !== date) return false;
@@ -143,7 +143,11 @@ export function isItemDone(item: DayItem, date: string, entries: JournalEntry[])
         (e.kind === "seance" && e.seance === item.seance) ||
         ((e.kind === "seance" || e.kind === "activity") && e.replaces === item.seance)
       );
-    return e.kind === "activity" && e.activity === item.activity;
+    return (
+      (e.kind === "activity" && e.activity === item.activity) ||
+      (e.kind === "seance" && e.status !== "stopped" && e.replaces === item.activity) ||
+      (e.kind === "activity" && e.replaces === item.activity)
+    );
   });
 }
 

@@ -19,7 +19,7 @@ export type CardSubject =
     }
   | { kind: "activity"; activity?: Activity; label: string };
 
-/** Séance prévue remplacée : `slug` pour le journal et les routes, `title` pour l'affichage. */
+/** Élément prévu remplacé (séance ou activité) : `slug` (slug de séance ou identifiant d'activité) pour le journal et les routes, `title` pour l'affichage. */
 export type Replaced = { slug: string; title: string };
 
 export type DayCard =
@@ -111,6 +111,42 @@ export function dayCard(a: {
     };
   };
 
+  const doneFrom = (
+    finished: SeanceEntry | ActivityEntry,
+    replaces: Replaced,
+    plannedSlug: string,
+  ): DayCard => {
+    if (finished.kind === "activity")
+      return {
+        state: "done",
+        subject: {
+          kind: "activity",
+          ...(finished.activity !== undefined && { activity: finished.activity }),
+          label: finished.label,
+        },
+        entryId: finished.id,
+        ...(finished.durationMin !== undefined && { minutes: finished.durationMin }),
+        replaces,
+        declared: false,
+      };
+    const declared = finished.status === "declared";
+    return {
+      state: "done",
+      subject: seanceSubject(finished.seance),
+      entryId: finished.id,
+      declared,
+      ...(!declared && {
+        minutes: Math.round(finished.durationSec / 60),
+      }),
+      ...(!declared &&
+        finished.steps.length > 0 && {
+          done: finished.steps.filter((x) => x.state === "done").length,
+          of: finished.steps.length,
+        }),
+      ...(finished.seance !== plannedSlug && { replaces }),
+    };
+  };
+
   if (!("seance" in main)) {
     const subject: CardSubject = {
       kind: "activity",
@@ -130,6 +166,14 @@ export function dayCard(a: {
         ...(e.durationMin !== undefined && { minutes: e.durationMin }),
         declared: false,
       };
+    const by = entries.findLast(
+      (x): x is SeanceEntry | ActivityEntry =>
+        (x.kind === "activity" || (x.kind === "seance" && x.status !== "stopped")) &&
+        x.date === a.date &&
+        x.replaces === main.activity,
+    );
+    if (by && main.activity !== undefined)
+      return doneFrom(by, { slug: main.activity, title: main.label }, main.activity);
     return { state: "planned", subject };
   }
 
@@ -167,37 +211,7 @@ export function dayCard(a: {
     replacing.findLast(
       (e): e is SeanceEntry | ActivityEntry => e.kind !== "seance" || e.status !== "stopped",
     );
-  if (finished) {
-    if (finished.kind === "activity")
-      return {
-        state: "done",
-        subject: {
-          kind: "activity",
-          ...(finished.activity !== undefined && { activity: finished.activity }),
-          label: finished.label,
-        },
-        entryId: finished.id,
-        ...(finished.durationMin !== undefined && { minutes: finished.durationMin }),
-        replaces: replaced(slug),
-        declared: false,
-      };
-    const declared = finished.status === "declared";
-    return {
-      state: "done",
-      subject: seanceSubject(finished.seance),
-      entryId: finished.id,
-      declared,
-      ...(!declared && {
-        minutes: Math.round(finished.durationSec / 60),
-      }),
-      ...(!declared &&
-        finished.steps.length > 0 && {
-          done: finished.steps.filter((x) => x.state === "done").length,
-          of: finished.steps.length,
-        }),
-      ...(finished.seance !== slug && { replaces: replaced(slug) }),
-    };
-  }
+  if (finished) return doneFrom(finished, replaced(slug), slug);
 
   // 3. Arrêtée.
   if (stopped) {

@@ -140,3 +140,20 @@ describe("heldLine", () => {
     expect(heldLine({ week: 0, month: 0 })).toBeNull();
   });
 });
+
+describe("isHeldDay : activité principale remplacée", () => {
+  test("jour de karaté remplacé par une séance : tenu", () => {
+    const bk: Bundle = {
+      ...b,
+      programme: {
+        ...programmeFixture,
+        schedule: programmeFixture.schedule.map((w) => ({
+          ...w,
+          days: { mar: { items: [{ activity: "karate", label: "Karaté", main: true }] } },
+        })),
+      },
+    };
+    expect(isHeldDay("2026-11-03", [], bk)).toBe(false);
+    expect(isHeldDay("2026-11-03", [seance("2026-11-03", "mixte", "karate")], bk)).toBe(true);
+  });
+});
