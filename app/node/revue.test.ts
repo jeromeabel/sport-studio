@@ -1,0 +1,44 @@
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { entryToNote } from "../domain/journal-note.ts";
+import { revueLines } from "./revue.ts";
+
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "revue-"));
+  await cp("app/demo/studio", root, { recursive: true });
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe("revueLines", () => {
+  it("lit studio et journal, compte la clé du lundi comme tenue", async () => {
+    await mkdir(join(root, "data/journal"), { recursive: true });
+    const note = entryToNote({
+      kind: "seance",
+      id: "renfo-demo-1",
+      date: "2026-11-30",
+      startedAt: "2026-11-30T08:00:00Z",
+      seance: "renfo-demo",
+      durationSec: 600,
+      pain: 0,
+      note: "",
+      steps: [],
+    });
+    await writeFile(join(root, "data/journal/2026-11-30-renfo-demo-1.md"), note);
+    const r = await revueLines(root, "semaine", "2026-11-30", new Date("2026-12-02T12:00:00"));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.text).toContain("Revue semaine du 2026-11-30 au 2026-12-02 (3 jours)");
+    expect(r.text).toContain("Jours tenus : 1 / 3");
+    expect(r.text).toContain("Séances faites : 1");
+  });
+
+  it("journal absent : comptes à zéro", async () => {
+    const r = await revueLines(root, "mois", "2026-11-30", new Date("2026-12-02T12:00:00"));
+    expect(r.ok && r.text).toContain("Séances faites : 0");
+  });
+});
