@@ -61,13 +61,13 @@ const lineIcon = (l: WeeklyLine) =>
             v-for="l in summary.weekly"
             :key="l.key"
             data-testid="ligne"
-            class="hover-tint flex min-h-12 items-center gap-3 rounded-lg"
+            class="flex min-h-12 items-center gap-3"
           >
             <component :is="lineIcon(l)" class="size-5 shrink-0" aria-hidden="true" />
             <RouterLink
               v-if="l.seance"
               :to="{ name: 'seance', params: { slug: l.seance } }"
-              class="inline-flex min-h-12 flex-1 items-center underline underline-offset-4"
+              class="hover-tint inline-flex min-h-12 flex-1 cursor-pointer items-center rounded-md underline underline-offset-4"
               >{{ l.label }}</RouterLink
             >
             <span v-else class="flex-1">{{ l.label }}</span>

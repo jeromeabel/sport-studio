@@ -111,6 +111,8 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   };
   const shot = async (name: string, fullPage = true) => {
     await settle();
+    // Souris posée là où le dernier clic a eu lieu : une rangée resterait teintée au survol.
+    if (!mobile) await page.mouse.move(0, 0);
     const file = join(dir, `${String(++n).padStart(2, "0")}-${name}.png`);
     await page.screenshot({ path: file, fullPage, animations: "disabled" });
     shots.push({ combo, name, file });

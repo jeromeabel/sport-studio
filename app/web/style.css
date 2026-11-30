@@ -167,7 +167,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--background);
+  background: var(--page);
   color: var(--foreground);
   font-family:
     "Atkinson Hyperlegible Next Variable",
