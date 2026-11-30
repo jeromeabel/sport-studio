@@ -305,6 +305,14 @@ describe("imprevuOptions : séance légère, repos, laisser tomber", () => {
     ]);
   });
 
+  test("jour passé (clé manquée) : décaler après aujourd'hui, jamais de séance légère", () => {
+    // Clé de lundi manquée, notée mercredi : la séance légère serait faite mercredi, pas lundi.
+    const opts = imprevuOptions({ ...base, today: "2026-11-25" });
+    expect(opts.map((o) => o.choice)).not.toContain("replaced");
+    expect(opts.at(-1)).toEqual({ choice: "dropped", label: "Laisser tomber" });
+    expect(movedTo(opts).every((d) => d > "2026-11-25")).toBe(true);
+  });
+
   test("ligne santé fixe", () => {
     expect(HEALTH_LINE).toBe("En cas de doute, voir avec le soignant.");
   });

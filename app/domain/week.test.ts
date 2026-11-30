@@ -13,6 +13,7 @@ import {
   principalItem,
   programmeWeek,
   weekDates,
+  weekKeys,
 } from "./week.ts";
 
 const lun: DayPlan = { items: [{ seance: "renfo", main: true }] };
@@ -337,5 +338,53 @@ describe("isPrincipalSeance", () => {
   test("sans programme : jamais", () => {
     const b = { ...bundleFixture, programme: null };
     expect(isPrincipalSeance(b, "2026-11-23", [], "renfo")).toBe(false);
+  });
+});
+
+describe("weekKeys", () => {
+  test("une clé par jour à élément principal ; le reste compté comme optionnel", () => {
+    const days = {
+      lun: {
+        items: [
+          { seance: "renfo", main: true },
+          { activity: "marche" as const, label: "Marche" },
+        ],
+      },
+      mer: mer,
+    };
+    const b = {
+      ...bundleFixture,
+      programme: { ...prog, schedule: prog.schedule.map((w) => ({ ...w, days })) },
+    };
+    const r = weekKeys({ bundle: b, entries: [seanceEntry("2026-11-23")], today: "2026-11-25" });
+    expect(r.keys).toEqual([
+      { date: "2026-11-23", item: { seance: "renfo", main: true }, done: true },
+      { date: "2026-11-25", item: { activity: "marche", label: "Marche" }, done: false },
+    ]);
+    expect(r.optional).toBe(1);
+  });
+
+  test("séance décalée vers un jour de repos : elle y devient la clé", () => {
+    const moved: ImprevuEntry = {
+      kind: "imprevu",
+      id: imprevuId("2026-11-23", "renfo"),
+      date: "2026-11-23",
+      seance: "renfo",
+      reason: "time",
+      choice: "moved",
+      to: "2026-11-27",
+    };
+    const r = weekKeys({ bundle: bundleFixture, entries: [moved], today: "2026-11-23" });
+    expect(r.keys.map((k) => k.date)).toEqual(["2026-11-23", "2026-11-25", "2026-11-27"]);
+    expect(r.keys[2]!.item).toMatchObject({ seance: "renfo", movedFrom: "2026-11-23" });
+  });
+
+  test("sans programme : aucune clé", () => {
+    const r = weekKeys({
+      bundle: { ...bundleFixture, programme: null },
+      entries: [],
+      today: "2026-11-25",
+    });
+    expect(r).toEqual({ keys: [], optional: 0 });
   });
 });

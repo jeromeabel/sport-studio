@@ -144,3 +144,29 @@ export function dayStatus(a: {
   if (a.date > a.today || (a.start !== null && a.date < a.start)) return "upcoming";
   return "missed";
 }
+
+/** Clé d'un jour de la semaine : son élément principal effectif. */
+export type WeekKey = { date: string; item: DayItemView; done: boolean };
+
+/**
+ * « Ce qui compte » : l'élément principal effectif de chaque jour de la semaine de `today`
+ * (programme ou séance décalée) ; les autres éléments sont optionnels (comptés seulement).
+ */
+export function weekKeys(a: { bundle: Bundle | null; entries: JournalEntry[]; today: string }): {
+  keys: WeekKey[];
+  optional: number;
+} {
+  const p = a.bundle?.programme;
+  if (!p) return { keys: [], optional: 0 };
+  const keys: WeekKey[] = [];
+  let optional = 0;
+  for (const date of weekDates(a.today)) {
+    const plan = programmeWeek(p, date).plan.days[dayOf(date)];
+    const items = effectiveItems(plan, date, a.entries, a.bundle);
+    const main = principalItem({ items });
+    if (!main) continue;
+    keys.push({ date, item: main, done: isItemDone(main, date, a.entries) });
+    optional += items.length - 1;
+  }
+  return { keys, optional };
+}

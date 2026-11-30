@@ -37,8 +37,7 @@ export function heldCounts(a: {
   entries: JournalEntry[];
   today: string;
 }): HeldCounts {
-  const count = (dates: string[]) =>
-    dates.filter((d) => isHeldDay(d, a.entries, a.bundle)).length;
+  const count = (dates: string[]) => dates.filter((d) => isHeldDay(d, a.entries, a.bundle)).length;
   return {
     week: count(weekDates(a.today).filter((d) => d <= a.today)),
     month: count(datesBetween(`${a.today.slice(0, 8)}01`, a.today)),
