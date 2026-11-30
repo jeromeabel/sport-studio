@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { Backpack, Check } from "@lucide/vue";
+import { Backpack, Check, ChevronRight } from "@lucide/vue";
 import {
   buildImprevuEntry,
   canUndoImprevu,
@@ -524,8 +524,14 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
         </Button>
       </section>
 
-      <details data-testid="all-seances" :open="!programme" class="flex flex-col gap-2">
-        <summary class="flex min-h-12 cursor-pointer items-center text-base font-semibold">
+      <details data-testid="all-seances" :open="!programme" class="group flex flex-col gap-2">
+        <summary
+          class="flex min-h-12 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden"
+        >
+          <ChevronRight
+            class="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
           Toutes les séances
         </summary>
         <ul class="flex flex-col">
