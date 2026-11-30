@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ChevronRight } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import ViewHeader from "@/components/ViewHeader.vue";
+import { frenchSpacing } from "../../domain/french-spacing";
 import { programmeSummary, shortDate, type WeeklyLine } from "../../domain/programme-view";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
@@ -22,8 +24,9 @@ const lineIcon = (l: WeeklyLine) =>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader :title="summary ? summary.goal : 'Programme'">
+    <ViewHeader title="Programme">
       <template v-if="summary">
+        <p v-if="summary.goal" data-testid="objectif">{{ summary.goal }}</p>
         <p data-testid="periode" class="text-muted-foreground">{{ period }}</p>
         <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
           <i
@@ -96,11 +99,21 @@ const lineIcon = (l: WeeklyLine) =>
 
       <section v-if="summary.rules.length > 0" class="flex flex-col gap-1">
         <h2 class="text-sm font-semibold text-muted-foreground">Règles</h2>
-        <div v-for="r in summary.rules" :key="r.title" class="flex flex-col gap-1">
-          <p class="font-semibold">{{ r.title }}</p>
-          <ul class="flex flex-col gap-1">
-            <li v-for="item in r.items" :key="item">{{ item }}</li>
-          </ul>
+        <div class="flex flex-col divide-y divide-border">
+          <details v-for="r in summary.rules" :key="r.title" data-testid="regle" class="group">
+            <summary
+              class="flex min-h-12 cursor-pointer list-none items-center gap-3 font-semibold"
+            >
+              <ChevronRight
+                class="size-5 shrink-0 transition-transform group-open:rotate-90"
+                aria-hidden="true"
+              />
+              {{ frenchSpacing(r.title) }} ({{ r.items.length }})
+            </summary>
+            <ul class="list-disc space-y-3 pb-4 pl-8">
+              <li v-for="item in r.items" :key="item">{{ frenchSpacing(item) }}</li>
+            </ul>
+          </details>
         </div>
       </section>
 

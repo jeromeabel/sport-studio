@@ -46,7 +46,8 @@ async function mountProgramme(today: string, bundle: Bundle = withRules) {
 describe("Vue Programme", () => {
   test("objectif, période et barre d'avancement", async () => {
     const { w } = await mountProgramme("2026-11-02");
-    expect(w.get("h1").text()).toBe("Régularité");
+    expect(w.get("h1").text()).toBe("Programme");
+    expect(w.get('[data-testid="objectif"]').text()).toBe("Régularité");
     expect(w.get('[data-testid="periode"]').text()).toBe("2 nov. → 29 nov. · 4 semaines");
     const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
     expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "false", "false", "false"]);
@@ -108,7 +109,10 @@ describe("Vue Programme", () => {
     const { w } = await mountProgramme("2026-11-11");
     expect(w.text()).toContain("Règles");
     expect(w.text()).toContain("Jambes");
-    expect(w.text()).toContain("Un jour entre deux séances dures");
+    const d = w.get('[data-testid="regle"]');
+    expect(d.get("summary").text()).toBe("Jambes (1)");
+    expect(d.attributes("open")).toBeUndefined();
+    expect(d.text()).toContain("Un jour entre deux séances dures");
   });
 
   test("programme fini : terminé, pas de Chaque semaine", async () => {
