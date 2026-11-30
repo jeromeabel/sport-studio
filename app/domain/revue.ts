@@ -85,7 +85,8 @@ export function buildReview(a: {
       const at = { date: e.date, seance: e.seance };
       if (e.pain > END_PAIN) r.pains.push({ ...at, what: "fin", pain: e.pain });
       for (const s of e.steps) {
-        if (s.pain !== undefined) r.pains.push({ ...at, what: "étape", label: s.label, pain: s.pain });
+        if (s.pain !== undefined)
+          r.pains.push({ ...at, what: "étape", label: s.label, pain: s.pain });
         if (s.state === "skipped" && s.reason === "pain") {
           r.pains.push({ ...at, what: "passée", label: s.label });
         }
@@ -108,7 +109,8 @@ export function reviewText(r: Review, titleOf: (slug: string) => string): string
   const reasons = Object.entries(r.reasons)
     .map(([k, v]) => `${IMPREVU_REASON_TEXT[k as ImprevuReason]} ×${v}`)
     .join(", ");
-  const light = r.seances.light > 0 ? ` (dont ${r.seances.light} à la place d'une séance prévue)` : "";
+  const light =
+    r.seances.light > 0 ? ` (dont ${r.seances.light} à la place d'une séance prévue)` : "";
   const lines = [
     `Revue ${r.period.kind} du ${r.period.from} au ${r.period.to} (${r.days} jours)`,
     `Jours tenus : ${r.held} / ${r.days}`,

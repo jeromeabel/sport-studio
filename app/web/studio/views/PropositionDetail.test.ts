@@ -337,7 +337,10 @@ describe("PropositionDetail", () => {
 
   test("séance : variante légère → base nommée", async () => {
     const n = seanceNote();
-    n.proposition = { ...n.proposition!, variantOf: "renfo-demo" } as PropositionNote["proposition"];
+    n.proposition = {
+      ...n.proposition!,
+      variantOf: "renfo-demo",
+    } as PropositionNote["proposition"];
     const { w } = await mountDetail([n]);
     expect(w.find("[data-testid=variant-of]").text()).toBe("Variante légère de Renfo démo");
     const { w: plain } = await mountDetail([seanceNote()]);

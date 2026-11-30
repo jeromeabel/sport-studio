@@ -66,7 +66,9 @@ describe("variantIssues", () => {
   });
 
   it("repos plus court ou côté : libres", () => {
-    const v = light([[st("bbb222", { dose: { sets: 2, rest: 30 } }), st("ccc333", { status: "caution" })]]);
+    const v = light([
+      [st("bbb222", { dose: { sets: 2, rest: 30 } }), st("ccc333", { status: "caution" })],
+    ]);
     expect(variantIssues(v, base)).toEqual([]);
   });
 
@@ -80,7 +82,9 @@ describe("variantIssues", () => {
 
   it("ordre des étapes reprises de la base : gardé", () => {
     const v = light([[st("eee555"), st("aaa111")]]);
-    expect(variantIssues(v, base)).toEqual(["étape aaa111 : avant eee555 dans renfo, ordre à garder"]);
+    expect(variantIssues(v, base)).toEqual([
+      "étape aaa111 : avant eee555 dans renfo, ordre à garder",
+    ]);
   });
 
   it("étape nouvelle (id hors base) : acceptée ici", () => {

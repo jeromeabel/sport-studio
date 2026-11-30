@@ -1,6 +1,6 @@
 ---
 name: coach
-description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. Mode conseil (« conseils sur le pont fessier ») : quelques conseils courts ancrés à un exercice ou une séance, en proposition. N'écrit que dans data/propositions/ ; l'utilisateur décide dans le studio.
+description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode légère (« une version légère de renfo ») : variante `light` d'une séance pour les jours d'imprévu. Mode revue (« revue de la semaine », « revue du mois ») : lit les faits de `pnpm coach:revue` (jours tenus, imprévus, douleurs) et propose au plus quelques suites. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. Mode conseil (« conseils sur le pont fessier ») : quelques conseils courts ancrés à un exercice ou une séance, en proposition. N'écrit que dans data/propositions/ ; l'utilisateur décide dans le studio.
 ---
 
 # coach
@@ -18,7 +18,8 @@ Les soignants ont le dernier mot.
 2. Les `rules` du programme actif (`data/programmes/`) et sa semaine en cours.
 3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.
 4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices.
-5. Mode point : le journal `data/journal/*.md` et les séances citées.
+5. Mode point : le journal `data/journal/*.md` et les séances citées. Mode revue : d'abord la
+   sortie de `pnpm coach:revue`, puis les notes de journal qu'elle cite.
 6. Mode conseil : en plus des lectures 1, 3 et 4 (profil dont les avis de soignants, savoir,
    catalogue), le journal de l'exercice ou de la séance visés et les conseils déjà dans
    `data/conseils/` (ne pas les redire).
@@ -85,6 +86,78 @@ Déclencheur : « fais-moi une séance … ».
 
    Un brouillon peut joindre une proposition `conseil` séparée (mode conseil), par exemple pour
    un exercice du brouillon qui demande une consigne.
+
+## Mode légère
+
+Déclencheur : « version légère de … », « séance légère pour les jours sans temps », ou une revue
+qui montre que la séance d'un jour saute souvent.
+
+But : une séance courte, à ranger dans la bibliothèque, que l'imprévu « séance légère » propose
+à la place de la séance prévue. Elle part d'une séance existante (la **base**).
+
+1. Lire la base (`data/seances/<base>.md`) et le journal de ses dernières séances.
+2. Alléger, sans jamais durcir : garder l'échauffement et le retour au calme, réduire le corps
+   (moins d'étapes, moins de séries, tenues plus courtes). Viser environ la moitié de la durée.
+3. Une étape reprise de la base **garde son `id`** ; sa dose ne dépasse jamais celle de la base
+   (champ par champ : `sets`, `reps`, `hold`, `duration` ; `rest` et `side` libres) ; l'ordre de
+   la base est gardé. Étape `paused` : la retirer (ou la laisser `paused`). Étape `caution` :
+   garder `status: caution`.
+4. Proposition `seance` (comme le mode séance) avec `variantOf: <base>`, `light: true` dans
+   `seance`, `slug` différent de la base (ex. `<base>-legere`), titre « … légère ».
+   `coach:check` refuse une variante plus dure que sa base.
+
+   ```yaml
+   ---
+   kind: seance
+   date: 2026-12-07
+   status: open
+   summary: Renfo légère, environ 15 minutes
+   slug: renfo-legere
+   variantOf: renfo
+   seance:
+     title: Renfo légère
+     light: true
+     phases:
+       - title: Échauffement
+         steps:
+           - { id: ab12cd, slug: marche-sur-place, label: Marche sur place, dose: { duration: 60 } }
+       - title: Corps
+         steps:
+           - { id: cd34ef, slug: pont-fessier, label: Pont fessier, dose: { sets: 1, reps: 10, rest: 60 } }
+       - title: Retour au calme
+         steps:
+           - { id: ef56gh, slug: etirement-doux, label: Étirement doux, dose: { hold: 30, side: true } }
+   sources:
+     - { text: "Variante de renfo : mêmes étapes, une série au lieu de deux" }
+   ---
+   Raisonnement en clair.
+   ```
+
+5. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`. Montrer le `summary`. Dans le
+   studio, « Ouvrir dans l'éditeur » crée la séance ; une fois compilée et importée, l'imprévu du
+   téléphone la propose (« Séance légère : … ») à la place d'une séance du programme. Rien à
+   changer dans le programme.
+
+## Mode revue
+
+Déclencheur : « revue de la semaine », « revue du mois », « comment s'est passé le mois ».
+
+1. Lancer `pnpm coach:revue semaine` (ou `mois`, et une date `AAAA-MM-JJ` pour une période
+   passée). Ce sont **les faits** : ne rien recompter à la main, ne rien ajouter.
+2. Garde-fous d'abord : signal d'alerte dans une note → « consulter », rien d'autre. Raison
+   « Santé / douleur » deux fois ou plus, ou une même étape douloureuse deux fois → « voir avec le
+   soignant », sans autre suite sur cette étape.
+3. Répondre en **5 lignes au plus** : jours tenus (un fait, jamais un reproche, jamais de série
+   ni de comparaison avec une autre période), ce qui a sauté et pourquoi (les raisons de
+   l'imprévu, telles quelles), les douleurs datées. Un imprévu n'est jamais un échec.
+4. Puis **au plus trois suites**, chacune existante, à écrire seulement après un oui :
+   - même séance sautée deux fois ou plus pour « Pas le temps » ou « Fatigue », et pas de séance
+     légère qui la remplace → mode légère ;
+   - assez de séances notées pour décider d'un palier → mode point ;
+   - consigne qui manque sur une étape souvent passée → mode conseil.
+   Rien de net : le dire, ne rien proposer. Régularité avant intensité : jamais « monter » pour
+   rattraper une semaine creuse.
+5. La revue elle-même ne s'écrit pas en proposition : elle reste dans la conversation.
 
 ## Mode point
 
