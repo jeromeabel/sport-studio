@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe("PlayerView : disposition", () => {
-  test("une seule action principale à chaque segment, pas de Terminer hors menu, Ensuite pendant le repos", async () => {
+  test("une seule action principale à chaque segment, pas de Terminer hors menu, À suivre pendant le repos", async () => {
     await mountPlayer();
     expect(w.get("[data-testid=where]").text()).toBe("1/2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
@@ -143,16 +143,39 @@ describe("PlayerView : disposition", () => {
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("REPOS");
     expect(w.get("[data-testid=timer]").text()).toBe("30");
-    expect(w.text()).toContain("Ensuite : série 2/2");
-    expect(w.findAll("button").some((b) => b.text() === "Passer le repos")).toBe(true);
+    expect(w.text()).toContain("À suivre : série 2/2");
+    expect(primary().text()).toBe("Passer le repos");
+    expect(w.findAll("button").some((b) => b.text() === "Pause")).toBe(false);
     checkLayout();
+  });
 
-    await primary().trigger("click"); // Pause
+  test("repos : « +15 s » ajoute 15 s ; « −15 s » sous 15 s restantes finit le repos", async () => {
+    await mountPlayer();
+    await primary().trigger("click"); // Démarrer
+    await advance(5 * SEC);
+    await advance(20 * SEC);
+    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.get("[data-testid=timer]").text()).toBe("30");
+    await byLabel("+15 s").trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).toBe("EN PAUSE");
-    expect(w.get("[data-testid=timer]").classes()).toContain("opacity-40");
-    expect(primary().text()).toBe("Reprendre");
-    checkLayout();
+    expect(w.get("[data-testid=timer]").text()).toBe("45");
+    await advance(35 * SEC);
+    expect(w.get("[data-testid=timer]").text()).toBe("10");
+    await byLabel("−15 s").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=label]").text()).not.toBe("REPOS");
+    expect(primary().text()).toBe("Pause");
+  });
+
+  test("repos : « Passer le repos » plein passe à la série suivante", async () => {
+    await mountPlayer();
+    await primary().trigger("click");
+    await advance(25 * SEC);
+    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    await primary().trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=label]").text()).not.toBe("REPOS");
+    expect(primary().text()).toBe("Pause");
   });
 
   test("répétitions : nombre géant, intervalle, avertissement permanent", async () => {

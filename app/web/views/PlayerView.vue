@@ -5,7 +5,15 @@ import { useWakeLock } from "@vueuse/core";
 import { Info, Menu, TriangleAlert } from "@lucide/vue";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
-import { currentSegment, isAtEnd, type PlayerState } from "../../domain/player";
+import { plannedDose } from "../../domain/dose-view";
+import {
+  adjustStep,
+  currentSegment,
+  isAtEnd,
+  type PlayerState,
+  type StepNote,
+} from "../../domain/player";
+import type { Dose } from "../../domain/schema";
 import { finishedEntry, stoppedEntry } from "../../domain/settle";
 import {
   announce,
@@ -19,9 +27,12 @@ import {
   upcoming,
 } from "../../domain/player-view";
 import { Button } from "@/components/ui/button";
+import AdjustDialog from "@/components/AdjustDialog.vue";
 import ConseilList from "@/components/ConseilList.vue";
 import DoseText from "@/components/DoseText.vue";
+import NoteSheet from "@/components/NoteSheet.vue";
 import PlayerMenu from "@/components/PlayerMenu.vue";
+import SkipBanner from "@/components/SkipBanner.vue";
 import TimerRing from "@/components/TimerRing.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
@@ -38,6 +49,15 @@ const wake = useWakeLock();
 
 const ready = ref(false);
 const menuOpen = ref(false);
+const adjustOpen = ref(false);
+/** Note ouverte : sur l'exercice en cours (ⓘ, propose de passer) ou sur l'étape passée. */
+const noteFor = ref<{ step: number; offerSkip: boolean } | null>(null);
+const noteOpen = computed({
+  get: () => noteFor.value !== null,
+  set: (o) => {
+    if (!o) noteFor.value = null;
+  },
+});
 
 const row = computed(() => player.session.value);
 const plan = computed(() => row.value?.plan ?? []);
@@ -85,13 +105,17 @@ const conseils = computed(() => {
 });
 /** Consignes et conseils repliés : un bouton les ouvre, chaque étape repart repliée. */
 const hintsOpen = ref(false);
-const hasHints = computed(
-  () => (cues.value.length > 0 && !next.value) || conseils.value.length > 0,
-);
-const showHints = computed(() => hintsOpen.value && hasHints.value);
+const showHints = computed(() => hintsOpen.value);
 watch(
   () => state.value?.stepIndex,
   () => (hintsOpen.value = false),
+);
+// Repos ou changement : l'aperçu de la suite reprend la place.
+watch(
+  () => next.value !== null,
+  (n) => {
+    if (n) hintsOpen.value = false;
+  },
 );
 const kitOf = (p: typeof item.value) => (p?.exo ? formatKit(p.exo.equipment, p.exo.place) : "");
 
@@ -125,6 +149,8 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   if (s.kind === "start") return { text: "Démarrer", run: () => player.send({ type: "primary" }) };
   if (s.kind === "work" && s.mode === "manual")
     return { text: s.label, run: () => player.send({ type: "primary" }) };
+  if (s.kind === "rest")
+    return { text: "Passer le repos", run: () => player.send({ type: "skipRest" }) };
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
 });
 
@@ -155,13 +181,58 @@ async function release(): Promise<void> {
   }
   resumeOnClose = false;
 }
-watch(menuOpen, (open) => {
-  if (!open) void release();
+/** Une feuille ouverte tient la pause ; on relance quand la dernière se ferme. */
+const holding = computed(() => menuOpen.value || adjustOpen.value || noteOpen.value);
+watch(holding, (h) => {
+  if (!h) void release();
 });
 
 async function onSkip(): Promise<void> {
   void gesture();
   await player.send({ type: "skip" });
+}
+
+function openNote(step: number, offerSkip: boolean): void {
+  void holdFor(() => (noteFor.value = { step, offerSkip }));
+}
+
+/** Les deux émissions (save puis skip) se suivent : on les enchaîne dans l'ordre. */
+let noteSaved: Promise<void> = Promise.resolve();
+function onNoteSave(n: StepNote): void {
+  const step = noteFor.value?.step;
+  if (step === undefined) return;
+  noteSaved = player.send({ type: "note", step, note: n });
+}
+async function onNoteSkip(): Promise<void> {
+  resumeOnClose = false; // l'exercice suivant démarre de lui-même.
+  await noteSaved;
+  await player.send({ type: "skip" });
+}
+
+const adjustTarget = computed(() => {
+  const p = item.value;
+  const r = row.value;
+  if (!p || !r) return null;
+  const planned =
+    (store.bundle ? plannedDose(store.bundle, r.seance, p.step.id, r.week) : undefined) ??
+    p.step.dose;
+  return planned && p.dose ? { label: p.step.label, planned, current: p.dose } : null;
+});
+
+/** Ajuster en cours d'étape : le plan change tout de suite ; « always » l'écrit aussi en base. */
+async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
+  const r = row.value;
+  const s = state.value;
+  const t = adjustTarget.value;
+  const p = item.value;
+  if (!r || !s || !t || !p) return;
+  // `adjustStep` relance l'étape (préparation comprise) : rien à reprendre à la fermeture.
+  resumeOnClose = false;
+  const next = adjustStep(plan.value, s, dose, Date.now());
+  await player.replace(next.plan, next.state);
+  if (scope === "always") {
+    await store.setAdjustment({ seance: r.seance, step: p.step.id, basedOn: t.planned, dose });
+  }
 }
 
 async function onPrevious(): Promise<void> {
@@ -313,7 +384,6 @@ onMounted(async () => {
             {{ where }}
           </p>
           <Button
-            v-if="hasHints"
             variant="ghost"
             class="size-12 shrink-0 p-0"
             aria-label="Consignes et conseils"
@@ -373,6 +443,15 @@ onMounted(async () => {
               <li v-for="c in cues" :key="c">{{ c }}</li>
             </ul>
             <ConseilList :lines="conseils" clamp />
+            <Button
+              variant="outline"
+              size="xl"
+              class="mt-auto shrink-0"
+              data-testid="hint-note"
+              @click="state && openNote(state.stepIndex, true)"
+            >
+              Ajouter une note
+            </Button>
           </div>
           <img
             v-else-if="postureUrl"
@@ -399,6 +478,24 @@ onMounted(async () => {
               {{ clock }}
             </p>
           </TimerRing>
+        </div>
+        <div v-if="seg?.kind === 'rest' && !paused" class="flex shrink-0 justify-center gap-6">
+          <Button
+            variant="outline"
+            size="xl"
+            class="min-w-24 text-base tabular-nums"
+            @click="player.send({ type: 'restDelta', seconds: -15 })"
+          >
+            −15 s
+          </Button>
+          <Button
+            variant="outline"
+            size="xl"
+            class="min-w-24 text-base tabular-nums"
+            @click="player.send({ type: 'restDelta', seconds: 15 })"
+          >
+            +15 s
+          </Button>
         </div>
         <div v-else-if="timed" class="flex shrink-0 flex-col items-center">
           <p class="text-xl font-semibold tracking-widest" data-testid="label">{{ label }}</p>
@@ -448,7 +545,7 @@ onMounted(async () => {
             class="size-14 shrink-0 rounded-md bg-background/40 object-contain"
           />
           <p class="min-w-0">
-            <span class="font-semibold">Ensuite : </span>
+            <span class="font-semibold">À suivre : </span>
             <template v-if="next.kind === 'set'">{{ next.text }}</template>
             <template v-else>
               {{ next.step.step.label }}
@@ -470,23 +567,16 @@ onMounted(async () => {
       </main>
 
       <footer class="flex flex-col gap-4 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <SkipBanner
+          v-if="player.lastSkip.value"
+          :label="player.lastSkip.value.label"
+          @undo="player.undoSkip()"
+          @note="openNote(player.lastSkip.value.step, false)"
+        />
         <Button v-if="primary" size="primary-action" data-testid="primary" @click="onPrimary">
           {{ primary.text }}
         </Button>
-        <div class="flex gap-3">
-          <Button variant="ghost" size="xl" class="flex-1 px-2 text-base" @click="onSkip">
-            Passer
-          </Button>
-          <Button
-            v-if="seg?.kind === 'rest' && !paused"
-            variant="ghost"
-            size="xl"
-            class="flex-[1.6] px-2 text-base"
-            @click="player.send({ type: 'skipRest' })"
-          >
-            Passer le repos
-          </Button>
-        </div>
+        <Button variant="ghost" size="xl" class="px-2 text-base" @click="onSkip">Passer</Button>
       </footer>
     </template>
 
@@ -495,9 +585,28 @@ onMounted(async () => {
       :sound="signals.sound.value"
       :vibration="signals.vibration.value"
       @stop="stop"
+      @adjust="adjustOpen = true"
       @previous="onPrevious"
       @toggle-sound="signals.sound.value = !signals.sound.value"
       @toggle-vibration="signals.vibration.value = !signals.vibration.value"
+    />
+    <AdjustDialog
+      v-if="adjustTarget"
+      v-model:open="adjustOpen"
+      :label="adjustTarget.label"
+      :planned="adjustTarget.planned"
+      :current="adjustTarget.current"
+      :adjusted="item?.adjusted ?? false"
+      scoped
+      @validate="onAdjust"
+    />
+    <NoteSheet
+      v-model:open="noteOpen"
+      :note="(noteFor && state?.notes?.[noteFor.step]?.note) || ''"
+      :pain="(noteFor && state?.notes?.[noteFor.step]?.pain) ?? undefined"
+      :offer-skip="noteFor?.offerSkip ?? false"
+      @save="onNoteSave"
+      @skip="onNoteSkip"
     />
   </div>
 </template>

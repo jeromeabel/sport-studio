@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { HEALTH_LINE } from "../../domain/imprevu";
 import PainScale from "./PainScale.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const open = defineModel<boolean>("open", { required: true });
-const props = defineProps<{ note: string; pain?: number }>();
-const emit = defineEmits<{ save: [{ note: string; pain?: number }] }>();
+const props = defineProps<{
+  note: string;
+  pain?: number;
+  /** Note de l'exercice en cours : au-delà de 3, proposer de le passer. */
+  offerSkip?: boolean;
+}>();
+const emit = defineEmits<{ save: [{ note: string; pain?: number }]; skip: [] }>();
 
 const text = ref(props.note);
 const pain = ref<number | null>(props.pain ?? null);
@@ -20,6 +25,14 @@ watch(open, (o) => {
 function save(): void {
   emit("save", { note: text.value.trim(), ...(pain.value !== null && { pain: pain.value }) });
   open.value = false;
+}
+
+const stopHere = computed(() => !!props.offerSkip && pain.value !== null && pain.value > 3);
+
+/** Enregistre la note, puis passe l'exercice. */
+function saveAndSkip(): void {
+  save();
+  emit("skip");
 }
 </script>
 
@@ -45,8 +58,17 @@ function save(): void {
           >Effacer la douleur</Button
         >
       </div>
+      <p v-if="stopHere" class="text-lg font-medium">
+        Au-delà de 3, on arrête l'exercice, pas la séance.
+      </p>
       <p v-if="pain !== null && pain > 3" class="text-muted-foreground">{{ HEALTH_LINE }}</p>
-      <Button type="button" variant="default" size="primary-action" @click="save"
+      <template v-if="stopHere">
+        <Button type="button" variant="default" size="primary-action" @click="saveAndSkip"
+          >Passer cet exercice</Button
+        >
+        <Button type="button" variant="outline" size="xl" @click="save">Enregistrer</Button>
+      </template>
+      <Button v-else type="button" variant="default" size="primary-action" @click="save"
         >Enregistrer</Button
       >
     </DialogContent>
