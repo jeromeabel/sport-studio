@@ -166,7 +166,7 @@ describe("HomeView", () => {
   test("version du build en bas, avec ou sans bundle", async () => {
     for (const bundle of [undefined, null]) {
       const { w } = await mountHome({ today: "2026-11-23", bundle });
-      expect(w.text()).toMatch(/Version \S+ · \d{4}-\d{2}-\d{2}/);
+      expect(w.text()).toMatch(/Version \d{2}\/\d{2}\/\d{2} - \d{2}:\d{2}/);
     }
   });
 

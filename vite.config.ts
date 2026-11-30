@@ -6,6 +6,7 @@ import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { studioPlugin } from "./app/node/studio-plugin.ts";
+import { buildStamp } from "./app/domain/version.ts";
 
 // Racine absolue : `server.fs.deny` est comparé à des chemins absolus (picomatch), d'où une
 // ancre à la racine plutôt que `**/data/**`, qui bloquerait aussi un `data/` de dépendance.
@@ -26,7 +27,10 @@ function appVersion(): string {
 }
 
 export default defineConfig(({ command }) => ({
-  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion()),
+    __APP_BUILD__: JSON.stringify(buildStamp(new Date())),
+  },
   base: command === "build" ? "/sport-studio/" : "/",
   plugins: [
     vue(),

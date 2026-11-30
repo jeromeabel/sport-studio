@@ -46,7 +46,7 @@ import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
-const appVersion = __APP_VERSION__;
+const appBuild = __APP_BUILD__;
 const router = useRouter();
 
 const bundle = computed(() => store.bundle);
@@ -605,6 +605,6 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />
-    <p class="mt-6 text-center text-xs text-muted-foreground">Version {{ appVersion }}</p>
+    <p class="mt-6 text-center text-xs text-muted-foreground">Version {{ appBuild }}</p>
   </section>
 </template>
