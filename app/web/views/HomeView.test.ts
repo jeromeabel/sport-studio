@@ -255,6 +255,29 @@ describe("HomeView", () => {
       expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
     });
 
+    test("karaté remplacé par une activité aujourd'hui : pas de suggestion de décalage", async () => {
+      const marche: JournalEntry = {
+        kind: "activity",
+        id: "a-k",
+        date: "2026-11-25",
+        activity: "marche",
+        label: "Marche",
+        replaces: "karate",
+        updatedAt: "2026-11-25T18:00:00.000Z",
+      };
+      const { w } = await mountHome({
+        today: "2026-11-25",
+        bundle: bundleWith({
+          lun: { items: [{ seance: "renfo", main: true }] },
+          mer: { items: [{ activity: "karate", label: "Karaté", main: true }] },
+        }),
+        journal: [marche],
+      });
+      expect(card(w).attributes("data-state")).toBe("done");
+      expect(card(w).text()).toContain("à la place de Karaté");
+      expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
+    });
+
     test("pas de suggestion sans jour libre", async () => {
       const busy: Days = Object.fromEntries(
         (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const).map((d) => [

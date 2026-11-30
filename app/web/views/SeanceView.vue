@@ -11,7 +11,7 @@ import { isSessionActive } from "../../domain/home";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
-import type { Day, Dose } from "../../domain/schema";
+import { isActivityId, type Day, type Dose } from "../../domain/schema";
 import { dayOf, weekAt } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import ConseilList from "@/components/ConseilList.vue";
@@ -75,6 +75,10 @@ const replaces = computed(() => {
   const q = route.query.replaces;
   return typeof q === "string" && q !== "" ? q : undefined;
 });
+/** Les gestes d'imprévu (« La prévoir ») ne valent que pour une séance, jamais une activité. */
+const replacesSeance = computed(
+  () => replaces.value !== undefined && !isActivityId(replaces.value),
+);
 /** `autre=1` : venue de « Autre chose » un jour passé sans séance à remplacer. */
 const fromOther = computed(() => route.query.autre === "1");
 /** Jour passé : « Je l'ai faite » seulement venu de « Autre chose » (la carte a son bouton). */
@@ -285,7 +289,7 @@ async function resetAdjust(): Promise<void> {
           {{ inProgress ? "Reprendre" : "Commencer" }}
         </Button>
         <Button
-          v-if="replaces && !inProgress"
+          v-if="replacesSeance && !inProgress"
           type="button"
           variant="outline"
           size="xl"
@@ -296,7 +300,8 @@ async function resetAdjust(): Promise<void> {
       </div>
       <div
         v-else-if="
-          plan.length > 0 && (canDeclarePast || (mode === 'future' && replaces && !plannedThere))
+          plan.length > 0 &&
+          (canDeclarePast || (mode === 'future' && replacesSeance && !plannedThere))
         "
         class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
       >

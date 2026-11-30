@@ -129,6 +129,8 @@ const toMove = computed(() => {
   if (mode.value === "past") return undefined;
   if (c.state === "dropped" && c.subject.kind === "seance") return c.subject.slug;
   if (c.state !== "done" || c.subject.kind !== "activity") return undefined;
+  // « Décaler » est un geste de séance : une activité principale remplacée ne se décale pas.
+  if (mainItem.value && !("seance" in mainItem.value)) return undefined;
   const e = entryById(c.entryId);
   const slug = e?.kind === "activity" ? e.replaces : undefined;
   const moved = store.journal.some(

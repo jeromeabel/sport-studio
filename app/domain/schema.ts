@@ -223,3 +223,7 @@ export function formatZodError(file: string, e: z.ZodError): string[] {
     return `${file} : ${path} : ${issue.message}`;
   });
 }
+
+/** Identifiant d'une activité du programme (`replaces` d'une entrée qui remplace une activité). */
+export const isActivityId = (s: string): s is Activity =>
+  (ACTIVITIES as readonly string[]).includes(s);

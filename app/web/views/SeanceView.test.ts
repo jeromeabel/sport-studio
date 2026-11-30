@@ -124,6 +124,12 @@ describe("SeanceView", () => {
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
   });
 
+  test("replaces=karate (activité) : pas de « La prévoir aujourd'hui »", async () => {
+    const w = await mountSeance("/seance/mixte?replaces=karate");
+    expect(w.text()).not.toContain("La prévoir");
+    expect(startButtons(w)[0]!.attributes("data-variant")).toBe("default");
+  });
+
   test("sans replaces : pas de « La prévoir aujourd'hui »", async () => {
     const w = await mountSeance("/seance/renfo");
     expect(w.text()).not.toContain("La prévoir aujourd'hui");

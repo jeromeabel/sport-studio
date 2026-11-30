@@ -3,7 +3,8 @@ import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createMemoryHistory } from "vue-router";
+import { createMemoryHistory, type RouterHistory } from "vue-router";
+import { createTrackedHistory } from "../../test/memory-history";
 import type { Bundle } from "../../domain/bundle";
 import { imprevuId, type JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
@@ -28,6 +29,8 @@ async function mountView(
   b: Bundle = bundle,
   db = makeDb(crypto.randomUUID()),
   url = "/autre",
+  history: RouterHistory = createMemoryHistory(),
+  before: string[] = [],
 ) {
   appDeps.db = db;
   appDeps.today = () => today;
@@ -35,7 +38,8 @@ async function mountView(
   setActivePinia(createPinia());
   const store = useAppStore();
   await store.load();
-  const router = makeRouter(createMemoryHistory());
+  const router = makeRouter(history);
+  for (const p of before) await router.push(p);
   await router.push(url);
   await router.isReady();
   const w = mount(OtherView, { global: { plugins: [router] }, attachTo: document.body });
@@ -293,12 +297,148 @@ describe("OtherView", () => {
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-24", autre: "1" });
   });
 
-  test("jour à venir avec activité prévue : rien à remplacer, aucune séance", async () => {
-    const { w } = await mountView("2026-11-23", bundle, undefined, "/autre?date=2026-11-25");
+  test("jour à venir sans élément principal : rien à remplacer, aucune séance", async () => {
+    const { w } = await mountView("2026-11-23", bundle, undefined, "/autre?date=2026-11-26"); // jeudi
     expect(w.text()).toContain("Rien à remplacer ce jour-là.");
     expect(w.findAll("[data-testid=choice]")).toHaveLength(0);
     expect(w.find("[data-testid=chip-favoris]").exists()).toBe(false);
     expect(w.text()).not.toContain("Ajouter une activité");
+  });
+
+  describe("jour à activité principale (karaté le mercredi)", () => {
+    const karate: Bundle = {
+      ...bundle,
+      programme: {
+        ...bundle.programme!,
+        schedule: bundle.programme!.schedule.map((w) => ({
+          ...w,
+          days: {
+            ...w.days,
+            mer: { items: [{ activity: "karate", label: "Karaté", main: true }] },
+          },
+        })),
+      },
+    };
+    const WED = "2026-11-25";
+    const karateDone: JournalEntry = {
+      kind: "activity",
+      id: "k1",
+      date: WED,
+      activity: "karate",
+      label: "Karaté",
+      updatedAt: "2026-11-25T18:00:00.000Z",
+    } as JournalEntry;
+
+    const group = (w: Awaited<ReturnType<typeof mountView>>["w"], title: string) =>
+      w.findAll("section").find((s) => s.find("h2").exists() && s.find("h2").text() === title)!;
+
+    async function save() {
+      await flushPromises();
+      [...document.body.querySelectorAll("button")]
+        .find((b) => b.textContent?.includes("C'est fait"))!
+        .click();
+      await flushPromises();
+    }
+
+    test("aujourd'hui : sections Ajouter puis À la place de Karaté, pas de « rien »", async () => {
+      const { w } = await mountView(WED, karate);
+      expect(w.findAll("h2").map((h) => h.text())).toEqual(["Ajouter", "À la place de Karaté"]);
+      expect(w.find("[data-testid=nothing]").exists()).toBe(false);
+      expect(w.find("[data-testid=chip-favoris]").exists()).toBe(true);
+      expect(w.text()).toContain("Ajouter une activité");
+    });
+
+    test("Ajouter → Marche : entrée sans replaces", async () => {
+      const { w, store } = await mountView(WED, karate);
+      const add = group(w, "Ajouter");
+      await add
+        .findAll("[data-testid=choice]")
+        .find((c) => c.text().includes("Marche"))!
+        .trigger("click");
+      await save();
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect(store.journal[0]).toMatchObject({ kind: "activity", activity: "marche" });
+      expect("replaces" in store.journal[0]!).toBe(false);
+    });
+
+    test("À la place → Vélo : entrée replaces = « karate »", async () => {
+      const { w, store } = await mountView(WED, karate);
+      const rep = group(w, "À la place de Karaté");
+      const names = rep.findAll("[data-testid=choice]").map((c) => c.text());
+      expect(names.some((n) => n.includes("Karaté"))).toBe(false);
+      await rep
+        .findAll("[data-testid=choice]")
+        .find((c) => c.text().includes("Marche"))!
+        .trigger("click");
+      await save();
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect(store.journal[0]).toMatchObject({ activity: "marche", replaces: "karate" });
+    });
+
+    test("saisie libre : s'ajoute, sans replaces", async () => {
+      const { w, store } = await mountView(WED, karate);
+      await w
+        .findAll("button")
+        .find((b) => b.text().includes("Ajouter une activité"))!
+        .trigger("click");
+      await w.get("input[type=text]").setValue("Yoga");
+      await w.get("form").trigger("submit");
+      await save();
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect("replaces" in store.journal[0]!).toBe(false);
+    });
+
+    test("À la place → séance : /seance/x?replaces=karate", async () => {
+      const { w, router } = await mountView(WED, karate);
+      const rep = group(w, "À la place de Karaté");
+      await rep
+        .findAll("[data-testid=choice]")
+        .find((c) => c.text().includes("Mixte"))!
+        .trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.params.slug).toBe("mixte");
+      expect(router.currentRoute.value.query).toEqual({ replaces: "karate" });
+    });
+
+    test("Ajouter → séance : sans replaces", async () => {
+      const { w, router } = await mountView(WED, karate);
+      const add = group(w, "Ajouter");
+      await add
+        .findAll("[data-testid=choice]")
+        .find((c) => c.text().includes("Mixte"))!
+        .trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.query).toEqual({});
+    });
+
+    test("karaté déjà fait : seulement Ajouter", async () => {
+      const db = makeDb(crypto.randomUUID());
+      await db.journal.put(karateDone);
+      const { w } = await mountView(WED, karate, db);
+      expect(w.findAll("h2").map((h) => h.text())).toEqual(["Ajouter"]);
+    });
+
+    test("karaté à venir : séances seulement, sous À la place", async () => {
+      const { w } = await mountView("2026-11-23", karate, undefined, `/autre?date=${WED}`);
+      expect(w.findAll("h2").map((h) => h.text())).toEqual(["À la place de Karaté"]);
+      const names = w.findAll("[data-testid=choice]").map((c) => c.text());
+      expect(names.length).toBeGreaterThan(0);
+      expect(names.some((n) => n.includes("Marche"))).toBe(false);
+      expect(w.find("[data-testid=nothing]").exists()).toBe(false);
+      expect(w.text()).not.toContain("Ajouter une activité");
+    });
+
+    test("accueil → autre → enregistrer → retour : accueil, pas « Autre chose »", async () => {
+      const history = createTrackedHistory();
+      const { w, router } = await mountView(WED, karate, undefined, "/autre", history, ["/"]);
+      await w
+        .findAll("[data-testid=choice]")
+        .find((c) => c.text().includes("Marche"))!
+        .trigger("click");
+      await save();
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+      expect(history.state.back).toBeNull();
+    });
   });
 
   test("puce Favoris filtre", async () => {
