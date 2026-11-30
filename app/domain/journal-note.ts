@@ -11,7 +11,7 @@ const safe = (s: string) =>
 
 /** `<date>-<seance|activité>-<id>.md`, segments réduits à `[a-z0-9-]` ; préfixe déjà dans l'id non répété. */
 export function noteFileName(e: JournalEntry): string {
-  const what = safe(e.kind === "activity" ? (e.activity ?? e.label) : e.seance);
+  const what = e.kind === "activity" ? safe(e.activity ?? e.label) || "activite" : safe(e.seance);
   const id = safe(e.id) || "x";
   const rest = id.startsWith(`${what}-`) ? id.slice(what.length + 1) : id;
   return `${safe(e.date) || "sans-date"}-${what}-${rest}.md`;
@@ -21,26 +21,37 @@ const REASONS: Record<SkipReason, string> = { pain: "douleur", time: "temps", ot
 
 const minutes = (sec: number) => `${Math.round(sec / 60)} min`;
 
+const stepNote = (s: { note?: string }) => (s.note?.trim() ? ` · « ${s.note.trim()} »` : "");
+
 function seanceBody(e: SeanceEntry): string {
-  const head = [
-    `# ${e.seance} — ${e.date}`,
-    "",
-    `Durée : ${minutes(e.durationSec)}` +
-      (e.pain !== undefined ? ` · Douleur de fin : ${e.pain}/10` : "") +
-      (e.week !== undefined ? ` · semaine ${e.week}` : ""),
-  ];
+  const title = `# ${e.seance} — ${e.date}`;
+  const head =
+    e.status === "declared"
+      ? [title, "", "Déclarée faite, sans détail."]
+      : [
+          title,
+          "",
+          `Durée : ${minutes(e.durationSec)}` +
+            (e.pain !== undefined ? ` · Douleur : ${e.pain}/10` : "") +
+            (e.week !== undefined ? ` · semaine ${e.week}` : ""),
+          ...(e.status === "stopped"
+            ? [`Arrêtée : ${e.steps.length} étapes sur ${e.plannedSteps}.`]
+            : []),
+        ];
   const steps = e.steps.map((s) => {
     if (s.state === "skipped") {
-      return `- [ ] ${s.label} — passée${s.reason ? ` (${REASONS[s.reason]})` : ""}`;
+      return `- [ ] ${s.label} — passée${s.reason ? ` (${REASONS[s.reason]})` : ""}${stepNote(s)}`;
     }
     const dose = s.done ?? s.planned;
     const text = dose ? formatDose(dose) : "";
     const pain = s.pain !== undefined ? ` · douleur ${s.pain}/10` : "";
-    return `- [x] ${s.label}${text ? ` — ${text}` : ""}${pain}`;
+    return `- [x] ${s.label}${text ? ` — ${text}` : ""}${pain}${stepNote(s)}`;
   });
   const note = e.note.trim() ? ["", e.note.trim()] : [];
   return [...head, ...note, "", ...steps, ""].join("\n");
 }
+
+const noteLine = (n?: string) => (n?.trim() ? `\n\n${n.trim()}` : "");
 
 /** Note de journal : frontmatter = l'entrée telle quelle ; corps régénéré, jamais relu. */
 export function entryToNote(e: JournalEntry): string {
@@ -48,8 +59,8 @@ export function entryToNote(e: JournalEntry): string {
     e.kind === "seance"
       ? seanceBody(e)
       : e.kind === "imprevu"
-        ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}\n`
-        : `# ${e.label} — ${e.date}\n\nFait.\n`;
+        ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
+        : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
   return serializeNote(e, `\n${body}`);
 }
 

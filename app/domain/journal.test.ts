@@ -108,6 +108,15 @@ describe("toVaultLine", () => {
       "| 2026-11-26 | Renfo | 3 | ok \\| bien fin |",
     );
   });
+  test("ligne de vault sans douleur", () => {
+    const noPain = { ...entry({ note: "ok" }), date: "2026-11-30" };
+    delete (noPain as { pain?: number }).pain;
+    expect(toVaultLine(noPain, "Renfo")).toBe("| 2026-11-30 | Renfo |  | ok |");
+  });
+  test("titre et note hostiles : une seule rangée de 4 cellules", () => {
+    const l = toVaultLine(entry({ note: "a | b" }), "Nat | mer");
+    expect(l.replace(/\\\|/g, "").split("|")).toHaveLength(6);
+  });
 });
 
 describe("schémas", () => {
