@@ -149,18 +149,28 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
     await shot("donnees-importe");
   });
 
-  await step("accueil", async () => {
+  await step("accueil, avant", async () => {
     await go("/");
-    await shot("accueil");
+    await shot("accueil-avant");
   });
 
-  await step("accueil, « Plus » ouvert", async () => {
-    const more = page.locator("details[data-testid=more]");
-    if (!(await more.evaluate((d) => (d as HTMLDetailsElement).open))) {
-      await more.locator("summary").click();
-    }
-    await shot("accueil-plus");
-    await more.locator("summary").click(); // refermé : les passes suivantes partent du défaut
+  await step("accueil, pas aujourd'hui", async () => {
+    await page.getByRole("button", { name: "Pas aujourd'hui", exact: true }).click();
+    await shot("accueil-pas-aujourdhui");
+    // Défait : les passes suivantes repartent d'un jour prévu.
+    await page.getByRole("button", { name: "Finalement, je la fais", exact: true }).click();
+    await settle();
+  });
+
+  await step("autre chose", async () => {
+    await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+    await page.getByTestId("choice").first().waitFor({ timeout: 5000 });
+    await shot("autre-chose");
+  });
+
+  await step("séances", async () => {
+    await go("/seances");
+    await shot("seances");
   });
 
   await step("programme", async () => {
@@ -246,6 +256,34 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
     await page.getByTestId("save").click();
     await settle();
     await shot("fin-enregistree");
+    await go("/");
+    await shot("accueil-faite");
+  });
+
+  /** Heure simulée d'une autre date, page rechargée : l'accueil suit le jour. */
+  const atDay = async (iso: string) => {
+    await page.clock.setSystemTime(new Date(iso));
+    await page.reload();
+    await settle();
+  };
+
+  await step("accueil, activité prévue faite", async () => {
+    await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
+    await shot("accueil-activite-prevue");
+    await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+    await shot("accueil-activite-prevue-faite");
+  });
+
+  await step("accueil, activité à la place", async () => {
+    await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
+    await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+    await page.getByRole("button", { name: "Ajouter une activité" }).click();
+    await page.getByLabel("Nom de l'activité").fill("Footing");
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
+    await shot("activite-feuille", false);
+    await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+    await page.getByTestId("day-card").waitFor({ timeout: 5000 });
+    await shot("accueil-activite");
   });
 
   await step("journal", async () => {
