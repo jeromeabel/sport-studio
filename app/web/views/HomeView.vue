@@ -30,6 +30,7 @@ import type { Activity, Day } from "../../domain/schema";
 import {
   dayOf,
   dayStatus,
+  type DayStatus,
   effectiveItems,
   isItemDone,
   principalItem,
@@ -68,6 +69,28 @@ function onMoreToggle(e: Event) {
 
 const titleOf = (slug: string) => bundle.value?.seances.find((s) => s.slug === slug)?.title ?? slug;
 
+/** Jour tenu : même source que les comptes (`held.ts`) ; sinon le statut du programme. */
+function statusOf(date: string): DayStatus {
+  return isHeldDay(date, store.journal, bundle.value)
+    ? "done"
+    : dayStatus({
+        date,
+        today: today.value,
+        start: programme.value?.start ?? null,
+        plan: prog.value?.plan.days[dayOf(date)],
+        entries: store.journal,
+        bundle: bundle.value,
+      });
+}
+const MARK: Record<DayStatus, StripDay["mark"]> = {
+  done: "done",
+  missed: "none",
+  today: "planned",
+  upcoming: "planned",
+  rest: "none",
+  changed: "dropped",
+};
+
 /** Semaine bornée par `programmeWeek` : jamais la semaine brute. */
 const stripDays = computed<StripDay[]>(() =>
   weekDates(today.value).map((date) => {
@@ -78,17 +101,8 @@ const stripDays = computed<StripDay[]>(() =>
       letter: key.slice(0, 1),
       num: Number(date.slice(8, 10)),
       isToday: date === today.value,
-      // Jour tenu : même source que les comptes (`held.ts`) ; sinon le statut du programme.
-      status: isHeldDay(date, store.journal, bundle.value)
-        ? "done"
-        : dayStatus({
-            date,
-            today: today.value,
-            start: programme.value?.start ?? null,
-            plan: prog.value?.plan.days[key],
-            entries: store.journal,
-            bundle: bundle.value,
-          }),
+      icon: null,
+      mark: MARK[statusOf(date)],
     };
   }),
 );
@@ -142,9 +156,7 @@ const dayKey = computed<Day>(() => dayOf(selected.value));
 const dayPlan = computed(() => prog.value?.plan.days[dayKey.value]);
 const isToday = computed(() => selected.value === today.value);
 /** Clé d'un jour passé de la semaine pas faite, sans imprévu : les choix de l'imprévu s'y ouvrent. */
-const isMissed = computed(
-  () => stripDays.value.find((d) => d.date === selected.value)?.status === "missed",
-);
+const isMissed = computed(() => statusOf(selected.value) === "missed");
 
 type ItemView = {
   key: string;

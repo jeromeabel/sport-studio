@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { ref, watch, type Component } from "vue";
+import Stepper from "./Stepper.vue";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+
+const open = defineModel<boolean>("open", { required: true });
+const props = defineProps<{ label: string; icon: Component; minutes?: number; note?: string }>();
+const emit = defineEmits<{ save: [{ durationMin?: number; note?: string }] }>();
+
+const DEFAULT_MINUTES = 30;
+const minutes = ref(props.minutes ?? DEFAULT_MINUTES);
+const note = ref(props.note ?? "");
+watch(open, (o) => {
+  if (!o) return;
+  minutes.value = props.minutes ?? DEFAULT_MINUTES;
+  note.value = props.note ?? "";
+});
+
+function save(): void {
+  const text = note.value.trim();
+  emit("save", { durationMin: minutes.value, ...(text && { note: text }) });
+  open.value = false;
+}
+</script>
+
+<template>
+  <Dialog v-model:open="open">
+    <DialogContent
+      data-testid="activity-sheet"
+      class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-4 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
+    >
+      <DialogTitle class="flex items-center gap-2">
+        <component :is="icon" class="size-6" aria-hidden="true" />
+        {{ label }}
+      </DialogTitle>
+      <DialogDescription class="sr-only">Durée et un mot, puis c'est fait.</DialogDescription>
+      <Stepper v-model="minutes" label="Durée (min)" :step="5" :min="5" />
+      <p class="text-center text-xl font-semibold tabular-nums">{{ minutes }} min</p>
+      <label class="flex flex-col gap-1">
+        <span class="text-base">Un mot (facultatif)</span>
+        <textarea
+          v-model="note"
+          rows="2"
+          class="rounded-lg border border-border bg-background p-2 text-base"
+        />
+      </label>
+      <Button type="button" variant="default" size="primary-action" @click="save"
+        >C'est fait</Button
+      >
+    </DialogContent>
+  </Dialog>
+</template>
