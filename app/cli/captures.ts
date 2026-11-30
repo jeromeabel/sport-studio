@@ -200,21 +200,23 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
     await shot("lecteur-debut", false);
 
     const primary = page.getByTestId("primary");
-    const end = page.getByTestId("end");
+    const player = page.getByTestId("player");
+    const card = page.getByTestId("day-card");
+    const openMenu = () => page.getByRole("button", { name: "Menu de la séance" }).click();
     const seen = new Set<string>();
     let playerShots = 0;
     let skipShown = false;
     let menuShown = false;
+    let stopped = false;
 
-    for (let i = 0; i < MAX_PLAYER_ACTIONS && !(await end.isVisible()); i++) {
+    for (let i = 0; i < MAX_PLAYER_ACTIONS && (await player.isVisible()); i++) {
       const text = (await primary.isVisible()) ? ((await primary.textContent())?.trim() ?? "") : "";
       // État affiché sans les chiffres du minuteur : une capture par état nouveau.
-      const state = await page.getByTestId("player").evaluate((el) => {
+      const key = await player.evaluate((el) => {
         const c = el.cloneNode(true) as HTMLElement;
         c.querySelector("[data-testid=timer]")?.remove();
         return c.innerText;
       });
-      const key = state;
       if (!seen.has(key) && playerShots < MAX_PLAYER_SHOTS && text !== "Démarrer") {
         seen.add(key);
         playerShots++;
@@ -223,16 +225,26 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
         if (!skipShown && text === "Pause") {
           skipShown = true;
           await page.getByRole("button", { name: "Passer", exact: true }).click();
-          await shot("lecteur-passer", false);
-          await page.getByRole("button", { name: "Douleur", exact: true }).click();
-          await shot("lecteur-passer-douleur", false);
-          await page.keyboard.press("Escape");
-          await page.keyboard.press("Escape");
+          await page.getByTestId("skip-banner").waitFor({ timeout: 5000 });
+          await shot("lecteur-passe", false);
         } else if (!menuShown && skipShown) {
           menuShown = true;
-          await page.getByRole("button", { name: "Imprévu" }).click();
+          await openMenu();
           await shot("lecteur-menu", false);
+          await page.getByRole("button", { name: "Ajuster la dose" }).click();
+          await shot("lecteur-ajuster", false);
           await page.keyboard.press("Escape");
+        } else if (menuShown && !stopped) {
+          // Arrêter puis reprendre : la carte « Arrêtée » de l'accueil.
+          stopped = true;
+          await openMenu();
+          await page.getByTestId("menu-stop").click();
+          await card.waitFor({ timeout: 5000 });
+          await settle();
+          await shot("accueil-arretee");
+          await page.getByRole("button", { name: /^Reprendre à l'exercice/ }).click();
+          await player.waitFor({ timeout: 5000 });
+          continue;
         }
         // Échap rend le focus au bouton : l'anneau de focus clavier n'a rien à faire à l'écran.
         await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -243,20 +255,13 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
       await page.waitForTimeout(50);
     }
 
-    if (!(await end.isVisible())) {
-      await page.getByRole("button", { name: "Imprévu" }).click();
-      await page.getByRole("button", { name: "Terminer", exact: true }).first().click();
-      await page.getByTestId("confirm-finish").click();
-      await end.waitFor({ timeout: 5000 });
+    // Fin sans écran : la séance s'écrit seule et l'accueil montre la carte faite.
+    if (await player.isVisible()) {
+      await openMenu();
+      await page.getByTestId("menu-stop").click();
     }
-    await shot("fin");
-    await page.getByTestId("pain-2").click();
-    await page.getByTestId("note").fill("Séance de capture, tout va bien.");
-    await shot("fin-remplie");
-    await page.getByTestId("save").click();
+    await card.waitFor({ timeout: 5000 });
     await settle();
-    await shot("fin-enregistree");
-    await go("/");
     await shot("accueil-faite");
   });
 
@@ -267,24 +272,27 @@ async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
     await settle();
   };
 
-  await step("accueil, activité prévue faite", async () => {
-    await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
-    await shot("accueil-activite-prevue");
-    await page.getByRole("button", { name: "C'est fait", exact: true }).click();
-    await shot("accueil-activite-prevue-faite");
-  });
+  // Dates et programme de démo : sans `--demo`, ces écrans écriraient dans le vrai journal.
+  if (args.demo) {
+    await step("accueil, activité prévue faite", async () => {
+      await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
+      await shot("accueil-activite-prevue");
+      await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await shot("accueil-activite-prevue-faite");
+    });
 
-  await step("accueil, activité à la place", async () => {
-    await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
-    await page.getByRole("button", { name: "Autre chose", exact: true }).click();
-    await page.getByRole("button", { name: "Ajouter une activité" }).click();
-    await page.getByLabel("Nom de l'activité").fill("Footing");
-    await page.getByRole("button", { name: "Continuer", exact: true }).click();
-    await shot("activite-feuille", false);
-    await page.getByRole("button", { name: "C'est fait", exact: true }).click();
-    await page.getByTestId("day-card").waitFor({ timeout: 5000 });
-    await shot("accueil-activite");
-  });
+    await step("accueil, activité à la place", async () => {
+      await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
+      await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+      await page.getByRole("button", { name: "Ajouter une activité" }).click();
+      await page.getByLabel("Nom de l'activité").fill("Footing");
+      await page.getByRole("button", { name: "Continuer", exact: true }).click();
+      await shot("activite-feuille", false);
+      await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await page.getByTestId("day-card").waitFor({ timeout: 5000 });
+      await shot("accueil-activite");
+    });
+  }
 
   await step("journal", async () => {
     await go("/journal");

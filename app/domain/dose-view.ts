@@ -2,7 +2,28 @@ import type { Bundle } from "./bundle.ts";
 import type { Dose, Range } from "./schema.ts";
 
 /** Ajustement fait sur le téléphone : valable tant que la dose résolue de l'étape est `basedOn`. */
-export type Adjustment = { seance: string; step: string; basedOn: Dose | null; dose: Dose };
+/** `date` présent = « Cette fois » : valable ce jour-là seulement. */
+export type Adjustment = {
+  seance: string;
+  step: string;
+  basedOn: Dose | null;
+  dose: Dose;
+  date?: string;
+};
+
+/** Ajustement d'une étape pour `today` : celui du jour l'emporte sur le durable. */
+export function pickAdjustment(
+  adjs: Adjustment[],
+  seance: string,
+  step: string,
+  today: string | undefined,
+): Adjustment | undefined {
+  const mine = adjs.filter((a) => a.seance === seance && a.step === step);
+  return (
+    (today === undefined ? undefined : mine.find((a) => a.date === today)) ??
+    mine.find((a) => a.date === undefined)
+  );
+}
 
 const findStep = (bundle: Bundle, seance: string, step: string) =>
   bundle.seances
@@ -50,14 +71,19 @@ export function effectiveDose(
   return { dose: planned, adjusted: false };
 }
 
-/** Abandonne les ajustements dont l'étape a disparu ou dont la dose prévue a changé. */
+/**
+ * Abandonne les ajustements dont l'étape a disparu, dont la dose prévue a changé, ou datés d'un
+ * autre jour que `today`.
+ */
 export function pruneAdjustments(
   adjs: Adjustment[],
   bundle: Bundle,
   week: number | null,
+  today: string,
 ): Adjustment[] {
   return adjs.filter(
     (a) =>
+      (a.date === undefined || a.date === today) &&
       findStep(bundle, a.seance, a.step) !== undefined &&
       deepEqualDose(a.basedOn, plannedDose(bundle, a.seance, a.step, week)),
   );

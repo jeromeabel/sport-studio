@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, type Ref } from "vue";
+import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type Ref } from "vue";
 import {
   createPlayer,
   isAtEnd,
@@ -13,8 +13,6 @@ import { useAppStore } from "../stores/app";
 
 /** Au-delà, un retour après absence met le lecteur en pause là où on l'a quitté. */
 export const ABSENCE_LIMIT_MS = 120_000;
-/** Durée pendant laquelle « Annuler » rétablit l'état d'avant. */
-export const UNDO_MS = 5_000;
 const LOOP_MS = 250;
 const HEARTBEAT_MS = 5_000;
 
@@ -34,8 +32,6 @@ export type SessionStart = {
   replaces?: string;
 };
 
-const UNDOABLE = new Set<PlayerInput["type"]>(["primary", "skipRest", "skip"]);
-
 const running = (s: PlayerState): boolean =>
   s.pausedAt === null && s.timer !== null && "endsAt" in s.timer;
 
@@ -50,12 +46,13 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   const store = useAppStore();
   const session = shallowRef<SessionRow | null>(null);
   const nowMs = ref(now());
-  const canUndo = ref(false);
+  /** Dernier « Passer » : reste jusqu'à l'action suivante (bandeau « Passé : … · Annuler »). */
+  const lastSkip = ref<{ step: number; label: string } | null>(null);
   /** Nombre de segments minutés finis par le temps (signal de fin de segment). */
   const segmentEnds = ref(0);
 
-  let undoState: { state: PlayerState; at: number } | null = null;
-  let undoTimer: ReturnType<typeof setTimeout> | null = null;
+  /** État d'avant le dernier « Passer », rétabli par `undoSkip`. */
+  let beforeSkip: { state: PlayerState; at: number } | null = null;
   let loop: ReturnType<typeof setInterval> | null = null;
   let lastWrite = 0;
   /** Portée close (écran démonté) : plus aucune boucle ne démarre, rien ne l'arrêterait. */
@@ -87,18 +84,9 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     return persist({ ...row, state, lastSeenAt: at });
   }
 
-  function clearUndo(): void {
-    undoState = null;
-    canUndo.value = false;
-    if (undoTimer) clearTimeout(undoTimer);
-    undoTimer = null;
-  }
-
-  function armUndo(state: PlayerState, at: number): void {
-    clearUndo();
-    undoState = { state, at };
-    canUndo.value = true;
-    undoTimer = setTimeout(clearUndo, UNDO_MS);
+  function clearSkip(): void {
+    beforeSkip = null;
+    lastSkip.value = null;
   }
 
   const tickOf = (plan: PlanStep[], s: PlayerState, at: number) =>
@@ -141,7 +129,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   }
 
   async function start(a: SessionStart): Promise<void> {
-    clearUndo();
+    clearSkip();
     const at = now();
     const plan = snapshot(a.plan);
     nowMs.value = at;
@@ -168,20 +156,34 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     if (ticked !== row.state) segmentEnds.value++;
     const next =
       e.type === "tick" ? ticked : reducePlayer(row.plan, ticked, { ...e, now: at } as PlayerEvent);
-    if (next.finished) clearUndo();
-    else if (UNDOABLE.has(e.type) && next !== ticked) armUndo(ticked, at);
+    if (e.type !== "tick") clearSkip();
+    if (e.type === "skip" && next !== ticked) {
+      const i = ticked.stepIndex;
+      beforeSkip = { state: ticked, at };
+      lastSkip.value = { step: i, label: row.plan[i]?.step.label ?? "" };
+    }
     if (next !== row.state) await commit(next, at);
   }
 
-  /** État d'avant le dernier primary / skipRest / skip, minuteur recalé sur son reste d'alors. */
-  async function undo(): Promise<void> {
-    const saved = undoState;
+  /** Rétablit l'état d'avant le dernier « Passer », minuteur recalé sur son reste d'alors. */
+  async function undoSkip(): Promise<void> {
+    const saved = beforeSkip;
+    clearSkip();
+    if (!saved || !session.value) return;
     const at = now();
-    clearUndo();
-    if (!saved || at - saved.at > UNDO_MS || !session.value) return;
     const t = saved.state.timer;
     const timer = t && "endsAt" in t ? { endsAt: at + (t.endsAt - saved.at) } : t;
     await commit({ ...saved.state, timer }, at);
+  }
+
+  /** Plan et état remplacés d'un bloc (ajustement en cours d'étape). */
+  async function replace(plan: PlanStep[], state: PlayerState): Promise<void> {
+    const row = session.value;
+    if (!row) return;
+    clearSkip();
+    const at = now();
+    nowMs.value = at;
+    await persist({ ...row, plan: snapshot(plan), state, lastSeenAt: at });
   }
 
   async function resume(): Promise<boolean> {
@@ -209,7 +211,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
 
   async function discard(): Promise<void> {
     stopLoop();
-    clearUndo();
+    clearSkip();
     session.value = null;
     await writes;
     await store.discard(db);
@@ -231,6 +233,20 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
 
   const onVisibility = () => (document.visibilityState === "hidden" ? onHidden() : onVisible());
 
+  // Séance réglée par le store (jour passé, fin trouvée au chargement) : le lecteur la lâche
+  // aussitôt, sinon sa boucle la réécrirait en base.
+  watch(
+    () => store.session,
+    (s) => {
+      if (s === null && session.value) {
+        stopLoop();
+        clearSkip();
+        session.value = null;
+      }
+    },
+    { flush: "sync" },
+  );
+
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onHidden);
@@ -240,7 +256,6 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     onScopeDispose(() => {
       disposed = true;
       stopLoop();
-      clearUndo();
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", onVisibility);
         window.removeEventListener("pagehide", onHidden);
@@ -252,11 +267,12 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     session: session as Readonly<Ref<SessionRow | null>>,
     remaining,
     countdown,
-    canUndo,
+    lastSkip,
     segmentEnds,
     start,
     send,
-    undo,
+    undoSkip,
+    replace,
     resume,
     leave,
     discard,

@@ -56,10 +56,6 @@ type SessionLike = { plan: readonly unknown[]; state: { finished: boolean; stepI
 const isDone = (row: SessionLike): boolean =>
   row.state.finished || row.state.stepIndex >= row.plan.length;
 
-/** Séance « en cours » : il y en a une et elle n'est pas finie (une séance finie attend le journal). */
+/** Séance « en cours » : il y en a une et elle n'est pas finie (une séance finie va au journal). */
 export const isSessionActive = (row: SessionLike | null | undefined): boolean =>
   !!row && !isDone(row);
-
-/** Séance finie mais pas encore enregistrée au journal : elle ne doit jamais disparaître sans un choix. */
-export const isSessionUnsaved = (row: SessionLike | null | undefined): boolean =>
-  !!row && isDone(row);

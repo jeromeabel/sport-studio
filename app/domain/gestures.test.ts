@@ -195,6 +195,14 @@ describe("withNote", () => {
   });
 });
 
+describe("withNote, note vide", () => {
+  test("activité : note vide → pas de clé note (une ancienne note est retirée)", () => {
+    const a = { ...activityEntry({ date: LUN, label: "x", now: NOW }), note: "vieux" };
+    const r = withNote(a, { note: "  " }, NOW);
+    expect("note" in r).toBe(false);
+  });
+});
+
 describe("pauses", () => {
   const e = (date: string, seance: string): JournalEntry =>
     declaredSeanceEntry({ date, seance, now: NOW });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { bundleFixture as bundle } from "../test/fixtures/bundle.ts";
-import { SeanceEntry } from "./journal.ts";
+import { SeanceEntry, isCleanStep } from "./journal.ts";
 import type { Dose, Step } from "./schema.ts";
 import {
   PREP_SECONDS,
@@ -9,7 +9,7 @@ import {
   buildSegments,
   createPlayer,
   currentSegment,
-  imprevuProgress,
+  hasProgress,
   isAtEnd,
   planEquipment,
   planPlace,
@@ -44,8 +44,6 @@ const entryArgs = (now: number) => ({
   id: "e1",
   seance: "mixte",
   date: "2026-11-23",
-  pain: 1,
-  note: "",
   now,
 });
 
@@ -422,9 +420,11 @@ describe("lecteur", () => {
       programme: "base",
       week: 2,
       durationSec: 30,
-      pain: 1,
       note: "",
+      updatedAt: new Date(1_100_000).toISOString(),
     });
+    expect(entry).not.toHaveProperty("pain");
+    expect(entry).not.toHaveProperty("status");
     expect(entry.steps[0]).toEqual({
       id: "etape-1",
       label: "Étape 1",
@@ -585,20 +585,169 @@ describe("toSeanceEntry : remplacement", () => {
   });
 });
 
-describe("imprevuProgress", () => {
-  test("étapes faites sur le plan ; douleur = max des étapes passées", () => {
-    const plan = planOf({ reps: 10 }, { reps: 10 }, { sets: 2, reps: 5 }, { reps: 3 });
-    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 1 }); // faite
-    s = reducePlayer(plan, s, { type: "skip", now: 2, reason: "pain", pain: 2 });
-    s = reducePlayer(plan, s, { type: "primary", now: 3 }); // 1re série de la 3e
-    expect(imprevuProgress(plan, s)).toEqual({ progress: { done: 2, of: 4 }, pain: 2 });
-    s = reducePlayer(plan, s, { type: "skip", now: 4, reason: "pain", pain: 5 });
-    expect(imprevuProgress(plan, s).pain).toBe(5);
+describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
+  test("skip sans raison : marque vide, StepLog sans raison ni douleur", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 });
+    const s = reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1 });
+    expect(s.skipped[0]).toEqual({});
+    const step = toSeanceEntry(plan, s, entryArgs(SEC)).steps[0]!;
+    expect(step.state).toBe("skipped");
+    expect(step).not.toHaveProperty("reason");
+    expect(step).not.toHaveProperty("pain");
   });
 
-  test("aucune douleur notée : pas de clé `pain`", () => {
+  test("note sur une étape : écrite dans le StepLog, étape plus propre si douleur", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 }, { reps: 10 });
+    let s = createPlayer(plan, 0);
+    s = reducePlayer(plan, s, { type: "note", now: 1, step: 2, note: { note: "Dur", pain: 5 } });
+    expect(s.notes?.[2]).toEqual({ note: "Dur", pain: 5 });
+    s = run(plan, s, [
+      { type: "primary", now: 2 },
+      { type: "primary", now: 3 },
+      { type: "primary", now: 4 },
+    ]);
+    const entry = toSeanceEntry(plan, s, entryArgs(SEC));
+    expect(entry.steps[2]).toMatchObject({ state: "done", note: "Dur", pain: 5 });
+    expect(isCleanStep(entry.steps[2]!, entry)).toBe(false);
+    expect(entry.steps[0]).not.toHaveProperty("note");
+  });
+
+  test("note pendant une pause : agit, la pause reste", () => {
+    const plan = planOf({ reps: 10 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "pause", now: 1 });
+    s = reducePlayer(plan, s, { type: "note", now: 2, step: 0, note: { note: "x" } });
+    expect(s.notes?.[0]).toEqual({ note: "x" });
+    expect(s.pausedAt).toBe(1);
+  });
+
+  test("previous : revient à l'étape d'avant, efface passé et séries, garde la note", () => {
+    const plan = planOf({ sets: 2, reps: 10 }, { reps: 10 }, { reps: 10 }, { reps: 10 });
+    let s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 1 },
+      { type: "primary", now: 2 },
+      { type: "note", now: 3, step: 1, note: { note: "n" } },
+      { type: "primary", now: 4 },
+      { type: "skip", now: 5 },
+    ]);
+    expect(s.stepIndex).toBe(3);
+    s = reducePlayer(plan, s, { type: "previous", now: 6 });
+    expect(s.stepIndex).toBe(2);
+    expect(s.segmentIndex).toBe(0);
+    expect(s.skipped[2]).toBeNull();
+    s = reducePlayer(plan, s, { type: "previous", now: 7 });
+    expect(s.stepIndex).toBe(1);
+    expect(s.setsDone[1]).toBe(0);
+    expect(s.notes?.[1]).toEqual({ note: "n" });
+  });
+
+  test("previous à l'étape 0 : recommence l'étape 0 ; au bout du plan : dernière étape", () => {
+    const plan = planOf({ sets: 2, reps: 10 }, { hold: 30 });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 1 });
+    expect(s.setsDone[0]).toBe(1);
+    s = reducePlayer(plan, s, { type: "previous", now: 2 });
+    expect(s.stepIndex).toBe(0);
+    expect(s.setsDone[0]).toBe(0);
+    expect(s.segmentIndex).toBe(0);
+    const end = run(plan, createPlayer(plan, 0), [
+      { type: "skip", now: 1 },
+      { type: "skip", now: 2 },
+    ]);
+    expect(isAtEnd(plan, end)).toBe(true);
+    const back = reducePlayer(plan, end, { type: "previous", now: 3 });
+    expect(back.stepIndex).toBe(1);
+    expect(currentSegment(plan, back)).toEqual({ kind: "start" });
+    expect(back.endedAt).toBeNull();
+  });
+
+  test("previous en pause : la pause est close", () => {
     const plan = planOf({ reps: 10 }, { reps: 10 });
-    const s = reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1, reason: "time" });
-    expect(imprevuProgress(plan, s)).toEqual({ progress: { done: 0, of: 2 } });
+    let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });
+    s = reducePlayer(plan, s, { type: "pause", now: 10 * SEC });
+    s = reducePlayer(plan, s, { type: "previous", now: 30 * SEC });
+    expect(s.stepIndex).toBe(0);
+    expect(s.pausedAt).toBeNull();
+    expect(s.pausedMs).toBe(20 * SEC);
+  });
+
+  test("restDelta : +15 allonge le repos, −15 sous le reste termine le repos", () => {
+    const plan = planOf({ sets: 2, reps: 10, rest: 60 });
+    const r = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });
+    expect(r.timer).toEqual({ endsAt: 60 * SEC });
+    const plus = reducePlayer(plan, r, { type: "restDelta", now: SEC, seconds: 15 });
+    expect(plus.timer).toEqual({ endsAt: 75 * SEC });
+    const minus = reducePlayer(plan, r, { type: "restDelta", now: 50 * SEC, seconds: -15 });
+    expect(currentSegment(plan, minus)).toMatchObject({ kind: "work", set: 2 });
+    const paused = reducePlayer(plan, r, { type: "pause", now: 20 * SEC });
+    const pm = reducePlayer(plan, paused, { type: "restDelta", now: 21 * SEC, seconds: 15 });
+    expect(pm.timer).toEqual({ remainingMs: 55 * SEC });
+  });
+
+  test("restDelta hors repos : même référence", () => {
+    const plan = planOf({ hold: 30 });
+    const s = run(plan, createPlayer(plan, 0), [{ type: "primary", now: 0 }]);
+    expect(reducePlayer(plan, s, { type: "restDelta", now: 1, seconds: 15 })).toBe(s);
+  });
+
+  test("toSeanceEntry stopped : étapes atteintes seulement, plannedSteps = plan", () => {
+    const doses = Array.from({ length: 9 }, () => ({ sets: 2, reps: 10 }) as Dose);
+    const plan = planOf(...doses);
+    const upTo = (n: number) =>
+      Array.from({ length: n }, (_, i): PlayerEvent => ({ type: "primary", now: i + 1 }));
+    // 3 étapes finies (6 séries), puis 1 série de la 4e.
+    const s = run(plan, createPlayer(plan, 0), upTo(7));
+    const e = toSeanceEntry(plan, s, { ...entryArgs(SEC), stopped: true });
+    expect(e).toMatchObject({ status: "stopped", plannedSteps: 9 });
+    expect(e.steps).toHaveLength(4);
+    expect(SeanceEntry.safeParse(e).success).toBe(true);
+    const s2 = run(plan, createPlayer(plan, 0), upTo(6));
+    expect(toSeanceEntry(plan, s2, { ...entryArgs(SEC), stopped: true }).steps).toHaveLength(3);
+  });
+
+  test("toSeanceEntry stopped : étape courante passée comptée", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 }, { reps: 10 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 1 },
+      { type: "skip", now: 2 },
+      { type: "previous", now: 3 },
+      { type: "skip", now: 4 },
+    ]);
+    expect(toSeanceEntry(plan, s, { ...entryArgs(SEC), stopped: true }).steps).toHaveLength(2);
+  });
+
+  test("toSeanceEntry stopped : note de douleur sur l'étape courante gardée", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 }, { reps: 10 });
+    const s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 1 },
+      { type: "note", now: 2, step: 1, note: { note: "Mal", pain: 6 } },
+    ]);
+    const e = toSeanceEntry(plan, s, { ...entryArgs(SEC), stopped: true });
+    expect(e.steps).toHaveLength(2);
+    expect(e.steps[1]).toMatchObject({ note: "Mal", pain: 6 });
+  });
+
+  test("état d'avant 11c (sans notes, skipped avec raison) : lu sans planter", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 }, { reps: 10 });
+    const old = {
+      ...reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1 }),
+      skipped: [{ reason: "time" as const }, null, null],
+      notes: undefined,
+    };
+    const s = run(plan, old, [
+      { type: "note", now: 2, step: 1, note: { note: "x" } },
+      { type: "primary", now: 3 },
+      { type: "previous", now: 4 },
+    ]);
+    expect(s.stepIndex).toBe(1);
+    const e = toSeanceEntry(plan, s, entryArgs(SEC));
+    expect(e.steps[0]).toMatchObject({ state: "skipped", reason: "time" });
+    expect(e.steps[1]).toMatchObject({ note: "x" });
+  });
+
+  test("hasProgress : faux au départ, vrai après une série ou un passage", () => {
+    const plan = planOf({ reps: 10 }, { reps: 10 });
+    const s0 = createPlayer(plan, 0);
+    expect(hasProgress(s0)).toBe(false);
+    expect(hasProgress(reducePlayer(plan, s0, { type: "primary", now: 1 }))).toBe(true);
+    expect(hasProgress(reducePlayer(plan, s0, { type: "skip", now: 1 }))).toBe(true);
   });
 });

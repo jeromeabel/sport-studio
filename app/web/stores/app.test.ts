@@ -130,3 +130,119 @@ describe("store : bundle format 1", () => {
     expect(store.bundle?.seances.length).toBeGreaterThan(0);
   });
 });
+
+describe("store : ajustement « Cette fois »", () => {
+  test("daté et durable coexistent ; effacer le daté garde le durable", async () => {
+    const db = await seeded("2026-11-23");
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    const base = {
+      seance: "renfo",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 12, rest: 60 },
+      dose: { sets: 2, reps: 8, rest: 60 },
+    };
+    await store.setAdjustment(base);
+    await store.setAdjustment({
+      ...base,
+      dose: { sets: 1, reps: 8, rest: 60 },
+      date: "2026-11-23",
+    });
+    expect(store.adjustments).toHaveLength(2);
+    expect(await db.adjustments.get(adjustmentKey("renfo", "pompes", "2026-11-23"))).toBeTruthy();
+    await store.clearAdjustment("renfo", "pompes", "2026-11-23");
+    expect(store.adjustments).toHaveLength(1);
+    expect(store.adjustments[0]).toMatchObject(base);
+    expect(store.adjustments[0]!.date).toBeUndefined();
+    expect(await db.adjustments.count()).toBe(1);
+  });
+
+  test("le lendemain, le daté est élagué", async () => {
+    const db = await seeded("2026-11-23");
+    await db.adjustments.put({
+      seance: "renfo",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 12, rest: 60 },
+      dose: { sets: 1, reps: 8, rest: 60 },
+      date: "2026-11-22",
+      key: adjustmentKey("renfo", "pompes", "2026-11-22"),
+    });
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.adjustments).toEqual([]);
+    expect(await db.adjustments.count()).toBe(0);
+  });
+});
+
+describe("store : séance réglée au chargement", () => {
+  const sessionRow = async (date: string, taps: number) => {
+    const { buildPlan, createPlayer, reducePlayer } = await import("../../domain/player");
+    const plan = buildPlan({
+      bundle: { ...bundleFixture, programme: programmeFixture },
+      seance: "renfo",
+      day: "lun",
+      week: null,
+      adjustments: [],
+    });
+    let state = createPlayer(plan, 1000);
+    // Saute chaque étape : progrès sans dépendre des doses.
+    for (let i = 0; i < taps; i++)
+      state = reducePlayer(plan, state, { type: "skip", now: 2000 + i });
+    return {
+      id: "current" as const,
+      seance: "renfo",
+      date,
+      week: null,
+      plan,
+      state,
+      lastSeenAt: 0,
+    };
+  };
+
+  test("séance finie non écrite (appli tuée à la fin) : écrite, puis jetée", async () => {
+    const db = await seeded("2026-11-23");
+    const r = await sessionRow("2026-11-23", 99);
+    await db.session.put(r);
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.session).toBeNull();
+    expect(await db.session.count()).toBe(0);
+    expect(store.journal.map((e) => e.id)).toEqual([`renfo-${r.state.startedAt}`]);
+  });
+
+  test("séance d'hier en cours : écrite arrêtée au jour d'hier", async () => {
+    const db = await seeded("2026-11-23");
+    await db.session.put(await sessionRow("2026-11-22", 1));
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.session).toBeNull();
+    expect(store.journal).toHaveLength(1);
+    expect(store.journal[0]).toMatchObject({ date: "2026-11-22", status: "stopped" });
+  });
+
+  test("séance du jour en cours : gardée", async () => {
+    const db = await seeded("2026-11-23");
+    await db.session.put(await sessionRow("2026-11-23", 1));
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    expect(store.session).not.toBeNull();
+    expect(store.journal).toHaveLength(0);
+  });
+
+  test("passage de minuit, appli ouverte : refreshToday règle la séance d'hier", async () => {
+    const db = await seeded("2026-11-23");
+    await db.session.put(await sessionRow("2026-11-23", 1));
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    appDeps.today = () => "2026-11-24";
+    await store.refreshToday();
+    expect(store.session).toBeNull();
+    expect(store.journal[0]).toMatchObject({ date: "2026-11-23", status: "stopped" });
+  });
+});

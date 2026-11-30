@@ -7,10 +7,9 @@ import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
 import { buildPlan } from "../../domain/player";
-import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
+import { bundleFixture } from "../../test/fixtures/bundle";
 import App from "../App.vue";
 import PainScale from "../components/PainScale.vue";
-import SkipSheet from "../components/SkipSheet.vue";
 import { makeDb, type SportDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
@@ -157,23 +156,31 @@ const click = async (el: Element | null | undefined) => {
   await flushPromises();
 };
 
-/** Une série faite puis « Terminer la séance » : écran de fin. */
-async function reachEnd() {
-  await w.get("[data-testid=primary]").trigger("click");
+const where = () => w.get("[data-testid=where]").text();
+const tap = async (sel: string) => {
+  await w.get(sel).trigger("click");
   await flushPromises();
+};
+const skip = async () => {
   await w
     .findAll("button")
-    .find((b) => b.text() === "Imprévu")!
+    .find((b) => b.text() === "Passer")!
     .trigger("click");
   await flushPromises();
-  await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
-  await click(byText("Terminer la séance"));
+};
+/** Ouvre ☰ puis touche un choix. */
+async function menu(choice: string) {
+  await tap("[aria-label='Menu de la séance']");
   await vi.waitFor(() =>
-    expect(document.querySelector("[data-testid=confirm-finish]")).not.toBeNull(),
+    expect(document.querySelector("[data-testid=player-menu]")).not.toBeNull(),
   );
-  await click(document.querySelector("[data-testid=confirm-finish]"));
-  await vi.waitFor(() => expect(w.find("[data-testid=end]").exists()).toBe(true));
+  await click(
+    [...document.querySelectorAll("[data-testid=player-menu] button")].find((b) =>
+      b.textContent?.trim().startsWith(choice),
+    ),
+  );
 }
+const seances = async () => (await db.journal.toArray()).filter((e) => e.kind === "seance");
 
 afterEach(() => {
   localStorage.clear();
@@ -190,22 +197,21 @@ describe("lecteur sans séance en cours", () => {
     expect(useAppStore().session).toBeNull();
   });
 
-  test("Enregistrer puis retour arrière : le lecteur n'est pas dans l'historique, rien ne redémarre", async () => {
+  test("fin puis retour arrière : le lecteur n'est pas dans l'historique, rien ne redémarre", async () => {
     db = makeDb(crypto.randomUUID());
     appDeps.db = db;
     appDeps.today = () => "2026-11-23";
     await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
     router = makeRouter(createMemoryHistory());
-    void router.push("/seance/s");
+    void router.push("/seance/leger");
     await router.isReady();
     w = mount(App, { global: { plugins: [router, createPinia()] }, attachTo: document.body });
     await vi.waitFor(() => expect(byText("Commencer")).toBeDefined());
     await click(byText("Commencer"));
     await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
     await flushPromises();
-    await reachEnd();
-    await w.get("[data-testid=pain-2]").trigger("click");
-    await w.get("[data-testid=save]").trigger("click");
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=primary]");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
     router.back();
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
@@ -215,317 +221,235 @@ describe("lecteur sans séance en cours", () => {
   });
 });
 
-describe("fin de séance", () => {
-  test("Enregistrer exige la douleur de fin puis écrit le journal", async () => {
+describe("écran du lecteur", () => {
+  test("en-tête « n/N · exercice », sans nom de phase ; étiquette de série si plusieurs", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await reachEnd();
-    const save = () => w.get("[data-testid=save]");
-    expect(w.text()).toContain("Séance terminée");
-    expect(w.get("[data-testid=facts]").text()).toMatch(
-      /^moins d'1 min · 1 étape faite · 2 passées$/,
-    );
-    expect(save().attributes("disabled")).toBeDefined();
-    expect(w.get("[data-testid=save-reason]").text()).toBe("Indiquer la douleur pour enregistrer.");
-    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
+    expect(where()).toBe("1/3 · Pompes");
+    expect(w.text()).not.toContain("Corps");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/3");
+    expect(
+      w.get("[data-testid=posture]").element.contains(w.get("[data-testid=set-tag]").element),
+    ).toBe(true);
+    await skip();
+    expect(where()).toBe("2/3 · Squats");
+    expect(w.find("[data-testid=set-tag]").exists()).toBe(false);
+  });
 
-    await w.get("[data-testid=pain-2]").trigger("click");
-    await w.get("[data-testid=note]").setValue("  RAS  ");
-    expect(save().attributes("disabled")).toBeUndefined();
-    expect(w.find("[data-testid=pain-line]").exists()).toBe(false);
-    await save().trigger("click");
+  test("ni « Imprévu », ni écran de fin, ni « Terminer » ; ⓘ et ☰ nommés", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    expect(w.findAll("button").some((b) => b.text() === "Imprévu")).toBe(false);
+    expect(w.find("[data-testid=end]").exists()).toBe(false);
+    expect(w.text()).not.toContain("Terminer");
+    expect(w.find("[aria-label='Consignes et conseils']").exists()).toBe(true);
+    expect(w.find("[aria-label='Menu de la séance']").exists()).toBe(true);
+  });
+
+  test("☰ « Exercice précédent » : 3/3 → 2/3", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await skip();
+    await skip();
+    expect(where()).toBe("3/3 · Garde");
+    await menu("Exercice précédent");
+    await vi.waitFor(() => expect(where()).toBe("2/3 · Squats"));
+  });
+
+  test("☰ : Son et Vibration basculent (aria-pressed)", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await tap("[aria-label='Menu de la séance']");
+    await vi.waitFor(() => expect(byText("Son : activé")).toBeDefined());
+    expect(byText("Son : activé")!.getAttribute("aria-pressed")).toBe("true");
+    await click(byText("Son : activé"));
+    expect(byText("Son : coupé")!.getAttribute("aria-pressed")).toBe("false");
+    await click(byText("Vibration : activée"));
+    expect(byText("Vibration : coupée")!.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem("sound")).toBe("false");
+  });
+});
+
+describe("fin sans écran", () => {
+  test("dernière « Série faite » : entrée écrite sans douleur, signal, séance jetée, accueil", async () => {
+    await mountAt("/seance/leger/go", "[data-testid=where]");
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=primary]");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
-
-    const [e] = await db.journal.toArray();
-    expect(e).toMatchObject({
-      kind: "seance",
-      seance: "s",
-      date: "2026-11-23",
-      pain: 2,
-      note: "RAS",
-    });
-    expect(e && e.kind === "seance" && e.steps).toHaveLength(3);
-    expect("programme" in e!).toBe(false);
+    const [e] = await seances();
+    expect(e).toMatchObject({ kind: "seance", seance: "leger", date: "2026-11-23", note: "" });
+    expect(e && "status" in e).toBe(false);
+    expect(e && "pain" in e).toBe(false);
+    expect(e!.kind === "seance" && e!.steps.map((x) => x.state)).toEqual(["done", "done"]);
     expect(await db.session.get("current")).toBeUndefined();
     expect(useAppStore().session).toBeNull();
+    expect(vibrate).toHaveBeenCalled();
   });
 
-  test("bilan : jours tenus, la séance en cours déjà comptée", async () => {
-    const before: JournalEntry = {
-      kind: "activity",
-      id: "a",
-      date: "2026-11-20",
-      activity: "marche",
-      label: "Marche",
-    };
-    await mountAt("/seance/s/go", "[data-testid=where]", { journal: [before] });
-    await reachEnd();
-    expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
-    expect(w.text()).not.toMatch(/manqué|série|record|bravo/i);
-  });
-
-  describe("bilan avec un programme (clé « s » le lundi)", () => {
-    const keyed: Bundle = {
-      ...bundle,
-      programme: {
-        ...programmeFixture,
-        schedule: programmeFixture.schedule.map((wk) => ({
-          ...wk,
-          days: { lun: { items: [{ seance: "s", main: true }] } },
-          doses: {},
-          changed: [],
-        })),
-      },
-    };
-    // Vendredi précédent, jour de repos avec une activité : tenu, compté dans le mois.
-    const friday: JournalEntry = {
-      kind: "activity",
-      id: "a",
-      date: "2026-11-20",
-      activity: "marche",
-      label: "Marche",
-    };
-
-    test("autre séance (sans `replaces`) sur le jour à clé : les comptes ne bougent pas", async () => {
-      await mountAt("/seance/leger/go", "[data-testid=where]", {
-        bundle: keyed,
-        journal: [friday],
-      });
-      await reachEnd();
-      expect(w.get("[data-testid=held]").text()).toBe("0 jour tenu cette semaine, 1 ce mois");
-    });
-
-    test("séance légère avec `replaces` : le jour à clé compte", async () => {
-      await mountAt("/seance/leger/go", "[data-testid=where]", {
-        bundle: keyed,
-        journal: [friday],
-        replaces: "s",
-      });
-      await reachEnd();
-      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 2 ce mois");
-    });
-  });
-
-  test("échec d'écriture : message, séance gardée, bouton réactivé ; deux essais = une entrée", async () => {
-    await mountAt("/seance/s/go", "[data-testid=where]");
-    await reachEnd();
-    await w.get("[data-testid=pain-1]").trigger("click");
+  test("écriture refusée : reste sur le lecteur, « Enregistrement impossible. », « Réessayer »", async () => {
+    await mountAt("/seance/leger/go", "[data-testid=where]");
     const spy = vi.spyOn(db.journal, "put").mockRejectedValueOnce(new Error("quota"));
-    await w.get("[data-testid=save]").trigger("click");
-    await vi.waitFor(() => expect(w.find("[data-testid=save-error]").exists()).toBe(true));
-    expect(w.get("[data-testid=save-error]").text()).toBe("Enregistrement impossible. Réessayer.");
-    expect(w.get("[data-testid=save-error]").attributes("role")).toBe("alert");
-    expect(w.get("[data-testid=save]").attributes("disabled")).toBeUndefined();
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=primary]");
+    await vi.waitFor(() => expect(w.find("[role=alert]").exists()).toBe(true));
+    expect(w.get("[role=alert]").text()).toBe("Enregistrement impossible.");
+    expect(router.currentRoute.value.name).toBe("player");
     expect(await db.session.get("current")).toBeDefined();
-    expect(await db.journal.count()).toBe(0);
     spy.mockRestore();
-    await w.get("[data-testid=save]").trigger("click");
-    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
+    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
+    expect(w.get("[data-testid=retry]").text()).toBe("Réessayer");
+    await tap("[data-testid=retry]");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    expect(await seances()).toHaveLength(1);
   });
 
-  test("douleur > 3 : une ligne neutre, rien d'autre ; pas de « continuer »", async () => {
+  test("passer la dernière étape finit aussi la séance", async () => {
+    await mountAt("/seance/leger/go", "[data-testid=where]");
+    await tap("[data-testid=primary]");
+    await skip();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const [e] = await seances();
+    expect(e!.kind === "seance" && e!.steps.map((x) => x.state)).toEqual(["done", "skipped"]);
+  });
+});
+
+describe("arrêter", () => {
+  test("☰ « Arrêter la séance » à 2/3 : entrée arrêtée, séance gardée en pause, accueil", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await reachEnd();
-    await w.get("[data-testid=pain-6]").trigger("click");
-    expect(w.get("[data-testid=pain-line]").text()).toBe("Douleur notée : 6/10.");
-    expect(w.text()).not.toMatch(/continuer|bravo|félicit|série de|!/i);
+    await skip();
+    expect(where()).toBe("2/3 · Squats");
+    await menu("Arrêter la séance");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const [e] = await seances();
+    expect(e).toMatchObject({ kind: "seance", status: "stopped", plannedSteps: 3 });
+    const row = await db.session.get("current");
+    expect(row?.state.stepIndex).toBe(1);
   });
 
-  test("Ne pas enregistrer : confirmation, journal inchangé, session vidée", async () => {
+  test("arrêter à 1/3 sans rien fait : aucune entrée, séance jetée", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await reachEnd();
-    await w.get("[data-testid=abandon]").trigger("click");
-    await flushPromises();
-    expect(document.body.textContent).toContain("Rien ne sera noté au journal.");
-    expect(await db.session.get("current")).toBeDefined();
-    await click(document.querySelector("[data-testid=confirm-abandon]"));
+    await menu("Arrêter la séance");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
     expect(await db.journal.count()).toBe(0);
     expect(await db.session.get("current")).toBeUndefined();
   });
 
-  test("Passer → Douleur → 5 : consigné sur l'étape, sans autre geste", async () => {
+  test("arrêter, rouvrir, finir : une seule entrée, sans status, avec updatedAt", async () => {
+    await mountAt("/seance/leger/go", "[data-testid=where]");
+    await tap("[data-testid=primary]");
+    await menu("Arrêter la séance");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    expect(await seances()).toHaveLength(1);
+    await router.push("/seance/leger/go");
+    await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
+    await flushPromises();
+    expect(where()).toBe("2/2 · Souffle");
+    await tap("[data-testid=primary]");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const all = await seances();
+    expect(all).toHaveLength(1);
+    expect("status" in all[0]!).toBe(false);
+    expect(all[0]).toHaveProperty("updatedAt");
+  });
+});
+
+describe("passer, note, ajuster", () => {
+  const banner = () => w.find("[data-testid=skip-banner]");
+  const sheet = () => document.querySelector("[data-testid=note-sheet]");
+  async function writeNote(text: string, pain: number) {
+    await vi.waitFor(() => expect(sheet()).not.toBeNull());
+    const area = sheet()!.querySelector("textarea")!;
+    area.value = text;
+    area.dispatchEvent(new Event("input"));
+    await click(sheet()!.querySelector(`[data-testid=pain-${pain}]`));
+  }
+
+  test("séance réglée par le store (jour passé) : retour à l'accueil, rien de réécrit", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Passer")!
-      .trigger("click");
+    await useAppStore().discard();
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
     await flushPromises();
-    await click(byText("Douleur"));
-    expect(document.body.textContent).not.toMatch(/continuer/i);
-    await click(document.querySelector("[data-testid=pain-5]"));
-    await vi.waitFor(async () =>
-      expect((await db.session.get("current"))?.state.skipped[0]).toEqual({
-        reason: "pain",
-        pain: 5,
-      }),
-    );
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Imprévu")!
-      .trigger("click");
-    await flushPromises();
-    await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
-    await click(byText("Terminer la séance"));
-    await vi.waitFor(() =>
-      expect(document.querySelector("[data-testid=confirm-finish]")).not.toBeNull(),
-    );
-    await click(document.querySelector("[data-testid=confirm-finish]"));
-    await vi.waitFor(() => expect(w.find("[data-testid=end]").exists()).toBe(true));
-    await w.get("[data-testid=pain-0]").trigger("click");
-    await w.get("[data-testid=save]").trigger("click");
-    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
-    const [e] = await db.journal.toArray();
+    expect(await db.session.get("current")).toBeUndefined();
+  });
+
+  test("« Passer » : bandeau « Passé : Pompes » ; Annuler revient ; une action le retire", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await skip();
+    expect(where()).toBe("2/3 · Squats");
+    expect(banner().text()).toContain("Passé : Pompes");
+    await tap("[data-testid=skip-undo]");
+    expect(where()).toBe("1/3 · Pompes");
+    expect(banner().exists()).toBe(false);
+    const row = await db.session.get("current");
+    expect(row!.state.skipped.every((x) => x === null)).toBe(true);
+    await skip();
+    expect(banner().exists()).toBe(true);
+    await tap("[data-testid=primary]"); // Série faite sur Squats
+    expect(banner().exists()).toBe(false);
+  });
+
+  test("bandeau « Note » : note et douleur portées par l'étape passée", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await skip();
+    await tap("[data-testid=skip-note]");
+    await writeNote("Trop dur", 5);
+    expect(sheet()!.textContent).not.toContain("Passer cet exercice");
+    await click(byText("Enregistrer"));
+    await tap("[data-testid=primary]"); // Squats
+    await tap("[data-testid=primary]"); // Garde : fin
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const [e] = await seances();
     expect(e!.kind === "seance" && e!.steps[0]).toMatchObject({
       id: "pompes",
       state: "skipped",
-      reason: "pain",
+      note: "Trop dur",
       pain: 5,
     });
   });
 
-  test("aucun texte « continuer » dans SkipSheet ni dans l'écran de fin", async () => {
-    const sheet = mount(SkipSheet, { props: { open: true }, attachTo: document.body });
-    await flushPromises();
-    expect(document.body.innerHTML).not.toMatch(/continuer/i);
-    await click(byText("Douleur"));
-    expect(document.body.innerHTML).not.toMatch(/continuer/i);
-    sheet.unmount();
-    document.body.innerHTML = "";
+  test("ⓘ « Ajouter une note », douleur 5 : « Passer cet exercice » plein passe avec la note", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await reachEnd();
-    expect(w.html()).not.toMatch(/continuer/i);
+    await tap("[aria-label='Consignes et conseils']");
+    await tap("[data-testid=hint-note]");
+    await writeNote("Coude", 5);
+    expect(sheet()!.textContent).toContain("Au-delà de 3, on arrête l'exercice, pas la séance.");
+    const pass = byText("Passer cet exercice")!;
+    expect(pass.getAttribute("data-variant")).toBe("default");
+    expect(sheet()!.querySelectorAll('[data-variant="default"]')).toHaveLength(1);
+    await click(pass);
+    await vi.waitFor(() => expect(where()).toBe("2/3 · Squats"));
+    const row = await db.session.get("current");
+    expect(row!.state.notes?.[0]).toEqual({ note: "Coude", pain: 5 });
+    expect(row!.state.skipped[0]).not.toBeNull();
   });
-});
 
-describe("Imprévu pendant la séance", () => {
-  /** Lundi 2026-11-23 : « s » est la séance principale du programme. */
-  const withProgramme: Bundle = {
-    ...bundle,
-    programme: {
-      ...programmeFixture,
-      schedule: programmeFixture.schedule.map((w) => ({
-        ...w,
-        days: { lun: { items: [{ seance: "s", main: true }] } },
-        doses: {},
-        changed: [],
-      })),
-    },
-  };
-  const openImprevu = async () => {
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Imprévu")!
-      .trigger("click");
-    await flushPromises();
+  test("☰ « Ajuster la dose », « Cette fois » : 2 séries maintenant, rien en base", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await menu("Ajuster la dose");
     await vi.waitFor(() =>
-      expect(document.querySelector("[data-testid=imprevu-sheet]")).not.toBeNull(),
+      expect(document.querySelector("[data-testid=adjust-sheet]")).not.toBeNull(),
     );
-  };
+    const once = document.querySelector<HTMLInputElement>("input[value=once]")!;
+    expect(once.checked).toBe(true);
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("1/2"));
+    expect((await db.session.get("current"))!.plan[0]!.dose).toMatchObject({ sets: 2 });
+    expect(await db.adjustments.count()).toBe(0);
+  });
 
-  test("Fatigue → Laisser tomber : imprévu avec avancement, aucune séance au journal, retour accueil", async () => {
+  test("☰ « Ajuster la dose », « Les prochaines fois aussi » : ajustement durable en base", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await w.get("[data-testid=primary]").trigger("click"); // 1re série des pompes
-    await flushPromises();
-    await openImprevu();
-    await click(byText("Fatigue"));
-    // Hors programme : ni décalage ni séance légère.
-    expect(document.body.textContent).not.toContain("Séance légère");
-    expect(document.body.textContent).not.toContain("Décaler");
-    await click(byText("Laisser tomber"));
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
-    await flushPromises();
-    const entries = await db.journal.toArray();
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toEqual({
-      kind: "imprevu",
-      id: "imprevu-2026-11-23-s",
-      date: "2026-11-23",
-      seance: "s",
-      reason: "fatigue",
-      choice: "dropped",
-      progress: { done: 1, of: 3 },
-      updatedAt: expect.any(String),
-    });
-    expect(await db.session.get("current")).toBeUndefined();
-    expect(useAppStore().session).toBeNull();
-  });
-
-  test("étape passée avec douleur 5 : pas de « Séance légère », la douleur est gardée", async () => {
-    await mountAt("/seance/s/go", "[data-testid=where]", { bundle: withProgramme });
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Passer")!
-      .trigger("click");
-    await flushPromises();
-    await click(byText("Douleur"));
-    await click(document.querySelector("[data-testid=pain-5]"));
-    await flushPromises();
-    await openImprevu();
-    await click(byText("Pas le temps"));
-    expect(byText("Décaler à mardi")).toBeDefined(); // au programme : le choix est bien ouvert
-    expect(document.body.textContent).not.toContain("Séance légère");
-    await click(byText("Laisser tomber"));
-    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
-    const [e] = await db.journal.toArray();
-    expect(e).toMatchObject({ kind: "imprevu", progress: { done: 0, of: 3 }, pain: 5 });
-  });
-
-  test("séance commencée hier, reprise aujourd'hui : ni décalage ni séance légère, imprévu daté d'hier", async () => {
-    // Séance du lundi 2026-11-23 (principale ce jour-là), reprise le mardi.
-    await mountAt("/seance/s/go", "[data-testid=where]", {
-      bundle: withProgramme,
-      today: "2026-11-24",
-    });
-    await openImprevu();
-    await click(byText("Pas le temps"));
-    expect(document.body.textContent).not.toContain("Décaler");
-    expect(document.body.textContent).not.toContain("Séance légère");
-    await click(byText("Laisser tomber"));
-    await vi.waitFor(async () => expect(await db.journal.count()).toBe(1));
-    const [e] = await db.journal.toArray();
-    expect(e).toMatchObject({ kind: "imprevu", date: "2026-11-23", choice: "dropped" });
-  });
-
-  test("Séance légère : la séance en cours s'efface, la légère démarre et s'enregistre avec `replaces`", async () => {
-    await mountAt("/seance/s/go", "[data-testid=where]", { bundle: withProgramme });
-    await openImprevu();
-    await click(byText("Pas le temps"));
-    await click(byText("Séance légère : Léger"));
-    await vi.waitFor(() => expect(router.currentRoute.value.params.slug).toBe("leger"));
-    await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
-    await flushPromises();
-    expect(await db.session.get("current")).toMatchObject({ seance: "leger", replaces: "s" });
-    expect(await db.journal.toArray()).toEqual([
-      expect.objectContaining({ kind: "imprevu", choice: "replaced", replacement: "leger" }),
+    await menu("Ajuster la dose");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=adjust-sheet]")).not.toBeNull(),
+    );
+    await click(document.querySelector("input[value=always]"));
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () => expect(await db.adjustments.count()).toBe(1));
+    expect(await db.adjustments.toArray()).toMatchObject([
+      { seance: "s", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose: { sets: 2 } },
     ]);
-    router.back();
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
-    router.forward();
-    await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
-    await flushPromises();
-    await reachEnd();
-    await w.get("[data-testid=pain-1]").trigger("click");
-    await w.get("[data-testid=save]").trigger("click");
-    await vi.waitFor(async () => expect(await db.journal.count()).toBe(2));
-    const saved = (await db.journal.toArray()).find((e) => e.kind === "seance");
-    expect(saved).toMatchObject({ seance: "leger", replaces: "s" });
-  });
-
-  test("son, vibration et « Terminer la séance » restent dans la feuille", async () => {
-    await mountAt("/seance/s/go", "[data-testid=where]");
-    await openImprevu();
-    const sheet = document.querySelector("[data-testid=imprevu-sheet]")!;
-    const texts = [...sheet.querySelectorAll("button")].map((b) => b.textContent?.trim());
-    expect(texts).toEqual(
-      expect.arrayContaining([
-        "Son : activé",
-        "Vibration : activée",
-        "Terminer la séance",
-        "Fermer",
-      ]),
-    );
-    await click(byText("Vibration : activée"));
-    expect(byText("Vibration : coupée")).toBeDefined();
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
   });
 });
 
@@ -575,10 +499,9 @@ describe("ajustement par étape", () => {
     expect(buttons()).toHaveLength(2); // pompes, squats ; pas « garde » (caution)
     await buttons()[0]!.trigger("click");
     await flushPromises();
-    expect(document.body.textContent).toContain(
-      "Sur ce téléphone, tant que le programme ne change pas cette dose.",
-    );
+    expect(document.body.textContent).toContain("Pour cette séance, ou aussi les prochaines fois.");
     expect(document.body.textContent).not.toMatch(/continuer/i);
+    await click(document.querySelector("input[value=always]"));
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     expect(document.querySelector("[data-testid=adjust-preview]")!.textContent!.trim()).toBe(
       "Prévu : 3 × 10 rép. · repos 60 s → Ajusté : 2 × 10 rép. · repos 60 s",
@@ -609,10 +532,10 @@ describe("ajustement par étape", () => {
 
 describe("conseils au lecteur", () => {
   const lines = () => w.findAll("[data-testid=conseil]").map((l) => l.text());
-  const cuesToggle = () => w.findAll("button").find((b) => b.text() === "Consignes");
+  const cuesToggle = () => w.find("[aria-label='Consignes et conseils']");
   /** Consignes et conseils sont repliés : on ouvre s'il y a de quoi. */
   async function openCues() {
-    await cuesToggle()?.trigger("click");
+    if (cuesToggle().exists()) await cuesToggle().trigger("click");
     await flushPromises();
   }
 
@@ -631,7 +554,7 @@ describe("conseils au lecteur", () => {
     await w.get("[data-testid=primary]").trigger("click"); // série faite : repos
     await flushPromises();
     expect(w.find("[data-testid=upcoming]").exists()).toBe(true);
-    expect(cuesToggle()).toBeUndefined();
+    expect(w.find("[data-testid=hints]").exists()).toBe(false);
     expect(lines()).toEqual([]);
   });
 

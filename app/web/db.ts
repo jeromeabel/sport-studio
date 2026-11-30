@@ -27,7 +27,8 @@ export type SessionRow = {
   lastSeenAt: number;
 };
 
-export const adjustmentKey = (seance: string, step: string) => `${seance}/${step}`;
+export const adjustmentKey = (seance: string, step: string, date?: string) =>
+  date === undefined ? `${seance}/${step}` : `${seance}/${step}@${date}`;
 
 export class SportDb extends Dexie {
   bundle!: EntityTable<BundleRow, "id">;
@@ -74,7 +75,7 @@ export async function importBundle(
       target.adjustments,
       async () => {
         const before = await target.adjustments.toArray();
-        const kept = pruneAdjustments(before, bundle, week);
+        const kept = pruneAdjustments(before, bundle, week, today);
         await target.bundle.put({ id: "current", bundle, importedAt: now() });
         await target.postures.clear();
         await target.postures.bulkPut(
@@ -82,9 +83,10 @@ export async function importBundle(
         );
         await target.adjustments.clear();
         await target.adjustments.bulkPut(
-          kept.map((a) => ({ ...a, key: adjustmentKey(a.seance, a.step) })),
+          kept.map((a) => ({ ...a, key: adjustmentKey(a.seance, a.step, a.date) })),
         );
-        return before.length - kept.length;
+        // Un « Cette fois » d'un autre jour expire sans bruit : seul compte ce que le bundle a changé.
+        return before.filter((a) => !kept.includes(a) && (a.date ?? today) === today).length;
       },
     );
     void navigator.storage?.persist?.()?.catch(() => undefined);

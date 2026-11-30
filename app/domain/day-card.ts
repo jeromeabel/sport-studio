@@ -33,7 +33,6 @@ export type DayCard =
   | { state: "empty" }
   | { state: "planned"; subject: CardSubject; replaces?: Replaced }
   | { state: "running"; subject: CardSubject; at: number; of: number }
-  | { state: "unsaved"; subject: CardSubject }
   | {
       state: "done";
       subject: CardSubject;
@@ -93,6 +92,7 @@ export function dayCard(a: {
       day,
       week: a.week,
       adjustments: a.adjustments,
+      today: a.date,
     });
     return {
       kind: "seance",
@@ -134,19 +134,19 @@ export function dayCard(a: {
   );
   const stopped = same.findLast((e) => e.status === "stopped");
 
-  // 1. Séance en cours ou terminée non enregistrée, aujourd'hui seulement.
+  // 1. Séance en cours, aujourd'hui seulement (une séance finie est déjà au journal).
   const s = a.session;
   if (
     s &&
+    !s.state.finished &&
+    s.state.stepIndex < s.plan.length &&
     a.date === a.today &&
     s.date === a.date &&
-    !(stopped && !s.state.finished) &&
+    !stopped &&
     (s.seance === slug || s.seance === replacement)
   ) {
     const subject = seanceSubject(s.seance);
-    return s.state.finished
-      ? { state: "unsaved", subject }
-      : { state: "running", subject, at: s.state.stepIndex + 1, of: s.plan.length };
+    return { state: "running", subject, at: s.state.stepIndex + 1, of: s.plan.length };
   }
 
   // 2. Entrée qui rend l'élément principal fait (séance du slug, puis `replaces`).
@@ -236,8 +236,6 @@ export function cardSummary(card: DayCard): string {
       return `Mise à ${DAY_NAMES[dayOf(card.to)].toLowerCase()}`;
     case "running":
       return `Exercice ${card.at} sur ${card.of}`;
-    case "unsaved":
-      return "À enregistrer";
     case "planned": {
       const s = card.subject;
       return join([

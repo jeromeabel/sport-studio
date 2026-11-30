@@ -6,7 +6,8 @@ import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import GestureButton from "./GestureButton.vue";
 import { Button } from "@/components/ui/button";
 
-const props = defineProps<{ card: DayCard; interactive: boolean }>();
+/** `secondary` : une autre séance tourne, son « Reprendre » garde le seul bouton plein. */
+const props = defineProps<{ card: DayCard; interactive: boolean; secondary?: boolean }>();
 const emit = defineEmits<{
   start: [];
   resume: [];
@@ -16,7 +17,6 @@ const emit = defineEmits<{
   other: [];
   note: [];
   doneActivity: [];
-  save: [];
 }>();
 
 const subject = computed(() => (props.card.state === "empty" ? null : props.card.subject));
@@ -74,7 +74,7 @@ const noteClass = computed(() =>
         <Button
           v-if="card.state === 'planned' && isActivity"
           type="button"
-          variant="default"
+          :variant="secondary ? 'outline' : 'default'"
           size="primary-action"
           @click="emit('doneActivity')"
           >C'est fait</Button
@@ -82,7 +82,7 @@ const noteClass = computed(() =>
         <Button
           v-else-if="card.state === 'planned' && canStart"
           type="button"
-          variant="default"
+          :variant="secondary ? 'outline' : 'default'"
           size="primary-action"
           @click="emit('start')"
           >Commencer</Button
@@ -95,12 +95,6 @@ const noteClass = computed(() =>
           @click="emit('resume')"
           >Reprendre</Button
         >
-        <template v-else-if="card.state === 'unsaved'">
-          <p class="text-base">Séance à enregistrer</p>
-          <Button type="button" variant="default" size="primary-action" @click="emit('save')"
-            >Enregistrer</Button
-          >
-        </template>
         <Button
           v-else-if="resumeLabel"
           type="button"

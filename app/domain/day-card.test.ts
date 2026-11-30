@@ -223,7 +223,7 @@ describe("dayCard", () => {
     expect(cardSummary(c)).toMatch(/ · à la place de Renfo$/);
   });
 
-  test("running puis unsaved (aujourd'hui seulement)", () => {
+  test("running (aujourd'hui seulement) ; finie = plus en cours", () => {
     const session = (finished: boolean) => ({
       seance: "renfo",
       date: LUN,
@@ -235,7 +235,7 @@ describe("dayCard", () => {
       at: 3,
       of: 9,
     });
-    expect(card([], { session: session(true), today: LUN }).state).toBe("unsaved");
+    expect(card([], { session: session(true), today: LUN }).state).toBe("planned");
     expect(card([], { session: session(false), today: "2026-11-30" }).state).toBe("planned");
   });
 

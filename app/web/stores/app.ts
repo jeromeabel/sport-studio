@@ -1,8 +1,9 @@
 import { defineStore } from "pinia";
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, toRaw } from "vue";
 import { BundleSchema, type Bundle } from "../../domain/bundle";
 import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
-import type { JournalEntry } from "../../domain/journal";
+import type { JournalEntry, SeanceEntry } from "../../domain/journal";
+import { settle } from "../../domain/settle";
 import { programmeWeek } from "../../domain/week";
 import {
   adjustmentKey,
@@ -57,11 +58,13 @@ export const useAppStore = defineStore("app", () => {
    */
   async function pruneStale(all: Adjustment[]): Promise<Adjustment[]> {
     if (!bundle.value) return all;
-    const kept = pruneAdjustments(all, bundle.value, currentWeek.value);
+    const kept = pruneAdjustments(all, bundle.value, currentWeek.value, today.value);
     const gone = all.filter((a) => !kept.includes(a));
     if (gone.length > 0) {
       try {
-        await appDeps.db.adjustments.bulkDelete(gone.map((a) => adjustmentKey(a.seance, a.step)));
+        await appDeps.db.adjustments.bulkDelete(
+          gone.map((a) => adjustmentKey(a.seance, a.step, a.date)),
+        );
       } catch {
         // Ajustements périmés restés en base : jamais appliqués (effectiveDose compare la base).
       }
@@ -77,7 +80,44 @@ export const useAppStore = defineStore("app", () => {
     const t = appDeps.today();
     if (t === today.value) return;
     today.value = t;
-    if (status.value === "ready") adjustments.value = await pruneStale(adjustments.value);
+    if (status.value !== "ready") return;
+    adjustments.value = await pruneStale(adjustments.value);
+    await settleSession();
+  }
+
+  /**
+   * Écrit une entrée de séance (fin, arrêt). Même id = même séance (reprise après arrêt) : la note
+   * et la douleur déjà ajoutées depuis l'accueil sont gardées.
+   */
+  async function saveSessionEntry(e: SeanceEntry): Promise<void> {
+    const prev = journal.value.find((x) => x.id === e.id);
+    // Reprise après arrêt : même entrée réécrite, datée de sa mise à jour.
+    const keep =
+      prev?.kind === "seance"
+        ? {
+            ...(prev.note !== "" && { note: prev.note }),
+            ...(prev.pain !== undefined && { pain: prev.pain }),
+            updatedAt: new Date().toISOString(),
+          }
+        : {};
+    await addEntry({ ...e, ...keep });
+  }
+
+  /**
+   * Séance trouvée finie (appli tuée à la fin) ou d'un jour passé : écrite seule puis jetée. Une
+   * écriture qui échoue laisse la séance en base : on réessaiera au prochain chargement.
+   */
+  async function settleSession(): Promise<void> {
+    // Brut : IndexedDB ne clone pas les proxys réactifs.
+    const row = session.value ? toRaw(session.value) : null;
+    if (!row) return;
+    const { entry, discard: drop } = settle(row, today.value, Date.now());
+    try {
+      if (entry) await saveSessionEntry(entry);
+      if (drop) await discard();
+    } catch {
+      // Séance gardée telle quelle.
+    }
   }
 
   async function load(): Promise<void> {
@@ -92,6 +132,7 @@ export const useAppStore = defineStore("app", () => {
       session.value = (await db.session.get("current")) ?? null;
       loadError.value = null;
       status.value = "ready";
+      await settleSession();
     } catch (e) {
       loadError.value = e instanceof Error ? e.message : String(e);
       status.value = "error";
@@ -127,18 +168,21 @@ export const useAppStore = defineStore("app", () => {
 
   /** Seul chemin d'effacement de la séance en cours (le lecteur passe sa propre base). */
   async function discard(target: SportDb = appDeps.db): Promise<void> {
-    await target.session.delete("current");
+    // D'abord le store : le lecteur ouvert lâche la séance avant l'effacement en base.
     session.value = null;
+    await target.session.delete("current");
   }
 
   async function setAdjustment(a: Adjustment): Promise<void> {
-    await appDeps.db.adjustments.put({ ...a, key: adjustmentKey(a.seance, a.step) });
+    await appDeps.db.adjustments.put({ ...a, key: adjustmentKey(a.seance, a.step, a.date) });
     adjustments.value = await appDeps.db.adjustments.toArray();
   }
 
-  async function clearAdjustment(seance: string, step: string): Promise<void> {
-    await appDeps.db.adjustments.delete(adjustmentKey(seance, step));
-    adjustments.value = adjustments.value.filter((a) => !(a.seance === seance && a.step === step));
+  async function clearAdjustment(seance: string, step: string, date?: string): Promise<void> {
+    await appDeps.db.adjustments.delete(adjustmentKey(seance, step, date));
+    adjustments.value = adjustments.value.filter(
+      (a) => !(a.seance === seance && a.step === step && a.date === date),
+    );
   }
 
   return {
@@ -156,6 +200,7 @@ export const useAppStore = defineStore("app", () => {
     refreshToday,
     importFile,
     addEntry,
+    saveSessionEntry,
     removeEntry,
     setAdjustment,
     clearAdjustment,

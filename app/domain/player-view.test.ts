@@ -5,7 +5,6 @@ import {
   repsView,
   ringFraction,
   segmentLabel,
-  setInfo,
   stepTrack,
   toneOf,
   upcoming,
@@ -70,14 +69,6 @@ describe("vue du lecteur", () => {
     expect(repsView(10)).toEqual({ big: "10", range: null });
     expect(repsView([8, 12])).toEqual({ big: "8", range: "8–12" });
     expect(repsView(undefined)).toBeNull();
-  });
-
-  test("série et côté : en cours, ou à venir pendant prep / switch", () => {
-    const plan = planOf({ sets: 2, hold: 30, side: true, rest: 30 });
-    expect(setInfo(plan, at(plan, 1))).toBe("série 1/2 · côté gauche");
-    expect(setInfo(plan, at(plan, 3))).toBe("série 1/2 · côté droit");
-    expect(setInfo(plan, at(plan, 5))).toBeNull(); // repos : « Ensuite » le dit
-    expect(setInfo(planOf({ hold: 30 }), at(planOf({ hold: 30 }), 2))).toBeNull();
   });
 
   test("Ensuite : série suivante, puis étape suivante ; rien au premier prep", () => {

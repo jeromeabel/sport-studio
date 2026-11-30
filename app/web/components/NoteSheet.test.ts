@@ -46,3 +46,32 @@ describe("NoteSheet, boutons pleins", () => {
     expect(document.querySelectorAll('[data-variant="default"]').length).toBeLessThanOrEqual(1);
   });
 });
+
+describe("NoteSheet, passer cet exercice", () => {
+  test("`offerSkip` et douleur > 3 : ligne d'arrêt et « Passer cet exercice » plein ; save puis skip", async () => {
+    const w = mount(NoteSheet, {
+      props: { open: true, note: "", offerSkip: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(byText("Passer cet exercice")).toBeUndefined();
+    await click(document.querySelector('[data-testid="pain-3"]'));
+    expect(byText("Passer cet exercice")).toBeUndefined();
+    await click(document.querySelector('[data-testid="pain-5"]'));
+    expect(document.body.textContent).toContain(
+      "Au-delà de 3, on arrête l'exercice, pas la séance.",
+    );
+    expect(byText("Passer cet exercice")!.getAttribute("data-variant")).toBe("default");
+    expect(document.querySelectorAll('[data-variant="default"]')).toHaveLength(1);
+    await click(byText("Passer cet exercice"));
+    expect(w.emitted("save")?.[0]).toEqual([{ note: "", pain: 5 }]);
+    expect(w.emitted("skip")).toHaveLength(1);
+  });
+
+  test("sans `offerSkip` : jamais « Passer cet exercice »", async () => {
+    mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
+    await flushPromises();
+    await click(document.querySelector('[data-testid="pain-6"]'));
+    expect(byText("Passer cet exercice")).toBeUndefined();
+  });
+});

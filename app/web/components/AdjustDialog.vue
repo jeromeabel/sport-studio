@@ -14,8 +14,11 @@ const props = defineProps<{
   /** Dose appliquée aujourd'hui (prévue ou ajustée). */
   current: Dose;
   adjusted: boolean;
+  /** Lecteur : « Cette fois » (par défaut) ou « Les prochaines fois aussi ». */
+  scoped?: boolean;
 }>();
-const emit = defineEmits<{ validate: [Dose]; reset: [] }>();
+const emit = defineEmits<{ validate: [Dose, "once" | "always"]; reset: [] }>();
+const scope = ref<"once" | "always">("once");
 
 const fields = computed(() => adjustFields(props.planned));
 const values = ref<Partial<Record<AdjustKey, number>>>({});
@@ -25,16 +28,29 @@ const start = () => {
     fields.value.map((f) => [f.key, cur.find((c) => c.key === f.key)?.value ?? f.value]),
   );
 };
-watch(open, (o) => o && start(), { immediate: true });
+watch(
+  open,
+  (o) => {
+    if (!o) return;
+    start();
+    scope.value = "once";
+  },
+  { immediate: true },
+);
 
 function validate(): void {
-  emit("validate", result.value);
+  emit("validate", result.value, props.scoped ? scope.value : "always");
   open.value = false;
 }
 function reset(): void {
   emit("reset");
   open.value = false;
 }
+
+const scopes = [
+  { value: "once", label: "Cette fois" },
+  { value: "always", label: "Les prochaines fois aussi" },
+] as const;
 
 const result = computed(() => applyValues(props.planned, values.value));
 </script>
@@ -46,7 +62,10 @@ const result = computed(() => applyValues(props.planned, values.value));
       class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-4 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
       <DialogTitle>Ajuster : {{ label }}</DialogTitle>
-      <DialogDescription
+      <DialogDescription v-if="scoped"
+        >Pour cette séance, ou aussi les prochaines fois.</DialogDescription
+      >
+      <DialogDescription v-else
         >Sur ce téléphone, tant que le programme ne change pas cette dose.</DialogDescription
       >
       <Stepper
@@ -61,6 +80,13 @@ const result = computed(() => applyValues(props.planned, values.value));
       <p data-testid="adjust-preview" class="text-muted-foreground">
         {{ adjustPreview(planned, result) }}
       </p>
+      <fieldset v-if="scoped" class="flex flex-col gap-1">
+        <legend class="sr-only">Portée</legend>
+        <label v-for="o in scopes" :key="o.value" class="flex min-h-12 items-center gap-3 text-lg">
+          <input v-model="scope" type="radio" name="adjust-scope" :value="o.value" class="size-5" />
+          {{ o.label }}
+        </label>
+      </fieldset>
       <Button size="xl" data-testid="adjust-validate" @click="validate"> Valider </Button>
       <Button v-if="adjusted" size="xl" variant="outline" @click="reset">
         Rétablir la dose prévue

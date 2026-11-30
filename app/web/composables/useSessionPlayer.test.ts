@@ -9,7 +9,7 @@ import type { Dose } from "../../domain/schema";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import { importBundle, makeDb, type SportDb } from "../db";
 import { appDeps, useAppStore } from "../stores/app";
-import { ABSENCE_LIMIT_MS, UNDO_MS, useSessionPlayer } from "./useSessionPlayer";
+import { ABSENCE_LIMIT_MS, useSessionPlayer } from "./useSessionPlayer";
 
 const SEC = 1000;
 /** Horloge et minuteries simulées ; `setImmediate` reste réel pour fake-indexeddb. */
@@ -74,7 +74,6 @@ afterEach(() => {
 describe("useSessionPlayer", () => {
   test("constantes", () => {
     expect(ABSENCE_LIMIT_MS).toBe(120_000);
-    expect(UNDO_MS).toBe(5_000);
   });
 
   test("chaque événement est persisté", async () => {
@@ -252,44 +251,47 @@ describe("useSessionPlayer", () => {
     expect(p.remaining.value).toBe(23);
   });
 
-  test("annuler : état exact d'avant, expire après 5 s", async () => {
-    vi.useFakeTimers({ toFake: FAKED });
-    vi.setSystemTime(0);
-    const p = player(() => Date.now());
-    await p.start(startArgs(planOf({ sets: 3, reps: 10, rest: 60 })));
+  test("passer : lastSkip porte l'étape passée ; undoSkip rétablit l'état d'avant ; effacé au prochain send", async () => {
+    const p = player();
+    await p.start(startArgs(planOf({ reps: 10 }, { reps: 5 })));
     const before = p.session.value!.state;
-    await p.send({ type: "primary" }); // « Série faite » → repos
-    expect(currentSegment(p.session.value!.plan, p.session.value!.state)?.kind).toBe("rest");
-    expect(p.canUndo.value).toBe(true);
-    vi.advanceTimersByTime(2 * SEC);
-    await p.undo();
-    const s = p.session.value!.state;
-    expect(s).toEqual(before);
-    expect(s.setsDone[0]).toBe(0);
-    expect(p.canUndo.value).toBe(false);
+    await p.send({ type: "skip" });
+    expect(p.session.value!.state.stepIndex).toBe(1);
+    expect(p.lastSkip.value).toEqual({ step: 0, label: "Étape 1" });
+    await p.undoSkip();
+    expect(p.session.value!.state).toEqual(before);
+    expect(p.lastSkip.value).toBeNull();
     expect((await stored()).state).toEqual(before);
 
+    await p.send({ type: "skip" });
     await p.send({ type: "primary" });
-    vi.advanceTimersByTime(6 * SEC);
-    expect(p.canUndo.value).toBe(false);
-    await p.undo();
-    expect(p.session.value!.state.setsDone[0]).toBe(1);
+    expect(p.lastSkip.value).toBeNull();
+    await p.undoSkip(); // plus rien à annuler
+    expect(p.session.value!.state.stepIndex).toBe(2);
   });
 
-  test("annuler un « Passer le repos » : minuteur recalé sur le temps restant d'alors", async () => {
-    vi.useFakeTimers({ toFake: FAKED });
-    vi.setSystemTime(0);
-    const p = player(() => Date.now());
-    await p.start(startArgs(planOf({ sets: 2, reps: 10, rest: 60 })));
-    await p.send({ type: "primary" }); // repos 0 → 60 s
-    vi.advanceTimersByTime(10 * SEC);
-    await p.send({ type: "skipRest" }); // 50 s restaient
-    vi.advanceTimersByTime(3 * SEC);
-    await p.undo();
-    const s = p.session.value!.state;
-    expect(currentSegment(p.session.value!.plan, s)?.kind).toBe("rest");
-    expect(s.timer).toEqual({ endsAt: 13 * SEC + 50 * SEC });
-    expect(p.remaining.value).toBe(50);
+  test("replace : nouveau plan et nouvel état persistés", async () => {
+    const p = player();
+    const plan = planOf({ reps: 10 });
+    await p.start(startArgs(plan));
+    const plan2 = planOf({ sets: 2, reps: 8 });
+    const state2 = { ...p.session.value!.state, setsDone: [1] };
+    await p.replace(plan2, state2);
+    expect(p.session.value!.plan).toEqual(plan2);
+    expect((await stored()).plan).toEqual(plan2);
+    expect((await stored()).state.setsDone).toEqual([1]);
+  });
+
+  test("séance réglée par le store (jour passé) : le lecteur la lâche et ne la réécrit pas", async () => {
+    const store = useAppStore();
+    const p = player();
+    await p.start(startArgs(planOf({ reps: 10 }, { reps: 8 })));
+    await store.discard();
+    expect(p.session.value).toBeNull();
+    clock = 5 * SEC;
+    await p.send({ type: "primary" });
+    expect(store.session).toBeNull();
+    expect(await db.session.get("current")).toBeUndefined();
   });
 
   test("leave met en pause un minuteur qui tourne", async () => {
@@ -337,13 +339,12 @@ describe("useSessionPlayer", () => {
     await vi.waitFor(async () => expect((await stored()).state.stepIndex).toBe(1));
   });
 
-  test("finish : séance terminée gardée telle quelle, plus d'annulation", async () => {
+  test("finish : séance terminée gardée telle quelle", async () => {
     const p = player();
     await p.start(startArgs(planOf({ reps: 10 }, { reps: 5 })));
     await p.send({ type: "primary" });
     await p.send({ type: "finish" });
     expect(p.session.value!.state.finished).toBe(true);
-    expect(p.canUndo.value).toBe(false);
     expect((await stored()).state.finished).toBe(true);
   });
 });

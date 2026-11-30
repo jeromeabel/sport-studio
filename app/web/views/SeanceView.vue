@@ -5,7 +5,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Backpack, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
-import { plannedDose } from "../../domain/dose-view";
+import { pickAdjustment, plannedDose } from "../../domain/dose-view";
 import { isSessionActive } from "../../domain/home";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
@@ -43,6 +43,7 @@ const plan = computed<PlanStep[]>(() =>
         day: day.value,
         week: store.currentWeek,
         adjustments: store.adjustments,
+        ...(isToday.value && { today: store.today }),
       })
     : [],
 );
@@ -115,15 +116,44 @@ const adjustOpen = computed({
 });
 const adjustPlanned = computed(() => (adjusting.value ? planned(adjusting.value) : undefined));
 
-async function validateAdjust(dose: Dose): Promise<void> {
+/** « Cette fois » : daté du jour ; « Les prochaines fois aussi » : durable. */
+async function validateAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
   const p = adjusting.value;
   const base = adjustPlanned.value;
   if (!p || !base) return;
-  if (isNoChange(base, dose)) await store.clearAdjustment(slug.value, p.step.id);
-  else await store.setAdjustment({ seance: slug.value, step: p.step.id, basedOn: base, dose });
+  const step = p.step.id;
+  if (scope === "once") {
+    // « Cette fois » se compare à ce qui s'appliquerait sans lui : le durable, sinon le prévu.
+    const durable = pickAdjustment(store.adjustments, slug.value, step, undefined);
+    const ref = durable?.dose ?? base;
+    if (isNoChange(ref, dose)) await store.clearAdjustment(slug.value, step, store.today);
+    else
+      await store.setAdjustment({
+        seance: slug.value,
+        step,
+        basedOn: base,
+        dose,
+        date: store.today,
+      });
+    return;
+  }
+  // « Les prochaines fois aussi » vaut aussi pour aujourd'hui : le daté du jour s'efface.
+  if (isToday.value && pickAdjustment(store.adjustments, slug.value, step, store.today)?.date)
+    await store.clearAdjustment(slug.value, step, store.today);
+  if (isNoChange(base, dose)) await store.clearAdjustment(slug.value, step);
+  else await store.setAdjustment({ seance: slug.value, step, basedOn: base, dose });
 }
+/** Rétablir : efface l'ajustement qui s'applique aujourd'hui (le daté d'abord). */
 async function resetAdjust(): Promise<void> {
-  if (adjusting.value) await store.clearAdjustment(slug.value, adjusting.value.step.id);
+  const p = adjusting.value;
+  if (!p) return;
+  const a = pickAdjustment(
+    store.adjustments,
+    slug.value,
+    p.step.id,
+    isToday.value ? store.today : undefined,
+  );
+  await store.clearAdjustment(slug.value, p.step.id, a?.date);
 }
 </script>
 
@@ -226,13 +256,13 @@ async function resetAdjust(): Promise<void> {
       :planned="adjustPlanned"
       :current="adjusting.dose ?? adjustPlanned"
       :adjusted="adjusting.adjusted"
+      :scoped="isToday"
       @validate="validateAdjust"
       @reset="resetAdjust"
     />
 
     <ReplaceSessionDialog
       :title="starter.pending.value?.title ?? null"
-      :unsaved="starter.pending.value?.unsaved ?? false"
       @confirm="starter.confirm"
       @cancel="starter.cancel"
     />

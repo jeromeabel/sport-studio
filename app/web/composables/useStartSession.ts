@@ -1,7 +1,7 @@
-import { ref } from "vue";
+import { ref, toRaw } from "vue";
 import { useRouter } from "vue-router";
-import { isSessionUnsaved } from "../../domain/home";
 import { buildPlan } from "../../domain/player";
+import { stoppedEntry } from "../../domain/settle";
 import type { Day } from "../../domain/schema";
 import { appDeps, useAppStore } from "../stores/app";
 import { useSessionPlayer } from "./useSessionPlayer";
@@ -11,8 +11,8 @@ type StartOpts = { replaces?: string };
 
 /**
  * « Commencer » depuis l'accueil ou l'aperçu : même séance en cours → on la reprend ; autre
- * séance en cours, ou séance finie non enregistrée → `pending` porte son titre et attend
- * `confirm()` (abandon puis départ).
+ * séance en cours → `pending` porte son titre et attend `confirm()` (arrêt écrit au journal,
+ * puis départ).
  */
 export function useStartSession() {
   const store = useAppStore();
@@ -22,7 +22,6 @@ export function useStartSession() {
     title: string;
     slug: string;
     day: Day;
-    unsaved: boolean;
     opts: StartOpts;
   } | null>(null);
 
@@ -33,7 +32,14 @@ export function useStartSession() {
     const bundle = store.bundle;
     if (!bundle) return;
     const week = store.currentWeek;
-    const plan = buildPlan({ bundle, seance: slug, day, week, adjustments: store.adjustments });
+    const plan = buildPlan({
+      bundle,
+      seance: slug,
+      day,
+      week,
+      adjustments: store.adjustments,
+      today: store.today,
+    });
     if (plan.length === 0) return;
     await player.start({
       seance: slug,
@@ -48,17 +54,11 @@ export function useStartSession() {
 
   async function request(slug: string, day: Day, opts: StartOpts = {}): Promise<void> {
     const current = store.session;
-    if (current?.seance === slug && !isSessionUnsaved(current)) {
+    if (current?.seance === slug) {
       await router.push({ name: "player", params: { slug } });
     } else if (current) {
-      // Autre séance en cours, ou séance finie pas encore enregistrée : jamais perdue sans accord.
-      pending.value = {
-        title: titleOf(current.seance),
-        slug,
-        day,
-        unsaved: isSessionUnsaved(current),
-        opts,
-      };
+      // Autre séance en cours : arrêtée seulement avec accord, ce qui est fait est gardé.
+      pending.value = { title: titleOf(current.seance), slug, day, opts };
     } else {
       await launch(slug, day, opts);
     }
@@ -68,6 +68,9 @@ export function useStartSession() {
     const p = pending.value;
     pending.value = null;
     if (!p) return;
+    const current = store.session ? toRaw(store.session) : null;
+    const entry = current ? stoppedEntry(current, Date.now()) : null;
+    if (entry) await store.saveSessionEntry(entry);
     await player.discard();
     await launch(p.slug, p.day, p.opts);
   }

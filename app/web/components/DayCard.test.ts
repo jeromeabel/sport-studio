@@ -25,7 +25,6 @@ const CARDS: Card[] = [
   { state: "planned", subject: seance },
   { state: "planned", subject: activity },
   { state: "running", subject: seance, at: 2, of: 6 },
-  { state: "unsaved", subject: seance },
   { state: "done", subject: seance, entryId: "e", minutes: 30, done: 6, of: 6, declared: false },
   { state: "stopped", subject: seance, entryId: "e", minutes: 10, done: 3, of: 6, resumeAt: 5 },
   { state: "dropped", subject: seance, imprevuId: "i" },
@@ -61,7 +60,7 @@ describe("DayCard", () => {
   });
 
   test("faite : inversée, note, aucun bouton plein", () => {
-    const w = show(CARDS[5]!);
+    const w = show(CARDS[4]!);
     expect(w.classes()).toContain("bg-foreground");
     expect(w.classes()).toContain("text-background");
     expect(labels(w)).toEqual(["Ajouter une note"]);
@@ -69,12 +68,12 @@ describe("DayCard", () => {
   });
 
   test("arrêtée avec reprise", () => {
-    const w = show(CARDS[6]!);
+    const w = show(CARDS[5]!);
     expect(full(w).map((b) => b.text())).toEqual(["Reprendre à l'exercice 5"]);
   });
 
   test("laissée tomber : titre barré et retour", () => {
-    const w = show(CARDS[7]!);
+    const w = show(CARDS[6]!);
     expect(w.find(".line-through").text()).toBe("Renfo A");
     expect(labels(w)).toEqual(["Finalement, je la fais"]);
     expect(full(w)).toHaveLength(0);

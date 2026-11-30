@@ -77,21 +77,6 @@ function nextWork(segments: Segment[], from: number) {
   return undefined;
 }
 
-/** Série et côté de la série concernée par le segment (en cours, ou à venir sur prep / switch). */
-export function setInfo(plan: PlanStep[], s: PlayerState): string | null {
-  const segments = plan[s.stepIndex]?.segments;
-  if (!segments) return null;
-  const seg = segments[s.segmentIndex];
-  if (!seg || seg.kind === "rest") return null;
-  const work = nextWork(segments, s.segmentIndex);
-  if (!work) return null;
-  const parts = [
-    ...(work.sets > 1 ? [`série ${work.set}/${work.sets}`] : []),
-    ...(work.side ? [sideLabel(work.side)] : []),
-  ];
-  return parts.length ? parts.join(" · ") : null;
-}
-
 export type Upcoming = { kind: "set"; text: string } | { kind: "step"; step: PlanStep } | null;
 
 /**

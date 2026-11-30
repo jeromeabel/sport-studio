@@ -37,8 +37,6 @@ async function mountSeance(url: string, conseils: (typeof bundleFixture)["consei
   return w;
 }
 
-const mountView_ = mountSeance;
-
 const startButtons = (w: Awaited<ReturnType<typeof mountSeance>>) =>
   w.findAll("button").filter((b) => b.text() === "Commencer");
 
@@ -92,7 +90,7 @@ describe("SeanceView", () => {
   });
 
   test("replaces : Commencer plein + « La prévoir aujourd'hui » contour", async () => {
-    const w = await mountView_("/seance/mixte?replaces=renfo");
+    const w = await mountSeance("/seance/mixte?replaces=renfo");
     const plan = w.findAll("button").find((b) => b.text() === "La prévoir aujourd'hui")!;
     expect(plan.attributes("data-variant")).toBe("outline");
     expect(startButtons(w)[0]!.attributes("data-variant")).toBe("default");
@@ -109,12 +107,12 @@ describe("SeanceView", () => {
   });
 
   test("sans replaces : pas de « La prévoir aujourd'hui »", async () => {
-    const w = await mountView_("/seance/renfo");
+    const w = await mountSeance("/seance/renfo");
     expect(w.text()).not.toContain("La prévoir aujourd'hui");
   });
 
   test("séance quick : « Fait » plein, pas de Commencer, déclarée", async () => {
-    const w = await mountView_("/seance/bureau");
+    const w = await mountSeance("/seance/bureau");
     expect(startButtons(w)).toHaveLength(0);
     const fait = w.findAll("button").find((b) => b.text() === "Fait")!;
     expect(fait.attributes("data-variant")).toBe("default");
@@ -130,11 +128,115 @@ describe("SeanceView", () => {
 
   test("étoile : aria-pressed bascule les favoris", async () => {
     localStorage.clear();
-    const w = await mountView_("/seance/renfo");
+    const w = await mountSeance("/seance/renfo");
     const star = w.get("[data-testid=favorite]");
     expect(star.attributes("aria-pressed")).toBe("false");
     await star.trigger("click");
     expect(star.attributes("aria-pressed")).toBe("true");
     expect(JSON.parse(localStorage.getItem("favoris")!)).toEqual(["renfo"]);
+  });
+});
+
+describe("SeanceView, « Cette fois »", () => {
+  const click = async (el: Element | null | undefined) => {
+    (el as HTMLElement).click();
+    await flushPromises();
+  };
+  const firstStep = (w: Awaited<ReturnType<typeof mountSeance>>) =>
+    w.findAll("[data-testid=step]")[0]!.text();
+  async function adjustOnce(w: Awaited<ReturnType<typeof mountSeance>>) {
+    await w.findAll("[data-testid=adjust]")[0]!.trigger("click");
+    await flushPromises();
+    expect(document.querySelector<HTMLInputElement>("input[value=once]")!.checked).toBe(true);
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+  }
+
+  test("« Cette fois » : ajustement daté du jour, ligne ajustée, Commencer le porte", async () => {
+    const w = await mountSeance("/seance/renfo");
+    await adjustOnce(w);
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(1));
+    expect(await appDeps.db.adjustments.toArray()).toMatchObject([
+      { seance: "renfo", step: "pompes", date: "2026-11-23", dose: { sets: 2 } },
+    ]);
+    await flushPromises();
+    expect(firstStep(w)).toContain("2 × 12 rép.");
+    expect(firstStep(w)).toContain("ajusté");
+    await startButtons(w)[0]!.trigger("click");
+    await vi.waitFor(async () => expect(await appDeps.db.session.get("current")).toBeDefined());
+    const row = await appDeps.db.session.get("current");
+    expect(row!.plan[0]!.dose).toMatchObject({ sets: 2 });
+    w.unmount();
+    document.body.innerHTML = "";
+  });
+
+  test("lendemain : dose prévue, ajustement daté élagué", async () => {
+    const w = await mountSeance("/seance/renfo");
+    await adjustOnce(w);
+    await vi.waitFor(() => expect(useAppStore().adjustments).toHaveLength(1));
+    appDeps.today = () => "2026-11-24";
+    await useAppStore().refreshToday();
+    await flushPromises();
+    expect(firstStep(w)).not.toContain("ajusté");
+    expect(firstStep(w)).toContain("3 × 12 rép.");
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(0));
+    w.unmount();
+    document.body.innerHTML = "";
+  });
+
+  test("« Rétablir la dose prévue » sur un daté : efface le daté seulement", async () => {
+    const w = await mountSeance("/seance/renfo");
+    const store = useAppStore();
+    await store.setAdjustment({
+      seance: "renfo",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 12, rest: 60 },
+      dose: { sets: 4, reps: 12, rest: 60 },
+    });
+    await flushPromises();
+    await adjustOnce(w); // durable 4 séries → daté 3
+    await vi.waitFor(() => expect(useAppStore().adjustments).toHaveLength(2));
+    await w.findAll("[data-testid=adjust]")[0]!.trigger("click");
+    await flushPromises();
+    await click(
+      [...document.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === "Rétablir la dose prévue",
+      ),
+    );
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(1));
+    expect((await appDeps.db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    w.unmount();
+    document.body.innerHTML = "";
+  });
+
+  test("un autre jour que aujourd'hui : pas de « Cette fois », ajustement durable", async () => {
+    const w = await mountSeance("/seance/renfo?day=mer");
+    await w.findAll("[data-testid=adjust]")[0]!.trigger("click");
+    await flushPromises();
+    expect(document.querySelector("input[value=once]")).toBeNull();
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(1));
+    expect((await appDeps.db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    w.unmount();
+    document.body.innerHTML = "";
+  });
+
+  test("« Les prochaines fois aussi » efface le daté du jour", async () => {
+    const w = await mountSeance("/seance/renfo");
+    await adjustOnce(w); // daté 2
+    await vi.waitFor(() => expect(useAppStore().adjustments).toHaveLength(1));
+    await w.findAll("[data-testid=adjust]")[0]!.trigger("click");
+    await flushPromises();
+    await click(document.querySelector("input[value=always]"));
+    await click(document.querySelector("[aria-label='Augmenter : Séries']"));
+    await click(document.querySelector("[aria-label='Augmenter : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () =>
+      expect(await appDeps.db.adjustments.toArray()).toMatchObject([{ dose: { sets: 4 } }]),
+    );
+    expect((await appDeps.db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    w.unmount();
+    document.body.innerHTML = "";
   });
 });

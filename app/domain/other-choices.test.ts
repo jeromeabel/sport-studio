@@ -140,4 +140,20 @@ describe("lastDuration", () => {
     expect(lastDuration([act("2026-11-05", "Yoga")], "Yoga")).toBeUndefined();
     expect(lastDuration([], "Yoga")).toBeUndefined();
   });
+
+  it("sans favori ni activité récente : recent vide, all complet", () => {
+    const r = otherChoices(base);
+    expect(r.recent).toEqual([]);
+    expect(slugs(r.all)).toContain("mobilite");
+  });
+
+  it("favori absent du bundle : ignoré", () => {
+    const r = otherChoices({ ...base, favorites: ["disparue"] });
+    expect(slugs(r.recent)).toEqual([]);
+  });
+
+  it("séance récente absente du bundle : ignorée", () => {
+    const r = otherChoices({ ...base, entries: [sea("2026-11-04", "disparue")] });
+    expect(r.recent).toEqual([]);
+  });
 });
