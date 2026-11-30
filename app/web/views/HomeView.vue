@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
+import { useStorage } from "@vueuse/core";
 import { Backpack, Check, ChevronRight } from "@lucide/vue";
 import {
   buildImprevuEntry,
@@ -58,6 +59,12 @@ const confirming = ref(false);
 watch(today, (now, before) => {
   if (selected.value === before) selected.value = now;
 });
+
+// « Plus » : replié par défaut, état mémorisé ; sans programme, ouvert d'office.
+const moreOpen = useStorage("home-more", false);
+function onMoreToggle(e: Event) {
+  if (programme.value) moreOpen.value = (e.target as HTMLDetailsElement).open;
+}
 
 const titleOf = (slug: string) => bundle.value?.seances.find((s) => s.slug === slug)?.title ?? slug;
 
@@ -511,59 +518,82 @@ const isPrimary = (item: ItemView) => isSlot(item) && !item.done;
         </div>
       </template>
 
-      <section v-if="quick.length" data-testid="quick" class="flex flex-col gap-2">
-        <h2 class="text-base font-semibold">Accès rapide</h2>
-        <Button
-          v-for="s in quick"
-          :key="s.slug"
-          variant="outline"
-          size="xl"
-          @click="router.push({ name: 'seance', params: { slug: s.slug } })"
-        >
-          {{ s.title }}
-        </Button>
-      </section>
-
-      <details data-testid="all-seances" :open="!programme" class="group flex flex-col gap-2">
+      <details
+        data-testid="more"
+        :open="moreOpen || !programme"
+        class="group/more flex flex-col gap-4"
+        @toggle="onMoreToggle"
+      >
         <summary
           class="flex min-h-12 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden"
         >
           <ChevronRight
-            class="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            class="size-5 shrink-0 transition-transform group-open/more:rotate-90 motion-reduce:transition-none"
             aria-hidden="true"
           />
-          Toutes les séances
+          Plus
         </summary>
-        <ul class="flex flex-col">
-          <li v-for="s in bundle.seances" :key="s.slug">
-            <RouterLink
-              :to="{ name: 'seance', params: { slug: s.slug } }"
-              class="flex min-h-12 items-center underline underline-offset-4"
+        <div class="flex flex-col gap-4">
+          <RouterLink
+            v-if="programme"
+            :to="{ name: 'programme' }"
+            class="flex min-h-12 items-center underline underline-offset-4"
+          >
+            Programme à l'avance
+          </RouterLink>
+          <section v-if="quick.length" data-testid="quick" class="flex flex-col gap-2">
+            <h2 class="text-base font-semibold">Accès rapide</h2>
+            <Button
+              v-for="s in quick"
+              :key="s.slug"
+              variant="outline"
+              size="xl"
+              @click="router.push({ name: 'seance', params: { slug: s.slug } })"
             >
               {{ s.title }}
-            </RouterLink>
-          </li>
-        </ul>
-      </details>
+            </Button>
+          </section>
 
-      <section data-testid="recent" class="flex flex-col gap-2">
-        <h2 class="text-base font-semibold">Derniers jours</h2>
-        <ul v-if="recent.length" class="flex flex-col gap-1">
-          <li v-for="e in recent" :key="e.id" class="flex justify-between gap-2">
-            <span>{{ ddmm(e.date) }} · {{ recentTitle(e) }}</span>
-            <span v-if="e.kind === 'seance'" class="text-muted-foreground"
-              >douleur {{ e.pain }}/10</span
+          <section data-testid="all-seances" class="flex flex-col gap-2">
+            <h2 class="text-base font-semibold">Toutes les séances</h2>
+            <ul class="flex flex-col">
+              <li v-for="s in bundle.seances" :key="s.slug">
+                <RouterLink
+                  :to="{ name: 'seance', params: { slug: s.slug } }"
+                  class="flex min-h-12 items-center underline underline-offset-4"
+                >
+                  {{ s.title }}
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+
+          <section data-testid="recent" class="flex flex-col gap-2">
+            <h2 class="text-base font-semibold">Derniers jours</h2>
+            <ul v-if="recent.length" class="flex flex-col gap-1">
+              <li v-for="e in recent" :key="e.id" class="flex justify-between gap-2">
+                <span>{{ ddmm(e.date) }} · {{ recentTitle(e) }}</span>
+                <span v-if="e.kind === 'seance'" class="text-muted-foreground"
+                  >douleur {{ e.pain }}/10</span
+                >
+              </li>
+            </ul>
+            <p v-else class="text-muted-foreground">Rien d'enregistré pour l'instant.</p>
+            <RouterLink
+              :to="{ name: 'journal' }"
+              class="flex min-h-12 items-center underline underline-offset-4"
             >
-          </li>
-        </ul>
-        <p v-else class="text-muted-foreground">Rien d'enregistré pour l'instant.</p>
-        <RouterLink
-          :to="{ name: 'journal' }"
-          class="flex min-h-12 items-center underline underline-offset-4"
-        >
-          Tout le journal
-        </RouterLink>
-      </section>
+              Tout le journal
+            </RouterLink>
+          </section>
+          <RouterLink
+            :to="{ name: 'data' }"
+            class="flex min-h-12 items-center underline underline-offset-4"
+          >
+            Données
+          </RouterLink>
+        </div>
+      </details>
     </template>
 
     <ImprevuSheet v-model:open="imprevuOpen" :options="optionsFor" @choose="chooseImprevu" />

@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import { HEALTH_LINE } from "../../domain/imprevu";
@@ -747,5 +747,71 @@ describe("HomeView", () => {
         "23/11 · Renfo — Imprévu · Autre · laissée",
       );
     });
+  });
+});
+
+describe("« Plus » (lot 10d)", () => {
+  beforeEach(() => localStorage.clear());
+
+  const more = (w: VueWrapper) => w.get<HTMLDetailsElement>("details[data-testid=more]");
+
+  test("avec programme : fermé par défaut, contenu dans l'ordre, sans details imbriqué", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-04" });
+    const d = more(w);
+    expect(d.element.open).toBe(false);
+    expect(d.get("summary").text()).toBe("Plus");
+    expect(d.findAll("details")).toHaveLength(0);
+    const text = d.text();
+    const order = [
+      "Programme",
+      "Accès rapide",
+      "Toutes les séances",
+      "Derniers jours",
+      "Tout le journal",
+      "Données",
+    ];
+    const positions = order.map((t) => text.indexOf(t));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    const hrefs = d.findAll("a").map((a) => a.attributes("href"));
+    expect(hrefs).toContain(router.resolve({ name: "programme" }).href);
+    expect(hrefs).toContain(router.resolve({ name: "data" }).href);
+    // Les sections avancées ne sont plus hors de « Plus ».
+    expect(d.find("[data-testid=quick]").exists()).toBe(true);
+    expect(d.find("[data-testid=recent]").exists()).toBe(true);
+    expect(d.find("[data-testid=all-seances]").exists()).toBe(true);
+  });
+
+  test("ouvert puis remonté : reste ouvert (localStorage home-more)", async () => {
+    const first = await mountHome({ today: "2026-11-04" });
+    const d = more(first.w);
+    d.element.open = true;
+    await d.trigger("toggle");
+    expect(localStorage.getItem("home-more")).toBe("true");
+    first.w.unmount();
+    const { w } = await mountHome({ today: "2026-11-04" });
+    expect(more(w).element.open).toBe(true);
+  });
+
+  test("valeur corrompue : fermé", async () => {
+    localStorage.setItem("home-more", "n'importe quoi");
+    const { w } = await mountHome({ today: "2026-11-04" });
+    expect(more(w).element.open).toBe(false);
+  });
+
+  test("sans programme : pas de lien Programme, ouvert d'office", async () => {
+    const { w, router } = await mountHome({
+      today: "2026-11-23",
+      bundle: { ...bundleWith(), programme: null },
+    });
+    const d = more(w);
+    expect(d.element.open).toBe(true);
+    const hrefs = d.findAll("a").map((a) => a.attributes("href"));
+    expect(hrefs).not.toContain(router.resolve({ name: "programme" }).href);
+  });
+
+  test("sans bundle : pas de « Plus »", async () => {
+    const { w } = await mountHome({ today: "2026-11-23", bundle: null });
+    expect(w.find("details[data-testid=more]").exists()).toBe(false);
   });
 });
