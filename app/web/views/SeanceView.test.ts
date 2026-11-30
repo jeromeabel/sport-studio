@@ -307,7 +307,7 @@ describe("SeanceView, « Cette fois »", () => {
     document.body.innerHTML = "";
   });
 
-  test("« Rétablir la dose prévue » sur un daté : efface le daté seulement", async () => {
+  test("« Rétablir la dose prévue » sur daté + durable : un tap revient au prévu", async () => {
     const w = await mountSeance("/seance/renfo");
     const store = useAppStore();
     await store.setAdjustment({
@@ -326,8 +326,11 @@ describe("SeanceView, « Cette fois »", () => {
         (b) => b.textContent?.trim() === "Rétablir la dose prévue",
       ),
     );
-    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(1));
-    expect((await appDeps.db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    await vi.waitFor(async () => expect(await appDeps.db.adjustments.count()).toBe(0));
+    expect(useAppStore().adjustments).toHaveLength(0);
+    await flushPromises();
+    expect(firstStep(w)).not.toContain("ajusté");
+    expect(firstStep(w)).toContain("3 × 12 rép.");
     w.unmount();
     document.body.innerHTML = "";
   });

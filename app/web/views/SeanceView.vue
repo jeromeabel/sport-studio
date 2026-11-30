@@ -196,17 +196,12 @@ async function validateAdjust(dose: Dose, scope: "once" | "always"): Promise<voi
   if (isNoChange(base, dose)) await store.clearAdjustment(slug.value, step);
   else await store.setAdjustment({ seance: slug.value, step, basedOn: base, dose });
 }
-/** Rétablir : efface l'ajustement qui s'applique aujourd'hui (le daté d'abord). */
+/** Rétablir : un tap revient au prévu — le daté du jour et le durable s'effacent. */
 async function resetAdjust(): Promise<void> {
   const p = adjusting.value;
   if (!p) return;
-  const a = pickAdjustment(
-    store.adjustments,
-    slug.value,
-    p.step.id,
-    isToday.value ? store.today : undefined,
-  );
-  await store.clearAdjustment(slug.value, p.step.id, a?.date);
+  if (isToday.value) await store.clearAdjustment(slug.value, p.step.id, store.today);
+  await store.clearAdjustment(slug.value, p.step.id);
 }
 </script>
 
