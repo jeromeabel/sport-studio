@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, toRaw } from "vue";
 import { RouterLink, useRoute } from "vue-router";
-import { ChevronLeft } from "@lucide/vue";
 import { withNote } from "../../domain/gestures";
 import { stepCounts, stepDetail, stepText } from "../../domain/journal-view";
 import { Button } from "@/components/ui/button";
+import ViewHeader from "@/components/ViewHeader.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import { useAppStore } from "../stores/app";
 
@@ -57,15 +57,11 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
 
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
-    <RouterLink
-      :to="`/jour/${date}`"
-      class="flex min-h-12 items-center gap-1 self-start underline underline-offset-4"
-    >
-      <ChevronLeft class="size-5" aria-hidden="true" />
-      Retour
-    </RouterLink>
+    <ViewHeader
+      :title="(entry ? title : undefined) ?? 'Entrée introuvable.'"
+      :fallback="`/jour/${date}`"
+    />
     <template v-if="entry">
-      <h1 class="text-xl font-semibold">{{ title }}</h1>
       <p data-testid="summary" class="text-base">{{ summary }}</p>
       <p v-if="entry.note" class="text-base">{{ entry.note }}</p>
       <Button type="button" variant="outline" size="xl" @click="noteOpen = true">
@@ -87,7 +83,6 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
       />
     </template>
     <template v-else>
-      <p>Entrée introuvable.</p>
       <RouterLink
         :to="{ name: 'calendar' }"
         class="flex min-h-12 items-center underline underline-offset-4"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import BackHome from "@/components/BackHome.vue";
+import ViewHeader from "@/components/ViewHeader.vue";
+import { returnTo } from "../composables/useBack";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import { Button } from "@/components/ui/button";
 import { computed, ref, watch, type Component } from "vue";
@@ -169,17 +170,13 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
       now: new Date().toISOString(),
     }),
   );
-  await router.push(back.value);
+  await returnTo(router, back.value);
 }
 </script>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <BackHome :to="mode === 'today' ? undefined : back" />
-    <div class="flex flex-col gap-1">
-      <h1 class="text-xl font-semibold">Faire autre chose</h1>
-      <p v-if="context" data-testid="context" class="text-muted-foreground">{{ context }}</p>
-    </div>
+    <ViewHeader title="Faire autre chose" :sub="context || undefined" />
 
     <p v-if="nothing" data-testid="nothing" class="text-muted-foreground">
       Rien à remplacer ce jour-là.

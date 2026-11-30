@@ -50,16 +50,16 @@ const startButtons = (w: Awaited<ReturnType<typeof mountSeance>>) =>
 describe("SeanceView", () => {
   test("lien « Accueil » en tête", async () => {
     const w = await mountSeance("/seance/renfo");
-    const back = w.findAll("a")[0]!;
+    const back = w.get("[data-testid=back]");
     expect(back.text()).toContain("Accueil");
     expect(back.attributes("href")).toBe("/");
     expect(back.classes()).toContain("min-h-12");
   });
 
-  test("autre jour : « ‹ Retour » vers la page du jour", async () => {
+  test("autre jour : retour nommé vers la page du jour", async () => {
     const w = await mountSeance("/seance/renfo?date=2026-11-25");
-    const back = w.findAll("a")[0]!;
-    expect(back.text()).toContain("Retour");
+    const back = w.get("[data-testid=back]");
+    expect(back.text()).toContain("Mercredi 25");
     expect(back.text()).not.toContain("Accueil");
     expect(back.attributes("href")).toBe("/jour/2026-11-25");
     expect(back.classes()).toContain("min-h-12");

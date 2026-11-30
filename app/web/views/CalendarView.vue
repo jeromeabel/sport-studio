@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { ChevronLeft } from "@lucide/vue";
+import ViewHeader from "@/components/ViewHeader.vue";
 import {
   calendarList,
   calendarWeeks,
@@ -108,16 +108,12 @@ watch(view, (v) => {
 
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
-    <div class="flex items-center justify-between gap-2">
-      <RouterLink
-        :to="{ name: 'home' }"
-        aria-label="Retour vers l'accueil"
-        class="flex min-h-12 items-center gap-1 underline underline-offset-4"
+    <ViewHeader title="Calendrier">
+      <div
+        class="flex self-start rounded-lg border border-border p-0.5"
+        role="group"
+        aria-label="Vue"
       >
-        <ChevronLeft class="size-5" aria-hidden="true" />
-        Retour
-      </RouterLink>
-      <div class="flex rounded-lg border border-border p-0.5" role="group" aria-label="Vue">
         <button
           v-for="v in ['mois', 'liste'] as const"
           :key="v"
@@ -130,9 +126,7 @@ watch(view, (v) => {
           {{ v === "mois" ? "Mois" : "Liste" }}
         </button>
       </div>
-    </div>
-
-    <h1 class="text-xl font-semibold">Calendrier</h1>
+    </ViewHeader>
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 

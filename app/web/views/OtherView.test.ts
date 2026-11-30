@@ -65,19 +65,19 @@ describe("OtherView", () => {
   test("titre, contexte, sections et bouton", async () => {
     const { w } = await mountView();
     expect(w.get("h1").text()).toBe("Faire autre chose");
-    expect(w.get("[data-testid=context]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
     const heads = w.findAll("h2").map((h) => h.text());
     expect(heads).toEqual(["Plus court", "Récents et favoris", "Tout"]);
     expect(w.text()).toContain("Ajouter une activité");
   });
 
-  test("lien de retour : « Accueil » aujourd'hui, « Retour » vers la page d'un autre jour", async () => {
-    const today = (await mountView()).w.findAll("a")[0]!;
+  test("lien de retour : « Accueil » aujourd'hui, le jour vers la page d'un autre jour", async () => {
+    const today = (await mountView()).w.get("[data-testid=back]");
     expect(today.text()).toContain("Accueil");
     expect(today.attributes("href")).toBe("/");
     const { w } = await mountView("2026-11-23", bundle, undefined, "/autre?date=2026-11-20");
-    const back = w.findAll("a")[0]!;
-    expect(back.text()).toContain("Retour");
+    const back = w.get("[data-testid=back]");
+    expect(back.text()).toContain("Vendredi 20");
     expect(back.attributes("href")).toBe("/jour/2026-11-20");
   });
 
@@ -91,7 +91,7 @@ describe("OtherView", () => {
 
   test("sans séance prévue : pas de contexte, pas de replaces", async () => {
     const { w, store, router } = await mountView("2026-11-24"); // mardi
-    expect(w.find("[data-testid=context]").exists()).toBe(false);
+    expect(w.find("[data-testid=sub]").exists()).toBe(false);
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     document.body.querySelectorAll("button").forEach((b) => {
@@ -136,7 +136,7 @@ describe("OtherView", () => {
     const db = makeDb(crypto.randomUUID());
     await db.journal.put(replacedByMixte);
     const { w, store, router } = await mountView("2026-11-23", bundle, db);
-    expect(w.get("[data-testid=context]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     [...document.body.querySelectorAll("button")]
@@ -163,9 +163,7 @@ describe("OtherView", () => {
       const db = makeDb(crypto.randomUUID());
       await db.journal.bulkPut([past, ...extra]);
       const { w } = await mountView("2026-11-23", bundleFixture, db);
-      expect(w.get("[data-testid=context]").text()).toBe(
-        "Aujourd'hui, à la place de Renfo (25 min)",
-      );
+      expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (25 min)");
       w.unmount();
     }
   });
@@ -233,7 +231,7 @@ describe("OtherView", () => {
 
   test("jour passé : contexte « Lundi 23, à la place de Renfo »", async () => {
     const { w } = await mountView("2026-11-26", bundle, undefined, "/autre?date=2026-11-23");
-    expect(w.get("[data-testid=context]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
   });
 
   test("jour passé : activité enregistrée datée du jour vu avec replaces, retour /jour/:date", async () => {
@@ -262,7 +260,7 @@ describe("OtherView", () => {
 
   test("jour à venir : aucune activité proposée", async () => {
     const { w } = await mountView("2026-11-17", bundle, undefined, "/autre?date=2026-11-23");
-    expect(w.get("[data-testid=context]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
     const names = w.findAll("[data-testid=choice]").map((c) => c.text());
     expect(names.length).toBeGreaterThan(0);
     expect(names.some((n) => n.includes("Marche"))).toBe(false);

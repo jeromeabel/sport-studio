@@ -199,12 +199,12 @@ describe("CalendarView", () => {
     expect(marks[2]!.classes()).toContain("border-dashed");
   });
 
-  test("‹ Retour vers l'accueil", async () => {
+  test("‹ Accueil : retour nommé vers l'accueil", async () => {
     const { w, router } = await mountCal();
-    const back = byText(w, "Retour")[0]!;
+    const back = w.get("[data-testid=back]");
+    expect(back.text()).toBe("Accueil");
     expect(back.attributes("href")).toBe("/");
-    expect(back.attributes("aria-label")).toBe("Retour vers l'accueil");
-    await tap(w, "Retour");
+    await back.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
   });
 

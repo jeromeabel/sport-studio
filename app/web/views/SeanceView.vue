@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import BackHome from "@/components/BackHome.vue";
+import ViewHeader from "@/components/ViewHeader.vue";
+import { returnTo } from "../composables/useBack";
 import { computed, ref } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Backpack, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
@@ -119,7 +120,7 @@ function planInstead(): Promise<void> {
     await store.addEntry(
       planReplacementEntry({ ...gestureCtx(), seance, replacement: slug.value }),
     );
-    await router.push(back.value);
+    await returnTo(router, back.value);
   });
 }
 
@@ -135,7 +136,7 @@ function declarePast(): Promise<void> {
         now: new Date().toISOString(),
       }),
     );
-    await router.push(back.value);
+    await returnTo(router, back.value);
   });
 }
 
@@ -213,33 +214,26 @@ async function resetAdjust(): Promise<void> {
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <template v-if="!seance">
-      <h1 class="text-xl font-semibold">Séance introuvable.</h1>
-      <p class="text-muted-foreground">Elle n'est pas dans le bundle importé.</p>
-      <RouterLink
-        :to="{ name: 'home' }"
-        class="flex min-h-12 items-center underline underline-offset-4"
-      >
-        Accueil
-      </RouterLink>
-    </template>
+    <ViewHeader
+      v-if="!seance"
+      title="Séance introuvable."
+      sub="Elle n'est pas dans le bundle importé."
+    />
 
     <template v-else>
-      <BackHome :to="mode === 'today' ? undefined : back" />
+      <ViewHeader :title="seance.title">
+        <button
+          type="button"
+          data-testid="favorite"
+          :aria-pressed="isFavorite(slug)"
+          class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+          @click="toggle(slug)"
+        >
+          <Star class="size-5" aria-hidden="true" />
+          Favori
+        </button>
+      </ViewHeader>
       <div class="flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <h1 class="text-xl font-semibold">{{ seance.title }}</h1>
-          <button
-            type="button"
-            data-testid="favorite"
-            :aria-pressed="isFavorite(slug)"
-            class="flex min-h-12 items-center gap-2 rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
-            @click="toggle(slug)"
-          >
-            <Star class="size-5" aria-hidden="true" />
-            Favori
-          </button>
-        </div>
         <p v-if="kit" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">
           <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
           <span>À prévoir : {{ kit }}</span>

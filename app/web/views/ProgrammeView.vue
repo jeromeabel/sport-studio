@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import BackHome from "@/components/BackHome.vue";
+import ViewHeader from "@/components/ViewHeader.vue";
 import { programmeSummary, shortDate, type WeeklyLine } from "../../domain/programme-view";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
@@ -22,13 +22,8 @@ const lineIcon = (l: WeeklyLine) =>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <BackHome />
-
-    <p v-if="!summary">Aucun programme.</p>
-
-    <template v-else>
-      <header class="flex flex-col gap-1">
-        <h1 class="text-xl font-semibold">{{ summary.goal }}</h1>
+    <ViewHeader :title="summary ? summary.goal : 'Programme'">
+      <template v-if="summary">
         <p data-testid="periode" class="text-muted-foreground">{{ period }}</p>
         <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
           <i
@@ -38,8 +33,12 @@ const lineIcon = (l: WeeklyLine) =>
             class="h-2 flex-1 rounded-full bg-muted data-[on=true]:bg-foreground"
           />
         </div>
-      </header>
+      </template>
+    </ViewHeader>
 
+    <p v-if="!summary">Aucun programme.</p>
+
+    <template v-else>
       <div class="flex min-h-12 items-center justify-between gap-3">
         <p v-if="summary.phase === 'during'" class="font-semibold">
           Semaine {{ summary.current }} sur {{ summary.weeks }}

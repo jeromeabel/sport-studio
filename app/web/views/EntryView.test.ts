@@ -124,7 +124,7 @@ describe("EntryView", () => {
   test("entrée introuvable : message, ‹ Retour vers le jour et lien Calendrier", async () => {
     const { w } = await mountEntry("nope");
     expect(w.text()).toContain("Entrée introuvable.");
-    expect(link(w, "Retour")!.attributes("href")).toBe(`/jour/${DATE}`);
+    expect(w.get("[data-testid=back]").attributes("href")).toBe(`/jour/${DATE}`);
     expect(link(w, "Calendrier")!.attributes("href")).toBe("/calendrier");
   });
 
@@ -138,6 +138,6 @@ describe("EntryView", () => {
 
   test("‹ retour vers /jour/:date", async () => {
     const { w } = await mountEntry("s-1");
-    expect(link(w, "Retour")!.attributes("href")).toBe(`/jour/${DATE}`);
+    expect(w.get("[data-testid=back]").attributes("href")).toBe(`/jour/${DATE}`);
   });
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BackHome from "@/components/BackHome.vue";
+import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { Star } from "@lucide/vue";
@@ -25,8 +25,7 @@ const groups = computed(() => {
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <BackHome />
-    <h1 class="text-xl font-semibold">Séances</h1>
+    <ViewHeader title="Séances" />
     <button
       type="button"
       data-testid="chip-favoris"
