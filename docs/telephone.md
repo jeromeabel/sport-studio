@@ -23,6 +23,22 @@ téléphone (même wifi), « Télécharger le bundle ». Puis :
 
 Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journal est conservé.
 
+## Ce qui compte
+
+En tête de l'accueil : l'objectif du programme, puis les séances **clés** de la semaine (l'élément
+principal de chaque jour, coché quand il est tenu). Le reste est **optionnel** : un élément
+optionnel porte la mention « optionnel », et ne pas le faire ne change rien.
+
+Puis une ligne factuelle : « 3 jours tenus cette semaine, 11 ce mois ». Un jour est **tenu** quand
+son élément principal est fait (séance, séance légère choisie à sa place, activité cochée
+« Fait »), ou quand un repos pour raison de santé y est noté. Un jour de repos compte s'il porte
+une séance ou une activité. Pas de série, pas de badge, pas de comparaison : la ligne disparaît
+quand il n'y a encore rien à compter.
+
+Une clé passée de la semaine pas faite (et sans imprévu) : un tap sur son jour, puis « Imprévu »
+ouvre les mêmes choix qu'en dessous, datés de ce jour-là (décaler après aujourd'hui, repos santé,
+laisser tomber ; jamais de séance légère pour un jour passé).
+
 ## Faire une séance
 
 1. Accueil : la semaine, puis la séance du jour (un tap).
@@ -35,7 +51,8 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
    son, vibration et « Terminer la séance »). Le bouton « Consignes » déplie les consignes et les conseils de l'étape, à la place
    de l'image de posture. Au-delà de 3 sur 10 de douleur, on passe
    l'étape, pas la séance.
-4. En fin de séance : douleur de 0 à 10, note facultative, enregistrement.
+4. En fin de séance : les faits (durée, étapes faites), les jours tenus de la semaine et du mois
+   (la séance comprise), douleur de 0 à 10, note facultative, enregistrement.
 
 Une dose peut être ajustée étape par étape ; l'ajustement est noté au journal.
 
