@@ -1,0 +1,246 @@
+---
+name: Sport Studio
+description: Studio de sport personnel, séance lue à 2 m, téléphone posé au sol.
+colors:
+  # Sombre (par défaut). Source : app/web/style.css, `:root`.
+  terre-fond: "oklch(0.17 0.008 70)"
+  terre-surface: "oklch(0.215 0.01 70)"
+  terre-surface-pressee: "oklch(0.27 0.012 70)"
+  terre-bordure: "oklch(0.38 0.014 70)"
+  terre-contour: "oklch(0.58 0.016 70)"
+  craie: "oklch(0.96 0.01 80)"
+  craie-attenuee: "oklch(0.8 0.016 75)"
+  abricot: "oklch(0.78 0.13 60)"
+  abricot-encre: "oklch(0.17 0.02 60)"
+  prudence: "oklch(0.88 0.15 100)"
+  erreur: "oklch(0.8 0.1 25)"
+  repos: "oklch(0.25 0.03 200)"
+  # Clair. Source : `:root[data-mode="light"]` (identique au clair automatique).
+  papier-fond: "oklch(0.975 0.006 80)"
+  papier-surface: "#ffffff"
+  papier-surface-pressee: "oklch(0.94 0.008 80)"
+  papier-bordure: "oklch(0.86 0.01 75)"
+  papier-contour: "oklch(0.58 0.014 70)"
+  encre: "oklch(0.2 0.01 70)"
+  encre-attenuee: "oklch(0.4 0.014 70)"
+  rouille: "oklch(0.45 0.115 45)"
+  rouille-encre: "#ffffff"
+  prudence-claire: "oklch(0.45 0.09 95)"
+  erreur-claire: "oklch(0.45 0.15 25)"
+  repos-clair: "oklch(0.93 0.03 200)"
+typography:
+  timer:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "6rem"
+    fontWeight: 700
+    lineHeight: 1
+  headline:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 700
+    lineHeight: 1.2
+  title:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.4
+  body:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.375
+rounded:
+  md: "1rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.abricot}"
+    textColor: "{colors.abricot-encre}"
+    rounded: "{rounded.md}"
+    height: "48px"
+  button-outline:
+    backgroundColor: "{colors.terre-fond}"
+    textColor: "{colors.craie}"
+    rounded: "{rounded.md}"
+    height: "48px"
+  card-done:
+    backgroundColor: "{colors.craie}"
+    textColor: "{colors.terre-fond}"
+    rounded: "{rounded.md}"
+---
+
+# Design System : Sport Studio
+
+## Overview
+
+**Étoile du nord : « Terre »** (direction A, lot 11a).
+
+Des tons de terre chauds, une seule teinte d'accent (abricot en sombre, rouille en clair), des
+encres franches. L'écran de séance se lit à 2 m, téléphone posé au sol, mains occupées : gros
+minuteur, une seule action principale, contraste fort. Le studio (ordinateur) reprend les mêmes
+jetons avec plus de densité. Cadre produit : `PRODUCT.md`.
+
+Sombre par défaut, clair au choix (`data-mode`) ou selon le système. Aucun autre thème.
+
+**Caractéristiques :**
+- Une famille, Atkinson Hyperlegible Next, pour tout.
+- Un accent, un seul bouton plein par écran.
+- « Fait » par inversion, jamais par une couleur de réussite.
+- Plat : profondeur par paliers de surface, pas d'ombre.
+
+## Colors
+
+Neutres chauds (teinte OKLCH 70–80), un accent orangé, une prudence jaune nettement à part. Les
+jetons sont en OKLCH dans `app/web/style.css`, hexadécimal en commentaire ; seul le blanc pur est
+admis en hexadécimal. `--color-*: initial` retire la palette Tailwind : seuls les rôles ci-dessous
+existent.
+
+### Primary
+- **Abricot** (sombre, `--accent`, #f4a25c) / **Rouille** (clair, #873c14) : bouton plein, anneau
+  du minuteur (`--timer-ring`), anneau de focus (`--ring`), étape en cours de la barre de
+  progression. Texte dessus : `--accent-foreground` (≥ 7:1).
+
+### Neutral
+- **Fond** (`--background`, #120f0c / #f9f6f2) : fond de page et du lecteur en travail
+  (`--state-work`).
+- **Surface** (`--surface`, #1c1915 / #ffffff) : cartes, feuilles, dialogues.
+- **Surface pressée** (`--surface-2`, #2a2520 / #eeebe5) : état pressé, `muted`, `secondary`,
+  préparation au lecteur (`--state-prep`).
+- **Bordure** (`--border`, #47413a / #d5d0ca) : séparateurs, décorative seulement (pas un contour
+  de contrôle).
+- **Contour** (`--border-strong`, #817970 / #807972) : contour des contrôles et champs
+  (`--input`), ≥ 3:1 sur les trois surfaces.
+- **Texte** (`--foreground`, #f5f1ea / #191511) et **texte atténué** (`--muted-foreground`,
+  #c4bcb3 / #4d4740) : ≥ 7:1 sur fond, surface et surface pressée.
+
+### États
+- **Repos** (`--state-rest`, #0e2627 / #d2eef0) : fond du lecteur pendant le repos, bleu-vert sourd.
+- **Prudence** (`--state-caution`, #efd956 / #655406) : étape `caution`, avertissements. ≥ 4,5:1
+  en texte ; écart de teinte ≥ 25° avec l'accent.
+- **Erreur** (`--destructive`, #f8a49d / #972527) : messages d'erreur, action destructive.
+- **Voile** (`--scrim`, noir à 60 % / 50 %) : derrière dialogues et feuilles.
+
+### Contrastes (test `app/web/style.contrast.test.ts`)
+| Paire | Sombre | Clair | Seuil |
+| --- | --- | --- | --- |
+| Texte / fond, surface, surface pressée | 17,0 / 15,6 / 13,4 | 16,9 / 18,1 / 15,2 | 7 |
+| Texte atténué / idem | 10,2 / 9,4 / 8,1 | 8,6 / 9,2 / 7,7 | 7 |
+| Texte sur accent | 9,3 | 7,8 | 7 |
+| Contour / idem | 4,5 / 4,1 / 3,5 | 4,0 / 4,3 / 3,6 | 3 |
+| Texte / repos (lecteur) | 14,1 | 14,9 | 12 |
+| Texte atténué / repos | 8,5 | 7,6 | 7 |
+
+### Named Rules
+**La règle de l'inversion.** « Fait » s'écrit en inversant : marqueur ou carte pleine couleur
+texte, contenu couleur fond. Pas de jeton `state-done`.
+
+**La règle des couleurs muettes.** Jamais de vert de réussite ni de rouge d'échec. Une séance
+manquée n'existe pas ; l'erreur ne sert qu'aux erreurs de l'appli.
+
+## Typography
+
+**Police unique :** Atkinson Hyperlegible Next Variable (graisse 200–800, sous-ensemble latin,
+`@font-face` dans `style.css`), repli `system-ui`. Fraunces retirée, plus de `font-display`.
+
+**Caractère :** lisibilité d'abord ; chiffres et lettres sans ambiguïté (0 barré, 1 à empattement)
+pour le minuteur lu à distance.
+
+### Hierarchy
+- **Minuteur** (700, 6rem, 1) : compte à rebours du lecteur.
+- **Headline** (700, 1,75rem / 28 px, 1,2) : titre d'écran, nom de l'exercice au lecteur.
+- **Title** (600, 1,25rem / 20 px, 1,4) : titre de section, nom de séance.
+- **Body** (400, 1rem / 16 px, 1,5) : texte courant, boutons.
+- **Label** (400, 0,875rem / 14 px, 1,375) : légendes, compteurs, version.
+
+Trois graisses seulement : 400, 600, 700.
+
+## Layout
+
+Mobile d'abord (captures à 360×640 et 412×915). Une colonne, marges latérales 16 px, une pile
+verticale d'actions de pleine largeur. Cibles tactiles ≥ 48 px. Au lecteur, le minuteur et
+l'action principale sont en bas, à portée ; le haut porte l'étape et la dose. Pas de barre du bas.
+
+## Elevation & Depth
+
+Plat. Aucune ombre : la profondeur vient des paliers fond → surface → surface pressée et du voile
+derrière les dialogues.
+
+## Shapes
+
+Un rayon, `--radius` = 1rem (16 px), pour boutons, cartes, cases du jour et feuilles. Contours de
+1 px en `--border-strong` sur les contrôles, `--border` pour les séparateurs.
+
+## Components
+
+### Buttons
+- **Plein** : fond accent, texte `--accent-foreground`, hauteur ≥ 48 px. **Un seul par écran.**
+- **Contour** : fond transparent, contour `--border-strong`, texte `--foreground`.
+- **Discret** : surface pressée, sans contour (Fermer, Annuler dans une feuille).
+- **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
+
+### Cartes et jours
+- Carte : `--surface`, rayon 16 px, sans ombre.
+- Carte faite : variante plate inversée (fond `--foreground`, texte `--background`).
+- Case du jour (accueil) : contour ; aujourd'hui en contour épais.
+
+### Feuilles et dialogues
+- Surface `--surface` sur voile `--scrim` (classe `bg-scrim`).
+
+### Icônes (`app/web/lib/seance-icons.ts`)
+Lucide, 20 px (liste) ou 24 px (lecteur, accueil), trait 2. **Toujours avec leur libellé**, jamais
+seules.
+
+| Type de séance | Icône |
+| --- | --- |
+| Renfo | `dumbbell` |
+| Mobilité | `rotate-3d` |
+| Souplesse | `move-horizontal` |
+| Pause bureau | `armchair` |
+| Kiné | `hand-heart` |
+| Sans type (groupe « Autres ») | `activity` (neutre) |
+
+| Activité libre | Icône |
+| --- | --- |
+| Karaté | `hand-fist` |
+| Vélo | `bike` |
+| Marche | `footprints` |
+| Footing | `sport-shoe` |
+
+### Postures (images d'exercice)
+Décidé au lot 11a, codé au plan 11c :
+- PNG en couleur, contour sombre, posé sur le fond du thème (pas de cadre blanc).
+- Pas de ligne de sol ; les figures sont alignées en bas.
+- PNG dans le bundle ; vignette de 64 px dans les listes.
+
+### Lecteur (composant signature)
+Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), anneau du
+minuteur en accent sur piste `--timer-ring-track` (= bordure), libellé d'état en capitales
+(« PRÊT », « EN PAUSE »), action principale pleine en bas.
+
+### Mouvement
+- Durées : `--duration-fast` 100 ms (pression), `--duration-state` 200 ms (changement d'état),
+  `--duration-slow` 300 ms (entrée de feuille).
+- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; l'anneau du minuteur avance en
+  linéaire.
+- `prefers-reduced-motion: reduce` : transitions et animations coupées.
+- Pas de View Transitions (écartées du lot 11).
+
+## Do's and Don'ts
+
+### Do:
+- **Do** passer par les jetons de rôle (`bg-surface`, `text-muted-foreground`, `bg-scrim`), jamais
+  une couleur littérale.
+- **Do** garder un seul bouton plein par écran.
+- **Do** marquer « fait » par inversion.
+- **Do** accompagner chaque icône de son libellé.
+- **Do** vérifier tout nouveau jeton dans `style.contrast.test.ts` (texte ≥ 7:1, contour ≥ 3:1).
+
+### Don't:
+- **Don't** utiliser du vert pour la réussite ni du rouge pour l'échec ou le manqué.
+- **Don't** ajouter une ombre, un dégradé ou une deuxième famille de police.
+- **Don't** réintroduire la palette Tailwind (`red-500`, `black/60`…).
+- **Don't** afficher de popup pendant un minuteur.

@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 10 faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10d : accueil simple, le reste sous « Plus », vue Programme à l'avance, plus de barre du bas ; lot 10e : mode revue du coach (`pnpm coach:revue`), mode séance légère (`variantOf`, vérifiée par `coach:check`) ; lot 10f : studio simplifié (accueil « cette semaine », grille compacte avec clé, propositions traitées repliées, bibliothèque des séances en groupes, éditeurs découpés) ; lot 10a : écran de séance « Studio calme », un seul thème aux encres franches (sombre / clair), essais repoussés à la revue finale sur ordinateur). L'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 10 faits, lot 11a en cours** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10d : accueil simple, le reste sous « Plus », vue Programme à l'avance, plus de barre du bas ; lot 10e : mode revue du coach (`pnpm coach:revue`), mode séance légère (`variantOf`, vérifiée par `coach:check`) ; lot 10f : studio simplifié (accueil « cette semaine », grille compacte avec clé, propositions traitées repliées, bibliothèque des séances en groupes, éditeurs découpés) ; lot 10a : écran de séance « Studio calme », un seul thème aux encres franches (sombre / clair), essais repoussés à la revue finale sur ordinateur ; lot 11a : direction visuelle A « Terre », jetons OKLCH du thème, police unique Atkinson Hyperlegible Next, icônes de type, `PRODUCT.md` et `DESIGN.md`). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -167,6 +167,11 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
 
 ### Design (mobile + impression)
 
+- **Direction** (lot 11a) : A « Terre », tons de terre chauds, un accent (abricot / rouille),
+  « fait » par inversion, jamais de vert de réussite ni de rouge d'échec, un seul bouton plein
+  par écran. Cadre produit : `PRODUCT.md` ; système visuel (jetons, typo, icônes, postures,
+  mouvement) : `DESIGN.md`. Jetons dans `app/web/style.css`, contrastes vérifiés par
+  `app/web/style.contrast.test.ts`.
 - **Écran de séance** : lisible à 2 m, téléphone posé au sol. Gros minuteur, une seule action
   principale, cibles tactiles ≥ 48 px, contraste fort, mode sombre. Wake Lock, vibration + bip.
 - **Accueil** : la semaine en un coup d'œil (« semaine 2/4 »), la séance du jour à un tap ;

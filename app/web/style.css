@@ -1,91 +1,115 @@
 /*
- * Direction « Studio calme » : outil de séance, lu à 1-2 m, mains occupées, parfois en plein jour.
- * Un seul thème (encres chaudes et franches, accent ambre / terre cuite, lisible au soleil), en
- * mode sombre et clair. Sombre par défaut ; clair si `data-mode="light"`, ou si le système est
- * clair et que `data-mode` n'est pas « dark ». Les états ont chacun un jeton (`--state-*`) et ne
- * reposent jamais sur la couleur seule. `--state-work/rest/prep` sont des fonds (lecteur), pas des
- * encres. Police système pour l'interface et les chiffres ; Fraunces (`font-display`) pour les
- * titres. Échelle fixe 14 / 16 / 20 / 28 + minuteur.
- * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts) ; « états » = fonds work/rest/prep,
- * texte et `--player-muted` mesurés dessus. Caution : teinte jaune-olive, >= 26,5° d'écart de teinte
- * avec l'accent dans les deux modes.
- *  sombre : texte 17,8 / 16,3, atténué 11,7 / 10,8, texte sur accent 9,6,
- *           états : texte >= 14,5, player-muted >= 11,3 ; anneau 9,4 ; caution 15,0.
- *  clair  : texte 17,6 / 18,8, atténué 11,5 / 12,3, texte sur accent 9,3,
- *           états : texte >= 15,1, player-muted >= 10,6 ; anneau 8,7 ; caution 8,5.
+ * Direction A « Terre » (lot 11, DESIGN.md) : outil de séance, lu à 1-2 m, mains occupées, parfois
+ * en plein jour. Neutres chauds à rôles fixes (teinte 70-80, chroma <= 0,016), un seul accent
+ * (ambre en sombre, terre cuite en clair), en OKLCH (hex en commentaire). Sombre par défaut ; clair
+ * si `data-mode="light"`, ou si le système est clair et que `data-mode` n'est pas « dark ».
+ * « Fait » = inversion (fond `--foreground`, texte `--background`), jamais de vert de réussite ni de
+ * rouge d'échec ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
+ * `--border` est décoratif ; tout contour de contrôle prend `--border-strong`.
+ * `--state-work/rest/prep` et `--player-muted` servent le lecteur actuel (retirés en 11c).
+ * Une seule famille : Atkinson Hyperlegible Next (variable, latin, auto-hébergée).
+ * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts), fond / surface / surface-2 :
+ *  sombre : texte 17,0 / 15,6 / 13,4, atténué 10,2 / 9,4 / 8,1, texte sur accent 9,3,
+ *           contour fort 4,5 / 4,1 / 3,5, accent 9,3, caution 13,4, erreur 9,9 ;
+ *           repos : texte 14,1, atténué 8,5.
+ *  clair  : texte 16,9 / 18,1 / 15,2, atténué 8,6 / 9,2 / 7,7, texte sur accent 7,8,
+ *           contour fort 4,0 / 4,3 / 3,6, accent 7,3, caution 6,9, erreur 7,5 ;
+ *           repos : texte 14,9, atténué 7,6.
+ * Mesurés dans la page (maquettes, lot 11a), minimum : texte 9,3 / 7,8 ; lecteur 8,4 / 7,5 ;
+ * contour 3,7 / 3,5 (sombre / clair).
  */
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Sous-ensemble latin seul (le français y tient entier) ; mis en pré-cache par le service worker. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
 :root {
   color-scheme: dark;
-  --background: #14110e;
-  --surface: #1f1a15;
-  --foreground: #fff8ea;
-  --muted-foreground: #d6cbb8;
-  --border: #4a4136;
-  --accent: #f0a860;
-  --accent-foreground: #140d04;
-  --destructive: #ffa898;
-  --ring: #f0a860;
-  --state-work: #2a2308;
-  --state-rest: #0b2a24;
-  --state-prep: #33200c;
-  --player-muted: #e6dcc9;
-  --state-caution: #f2ea68;
-  --state-done: #a8e39c;
-  --timer-ring: #f0a860;
-  --timer-ring-track: #4a4136;
+  --background: oklch(0.17 0.008 70); /* #120f0c */
+  --surface: oklch(0.215 0.01 70); /* #1c1915 */
+  --surface-2: oklch(0.27 0.012 70); /* #2a2520 */
+  --border: oklch(0.38 0.014 70); /* #47413a */
+  --border-strong: oklch(0.58 0.016 70); /* #817970 */
+  --foreground: oklch(0.96 0.01 80); /* #f5f1ea */
+  --muted-foreground: oklch(0.8 0.016 75); /* #c4bcb3 */
+  --accent: oklch(0.78 0.13 60); /* #f4a25c */
+  --accent-foreground: oklch(0.17 0.02 60); /* #160d07 */
+  --ring: oklch(0.78 0.13 60); /* = accent */
+  --destructive: oklch(0.8 0.1 25); /* #f8a49d */
+  --state-caution: oklch(0.88 0.15 100); /* #efd956 */
+  --state-work: oklch(0.17 0.008 70); /* = background */
+  --state-rest: oklch(0.25 0.03 200); /* #0e2627 */
+  --state-prep: oklch(0.27 0.012 70); /* = surface-2 */
+  --player-muted: oklch(0.8 0.016 75); /* = muted-foreground */
+  --timer-ring: oklch(0.78 0.13 60); /* = accent */
+  --timer-ring-track: oklch(0.38 0.014 70); /* = border */
+  --scrim: oklch(0 0 0 / 0.6);
   --radius: 1rem;
-  --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 100ms;
   --duration-state: 200ms;
+  --duration-slow: 300ms;
+  --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Clair : système clair (sauf mode sombre forcé) ou mode clair forcé. */
 @media (prefers-color-scheme: light) {
   :root:not([data-mode="dark"]) {
     color-scheme: light;
-    --background: #fbf7ee;
+    --background: oklch(0.975 0.006 80); /* #f9f6f2 */
     --surface: #ffffff;
-    --foreground: #14110e;
-    --muted-foreground: #3a342b;
-    --border: #c9bfac;
-    --accent: #7a3009;
+    --surface-2: oklch(0.94 0.008 80); /* #eeebe5 */
+    --border: oklch(0.86 0.01 75); /* #d5d0ca */
+    --border-strong: oklch(0.58 0.014 70); /* #807972 */
+    --foreground: oklch(0.2 0.01 70); /* #191511 */
+    --muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
+    --accent: oklch(0.45 0.115 45); /* #873c14 */
     --accent-foreground: #ffffff;
-    --destructive: #8f1414;
-    --ring: #7a3009;
-    --state-work: #f8e3cc;
-    --state-rest: #d8ede5;
-    --state-prep: #f7e9c4;
-    --player-muted: #352f26;
-    --state-caution: #554800;
-    --state-done: #0f4a18;
-    --timer-ring: #7a3009;
-    --timer-ring-track: #c9bfac;
+    --ring: oklch(0.45 0.115 45); /* = accent */
+    --destructive: oklch(0.45 0.15 25); /* #972527 */
+    --state-caution: oklch(0.45 0.09 95); /* #655406 */
+    --state-work: oklch(0.975 0.006 80); /* = background */
+    --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
+    --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
+    --player-muted: oklch(0.4 0.014 70); /* = muted-foreground */
+    --timer-ring: oklch(0.45 0.115 45); /* = accent */
+    --timer-ring-track: oklch(0.86 0.01 75); /* = border */
+    --scrim: oklch(0 0 0 / 0.5);
   }
 }
 :root[data-mode="light"] {
   color-scheme: light;
-  --background: #fbf7ee;
+  --background: oklch(0.975 0.006 80); /* #f9f6f2 */
   --surface: #ffffff;
-  --foreground: #14110e;
-  --muted-foreground: #3a342b;
-  --border: #c9bfac;
-  --accent: #7a3009;
+  --surface-2: oklch(0.94 0.008 80); /* #eeebe5 */
+  --border: oklch(0.86 0.01 75); /* #d5d0ca */
+  --border-strong: oklch(0.58 0.014 70); /* #807972 */
+  --foreground: oklch(0.2 0.01 70); /* #191511 */
+  --muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
+  --accent: oklch(0.45 0.115 45); /* #873c14 */
   --accent-foreground: #ffffff;
-  --destructive: #8f1414;
-  --ring: #7a3009;
-  --state-work: #f8e3cc;
-  --state-rest: #d8ede5;
-  --state-prep: #f7e9c4;
-  --player-muted: #352f26;
-  --state-caution: #554800;
-  --state-done: #0f4a18;
-  --timer-ring: #7a3009;
-  --timer-ring-track: #c9bfac;
+  --ring: oklch(0.45 0.115 45); /* = accent */
+  --destructive: oklch(0.45 0.15 25); /* #972527 */
+  --state-caution: oklch(0.45 0.09 95); /* #655406 */
+  --state-work: oklch(0.975 0.006 80); /* = background */
+  --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
+  --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
+  --player-muted: oklch(0.4 0.014 70); /* = muted-foreground */
+  --timer-ring: oklch(0.45 0.115 45); /* = accent */
+  --timer-ring-track: oklch(0.86 0.01 75); /* = border */
+  --scrim: oklch(0 0 0 / 0.5);
 }
 
+/* Seules les couleurs de rôle existent : pas de `text-amber-700` posé à la main. */
 @theme {
+  --color-*: initial;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.375;
   --text-base: 1rem;
@@ -98,33 +122,37 @@
   --text-timer--line-height: 1;
 }
 
-/* Thème : les jetons ci-dessus changent avec le thème et le mode, donc pas de variante `dark:`. */
+/* Thème : les jetons ci-dessus changent avec le mode, donc pas de variante `dark:`. */
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
-  --color-muted: var(--surface);
+  --color-muted: var(--surface-2);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--border-strong);
   --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-primary: var(--accent);
   --color-primary-foreground: var(--accent-foreground);
-  --color-secondary: var(--surface);
+  --color-secondary: var(--surface-2);
   --color-secondary-foreground: var(--foreground);
   --color-destructive: var(--destructive);
   --color-state-work: var(--state-work);
   --color-state-rest: var(--state-rest);
   --color-state-prep: var(--state-prep);
   --color-state-caution: var(--state-caution);
-  --color-state-done: var(--state-done);
   --color-player-muted: var(--player-muted);
   --color-timer-ring: var(--timer-ring);
   --color-timer-ring-track: var(--timer-ring-track);
+  --color-scrim: var(--scrim);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans:
+    "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html,
@@ -138,10 +166,10 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family:
+    "Atkinson Hyperlegible Next Variable",
     system-ui,
     -apple-system,
     "Segoe UI",
-    Roboto,
     sans-serif;
   font-size: var(--text-base);
   line-height: 1.5;

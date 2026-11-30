@@ -1,3 +1,4 @@
+import { ACTIVITY_LABEL } from "../lib/seance-icons";
 import { deepEqualDose, formatDose } from "../../domain/dose-view";
 import { addWeeks, pickActiveProgramme, resolveSchedule } from "../../domain/programme";
 import { withTotalWeeks } from "../../domain/programme-edit";
@@ -182,12 +183,7 @@ export const setDayNote = (days: Days, day: Day, note: string): Days =>
   withPlan(days, day, (p) => ({ ...p, note }));
 
 /** Libellé français d'une activité, repris comme libellé par défaut d'un nouvel élément. */
-export const ACTIVITY_LABELS: Record<Activity, string> = {
-  karate: "Karaté",
-  velo: "Vélo",
-  marche: "Marche",
-  footing: "Footing",
-};
+export const ACTIVITY_LABELS: Record<Activity, string> = ACTIVITY_LABEL;
 
 export const setActivityLabel = (days: Days, day: Day, index: number, label: string): Days =>
   withPlan(days, day, (p) => ({
