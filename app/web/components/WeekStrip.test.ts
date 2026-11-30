@@ -17,7 +17,6 @@ describe("WeekStrip", () => {
   const w = mount(WeekStrip, {
     props: {
       days: [day("done", 0), day("planned", 1), day("dropped", 2), day("none", 3)],
-      selected: "",
     },
   });
 

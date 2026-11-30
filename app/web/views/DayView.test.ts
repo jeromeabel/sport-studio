@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import type { JournalEntry } from "../../domain/journal";
+import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
+import { makeDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+import DayView from "./DayView.vue";
+
+/** Comme le programme de démo : depuis le lundi 2026-11-30, lun et jeu Renfo (+ Mixte), mer Marche. */
+const bundle: Bundle = {
+  ...bundleFixture,
+  programme: {
+    ...programmeFixture,
+    start: "2026-11-30",
+    schedule: programmeFixture.schedule.map((w) => ({
+      ...w,
+      days: {
+        lun: { items: [{ seance: "renfo", main: true }] },
+        mer: { items: [{ activity: "marche", label: "Marche", main: true }] },
+        jeu: {
+          items: [{ seance: "renfo", main: true }, { seance: "mixte" }, { seance: "bureau" }],
+        },
+      },
+    })),
+  },
+};
+
+const TODAY = "2026-12-02"; // mercredi
+
+async function mountDay(date: string, journal: JournalEntry[] = []) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => TODAY;
+  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  if (journal.length) await db.journal.bulkPut(journal);
+  setActivePinia(createPinia());
+  const store = useAppStore();
+  await store.load();
+  const router = makeRouter(createMemoryHistory());
+  await router.push(`/jour/${date}`);
+  await router.isReady();
+  const w = mount(DayView, { global: { plugins: [router] } });
+  await flushPromises();
+  return { w, store, router };
+}
+
+const buttons = (w: VueWrapper, label: string) =>
+  w.findAll("button, a").filter((b) => b.text().replace(/\s+/g, " ").trim() === label);
+const tap = async (w: VueWrapper, label: string) => {
+  const b = buttons(w, label)[0];
+  if (!b) throw new Error(`bouton absent : ${label}`);
+  await b.trigger("click");
+  await flushPromises();
+};
+const card = (w: VueWrapper) => w.get("[data-testid=day-card]");
+const full = (w: VueWrapper) => w.findAll('[data-variant="default"]');
+
+const seanceEntry = (date: string, seance: string, extra: Partial<JournalEntry> = {}) =>
+  ({
+    kind: "seance",
+    id: `s-${date}-${seance}`,
+    date,
+    startedAt: `${date}T10:00:00.000Z`,
+    seance,
+    durationSec: 600,
+    note: "",
+    steps: [
+      {
+        id: "pompes",
+        state: "done",
+        planned: { sets: 3, reps: 10 },
+        done: { sets: 3, reps: 10 },
+      },
+    ],
+    ...extra,
+  }) as JournalEntry;
+
+const velo = (date: string): JournalEntry => ({
+  kind: "activity",
+  id: `a-${date}-velo`,
+  date,
+  activity: "velo",
+  label: "Vélo",
+  updatedAt: `${date}T18:00:00.000Z`,
+});
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("DayView", () => {
+  test("titre « Lundi 30 novembre »", async () => {
+    const { w } = await mountDay("2026-11-30");
+    expect(w.get("h1").text()).toBe("Lundi 30 novembre");
+  });
+
+  test("‹ Calendrier mène à /calendrier", async () => {
+    const { w, router } = await mountDay("2026-11-30");
+    await tap(w, "Calendrier");
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
+  });
+
+  test("date invalide : retour à l'accueil", async () => {
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/jour/2026-13-45");
+    expect(router.currentRoute.value.name).toBe("home");
+    await router.push("/jour/demain");
+    expect(router.currentRoute.value.name).toBe("home");
+  });
+
+  test("jour passé prévu : Je l'ai faite écrit une séance déclarée datée du jour vu", async () => {
+    const { w, store } = await mountDay("2026-11-30");
+    expect(card(w).text()).toContain("Renfo");
+    expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
+    expect(buttons(w, "Commencer")).toHaveLength(0);
+    expect(w.find("[data-testid=pause-bureau]").exists()).toBe(false);
+    await tap(w, "Je l'ai faite");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "seance",
+      date: "2026-11-30",
+      seance: "renfo",
+      status: "declared",
+    });
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("done");
+  });
+
+  test("Je l'ai faite puis Pas faite finalement : l'entrée est effacée, la carte revient à prévue", async () => {
+    const { w, store } = await mountDay("2026-11-30");
+    await tap(w, "Je l'ai faite");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    expect(buttons(w, "Voir")).toHaveLength(0);
+    await tap(w, "Pas faite finalement");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("planned");
+  });
+
+  test("Pas faite : imprévu dropped sans raison daté du jour vu ; Finalement, je la fais l'efface", async () => {
+    const { w, store } = await mountDay("2026-11-30");
+    await tap(w, "Pas faite");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    const e = store.journal[0]!;
+    expect(e).toMatchObject({
+      kind: "imprevu",
+      date: "2026-11-30",
+      seance: "renfo",
+      choice: "dropped",
+      week: 1,
+    });
+    expect(e).not.toHaveProperty("reason");
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("dropped");
+    // Jour passé : pas de « La mettre … ».
+    expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
+    await tap(w, "Finalement, je la fais");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+  });
+
+  test("jour à venir : Pas ce jour-là puis ligne « Vendredi est libre · La mettre vendredi »", async () => {
+    const { w, store } = await mountDay("2026-12-03");
+    expect(full(w)).toHaveLength(0);
+    expect(w.text()).toContain("Ne change que ce jour.");
+    // Jour à venir : ni éléments secondaires ni pauses.
+    expect(w.find("[data-testid=secondary]").exists()).toBe(false);
+    expect(w.find("[data-testid=pause-bureau]").exists()).toBe(false);
+    await tap(w, "Pas ce jour-là");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({ date: "2026-12-03", choice: "dropped" });
+    await flushPromises();
+    const line = w.get("[data-testid=suggestion]");
+    expect(line.text()).toMatch(/^Vendredi est libre ·\s*La mettre vendredi$/);
+    await tap(w, "La mettre vendredi");
+    await vi.waitFor(() =>
+      expect(store.journal[0]).toMatchObject({ choice: "moved", to: "2026-12-04" }),
+    );
+  });
+
+  test("jour à venir, activité prévue : « Autre chose » seul", async () => {
+    const { w } = await mountDay("2026-12-09");
+    expect(card(w).text()).toContain("Marche");
+    expect(
+      card(w)
+        .findAll("button")
+        .map((b) => b.text().trim()),
+    ).toEqual(["Autre chose"]);
+  });
+
+  test("Autre chose d'un autre jour porte la date", async () => {
+    const { w, router } = await mountDay("2026-11-30");
+    await tap(w, "Autre chose");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
+  });
+
+  test("Voir d'un jour à venir : la séance avec la date", async () => {
+    const { w, router } = await mountDay("2026-12-03");
+    await tap(w, "Voir");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
+    expect(router.currentRoute.value.params.slug).toBe("renfo");
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-12-03" });
+  });
+
+  test("jour passé fait au lecteur : Voir ouvre le détail de l'entrée", async () => {
+    const { w, router } = await mountDay("2026-11-30", [seanceEntry("2026-11-30", "renfo")]);
+    expect(card(w).attributes("data-state")).toBe("done");
+    await tap(w, "Voir");
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
+    );
+  });
+
+  test("jour passé : Aussi ce jour-là liste une activité non principale", async () => {
+    const { w, router } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo"),
+      velo("2026-11-30"),
+      seanceEntry("2026-11-30", "mixte"),
+    ]);
+    const also = w.get("[data-testid=also]");
+    expect(also.text()).toContain("Aussi ce jour-là");
+    expect(also.text()).toContain("Vélo");
+    expect(also.text()).toContain("Mixte");
+    // La séance de la carte n'y est pas répétée.
+    expect(also.text()).not.toContain("Renfo");
+    // « Voir » seulement pour la séance avec étapes.
+    const views = also.findAll("a, button").filter((b) => b.text().trim() === "Voir");
+    expect(views).toHaveLength(1);
+    await views[0]!.trigger("click");
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-mixte"),
+    );
+  });
+
+  test("jour hors programme : Rien de prévu, seulement ce qui a été fait", async () => {
+    // Jeudi 26 novembre : avant le début du programme (le jeudi y porte Renfo).
+    const { w } = await mountDay("2026-11-26", [velo("2026-11-26")]);
+    expect(card(w).attributes("data-state")).toBe("empty");
+    expect(card(w).text()).toContain("Rien de prévu");
+    expect(w.text()).not.toContain("Renfo");
+    expect(w.text()).not.toContain("Mixte");
+    expect(w.find("[data-testid=secondary]").exists()).toBe(false);
+    expect(w.get("[data-testid=also]").text()).toContain("Vélo");
+  });
+
+  test("jour sans entrée : pas de section Aussi ce jour-là", async () => {
+    const { w } = await mountDay("2026-11-30");
+    expect(w.find("[data-testid=also]").exists()).toBe(false);
+  });
+});

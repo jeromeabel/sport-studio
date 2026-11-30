@@ -117,7 +117,7 @@ export type CalDay = {
 };
 export type CalWeek = { monday: string; monthLabel: string | null; days: CalDay[] };
 
-type CalInput = {
+export type CalInput = {
   bundle: Bundle;
   entries: JournalEntry[];
   adjustments: Adjustment[];
@@ -143,7 +143,8 @@ export function calendarRange(a: { bundle: Bundle; entries: JournalEntry[]; toda
   return { from, to };
 }
 
-function cell(a: CalInput, date: string) {
+/** Carte, jour tenu et marque d'un jour (semaine du programme à cette date, `null` hors programme). */
+export function dayCell(a: CalInput, date: string) {
   const p = a.bundle.programme;
   const pw = p ? programmeWeek(p, date) : null;
   const card = dayCard({
@@ -166,7 +167,7 @@ export function calendarWeeks(a: CalInput): CalWeek[] {
     const days: CalDay[] = [];
     for (let i = 0; i < 7; i++) {
       const date = shift(monday, i);
-      const { mark, subject } = cell(a, date);
+      const { mark, subject } = dayCell(a, date);
       days.push({
         date,
         num: Number(date.slice(8)),
@@ -195,7 +196,7 @@ export function calendarList(a: CalInput): {
   done: ListRow[];
 } {
   const row = (date: string): ListRow | null => {
-    const c = cell(a, date);
+    const c = dayCell(a, date);
     if (c.card.state === "empty") {
       const line = c.held ? dayDone({ date, entries: a.entries, bundle: a.bundle })[0] : undefined;
       return line ? { date, title: line.title, sub: line.sub, subject: line.subject } : null;
@@ -207,14 +208,14 @@ export function calendarList(a: CalInput): {
   const upcoming: ListRow[] = [];
   for (let i = 1; i <= 13; i++) {
     const date = shift(a.today, i);
-    if (cell(a, date).mark !== "planned") continue;
+    if (dayCell(a, date).mark !== "planned") continue;
     const r = row(date);
     if (r) upcoming.push(r);
   }
   const { from } = calendarRange(a);
   const done: ListRow[] = [];
   for (let date = shift(a.today, -1); date >= from; date = shift(date, -1)) {
-    if (cell(a, date).mark !== "done") continue;
+    if (dayCell(a, date).mark !== "done") continue;
     const r = row(date);
     if (r) done.push(r);
   }

@@ -169,11 +169,12 @@ describe("HomeView", () => {
     await tap(w, "Voir");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("renfo");
-    expect(router.currentRoute.value.query.day).toBe("lun");
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23" });
     await router.push("/");
     await flushPromises();
     await tap(w, "Autre chose");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
+    expect(router.currentRoute.value.query).toEqual({});
   });
 
   test("Commencer crée la séance en cours et ouvre le lecteur", async () => {
@@ -324,7 +325,7 @@ describe("HomeView", () => {
       .trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("bureau");
-    expect(router.currentRoute.value.query.day).toBe("lun");
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23" });
   });
 
   test("séance faite : « Faite · … », « Ajouter une note » → feuille → note et updatedAt", async () => {
@@ -494,24 +495,15 @@ describe("HomeView", () => {
     await tap(w, "Voir");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("mixte");
-    expect(router.currentRoute.value.query).toMatchObject({ day: "lun", replaces: "renfo" });
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23", replaces: "renfo" });
   });
 
-  test("activité principale : ni « Pas aujourd'hui » ni « Voir », aujourd'hui comme un autre jour (R9)", async () => {
+  test("activité principale : ni « Pas aujourd'hui » ni « Voir » (R9)", async () => {
     const { w } = await mountHome({ today: "2026-11-04" }); // mercredi : marche
     const labels = card(w)
       .findAll("button")
       .map((b) => b.text().replace(/\s+/g, " ").trim());
     expect(labels).toEqual(["C'est fait", "Autre chose"]);
-    w.unmount();
-    const { w: w2 } = await mountHome({ today: "2026-11-02" }); // lundi, mercredi à venir
-    await w2.get("[data-testid=day-mer]").trigger("click");
-    expect(card(w2).text()).toContain("Marche");
-    expect(
-      card(w2)
-        .findAll("button")
-        .map((b) => b.text().trim()),
-    ).toEqual(["Autre chose"]);
   });
 
   describe("bande de la semaine", () => {
@@ -546,29 +538,38 @@ describe("HomeView", () => {
       expect(w.get("[data-testid=day-lun] [data-mark]").attributes("data-mark")).toBe("dropped");
     });
 
-    test("autre jour passé : les gestes du jour passé, ni Commencer ni Pas aujourd'hui", async () => {
+    test("toucher un autre jour de la bande ouvre /jour/:date", async () => {
       const { w, router } = await mountHome({ today: "2026-11-04" });
+      await w.get("[data-testid=day-mer]").trigger("click"); // aujourd'hui : rien
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe("home");
       await w.get("[data-testid=day-lun]").trigger("click");
-      expect(card(w).text()).toContain("Renfo");
-      expect(buttons(w, "Commencer")).toHaveLength(0);
-      expect(buttons(w, "Pas aujourd'hui")).toHaveLength(0);
-      expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
-      expect(w.find("[data-testid=pause-bureau]").exists()).toBe(false);
-      await tap(w, "Voir");
-      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
-      expect(router.currentRoute.value.query.day).toBe("lun");
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("day"));
+      expect(router.currentRoute.value.params.date).toBe("2026-11-02");
     });
 
-    test("jour changé appli ouverte : la carte suit le nouvel aujourd'hui", async () => {
+    test("le mois en tête ouvre /calendrier", async () => {
+      const { w, router } = await mountHome({ today: "2026-11-04" });
+      await w.get("[data-testid=month]").trigger("click");
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
+    });
+
+    test("jour changé, appli ouverte : la carte suit le nouveau jour", async () => {
       // Dimanche 22 (rien) → lundi 23 (« renfo »).
       const { w, store } = await mountHome({ today: "2026-11-22" });
       expect(card(w).attributes("data-state")).toBe("empty");
       appDeps.today = () => "2026-11-23";
       await store.refreshToday();
       await flushPromises();
-      expect(w.get("[data-testid=day-lun]").attributes("aria-pressed")).toBe("true");
+      expect(w.get("[data-testid=day-lun]").attributes("aria-current")).toBe("date");
       expect(card(w).attributes("data-state")).toBe("planned");
       expect(buttons(w, "Commencer")).toHaveLength(1);
+      expect(w.text()).toContain("lundi 23");
+    });
+
+    test("plus de sélection : aucun jour pressé", async () => {
+      const { w } = await mountHome({ today: "2026-11-04" });
+      expect(w.find("[data-testid=week-strip] [aria-pressed]").exists()).toBe(false);
     });
   });
 

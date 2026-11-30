@@ -1,5 +1,6 @@
 import { createRouter, type Router, type RouterHistory } from "vue-router";
 import HomeView from "@/views/HomeView.vue";
+import DayView from "@/views/DayView.vue";
 import OtherView from "@/views/OtherView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
@@ -9,6 +10,13 @@ import DataView from "@/views/DataView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintMonth from "./print/PrintMonth.vue";
+
+/** `AAAA-MM-JJ` d'un vrai jour du calendrier. */
+function isDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 
 /** Routes du studio ajoutées (dev seulement) ; à attendre avant la première navigation. */
 export let studioReady: Promise<void> = Promise.resolve();
@@ -24,6 +32,12 @@ export function makeRouter(history: RouterHistory): Router {
         name: "player",
         component: PlayerView,
         meta: { immersive: true },
+      },
+      {
+        path: "/jour/:date",
+        name: "day",
+        component: DayView,
+        beforeEnter: (to) => (isDate(String(to.params.date)) ? true : { name: "home" }),
       },
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/seances", name: "seances", component: SeancesView },
