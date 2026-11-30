@@ -114,4 +114,63 @@ describe("importJournal", () => {
       conflicts: [],
     });
   });
+
+  it("export format 1 réaliste (séance pain 0, imprévus santé et déplacé) rejoué → rien", async () => {
+    const seance = {
+      kind: "seance",
+      id: "s1",
+      date: "2026-11-20",
+      startedAt: "2026-11-20T08:00:00.000Z",
+      seance: "renfo-base",
+      programme: "automne",
+      week: 2,
+      durationSec: 1500,
+      pain: 0,
+      note: "",
+      steps: [
+        {
+          id: "pont-1",
+          slug: "pont-fessier",
+          label: "Pont fessier",
+          state: "done",
+          planned: { sets: 2, reps: 12 },
+          done: { sets: 2, reps: 10 },
+          adjusted: true,
+        },
+        { id: "planche-1", label: "Planche", state: "skipped", reason: "pain", pain: 5 },
+      ],
+    };
+    const rest = {
+      kind: "imprevu",
+      id: "imprevu-2026-11-21-renfo-base",
+      date: "2026-11-21",
+      seance: "renfo-base",
+      reason: "health",
+      choice: "rest",
+    };
+    const moved = {
+      kind: "imprevu",
+      id: "imprevu-2026-11-22-mobilite",
+      date: "2026-11-22",
+      seance: "mobilite",
+      reason: "time",
+      choice: "moved",
+      to: "2026-11-23",
+      progress: { done: 2, of: 5 },
+    };
+    const text = expAt(1, seance, rest, moved, entry("a"));
+    expect(await importJournal(root, text)).toEqual({
+      added: 4,
+      updated: 0,
+      same: 0,
+      conflicts: [],
+    });
+    expect(await importJournal(root, text)).toEqual({
+      added: 0,
+      updated: 0,
+      same: 4,
+      conflicts: [],
+    });
+    expect(await files()).toHaveLength(4);
+  });
 });
