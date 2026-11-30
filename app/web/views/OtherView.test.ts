@@ -71,6 +71,16 @@ describe("OtherView", () => {
     expect(w.text()).toContain("Ajouter une activité");
   });
 
+  test("lien de retour : « Accueil » aujourd'hui, « Retour » vers la page d'un autre jour", async () => {
+    const today = (await mountView()).w.findAll("a")[0]!;
+    expect(today.text()).toContain("Accueil");
+    expect(today.attributes("href")).toBe("/");
+    const { w } = await mountView("2026-11-23", bundle, undefined, "/autre?date=2026-11-20");
+    const back = w.findAll("a")[0]!;
+    expect(back.text()).toContain("Retour");
+    expect(back.attributes("href")).toBe("/jour/2026-11-20");
+  });
+
   test("sans variante : pas de « Plus court »", async () => {
     const { w } = await mountView("2026-11-23", {
       ...bundle,

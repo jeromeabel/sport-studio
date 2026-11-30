@@ -3,7 +3,7 @@ import { computed, ref, toRaw } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { ChevronLeft } from "@lucide/vue";
 import { withNote } from "../../domain/gestures";
-import { stepCounts, stepText } from "../../domain/journal-view";
+import { stepCounts, stepDetail, stepText } from "../../domain/journal-view";
 import { Button } from "@/components/ui/button";
 import NoteSheet from "@/components/NoteSheet.vue";
 import { useAppStore } from "../stores/app";
@@ -66,6 +66,9 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
       <ul class="flex flex-col gap-2 text-base">
         <li v-for="s in entry.steps" :key="s.id" data-testid="step" class="min-h-12 py-1">
           {{ s.label }}<template v-if="stepText(s)"> : {{ stepText(s) }}</template>
+          <p v-if="stepDetail(s)" data-testid="step-detail" class="text-sm text-muted-foreground">
+            {{ stepDetail(s) }}
+          </p>
         </li>
       </ul>
       <NoteSheet

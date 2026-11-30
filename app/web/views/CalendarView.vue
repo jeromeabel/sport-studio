@@ -181,7 +181,19 @@ watch(view, (v) => {
             </ul>
           </template>
         </div>
-        <p data-testid="legend" class="text-sm text-muted-foreground">● fait ○ prévu</p>
+        <p
+          data-testid="legend"
+          class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
+        >
+          <span
+            v-for="m in ['done', 'planned', 'dropped'] as const"
+            :key="m"
+            class="flex items-center gap-1.5"
+          >
+            <DayDot :mark="m" :icon="null" small />
+            {{ MARK_TEXT[m] }}
+          </span>
+        </p>
       </template>
 
       <template v-else-if="list">

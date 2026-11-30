@@ -32,6 +32,15 @@ const entry: JournalEntry = {
       done: { sets: 3, reps: 10 },
     },
     { id: "planche", label: "Planche", state: "skipped", planned: { hold: 40 } },
+    {
+      id: "fentes",
+      label: "Fentes",
+      state: "done",
+      planned: { reps: 8 },
+      done: { reps: 8 },
+      pain: 3,
+      note: "lent",
+    },
   ],
 } as JournalEntry;
 
@@ -70,11 +79,27 @@ describe("EntryView", () => {
     const summary = w.get("[data-testid=summary]").text().replace(/\s+/g, " ");
     expect(summary).toContain("40 min");
     expect(summary).toContain("douleur 2/10");
-    expect(summary).toContain("1 faite");
+    expect(summary).toContain("2 faites");
     expect(summary).toContain("1 passée");
     const steps = w.findAll("[data-testid=step]").map((s) => s.text());
-    expect(steps).toHaveLength(2);
+    expect(steps).toHaveLength(3);
     expect(steps[0]).toContain("Pompes");
+  });
+
+  test("étape passée sans raison : « passée », pas « autre »", async () => {
+    const { w } = await mountEntry("s-1");
+    const planche = w.findAll("[data-testid=step]")[1]!.text();
+    expect(planche).toContain("passée");
+    expect(planche).not.toContain("autre");
+  });
+
+  test("note et douleur d'étape sous la ligne, en texte discret", async () => {
+    const { w } = await mountEntry("s-1");
+    const steps = w.findAll("[data-testid=step]");
+    const detail = steps[2]!.get("[data-testid=step-detail]");
+    expect(detail.text()).toBe("douleur 3/10 · lent");
+    expect(detail.classes()).toContain("text-muted-foreground");
+    expect(steps[0]!.find("[data-testid=step-detail]").exists()).toBe(false);
   });
 
   test("Ajouter une note met à jour l'entrée", async () => {

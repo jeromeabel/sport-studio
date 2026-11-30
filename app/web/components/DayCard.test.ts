@@ -145,6 +145,13 @@ describe("DayCard", () => {
     expect(labels(show(done, "past"))).toEqual(["Ajouter une note"]);
   });
 
+  test("dropped : la ligne suit le mode (Pas aujourd'hui, Pas faite, Pas ce jour-là)", () => {
+    const line = (m: Mode) => show(CARDS[6]!, m).findAll("p")[1]!.text();
+    expect(line("today")).toBe("Pas aujourd'hui");
+    expect(line("past")).toBe("Pas faite");
+    expect(line("future")).toBe("Pas ce jour-là");
+  });
+
   test("dropped en past et future : Finalement, je la fais", () => {
     for (const m of ["past", "future"] as const)
       expect(labels(show(CARDS[6]!, m))).toEqual(["Finalement, je la fais"]);

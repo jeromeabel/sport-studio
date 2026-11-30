@@ -53,7 +53,8 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
   seule ne tient pas un jour.
 - Pied : **Programme** et **Séances**. Dans Séances : le **Calendrier** et les **Données** (import,
   export, réglages). La version de l'appli est en minuscule dans un coin. Plus de barre en bas ni
-  de repli « Plus » ; chaque écran a un lien « Accueil » en tête.
+  de repli « Plus » ; chaque écran a un lien de retour en tête (« Accueil », ou « Retour » vers
+  la page du jour quand une séance ou « Autre chose » est ouverte pour un autre jour).
 
 Il n'y a plus de ligne de jours tenus à l'accueil ni de semaine « 2/4 ». Un jour est **tenu**
 quand son élément principal est fait (séance, séance légère ou activité choisie à sa place) ; un
@@ -83,7 +84,7 @@ ouvre la séance. En bas : Calendrier et Données.
 
 - **Mois** : les semaines en lignes, du début du programme à sa fin (douze semaines de marge au
   plus de chaque côté), la semaine en cours amenée à l'écran. Chaque jour porte l'icône de son
-  élément principal : pastille pleine = fait, contour = prévu, contour barré = pas ce jour-là,
+  élément principal : pastille pleine = fait, contour = prévu, contour tireté = pas ce jour-là,
   rien = rien de prévu. Un jour passé sans rien n'est jamais « manqué ». Un tap ouvre la page du
   jour.
 - **Liste** : « À venir » (les deux prochaines semaines), « Aujourd'hui », puis « Fait », du plus
@@ -107,8 +108,9 @@ Sous la carte, « Aussi ce jour-là » : les autres séances et activités faite
 programme (avant le début, après la fin), la page ne montre que ce qui a été fait.
 
 **Détail d'une entrée** : « Voir » sur un jour fait ouvre le titre, « 40 min · douleur 2/10 · 7
-faites, 1 passée », la note, puis les exercices et ce qui a été fait. C'est l'ancien Journal,
-rangé par jour.
+faites, 1 passée », la note, puis les exercices et ce qui a été fait, avec, sous un exercice, sa
+douleur (« douleur 3/10 ») et sa note s'il y en a. Un exercice passé sans raison dit seulement
+« passée ». C'est l'ancien Journal, rangé par jour.
 
 ## Le programme
 

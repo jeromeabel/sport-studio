@@ -143,7 +143,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <BackHome />
+    <BackHome :to="mode === 'today' ? undefined : back" />
     <div class="flex flex-col gap-1">
       <h1 class="text-xl font-semibold">Faire autre chose</h1>
       <p v-if="context" data-testid="context" class="text-muted-foreground">{{ context }}</p>

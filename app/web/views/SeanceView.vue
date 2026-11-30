@@ -81,6 +81,16 @@ const canDeclarePast = computed(
   () => mode.value === "past" && (replaces.value !== undefined || fromOther.value),
 );
 const quick = computed(() => seance.value?.quick === true);
+/** Jour à venir déjà réglé : l'imprévu de ce jour nomme déjà cette séance pour remplaçante. */
+const plannedThere = computed(() =>
+  store.journal.some(
+    (e) =>
+      e.kind === "imprevu" &&
+      e.date === date.value &&
+      e.choice === "replaced" &&
+      e.replacement === slug.value,
+  ),
+);
 const { isFavorite, toggle } = useFavorites();
 
 const gestureCtx = () => ({
@@ -214,7 +224,7 @@ async function resetAdjust(): Promise<void> {
     </template>
 
     <template v-else>
-      <BackHome />
+      <BackHome :to="mode === 'today' ? undefined : back" />
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
           <h1 class="text-xl font-semibold">{{ seance.title }}</h1>
@@ -290,7 +300,9 @@ async function resetAdjust(): Promise<void> {
         </Button>
       </div>
       <div
-        v-else-if="plan.length > 0 && (canDeclarePast || (mode === 'future' && replaces))"
+        v-else-if="
+          plan.length > 0 && (canDeclarePast || (mode === 'future' && replaces && !plannedThere))
+        "
         class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
       >
         <Button

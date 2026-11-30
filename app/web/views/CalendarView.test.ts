@@ -188,9 +188,15 @@ describe("CalendarView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
   });
 
-  test("légende « ● fait ○ prévu »", async () => {
+  test("légende : fait, prévu, pas ce jour-là (contour tireté)", async () => {
     const { w } = await mountCal();
-    expect(norm(w.get("[data-testid=legend]").text())).toBe("● fait ○ prévu");
+    const legend = w.get("[data-testid=legend]");
+    expect(norm(legend.text())).toBe("fait prévu pas ce jour-là");
+    const marks = legend.findAll("[data-mark]");
+    expect(marks.map((m) => m.attributes("data-mark"))).toEqual(["done", "planned", "dropped"]);
+    expect(marks[0]!.classes()).toContain("bg-foreground");
+    expect(marks[1]!.classes()).toContain("border-foreground");
+    expect(marks[2]!.classes()).toContain("border-dashed");
   });
 
   test("‹ Retour vers l'accueil", async () => {

@@ -238,13 +238,23 @@ export function dayCard(a: {
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 const join = (parts: (string | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
+/** Mode d'affichage d'un jour : aujourd'hui, un jour passé, un jour à venir. */
+export type DayMode = "today" | "past" | "future";
+
+/** Libellé de « laisser tomber » selon le jour (geste et ligne de la carte). */
+export const DROP_LABEL: Record<DayMode, string> = {
+  today: "Pas aujourd'hui",
+  past: "Pas faite",
+  future: "Pas ce jour-là",
+};
+
 /** Ligne sous le titre de la carte. */
-export function cardSummary(card: DayCard): string {
+export function cardSummary(card: DayCard, mode: DayMode = "today"): string {
   switch (card.state) {
     case "empty":
       return "Rien de prévu";
     case "dropped":
-      return "Pas aujourd'hui";
+      return DROP_LABEL[mode];
     case "moved":
       return `Mise à ${DAY_NAMES[dayOf(card.to)].toLowerCase()}`;
     case "running":

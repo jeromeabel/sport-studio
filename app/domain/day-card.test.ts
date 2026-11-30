@@ -208,6 +208,9 @@ describe("dayCard", () => {
     const d = card([imprevu({ choice: "dropped" })]);
     expect(d.state).toBe("dropped");
     expect(cardSummary(d)).toBe("Pas aujourd'hui");
+    expect(cardSummary(d, "today")).toBe("Pas aujourd'hui");
+    expect(cardSummary(d, "past")).toBe("Pas faite");
+    expect(cardSummary(d, "future")).toBe("Pas ce jour-là");
     const m = card([imprevu({ choice: "moved", to: MAR })]);
     expect(m).toMatchObject({ state: "moved", to: MAR });
     expect(cardSummary(m)).toBe("Mise à mardi");

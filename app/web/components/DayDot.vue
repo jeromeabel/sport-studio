@@ -17,14 +17,16 @@ import type { Component } from "vue";
  * Pastille d'un jour : icône de type dans un rond. Fait = plein (inversion), prévu = contour,
  * pas ce jour-là = contour tireté, libre = rien de visible. Décorative : le texte est ailleurs.
  */
-defineProps<{ mark: Mark; icon: Component | null }>();
+defineProps<{ mark: Mark; icon: Component | null; small?: boolean }>();
 </script>
 
 <template>
   <span
     :data-mark="mark"
-    class="flex size-6 items-center justify-center rounded-full"
+    class="flex shrink-0 items-center justify-center rounded-full"
     :class="{
+      'size-6': !small,
+      'size-3.5': small,
       'bg-foreground text-background': mark === 'done',
       'border-2 border-foreground text-foreground': mark === 'planned',
       'border-2 border-dashed border-muted-foreground text-muted-foreground': mark === 'dropped',

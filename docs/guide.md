@@ -116,7 +116,8 @@ pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm
 
 Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque mode (sombre, clair) et chaque format, dans un navigateur vierge : accueil vide, Données (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
-feuille Passer, échelle de douleur, menu), l'écran de fin, le journal, Données.
+feuille Passer, échelle de douleur, menu), l'accueil une fois la séance faite, la page d'un jour
+passé et d'un jour à venir, le calendrier (Mois et Liste), Données.
 
 Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :
 
@@ -149,4 +150,4 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
 | Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Données → Réglages | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
 | Étape chargée | Étape avec côté (G / D), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
-| Journal | Finir une séance, ouvrir Journal, puis Données → « Exporter le journal » | Séance listée ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |
+| Journal | Finir une séance, ouvrir Calendrier → le jour → « Voir », puis Données → « Exporter le journal » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

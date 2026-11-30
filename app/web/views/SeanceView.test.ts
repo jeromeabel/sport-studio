@@ -4,6 +4,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
+import { imprevuId, type JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
@@ -22,6 +23,7 @@ async function mountSeance(
   url: string,
   conseils: (typeof bundleFixture)["conseils"] = [],
   today = "2026-11-23", // lundi, semaine 4
+  journal: JournalEntry[] = [],
 ) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
@@ -31,6 +33,7 @@ async function mountSeance(
     bundle: { ...bundleFixture, conseils },
     importedAt: "2026-11-01T08:00:00.000Z",
   });
+  if (journal.length) await db.journal.bulkPut(journal);
   setActivePinia(createPinia());
   await useAppStore().load();
   const router = makeRouter(createMemoryHistory());
@@ -50,6 +53,15 @@ describe("SeanceView", () => {
     const back = w.findAll("a")[0]!;
     expect(back.text()).toContain("Accueil");
     expect(back.attributes("href")).toBe("/");
+    expect(back.classes()).toContain("min-h-12");
+  });
+
+  test("autre jour : « ‹ Retour » vers la page du jour", async () => {
+    const w = await mountSeance("/seance/renfo?date=2026-11-25");
+    const back = w.findAll("a")[0]!;
+    expect(back.text()).toContain("Retour");
+    expect(back.text()).not.toContain("Accueil");
+    expect(back.attributes("href")).toBe("/jour/2026-11-25");
     expect(back.classes()).toContain("min-h-12");
   });
 
@@ -188,6 +200,21 @@ describe("SeanceView", () => {
     });
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("day"));
     expect(w.vm.$route.params.date).toBe("2026-11-23");
+  });
+
+  test("jour à venir déjà remplacé par cette séance : pas de « La prévoir ce jour-là »", async () => {
+    const w = await mountSeance("/seance/mixte?date=2026-11-23&replaces=renfo", [], "2026-11-17", [
+      {
+        kind: "imprevu",
+        id: imprevuId("2026-11-23", "renfo"),
+        date: "2026-11-23",
+        seance: "renfo",
+        choice: "replaced",
+        replacement: "mixte",
+      },
+    ]);
+    expect(w.text()).not.toContain("La prévoir ce jour-là");
+    expect(w.text()).toContain("À commencer le jour même.");
   });
 
   test("jour passé + autre=1 : Je l'ai faite écrit une séance déclarée datée, sans replaces", async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Ban, Plus, Eye, NotebookPen } from "@lucide/vue";
-import { cardSummary, type DayCard } from "../../domain/day-card";
+import { cardSummary, DROP_LABEL, type DayCard, type DayMode } from "../../domain/day-card";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import GestureButton from "./GestureButton.vue";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 /** `secondary` : une autre séance tourne, son « Reprendre » garde le seul bouton plein. */
 const props = defineProps<{
   card: DayCard;
-  mode: "today" | "past" | "future";
+  mode: DayMode;
   secondary?: boolean;
   /** La carte `done` vient d'une séance déclarée. */
   declared?: boolean;
@@ -38,7 +38,7 @@ const icon = computed(() => {
   if (!s) return null;
   return s.kind === "seance" ? seanceIcon(s.type) : activityIcon(s.activity);
 });
-const summary = computed(() => cardSummary(props.card));
+const summary = computed(() => cardSummary(props.card, props.mode));
 const inverted = computed(() => props.card.state === "done");
 const struck = computed(() => props.card.state === "dropped" || props.card.state === "moved");
 const canStart = computed(() => subject.value?.kind === "seance" && subject.value.exercises > 0);
@@ -46,9 +46,7 @@ const isActivity = computed(() => subject.value?.kind === "activity");
 const isToday = computed(() => props.mode === "today");
 const isPast = computed(() => props.mode === "past");
 const isFuture = computed(() => props.mode === "future");
-const dropLabel = computed(() =>
-  isToday.value ? "Pas aujourd'hui" : isPast.value ? "Pas faite" : "Pas ce jour-là",
-);
+const dropLabel = computed(() => DROP_LABEL[props.mode]);
 const resumeLabel = computed(() =>
   !isToday.value
     ? null
@@ -83,101 +81,94 @@ const noteClass = computed(() =>
         </div>
       </div>
 
-      <template v-if="true">
-        <Button
-          v-if="card.state === 'planned' && isActivity && !isFuture"
-          type="button"
-          :variant="secondary ? 'outline' : 'default'"
-          size="primary-action"
-          @click="emit('doneActivity')"
-          >C'est fait</Button
-        >
-        <Button
-          v-else-if="card.state === 'planned' && canStart && isToday"
-          type="button"
-          :variant="secondary ? 'outline' : 'default'"
-          size="primary-action"
-          @click="emit('start')"
-          >Commencer</Button
-        >
-        <Button
-          v-else-if="card.state === 'planned' && canStart && isPast"
-          type="button"
-          :variant="secondary ? 'outline' : 'default'"
-          size="primary-action"
-          @click="emit('declare')"
-          >Je l'ai faite</Button
-        >
-        <Button
-          v-else-if="card.state === 'running' && isToday"
-          type="button"
-          variant="default"
-          size="primary-action"
-          @click="emit('resume')"
-          >Reprendre</Button
-        >
-        <Button
-          v-else-if="resumeLabel"
-          type="button"
-          variant="default"
-          size="primary-action"
-          @click="emit('resume')"
-          >{{ resumeLabel }}</Button
-        >
+      <Button
+        v-if="card.state === 'planned' && isActivity && !isFuture"
+        type="button"
+        :variant="secondary ? 'outline' : 'default'"
+        size="primary-action"
+        @click="emit('doneActivity')"
+        >C'est fait</Button
+      >
+      <Button
+        v-else-if="card.state === 'planned' && canStart && isToday"
+        type="button"
+        :variant="secondary ? 'outline' : 'default'"
+        size="primary-action"
+        @click="emit('start')"
+        >Commencer</Button
+      >
+      <Button
+        v-else-if="card.state === 'planned' && canStart && isPast"
+        type="button"
+        :variant="secondary ? 'outline' : 'default'"
+        size="primary-action"
+        @click="emit('declare')"
+        >Je l'ai faite</Button
+      >
+      <Button
+        v-else-if="card.state === 'running' && isToday"
+        type="button"
+        variant="default"
+        size="primary-action"
+        @click="emit('resume')"
+        >Reprendre</Button
+      >
+      <Button
+        v-else-if="resumeLabel"
+        type="button"
+        variant="default"
+        size="primary-action"
+        @click="emit('resume')"
+        >{{ resumeLabel }}</Button
+      >
 
-        <!-- Activité : ni « Pas aujourd'hui » ni « Voir » (R9), « Autre chose » seulement. -->
-        <div v-if="card.state === 'planned'" class="flex gap-2">
-          <template v-if="!isActivity">
-            <GestureButton :icon="Ban" :label="dropLabel" @click="emit('drop')" />
-            <GestureButton :icon="Eye" label="Voir" @click="emit('view')" />
-          </template>
-          <GestureButton :icon="Plus" label="Autre chose" @click="emit('other')" />
-        </div>
-        <p
-          v-if="card.state === 'planned' && isFuture && !isActivity"
-          class="text-sm text-muted-foreground"
-        >
-          Ne change que ce jour.
-        </p>
+      <!-- Activité : ni « Pas aujourd'hui » ni « Voir » (R9), « Autre chose » seulement. -->
+      <div v-if="card.state === 'planned'" class="flex gap-2">
+        <template v-if="!isActivity">
+          <GestureButton :icon="Ban" :label="dropLabel" @click="emit('drop')" />
+          <GestureButton :icon="Eye" label="Voir" @click="emit('view')" />
+        </template>
+        <GestureButton :icon="Plus" label="Autre chose" @click="emit('other')" />
+      </div>
+      <Button
+        v-else-if="card.state === 'dropped' || card.state === 'moved'"
+        type="button"
+        variant="outline"
+        size="xl"
+        @click="emit('undo')"
+        >Finalement, je la fais</Button
+      >
+      <template v-else-if="card.state === 'done' || card.state === 'stopped'">
         <Button
-          v-else-if="card.state === 'dropped' || card.state === 'moved'"
+          v-if="card.state === 'done' && !isToday && declared"
           type="button"
           variant="outline"
           size="xl"
-          @click="emit('undo')"
-          >Finalement, je la fais</Button
+          :class="noteClass"
+          @click="emit('undeclare')"
+          >Pas faite finalement</Button
         >
-        <template v-else-if="card.state === 'done' || card.state === 'stopped'">
-          <Button
-            v-if="card.state === 'done' && !isToday && declared"
-            type="button"
-            variant="outline"
-            size="xl"
-            :class="noteClass"
-            @click="emit('undeclare')"
-            >Pas faite finalement</Button
-          >
-          <Button
-            v-else-if="card.state === 'done' && isPast && viewable"
-            type="button"
-            variant="outline"
-            size="xl"
-            :class="noteClass"
-            @click="emit('view')"
-            >Voir</Button
-          >
-          <Button
-            type="button"
-            variant="outline"
-            size="xl"
-            :class="noteClass"
-            @click="emit('note')"
-          >
-            <NotebookPen class="size-5" aria-hidden="true" />
-            Ajouter une note
-          </Button>
-        </template>
+        <Button
+          v-else-if="card.state === 'done' && isPast && viewable"
+          type="button"
+          variant="outline"
+          size="xl"
+          :class="noteClass"
+          @click="emit('view')"
+          >Voir</Button
+        >
+        <Button type="button" variant="outline" size="xl" :class="noteClass" @click="emit('note')">
+          <NotebookPen class="size-5" aria-hidden="true" />
+          Ajouter une note
+        </Button>
       </template>
+      <!-- Hors de la chaîne : l'aide ne dépend pas de l'ordre des branches. -->
+      <p
+        v-if="card.state === 'planned' && isFuture && !isActivity"
+        class="text-sm text-muted-foreground"
+      >
+        Ne change que ce jour.
+      </p>
     </template>
   </section>
 </template>
