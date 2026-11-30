@@ -79,7 +79,7 @@ function onSelect(date: string): void {
       <div class="flex items-center justify-between gap-2">
         <RouterLink
           data-testid="month"
-          to="/calendrier"
+          :to="{ name: 'calendar' }"
           class="flex min-h-12 items-center text-xl font-semibold"
           >{{ month }} ›</RouterLink
         >

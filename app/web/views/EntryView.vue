@@ -77,7 +77,9 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
     </template>
     <template v-else>
       <p>Entrée introuvable.</p>
-      <RouterLink to="/calendrier" class="flex min-h-12 items-center underline underline-offset-4"
+      <RouterLink
+        :to="{ name: 'calendar' }"
+        class="flex min-h-12 items-center underline underline-offset-4"
         >Calendrier</RouterLink
       >
     </template>

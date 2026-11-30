@@ -1,6 +1,7 @@
 import { createRouter, type Router, type RouterHistory } from "vue-router";
 import HomeView from "@/views/HomeView.vue";
 import DayView from "@/views/DayView.vue";
+import CalendarView from "@/views/CalendarView.vue";
 import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
 import SeancesView from "@/views/SeancesView.vue";
@@ -35,6 +36,7 @@ export function makeRouter(history: RouterHistory): Router {
         component: DayView,
       },
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
+      { path: "/calendrier", name: "calendar", component: CalendarView },
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/seances", name: "seances", component: SeancesView },
       { path: "/programme", name: "programme", component: ProgrammeView },

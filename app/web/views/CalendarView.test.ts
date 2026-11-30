@@ -1,0 +1,261 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import type { JournalEntry } from "../../domain/journal";
+import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
+import { makeDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+import CalendarView from "./CalendarView.vue";
+
+/** Programme de 4 semaines depuis le lundi 2026-11-30 : lun Renfo, mer Marche, jeu Renfo. */
+const bundle: Bundle = {
+  ...bundleFixture,
+  programme: {
+    ...programmeFixture,
+    start: "2026-11-30",
+    schedule: programmeFixture.schedule.map((w) => ({
+      ...w,
+      days: {
+        lun: { items: [{ seance: "renfo", main: true }] },
+        mer: { items: [{ activity: "marche", label: "Marche", main: true }] },
+        jeu: { items: [{ seance: "renfo", main: true }] },
+      },
+    })),
+  },
+};
+
+const TODAY = "2026-12-02"; // mercredi, semaine 1
+
+const renfo = (date: string): JournalEntry =>
+  ({
+    kind: "seance",
+    id: `s-${date}`,
+    date,
+    startedAt: `${date}T10:00:00.000Z`,
+    seance: "renfo",
+    durationSec: 600,
+    note: "",
+    steps: [
+      {
+        id: "pompes",
+        state: "done",
+        planned: { sets: 3, reps: 10 },
+        done: { sets: 3, reps: 10 },
+      },
+    ],
+  }) as JournalEntry;
+
+const velo = (date: string): JournalEntry => ({
+  kind: "activity",
+  id: `a-${date}`,
+  date,
+  activity: "velo",
+  label: "Vélo",
+  updatedAt: `${date}T18:00:00.000Z`,
+});
+
+/** Vendredi 20 novembre (vélo, hors programme) et lundi 30 (Renfo) faits. */
+const JOURNAL = [velo("2026-11-20"), renfo("2026-11-30")];
+
+async function mountCal(opts: { b?: Bundle; journal?: JournalEntry[]; path?: string } = {}) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => TODAY;
+  await db.bundle.put({
+    id: "current",
+    bundle: opts.b ?? bundle,
+    importedAt: "2026-11-01T08:00:00.000Z",
+  });
+  const journal = opts.journal ?? JOURNAL;
+  if (journal.length) await db.journal.bulkPut(journal);
+  setActivePinia(createPinia());
+  const store = useAppStore();
+  await store.load();
+  const router = makeRouter(createMemoryHistory());
+  await router.push(opts.path ?? "/calendrier");
+  await router.isReady();
+  const w = mount(CalendarView, { global: { plugins: [router] }, attachTo: document.body });
+  await flushPromises();
+  return { w, store, router };
+}
+
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const byText = (w: VueWrapper, label: string) =>
+  w.findAll("button, a").filter((b) => norm(b.text()) === label);
+const tap = async (w: VueWrapper, label: string) => {
+  const b = byText(w, label)[0];
+  if (!b) throw new Error(`bouton absent : ${label}`);
+  await b.trigger("click");
+  await flushPromises();
+};
+const cell = (w: VueWrapper, date: string) => w.get(`[data-testid="cal-${date}"]`);
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("CalendarView", () => {
+  test("titre « Calendrier »", async () => {
+    const { w } = await mountCal();
+    expect(w.get("h1").text()).toBe("Calendrier");
+  });
+
+  test("bandeau programme : « objectif · semaine 1 sur 4 » mène à /programme", async () => {
+    const { w, router } = await mountCal();
+    const banner = w.get("[data-testid=programme-banner]");
+    expect(norm(banner.text())).toContain("Régularité · semaine 1 sur 4");
+    expect(banner.attributes("href")).toBe("/programme");
+    await banner.trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("programme"));
+  });
+
+  test("bandeau programme absent sans programme ou hors programme", async () => {
+    const sans = await mountCal({ b: { ...bundle, programme: null } });
+    expect(sans.w.find("[data-testid=programme-banner]").exists()).toBe(false);
+    sans.w.unmount();
+    // Programme de la fixture : fini le 29 novembre.
+    const fini = await mountCal({ b: bundleFixture });
+    expect(fini.w.find("[data-testid=programme-banner]").exists()).toBe(false);
+  });
+
+  test("grille : une ligne par semaine, titres de mois, aujourd'hui aria-current=date", async () => {
+    const { w } = await mountCal();
+    // Du lundi 16 novembre (vélo du 20) au dimanche 27 décembre (fin du programme).
+    const weeks = w.findAll("[data-testid=cal-week]");
+    expect(weeks).toHaveLength(6);
+    for (const wk of weeks) expect(wk.findAll("[data-testid^=cal-2]")).toHaveLength(7);
+    expect(w.findAll("[data-testid=cal-month]").map((m) => m.text())).toEqual([
+      "Novembre",
+      "Décembre",
+    ]);
+    const current = w.findAll("[aria-current=date]");
+    expect(current).toHaveLength(1);
+    expect(current[0]!.attributes("data-testid")).toBe(`cal-${TODAY}`);
+  });
+
+  test("libellé accessible : « Lundi 30 novembre, fait »", async () => {
+    const { w } = await mountCal();
+    expect(cell(w, "2026-11-30").attributes("aria-label")).toBe("Lundi 30 novembre, fait");
+    expect(cell(w, "2026-12-03").attributes("aria-label")).toBe("Jeudi 3 décembre, prévu");
+    expect(cell(w, "2026-12-01").attributes("aria-label")).toBe("Mardi 1 décembre, libre");
+    expect(cell(w, TODAY).attributes("aria-label")).toBe("Mercredi 2 décembre, prévu, aujourd'hui");
+  });
+
+  test("jour fait : pastille pleine ; prévu : contour", async () => {
+    const { w } = await mountCal();
+    const done = cell(w, "2026-11-30").get("[data-mark]");
+    expect(done.attributes("data-mark")).toBe("done");
+    expect(done.classes()).toContain("bg-foreground");
+    expect(done.find("svg").exists()).toBe(true);
+    // Vélo hors programme : jour tenu → fait.
+    expect(cell(w, "2026-11-20").get("[data-mark]").attributes("data-mark")).toBe("done");
+    const planned = cell(w, "2026-12-03").get("[data-mark]");
+    expect(planned.attributes("data-mark")).toBe("planned");
+    expect(planned.classes()).not.toContain("bg-foreground");
+    expect(planned.classes()).toContain("border-foreground");
+    // Jour passé sans rien : aucune pastille visible, jamais « manqué ».
+    const none = cell(w, "2026-12-01").get("[data-mark]");
+    expect(none.attributes("data-mark")).toBe("none");
+    expect(none.find("svg").exists()).toBe(false);
+    expect(w.text()).not.toContain("manqué");
+  });
+
+  test("cellules ≥ 48 px de haut", async () => {
+    const { w } = await mountCal();
+    expect(cell(w, TODAY).classes()).toContain("min-h-12");
+  });
+
+  test("toucher un jour passé ouvre /jour/:date ; aujourd'hui ouvre l'accueil", async () => {
+    const { w, router } = await mountCal();
+    await cell(w, "2026-11-30").trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-11-30"));
+    await router.push("/calendrier");
+    await flushPromises();
+    await cell(w, "2026-12-10").trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-12-10"));
+    await router.push("/calendrier");
+    await flushPromises();
+    await cell(w, TODAY).trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  test("légende « ● fait ○ prévu »", async () => {
+    const { w } = await mountCal();
+    expect(norm(w.get("[data-testid=legend]").text())).toBe("● fait ○ prévu");
+  });
+
+  test("‹ Retour vers l'accueil", async () => {
+    const { w, router } = await mountCal();
+    const back = byText(w, "Retour")[0]!;
+    expect(back.attributes("href")).toBe("/");
+    await tap(w, "Retour");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  test("à l'ouverture, la semaine courante est amenée à l'écran", async () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      await mountCal();
+      expect(spy).toHaveBeenCalledWith({ block: "center" });
+      const el = spy.mock.contexts[0] as HTMLElement;
+      expect(el.querySelector(`[data-testid="cal-${TODAY}"]`)).not.toBeNull();
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  test("bascule Mois / Liste : aria-pressed, état en ?vue=liste", async () => {
+    const { w, router } = await mountCal();
+    const mois = () => byText(w, "Mois")[0]!;
+    const liste = () => byText(w, "Liste")[0]!;
+    expect(mois().attributes("aria-pressed")).toBe("true");
+    expect(liste().attributes("aria-pressed")).toBe("false");
+    await tap(w, "Liste");
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    expect(liste().attributes("aria-pressed")).toBe("true");
+    expect(mois().attributes("aria-pressed")).toBe("false");
+    expect(w.find("[data-testid=cal-week]").exists()).toBe(false);
+    await tap(w, "Mois");
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBeUndefined());
+    expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
+  });
+
+  test("retour arrière depuis un jour garde la vue Liste", async () => {
+    const { w, router } = await mountCal({ path: "/calendrier?vue=liste" });
+    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+    await w.get('[data-testid="row-2026-11-30"]').trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-11-30"));
+    router.back();
+    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    await flushPromises();
+    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+  });
+
+  test("bascule Liste : sections À venir, Aujourd'hui, Fait ; jamais « manqué »", async () => {
+    const { w, router } = await mountCal({ path: "/calendrier?vue=liste" });
+    expect(w.findAll("h2").map((h) => h.text())).toEqual(["À venir", "Aujourd'hui", "Fait"]);
+    const rows = (section: string) =>
+      w
+        .get(`[data-testid=list-${section}]`)
+        .findAll("[data-testid=row-title]")
+        .map((r) => norm(r.text()));
+    expect(rows("upcoming")[0]).toBe("Jeu 3 · Renfo");
+    expect(rows("today")).toEqual(["Mer 2 · Marche"]);
+    // Du plus récent au plus ancien ; mardi 1 (rien) n'apparaît pas.
+    expect(rows("done")).toEqual(["Lun 30 · Renfo", "Ven 20 · Vélo"]);
+    expect(w.find('[data-testid="row-2026-12-01"]').exists()).toBe(false);
+    expect(w.text()).not.toContain("manqué");
+    await w.get(`[data-testid="row-${TODAY}"]`).trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+});

@@ -39,7 +39,7 @@ const also = (shownIds: string[]) => {
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
     <RouterLink
-      to="/calendrier"
+      :to="{ name: 'calendar' }"
       class="flex min-h-12 items-center gap-1 self-start underline underline-offset-4"
     >
       <ChevronLeft class="size-5" aria-hidden="true" />

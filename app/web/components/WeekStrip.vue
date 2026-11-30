@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from "vue";
+import DayDot, { MARK_TEXT } from "./DayDot.vue";
 
 export type StripDay = {
   key: string;
@@ -13,13 +14,6 @@ export type StripDay = {
 
 defineProps<{ days: StripDay[] }>();
 const emit = defineEmits<{ select: [date: string] }>();
-
-const MARK_TEXT: Record<StripDay["mark"], string> = {
-  done: "fait",
-  planned: "prévu",
-  dropped: "pas ce jour-là",
-  none: "libre",
-};
 
 const textOf = (d: StripDay): string =>
   d.isToday ? `${MARK_TEXT[d.mark]}, aujourd'hui` : MARK_TEXT[d.mark];
@@ -42,17 +36,7 @@ const textOf = (d: StripDay): string =>
       >
         <span class="text-xs uppercase">{{ d.letter }}</span>
         <span class="text-base">{{ d.num }}</span>
-        <component :is="d.icon" v-if="d.icon" class="size-4" aria-hidden="true" />
-        <span
-          :data-mark="d.mark"
-          class="size-3 rounded-full"
-          :class="{
-            'bg-foreground': d.mark === 'done',
-            'border-2 border-foreground': d.mark === 'planned',
-            'border-2 border-dashed border-muted-foreground': d.mark === 'dropped',
-          }"
-          aria-hidden="true"
-        />
+        <DayDot :mark="d.mark" :icon="d.icon" />
         <span class="sr-only">{{ textOf(d) }}</span>
       </button>
     </li>

@@ -1,0 +1,235 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { ChevronLeft } from "@lucide/vue";
+import {
+  calendarList,
+  calendarWeeks,
+  dayCell,
+  type CalDay,
+  type CalInput,
+  type ListRow,
+  type MarkSubject,
+} from "../../domain/calendar";
+import { cardSession } from "../../domain/day-card";
+import { DAY_NAMES } from "../../domain/home";
+import { MONTHS_FR } from "../../domain/print";
+import { programmeSummary } from "../../domain/programme-view";
+import { dayOf } from "../../domain/week";
+import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
+import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { useAppStore } from "../stores/app";
+
+/** Calendrier continu (Mois) ou à plat (Liste) ; toucher un jour ouvre sa page. */
+const store = useAppStore();
+const route = useRoute();
+const router = useRouter();
+
+const today = computed(() => store.today);
+
+const input = computed<CalInput | null>(() => {
+  const b = store.bundle;
+  if (!b) return null;
+  return {
+    bundle: b,
+    entries: store.journal,
+    adjustments: store.adjustments,
+    today: today.value,
+    session: cardSession(store.session),
+  };
+});
+
+/** La vue vit dans l'URL : le retour arrière depuis un jour la retrouve. */
+const view = computed<"mois" | "liste">(() => (route.query.vue === "liste" ? "liste" : "mois"));
+function setView(v: "mois" | "liste"): void {
+  if (v !== view.value) void router.replace({ query: v === "liste" ? { vue: "liste" } : {} });
+}
+
+/** Bandeau seulement pendant le programme. */
+const banner = computed(() => {
+  const b = store.bundle;
+  const s = b ? programmeSummary({ bundle: b, today: today.value }) : null;
+  return s && s.phase === "during" && s.current !== null ? s : null;
+});
+
+const weeks = computed(() => (input.value ? calendarWeeks(input.value) : []));
+const list = computed(() => (input.value ? calendarList(input.value) : null));
+const todayMark = computed(() => (input.value ? dayCell(input.value, today.value).mark : "none"));
+
+const LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
+
+const iconOf = (s: MarkSubject | null) =>
+  !s ? null : s.kind === "seance" ? seanceIcon(s.type) : activityIcon(s.activity);
+
+const monthOf = (date: string) => MONTHS_FR[Number(date.slice(5, 7)) - 1] ?? "";
+
+/** « Jeudi 26 novembre, fait » (+ « , aujourd'hui »). */
+const cellLabel = (d: CalDay) =>
+  `${DAY_NAMES[dayOf(d.date)]} ${d.num} ${monthOf(d.date)}, ${MARK_TEXT[d.mark]}${
+    d.isToday ? ", aujourd'hui" : ""
+  }`;
+
+/** « Jeu 3 · Renfo ». */
+const rowTitle = (r: ListRow) => {
+  const day = `${DAY_NAMES[dayOf(r.date)].slice(0, 3)} ${Number(r.date.slice(8, 10))}`;
+  return r.title ? `${day} · ${r.title}` : day;
+};
+
+/** Aujourd'hui vit à l'accueil ; tout autre jour, sur sa page. */
+function open(date: string): void {
+  void router.push(date === today.value ? { name: "home" } : { name: "day", params: { date } });
+}
+
+const grid = ref<HTMLElement | null>(null);
+/** Amène la semaine courante à l'écran (jsdom n'a pas `scrollIntoView`). */
+async function showCurrentWeek(): Promise<void> {
+  await nextTick();
+  const el = grid.value?.querySelector<HTMLElement>("[data-current-week]");
+  if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center" });
+}
+onMounted(() => {
+  if (view.value === "mois") void showCurrentWeek();
+});
+watch(view, (v) => {
+  if (v === "mois") void showCurrentWeek();
+});
+</script>
+
+<template>
+  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
+    <div class="flex items-center justify-between gap-2">
+      <RouterLink
+        :to="{ name: 'home' }"
+        class="flex min-h-12 items-center gap-1 underline underline-offset-4"
+      >
+        <ChevronLeft class="size-5" aria-hidden="true" />
+        Retour
+      </RouterLink>
+      <div class="flex rounded-lg border border-border p-0.5" role="group" aria-label="Vue">
+        <button
+          v-for="v in ['mois', 'liste'] as const"
+          :key="v"
+          type="button"
+          :aria-pressed="view === v"
+          class="min-h-12 min-w-20 rounded-md px-3 text-base transition-colors duration-250"
+          :class="view === v ? 'bg-foreground text-background font-semibold' : 'text-foreground'"
+          @click="setView(v)"
+        >
+          {{ v === "mois" ? "Mois" : "Liste" }}
+        </button>
+      </div>
+    </div>
+
+    <h1 class="text-xl font-semibold">Calendrier</h1>
+
+    <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
+
+    <template v-else>
+      <RouterLink
+        v-if="banner"
+        data-testid="programme-banner"
+        :to="{ name: 'programme' }"
+        class="flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-border px-3 py-2"
+      >
+        <span class="min-w-0 truncate"
+          ><b>{{ banner.goal }}</b
+          ><span class="text-muted-foreground">
+            · semaine {{ banner.current }} sur {{ banner.weeks }}</span
+          ></span
+        >
+        <span class="shrink-0 underline underline-offset-4">Programme ›</span>
+      </RouterLink>
+
+      <template v-if="view === 'mois'">
+        <!-- Même calcul que la bande : la grille déborde de 10 px de chaque côté, écart de 2 px. -->
+        <div ref="grid" class="-mx-2.5 flex flex-col gap-0.5">
+          <div
+            class="grid grid-cols-7 gap-0.5 text-center text-xs uppercase text-muted-foreground"
+            aria-hidden="true"
+          >
+            <span v-for="(l, i) in LETTERS" :key="i">{{ l }}</span>
+          </div>
+          <template v-for="w in weeks" :key="w.monday">
+            <h2
+              v-if="w.monthLabel"
+              data-testid="cal-month"
+              class="px-2.5 pt-3 pb-1 text-base font-semibold"
+            >
+              {{ w.monthLabel }}
+            </h2>
+            <ul
+              data-testid="cal-week"
+              :data-current-week="w.days.some((d) => d.isToday) || undefined"
+              class="grid grid-cols-7 gap-0.5"
+            >
+              <li v-for="d in w.days" :key="d.date">
+                <button
+                  type="button"
+                  :data-testid="`cal-${d.date}`"
+                  :aria-current="d.isToday ? 'date' : undefined"
+                  :aria-label="cellLabel(d)"
+                  class="flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border py-1 text-base text-foreground"
+                  :class="
+                    d.isToday ? 'border-2 border-foreground font-semibold' : 'border-transparent'
+                  "
+                  @click="open(d.date)"
+                >
+                  <span>{{ d.num }}</span>
+                  <DayDot :mark="d.mark" :icon="iconOf(d.subject)" />
+                </button>
+              </li>
+            </ul>
+          </template>
+        </div>
+        <p data-testid="legend" class="text-sm text-muted-foreground">● fait ○ prévu</p>
+      </template>
+
+      <template v-else-if="list">
+        <section
+          v-for="s in [
+            { key: 'upcoming', title: 'À venir', rows: list.upcoming },
+            { key: 'today', title: 'Aujourd\'hui', rows: list.today ? [list.today] : [] },
+            { key: 'done', title: 'Fait', rows: list.done },
+          ].filter((x) => x.rows.length)"
+          :key="s.key"
+          :data-testid="`list-${s.key}`"
+          class="flex flex-col gap-1"
+        >
+          <h2 class="text-base font-semibold text-muted-foreground">{{ s.title }}</h2>
+          <ul class="flex flex-col gap-1">
+            <li v-for="r in s.rows" :key="r.date">
+              <button
+                type="button"
+                :data-testid="`row-${r.date}`"
+                class="flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-1 text-left"
+                @click="open(r.date)"
+              >
+                <DayDot
+                  :mark="s.key === 'upcoming' ? 'planned' : s.key === 'done' ? 'done' : todayMark"
+                  :icon="iconOf(r.subject)"
+                />
+                <span class="min-w-0 flex-1">
+                  <span
+                    data-testid="row-title"
+                    class="block truncate"
+                    :class="{ 'font-semibold': s.key !== 'upcoming' }"
+                    >{{ rowTitle(r) }}</span
+                  >
+                  <span v-if="r.sub" class="block truncate text-sm text-muted-foreground">{{
+                    r.sub
+                  }}</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </section>
+        <p
+          v-if="!list.upcoming.length && !list.today && !list.done.length"
+          class="text-muted-foreground"
+        >
+          Rien pour l'instant.
+        </p>
+      </template>
+    </template>
+  </section>
+</template>
