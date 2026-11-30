@@ -2,76 +2,108 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import BackHome from "@/components/BackHome.vue";
-import { ddmm } from "../../domain/home";
-import { dayOf, programmeAhead } from "../../domain/week";
+import { programmeSummary, shortDate, type WeeklyLine } from "../../domain/programme-view";
+import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
+/** Programme en lecture seule : objectif, avancement, semaine type, changements, règles. */
 const store = useAppStore();
-const programme = computed(() => store.bundle?.programme ?? null);
-const titleOf = (slug: string) => store.bundle?.seances.find((s) => s.slug === slug)?.title ?? slug;
-const weeks = computed(() =>
-  programme.value
-    ? programmeAhead({ programme: programme.value, today: store.today, titleOf })
-    : [],
+const summary = computed(() =>
+  store.bundle ? programmeSummary({ bundle: store.bundle, today: store.today }) : null,
 );
+const lineIcon = (l: WeeklyLine) =>
+  l.seance !== undefined ? seanceIcon(l.type) : activityIcon(l.activity);
 </script>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
     <BackHome />
-    <h1 class="text-xl font-semibold">Programme</h1>
 
-    <p v-if="!programme">Aucun programme.</p>
+    <p v-if="!summary">Aucun programme.</p>
 
     <template v-else>
-      <p class="text-muted-foreground">{{ programme.goal }}</p>
-      <p v-if="weeks.length === 0">Programme terminé.</p>
-      <section v-for="w in weeks" :key="w.week" data-testid="week" class="flex flex-col gap-2">
-        <h2 class="text-base font-semibold">
-          Semaine {{ w.week }}/{{ w.of }} · du {{ ddmm(w.monday) }}
-        </h2>
+      <header class="flex flex-col gap-1">
+        <h1 class="text-xl font-semibold">{{ summary.goal }}</h1>
+        <p class="text-muted-foreground">
+          {{ shortDate(summary.start) }} → {{ shortDate(summary.end) }} · {{ summary.weeks }}
+          semaines
+        </p>
+        <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
+          <i
+            v-for="n in summary.weeks"
+            :key="n"
+            :data-on="summary.phase === 'after' || (summary.current ?? 0) >= n"
+            class="h-2 flex-1 rounded-full bg-muted data-[on=true]:bg-foreground"
+          />
+        </div>
+      </header>
+
+      <div class="flex min-h-12 items-center justify-between gap-3">
+        <p v-if="summary.phase === 'during'" class="font-semibold">
+          Semaine {{ summary.current }} sur {{ summary.weeks }}
+        </p>
+        <p v-else-if="summary.phase === 'before'" class="font-semibold">
+          Commence le {{ shortDate(summary.start) }}
+        </p>
+        <p v-else class="font-semibold">Programme terminé le {{ shortDate(summary.end) }}</p>
+        <RouterLink
+          :to="{ name: 'calendar' }"
+          class="inline-flex min-h-12 items-center text-muted-foreground underline underline-offset-4"
+          >Calendrier ›</RouterLink
+        >
+      </div>
+
+      <section v-if="summary.phase !== 'after'" class="flex flex-col gap-1">
+        <h2 class="text-sm font-semibold text-muted-foreground">Chaque semaine</h2>
         <ul class="flex flex-col divide-y divide-border">
           <li
-            v-for="d in w.days"
-            :key="d.date"
-            :data-day="dayOf(d.date)"
+            v-for="l in summary.weekly"
+            :key="l.key"
+            data-testid="ligne"
             class="flex min-h-12 items-center gap-3"
           >
-            <span class="w-9 shrink-0 self-start pt-3 text-muted-foreground">{{
-              dayOf(d.date)
-            }}</span>
-            <span v-if="d.items.length === 0" class="text-muted-foreground">Repos</span>
-            <ul v-else class="flex flex-1 flex-col">
-              <li
-                v-for="(item, i) in d.items"
-                :key="i"
-                class="flex min-h-12 flex-wrap items-center gap-x-2"
-              >
-                <RouterLink
-                  v-if="item.seance"
-                  :to="{
-                    name: 'seance',
-                    params: { slug: item.seance },
-                    query: { date: d.date },
-                  }"
-                  :class="[
-                    'inline-flex min-h-12 items-center underline underline-offset-4',
-                    item.principal && 'font-semibold',
-                  ]"
-                  >{{ item.label }}</RouterLink
-                >
-                <span v-else :class="item.principal && 'font-semibold'">{{ item.label }}</span>
-                <span v-if="!item.principal" class="text-sm text-muted-foreground">optionnel</span>
-              </li>
-            </ul>
-            <span
-              v-if="d.changed"
-              class="shrink-0 rounded-sm bg-accent px-1.5 text-sm text-accent-foreground"
-              >changé</span
+            <component :is="lineIcon(l)" class="size-5 shrink-0" aria-hidden="true" />
+            <RouterLink
+              v-if="l.seance"
+              :to="{ name: 'seance', params: { slug: l.seance } }"
+              class="inline-flex min-h-12 flex-1 items-center underline underline-offset-4"
+              >{{ l.label }}</RouterLink
+            >
+            <span v-else class="flex-1">{{ l.label }}</span>
+            <span class="shrink-0 text-sm text-muted-foreground"
+              >{{ l.days.join(", ")
+              }}<template v-if="l.minutes"> · {{ l.minutes }} min</template></span
             >
           </li>
         </ul>
       </section>
+
+      <section v-if="summary.changes.length > 0" class="flex flex-col gap-1">
+        <h2 class="text-sm font-semibold text-muted-foreground">Ce qui change</h2>
+        <ul class="flex flex-col divide-y divide-border">
+          <li
+            v-for="c in summary.changes"
+            :key="c.week"
+            data-testid="changement"
+            class="flex min-h-12 items-center justify-between gap-3"
+          >
+            <span>Semaine {{ c.week }}</span>
+            <span class="text-right text-sm text-muted-foreground">{{ c.lines.join(" · ") }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="summary.rules.length > 0" class="flex flex-col gap-1">
+        <h2 class="text-sm font-semibold text-muted-foreground">Règles</h2>
+        <div v-for="r in summary.rules" :key="r.title" class="flex flex-col gap-1">
+          <p class="font-semibold">{{ r.title }}</p>
+          <ul class="flex flex-col gap-1">
+            <li v-for="item in r.items" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+      </section>
+
+      <p class="text-sm text-muted-foreground">Se modifie à l'ordinateur.</p>
     </template>
   </section>
 </template>

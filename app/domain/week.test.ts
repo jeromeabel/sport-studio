@@ -11,7 +11,6 @@ import {
   isPrincipalSeance,
   mondayOf,
   principalItem,
-  programmeAhead,
   programmeWeek,
   weekDates,
   weekKeys,
@@ -493,77 +492,5 @@ describe("weekKeys", () => {
       today: "2026-11-25",
     });
     expect(r).toEqual({ keys: [], optional: 0 });
-  });
-});
-
-describe("programmeAhead", () => {
-  const titleOf = (slug: string) => `T-${slug}`;
-  // Fixture : 4 semaines depuis le lundi 2026-11-02 ; lun renfo (principal), mer marche ;
-  // semaine 2 : `changed` sur renfo.
-
-  test("pendant : de la semaine courante à la dernière, lundi de chaque semaine", () => {
-    const weeks = programmeAhead({ programme: prog, today: "2026-11-11", titleOf });
-    expect(weeks.map((w) => [w.week, w.of, w.monday])).toEqual([
-      [2, 4, "2026-11-09"],
-      [3, 4, "2026-11-16"],
-      [4, 4, "2026-11-23"],
-    ]);
-    expect(weeks[0]!.days.map((d) => d.date)).toEqual(weekDates("2026-11-09"));
-  });
-
-  test("avant le début : semaines 1 à N, pas de semaine 0", () => {
-    const weeks = programmeAhead({ programme: prog, today: "2026-10-20", titleOf });
-    expect(weeks.map((w) => w.week)).toEqual([1, 2, 3, 4]);
-    expect(weeks[0]!.monday).toBe("2026-11-02");
-  });
-
-  test("après la fin : aucune semaine", () => {
-    expect(programmeAhead({ programme: prog, today: "2026-12-01", titleOf })).toEqual([]);
-  });
-
-  test("jours : titre de séance, label d'activité, jour sans plan vide", () => {
-    const [w] = programmeAhead({ programme: prog, today: "2026-11-02", titleOf });
-    expect(w!.days[0]!.items).toEqual([{ label: "T-renfo", seance: "renfo", principal: true }]);
-    expect(w!.days[2]!.items).toEqual([{ label: "Marche", principal: true }]);
-    expect(w!.days[1]!.items).toEqual([]);
-  });
-
-  test("principal en tête, les autres non principaux dans l'ordre", () => {
-    const programme = {
-      ...prog,
-      schedule: prog.schedule.map((s) => ({
-        ...s,
-        days: {
-          lun: {
-            items: [
-              { activity: "marche" as const, label: "Marche" },
-              { seance: "souple" },
-              { seance: "renfo", main: true },
-            ],
-          },
-        },
-      })),
-    };
-    const [w] = programmeAhead({ programme, today: "2026-11-02", titleOf });
-    expect(w!.days[0]!.items).toEqual([
-      { label: "T-renfo", seance: "renfo", principal: true },
-      { label: "Marche", principal: false },
-      { label: "T-souple", seance: "souple", principal: false },
-    ]);
-  });
-
-  test("changé : seulement le jour qui porte la séance changée, la semaine concernée", () => {
-    const weeks = programmeAhead({ programme: prog, today: "2026-11-02", titleOf });
-    expect(weeks[1]!.days.map((d) => d.changed)).toEqual([
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
-    expect(weeks[0]!.days.some((d) => d.changed)).toBe(false);
-    expect(weeks[2]!.days.some((d) => d.changed)).toBe(false);
   });
 });

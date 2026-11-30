@@ -11,26 +11,24 @@ import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import ProgrammeView from "./ProgrammeView.vue";
 
-/** Fixture : lun renfo (principal) + marche optionnelle ; semaine 2 : `changed` sur renfo. */
-const withOptional: Bundle = {
+/** Fixture : 2 nov. → 29 nov. ; lun et jeu renfo, mer marche ; semaine 2 : `changed` sur renfo. */
+const withRules: Bundle = {
   ...bundleFixture,
   programme: {
     ...programmeFixture,
+    rules: [{ title: "Jambes", items: ["Un jour entre deux séances dures"] }],
     schedule: programmeFixture.schedule.map((w) => ({
       ...w,
       days: {
-        lun: {
-          items: [
-            { activity: "marche", label: "Marche" },
-            { seance: "renfo", main: true },
-          ],
-        },
+        lun: { items: [{ seance: "renfo", main: true }] },
+        mer: { items: [{ activity: "marche", label: "Marche" }] },
+        jeu: { items: [{ seance: "renfo", main: true }] },
       },
     })),
   },
 };
 
-async function mountProgramme(today: string, bundle: Bundle = withOptional) {
+async function mountProgramme(today: string, bundle: Bundle = withRules) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => today;
@@ -46,56 +44,82 @@ async function mountProgramme(today: string, bundle: Bundle = withOptional) {
 }
 
 describe("Vue Programme", () => {
-  test("titre, objectif et semaines de la courante à la dernière", async () => {
-    const { w } = await mountProgramme("2026-11-11");
-    expect(w.get("h1").text()).toBe("Programme");
-    expect(w.text()).toContain("Régularité");
-    const heads = w.findAll('[data-testid="week"] h2').map((h) => h.text());
-    expect(heads).toEqual([
-      "Semaine 2/4 · du 09/11",
-      "Semaine 3/4 · du 16/11",
-      "Semaine 4/4 · du 23/11",
-    ]);
+  test("objectif, période et barre d'avancement", async () => {
+    const { w } = await mountProgramme("2026-11-02");
+    expect(w.get("h1").text()).toBe("Régularité");
+    expect(w.text()).toContain("2 nov. → 29 nov. · 4 semaines");
+    const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
+    expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "false", "false", "false"]);
   });
 
-  test("jour : séance en lien, optionnel, repos, changé", async () => {
+  test("Semaine 2 sur 4 et Calendrier mène à /calendrier", async () => {
     const { w, router } = await mountProgramme("2026-11-11");
-    const week2 = w.findAll('[data-testid="week"]')[0]!;
-    const days = week2.findAll("li[data-day]");
-    expect(days).toHaveLength(7);
-    const lun = days[0]!;
-    expect(lun.text()).toContain("lun");
-    const link = lun.get("a");
-    expect(link.text()).toBe("Renfo");
-    expect(link.attributes("href")).toBe(
-      router.resolve({ name: "seance", params: { slug: "renfo" }, query: { date: "2026-11-09" } })
-        .href,
-    );
-    expect(lun.text()).toContain("Marche");
-    expect(lun.text()).toContain("optionnel");
-    expect(lun.text()).toContain("changé");
-    expect(days[1]!.text()).toContain("Repos");
-    expect(days[1]!.text()).not.toContain("changé");
-    // Semaine 3 : pas de changement.
-    expect(w.findAll('[data-testid="week"]')[1]!.text()).not.toContain("changé");
+    expect(w.text()).toContain("Semaine 2 sur 4");
+    const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
+    expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "true", "false", "false"]);
+    const link = w.findAll("a").find((a) => a.text().includes("Calendrier"))!;
+    await link.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/calendrier");
   });
 
-  test("programme fini : « Programme terminé. »", async () => {
+  test("Chaque semaine : séance avec jours et durée, lien vers la séance", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    expect(w.text()).toContain("Chaque semaine");
+    const line = w.findAll('[data-testid="ligne"]').find((l) => l.text().includes("lun, jeu"))!;
+    expect(line.text()).toMatch(/lun, jeu · \d+ min/);
+    expect(line.get("a").attributes("href")).toBe("/seance/renfo");
+  });
+
+  test("activité sans lien", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    const line = w.findAll('[data-testid="ligne"]').find((l) => l.text().includes("Marche"))!;
+    expect(line.text()).toContain("mer");
+    expect(line.find("a").exists()).toBe(false);
+  });
+
+  test("Ce qui change : semaine et texte, absent sans changement", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    expect(w.text()).toContain("Ce qui change");
+    expect(w.text()).toMatch(/Semaine 2\s*.+3 × 12/);
+    const none: Bundle = {
+      ...withRules,
+      programme: {
+        ...withRules.programme!,
+        schedule: withRules.programme!.schedule.map((s) => ({ ...s, changed: [] })),
+      },
+    };
+    const { w: w2 } = await mountProgramme("2026-11-11", none);
+    expect(w2.text()).not.toContain("Ce qui change");
+  });
+
+  test("Règles", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    expect(w.text()).toContain("Règles");
+    expect(w.text()).toContain("Jambes");
+    expect(w.text()).toContain("Un jour entre deux séances dures");
+  });
+
+  test("programme fini : terminé, pas de Chaque semaine", async () => {
     const { w } = await mountProgramme("2026-12-10");
-    expect(w.findAll('[data-testid="week"]')).toHaveLength(0);
-    expect(w.text()).toContain("Programme terminé.");
+    expect(w.text()).toContain("Programme terminé le 29 nov.");
+    expect(w.text()).not.toContain("Chaque semaine");
+    expect(w.text()).toContain("Règles");
   });
 
-  test("sans programme : « Aucun programme. »", async () => {
+  test("avant le début : Commence le", async () => {
+    const { w } = await mountProgramme("2026-10-20");
+    expect(w.text()).toContain("Commence le 2 nov.");
+    expect(w.text()).toContain("Chaque semaine");
+  });
+
+  test("sans programme : Aucun programme.", async () => {
     const { w } = await mountProgramme("2026-11-11", { ...bundleFixture, programme: null });
     expect(w.text()).toContain("Aucun programme.");
   });
 
-  test("lien « Accueil » en tête, cible ≥ 48 px", async () => {
-    const { w, router } = await mountProgramme("2026-11-11");
-    const back = w.findAll("a")[0]!;
-    expect(back.text()).toContain("Accueil");
-    expect(back.attributes("href")).toBe(router.resolve({ name: "home" }).href);
-    expect(back.classes()).toContain("min-h-12");
+  test("se modifie à l'ordinateur", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    expect(w.text()).toContain("Se modifie à l'ordinateur.");
   });
 });
