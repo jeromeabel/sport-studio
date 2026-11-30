@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
 import { Info, Menu, TriangleAlert } from "@lucide/vue";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { plannedDose } from "../../domain/dose-view";
+import { isNoChange } from "../../domain/adjust";
 import {
   adjustStep,
   currentSegment,
@@ -36,7 +37,7 @@ import SkipBanner from "@/components/SkipBanner.vue";
 import TimerRing from "@/components/TimerRing.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
-import { useSessionPlayer } from "../composables/useSessionPlayer";
+import { SKIP_END_GRACE_MS, useSessionPlayer } from "../composables/useSessionPlayer";
 import { useSignals } from "../composables/useSignals";
 import { appDeps, useAppStore } from "../stores/app";
 
@@ -230,9 +231,11 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
   resumeOnClose = false;
   const next = adjustStep(plan.value, s, dose, Date.now());
   await player.replace(next.plan, next.state);
-  if (scope === "always") {
-    await store.setAdjustment({ seance: r.seance, step: p.step.id, basedOn: t.planned, dose });
-  }
+  if (scope !== "always") return;
+  // Comme l'aperçu : « Les prochaines fois aussi » vaut aussi pour aujourd'hui, le daté s'efface.
+  await store.clearAdjustment(r.seance, p.step.id, store.today);
+  if (isNoChange(t.planned, dose)) await store.clearAdjustment(r.seance, p.step.id);
+  else await store.setAdjustment({ seance: r.seance, step: p.step.id, basedOn: t.planned, dose });
 }
 
 async function onPrevious(): Promise<void> {
@@ -280,6 +283,8 @@ async function stop(): Promise<void> {
   try {
     if (entry) {
       await store.saveSessionEntry(entry);
+      // Mise en pause même sur un segment manuel : la coupure ne compte pas dans la durée.
+      if (!paused.value) await player.send({ type: "pause" });
       await player.leave();
     } else {
       await player.discard();
@@ -299,8 +304,23 @@ watch(row, (r) => {
   if (r === null && ready.value && !saving.value) void router.replace({ name: "home" });
 });
 
-watch([atEnd, ready], ([end, r]) => {
-  if (end && r) void finish();
+/**
+ * Fin : écrite aussitôt, sauf après « Passer » le dernier exercice — le bandeau « Annuler » reste
+ * un moment (feuille de note ouverte : on attend qu'elle se ferme).
+ */
+let endTimer: ReturnType<typeof setTimeout> | null = null;
+watch([atEnd, ready, player.lastSkip, holding], ([end, r, skip, held]) => {
+  if (endTimer !== null) clearTimeout(endTimer);
+  endTimer = null;
+  if (!end || !r || held) return;
+  if (!skip) return void finish();
+  endTimer = setTimeout(() => {
+    endTimer = null;
+    void finish();
+  }, SKIP_END_GRACE_MS);
+});
+onBeforeUnmount(() => {
+  if (endTimer !== null) clearTimeout(endTimer);
 });
 
 watch(player.countdown, (n) => {
@@ -366,6 +386,12 @@ onMounted(async () => {
           Réessayer
         </Button>
       </template>
+      <SkipBanner
+        v-else-if="player.lastSkip.value"
+        :label="player.lastSkip.value.label"
+        @undo="player.undoSkip()"
+        @note="openNote(player.lastSkip.value.step, false)"
+      />
       <p v-else class="m-auto text-xl">Enregistrement…</p>
     </section>
 

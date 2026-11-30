@@ -301,13 +301,14 @@ describe("fin sans écran", () => {
     expect(await seances()).toHaveLength(1);
   });
 
-  test("passer la dernière étape finit aussi la séance", async () => {
+  // La fin après le délai du bandeau : PlayerView.layout.test.ts (minuteurs simulés).
+  test("passer la dernière étape : bandeau « Annuler » d'abord, rien d'écrit encore", async () => {
     await mountAt("/seance/leger/go", "[data-testid=where]");
     await tap("[data-testid=primary]");
     await skip();
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
-    const [e] = await seances();
-    expect(e!.kind === "seance" && e!.steps.map((x) => x.state)).toEqual(["done", "skipped"]);
+    expect(w.get("[data-testid=skip-banner]").text()).toContain("Souffle");
+    expect(router.currentRoute.value.name).toBe("player");
+    expect(await seances()).toHaveLength(0);
   });
 });
 
@@ -342,6 +343,9 @@ describe("arrêter", () => {
     await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
     await flushPromises();
     expect(where()).toBe("2/2 · Souffle");
+    // Arrêtée en pause (la coupure ne compte pas) : « Reprendre », puis la série.
+    expect(w.get("[data-testid=primary]").text()).toBe("Reprendre");
+    await tap("[data-testid=primary]");
     await tap("[data-testid=primary]");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
     const all = await seances();
@@ -450,6 +454,48 @@ describe("passer, note, ajuster", () => {
       { seance: "s", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose: { sets: 2 } },
     ]);
     expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
+  });
+
+  test("☰ « Les prochaines fois aussi » efface le « Cette fois » du jour (comme l'aperçu)", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    const store = useAppStore();
+    await store.setAdjustment({
+      seance: "s",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 10, rest: 60 },
+      dose: { sets: 4, reps: 10, rest: 60 },
+      date: "2026-11-23",
+    });
+    await menu("Ajuster la dose");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=adjust-sheet]")).not.toBeNull(),
+    );
+    await click(document.querySelector("input[value=always]"));
+    await click(document.querySelector("[aria-label='Diminuer : Séries']"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () =>
+      expect(await db.adjustments.toArray()).toMatchObject([{ dose: { sets: 2 } }]),
+    );
+    expect((await db.adjustments.toArray())[0]).not.toHaveProperty("date");
+    expect(store.adjustments).toHaveLength(1);
+  });
+
+  test("☰ « Les prochaines fois aussi » à la dose prévue : rien de durable en base", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    const store = useAppStore();
+    await store.setAdjustment({
+      seance: "s",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 10, rest: 60 },
+      dose: { sets: 2, reps: 10, rest: 60 },
+    });
+    await menu("Ajuster la dose");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=adjust-sheet]")).not.toBeNull(),
+    );
+    await click(document.querySelector("input[value=always]"));
+    await click(document.querySelector("[data-testid=adjust-validate]"));
+    await vi.waitFor(async () => expect(await db.adjustments.count()).toBe(0));
   });
 });
 
