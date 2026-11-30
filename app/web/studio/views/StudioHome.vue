@@ -56,7 +56,9 @@ async function run(): Promise<void> {
           </RouterLink>
           <span class="text-muted-foreground" data-testid="week-status">
             ·
-            <template v-if="week.phase === 'during'">semaine {{ week.week }}/{{ week.of }}</template>
+            <template v-if="week.phase === 'during'"
+              >semaine {{ week.week }}/{{ week.of }}</template
+            >
             <template v-else-if="week.phase === 'before'">
               commence le {{ ddmmyyyy(week.start) }}
             </template>
