@@ -66,6 +66,12 @@ describe("isCleanStep", () => {
     expect(isCleanStep(s, entry({ pain: 4 }))).toBe(false);
     expect(isCleanStep(s, entry({ pain: 3 }))).toBe(true);
   });
+  test("étape propre sans douleur de fin notée", () => {
+    const s = { ...base, state: "done", planned, done: planned } as const;
+    const noPain = entry();
+    delete noPain.pain;
+    expect(isCleanStep(s, noPain)).toBe(true);
+  });
   test("pas propre : passée", () => {
     expect(isCleanStep({ ...base, state: "skipped", reason: "time" }, entry())).toBe(false);
   });

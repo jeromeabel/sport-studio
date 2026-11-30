@@ -278,9 +278,70 @@ describe("dayStatus avec imprévu", () => {
     bundle: bundleFixture,
   };
 
-  test("repos santé : jour tenu", () => {
+  test("repos santé : changé, plus tenu", () => {
     const e = [imprevu({ date: "2026-11-23", seance: "renfo", choice: "rest", reason: "health" })];
+    expect(dayStatus({ ...base, entries: e })).toBe("changed");
+  });
+
+  test("pas aujourd'hui sans raison : changé, jamais manqué", () => {
+    const e = [imprevu({ date: "2026-11-23", seance: "renfo", choice: "dropped" })];
+    expect(dayStatus({ ...base, today: "2026-11-30", entries: [e[0]!] })).toBe("changed");
+  });
+
+  test("activité faite à la place de la séance du jour : jour fait", () => {
+    const e: JournalEntry[] = [
+      {
+        kind: "activity",
+        id: "a",
+        date: "2026-11-23",
+        label: "Footing",
+        activity: "footing",
+        replaces: "renfo",
+      },
+    ];
     expect(dayStatus({ ...base, entries: e })).toBe("done");
+    expect(isItemDone({ seance: "renfo" }, "2026-11-23", e)).toBe(true);
+  });
+
+  test("séance arrêtée ou déclarée : jour fait", () => {
+    const stopped = {
+      ...seanceEntry("2026-11-23"),
+      status: "stopped",
+      plannedSteps: 9,
+    } as JournalEntry;
+    const declared = {
+      ...seanceEntry("2026-11-23"),
+      status: "declared",
+      durationSec: 0,
+    } as JournalEntry;
+    expect(dayStatus({ ...base, entries: [stopped] })).toBe("done");
+    expect(dayStatus({ ...base, entries: [declared] })).toBe("done");
+  });
+
+  describe("jour libre", () => {
+    const free = { ...base, date: "2026-11-24", plan: undefined };
+    const pause = (id: string) =>
+      ({
+        ...seanceEntry("2026-11-24", "bureau"),
+        id,
+        status: "declared",
+        durationSec: 0,
+      }) as JournalEntry;
+    test("trois pauses bureau ne le tiennent pas", () => {
+      expect(dayStatus({ ...free, entries: [pause("p1"), pause("p2"), pause("p3")] })).toBe("rest");
+    });
+    test("pause bureau + séance arrêtée le tiennent", () => {
+      const stopped = {
+        ...seanceEntry("2026-11-24", "renfo"),
+        id: "s2",
+        status: "stopped",
+        plannedSteps: 9,
+      } as JournalEntry;
+      expect(dayStatus({ ...free, entries: [pause("p1"), stopped] })).toBe("done");
+    });
+    test("bundle absent : toute séance compte", () => {
+      expect(dayStatus({ ...free, bundle: null, entries: [pause("p1")] })).toBe("done");
+    });
   });
 
   test("laissée, décalée ou remplacée non faite : changé, jamais manqué", () => {
@@ -396,7 +457,7 @@ describe("weekKeys", () => {
     });
   });
 
-  test("clé tenue par repos santé ou séance légère `replaces` : cochée", () => {
+  test("clé tenue par séance légère `replaces` : cochée ; repos santé : non", () => {
     const rest: ImprevuEntry = {
       kind: "imprevu",
       id: imprevuId("2026-11-23", "renfo"),
@@ -407,7 +468,7 @@ describe("weekKeys", () => {
     };
     const keyDone = (entries: JournalEntry[]) =>
       weekKeys({ bundle: bundleFixture, entries, today: "2026-11-25" }).keys[0]!.done;
-    expect(keyDone([rest])).toBe(true);
+    expect(keyDone([rest])).toBe(false);
     expect(keyDone([seanceEntry("2026-11-23", "mixte", "renfo")])).toBe(true);
     expect(keyDone([seanceEntry("2026-11-23", "mixte")])).toBe(false);
   });

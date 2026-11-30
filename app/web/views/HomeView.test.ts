@@ -549,7 +549,7 @@ describe("HomeView", () => {
       expect(w.text()).not.toMatch(/manqué|raté|échec|série/i);
     });
 
-    test("repos santé : le jour compte comme tenu", async () => {
+    test("repos santé : le jour ne compte plus comme tenu", async () => {
       const rest: JournalEntry = {
         kind: "imprevu",
         id: imprevuId("2026-11-23", "renfo"),
@@ -559,7 +559,7 @@ describe("HomeView", () => {
         choice: "rest",
       };
       const { w } = await mountHome({ today: "2026-11-24", journal: [rest] });
-      expect(w.get("[data-testid=held]").text()).toBe("1 jour tenu cette semaine, 1 ce mois");
+      expect(w.find("[data-testid=held]").exists()).toBe(false);
     });
 
     test("clé manquée : « Imprévu » sur le jour passé, sans séance légère, daté de ce jour", async () => {
@@ -638,7 +638,7 @@ describe("HomeView", () => {
       expect(w.text()).not.toContain("Décalée à mardi");
     });
 
-    test("santé : pas de séance légère, ligne soignant, Repos → jour tenu", async () => {
+    test("santé : pas de séance légère, ligne soignant, Repos → jour changé", async () => {
       const { w, store } = await mountHome({ today: LUN, bundle: withLight() });
       await buttons(w, "Imprévu")[0]!.trigger("click");
       await flushPromises();
@@ -649,7 +649,7 @@ describe("HomeView", () => {
       await vi.waitFor(() => expect(store.journal).toHaveLength(1));
       await flushPromises();
       expect(store.journal[0]).toMatchObject({ reason: "health", choice: "rest" });
-      expect(w.get("[data-testid=day-lun]").text()).toContain("tenu");
+      expect(w.get("[data-testid=day-lun]").text()).toContain("changé");
       expect(w.get("[data-testid=day]").text()).toContain("Repos noté");
     });
 

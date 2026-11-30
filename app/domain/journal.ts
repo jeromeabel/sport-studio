@@ -145,10 +145,10 @@ export function low(r: Range): number {
 const COMPARED = ["sets", "reps", "hold", "duration"] as const;
 const CLEAN_END_PAIN = 3;
 
-/** Étape propre : faite à la dose prévue, sans douleur signalée, douleur de fin ≤ 3. */
+/** Étape propre : faite à la dose prévue, sans douleur signalée, douleur de fin absente ou ≤ 3. */
 export function isCleanStep(step: StepLog, entry: SeanceEntry): boolean {
-  if (step.state !== "done" || step.pain !== undefined || (entry.pain ?? 0) > CLEAN_END_PAIN)
-    return false;
+  const endPainOk = entry.pain === undefined || entry.pain <= CLEAN_END_PAIN;
+  if (step.state !== "done" || step.pain !== undefined || !endPainOk) return false;
   const { planned, done } = step;
   if (!planned) return true;
   return COMPARED.every((k) => {

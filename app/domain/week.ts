@@ -111,12 +111,15 @@ export function isPrincipalSeance(
   return !!main && "seance" in main && main.seance === seance;
 }
 
-/** Séance : faite ce jour-là, ou remplacée par une séance faite (`replaces`). */
+/** Séance : faite ce jour-là, ou remplacée par une séance ou une activité faite (`replaces`). */
 export function isItemDone(item: DayItem, date: string, entries: JournalEntry[]): boolean {
   return entries.some((e) => {
     if (e.date !== date) return false;
     if ("seance" in item)
-      return e.kind === "seance" && (e.seance === item.seance || e.replaces === item.seance);
+      return (
+        (e.kind === "seance" && e.seance === item.seance) ||
+        ((e.kind === "seance" || e.kind === "activity") && e.replaces === item.seance)
+      );
     return e.kind === "activity" && e.activity === item.activity;
   });
 }
@@ -125,8 +128,9 @@ export type DayStatus = "rest" | "done" | "missed" | "today" | "upcoming" | "cha
 
 /**
  * Un jour avant `start` n'est jamais « manqué » ; `today` reste `today` (Commencer permis).
- * Imprévu sur l'élément principal : repos santé → tenu ; autre choix → `changed`, jamais manqué.
- * Jour sans élément principal : `done` s'il porte une séance ou une activité, sinon `rest`.
+ * Imprévu sur l'élément principal non fait : toujours `changed` (repos santé compris, ce n'est
+ * plus un jour tenu), jamais manqué. Jour sans élément principal : `done` s'il porte une activité
+ * ou une séance qui n'est pas `quick` (bundle absent : toute séance compte), sinon `rest`.
  */
 export function dayStatus(a: {
   date: string;
@@ -137,16 +141,21 @@ export function dayStatus(a: {
   bundle: Bundle | null;
 }): DayStatus {
   const main = principalItem({ items: effectiveItems(a.plan, a.date, a.entries, a.bundle) });
-  // Jour sans élément principal : tenu s'il porte une séance ou une activité (une petite séance compte).
-  if (!main)
+  // Jour sans élément principal : tenu s'il porte une activité ou une séance hors accès rapide
+  // (une petite séance compte, une pause bureau seule non).
+  if (!main) {
+    const quick = new Set(a.bundle?.seances.filter((s) => s.quick).map((s) => s.slug));
     return a.entries.some(
-      (e) => e.date === a.date && (e.kind === "seance" || e.kind === "activity"),
+      (e) =>
+        e.date === a.date &&
+        (e.kind === "activity" || (e.kind === "seance" && !quick.has(e.seance))),
     )
       ? "done"
       : "rest";
+  }
   if (isItemDone(main, a.date, a.entries)) return "done";
   const imprevu = "seance" in main ? imprevuFor(a.entries, a.date, main.seance) : undefined;
-  if (imprevu) return imprevu.choice === "rest" ? "done" : "changed";
+  if (imprevu) return "changed";
   if (a.date === a.today) return "today";
   if (a.date > a.today || (a.start !== null && a.date < a.start)) return "upcoming";
   return "missed";
@@ -157,8 +166,7 @@ export type WeekKey = { date: string; item: DayItemView; done: boolean };
 
 /**
  * « Ce qui compte » : l'élément principal effectif de chaque jour de la semaine de `today`
- * (programme ou séance décalée), à partir du début du programme ; `done` = jour tenu (repos santé
- * compris) ; les autres éléments sont optionnels (comptés seulement).
+ * (programme ou séance décalée), à partir du début du programme ; `done` = jour tenu ; les autres éléments sont optionnels (comptés seulement).
  */
 export function weekKeys(a: { bundle: Bundle | null; entries: JournalEntry[]; today: string }): {
   keys: WeekKey[];
@@ -174,7 +182,7 @@ export function weekKeys(a: { bundle: Bundle | null; entries: JournalEntry[]; to
     const items = effectiveItems(plan, date, a.entries, a.bundle);
     const main = principalItem({ items });
     if (!main) continue;
-    // Même définition que le jour tenu : fait, séance légère `replaces`, ou repos santé.
+    // Même définition que le jour tenu : élément principal fait, ou séance légère `replaces`.
     const status = dayStatus({
       date,
       today: date,

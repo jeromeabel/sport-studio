@@ -4,8 +4,9 @@ import { dayOf, dayStatus, programmeWeek, weekDates } from "./week.ts";
 
 /**
  * Jour tenu : élément principal effectif fait (séance, séance légère `replaces`, activité cochée)
- * ou repos santé (`dayStatus` à `done`). Jour sans élément principal (repos, avant le début du
- * programme, pas de programme) : tenu si une séance ou une activité y est enregistrée.
+ * (`dayStatus` à `done`). Un imprévu, repos santé compris, n'est pas un jour tenu. Jour sans
+ * élément principal (repos, avant le début du programme, pas de programme) : tenu si une activité
+ * ou une séance hors accès rapide y est enregistrée.
  */
 export function isHeldDay(date: string, entries: JournalEntry[], bundle: Bundle | null): boolean {
   const p = bundle?.programme ?? null;

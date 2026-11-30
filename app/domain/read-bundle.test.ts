@@ -145,7 +145,7 @@ describe("summarize", () => {
       week: 2,
     });
     expect(s.compiledAt).toBe("2026-11-01T08:00:00.000Z");
-    expect(s.text).toBe("6 exercices, 5 séances, programme « Programme de base » (semaine 2/4)");
+    expect(s.text).toBe("6 exercices, 6 séances, programme « Programme de base » (semaine 2/4)");
   });
 
   test("sans programme, singulier", () => {
