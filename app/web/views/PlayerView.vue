@@ -13,6 +13,7 @@ import {
   toSeanceEntry,
   type PlayerState,
 } from "../../domain/player";
+import { heldCounts, heldLine } from "../../domain/held";
 import { painLine, sessionFacts } from "../../domain/session-end";
 import {
   announce,
@@ -266,6 +267,13 @@ function buildEntry(pain: number) {
   });
 }
 const facts = computed(() => (row.value && atEnd.value ? sessionFacts(buildEntry(0)) : ""));
+/** Bilan factuel : jours tenus, la séance qui va être enregistrée comprise. */
+const held = computed(() => {
+  if (!row.value || !atEnd.value) return null;
+  const entry = buildEntry(0);
+  const entries = [...store.journal.filter((e) => e.id !== entry.id), entry];
+  return heldLine(heldCounts({ bundle: store.bundle, entries, today: store.today }));
+});
 
 async function save(): Promise<void> {
   if (endPain.value === null || !row.value || saving.value) return;
@@ -346,6 +354,7 @@ onMounted(async () => {
       <div class="flex flex-col gap-2 px-1">
         <h1 class="font-display text-[32px] leading-tight font-semibold">Séance terminée</h1>
         <p class="text-lg text-muted-foreground" data-testid="facts">{{ facts }}</p>
+        <p v-if="held" class="text-lg" data-testid="held">{{ held }}</p>
       </div>
 
       <div class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
