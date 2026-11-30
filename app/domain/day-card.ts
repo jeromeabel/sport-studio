@@ -123,12 +123,18 @@ export function dayCard(a: {
   const imprevu: ImprevuEntry | undefined = imprevuFor(entries, a.date, slug);
   const replacement = imprevu?.choice === "replaced" ? imprevu.replacement : undefined;
 
+  const same = entries.filter(
+    (e): e is SeanceEntry => e.kind === "seance" && e.date === a.date && e.seance === slug,
+  );
+  const stopped = same.findLast((e) => e.status === "stopped");
+
   // 1. Séance en cours ou terminée non enregistrée, aujourd'hui seulement.
   const s = a.session;
   if (
     s &&
     a.date === a.today &&
     s.date === a.date &&
+    !(stopped && !s.state.finished) &&
     (s.seance === slug || s.seance === replacement)
   ) {
     const subject = seanceSubject(s.seance);
@@ -138,16 +144,15 @@ export function dayCard(a: {
   }
 
   // 2. Entrée qui rend l'élément principal fait (séance du slug, puis `replaces`).
-  const same = entries.filter(
-    (e): e is SeanceEntry => e.kind === "seance" && e.date === a.date && e.seance === slug,
-  );
   const replacing = entries.filter(
     (e) =>
       (e.kind === "seance" || e.kind === "activity") && e.date === a.date && e.replaces === slug,
   );
-  const finished = [...same, ...replacing].findLast(
-    (e): e is SeanceEntry | ActivityEntry => e.kind !== "seance" || e.status !== "stopped",
-  );
+  const finished =
+    same.findLast((e) => e.status !== "stopped") ??
+    replacing.findLast(
+      (e): e is SeanceEntry | ActivityEntry => e.kind !== "seance" || e.status !== "stopped",
+    );
   if (finished) {
     if (finished.kind === "activity")
       return {
@@ -181,7 +186,6 @@ export function dayCard(a: {
   }
 
   // 3. Arrêtée.
-  const stopped = same.findLast((e) => e.status === "stopped");
   if (stopped) {
     const resumable = s !== null && s.seance === slug && s.date === a.date && !s.state.finished;
     return {

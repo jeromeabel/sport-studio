@@ -169,6 +169,23 @@ describe("dayCard", () => {
       expect(card([e], { session: sess(over) })).not.toHaveProperty("resumeAt");
   });
 
+  test("séance faite + activité replaces le même slug : done sur la séance", () => {
+    const c = card([seanceEntry(), activityEntry({ replaces: "renfo" })]);
+    expect(c).toMatchObject({ state: "done", subject: { kind: "seance", slug: "renfo" } });
+    expect(c).not.toHaveProperty("replaces");
+  });
+
+  test("arrêtée aujourd'hui avec séance en cours : stopped, resumeAt", () => {
+    const e = seanceEntry({ status: "stopped", plannedSteps: 9, steps: [] });
+    const session = {
+      seance: "renfo",
+      date: LUN,
+      plan: new Array(9).fill(0),
+      state: { stepIndex: 4, finished: false },
+    };
+    expect(card([e], { session, today: LUN })).toMatchObject({ state: "stopped", resumeAt: 5 });
+  });
+
   test("remplacée par une activité", () => {
     const c = card([activityEntry({ durationMin: 40, replaces: "renfo" })]);
     expect(c).toMatchObject({ state: "done", subject: { kind: "activity" } });
