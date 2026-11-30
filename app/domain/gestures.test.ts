@@ -153,11 +153,13 @@ describe("activityEntry", () => {
 
 describe("withNote", () => {
   const later = "2026-11-23T09:00:00";
-  test("pose note, douleur, durée (activité), updatedAt, sans muter", () => {
+  test("activité : note, durée, updatedAt, jamais de douleur ; sans muter", () => {
     const a = activityEntry({ date: LUN, label: "x", now: NOW });
     const frozen = structuredClone(a);
     const r = withNote(a, { note: "ok", pain: 2, durationMin: 20 }, later);
     expect(r).toMatchObject({ note: "ok", durationMin: 20, updatedAt: later });
+    expect("pain" in r).toBe(false);
+    expect(ActivityEntry.safeParse(r).success).toBe(true);
     expect(a).toEqual(frozen);
   });
   test("séance : douleur posée, durée ignorée", () => {

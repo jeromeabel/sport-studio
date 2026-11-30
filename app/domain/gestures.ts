@@ -91,21 +91,27 @@ export function activityEntry(a: {
   };
 }
 
-/** Ajoute note, douleur et durée après coup ; ne mute pas l'entrée. */
-export function withNote<E extends SeanceEntry | ActivityEntry>(
-  e: E,
-  n: { note: string; pain?: Pain; durationMin?: number },
+type NoteInput = { note: string; pain?: Pain; durationMin?: number };
+
+/** Ajoute note après coup (douleur : séance seulement ; durée : activité seulement) ; ne mute pas. */
+export function withNote(e: SeanceEntry, n: NoteInput, now: string): SeanceEntry;
+export function withNote(e: ActivityEntry, n: NoteInput, now: string): ActivityEntry;
+export function withNote(
+  e: SeanceEntry | ActivityEntry,
+  n: NoteInput,
   now: string,
-): E {
-  const rest: Record<string, unknown> = { ...e };
-  delete rest.pain;
+): SeanceEntry | ActivityEntry {
+  if (e.kind === "seance") {
+    const next: SeanceEntry = { ...e, note: n.note, updatedAt: now };
+    delete next.pain;
+    return n.pain === undefined ? next : { ...next, pain: n.pain };
+  }
   return {
-    ...rest,
+    ...e,
     note: n.note,
-    ...(n.pain !== undefined && { pain: n.pain }),
-    ...(e.kind === "activity" && n.durationMin !== undefined && { durationMin: n.durationMin }),
+    ...(n.durationMin !== undefined && { durationMin: n.durationMin }),
     updatedAt: now,
-  } as E;
+  };
 }
 
 /** Pauses du jour : entrées de séance de ce slug, tout statut. */
