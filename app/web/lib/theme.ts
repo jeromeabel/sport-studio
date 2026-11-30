@@ -18,14 +18,30 @@ export function readThemePrefs(raw: string | null): ThemePrefs {
   return { mode };
 }
 
-/** Pose le mode d'affichage, puis aligne `theme-color` sur le fond calculé. */
+/**
+ * `theme-color` en hexadécimal sRGB (l'OKLCH n'y est pas sûr partout) : `--background` de
+ * style.css, sombre et clair (vérifié par theme.test.ts).
+ */
+export const THEME_COLOR = { dark: "#120f0c", light: "#f9f6f2" } as const;
+
+/** Schéma visé par une meta d'après son `media` ; sans `media`, aucun. */
+function metaScheme(meta: Element): "dark" | "light" | undefined {
+  const media = meta.getAttribute("media") ?? "";
+  if (media.includes("dark")) return "dark";
+  if (media.includes("light")) return "light";
+  return undefined;
+}
+
+/**
+ * Pose le mode d'affichage, puis aligne `theme-color`. Les `media` d'index.html restent :
+ * en mode système chaque meta garde la couleur de son schéma ; en mode forcé toutes prennent
+ * la couleur du mode, quel que soit le schéma du système.
+ */
 export function applyTheme(root: HTMLElement, prefs: ThemePrefs): void {
   delete root.dataset.theme; // reste d'un ancien réglage à deux thèmes
   root.dataset.mode = prefs.mode;
-  const bg = getComputedStyle(root).getPropertyValue("--background").trim();
-  if (!bg) return;
   for (const meta of root.ownerDocument.querySelectorAll('meta[name="theme-color"]')) {
-    meta.setAttribute("content", bg);
-    meta.removeAttribute("media");
+    const scheme = prefs.mode === "system" ? (metaScheme(meta) ?? "dark") : prefs.mode;
+    meta.setAttribute("content", THEME_COLOR[scheme]);
   }
 }

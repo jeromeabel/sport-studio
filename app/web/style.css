@@ -21,7 +21,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Sous-ensemble latin seul (le français y tient entier) ; mis en pré-cache par le service worker. */
+/* Sous-ensemble latin seul (le français y tient entier) ; fichier émis par Vite dans dist/assets. */
 @font-face {
   font-family: "Atkinson Hyperlegible Next Variable";
   font-style: normal;
