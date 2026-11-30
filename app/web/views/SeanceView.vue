@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackHome from "@/components/BackHome.vue";
 import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Backpack } from "@lucide/vue";
@@ -108,6 +109,7 @@ async function resetAdjust(): Promise<void> {
     </template>
 
     <template v-else>
+      <BackHome />
       <div class="flex flex-col gap-2">
         <h1 class="text-xl font-semibold">{{ seance.title }}</h1>
         <p v-if="kit" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">

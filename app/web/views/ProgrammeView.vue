@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import { ChevronLeft } from "@lucide/vue";
+import BackHome from "@/components/BackHome.vue";
 import { ddmm } from "../../domain/home";
 import { dayOf, programmeAhead } from "../../domain/week";
 import { useAppStore } from "../stores/app";
@@ -18,13 +18,7 @@ const weeks = computed(() =>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <RouterLink
-      :to="{ name: 'home' }"
-      class="flex min-h-12 items-center gap-1 self-start underline underline-offset-4"
-    >
-      <ChevronLeft class="size-5" aria-hidden="true" />
-      Accueil
-    </RouterLink>
+    <BackHome />
     <h1 class="text-xl font-semibold">Programme</h1>
 
     <p v-if="!programme">Aucun programme.</p>

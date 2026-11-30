@@ -41,6 +41,14 @@ const startButtons = (w: Awaited<ReturnType<typeof mountSeance>>) =>
   w.findAll("button").filter((b) => b.text() === "Commencer");
 
 describe("SeanceView", () => {
+  test("lien « Accueil » en tête", async () => {
+    const w = await mountSeance("/seance/renfo");
+    const back = w.findAll("a")[0]!;
+    expect(back.text()).toContain("Accueil");
+    expect(back.attributes("href")).toBe("/");
+    expect(back.classes()).toContain("min-h-12");
+  });
+
   test("jour affiché = aujourd'hui : Commencer", async () => {
     expect(startButtons(await mountSeance("/seance/renfo?day=lun"))).toHaveLength(1);
     expect(startButtons(await mountSeance("/seance/renfo"))).toHaveLength(1);

@@ -27,11 +27,17 @@ describe("App", () => {
     expect(w.text()).toContain("Sport Studio");
   });
 
-  test("l'onglet courant porte aria-current=page", async () => {
+  test("plus de barre du bas", async () => {
     const w = await mountAt("/journal");
-    const current = w.findAll("nav a[aria-current=page]");
-    expect(current).toHaveLength(1);
-    expect(current[0]?.text()).toBe("Journal");
+    expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
+  });
+
+  test("en dev : lien « Studio » dans l'en-tête", async () => {
+    const w = await mountAt("/");
+    const link = w.get("header").find('a[href="/studio"]');
+    expect(link.exists()).toBe(true);
+    expect(link.text()).toBe("Studio");
+    expect(link.classes()).toContain("min-h-12");
   });
 
   test("le lecteur est immersif : ni en-tête ni navigation basse", async () => {
