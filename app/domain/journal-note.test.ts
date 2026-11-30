@@ -95,17 +95,47 @@ describe("entryToNote / noteToEntry", () => {
 });
 
 describe("mergeJournal", () => {
-  it("ajoute les nouvelles, ignore les identiques, signale les conflits", () => {
-    const changed = { ...seance, note: "autre" };
-    const r = mergeJournal([seance], [changed, activity]);
+  const old = { ...seance, updatedAt: "2026-11-20T08:00:00.000Z" };
+  const newer = { ...old, note: "ajoutée après", updatedAt: "2026-11-20T09:00:00.000Z" };
+
+  it("id inconnu → added", () => {
+    const r = mergeJournal([seance], [activity]);
     expect(r.added).toEqual([activity]);
-    expect(r.same).toBe(0);
-    expect(r.conflicts).toEqual(["k3j9x2"]);
-    expect(mergeJournal([seance], [seance]).same).toBe(1);
   });
 
-  it("identique malgré un ordre de clés différent", () => {
+  it("contenu identique → same, même avec un ordre de clés différent", () => {
+    expect(mergeJournal([seance], [seance]).same).toBe(1);
     const reordered = Object.fromEntries(Object.entries(seance).reverse()) as SeanceEntry;
     expect(mergeJournal([seance], [reordered]).same).toBe(1);
+  });
+
+  it("différent, incoming plus récent → updated", () => {
+    const r = mergeJournal([old], [newer]);
+    expect(r.updated).toEqual([newer]);
+    expect(r.same).toBe(0);
+    expect(r.conflicts).toEqual([]);
+  });
+
+  it("updatedAt absent côté disque = plus ancien", () => {
+    expect(mergeJournal([seance], [newer]).updated).toEqual([newer]);
+  });
+
+  it("différent, incoming périmé ou égal → same, ignoré", () => {
+    const r = mergeJournal([newer], [old]);
+    expect(r.same).toBe(1);
+    expect(r.updated).toEqual([]);
+    const tie = { ...newer, note: "autre" };
+    expect(mergeJournal([newer], [tie]).same).toBe(1);
+  });
+
+  it("différent, aucun updatedAt → conflit", () => {
+    const r = mergeJournal([seance], [{ ...seance, note: "autre" }]);
+    expect(r.conflicts).toEqual(["k3j9x2"]);
+  });
+
+  it("même id deux fois : comparé au dernier état retenu", () => {
+    const r = mergeJournal([old], [newer, old]);
+    expect(r.updated).toEqual([newer]);
+    expect(r.same).toBe(1);
   });
 });

@@ -4,7 +4,7 @@ import { JournalExport, type JournalEntry } from "../domain/journal.ts";
 import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "../domain/journal-note.ts";
 import { writeFileAtomic } from "./write.ts";
 
-export type ImportResult = { added: number; same: number; conflicts: string[] };
+export type ImportResult = { added: number; updated: number; same: number; conflicts: string[] };
 
 export const JOURNAL_DIR = "data/journal";
 
@@ -26,21 +26,26 @@ export function parseJournalExport(text: string): JournalExport {
   return r.data;
 }
 
-/** Entrées de journal des notes de `dir`, triées par nom ; lève sur une note illisible. */
-export async function loadEntries(dir: string): Promise<JournalEntry[]> {
+/** Notes de `dir` (nom + entrée), triées par nom ; lève sur une note illisible. */
+export async function loadNotes(dir: string): Promise<{ name: string; entry: JournalEntry }[]> {
   const names = await readdir(dir).catch((e: NodeJS.ErrnoException) => {
     if (e.code === "ENOENT") return [];
     throw e;
   });
-  const entries: JournalEntry[] = [];
+  const notes: { name: string; entry: JournalEntry }[] = [];
   for (const name of names.filter((n) => n.endsWith(".md")).sort()) {
     try {
-      entries.push(noteToEntry(await readFile(join(dir, name), "utf8")));
+      notes.push({ name, entry: noteToEntry(await readFile(join(dir, name), "utf8")) });
     } catch {
       throw new Error(`${JOURNAL_DIR}/${name} illisible : corriger la note avant d'importer`);
     }
   }
-  return entries;
+  return notes;
+}
+
+/** Entrées de journal des notes de `dir`, triées par nom ; lève sur une note illisible. */
+export async function loadEntries(dir: string): Promise<JournalEntry[]> {
+  return (await loadNotes(dir)).map((n) => n.entry);
 }
 
 /** `x.md`, sinon `x-2.md`, `x-3.md`… : deux id assainis pareil ne s'écrasent pas. */
@@ -51,11 +56,20 @@ function freeName(name: string, taken: Set<string>): string {
   return candidate;
 }
 
-/** Fusionne un export dans `data/journal/` (une note par entrée, jamais d'écrasement). */
+/** Fusionne un export dans `data/journal/` (une note par entrée ; la plus récente remplace l'ancienne). */
 export async function importJournal(root: string, exportText: string): Promise<ImportResult> {
   const incoming = parseJournalExport(exportText);
   const dir = join(root, JOURNAL_DIR);
-  const merge = mergeJournal(await loadEntries(dir), incoming.entries);
+  const notes = await loadNotes(dir);
+  const merge = mergeJournal(
+    notes.map((n) => n.entry),
+    incoming.entries,
+  );
+  for (const e of merge.updated) {
+    const name = notes.find((n) => n.entry.id === e.id)?.name;
+    if (name === undefined) continue;
+    await writeFileAtomic(join(dir, name), new TextEncoder().encode(entryToNote(e)));
+  }
   if (merge.added.length > 0) await mkdir(dir, { recursive: true });
   const taken = new Set(await readdir(dir).catch(() => []));
   for (const e of merge.added) {
@@ -64,11 +78,16 @@ export async function importJournal(root: string, exportText: string): Promise<I
     taken.add(name);
     await writeFileAtomic(join(dir, name), new TextEncoder().encode(entryToNote(e)));
   }
-  return { added: merge.added.length, same: merge.same, conflicts: merge.conflicts };
+  return {
+    added: merge.added.length,
+    updated: merge.updated.length,
+    same: merge.same,
+    conflicts: merge.conflicts,
+  };
 }
 
 export const importSummary = (r: ImportResult): string =>
-  `${r.added} nouvelle(s), ${r.same} déjà là` +
+  `${r.added} nouvelle(s), ${r.updated} mise(s) à jour, ${r.same} déjà là` +
   (r.conflicts.length
     ? `, ${r.conflicts.length} en conflit gardée(s) telles quelles (${r.conflicts.join(", ")})`
     : "");

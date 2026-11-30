@@ -66,18 +66,38 @@ const canonical = (v: unknown): string =>
       : x,
   );
 
-export type MergeResult = { added: JournalEntry[]; same: number; conflicts: string[] };
+export type MergeResult = {
+  added: JournalEntry[];
+  updated: JournalEntry[];
+  same: number;
+  conflicts: string[];
+};
 
-/** Fusion par `id` : jamais d'écrasement ; un même id au contenu différent = conflit. */
+/**
+ * Fusion par `id` : l'entrée la plus récente (`updatedAt`) remplace l'ancienne ; un export
+ * périmé est ignoré ; sans `updatedAt` de part ni d'autre, un contenu différent = conflit.
+ * Chaque occurrence est comparée au dernier état retenu.
+ */
 export function mergeJournal(existing: JournalEntry[], incoming: JournalEntry[]): MergeResult {
-  const known = new Map(existing.map((e) => [e.id, canonical(e)]));
-  const r: MergeResult = { added: [], same: 0, conflicts: [] };
+  const known = new Map(existing.map((e) => [e.id, e]));
+  const r: MergeResult = { added: [], updated: [], same: 0, conflicts: [] };
   for (const e of incoming) {
     const prev = known.get(e.id);
     if (prev === undefined) {
       r.added.push(e);
-      known.set(e.id, canonical(e));
-    } else if (prev === canonical(e)) {
+      known.set(e.id, e);
+    } else if (canonical(prev) === canonical(e)) {
+      r.same++;
+    } else if ((e.updatedAt ?? "") > (prev.updatedAt ?? "")) {
+      const i = r.added.findIndex((a) => a.id === e.id);
+      if (i >= 0) r.added[i] = e;
+      else {
+        const j = r.updated.findIndex((u) => u.id === e.id);
+        if (j >= 0) r.updated[j] = e;
+        else r.updated.push(e);
+      }
+      known.set(e.id, e);
+    } else if (e.updatedAt !== undefined) {
       r.same++;
     } else if (!r.conflicts.includes(e.id)) {
       r.conflicts.push(e.id);
