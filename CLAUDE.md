@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 9, 10b à 10e faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
-> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10d : accueil simple, le reste sous « Plus », vue Programme à l'avance, plus de barre du bas ; lot 10e : mode revue du coach (`pnpm coach:revue`), mode séance légère (`variantOf`, vérifiée par `coach:check`) ; lot 10a : thèmes calme / calme-jour, écran de séance « Studio calme », choix du thème et essais repoussés à la revue finale sur ordinateur). L'architecture ci-dessous reste celle prévue par le design.
+> **État : lots 1 à 9, 10b à 10f faits** (formats de données, compilation en bundle, migration, garde anti-fuite ;
+> PWA téléphone : import, séance et minuteur, journal, export ; studio : éditeurs catalogue, séance, programme ; échange `send` / `pull` / `share`, `backup` ; impression : fiches séance et calendrier mensuel, `pnpm pdf` ; coach : propositions, vue Propositions du studio, vérifications de règles, skills `coach` et `import-vault` ; lot 7a : conseils ancrés au téléphone, vue Conseils, mode conseil du coach ; lot 7b : skill `catalogue`, commande `exo:image` ; lot 7c : skill `savoir`, liste blanche des sources vérifiée par `coach:check` ; lot 8 : dette, mineurs différés des lots 1, 3 et 7a ; lot 9 : postures à fond transparent, `postures:reprise` ; lot 10b : imprévu (décaler, séance légère, repos), `light` au studio ; lot 10c : accueil « ce qui compte » (objectif, clés de la semaine, jours tenus semaine et mois, bilan de fin, imprévu d'une clé passée) ; lot 10d : accueil simple, le reste sous « Plus », vue Programme à l'avance, plus de barre du bas ; lot 10e : mode revue du coach (`pnpm coach:revue`), mode séance légère (`variantOf`, vérifiée par `coach:check`) ; lot 10f : studio simplifié (accueil « cette semaine », grille compacte avec clé, propositions traitées repliées, bibliothèque des séances en groupes, éditeurs découpés) ; lot 10a : thèmes calme / calme-jour, écran de séance « Studio calme », choix du thème et essais repoussés à la revue finale sur ordinateur). L'architecture ci-dessous reste celle prévue par le design.
 
 > **Dépôt public, données perso dans `data/` (gitignoré).** Rien de perso hors de `data/` : aucune
 > séance, aucun programme, aucun journal, aucun profil, aucune info santé. `data/` n'est jamais
@@ -168,8 +168,9 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   principale, cibles tactiles ≥ 48 px, contraste fort, mode sombre. Wake Lock, vibration + bip.
 - **Accueil** : la semaine en un coup d'œil (« semaine 2/4 »), la séance du jour à un tap ;
   le reste (programme à l'avance, séances, journal, données) replié sous « Plus », pas de barre du bas.
-- **Studio** : grille de programme (semaines × jours, changements surlignés), boîte des
-  propositions, formulaire d'exercice avec aperçu.
+- **Studio** : accueil « cette semaine » (clé de chaque jour, propositions à trancher), grille de
+  programme compacte (semaines × jours, clé, changements surlignés, doses à la demande), boîte des
+  propositions, bibliothèque des séances, formulaire d'exercice avec aperçu.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance, fiche de suivi à cocher.
