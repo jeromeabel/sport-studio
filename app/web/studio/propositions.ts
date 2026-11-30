@@ -33,6 +33,18 @@ export function sortPropositions(ps: PropositionNote[]): PropositionNote[] {
   });
 }
 
+/** Ouvertes (une note illisible compte comme ouverte : elle attend une correction) / traitées. */
+export function splitPropositions(ps: PropositionNote[]): {
+  open: PropositionNote[];
+  done: PropositionNote[];
+} {
+  const sorted = sortPropositions(ps);
+  return {
+    open: sorted.filter((p) => status(p) === "open"),
+    done: sorted.filter((p) => status(p) !== "open"),
+  };
+}
+
 /** Propositions ouvertes et utilisables (une erreur d'item n'empêche pas de les ouvrir). */
 export const openCount = (ps: PropositionNote[]): number =>
   ps.filter((p) => p.proposition?.status === "open" && p.blocking.length === 0).length;
