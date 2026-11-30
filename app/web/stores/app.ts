@@ -91,11 +91,13 @@ export const useAppStore = defineStore("app", () => {
    */
   async function saveSessionEntry(e: SeanceEntry): Promise<void> {
     const prev = journal.value.find((x) => x.id === e.id);
+    // Reprise après arrêt : même entrée réécrite, datée de sa mise à jour.
     const keep =
       prev?.kind === "seance"
         ? {
             ...(prev.note !== "" && { note: prev.note }),
             ...(prev.pain !== undefined && { pain: prev.pain }),
+            updatedAt: new Date().toISOString(),
           }
         : {};
     await addEntry({ ...e, ...keep });

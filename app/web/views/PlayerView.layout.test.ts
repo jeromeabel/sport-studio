@@ -85,16 +85,15 @@ async function mountPlayer(b: Bundle = bundle) {
 const primaries = () => w.findAll("[data-size=primary-action]");
 const primary = () => w.get("[data-testid=primary]");
 const byLabel = (t: string) => w.findAll("button").find((b) => b.text() === t)!;
+const info = () => w.get("[aria-label='Consignes et conseils']");
+const menuButton = () => w.get("[aria-label='Menu de la séance']");
 async function openCues() {
-  await byLabel("Consignes").trigger("click");
+  await info().trigger("click");
   await flushPromises();
 }
+/** « Passer » : un tap, sans raison. */
 async function skipFirst() {
   await byLabel("Passer").trigger("click");
-  await flushPromises();
-  [...document.querySelectorAll("button")]
-    .find((b) => b.textContent?.trim() === "Pas le temps")!
-    .click();
   await flushPromises();
 }
 /** La boucle du lecteur tourne toutes les 250 ms : un pas de plus pour franchir la fin. */
@@ -122,11 +121,12 @@ afterEach(() => {
 describe("PlayerView : disposition", () => {
   test("une seule action principale à chaque segment, pas de Terminer hors menu, Ensuite pendant le repos", async () => {
     await mountPlayer();
-    expect(w.text()).toContain("Corps · étape 1/2");
+    expect(w.get("[data-testid=where]").text()).toBe("1/2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
     await openCues();
     expect(w.findAll("[data-testid=cues] li")).toHaveLength(3);
     checkLayout();
+    await openCues(); // refermées : l'image et son étiquette de série reviennent
 
     await primary().trigger("click");
     await flushPromises();
@@ -137,7 +137,7 @@ describe("PlayerView : disposition", () => {
     await advance(5 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("TENIR");
     expect(w.get("[data-testid=timer]").text()).toBe("20");
-    expect(w.get("[data-testid=set]").text()).toBe("série 1/2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
     checkLayout();
 
     await advance(20 * SEC);
@@ -157,17 +157,8 @@ describe("PlayerView : disposition", () => {
 
   test("répétitions : nombre géant, intervalle, avertissement permanent", async () => {
     await mountPlayer();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Passer")!
-      .trigger("click");
-    await flushPromises();
-    const time = [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === "Pas le temps",
-    );
-    time!.click();
-    await flushPromises();
-    expect(w.text()).toContain("Squats");
+    await skipFirst();
+    expect(w.get("[data-testid=where]").text()).toBe("2/2 · Squats");
     expect(w.get("[data-testid=caution]").text()).toContain("Passer à la moindre douleur");
     expect(w.get("[data-testid=reps]").text()).toBe("8");
     expect(w.text()).toContain("RÉPÉTITIONS");
@@ -178,121 +169,70 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click");
     await flushPromises();
     expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(w.text()).toContain("Ensuite : série 2/2");
-    // « Annuler » remplace la rangée secondaire pendant 5 s.
-    expect(w.find("[data-testid=undo]").exists()).toBe(true);
-    expect(w.findAll("button").some((b) => b.text() === "Passer")).toBe(false);
-    expect(w.find("[data-testid=caution]").exists()).toBe(true);
-    checkLayout();
-    await advance(5 * 1000);
+    expect(w.text()).toContain("série 2/2");
     expect(w.find("[data-testid=undo]").exists()).toBe(false);
     expect(w.findAll("button").some((b) => b.text() === "Passer")).toBe(true);
+    expect(w.find("[data-testid=caution]").exists()).toBe(true);
+    checkLayout();
   });
 
-  test("« Passer » porte la raison jusqu'au domaine", async () => {
+  test("cibles ≥ 48 px : ⓘ, ☰, « Passer »", async () => {
     await mountPlayer();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Passer")!
-      .trigger("click");
-    await flushPromises();
-    const pain = [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === "Douleur",
-    );
-    pain!.click();
-    await flushPromises();
-    (document.querySelector("[data-testid=pain-5]") as HTMLButtonElement).click();
-    await flushPromises();
-    await vi.waitFor(async () =>
-      expect((await db.session.get("current"))?.state.skipped[0]).toEqual({
-        reason: "pain",
-        pain: 5,
-      }),
-    );
+    expect(info().classes()).toContain("size-12");
+    expect(menuButton().classes()).toContain("size-12");
+    expect(byLabel("Passer").classes()).toContain("min-h-12");
   });
 
-  test("Terminer est dans la feuille Imprévu, avec confirmation", async () => {
-    await mountPlayer();
-    await byLabel("Imprévu").trigger("click");
-    await flushPromises();
-    const byText = (t: string) =>
-      [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t);
-    byText("Terminer la séance")!.click();
-    await flushPromises();
-    expect(document.body.textContent).toContain("Les étapes restantes seront notées passées.");
-    (document.querySelector("[data-testid=confirm-finish]") as HTMLButtonElement).click();
-    await flushPromises();
-    await vi.waitFor(async () =>
-      expect((await db.session.get("current"))?.state.finished).toBe(true),
-    );
-    expect(w.text()).toContain("Séance terminée");
-  });
-
-  test("Terminer → Revenir : la feuille revient, pause gardée ; Fermer relance", async () => {
-    await mountPlayer();
-    const byText = (t: string) =>
-      [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t)!;
-    const pausedAt = async () => (await db.session.get("current"))!.state.pausedAt;
+  test("fin au minuteur : entrée écrite sans douleur, séance jetée, accueil", async () => {
+    const step = bundle.seances[0]!.phases[0]!.steps[0]!;
+    const { router } = await mountPlayer({
+      ...bundle,
+      seances: [
+        {
+          slug: "s",
+          title: "Essai",
+          phases: [{ title: "Corps", steps: [{ ...step, dose: { hold: 20 } }] }],
+        },
+      ],
+    });
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
-    await byLabel("Imprévu").trigger("click");
-    await flushPromises();
-    await vi.waitFor(() => expect(byText("Terminer la séance")).toBeDefined());
-    byText("Terminer la séance").click();
-    await flushPromises();
-    await advance(0);
-    expect(await pausedAt()).not.toBeNull();
-    byText("Revenir").click();
-    await flushPromises();
-    await advance(0);
-    await vi.waitFor(() =>
-      expect(document.querySelector("[data-testid=imprevu-sheet]")).not.toBeNull(),
-    );
-    expect(await pausedAt()).not.toBeNull();
-    byText("Fermer").click();
-    await vi.waitFor(async () => expect(await pausedAt()).toBeNull());
+    await advance(20 * SEC);
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const [e] = await db.journal.toArray();
+    expect(e).toMatchObject({ kind: "seance", seance: "s", note: "" });
+    expect(e && "status" in e).toBe(false);
+    expect(e && "pain" in e).toBe(false);
+    expect(await db.session.get("current")).toBeUndefined();
   });
 
-  test("menu et « Passer » : pause à l'ouverture, relance à la fermeture seulement si ça tournait", async () => {
+  test("☰ : pause à l'ouverture, « Reprendre » relance seulement si ça tournait", async () => {
     await mountPlayer();
     const byText = (t: string) =>
       [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t)!;
     const pausedAt = async () => (await db.session.get("current"))!.state.pausedAt;
-    const openMenu = () => byLabel("Imprévu").trigger("click");
-    const openSkip = () =>
-      w
-        .findAll("button")
-        .find((b) => b.text() === "Passer")!
-        .trigger("click");
 
     await primary().trigger("click"); // Démarrer
-    await advance(5 * SEC); // tenu de 20 s en cours, « Annuler » expiré : « Passer » revient
+    await advance(5 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("TENIR");
-    for (const [open, close] of [
-      [openMenu, "Fermer"],
-      [openSkip, "Annuler"],
-    ] as const) {
-      await open();
-      await flushPromises();
-      expect(await pausedAt()).not.toBeNull();
-      byText(close).click();
-      await vi.waitFor(async () => expect(await pausedAt()).toBeNull());
-    }
+    await menuButton().trigger("click");
+    await flushPromises();
+    expect(await pausedAt()).not.toBeNull();
+    await vi.waitFor(() => expect(byText("Reprendre")).toBeDefined());
+    byText("Reprendre").click();
+    await vi.waitFor(async () => expect(await pausedAt()).toBeNull());
 
     await primary().trigger("click"); // Pause
     await flushPromises();
-    for (const [open, close] of [
-      [openMenu, "Fermer"],
-      [openSkip, "Annuler"],
-    ] as const) {
-      await open();
-      await flushPromises();
-      byText(close).click();
-      await flushPromises();
-      await advance(0);
-      expect(await pausedAt()).not.toBeNull();
-      expect(primary().text()).toBe("Reprendre");
-    }
+    await menuButton().trigger("click");
+    await flushPromises();
+    [...document.querySelectorAll("[data-testid=player-menu] button")]
+      .find((b) => b.textContent?.trim() === "Reprendre")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flushPromises();
+    await advance(0);
+    expect(await pausedAt()).not.toBeNull();
+    expect(primary().text()).toBe("Reprendre");
   });
 
   test("frise : un segment par étape, l'étape en cours marquée", async () => {
@@ -349,30 +289,13 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=posture]").classes()).toContain("min-h-[22dvh]");
   });
 
-  test("Imprévu ouvre la feuille et met en pause", async () => {
-    await mountPlayer();
-    await primary().trigger("click");
-    await advance(5 * SEC);
-    expect(w.find("[aria-label='Menu de la séance']").exists()).toBe(false);
-    await byLabel("Imprévu").trigger("click");
-    await flushPromises();
-    await vi.waitFor(() =>
-      expect(document.querySelector("[data-testid=imprevu-sheet]")).not.toBeNull(),
-    );
-    await vi.waitFor(async () =>
-      expect((await db.session.get("current"))!.state.pausedAt).not.toBeNull(),
-    );
-  });
-
   test("consignes repliées ; caution visible sans ouvrir", async () => {
     await mountPlayer();
     expect(w.find("[data-testid=cues]").exists()).toBe(false);
-    const toggle = byLabel("Consignes");
-    expect(toggle.attributes("aria-expanded")).toBe("false");
-    expect(toggle.classes()).toContain("min-h-12");
+    expect(info().attributes("aria-expanded")).toBe("false");
     await openCues();
     expect(w.find("[data-testid=cues]").exists()).toBe(true);
-    expect(byLabel("Consignes").attributes("aria-expanded")).toBe("true");
+    expect(info().attributes("aria-expanded")).toBe("true");
 
     await skipFirst();
     expect(w.text()).toContain("Squats");

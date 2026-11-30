@@ -395,22 +395,6 @@ function isStepDone(s: PlayerState, i: number): boolean {
   return i < s.stepIndex || (i === s.stepIndex && (s.setsDone[i] ?? 0) > 0);
 }
 
-/**
- * Imprévu en cours de séance : étapes faites sur les étapes du plan (déjà filtré par jour, sans
- * `paused`) ; `pain` = la plus forte douleur des étapes passées, seulement si une a été notée.
- */
-export function imprevuProgress(
-  plan: PlanStep[],
-  s: PlayerState,
-): { progress: { done: number; of: number }; pain?: number } {
-  const done = plan.filter((_, i) => isStepDone(s, i)).length;
-  const pains = s.skipped.flatMap((x) => (x?.pain !== undefined ? [x.pain] : []));
-  return {
-    progress: { done, of: plan.length },
-    ...(pains.length > 0 && { pain: Math.max(...pains) }),
-  };
-}
-
 /** Une série finie ou une étape passée : il y a quelque chose à garder. */
 export function hasProgress(s: PlayerState): boolean {
   return s.stepIndex > 0 || s.setsDone.some((n) => n > 0) || s.skipped.some((x) => x !== null);

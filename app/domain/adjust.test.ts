@@ -8,7 +8,6 @@ import {
   type PlanStep,
 } from "./player.ts";
 import type { Dose } from "./schema.ts";
-import { painLine, sessionFacts } from "./session-end.ts";
 
 describe("adjust", () => {
   test("un champ par valeur présente, borne basse, pas par type", () => {
@@ -36,25 +35,6 @@ describe("adjust", () => {
     );
     expect(isNoChange({ sets: 3, reps: 10 }, { reps: 10, sets: 3 })).toBe(true);
     expect(isNoChange({ sets: 3, reps: 10 }, { sets: 2, reps: 10 })).toBe(false);
-  });
-});
-
-describe("session-end", () => {
-  const step = (state: "done" | "skipped") => ({ id: "abc", label: "x", state });
-  test("faits", () => {
-    expect(
-      sessionFacts({
-        durationSec: 24 * 60,
-        steps: [...Array(10).fill(step("done")), step("skipped"), step("skipped")],
-      }),
-    ).toBe("24 min · 10 étapes faites · 2 passées");
-    expect(sessionFacts({ durationSec: 20, steps: [step("done")] })).toBe(
-      "moins d'1 min · 1 étape faite",
-    );
-  });
-  test("douleur au-delà de 3 : ligne neutre", () => {
-    expect(painLine(3)).toBeNull();
-    expect(painLine(6)).toBe("Douleur notée : 6/10.");
   });
 });
 
