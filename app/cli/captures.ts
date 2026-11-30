@@ -1,10 +1,8 @@
 /**
- * Captures d'écran de l'appli à 360×640 et 412×915, pour chaque thème (calme, calme-jour),
- * en sombre et en clair, pour la revue à l'œil.
+ * Captures d'écran de l'appli à 360×640 et 412×915, en sombre et en clair, pour la revue à l'œil.
  *
  *   pnpm captures            bundle réel (data/build/bundle.zip), date du jour
  *   pnpm captures --demo     studio fictif (app/demo/studio), lundi 2026-11-30
- *   pnpm captures --theme calme-jour   un seul thème
  *   pnpm captures --bundle chemin.zip --date 2026-12-01T09:00 --url http://127.0.0.1:4173/sport-studio/
  *
  * Sortie : data/captures/<horodatage>/ (gitignoré : les captures montrent des données perso),
@@ -28,11 +26,10 @@ const { values: args } = parseArgs({
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
-    theme: { type: "string" },
   },
 });
 
-const combos = captureCombos(args.theme);
+const combos = captureCombos();
 const root = process.cwd();
 
 const zip = await loadBundleZip({
@@ -86,7 +83,7 @@ async function audit(page: Page): Promise<string[]> {
   });
 }
 
-async function runCombo({ theme, scheme, width, height, dir: combo }: CaptureCombo) {
+async function runCombo({ scheme, width, height, dir: combo }: CaptureCombo) {
   const dir = join(outDir, combo);
   await mkdir(dir, { recursive: true });
 
@@ -100,10 +97,6 @@ async function runCombo({ theme, scheme, width, height, dir: combo }: CaptureCom
     locale: "fr-FR",
     timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
-  await context.addInitScript(
-    (prefs) => localStorage.setItem("theme", prefs),
-    JSON.stringify({ name: theme, mode: "system" }),
-  );
   const page = await context.newPage();
   await page.clock.install({ time: clockTime });
 

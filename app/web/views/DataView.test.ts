@@ -215,18 +215,14 @@ describe("DataView", () => {
     expect(JSON.parse(localStorage.getItem("conseils")!).all).toBe(false);
     localStorage.clear();
   });
-  test("Réglages : choisir Plein jour et Sombre écrit localStorage.theme", async () => {
+  test("Réglages : un seul thème, choisir Sombre écrit localStorage.theme", async () => {
     localStorage.clear();
     const { w } = await mountView();
-    expect(w.find("[role=radiogroup][aria-label=Thème]").exists()).toBe(true);
+    expect(w.find("[role=radiogroup][aria-label=Thème]").exists()).toBe(false);
     expect(w.find("[role=radiogroup][aria-label=Affichage]").exists()).toBe(true);
-    await w.get("[data-testid=theme-calme-jour]").trigger("click");
     await w.get("[data-testid=mode-dark]").trigger("click");
     await flushPromises();
-    expect(JSON.parse(localStorage.getItem("theme")!)).toEqual({
-      name: "calme-jour",
-      mode: "dark",
-    });
+    expect(JSON.parse(localStorage.getItem("theme")!)).toEqual({ mode: "dark" });
     expect(w.get("[data-testid=mode-dark]").attributes("aria-checked")).toBe("true");
     expect(w.get("[data-testid=mode-system]").attributes("aria-checked")).toBe("false");
     localStorage.clear();
