@@ -9,3 +9,4 @@ dist/
 .vitest/
 studio.config.json
 .superpowers/
+/.impeccable/
