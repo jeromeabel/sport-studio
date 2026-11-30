@@ -83,6 +83,15 @@ describe("isHeldDay", () => {
     expect(isHeldDay("2026-11-03", [seance("2026-11-03", "mixte")], later)).toBe(true);
   });
 
+  test("après la fin du programme, un jour sans entrée n'est pas tenu et une activité le tient", () => {
+    // 4 semaines depuis le 2026-11-02 : fini le 2026-11-29 ; lundi 2026-11-30 n'est plus une clé.
+    expect(isHeldDay("2026-11-30", [], b)).toBe(false);
+    expect(isHeldDay("2026-12-02", [], b)).toBe(false);
+    expect(isHeldDay("2026-12-02", [marche("2026-12-02")], b)).toBe(true);
+    // la semaine n'est pas répétée : mercredi n'a plus de marche pour clé, une séance suffit
+    expect(isHeldDay("2026-12-02", [seance("2026-12-02", "mixte")], b)).toBe(true);
+  });
+
   test("sans programme : tenu si une séance ou une activité y est enregistrée", () => {
     const none: Bundle = { ...b, programme: null };
     expect(isHeldDay("2026-11-23", [seance("2026-11-23", "mixte")], none)).toBe(true);

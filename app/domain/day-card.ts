@@ -74,7 +74,9 @@ export function dayCard(a: {
   const { bundle, entries } = a;
   if (!bundle.programme) return { state: "empty" };
   const day = dayOf(a.date);
-  const plan = programmeWeek(bundle.programme, a.date).plan.days[day];
+  const pw = programmeWeek(bundle.programme, a.date);
+  if (pw.phase !== "during") return { state: "empty" };
+  const plan = pw.plan.days[day];
   const main: DayItem | undefined = principalItem({
     items: effectiveItems(plan, a.date, entries, bundle),
   });

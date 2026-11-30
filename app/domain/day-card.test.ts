@@ -283,3 +283,26 @@ describe("dayCard", () => {
     expect(c).toMatchObject({ state: "planned", subject: { title: "renfo", exercises: 0 } });
   });
 });
+
+describe("hors programme", () => {
+  const p = bundle.programme!;
+  test("hors programme : avant le début, rien de prévu", () => {
+    const b: Bundle = { ...bundle, programme: { ...p, start: "2026-11-30" } };
+    expect(
+      dayCard({ ...base, bundle: b, entries: [], date: "2026-11-23", today: "2026-11-30" }),
+    ).toEqual({
+      state: "empty",
+    });
+  });
+  test("hors programme : après la dernière semaine, pas de semaine répétée", () => {
+    const b: Bundle = {
+      ...bundle,
+      programme: { ...p, weeks: 1, schedule: p.schedule.filter((w) => w.week === 1) },
+    };
+    expect(
+      dayCard({ ...base, bundle: b, entries: [], date: "2026-12-07", today: "2026-11-30" }),
+    ).toEqual({
+      state: "empty",
+    });
+  });
+});

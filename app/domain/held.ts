@@ -10,7 +10,8 @@ import { dayOf, dayStatus, programmeWeek, weekDates } from "./week.ts";
  */
 export function isHeldDay(date: string, entries: JournalEntry[], bundle: Bundle | null): boolean {
   const p = bundle?.programme ?? null;
-  const plan = p && date >= p.start ? programmeWeek(p, date).plan.days[dayOf(date)] : undefined;
+  const pw = p ? programmeWeek(p, date) : null;
+  const plan = pw?.phase === "during" ? pw.plan.days[dayOf(date)] : undefined;
   return dayStatus({ date, today: date, start: null, plan, entries, bundle }) === "done";
 }
 
