@@ -37,7 +37,7 @@ describe("App", () => {
     const link = w.get("header").find('a[href="/studio"]');
     expect(link.exists()).toBe(true);
     expect(link.text()).toBe("Studio");
-    expect(link.classes()).toContain("min-h-12");
+    expect(link.classes()).toEqual(expect.arrayContaining(["min-h-12", "min-w-12"]));
   });
 
   test("le lecteur est immersif : ni en-tête ni navigation basse", async () => {

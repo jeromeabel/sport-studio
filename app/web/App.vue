@@ -53,7 +53,7 @@ const devStudio = import.meta.env.DEV;
       <RouterLink
         v-if="devStudio"
         to="/studio"
-        class="flex min-h-12 items-center text-sm text-muted-foreground underline underline-offset-4"
+        class="flex min-h-12 min-w-12 items-center justify-center text-sm text-muted-foreground underline underline-offset-4"
         >Studio</RouterLink
       >
     </header>

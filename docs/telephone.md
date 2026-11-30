@@ -17,7 +17,7 @@ Sur l'ordinateur, `pnpm send` (câble USB, téléphone déverrouillé en « tran
 copie dans `Download/SportStudio/`. Sans câble, `pnpm share` affiche un QR : l'ouvrir sur le
 téléphone (même wifi), « Télécharger le bundle ». Puis :
 
-- écran Données, « Importer un bundle », choisir le fichier ; ou
+- écran Données (accueil, « Plus »), « Importer un bundle », choisir le fichier ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Importer » le valide.
 
@@ -38,6 +38,22 @@ quand il n'y a encore rien à compter.
 Une clé passée de la semaine pas faite (et sans imprévu) : un tap sur son jour, puis « Imprévu »
 ouvre les mêmes choix qu'en dessous, datés de ce jour-là (décaler après aujourd'hui, repos santé,
 laisser tomber ; jamais de séance légère pour un jour passé).
+
+## Accueil simple et « Plus »
+
+L'accueil montre seulement l'essentiel : la séance en cours, ce qui compte, la semaine et le jour
+choisi (« Commencer », « Imprévu »). Tout le reste est replié sous **« Plus »**, en bas :
+
+- **Programme à l'avance** : de la semaine en cours à la dernière (« Semaine 2/4 · du 09/11 »),
+  par jour les séances et activités prévues (l'élément principal d'abord, « optionnel » sur les
+  autres, « Repos » sinon) ; « changé » sur un jour dont une séance change cette semaine-là. Un
+  tap ouvre la séance. Lecture seule, sans dose. Programme fini : « Programme terminé. » ;
+- **Accès rapide**, **Toutes les séances** ;
+- **Derniers jours** et **Tout le journal** ;
+- **Données** (import, export, réglages).
+
+« Plus » reste ouvert ou fermé comme on l'a laissé. Sans programme, il est ouvert d'office. Il
+n'y a plus de barre en bas : Journal, Données, Séance et Programme ont un lien « Accueil » en tête.
 
 ## Faire une séance
 
