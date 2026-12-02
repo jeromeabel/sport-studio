@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseMonth, parseWeek } from "./print-params";
+import { parseDay, parseMonth, parseWeek } from "./print-params";
 
 describe("parseWeek", () => {
   test("entier dans 1..weeks sinon repli", () => {
@@ -28,5 +28,13 @@ describe("parseMonth", () => {
   });
   test("aucun mois : null", () => {
     expect(parseMonth("x", [], "2026-11-01")).toBeNull();
+  });
+});
+
+describe("parseDay", () => {
+  test("jour présent gardé, sinon null", () => {
+    expect(parseDay("lun", ["lun"])).toBe("lun");
+    expect(parseDay("dim", ["lun"])).toBeNull();
+    expect(parseDay(undefined, ["lun"])).toBeNull();
   });
 });

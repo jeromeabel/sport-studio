@@ -494,3 +494,51 @@ body {
     break-after: auto;
   }
 }
+
+/* Fiche du jour : étapes en une colonne de lignes. */
+.print-part-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  font-size: 13pt;
+  font-weight: 700;
+}
+.print-icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+.print-dayphase h3 {
+  margin-top: 0.4rem;
+  font-size: 10pt;
+  font-weight: 600;
+}
+.print-dayphase h3 small {
+  margin-left: 0.4rem;
+  font-weight: 400;
+}
+.print-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.print-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.2rem 0;
+  break-inside: avoid;
+}
+.print-row .print-posture {
+  width: 20mm;
+  height: 20mm;
+  object-fit: contain;
+}
+.print-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 10pt;
+}

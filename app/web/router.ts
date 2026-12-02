@@ -10,6 +10,7 @@ import PlayerView from "@/views/PlayerView.vue";
 import DataView from "@/views/DataView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
+import PrintDay from "./print/PrintDay.vue";
 import PrintMonth from "./print/PrintMonth.vue";
 import { useAppStore } from "./stores/app";
 import { isDate } from "../domain/week";
@@ -45,6 +46,12 @@ export function makeRouter(history: RouterHistory): Router {
         path: "/imprimer/seances",
         name: "print-seances",
         component: PrintSeances,
+        meta: { immersive: true },
+      },
+      {
+        path: "/imprimer/jour/:jour?",
+        name: "print-day",
+        component: PrintDay,
         meta: { immersive: true },
       },
       {

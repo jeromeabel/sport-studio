@@ -1,3 +1,5 @@
+import type { Day } from "../../domain/schema";
+
 /** Semaine demandée (`?semaine=`) : entier dans `1..weeks`, sinon `fallback` ; sans programme, `null`. */
 export function parseWeek(
   raw: unknown,
@@ -14,4 +16,9 @@ export function parseMonth(raw: unknown, months: string[], today: string): strin
   if (typeof raw === "string" && months.includes(raw)) return raw;
   const current = today.slice(0, 7);
   return months.includes(current) ? current : (months[0] ?? null);
+}
+
+/** Jour demandé (`:jour`) : présent dans `days`, sinon `null` (= toutes les fiches). */
+export function parseDay(raw: unknown, days: Day[]): Day | null {
+  return typeof raw === "string" && (days as string[]).includes(raw) ? (raw as Day) : null;
 }

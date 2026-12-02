@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBack } from "../composables/useBack";
 defineProps<{
   label: string;
   options: { value: string; text: string }[];
@@ -6,12 +7,18 @@ defineProps<{
 }>();
 defineEmits<{ select: [value: string] }>();
 const print = () => window.print();
+const { label: backLabel, to: backTo, go } = useBack({ name: "data" });
 </script>
 
 <template>
   <nav class="print:hidden flex flex-wrap items-center gap-3 border-b border-border p-3">
-    <RouterLink to="/donnees" class="inline-flex min-h-12 items-center px-3 underline">
-      Retour aux données
+    <RouterLink
+      :to="backTo"
+      data-testid="back"
+      class="inline-flex min-h-12 items-center px-3 underline"
+      @click.prevent="go"
+    >
+      {{ backLabel }}
     </RouterLink>
     <label v-if="options.length" class="flex items-center gap-2">
       {{ label }}
@@ -24,6 +31,7 @@ const print = () => window.print();
         <option v-for="o in options" :key="o.value" :value="o.value">{{ o.text }}</option>
       </select>
     </label>
+    <slot />
     <button
       type="button"
       class="min-h-12 rounded-md bg-primary px-4 font-semibold text-primary-foreground"
