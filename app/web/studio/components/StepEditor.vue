@@ -89,7 +89,7 @@ const text = (v: string) => (v === "" ? undefined : v);
 
     <p class="text-sm text-muted-foreground">
       <template v-if="step.slug">
-        Exercice : {{ exerciseName ?? `« ${step.slug} » introuvable dans le catalogue` }}
+        Exercice : {{ exerciseName ?? `« ${step.slug} » introuvable dans les exercices` }}
       </template>
       <template v-else>Texte seul</template>
     </p>

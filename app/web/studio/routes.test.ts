@@ -5,13 +5,24 @@ import { studioRoutes } from "./routes";
 const router = createRouter({ history: createMemoryHistory(), routes: studioRoutes });
 
 describe("studioRoutes", () => {
-  test("création d'exercice sur catalogue/_nouveau", () => {
-    expect(router.resolve("/studio/catalogue/_nouveau").name).toBe("studio-exercise-new");
+  test("les exercices vivent sous /studio/exercices", () => {
+    expect(router.resolve("/studio/exercices").name).toBe("studio-exercises");
+    expect(router.resolve("/studio/exercices/_nouveau").name).toBe("studio-exercise-new");
+    expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");
   });
 
-  test("catalogue/nouveau ouvre l'exercice de slug « nouveau »", () => {
-    const r = router.resolve("/studio/catalogue/nouveau");
+  test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {
+    const r = router.resolve("/studio/exercices/nouveau");
     expect(r.name).toBe("studio-exercise");
     expect(r.params.slug).toBe("nouveau");
+  });
+
+  test("un ancien lien /studio/catalogue mène au même exercice", async () => {
+    await router.push("/studio/catalogue/planche");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
+    await router.push("/studio/catalogue/_nouveau");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/_nouveau");
+    await router.push("/studio/catalogue");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
   });
 });

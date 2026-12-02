@@ -291,7 +291,7 @@ async function remove(): Promise<void> {
   busy.value = false;
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await leave(() => router.push({ name: "studio-catalogue" }));
+  await leave(() => router.push({ name: "studio-exercises" }));
 }
 
 async function reload(): Promise<void> {
@@ -303,8 +303,8 @@ async function reload(): Promise<void> {
 
 <template>
   <section class="flex flex-col gap-4">
-    <RouterLink to="/studio/catalogue" class="text-sm underline underline-offset-4">
-      ← Catalogue
+    <RouterLink to="/studio/exercices" class="text-sm underline underline-offset-4">
+      ← Exercices
     </RouterLink>
 
     <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />

@@ -402,7 +402,7 @@ async function reload(): Promise<void> {
               data-action="add-from-catalogue"
               @click="picking = pi"
             >
-              Ajouter depuis le catalogue
+              Ajouter un exercice
             </Button>
             <Button type="button" variant="outline" data-action="add-text" @click="addText(pi)">
               Ajouter une étape texte

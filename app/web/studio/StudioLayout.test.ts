@@ -27,4 +27,26 @@ describe("StudioLayout", () => {
     await flushPromises();
     expect(mounted).toHaveBeenCalledTimes(2);
   });
+
+  test("la navigation suit Exercices → Séances → Programmes", async () => {
+    setActivePinia(createPinia());
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: "/:p(.*)*", component: { template: "<div />" } }],
+    });
+    await router.push("/studio");
+    await router.isReady();
+    const w = mount(StudioLayout, { global: { plugins: [router] } });
+    await flushPromises();
+    const labels = w.findAll("nav a").map((a) => a.text());
+    expect(labels).toEqual([
+      "Accueil",
+      "Exercices",
+      "Séances",
+      "Programmes",
+      "Conseils",
+      "Propositions",
+    ]);
+    expect(w.find('nav a[href="/studio/exercices"]').exists()).toBe(true);
+  });
 });

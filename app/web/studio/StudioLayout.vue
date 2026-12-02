@@ -11,7 +11,7 @@ onMounted(() => void store.load());
 const open = computed(() => openCount(store.state?.propositions ?? []));
 const links = computed(() => [
   { to: "/studio", label: "Accueil" },
-  { to: "/studio/catalogue", label: "Catalogue" },
+  { to: "/studio/exercices", label: "Exercices" },
   { to: "/studio/seances", label: "Séances" },
   { to: "/studio/programmes", label: "Programmes" },
   { to: "/studio/conseils", label: "Conseils" },

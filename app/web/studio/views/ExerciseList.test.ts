@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import type { Exercise } from "../../../domain/schema";
 import type { StudioState } from "../api";
 import { useStudioStore } from "../store";
-import CatalogueList from "./CatalogueList.vue";
+import ExerciseList from "./ExerciseList.vue";
 
 const exo = (slug: string): Exercise => ({
   slug,
@@ -37,11 +37,11 @@ function mountList(exercises: Exercise[], errors: string[]) {
     history: createMemoryHistory(),
     routes: [{ path: "/:p(.*)", component: { template: "<div />" } }],
   });
-  const w = mount(CatalogueList, { global: { plugins: [router] } });
+  const w = mount(ExerciseList, { global: { plugins: [router] } });
   return w.findAll("[data-testid=exercises] li").map((r) => r.text());
 }
 
-describe("CatalogueList : badge d'erreur", () => {
+describe("ExerciseList : badge d'erreur", () => {
   test("erreur de catalogue/abc.md : ne compte pas pour catalogue/ab.md", () => {
     const rows = mountList([exo("ab"), exo("abc")], ["catalogue/abc.md : name : texte attendu"]);
     expect(rows[0]).toContain("AB");

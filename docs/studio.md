@@ -22,14 +22,16 @@ trancher. Erreurs des notes et « Compiler » viennent ensuite.
 
 | Écran      | Rôle                                                        | Création              |
 | ---------- | ----------------------------------------------------------- | --------------------- |
-| Catalogue  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `catalogue/_nouveau`  |
+| Exercices  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `exercices/_nouveau`  |
 | Séances    | Phases et étapes, doses, jours, ordre                       | `seances/_nouvelle`   |
 | Programmes | Semaine type par bloc, changements, grille semaines × jours | `programmes/_nouveau` |
 | Conseils   | Conseils par ancre (exercice ou séance), éditeur            | `conseils/_nouveau`   |
 | Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle | -                     |
 
 Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : un exercice de slug
-`nouveau` s'ouvre normalement sur `catalogue/nouveau`.
+`nouveau` s'ouvre normalement sur `exercices/nouveau`. L'écran « Exercices » s'appelait
+« Catalogue » : un ancien lien `/studio/catalogue/…` mène au même exercice. Les notes, elles,
+restent dans le dossier `catalogue/`.
 
 Dans l'éditeur de séance, la case « Séance légère (remplacement en cas d'imprévu) » marque une
 séance courte que le téléphone propose à la place d'une séance prévue (`light: true`, copié au

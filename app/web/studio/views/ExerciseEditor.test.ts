@@ -56,12 +56,12 @@ async function mountEditor(slug: string | null, initial: StudioState = state) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/studio/catalogue", name: "studio-catalogue", component: Stub },
-      { path: "/studio/catalogue/_nouveau", name: "studio-exercise-new", component: Stub },
-      { path: "/studio/catalogue/:slug", name: "studio-exercise", component: Stub },
+      { path: "/studio/exercices", name: "studio-exercises", component: Stub },
+      { path: "/studio/exercices/_nouveau", name: "studio-exercise-new", component: Stub },
+      { path: "/studio/exercices/:slug", name: "studio-exercise", component: Stub },
     ],
   });
-  await router.push(slug ? `/studio/catalogue/${slug}` : "/studio/catalogue/_nouveau");
+  await router.push(slug ? `/studio/exercices/${slug}` : "/studio/exercices/_nouveau");
   await router.isReady();
   const store = useStudioStore();
   store.state = structuredClone(initial);
@@ -107,7 +107,7 @@ describe("ExerciseEditor", () => {
       cues: ["Corps aligné"],
     });
     expect(w.find("[data-testid=modified-banner]").text()).toContain("modifiée ailleurs");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
   });
 
   test("422 fields.name : erreur sous le champ", async () => {
@@ -135,7 +135,7 @@ describe("ExerciseEditor", () => {
     await w.find("[data-testid=delete]").trigger("click");
     await flushPromises();
     expect(w.find("[role=alert]").text()).toContain("renfo-base, bureau");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
   });
 
   test("posture « Descendre » : déplace de +1, désactivé sur la dernière", async () => {
@@ -169,22 +169,22 @@ async function mountRouted(slug: string | null, initial: StudioState = state) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/studio/catalogue", name: "studio-catalogue", component: Stub },
+      { path: "/studio/exercices", name: "studio-exercises", component: Stub },
       {
-        path: "/studio/catalogue/_nouveau",
+        path: "/studio/exercices/_nouveau",
         name: "studio-exercise-new",
         component: ExerciseEditor,
         props: { slug: null },
       },
       {
-        path: "/studio/catalogue/:slug",
+        path: "/studio/exercices/:slug",
         name: "studio-exercise",
         component: ExerciseEditor,
         props: (r) => ({ slug: String(r.params.slug) }),
       },
     ],
   });
-  await router.push(slug ? `/studio/catalogue/${slug}` : "/studio/catalogue/_nouveau");
+  await router.push(slug ? `/studio/exercices/${slug}` : "/studio/exercices/_nouveau");
   await router.isReady();
   useStudioStore().state = structuredClone(initial);
   const w = mount(RouterView, { global: { plugins: [router] } });
@@ -204,9 +204,9 @@ describe("ExerciseEditor : garde de sortie", () => {
     const { w, router } = await mountRouted("planche");
     await w.find("[data-field=reps]").setValue("12-8");
     confirm.mockReturnValue(false);
-    await router.push("/studio/catalogue");
+    await router.push("/studio/exercices");
     expect(confirm).toHaveBeenCalledWith("Modifications non enregistrées. Quitter quand même ?");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/planche");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
   });
 
   test("dose ressaisie à l'identique (ordre des clés différent) : pas de confirmation", async () => {
@@ -215,9 +215,9 @@ describe("ExerciseEditor : garde de sortie", () => {
     const { w, router } = await mountRouted("planche", reordered);
     await w.find("[data-field=sets]").setValue("4");
     await w.find("[data-field=sets]").setValue("3");
-    await router.push("/studio/catalogue");
+    await router.push("/studio/exercices");
     expect(confirm).not.toHaveBeenCalled();
-    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
   });
 
   test("création enregistrée : ouverture de l'exercice sans confirmation", async () => {
@@ -229,6 +229,6 @@ describe("ExerciseEditor : garde de sortie", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(confirm).not.toHaveBeenCalled();
-    expect(router.currentRoute.value.fullPath).toBe("/studio/catalogue/pont");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/pont");
   });
 });

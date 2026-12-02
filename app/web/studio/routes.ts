@@ -7,19 +7,32 @@ export const studioRoutes: RouteRecordRaw[] = [
     children: [
       { path: "", name: "studio", component: () => import("./views/StudioHome.vue") },
       {
-        path: "catalogue",
-        name: "studio-catalogue",
-        component: () => import("./views/CatalogueList.vue"),
+        path: "exercices",
+        name: "studio-exercises",
+        component: () => import("./views/ExerciseList.vue"),
+      },
+      {
+        // Anciens liens et favoris (« Catalogue » avant le lot 11g) : même suite sous `exercices`.
+        path: "catalogue/:rest(.*)*",
+        redirect: (to) => {
+          const rest = to.params.rest;
+          const tail = Array.isArray(rest) ? rest.join("/") : (rest ?? "");
+          return {
+            path: tail ? `/studio/exercices/${tail}` : "/studio/exercices",
+            query: to.query,
+            hash: to.hash,
+          };
+        },
       },
       {
         // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
-        path: "catalogue/_nouveau",
+        path: "exercices/_nouveau",
         name: "studio-exercise-new",
         component: () => import("./views/ExerciseEditor.vue"),
         props: { slug: null },
       },
       {
-        path: "catalogue/:slug",
+        path: "exercices/:slug",
         name: "studio-exercise",
         component: () => import("./views/ExerciseEditor.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),

@@ -47,9 +47,9 @@ const errorCount = (path: string) => errorsFor(store.state?.errors ?? [], path).
 <template>
   <section class="flex flex-col gap-4">
     <div class="flex items-center justify-between">
-      <h1 class="text-xl font-semibold">Catalogue</h1>
+      <h1 class="text-xl font-semibold">Exercices</h1>
       <Button as-child>
-        <RouterLink to="/studio/catalogue/_nouveau">Nouvel exercice</RouterLink>
+        <RouterLink to="/studio/exercices/_nouveau">Nouvel exercice</RouterLink>
       </Button>
     </div>
 
@@ -92,7 +92,7 @@ const errorCount = (path: string) => errorsFor(store.state?.errors ?? [], path).
     <p v-else-if="shown.length === 0" class="text-sm text-muted-foreground">Aucun exercice.</p>
     <ul class="flex flex-col divide-y divide-border" data-testid="exercises">
       <li v-for="e in shown" :key="e.slug">
-        <RouterLink :to="`/studio/catalogue/${e.slug}`" class="flex items-center gap-3 py-2">
+        <RouterLink :to="`/studio/exercices/${e.slug}`" class="flex items-center gap-3 py-2">
           <img
             :src="store.imageUrl(e, e.postures[0].image)"
             :alt="e.postures[0].label"
