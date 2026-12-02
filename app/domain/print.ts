@@ -282,3 +282,39 @@ export function monthGrid(
   }
   return rows;
 }
+
+/** Texte brut d'une note : sans les marques d'emphase markdown (`**`, `__`, `*`, `_`). */
+export const stripMarkdown = (s: string): string =>
+  s
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(^|[\s(])([*_])(\S(?:.*?\S)?)\2(?=$|[\s).,;:!?])/g, "$1$3");
+
+/** Hauteur utile d'une fiche du jour (mm) et hauteurs estimées de ses éléments. */
+const DAY_PAGE_MM = 235;
+const BOX_MM: Record<3 | 4 | 5, number> = { 3: 40, 4: 30, 5: 23 };
+const ROW_EXTRA_MM = 13; // nom, dose, interstices
+const PHASE_HEAD_MM = 8;
+const SEANCE_HEAD_MM = 9;
+const LINE_MM = 8;
+
+/**
+ * Colonnes de la grille d'une fiche du jour : la première de 3, 4, 5 dont la hauteur estimée
+ * tient sur la page. `seances` = nombre d'étapes de chaque phase, par séance ; `lines` = éléments
+ * d'une seule ligne (activités, pauses).
+ */
+export function pickColumns(seances: number[][], lines: number): 3 | 4 | 5 {
+  const fits = (cols: 3 | 4 | 5) => {
+    const rowMm = BOX_MM[cols] + ROW_EXTRA_MM;
+    const total =
+      lines * LINE_MM +
+      seances.reduce(
+        (h, phases) =>
+          h +
+          SEANCE_HEAD_MM +
+          phases.reduce((k, n) => k + PHASE_HEAD_MM + Math.ceil(n / cols) * rowMm, 0),
+        0,
+      );
+    return total <= DAY_PAGE_MM;
+  };
+  return ([3, 4] as const).find(fits) ?? 5;
+}

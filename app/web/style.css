@@ -265,7 +265,7 @@ body {
   size: A4 landscape;
   margin: 10mm;
 }
-/* Fiche du jour : portrait (à confirmer sur PDF réel). */
+/* Fiche du jour : portrait. */
 @page jour {
   size: A4 portrait;
   margin: 12mm;
@@ -529,11 +529,6 @@ body {
   font-size: 7.5pt;
   font-weight: 400;
 }
-.print-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 .print-cards {
   list-style: none;
   margin: 0.3rem 0 0;
@@ -578,7 +573,7 @@ body {
 }
 .print-dose {
   border: 0.5pt solid currentColor;
-  border-radius: 99px;
+  border-radius: 6px;
   padding: 0.05rem 0.5rem;
   font-size: 8pt;
 }

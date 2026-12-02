@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { PRINT_CAUTION, blockWeeks, daySheets, weeksLabel } from "../../domain/print";
+import {
+  PRINT_CAUTION,
+  blockWeeks,
+  daySheets,
+  pickColumns,
+  stripMarkdown,
+  weeksLabel,
+} from "../../domain/print";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 import PostureImg from "./PostureImg.vue";
@@ -46,17 +53,14 @@ const expected = computed(() =>
     0,
   ),
 );
-/** Colonnes de la grille : plus d'étapes, plus de colonnes, pour que la fiche tienne sur une page. */
-const stepCount = (sheet: (typeof all.value)[number]) =>
-  sheet.parts.reduce(
-    (n, p) =>
-      p.kind === "seance" ? n + p.sheet.phases.reduce((k, ph) => k + ph.steps.length, 0) : n,
-    0,
+/** Colonnes de la grille, choisies sur les rangées réellement nécessaires. */
+const columns = (sheet: (typeof all.value)[number]) =>
+  pickColumns(
+    sheet.parts.flatMap((p) =>
+      p.kind === "seance" ? [p.sheet.phases.map((ph) => ph.steps.length)] : [],
+    ),
+    sheet.parts.filter((p) => p.kind !== "seance").length,
   );
-const columns = (sheet: (typeof all.value)[number]) => {
-  const n = stepCount(sheet);
-  return n > 16 ? 5 : n > 9 ? 4 : 3;
-};
 const weekOptions = computed(() =>
   Array.from({ length: programme.value?.weeks ?? 0 }, (_, i) => ({
     value: String(i + 1),
@@ -113,7 +117,7 @@ const selectDay = (e: Event) => {
               <td>
                 <header class="print-head">
                   <h1>{{ sheet.title }}</h1>
-                  <p v-if="sheet.note" class="print-planned">{{ sheet.note }}</p>
+                  <p v-if="sheet.note" class="print-planned">{{ stripMarkdown(sheet.note) }}</p>
                   <p class="print-meta">{{ range }}</p>
                 </header>
               </td>

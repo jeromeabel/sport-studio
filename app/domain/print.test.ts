@@ -3,6 +3,8 @@ import type { Bundle } from "./bundle.ts";
 import type { Adjustment } from "./dose-view.ts";
 import {
   MONTHS_FR,
+  pickColumns,
+  stripMarkdown,
   PRINT_SAFETY,
   blockWeeks,
   daySheets,
@@ -179,5 +181,33 @@ describe("semaines du bloc", () => {
     const s = stepOf(bundle, 1);
     expect(s.find((x) => x.id === "squat")!.days).toEqual(["lun"]);
     expect(s.find((x) => x.id === "gainage")!.days).toEqual([]);
+  });
+});
+
+describe("stripMarkdown", () => {
+  test("retire gras et italique, garde le texte", () => {
+    expect(stripMarkdown("**Renfo bras + souplesse** - 25 min")).toBe(
+      "Renfo bras + souplesse - 25 min",
+    );
+    expect(stripMarkdown("__gras__ et *italique* et _autre_")).toBe("gras et italique et autre");
+  });
+  test("garde les astérisques et soulignés isolés", () => {
+    expect(stripMarkdown("2 * 3 et snake_case_nom")).toBe("2 * 3 et snake_case_nom");
+  });
+});
+
+describe("pickColumns", () => {
+  test("peu d'étapes : 3 colonnes", () => {
+    expect(pickColumns([[1, 3, 1]], 0)).toBe(3);
+  });
+  test("15 étapes en 3 phases : 4 colonnes", () => {
+    expect(pickColumns([[4, 7, 4]], 0)).toBe(4);
+  });
+  test("16 étapes en 5 phases : 5 colonnes (les rangées comptent, pas les étapes)", () => {
+    expect(pickColumns([[3, 3, 4, 3, 3]], 0)).toBe(5);
+  });
+  test("les lignes seules comptent dans la hauteur", () => {
+    expect(pickColumns([[3, 3, 3]], 0)).toBe(3);
+    expect(pickColumns([[3, 3, 3]], 8)).toBe(4);
   });
 });
