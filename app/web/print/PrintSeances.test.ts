@@ -29,9 +29,9 @@ describe("PrintSeances", () => {
   test("une fiche par séance, bureau (rapide) en dernier", async () => {
     const { w } = await mountView("/imprimer/seances");
     const sheets = w.findAll(".print-sheet");
-    expect(sheets).toHaveLength(2);
+    expect(sheets).toHaveLength(3);
     expect(sheets[0]!.text()).toContain("Renfo");
-    expect(sheets[1]!.text()).toContain("Bureau");
+    expect(sheets[2]!.text()).toContain("Bureau");
     expect(sheets[0]!.text()).toContain("Lun · Ven");
     expect(sheets[0]!.text()).toContain("P · semaine 1/4");
   });
@@ -87,7 +87,7 @@ describe("PrintSeances", () => {
     await router.isReady();
     const w = mount(PrintSeances, { global: { plugins: [router] } });
     await flushPromises();
-    expect(w.findAll(".print-sheet")).toHaveLength(2);
+    expect(w.findAll(".print-sheet")).toHaveLength(3);
     expect(w.text()).not.toContain("semaine");
   });
 

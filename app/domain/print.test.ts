@@ -1,6 +1,17 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
-import { MONTHS_FR, monthGrid, monthTitle, programmeMonths, seanceSheets } from "./print.ts";
+import type { Adjustment } from "./dose-view.ts";
+import {
+  MONTHS_FR,
+  PRINT_SAFETY,
+  blockWeeks,
+  daySheets,
+  monthGrid,
+  monthTitle,
+  programmeMonths,
+  seanceSheets,
+  weeksLabel,
+} from "./print.ts";
 
 import { base, printBundle as bundle, programme } from "../test/fixtures/print-bundle.ts";
 
@@ -25,14 +36,14 @@ describe("seanceSheets", () => {
     const r = seanceSheets(bundle, 1, []).find((s) => s.slug === "renfo")!;
     expect(r.phases.map((p) => p.title)).toEqual(["Corps"]);
     expect(r.phases[0]!.subtitle).toBe("sous-titre");
-    expect(stepOf(bundle, 1).map((s) => s.id)).toEqual(["pompes", "gainage"]);
-    expect(stepOf(bundle, 1).map((s) => s.caution)).toEqual([false, true]);
+    expect(stepOf(bundle, 1).map((s) => s.id)).toEqual(["pompes", "gainage", "squat"]);
+    expect(stepOf(bundle, 1).map((s) => s.caution)).toEqual([false, true, false]);
   });
   test("quick en dernier, plannedDays", () => {
     const sheets = seanceSheets(bundle, 1, []);
-    expect(sheets.map((s) => s.slug)).toEqual(["renfo", "bureau"]);
+    expect(sheets.map((s) => s.slug)).toEqual(["renfo", "mobi", "bureau"]);
     expect(sheets[0]!.quick).toBe(false);
-    expect(sheets[1]!.quick).toBe(true);
+    expect(sheets[2]!.quick).toBe(true);
     expect(sheets[0]!.plannedDays).toEqual(["lun", "ven"]);
   });
   test("image, jours", () => {
@@ -98,5 +109,74 @@ describe("mois", () => {
     expect(rows.find((x) => x.cells[0]!.date === "2026-11-30")!.blockStart).toBeNull();
     const end = rows.flatMap((x) => x.cells).find((c) => c.date === "2026-12-21")!;
     expect(end.inProgramme).toBe(false);
+  });
+});
+
+describe("daySheets", () => {
+  test("une fiche par jour prévu, ordre L→D", () => {
+    const sheets = daySheets(bundle, 1, []);
+    expect(sheets.map((d) => d.day)).toEqual(["lun", "mer", "ven", "sam"]);
+    expect(sheets[0]!.title).toBe("Lundi");
+  });
+  test("ordre principal → séances → activités → bureau", () => {
+    const sheets = daySheets(bundle, 1, []);
+    const mer = sheets.find((d) => d.day === "mer")!;
+    expect(mer.parts.map((p) => p.kind)).toEqual(["activity", "quick"]);
+    expect(mer.parts[0]).toMatchObject({ label: "Marche", main: true });
+    const sam = sheets.find((d) => d.day === "sam")!;
+    expect(sam.parts.map((p) => p.kind)).toEqual(["seance", "activity"]);
+    expect(sam.parts[0]).toMatchObject({ main: true });
+  });
+  test("étapes filtrées par jour", () => {
+    const ids = (day: string) =>
+      daySheets(bundle, 1, [])
+        .find((d) => d.day === day)!
+        .parts.flatMap((p) => (p.kind === "seance" ? p.sheet.phases.flatMap((ph) => ph.steps) : []))
+        .map((s) => s.id);
+    expect(ids("lun")).toContain("squat");
+    expect(ids("ven")).not.toContain("squat");
+  });
+  test("sans programme ou semaine null → []", () => {
+    expect(daySheets({ ...bundle, programme: null }, 1, [])).toEqual([]);
+    expect(daySheets(bundle, null, [])).toEqual([]);
+  });
+  test("ajustement « Cette fois » ignoré, durable appliqué", () => {
+    const dose = { sets: 2, reps: 8, rest: 60 };
+    const dated = [{ seance: "renfo", step: "pompes", basedOn: base, dose, date: "2026-11-25" }];
+    const durable = [{ seance: "renfo", step: "pompes", basedOn: base, dose }];
+    const fromDay = (adj: Adjustment[]) =>
+      daySheets(bundle, 1, adj)
+        .find((d) => d.day === "lun")!
+        .parts.flatMap((p) => (p.kind === "seance" ? p.sheet.phases.flatMap((ph) => ph.steps) : []))
+        .find((s) => s.id === "pompes")!.text;
+    const fromSheets = (adj: Adjustment[]) =>
+      seanceSheets(bundle, 1, adj)
+        .find((s) => s.slug === "renfo")!
+        .phases.flatMap((p) => p.steps)
+        .find((s) => s.id === "pompes")!.text;
+    expect(fromSheets(dated)).toBe("3 × 10 pompes");
+    expect(fromDay(dated)).toBe("3 × 10 pompes");
+    expect(fromSheets(durable)).not.toBe("3 × 10 pompes");
+    expect(fromDay(durable)).toBe(fromSheets(durable));
+  });
+  test("pied de sécurité exact", () => {
+    expect(PRINT_SAFETY).toEqual([
+      "Douleur > 3/10 : on arrête l'exercice, pas la séance.",
+      "Consulter sans attendre : engourdissement, perte de force, douleur continue, réveils nocturnes.",
+    ]);
+  });
+});
+
+describe("semaines du bloc", () => {
+  test("blockWeeks et weeksLabel", () => {
+    expect(blockWeeks(programme, 1)).toEqual({ from: 1, to: 2 });
+    expect(blockWeeks(programme, 4)).toEqual({ from: 3, to: 4 });
+    expect(weeksLabel({ from: 3, to: 4 })).toBe("semaines 3 à 4");
+    expect(weeksLabel({ from: 3, to: 3 })).toBe("semaine 3");
+  });
+  test("jours sur la carte seulement si l'étape ne suit pas la séance", () => {
+    const s = stepOf(bundle, 1);
+    expect(s.find((x) => x.id === "squat")!.days).toEqual(["lun"]);
+    expect(s.find((x) => x.id === "gainage")!.days).toEqual([]);
   });
 });

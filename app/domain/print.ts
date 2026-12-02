@@ -1,7 +1,8 @@
 import type { Bundle } from "./bundle.ts";
 import { doseText, effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
 import { addWeeks } from "./programme.ts";
-import { DAYS, type Day } from "./schema.ts";
+import { DAY_NAMES } from "./home.ts";
+import { DAYS, type Activity, type Day, type SeanceType } from "./schema.ts";
 import {
   dayOf,
   mondayOf,
@@ -23,6 +24,7 @@ export type SheetPhase = { title: string; subtitle?: string; steps: SheetStep[] 
 export type SeanceSheet = {
   slug: string;
   title: string;
+  type?: SeanceType;
   quick: boolean;
   plannedDays: Day[];
   phases: SheetPhase[];
@@ -34,43 +36,148 @@ const plannedDays = (p: BundleProgramme | null, slug: string, week: number | nul
   return DAYS.filter((d) => plan?.days[d]?.items.some((i) => "seance" in i && i.seance === slug));
 };
 
-/** Fiches séance : doses de la semaine `week` (ou de base), ajustements applicables, `paused` exclues. */
+/** Pied de sécurité obligatoire, répété sur chaque page des fiches. */
+export const PRINT_SAFETY = [
+  "Douleur > 3/10 : on arrête l'exercice, pas la séance.",
+  "Consulter sans attendre : engourdissement, perte de force, douleur continue, réveils nocturnes.",
+] as const;
+
+/** Semaines contiguës du bloc qui contient `week`. */
+export function blockWeeks(p: BundleProgramme, week: number): { from: number; to: number } {
+  const block = p.schedule.find((w) => w.week === week)?.block;
+  let from = week;
+  let to = week;
+  while (p.schedule.find((w) => w.week === from - 1)?.block === block) from -= 1;
+  while (p.schedule.find((w) => w.week === to + 1)?.block === block) to += 1;
+  return { from, to };
+}
+
+export function weeksLabel(r: { from: number; to: number }): string {
+  return r.from === r.to ? `semaine ${r.from}` : `semaines ${r.from} à ${r.to}`;
+}
+
+/** Fiche d'une séance ; avec `day`, seulement les étapes de ce jour. Ajustements durables seulement. */
+function buildSheet(
+  bundle: Bundle,
+  s: Bundle["seances"][number],
+  week: number | null,
+  adjustments: Adjustment[],
+  day?: Day,
+): SeanceSheet {
+  const planned = plannedDays(bundle.programme, s.slug, week);
+  const phases = s.phases
+    .map((ph): SheetPhase => ({
+      title: ph.title,
+      ...(ph.subtitle !== undefined && { subtitle: ph.subtitle }),
+      steps: ph.steps
+        .filter((st) => st.status !== "paused")
+        .filter((st) => day === undefined || !st.days || st.days.includes(day))
+        .map((st): SheetStep => {
+          const adj = adjustments.find(
+            (a) => a.seance === s.slug && a.step === st.id && a.date === undefined,
+          );
+          const { dose, adjusted } = effectiveDose(plannedDose(bundle, s.slug, st.id, week), adj);
+          const exo = st.slug ? bundle.exos.find((e) => e.slug === st.slug) : undefined;
+          const followsSeance =
+            !st.days || (planned.length > 0 && planned.every((d) => st.days!.includes(d)));
+          return {
+            id: st.id,
+            label: st.label,
+            text: doseText({ detail: st.detail, dose, base: st.dose, adjusted }),
+            image: exo?.postures[0]?.image ?? null,
+            days: followsSeance ? [] : (st.days ?? []),
+            caution: st.status === "caution",
+          };
+        }),
+    }))
+    .filter((ph) => ph.steps.length > 0);
+  return {
+    slug: s.slug,
+    title: s.title,
+    ...(s.type !== undefined && { type: s.type }),
+    quick: s.quick === true,
+    plannedDays: planned,
+    phases,
+  };
+}
+
+/** Fiches séance : doses de la semaine `week` (ou de base), ajustements durables, `paused` exclues. */
 export function seanceSheets(
   bundle: Bundle,
   week: number | null,
   adjustments: Adjustment[],
 ): SeanceSheet[] {
-  const sheets = bundle.seances.map((s): SeanceSheet => {
-    const phases = s.phases
-      .map((ph): SheetPhase => ({
-        title: ph.title,
-        ...(ph.subtitle !== undefined && { subtitle: ph.subtitle }),
-        steps: ph.steps
-          .filter((st) => st.status !== "paused")
-          .map((st): SheetStep => {
-            const adj = adjustments.find((a) => a.seance === s.slug && a.step === st.id);
-            const { dose, adjusted } = effectiveDose(plannedDose(bundle, s.slug, st.id, week), adj);
-            const exo = st.slug ? bundle.exos.find((e) => e.slug === st.slug) : undefined;
-            return {
-              id: st.id,
-              label: st.label,
-              text: doseText({ detail: st.detail, dose, base: st.dose, adjusted }),
-              image: exo?.postures[0]?.image ?? null,
-              days: st.days ?? [],
-              caution: st.status === "caution",
-            };
-          }),
-      }))
-      .filter((ph) => ph.steps.length > 0);
-    return {
-      slug: s.slug,
-      title: s.title,
-      quick: s.quick === true,
-      plannedDays: plannedDays(bundle.programme, s.slug, week),
-      phases,
-    };
-  });
+  const sheets = bundle.seances.map((s) => buildSheet(bundle, s, week, adjustments));
   return [...sheets.filter((s) => !s.quick), ...sheets.filter((s) => s.quick)];
+}
+
+export type DaySheetPart =
+  | { kind: "seance"; sheet: SeanceSheet; main: boolean }
+  | { kind: "activity"; activity: Activity; label: string; main: boolean }
+  | { kind: "quick"; slug: string; title: string; type?: SeanceType };
+export type DaySheet = { day: Day; title: string; note?: string; parts: DaySheetPart[] };
+
+/** Fiches du jour de la semaine `week` : principal, autres séances, activités, pause bureau. */
+export function daySheets(
+  bundle: Bundle,
+  week: number | null,
+  adjustments: Adjustment[],
+): DaySheet[] {
+  const p = bundle.programme;
+  const plan = p && week !== null ? p.schedule.find((w) => w.week === week) : undefined;
+  if (!p || !plan) return [];
+  return DAYS.flatMap((day): DaySheet[] => {
+    const dayPlan = plan.days[day];
+    if (!dayPlan) return [];
+    const main = principalItem(dayPlan);
+    const seances: DaySheetPart[] = [];
+    const activities: DaySheetPart[] = [];
+    const quicks: DaySheetPart[] = [];
+    for (const item of dayPlan.items) {
+      const isMain = item === main;
+      if ("seance" in item) {
+        const s = bundle.seances.find((x) => x.slug === item.seance);
+        if (!s) continue;
+        if (s.quick) {
+          quicks.push({
+            kind: "quick",
+            slug: s.slug,
+            title: s.title,
+            ...(s.type !== undefined && { type: s.type }),
+          });
+          continue;
+        }
+        const sheet = buildSheet(bundle, s, week, adjustments, day);
+        if (sheet.phases.length === 0) continue;
+        const part: DaySheetPart = { kind: "seance", sheet, main: isMain };
+        if (isMain) seances.unshift(part);
+        else seances.push(part);
+      } else {
+        const part: DaySheetPart = {
+          kind: "activity",
+          activity: item.activity,
+          label: item.label,
+          main: isMain,
+        };
+        if (isMain) activities.unshift(part);
+        else activities.push(part);
+      }
+    }
+    // le principal passe en tête, quelle que soit sa nature
+    const ordered = [...seances, ...activities];
+    const mainIndex = ordered.findIndex((x) => x.kind !== "quick" && x.main);
+    if (mainIndex > 0) ordered.unshift(...ordered.splice(mainIndex, 1));
+    const parts = [...ordered, ...quicks];
+    if (!parts.some((x) => x.kind !== "quick")) return [];
+    return [
+      {
+        day,
+        title: DAY_NAMES[day],
+        ...(dayPlan.note !== undefined && { note: dayPlan.note }),
+        parts,
+      },
+    ];
+  });
 }
 
 export type MonthItem = { label: string; main: boolean };

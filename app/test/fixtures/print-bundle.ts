@@ -12,7 +12,15 @@ const week = (n: number): Programme["schedule"][number] => ({
   days: {
     lun: { items: [{ seance: "renfo", main: true }] },
     mer: { items: [{ activity: "marche", label: "Marche" }, { seance: "bureau" }] },
+    jeu: { items: [{ seance: "mobi" }] },
     ven: { items: [{ seance: "renfo" }] },
+    sam: {
+      items: [
+        { seance: "mobi", main: true },
+        { activity: "velo", label: "Vélo" },
+      ],
+    },
+    dim: { items: [{ seance: "bureau" }] },
   },
   doses: { renfo: { pompes: n <= 2 ? base : changed, gainage: { hold: 30 } } },
   changed: n === 3 ? [{ seance: "renfo", step: "pompes" }] : [],
@@ -73,10 +81,22 @@ export const printBundle: Bundle = {
               dose: { hold: 30 },
               status: "caution",
             },
+            { id: "squat", label: "Squat", detail: "10 squats", days: ["lun"] },
             { id: "pause-1", label: "Pausée", status: "paused" },
           ],
         },
         { title: "Vide", steps: [{ id: "pause-2", label: "Pausée 2", status: "paused" }] },
+      ],
+    },
+    {
+      slug: "mobi",
+      title: "Mobilité",
+      type: "mobilite",
+      phases: [
+        {
+          title: "Mouvements",
+          steps: [{ id: "chat", label: "Chat", detail: "8 tours", days: ["sam"] }],
+        },
       ],
     },
   ],
