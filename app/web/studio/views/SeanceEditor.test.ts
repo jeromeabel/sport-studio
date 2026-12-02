@@ -85,7 +85,7 @@ const Stub = { template: "<div />" };
 // Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null) {
+async function mountEditor(slug: string | null, initial: StudioState = state) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -97,7 +97,7 @@ async function mountEditor(slug: string | null) {
   await router.push(slug ? `/studio/seances/${slug}` : "/studio/seances/_nouvelle");
   await router.isReady();
   const store = useStudioStore();
-  store.state = structuredClone(state);
+  store.state = structuredClone(initial);
   const w = mount(SeanceEditor, { props: { slug }, global: { plugins: [router] } });
   await flushPromises();
   return { w, router };
@@ -240,6 +240,79 @@ describe("SeanceEditor", () => {
       base: null,
     });
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/pause-cafe");
+  });
+});
+
+describe("SeanceEditor : type et version courte", () => {
+  /** renfo-base, plus une séance « zen » et une version courte de renfo-base. */
+  const withSeances = (): StudioState => {
+    const s = structuredClone(state);
+    const base = s.studio.seances[0]!;
+    s.studio.seances.push(
+      { ...structuredClone(base), slug: "zen", title: "Zen" },
+      {
+        ...structuredClone(base),
+        slug: "renfo-court",
+        title: "Renfo court",
+        variantOf: "renfo-base",
+      },
+    );
+    s.versions["data/seances/zen.md"] = "v1";
+    s.versions["data/seances/renfo-court.md"] = "v1";
+    return s;
+  };
+  const options = (w: { findAll: (s: string) => { text: () => string }[] }, field: string) =>
+    w.findAll(`select[data-field=${field}] option`).map((o) => o.text());
+  const save = async (w: Awaited<ReturnType<typeof mountEditor>>["w"]) => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    return vi.mocked(api.saveNote).mock.calls.at(-1)![0].data as Record<string, unknown>;
+  };
+
+  test("type : « — » puis les cinq types ; choisir puis revenir à « — »", async () => {
+    const { w } = await mountEditor("renfo-base");
+    expect(options(w, "type")).toEqual([
+      "—",
+      "Renfo",
+      "Mobilité",
+      "Souplesse",
+      "Pause bureau",
+      "Kiné",
+    ]);
+    await w.find("select[data-field=type]").setValue("mobilite");
+    expect(unloadPrevented()).toBe(true);
+    expect((await save(w)).type).toBe("mobilite");
+    await w.find("select[data-field=type]").setValue("");
+    expect("type" in (await save(w))).toBe(false);
+  });
+
+  test("« Version courte de » : « — » + bases possibles ; choisir une base l'écrit", async () => {
+    const { w } = await mountEditor("zen", withSeances());
+    expect(w.find("label[for=se-variant]").text()).toBe("Version courte de");
+    expect(options(w, "variantOf")).toEqual(["—", "Renfo de base"]);
+    await w.find("select[data-field=variantOf]").setValue("renfo-base");
+    expect((await save(w)).variantOf).toBe("renfo-base");
+    await w.find("select[data-field=variantOf]").setValue("");
+    expect("variantOf" in (await save(w))).toBe(false);
+  });
+
+  test("séance qui a des versions courtes : select désactivé, « Base de : … »", async () => {
+    const { w } = await mountEditor("renfo-base", withSeances());
+    expect(w.find("select[data-field=variantOf]").attributes("disabled")).toBeDefined();
+    expect(w.text()).toContain("Base de : Renfo court");
+  });
+
+  test("modifié (garde de sortie) quand seul variantOf change", async () => {
+    const { w } = await mountEditor("zen", withSeances());
+    expect(unloadPrevented()).toBe(false);
+    await w.find("select[data-field=variantOf]").setValue("renfo-base");
+    expect(unloadPrevented()).toBe(true);
+  });
+
+  test("création : bases = toutes les séances qui ne sont pas des versions courtes", async () => {
+    const { w } = await mountEditor(null, withSeances());
+    expect(options(w, "variantOf")).toEqual(["—", "Renfo de base", "Zen"]);
   });
 });
 

@@ -17,7 +17,7 @@ export type SeanceForm = {
   title: string;
   quick: boolean;
   light: boolean;
-  /** Sans champ au formulaire (d'ici 11e, posés à la main dans la note) : gardés tels quels. */
+  /** Vide au formulaire = absent de la note. */
   type?: SeanceType;
   variantOf?: string;
   /** `uid` : clé locale de l'éditeur (stabilité au déplacement), jamais envoyée. */
@@ -140,6 +140,22 @@ export function programmesUsing(studio: Studio, slug: string): string[] {
       ),
     )
     .map((p) => p.slug);
+}
+
+/** Séances proposables comme base : ni elle-même, ni une version courte ; triées par titre. */
+export function variantBases(
+  studio: Studio,
+  slug: string | null,
+): { slug: string; title: string }[] {
+  return studio.seances
+    .filter((s) => s.slug !== slug && s.variantOf === undefined)
+    .map((s) => ({ slug: s.slug, title: s.title }))
+    .sort((a, b) => a.title.localeCompare(b.title, "fr"));
+}
+
+/** Slugs des versions courtes de cette séance. */
+export function variantsOf(studio: Studio, slug: string): string[] {
+  return studio.seances.filter((s) => s.variantOf === slug).map((s) => s.slug);
 }
 
 export type LibraryGroup = { key: "light" | "used" | "other"; title: string; hint: string };

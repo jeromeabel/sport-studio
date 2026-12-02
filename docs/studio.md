@@ -38,6 +38,11 @@ séance courte que le téléphone propose à la place d'une séance prévue (`li
 bundle). La liste des séances est une **bibliothèque** en trois groupes : légères (proposées par
 l'imprévu), dans un programme, hors programme. « Accès rapide » reste à part.
 
+Deux listes de l'en-tête : **Type** (renfo, mobilité, souplesse, pause bureau, kiné ; donne l'icône
+au téléphone) et **Version courte de** (la séance de base, proposée par « Plus court » au
+téléphone). « — » laisse le champ absent. Une séance qui a déjà des versions courtes montre
+« Base de : … » et ne peut pas devenir elle-même version courte.
+
 Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
 
 La grille d'un programme est compacte : séances du jour, « clé », « changé » ; la semaine en cours

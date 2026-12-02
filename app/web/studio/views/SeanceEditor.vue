@@ -3,7 +3,14 @@ import { computed, onMounted, reactive, ref, toRaw, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { ArrowDown, ArrowUp } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import type { Exercise, Seance, SeanceFrontmatter, Step } from "../../../domain/schema";
+import {
+  SEANCE_TYPES,
+  type Exercise,
+  type Seance,
+  type SeanceFrontmatter,
+  type SeanceType,
+  type Step,
+} from "../../../domain/schema";
 import {
   addPhase,
   addStep,
@@ -26,8 +33,11 @@ import {
   seancePayload,
   seanceSlugError,
   splitFieldErrors,
+  variantBases,
+  variantsOf,
   type SeanceForm,
 } from "../seance";
+import { SEANCE_TYPE_LABEL } from "../../lib/seance-icons";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 import ExercisePicker from "../components/ExercisePicker.vue";
@@ -70,6 +80,29 @@ const exerciseName = (s: string | undefined) =>
 const usedIn = computed(() =>
   store.state && props.slug ? programmesUsing(store.state.studio, props.slug) : [],
 );
+
+const bases = computed(() => (store.state ? variantBases(store.state.studio, props.slug) : []));
+/** Titres des versions courtes de cette séance : une base ne peut pas devenir version courte. */
+const baseOf = computed(() => {
+  if (!store.state || !props.slug) return [];
+  const seances = store.state.studio.seances;
+  return variantsOf(store.state.studio, props.slug).map(
+    (v) => seances.find((s) => s.slug === v)?.title ?? v,
+  );
+});
+/** Base absente des choix (note posée à la main, base introuvable) : gardée, montrée telle quelle. */
+const strayBase = computed(() =>
+  form.variantOf && !bases.value.some((b) => b.slug === form.variantOf) ? form.variantOf : null,
+);
+// Vide au select = absent de la note (jamais `type: ""` ni `variantOf: ""`).
+const typeField = computed({
+  get: () => form.type ?? "",
+  set: (v: string) => (form.type = v ? (v as SeanceType) : undefined),
+});
+const variantField = computed({
+  get: () => form.variantOf ?? "",
+  set: (v: string) => (form.variantOf = v || undefined),
+});
 
 /** Copie hors proxy : les opérations du domaine passent par `structuredClone`. */
 const current = (): SeanceForm => structuredClone({ ...toRaw(form), phases: toRaw(form.phases) });
@@ -297,6 +330,39 @@ async function reload(): Promise<void> {
             <input v-model="form.light" type="checkbox" data-field="light" />
             Séance légère (remplacement en cas d'imprévu)
           </label>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="se-type" class="text-sm text-muted-foreground">Type</label>
+            <select
+              id="se-type"
+              v-model="typeField"
+              data-field="type"
+              class="rounded-md border border-border bg-background px-2 py-1"
+            >
+              <option value="">—</option>
+              <option v-for="t in SEANCE_TYPES" :key="t" :value="t">
+                {{ SEANCE_TYPE_LABEL[t] }}
+              </option>
+            </select>
+          </div>
+          <div class="flex min-w-64 flex-col gap-1">
+            <label for="se-variant" class="text-sm text-muted-foreground">Version courte de</label>
+            <select
+              id="se-variant"
+              v-model="variantField"
+              data-field="variantOf"
+              :disabled="baseOf.length > 0"
+              class="rounded-md border border-border bg-background px-2 py-1 disabled:text-muted-foreground"
+            >
+              <option value="">—</option>
+              <option v-for="b in bases" :key="b.slug" :value="b.slug">{{ b.title }}</option>
+              <option v-if="strayBase" :value="strayBase">{{ strayBase }}</option>
+            </select>
+          </div>
+          <p v-if="baseOf.length" class="pb-1 text-sm text-muted-foreground">
+            Base de : {{ baseOf.join(", ") }}
+          </p>
         </div>
         <p v-if="creating && slug && slugError" class="text-sm text-destructive">
           {{ slugError }}

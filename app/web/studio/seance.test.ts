@@ -8,6 +8,8 @@ import {
   seancePayload,
   seanceSlugError,
   splitFieldErrors,
+  variantBases,
+  variantsOf,
   type SeanceForm,
 } from "./seance";
 
@@ -71,12 +73,15 @@ describe("seancePayload", () => {
     expect(data.phases[0].steps[1].days).toEqual(["lun", "jeu"]);
   });
 
-  test("type et variantOf gardés (pas de champ au formulaire d'ici 11e), absents si vides", () => {
+  test("type et variantOf écrits, absents si vides ou indéfinis", () => {
     expect("type" in seancePayload(form()).data).toBe(false);
     expect("variantOf" in seancePayload(form()).data).toBe(false);
     const { data } = seancePayload({ ...form(), type: "renfo", variantOf: "renfo-base" });
     expect(data.type).toBe("renfo");
     expect(data.variantOf).toBe("renfo-base");
+    const cleared = seancePayload({ ...form(), type: undefined, variantOf: undefined }).data;
+    expect("type" in cleared).toBe(false);
+    expect("variantOf" in cleared).toBe(false);
   });
 
   test("light vrai écrit, faux absent", () => {
@@ -167,5 +172,39 @@ describe("libraryGroup", () => {
     expect(libraryGroup({ light: true }, ["automne"])).toBe("light");
     expect(libraryGroup({}, ["automne"])).toBe("used");
     expect(libraryGroup({ light: false }, [])).toBe("other");
+  });
+});
+
+describe("variantBases / variantsOf", () => {
+  const seance = (slug: string, title: string, variantOf?: string): Seance =>
+    ({ slug, title, notes: "", phases: [], ...(variantOf ? { variantOf } : {}) }) as Seance;
+  const studio: Studio = {
+    exercises: [],
+    conseils: [],
+    programmes: [],
+    seances: [
+      seance("zen", "Zen du soir"),
+      seance("a", "Renfo A"),
+      seance("a-court", "Renfo A court", "a"),
+      seance("bureau", "Bureau"),
+      seance("a-mini", "Renfo A mini", "a"),
+    ],
+  };
+
+  test("bases : ni elle-même, ni une version courte ; triées par titre", () => {
+    expect(variantBases(studio, "a")).toEqual([
+      { slug: "bureau", title: "Bureau" },
+      { slug: "zen", title: "Zen du soir" },
+    ]);
+    expect(variantBases(studio, "a-court").map((b) => b.slug)).toEqual(["bureau", "a", "zen"]);
+  });
+
+  test("création (slug nul) : toutes les séances sans variantOf", () => {
+    expect(variantBases(studio, null).map((b) => b.slug)).toEqual(["bureau", "a", "zen"]);
+  });
+
+  test("versions courtes d'une séance", () => {
+    expect(variantsOf(studio, "a")).toEqual(["a-court", "a-mini"]);
+    expect(variantsOf(studio, "zen")).toEqual([]);
   });
 });

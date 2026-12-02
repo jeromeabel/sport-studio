@@ -83,9 +83,9 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 Frontmatter : `title`, `quick` (facultatif), `light` (facultatif : séance légère, proposée en
 remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `kine`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
-compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Le
-studio n'a pas encore de champ pour `type` et `variantOf` : ils se posent à la main dans la note et
-le studio les garde en enregistrant.
+compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Au
+studio, l'éditeur de séance les règle par deux listes : « Type » et « Version courte de » (vide =
+champ absent ; une séance qui sert déjà de base ne peut pas devenir version courte).
 Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la séance), `slug`
 (exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
 `status?` (`paused` | `caution`).
