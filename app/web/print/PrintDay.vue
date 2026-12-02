@@ -46,6 +46,17 @@ const expected = computed(() =>
     0,
   ),
 );
+/** Colonnes de la grille : plus d'étapes, plus de colonnes, pour que la fiche tienne sur une page. */
+const stepCount = (sheet: (typeof all.value)[number]) =>
+  sheet.parts.reduce(
+    (n, p) =>
+      p.kind === "seance" ? n + p.sheet.phases.reduce((k, ph) => k + ph.steps.length, 0) : n,
+    0,
+  );
+const columns = (sheet: (typeof all.value)[number]) => {
+  const n = stepCount(sheet);
+  return n > 16 ? 5 : n > 9 ? 4 : 3;
+};
 const weekOptions = computed(() =>
   Array.from({ length: programme.value?.weeks ?? 0 }, (_, i) => ({
     value: String(i + 1),
@@ -91,7 +102,11 @@ const selectDay = (e: Event) => {
     <p v-else-if="!programme" class="p-4">Aucun programme dans le bundle.</p>
     <p v-else-if="sheets.length === 0" class="p-4">Rien de prévu cette semaine.</p>
     <template v-else>
-      <article v-for="sheet in sheets" :key="sheet.day" class="print-sheet print-sheet-day">
+      <article
+        v-for="sheet in sheets"
+        :key="sheet.day"
+        :class="['print-sheet', 'print-sheet-day', `print-cols-${columns(sheet)}`]"
+      >
         <table class="print-frame">
           <thead>
             <tr>
@@ -126,16 +141,16 @@ const selectDay = (e: Event) => {
                         <span>{{ phase.title }}</span>
                         <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
                       </h3>
-                      <ul class="print-rows">
-                        <li v-for="step in phase.steps" :key="step.id" class="print-row">
-                          <PostureImg v-if="step.image" :path="step.image" />
-                          <div>
-                            <p class="print-label">
-                              <strong>{{ step.label }}</strong>
-                            </p>
-                            <p v-if="step.text" class="print-text">{{ step.text }}</p>
-                            <p v-if="step.caution" class="print-caution">{{ PRINT_CAUTION }}</p>
+                      <ul class="print-cards">
+                        <li v-for="step in phase.steps" :key="step.id" class="print-card">
+                          <p class="print-label">
+                            <strong>{{ step.label }}</strong>
+                          </p>
+                          <div v-if="step.image" class="print-figure">
+                            <PostureImg :path="step.image" />
                           </div>
+                          <p v-if="step.text" class="print-text print-dose">{{ step.text }}</p>
+                          <p v-if="step.caution" class="print-caution">{{ PRINT_CAUTION }}</p>
                         </li>
                       </ul>
                     </section>
