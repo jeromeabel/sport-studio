@@ -490,6 +490,10 @@ body {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+  .bg-page,
+  .bg-background {
+    background: #fff !important;
+  }
   .print-sheet {
     padding: 0;
     break-after: page;

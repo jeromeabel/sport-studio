@@ -11,6 +11,7 @@ blocks:
       lun: { items: [{ seance: renfo-demo, main: true }] }
       mer: { items: [{ activity: marche, label: Marche 30 min, main: true }] }
       jeu: { items: [{ seance: renfo-demo, main: true }, { seance: pause-bureau }] }
+      sam: { items: [{ seance: circuit-demo-long, main: true }] }
   - weeks: 2
     days:
       lun: { items: [{ seance: renfo-demo, main: true }] }

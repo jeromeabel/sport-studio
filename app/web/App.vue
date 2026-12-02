@@ -40,7 +40,10 @@ armMidnight();
 onUnmounted(() => clearTimeout(midnight));
 const immersive = computed(() => route.meta.immersive === true);
 // Téléphone : colonne posée au milieu du grand écran. Studio (dev) et impression restent pleine largeur.
-const columnar = computed(() => !immersive.value && !route.path.startsWith("/studio"));
+const columnar = computed(
+  () =>
+    !immersive.value && !route.path.startsWith("/studio") && !route.path.startsWith("/imprimer"),
+);
 
 // Studio : dev seulement (la route n'existe pas dans le build).
 const devStudio = import.meta.env.DEV;

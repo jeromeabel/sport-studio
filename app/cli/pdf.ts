@@ -1,5 +1,6 @@
 /**
- * Fiches séance et calendriers mensuels en PDF (A4 paysage), via les vues d'impression de l'appli.
+ * Fiches du jour (A4 portrait, un fichier par jour prévu), fiches séance et calendriers mensuels
+ * (A4 paysage) en PDF, via les vues d'impression de l'appli.
  *
  *   pnpm pdf                  bundle réel compilé en mémoire, date du jour
  *   pnpm pdf --demo           studio fictif (app/demo/studio), lundi 2026-11-30
@@ -19,6 +20,7 @@ import { compileBundleZip } from "../node/bundle-zip.ts";
 import { localDate } from "../node/compile-disk.ts";
 import { pdfNames } from "../node/pdf-names.ts";
 import { programmeMonths } from "../domain/print.ts";
+import { DAYS, type Day } from "../domain/schema.ts";
 
 const DEMO_DATE = "2026-11-30T09:00:00"; // lundi, semaine 1 du programme de démonstration
 
@@ -93,7 +95,6 @@ if (requested !== null && programme && (requested < 1 || requested > programme.w
 }
 const week = programme ? (requested ?? programmeWeek(programme, date).week) : null;
 const months = programme ? programmeMonths(programme) : [];
-const names = pdfNames({ date, week, months });
 
 const app = await startApp(args.url);
 const errors: string[] = [];
@@ -115,7 +116,18 @@ try {
   await importInPage(page, url, zip);
   await mkdir(outDir, { recursive: true });
 
+  // Jours qui ont une fiche : la vue d'ensemble les liste ; sans programme, aucun fichier de jour.
+  let days: Day[] = [];
+  if (week !== null) {
+    await page.goto(url(`/imprimer/jour?semaine=${week}`));
+    await page.getByTestId("print-root").waitFor({ timeout: 10_000 });
+    const listed = (await page.getByTestId("print-root").getAttribute("data-days")) ?? "";
+    days = DAYS.filter((d) => listed.split(",").includes(d));
+  }
+  const names = pdfNames({ date, week, months, days });
+
   const views: { path: string; file: string }[] = [
+    ...days.map((d) => ({ path: `/imprimer/jour/${d}?semaine=${week}`, file: names.days[d]! })),
     {
       path: `/imprimer/seances${week === null ? "" : `?semaine=${week}`}`,
       file: names.seances,
