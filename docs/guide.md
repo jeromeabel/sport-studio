@@ -95,8 +95,8 @@ mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes 
 Dans l'appli : `#/imprimer/jour/lun?semaine=N` (lien « Imprimer la fiche » en bas de la page d'un
 jour, ou « Jours » dans Données), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
 (bouton Imprimer, ou `Ctrl+P`). Les étapes en pause ne sont jamais imprimées ; seuls les
-ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Choix de mise en
-page décidés avec toi le 2026-12-02 : une page par jour, postures de même taille, accent rouille
+ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Mise en
+page : une page par jour, postures de même taille, accent rouille
 seulement sur le filet d'en-tête.
 
 ```bash

@@ -24,4 +24,4 @@ phases:
       - { id: cir14, slug: pont-fessier, label: Pont fessier 14, detail: "2 × 10", dose: { sets: 2, reps: 10 } }
       - { id: cir15, slug: gainage-lateral, label: Gainage latéral 15, detail: "2 × 10", dose: { sets: 2, reps: 10 } }
 ---
-Séance longue de démonstration, pour vérifier une fiche sur deux pages.
+Séance longue de démonstration, pour vérifier une fiche du jour dense (4 colonnes).

@@ -36,7 +36,7 @@ async function mountView(url: string, bundle: Bundle | null = withRules) {
 }
 
 describe("PrintMonth", () => {
-  test("décembre : titre, bloc 2, règles, consulter", async () => {
+  test("décembre : titre, objectif, bloc 2, pied de sécurité sans règles", async () => {
     const w = await mountView("/imprimer/mois/2026-12");
     expect(w.text()).toContain("Sport — décembre 2026");
     expect(w.text()).toContain("★ bloc 2");
@@ -44,7 +44,7 @@ describe("PrintMonth", () => {
     expect(w.find(".print-rules").exists()).toBe(false);
     for (const t of PRINT_SAFETY) expect(w.get(".print-foot").text()).toContain(t);
     expect(w.get("header").text()).not.toContain("P ·");
-    expect(w.get("header").text()).toContain("g");
+    expect(w.get("header .print-meta").text()).toBe("g");
     const mer = w.findAll(".print-cell").filter((c) => c.text().includes("Marche"))[0]!;
     expect(mer.findAll(".print-box")).toHaveLength(1);
     expect(mer.get("li.print-main").text()).toContain("Marche");
