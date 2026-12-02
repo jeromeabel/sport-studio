@@ -42,6 +42,9 @@ export const PRINT_SAFETY = [
   "Consulter sans attendre : engourdissement, perte de force, douleur continue, réveils nocturnes.",
 ] as const;
 
+/** Avertissement d'une étape `caution`, en texte sur la fiche. */
+export const PRINT_CAUTION = "⚠ Prudence : passer à la moindre douleur";
+
 /** Semaines contiguës du bloc qui contient `week`. */
 export function blockWeeks(p: BundleProgramme, week: number): { from: number; to: number } {
   const block = p.schedule.find((w) => w.week === week)?.block;

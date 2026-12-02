@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { blockWeeks, daySheets, weeksLabel } from "../../domain/print";
+import { PRINT_CAUTION, blockWeeks, daySheets, weeksLabel } from "../../domain/print";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 import PostureImg from "./PostureImg.vue";
@@ -123,7 +123,7 @@ const selectDay = (e: Event) => {
                       class="print-dayphase"
                     >
                       <h3>
-                        {{ phase.title }}
+                        <span>{{ phase.title }}</span>
                         <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
                       </h3>
                       <ul class="print-rows">
@@ -134,9 +134,7 @@ const selectDay = (e: Event) => {
                               <strong>{{ step.label }}</strong>
                             </p>
                             <p v-if="step.text" class="print-text">{{ step.text }}</p>
-                            <p v-if="step.caution" class="print-caution">
-                              ⚠ Prudence : passer à la moindre douleur
-                            </p>
+                            <p v-if="step.caution" class="print-caution">{{ PRINT_CAUTION }}</p>
                           </div>
                         </li>
                       </ul>

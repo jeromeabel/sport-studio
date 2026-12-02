@@ -8,6 +8,7 @@ import { printBundle } from "../../test/fixtures/print-bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
+import { PRINT_SAFETY } from "../../domain/print";
 import PrintSeances from "./PrintSeances.vue";
 
 async function mountView(url: string, withBundle = true) {
@@ -33,17 +34,26 @@ describe("PrintSeances", () => {
     expect(sheets[0]!.text()).toContain("Renfo");
     expect(sheets[2]!.text()).toContain("Bureau");
     expect(sheets[0]!.text()).toContain("Lun · Ven");
-    expect(sheets[0]!.text()).toContain("P · semaine 1/4");
+    expect(sheets[0]!.text()).toContain("semaines 1 à 2");
+    expect(sheets[0]!.text()).not.toContain("P · semaine 1/4");
+    expect(w.find(".print-box").exists()).toBe(false);
+    expect(w.text()).not.toContain("①");
+    for (const s of sheets) for (const t of PRINT_SAFETY) expect(s.text()).toContain(t);
+    const cards = sheets[0]!.findAll(".print-card");
+    const squat = cards.find((c) => c.text().includes("Squat"))!;
+    expect(squat.text()).toContain("Lun");
+    const gain = cards.find((c) => c.text().includes("Gainage"))!;
+    expect(gain.find(".print-days").exists()).toBe(false);
   });
 
   test("?semaine=3 : dose du bloc 2 ; invalide : semaine courante", async () => {
     const r3 = await mountView("/imprimer/seances?semaine=3");
     expect(r3.w.text()).toContain("3 × 12 rép.");
     const bad = await mountView("/imprimer/seances?semaine=99");
-    expect(bad.w.text()).toContain("semaine 1/4");
+    expect(bad.w.text()).toContain("semaines 1 à 2");
     expect(bad.w.text()).toContain("3 × 10 pompes");
     const abc = await mountView("/imprimer/seances?semaine=abc");
-    expect(abc.w.text()).toContain("semaine 1/4");
+    expect(abc.w.text()).toContain("semaines 1 à 2");
   });
 
   test("paused absente, prudence en texte, compteur d'images", async () => {
@@ -65,7 +75,7 @@ describe("PrintSeances", () => {
     await router.isReady();
     const w = mount(PrintSeances, { global: { plugins: [router] } });
     await flushPromises();
-    expect(w.text()).toContain("semaine 1/4");
+    expect(w.text()).toContain("semaines 1 à 2");
     expect((w.get("[data-testid=print-select]").element as HTMLSelectElement).value).toBe("1");
   });
 

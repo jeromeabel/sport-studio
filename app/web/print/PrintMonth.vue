@@ -4,11 +4,10 @@ import { useRoute, useRouter } from "vue-router";
 import { monthGrid, monthTitle, programmeMonths } from "../../domain/print";
 import { useAppStore } from "../stores/app";
 import PrintBar from "./PrintBar.vue";
+import PrintFoot from "./PrintFoot.vue";
 import { parseMonth } from "./print-params";
 
 const DAY_HEADS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const CONSULT =
-  "Consulter sans attendre : engourdissement, perte de force, douleur continue, réveils nocturnes.";
 
 const store = useAppStore();
 const route = useRoute();
@@ -37,8 +36,8 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
     <article v-else class="print-sheet print-month">
       <header class="print-head">
         <h1>Sport — {{ monthTitle(month) }}</h1>
-        <p class="print-meta">
-          {{ [programme.name, programme.goal].filter(Boolean).join(" · ") }}
+        <p v-if="programme.goal" class="print-meta">
+          {{ programme.goal }}
         </p>
       </header>
       <table class="print-table" :style="{ '--rows': rows.length }">
@@ -63,7 +62,7 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
               <span class="print-day">{{ Number(c.date.slice(8)) }}</span>
               <ul>
                 <li v-for="(it, i) in c.items" :key="i" :class="{ 'print-main': it.main }">
-                  <span class="print-box" aria-hidden="true"></span>
+                  <span v-if="it.main" class="print-box" aria-hidden="true"></span>
                   <span>{{ it.label }}</span>
                 </li>
               </ul>
@@ -71,17 +70,7 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
           </tr>
         </tbody>
       </table>
-      <footer class="print-foot">
-        <div v-if="programme.rules.length" class="print-rules">
-          <section v-for="(r, ri) in programme.rules" :key="ri">
-            <h3>{{ r.title }}</h3>
-            <ul>
-              <li v-for="(it, ii) in r.items" :key="ii">{{ it }}</li>
-            </ul>
-          </section>
-        </div>
-        <p>{{ CONSULT }}</p>
-      </footer>
+      <PrintFoot />
     </article>
   </div>
 </template>

@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { seanceSheets } from "../../domain/print";
+import { PRINT_CAUTION, blockWeeks, seanceSheets, weeksLabel } from "../../domain/print";
 import type { Day } from "../../domain/schema";
+import { seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 import PostureImg from "./PostureImg.vue";
 import PrintBar from "./PrintBar.vue";
+import PrintFoot from "./PrintFoot.vue";
 import { parseWeek } from "./print-params";
 
-const FOOTER = [
-  "Douleur > 3/10 : on arrête l'exercice, pas la séance.",
-  "Consulter sans attendre : engourdissement, perte de force, douleur continue, réveils nocturnes.",
-];
 const DAY_ABBR: Record<Day, string> = {
   lun: "Lun",
   mar: "Mar",
@@ -21,7 +19,6 @@ const DAY_ABBR: Record<Day, string> = {
   sam: "Sam",
   dim: "Dim",
 };
-const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
 
 const store = useAppStore();
 const route = useRoute();
@@ -33,6 +30,9 @@ const week = computed(() =>
 );
 const sheets = computed(() =>
   store.bundle ? seanceSheets(store.bundle, week.value, store.adjustments) : [],
+);
+const range = computed(() =>
+  programme.value && week.value !== null ? weeksLabel(blockWeeks(programme.value, week.value)) : "",
 );
 const expected = computed(() =>
   sheets.value.reduce(
@@ -70,13 +70,14 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
             <tr>
               <td>
                 <header class="print-head">
-                  <h1>{{ sheet.title }}</h1>
+                  <h1>
+                    <component :is="seanceIcon(sheet.type)" class="print-icon" aria-hidden="true" />
+                    {{ sheet.title }}
+                  </h1>
                   <p v-if="sheet.plannedDays.length" class="print-planned">
                     {{ sheet.plannedDays.map((d) => DAY_ABBR[d]).join(" · ") }}
                   </p>
-                  <p v-if="programme && week !== null" class="print-meta">
-                    {{ programme.name }} · semaine {{ week }}/{{ programme.weeks }}
-                  </p>
+                  <p v-if="range" class="print-meta">{{ range }}</p>
                 </header>
               </td>
             </tr>
@@ -89,26 +90,20 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
                 </p>
                 <section v-for="(phase, pi) in sheet.phases" :key="pi" class="print-phase">
                   <h2>
-                    <span class="print-num">{{ CIRCLED[pi] ?? pi + 1 }}</span>
-                    <span>
-                      {{ phase.title }}
-                      <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
-                    </span>
+                    <span class="print-phase-title">{{ phase.title }}</span>
+                    <small v-if="phase.subtitle">{{ phase.subtitle }}</small>
                   </h2>
                   <ul class="print-grid">
                     <li v-for="step in phase.steps" :key="step.id" class="print-card">
                       <PostureImg v-if="step.image" :path="step.image" />
                       <p class="print-label">
-                        <span class="print-box" aria-hidden="true"></span>
                         <strong>{{ step.label }}</strong>
                       </p>
                       <p v-if="step.text" class="print-text">{{ step.text }}</p>
                       <p v-if="step.days.length" class="print-days">
                         <span v-for="d in step.days" :key="d">{{ DAY_ABBR[d] }}</span>
                       </p>
-                      <p v-if="step.caution" class="print-caution">
-                        ⚠ Prudence : passer à la moindre douleur
-                      </p>
+                      <p v-if="step.caution" class="print-caution">{{ PRINT_CAUTION }}</p>
                     </li>
                   </ul>
                 </section>
@@ -118,9 +113,7 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
           <tfoot>
             <tr>
               <td>
-                <footer class="print-foot">
-                  <p v-for="t in FOOTER" :key="t">{{ t }}</p>
-                </footer>
+                <PrintFoot />
               </td>
             </tr>
           </tfoot>

@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, test } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
+import { PRINT_SAFETY } from "../../domain/print";
 import { printBundle } from "../../test/fixtures/print-bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
@@ -39,8 +40,15 @@ describe("PrintMonth", () => {
     const w = await mountView("/imprimer/mois/2026-12");
     expect(w.text()).toContain("Sport — décembre 2026");
     expect(w.text()).toContain("★ bloc 2");
-    expect(w.text()).toContain("Repos 60 s");
-    expect(w.text()).toContain("Consulter sans attendre");
+    expect(w.text()).not.toContain("Repos 60 s");
+    expect(w.find(".print-rules").exists()).toBe(false);
+    for (const t of PRINT_SAFETY) expect(w.get(".print-foot").text()).toContain(t);
+    expect(w.get("header").text()).not.toContain("P ·");
+    expect(w.get("header").text()).toContain("g");
+    const mer = w.findAll(".print-cell").filter((c) => c.text().includes("Marche"))[0]!;
+    expect(mer.findAll(".print-box")).toHaveLength(1);
+    expect(mer.get("li.print-main").text()).toContain("Marche");
+    expect(mer.get(".print-box").element.closest("li")!.textContent).toContain("Marche");
     expect(w.findAll("tbody tr").length).toBeGreaterThanOrEqual(4);
   });
 
