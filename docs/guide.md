@@ -34,7 +34,7 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Construire l'appli | `pnpm build` | `dist/`, servi sous `/sport-studio/` (GitHub Pages) |
 | Voir le build comme en vrai | `pnpm preview` | <http://localhost:4173/sport-studio/>, avec service worker et hors ligne |
 | Captures des écrans | `pnpm captures` | `data/captures/<horodatage>/` (voir § 4) |
-| Fiches et calendrier en PDF | `pnpm pdf` | `data/pdf/` (voir § Imprimer) |
+| Fiches du jour, fiches séance et calendrier en PDF | `pnpm pdf` | `data/pdf/` (voir § Imprimer) |
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 
 Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : écran Données,
@@ -87,10 +87,17 @@ Une mise à jour de l'appli arrive seule à la réouverture suivante (service wo
 
 ## Imprimer
 
-Deux vues d'impression (A4 paysage, fond blanc, lisibles en noir et blanc) : les **fiches séance**
-(une page par séance, doses de la semaine, cases à cocher) et le **calendrier du mois**.
-Dans l'appli, ce sont les routes `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
-(bouton Imprimer, ou `Ctrl+P`). Les étapes en pause ne sont jamais imprimées.
+Trois vues d'impression, fond blanc, lisibles en noir et blanc : la **fiche du jour** (une page A4
+portrait par jour de la semaine, sans date : une grille de cartes avec nom, posture et dose, toutes
+les postures à la même taille ; élément principal, autres séances, activités, puis pause bureau),
+les **fiches séance** (A4 paysage, une page par séance, doses de la semaine) et le **calendrier du
+mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes de sécurité.
+Dans l'appli : `#/imprimer/jour/lun?semaine=N` (lien « Imprimer la fiche » en bas de la page d'un
+jour, ou « Jours » dans Données), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
+(bouton Imprimer, ou `Ctrl+P`). Les étapes en pause ne sont jamais imprimées ; seuls les
+ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Choix de mise en
+page décidés avec toi le 2026-12-02 : une page par jour, postures de même taille, accent rouille
+seulement sur le filet d'en-tête.
 
 ```bash
 pnpm pdf                   # tes notes (compilées en mémoire), semaine du jour
@@ -99,8 +106,9 @@ pnpm pdf --date 2026-12-03 # simuler un autre jour
 pnpm pdf --demo            # studio fictif, écrit dans data/pdf/demo/
 ```
 
-Sortie dans `data/pdf/` (gitignoré) : `AAAAMMJJ_seances-sN.pdf` et un
-`AAAAMMJJ_mois-AAAA-MM.pdf` par mois du programme. Options communes avec `captures` :
+Sortie dans `data/pdf/` (gitignoré) : `AAAAMMJJ_lundi.pdf` à `AAAAMMJJ_dimanche.pdf` (un par jour
+qui a une fiche), `AAAAMMJJ_seances-sN.pdf` et un `AAAAMMJJ_mois-AAAA-MM.pdf` par mois du
+programme. Options communes avec `captures` :
 `--bundle chemin.zip`, `--url http://localhost:4173/sport-studio/`.
 
 ## 4. Vérifier l'appli

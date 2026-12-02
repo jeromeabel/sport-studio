@@ -103,6 +103,18 @@ describe("DayView", () => {
     expect(w.get("h1").text()).toBe("Lundi 30 novembre");
   });
 
+  test("jour avec fiche : lien Imprimer la fiche vers le jour et la semaine", async () => {
+    const { w } = await mountDay("2026-11-30"); // lundi, semaine 1 du bloc
+    const link = w.get("[data-testid=print-day]");
+    expect(link.text()).toBe("Imprimer la fiche");
+    expect(link.attributes("href")).toBe("/imprimer/jour/lun?semaine=1");
+  });
+
+  test("jour sans fiche ou hors programme : pas de lien Imprimer", async () => {
+    expect((await mountDay("2026-12-01")).w.find("[data-testid=print-day]").exists()).toBe(false); // mardi, rien de prévu
+    expect((await mountDay("2026-11-23")).w.find("[data-testid=print-day]").exists()).toBe(false); // avant le programme
+  });
+
   test("‹ Calendrier mène à /calendrier", async () => {
     const { w, router } = await mountDay("2026-11-30");
     await tap(w, "Calendrier");

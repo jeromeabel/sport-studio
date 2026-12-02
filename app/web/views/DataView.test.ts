@@ -76,7 +76,10 @@ describe("DataView", () => {
     const { w } = await mountView();
     expect(w.find("[data-testid=print-links]").exists()).toBe(false);
     await pick(w, fileOf(validZip()), "[role=status]");
-    expect(w.get("[data-testid=print-links]").findAll("a")).toHaveLength(2);
+    expect(w.get("[data-testid=print-links]").findAll("a")).toHaveLength(3);
+    const jours = w.get("[data-testid=print-links]").findAll("a")[2]!;
+    expect(jours.text()).toBe("Jours");
+    expect(jours.attributes("href")).toBe("/imprimer/jour");
   });
 
   test("import invalide : titre d'échec et bundle précédent toujours affiché", async () => {

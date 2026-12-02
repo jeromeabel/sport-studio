@@ -240,6 +240,12 @@ async function onPick(e: Event) {
           >
             Mois
           </RouterLink>
+          <RouterLink
+            :to="{ name: 'print-day' }"
+            class="inline-flex min-h-12 items-center rounded-md border border-border px-4 underline"
+          >
+            Jours
+          </RouterLink>
         </div>
       </div>
 
