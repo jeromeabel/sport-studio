@@ -45,6 +45,7 @@ export const PRINT_SAFETY = [
 /** Semaines contiguës du bloc qui contient `week`. */
 export function blockWeeks(p: BundleProgramme, week: number): { from: number; to: number } {
   const block = p.schedule.find((w) => w.week === week)?.block;
+  if (block === undefined) return { from: week, to: week };
   let from = week;
   let to = week;
   while (p.schedule.find((w) => w.week === from - 1)?.block === block) from -= 1;

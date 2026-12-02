@@ -171,6 +171,7 @@ describe("semaines du bloc", () => {
   test("blockWeeks et weeksLabel", () => {
     expect(blockWeeks(programme, 1)).toEqual({ from: 1, to: 2 });
     expect(blockWeeks(programme, 4)).toEqual({ from: 3, to: 4 });
+    expect(blockWeeks(programme, 99)).toEqual({ from: 99, to: 99 });
     expect(weeksLabel({ from: 3, to: 4 })).toBe("semaines 3 à 4");
     expect(weeksLabel({ from: 3, to: 3 })).toBe("semaine 3");
   });
