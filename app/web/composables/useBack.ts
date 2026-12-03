@@ -72,18 +72,25 @@ export function useBack(fallback?: RouteLocationRaw) {
   return { label, to, go };
 }
 
-/** Délai au-delà duquel un retour arrière qui n'a pas navigué est tenu pour fini. */
+/** Délai au-delà duquel un retour arrière qui n'a pas commencé de navigation est tenu pour fini. */
 const BACK_TIMEOUT_MS = 1000;
 
-/** Attend la fin de la prochaine navigation (ou le délai : `back` sans entrée ne navigue pas). */
+/**
+ * Attend la fin de la prochaine navigation. Le délai ne vaut que si aucune navigation ne commence
+ * (`back` sans entrée) : une navigation commencée, même lente, est attendue jusqu'au bout.
+ */
 const nextNavigation = (router: Router): Promise<void> =>
   new Promise((resolve) => {
     const done = (): void => {
-      off();
+      offStart();
+      offEnd();
       clearTimeout(timer);
       resolve();
     };
-    const off = router.afterEach(done);
+    const offStart = router.beforeEach(() => {
+      clearTimeout(timer);
+    });
+    const offEnd = router.afterEach(done);
     const timer = setTimeout(done, BACK_TIMEOUT_MS);
   });
 

@@ -11,7 +11,7 @@ import { isSessionActive } from "../../domain/home";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
-import type { Day, Dose } from "../../domain/schema";
+import { isActivityId, type Day, type Dose } from "../../domain/schema";
 import { dayOf, effectiveItems, principalItem, programmeWeek, weekAt } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import ConseilList from "@/components/ConseilList.vue";
@@ -78,7 +78,7 @@ const replaces = computed(() => {
 /**
  * Les gestes d'imprévu (« La prévoir ») ne valent que pour une séance, jamais une activité.
  * Décidé par l'élément principal du jour vu (un slug de séance peut valoir un id d'activité) ;
- * hors programme, par les séances du bundle.
+ * sans élément principal, par les séances du bundle (un id d'activité reste une activité).
  */
 const replacesSeance = computed(() => {
   const r = replaces.value;
@@ -93,7 +93,7 @@ const replacesSeance = computed(() => {
       if (main) return "seance" in main && main.seance === r;
     }
   }
-  return b.seances.some((s) => s.slug === r);
+  return !isActivityId(r) && b.seances.some((s) => s.slug === r);
 });
 /** `autre=1` : venue de « Autre chose » un jour passé sans séance à remplacer. */
 const fromOther = computed(() => route.query.autre === "1");

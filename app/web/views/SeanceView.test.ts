@@ -149,6 +149,17 @@ describe("SeanceView", () => {
     expect(w.text()).toContain("La prévoir aujourd'hui");
   });
 
+  test("hors programme, replaces=footing (activité) et séance « footing » au bundle : pas de « La prévoir »", async () => {
+    const renfo = bundleFixture.seances.find((s) => s.slug === "renfo")!;
+    const bundle = {
+      ...bundleFixture,
+      seances: [...bundleFixture.seances, { ...renfo, slug: "footing", title: "Footing" }],
+      programme: null,
+    };
+    const w = await mountSeance("/seance/mixte?replaces=footing", [], "2026-11-23", [], bundle);
+    expect(w.text()).not.toContain("La prévoir");
+  });
+
   test("sans replaces : pas de « La prévoir aujourd'hui »", async () => {
     const w = await mountSeance("/seance/renfo");
     expect(w.text()).not.toContain("La prévoir aujourd'hui");

@@ -217,4 +217,16 @@ describe("leavePlayer", () => {
     spy.mockRestore();
     expect(router.currentRoute.value.name).toBe("home");
   });
+
+  test("retour arrière lent (> délai) : attendu jusqu'au bout, la fiche séance ne reste pas derrière", async () => {
+    await router.push("/");
+    await router.push("/seance/x");
+    await router.push("/seance/x/go");
+    const off = router.beforeEach(() => new Promise<void>((r) => setTimeout(r, 1500)));
+    await leavePlayer(router);
+    off();
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    expect(router.options.history.state.back).toBeNull();
+  }, 5000);
 });
