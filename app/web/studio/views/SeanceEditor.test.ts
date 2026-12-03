@@ -97,7 +97,7 @@ const Stub = { template: "<div />" };
 // Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null, initial: StudioState = state) {
+async function mountEditor(slug: string | null, initial: StudioState = state, from?: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -110,7 +110,10 @@ async function mountEditor(slug: string | null, initial: StudioState = state) {
   await router.isReady();
   const store = useStudioStore();
   store.state = structuredClone(initial);
-  const w = mount(SeanceEditor, { props: { slug }, global: { plugins: [router] } });
+  const w = mount(SeanceEditor, {
+    props: { slug, ...(from ? { from } : {}) },
+    global: { plugins: [router] },
+  });
   await flushPromises();
   return { w, router };
 }
@@ -256,6 +259,27 @@ describe("SeanceEditor", () => {
       base: null,
     });
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/pause-cafe");
+  });
+});
+
+describe("SeanceEditor : dupliquer", () => {
+  test("`from` : la création part d'une copie, titre « (copie) », rien d'écrasé", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w } = await mountEditor(null, state, "renfo-base");
+    expect(inputValue(w.find("[data-field=title]"))).toBe("Renfo de base (copie)");
+    expect(inputValue(w.find("[data-field=slug]"))).toBe("renfo-de-base-copie");
+    expect(stepIds(w, 1)).toEqual(["pont-1"]);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    const call = vi.mocked(api.saveNote).mock.calls[0]![0] as unknown as Record<string, unknown>;
+    expect(call).toMatchObject({ kind: "seance", slug: "renfo-de-base-copie", base: null });
+    expect(call.data).toEqual({
+      title: "Renfo de base (copie)",
+      phases: state.studio.seances[0]!.phases,
+    });
+    expect(call.body).toBe("Séance simple.");
+    // La séance copiée ne bouge pas.
+    expect(useStudioStore().state!.studio.seances[0]!.title).toBe("Renfo de base");
   });
 });
 

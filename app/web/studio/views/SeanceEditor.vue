@@ -54,8 +54,11 @@ import SaveBar from "../components/SaveBar.vue";
 import StepRow from "../components/StepRow.vue";
 import StudioPage from "../components/StudioPage.vue";
 
-/** `slug` nul : création d'une séance. `proposition` : séance proposée par le coach (lot 11g, tâche 8). */
-const props = defineProps<{ slug: string | null; proposition?: string }>();
+/**
+ * `slug` nul : création d'une séance (`from` : « Dupliquer », copie de cette séance).
+ * `proposition` : séance proposée par le coach (lot 11g, tâche 8).
+ */
+const props = defineProps<{ slug: string | null; proposition?: string; from?: string }>();
 
 const store = useStudioStore();
 const router = useRouter();
@@ -349,6 +352,31 @@ watch(
   (title) => {
     if (creating.value && !slugTouched.value) slug.value = slugify(title);
   },
+);
+
+// « Dupliquer » : la création part d'une copie, une fois ; rien d'enregistré, le formulaire reste
+// modifié (la garde de sortie le protège comme une saisie).
+let copied = false;
+watch(
+  () =>
+    creating.value && props.from
+      ? store.state?.studio.seances.find((s) => s.slug === props.from)
+      : undefined,
+  (s) => {
+    if (!s || copied) return;
+    copied = true;
+    const c = structuredClone(toRaw(s));
+    Object.assign(form, {
+      title: `${c.title} (copie)`,
+      quick: c.quick === true,
+      light: c.light === true,
+      type: c.type,
+      variantOf: c.variantOf,
+      phases: withUids(c.phases),
+      body: c.notes,
+    });
+  },
+  { immediate: true },
 );
 
 onMounted(() => {

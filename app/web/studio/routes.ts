@@ -2,6 +2,11 @@ import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { currentProgrammeSlug, studioClock } from "./programme";
 import { useStudioStore } from "./store";
 
+const queryString = (route: RouteLocationNormalized, key: string): string | undefined => {
+  const v = route.query[key];
+  return typeof v === "string" && v !== "" ? v : undefined;
+};
+
 /** Fiche d'un exercice ouverte depuis une étape : `from` mène le fil et « Revenir à la séance ». */
 const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNormalized) => {
   const slug = String(route.params.slug);
@@ -55,16 +60,24 @@ export const studioRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        // Liste à gauche, détail (lecture) de `?s=<slug>` à droite ; la liste reste montée d'une
+        // séance à l'autre (`layoutKey`) : la recherche tient.
         path: "seances",
         name: "studio-seances",
         component: () => import("./views/SeanceList.vue"),
+        meta: { layoutKey: "seances" },
+        props: (route) => ({ selected: queryString(route, "s") ?? null }),
       },
       {
-        // `_` n'entre jamais dans un slug : ce chemin ne masque aucune note.
+        // `_` n'entre jamais dans un slug : ce chemin ne masque aucune note. `?depuis=<slug>` :
+        // « Dupliquer », le formulaire part d'une copie de cette séance.
         path: "seances/_nouvelle",
         name: "studio-seance-new",
         component: () => import("./views/SeanceEditor.vue"),
-        props: { slug: null },
+        props: (route) => {
+          const from = queryString(route, "depuis");
+          return from ? { slug: null, from } : { slug: null };
+        },
       },
       {
         path: "seances/:slug",

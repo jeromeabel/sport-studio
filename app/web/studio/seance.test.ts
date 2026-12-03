@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 import type { Programme, Seance } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 import {
-  libraryGroup,
+  libraryGroups,
+  seanceSummary,
   programmesUsing,
   sameSeanceForm,
   seanceChanges,
@@ -168,11 +169,114 @@ describe("seanceSlugError", () => {
   });
 });
 
-describe("libraryGroup", () => {
-  test("légère d'abord (même placée), puis utilisée, puis hors programme", () => {
-    expect(libraryGroup({ light: true }, ["automne"])).toBe("light");
-    expect(libraryGroup({}, ["automne"])).toBe("used");
-    expect(libraryGroup({ light: false }, [])).toBe("other");
+describe("libraryGroups", () => {
+  const seance = (slug: string, over: Partial<Seance> = {}): Seance =>
+    ({
+      slug,
+      title: slug.toUpperCase(),
+      notes: "",
+      phases: [{ title: "Corps", steps: [{ id: "a", label: "A" }] }],
+      ...over,
+    }) as Seance;
+  const programme = (seances: string[]): Programme =>
+    ({
+      slug: "prog",
+      name: "Prog",
+      start: "2026-01-05",
+      weeks: 1,
+      goal: "",
+      rules: [],
+      blocks: [
+        {
+          weeks: 1,
+          days: { lun: { items: seances.map((s) => ({ seance: s, main: true })) } },
+          changes: [],
+        },
+      ],
+    }) as unknown as Programme;
+  const studio = (seances: Seance[], placed: string[] = []): Studio => ({
+    exercises: [],
+    conseils: [],
+    programmes: placed.length ? [programme(placed)] : [],
+    seances,
+  });
+
+  test("version courte rangée sous sa base, pas à sa place propre", () => {
+    const two = [
+      {
+        title: "Corps",
+        steps: [
+          { id: "a", label: "A" },
+          { id: "b", label: "B" },
+        ],
+      },
+    ] as Seance["phases"];
+    const groups = libraryGroups(
+      studio(
+        [
+          seance("base", { type: "renfo", title: "Base" }),
+          seance("court", { variantOf: "base", title: "Court", phases: two }),
+        ],
+        ["base", "court"],
+      ),
+    );
+    expect(groups).toEqual([
+      {
+        title: "Dans le programme",
+        items: [
+          {
+            slug: "base",
+            title: "Base",
+            sub: "Renfo · 1 exercice",
+            variants: [{ slug: "court", title: "Court", sub: "Version courte · 2 exercices" }],
+          },
+        ],
+      },
+    ]);
+  });
+
+  test("accès rapide avant le programme ; les autres ; groupes vides absents", () => {
+    const groups = libraryGroups(
+      studio(
+        [
+          seance("bureau", { quick: true, type: "bureau", title: "Bureau" }),
+          seance("libre", { title: "Libre" }),
+        ],
+        ["bureau"],
+      ),
+    );
+    expect(groups.map((g) => g.title)).toEqual(["Accès rapide", "Autres"]);
+    expect(groups[0]!.items[0]).toMatchObject({ slug: "bureau", sub: "Pause bureau · 1 exercice" });
+    expect(groups[1]!.items[0]).toMatchObject({ slug: "libre", sub: "1 exercice" });
+  });
+
+  test("version courte dont la base manque : à sa place", () => {
+    const groups = libraryGroups(studio([seance("court", { variantOf: "absente" })]));
+    expect(groups).toEqual([
+      { title: "Autres", items: [expect.objectContaining({ slug: "court", variants: [] })] },
+    ]);
+  });
+});
+
+describe("seanceSummary", () => {
+  test("type · phases · exercices", () => {
+    const s = {
+      type: "renfo",
+      phases: [
+        { title: "A", steps: [{ id: "a", label: "A" }] },
+        {
+          title: "B",
+          steps: [
+            { id: "b", label: "B" },
+            { id: "c", label: "C" },
+          ],
+        },
+      ],
+    } as Seance;
+    expect(seanceSummary(s)).toBe("Renfo · 2 phases · 3 exercices");
+    expect(seanceSummary({ ...s, type: undefined, phases: [s.phases[0]!] })).toBe(
+      "1 phase · 1 exercice",
+    );
   });
 });
 

@@ -4,11 +4,13 @@ import {
   type Day,
   type Dose,
   type Range,
+  type Seance,
   type SeanceFrontmatter,
   type SeanceType,
   type Step,
 } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
+import { SEANCE_TYPE_LABEL } from "../lib/seance-icons";
 
 /** Même règle que `notePath("seance", …)` côté serveur (app/node/studio-state.ts). */
 export const seancePath = (slug: string): string => `data/seances/${slug}.md`;
@@ -162,17 +164,58 @@ export function variantsOf(studio: Studio, slug: string): string[] {
   return studio.seances.filter((s) => s.variantOf === slug).map((s) => s.slug);
 }
 
-export type LibraryGroup = { key: "light" | "used" | "other"; title: string; hint: string };
-export const LIBRARY_GROUPS: LibraryGroup[] = [
-  { key: "light", title: "Légères", hint: "proposées par l'imprévu au téléphone" },
-  { key: "used", title: "Dans un programme", hint: "placées un jour de la grille" },
-  { key: "other", title: "Hors programme", hint: "prêtes à placer ou à alléger" },
-];
+export type LibraryItem = { slug: string; title: string; sub: string };
+export type LibraryGroup = {
+  title: "Dans le programme" | "Accès rapide" | "Autres";
+  items: (LibraryItem & { variants: LibraryItem[] })[];
+};
 
-/** Groupe d'une séance dans la bibliothèque : légère d'abord, puis utilisée, puis le reste. */
-export function libraryGroup(s: { light?: boolean }, usedIn: string[]): LibraryGroup["key"] {
-  if (s.light) return "light";
-  return usedIn.length > 0 ? "used" : "other";
+const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+/** « Renfo · 3 phases · 5 exercices » (sans type : « 3 phases · 5 exercices »). */
+export const seanceSummary = (s: Pick<Seance, "type" | "phases">): string =>
+  [
+    s.type ? SEANCE_TYPE_LABEL[s.type] : null,
+    plural(s.phases.length, "phase"),
+    plural(stepCount(s), "exercice"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/**
+ * Bibliothèque : « Dans le programme », « Accès rapide », « Autres » (une séance d'accès rapide
+ * placée au programme reste en accès rapide). Une version courte est rangée sous sa base, jamais
+ * à sa place propre, sauf si la base manque. Un groupe vide n'apparaît pas.
+ */
+export function libraryGroups(studio: Studio): LibraryGroup[] {
+  const sorted = [...studio.seances].sort((a, b) => a.title.localeCompare(b.title, "fr"));
+  const slugs = new Set(sorted.map((s) => s.slug));
+  const nested = (s: Seance): boolean =>
+    s.variantOf !== undefined && s.variantOf !== s.slug && slugs.has(s.variantOf);
+  const item = (s: Seance) => ({
+    slug: s.slug,
+    title: s.title,
+    sub: [s.type ? SEANCE_TYPE_LABEL[s.type] : null, plural(stepCount(s), "exercice")]
+      .filter(Boolean)
+      .join(" · "),
+    variants: sorted
+      .filter((v) => v.variantOf === s.slug && nested(v))
+      .map((v) => ({
+        slug: v.slug,
+        title: v.title,
+        sub: `Version courte · ${plural(stepCount(v), "exercice")}`,
+      })),
+  });
+  const groupOf = (s: Seance): LibraryGroup["title"] =>
+    s.quick
+      ? "Accès rapide"
+      : programmesUsing(studio, s.slug).length
+        ? "Dans le programme"
+        : "Autres";
+  const top = sorted.filter((s) => !nested(s));
+  return (["Dans le programme", "Accès rapide", "Autres"] as const)
+    .map((title) => ({ title, items: top.filter((s) => groupOf(s) === title).map(item) }))
+    .filter((g) => g.items.length > 0);
 }
 
 export const stepCount = (s: { phases: { steps: unknown[] }[] }): number =>

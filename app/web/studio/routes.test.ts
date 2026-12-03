@@ -31,6 +31,25 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/exercices/_nouveau").meta.layoutKey).toBe("exercices");
   });
 
+  test("séances : `?s=` choisit le détail, la liste reste montée ; `?depuis=` duplique", () => {
+    const propsOf = (path: string) => {
+      const r = router.resolve(path);
+      const fn = r.matched.at(-1)!.props.default as (route: typeof r) => Record<string, unknown>;
+      return { name: r.name, layoutKey: r.meta.layoutKey, props: fn(r) };
+    };
+    expect(propsOf("/studio/seances?s=renfo-demo")).toEqual({
+      name: "studio-seances",
+      layoutKey: "seances",
+      props: { selected: "renfo-demo" },
+    });
+    expect(propsOf("/studio/seances").props).toEqual({ selected: null });
+    expect(propsOf("/studio/seances/_nouvelle?depuis=renfo-demo").props).toEqual({
+      slug: null,
+      from: "renfo-demo",
+    });
+    expect(propsOf("/studio/seances/_nouvelle").props).toEqual({ slug: null });
+  });
+
   test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {
     const r = router.resolve("/studio/exercices/nouveau");
     expect(r.name).toBe("studio-exercise");
