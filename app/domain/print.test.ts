@@ -196,18 +196,31 @@ describe("stripMarkdown", () => {
   });
 });
 
+const plain = (...phases: number[]) =>
+  phases.map((steps) => ({ steps, subtitle: false, tallRows: 0 }));
+
 describe("pickColumns", () => {
   test("peu d'étapes : 3 colonnes", () => {
-    expect(pickColumns([[1, 3, 1]], 0)).toBe(3);
+    expect(pickColumns([plain(1, 3, 1)], 0)).toBe(3);
   });
   test("15 étapes en 3 phases : 4 colonnes", () => {
-    expect(pickColumns([[4, 7, 4]], 0)).toBe(4);
+    expect(pickColumns([plain(4, 7, 4)], 0)).toBe(4);
   });
   test("16 étapes en 5 phases : 5 colonnes (les rangées comptent, pas les étapes)", () => {
-    expect(pickColumns([[3, 3, 4, 3, 3]], 0)).toBe(5);
+    expect(pickColumns([plain(3, 3, 4, 3, 3)], 0)).toBe(5);
   });
   test("les lignes seules comptent dans la hauteur", () => {
-    expect(pickColumns([[3, 3, 3]], 0)).toBe(3);
-    expect(pickColumns([[3, 3, 3]], 8)).toBe(4);
+    expect(pickColumns([plain(3, 3, 3)], 0)).toBe(3);
+    expect(pickColumns([plain(3, 3, 3)], 8)).toBe(4);
+  });
+  test("sous-titres et étapes hautes comptent dans la hauteur", () => {
+    expect(pickColumns([plain(3, 3, 3)], 2)).toBe(3);
+    const extras = [3, 3, 3].map((steps) => ({ steps, subtitle: true, tallRows: 2 }));
+    expect(pickColumns([extras], 2)).toBe(4);
+  });
+  test("une note longue fait passer à 4 colonnes", () => {
+    const noteLines = Math.ceil(300 / 90);
+    expect(pickColumns([plain(3, 3, 3)], 2)).toBe(3);
+    expect(pickColumns([plain(3, 3, 3)], 2 + noteLines)).toBe(4);
   });
 });

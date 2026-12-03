@@ -54,12 +54,28 @@ const expected = computed(() =>
   ),
 );
 /** Colonnes de la grille, choisies sur les rangées réellement nécessaires. */
+const NOTE_LINE_CHARS = 90;
+const TALL_LABEL_CHARS = 28;
 const columns = (sheet: (typeof all.value)[number]) =>
   pickColumns(
     sheet.parts.flatMap((p) =>
-      p.kind === "seance" ? [p.sheet.phases.map((ph) => ph.steps.length)] : [],
+      p.kind === "seance"
+        ? [
+            p.sheet.phases.map((ph) => ({
+              steps: ph.steps.length,
+              subtitle: Boolean(ph.subtitle),
+              tallRows: ph.steps.filter(
+                (st) =>
+                  st.caution ||
+                  st.text.length > TALL_LABEL_CHARS ||
+                  st.label.length > TALL_LABEL_CHARS,
+              ).length,
+            })),
+          ]
+        : [],
     ),
-    sheet.parts.filter((p) => p.kind !== "seance").length,
+    sheet.parts.filter((p) => p.kind !== "seance").length +
+      (sheet.note ? Math.ceil(stripMarkdown(sheet.note).length / NOTE_LINE_CHARS) : 0),
   );
 const weekOptions = computed(() =>
   Array.from({ length: programme.value?.weeks ?? 0 }, (_, i) => ({

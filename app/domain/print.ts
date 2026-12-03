@@ -296,22 +296,29 @@ const ROW_EXTRA_MM = 13; // nom, dose, interstices
 const PHASE_HEAD_MM = 8;
 const SEANCE_HEAD_MM = 9;
 const LINE_MM = 8;
+const SUBTITLE_MM = 5;
+const TALL_ROW_MM = 6;
+
+/** Une phase d'une fiche du jour : étapes, sous-titre, étapes hautes (`caution`, texte ou libellé long). */
+export type DayPhaseSize = { steps: number; subtitle: boolean; tallRows: number };
 
 /**
  * Colonnes de la grille d'une fiche du jour : la première de 3, 4, 5 dont la hauteur estimée
- * tient sur la page. `seances` = nombre d'étapes de chaque phase, par séance ; `lines` = éléments
- * d'une seule ligne (activités, pauses).
+ * tient sur la page. `seances` = phases de chaque séance ; `lines` = éléments d'une seule ligne
+ * (activités, pauses) et lignes de la note du jour.
  */
-export function pickColumns(seances: number[][], lines: number): 3 | 4 | 5 {
+export function pickColumns(seances: DayPhaseSize[][], lines: number): 3 | 4 | 5 {
   const fits = (cols: 3 | 4 | 5) => {
     const rowMm = BOX_MM[cols] + ROW_EXTRA_MM;
+    const phaseMm = (ph: DayPhaseSize) =>
+      PHASE_HEAD_MM +
+      (ph.subtitle ? SUBTITLE_MM : 0) +
+      Math.ceil(ph.steps / cols) * rowMm +
+      Math.min(ph.tallRows, Math.ceil(ph.steps / cols)) * TALL_ROW_MM;
     const total =
       lines * LINE_MM +
       seances.reduce(
-        (h, phases) =>
-          h +
-          SEANCE_HEAD_MM +
-          phases.reduce((k, n) => k + PHASE_HEAD_MM + Math.ceil(n / cols) * rowMm, 0),
+        (h, phases) => h + SEANCE_HEAD_MM + phases.reduce((k, ph) => k + phaseMm(ph), 0),
         0,
       );
     return total <= DAY_PAGE_MM;
