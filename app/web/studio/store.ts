@@ -3,6 +3,10 @@ import { defineStore } from "pinia";
 import { useEventListener } from "@vueuse/core";
 import { getState, type StudioState } from "./api";
 
+/** URL (dev) de l'image d'un exercice, publique ou privée. */
+export const studioImageUrl = (exercise: { private: boolean }, image: string): string =>
+  `/api/studio/image/${exercise.private ? "private" : "public"}/${image}`;
+
 export const useStudioStore = defineStore("studio", () => {
   const state = ref<StudioState | null>(null);
   const error = ref<string | null>(null);
@@ -41,8 +45,7 @@ export const useStudioStore = defineStore("studio", () => {
   /** Version (sha256) de la note à ce chemin, `null` si elle n'existe pas. */
   const version = (path: string): string | null => state.value?.versions[path] ?? null;
 
-  const imageUrl = (exercise: { private: boolean }, image: string): string =>
-    `/api/studio/image/${exercise.private ? "private" : "public"}/${image}`;
+  const imageUrl = studioImageUrl;
 
   return { state, error, load, apply, reloadOnFocus, version, imageUrl };
 });

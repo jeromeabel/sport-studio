@@ -8,11 +8,15 @@ import DoseText from "./DoseText.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { appDeps } from "../stores/app";
 
-const props = defineProps<{ item: PlanStep; adjustable?: boolean }>();
+/** `postureUrl` : URL déjà résolue (aperçu du studio) ; sans elle, la posture est lue en IndexedDB. */
+const props = defineProps<{ item: PlanStep; adjustable?: boolean; postureUrl?: string }>();
 const emit = defineEmits<{ adjust: [] }>();
 
 const posture = computed(() => props.item.exo?.postures[0]);
-const url = usePostureUrl(appDeps.db, () => posture.value?.image);
+const stored = usePostureUrl(appDeps.db, () =>
+  props.postureUrl === undefined ? posture.value?.image : undefined,
+);
+const url = computed(() => props.postureUrl ?? stored.value);
 const kit = computed(() =>
   props.item.exo ? formatKit(props.item.exo.equipment, props.item.exo.place) : "",
 );

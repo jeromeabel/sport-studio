@@ -25,3 +25,7 @@ export function phoneRoute(studio: Studio, target: PhoneTarget): string {
       return "/";
   }
 }
+
+/** Lien « Ouvrir dans l'appli » : la PWA route par `#` (historique « hash »), sous la base de Vite. */
+export const phoneHref = (studio: Studio | null, target: PhoneTarget): string =>
+  `${import.meta.env.BASE_URL}#${studio ? phoneRoute(studio, target) : "/"}`;

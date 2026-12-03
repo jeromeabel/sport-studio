@@ -4,7 +4,7 @@ import { useEventListener } from "@vueuse/core";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { appDeps } from "../stores/app";
-import { phoneRoute, type PhoneTarget } from "./phone";
+import { phoneHref, type PhoneTarget } from "./phone";
 import { openCount } from "./propositions";
 import { useStudioStore } from "./store";
 import { ddmmyyyy } from "./text";
@@ -67,11 +67,9 @@ provide("studioRefreshImportedAt", loadImportedAt);
 useEventListener(window, "focus", () => void loadImportedAt());
 
 // La PWA route par `#` (historique « hash »), sous la base de Vite.
-const phoneHref = computed(() => {
-  const studio = store.state ? toRaw(store.state).studio : null;
-  const path = studio ? phoneRoute(studio, phoneTarget.value) : "/";
-  return `${import.meta.env.BASE_URL}#${path}`;
-});
+const href = computed(() =>
+  phoneHref(store.state ? toRaw(store.state).studio : null, phoneTarget.value),
+);
 const bundleLabel = computed(() =>
   importedAt.value
     ? `montre le bundle chargé le ${ddmmyyyy(importedAt.value)}`
@@ -111,9 +109,7 @@ const linkClass = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font
       </nav>
       <div class="ml-auto flex flex-col items-end">
         <Button as-child variant="ghost">
-          <a :href="phoneHref" target="_blank" rel="noopener" class="ouvrir">
-            Ouvrir dans l'appli
-          </a>
+          <a :href="href" target="_blank" rel="noopener" class="ouvrir"> Ouvrir dans l'appli </a>
         </Button>
         <span class="px-2 text-xs text-muted-foreground">{{ bundleLabel }}</span>
       </div>
