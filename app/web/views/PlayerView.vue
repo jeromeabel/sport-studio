@@ -367,6 +367,7 @@ onMounted(async () => {
 <template>
   <div
     class="player-surface fixed inset-0 flex flex-col text-foreground"
+    :class="{ 'bg-background': atEnd || !ready }"
     :style="{ backgroundColor: atEnd || !ready ? undefined : `var(--state-${tone})` }"
     :data-tone="tone"
     data-testid="player"

@@ -409,3 +409,38 @@ describe("PlayerView : disposition", () => {
     expect(pills.map((p) => p.attributes("data-on"))).toEqual(["true", "false"]);
   });
 });
+
+describe("PlayerView : fond aux états neutres", () => {
+  test("pendant « Chargement… », la surface prend le fond normal", async () => {
+    db = makeDb(crypto.randomUUID());
+    appDeps.db = db;
+    appDeps.today = () => "2026-11-23";
+    await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+    await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });
+    // La reprise de séance par le lecteur (2e lecture, après celle du store) ne répond jamais :
+    // l'écran reste sur « Chargement… ».
+    const get = db.session.get.bind(db.session);
+    let reads = 0;
+    vi.spyOn(db.session, "get").mockImplementation(((key: "current") =>
+      ++reads === 1 ? get(key) : new Promise(() => {})) as never);
+    const router = makeRouter(createMemoryHistory());
+    void router.push("/seance/s/go");
+    await router.isReady();
+    w = mount(App, { global: { plugins: [router, createPinia()] }, attachTo: document.body });
+    await vi.waitFor(() => expect(w.find(".player-surface").exists()).toBe(true));
+    const surface = w.get(".player-surface");
+    expect(w.text()).toContain("Chargement…");
+    expect(surface.classes()).toContain("bg-background");
+  });
+
+  test("à l'écran de fin, la surface prend le fond normal", async () => {
+    await mountPlayer();
+    expect(w.get(".player-surface").classes()).not.toContain("bg-background");
+    vi.spyOn(db.journal, "put").mockRejectedValue(new Error("disque plein"));
+    await skipFirst();
+    await skipFirst();
+    await advance(SKIP_END_GRACE_MS);
+    await vi.waitFor(() => expect(w.find("[data-testid=saving]").exists()).toBe(true));
+    expect(w.get(".player-surface").classes()).toContain("bg-background");
+  });
+});
