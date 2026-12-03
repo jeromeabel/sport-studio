@@ -210,6 +210,20 @@ describe("Cette semaine", () => {
     expect(phone.value).toEqual({ kind: "jour", date: TODAY });
   });
 
+  test("minuit passé : le résumé passe à la semaine suivante sans remonter", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const w = await mountAt({}, "2026-12-06");
+      expect(w.find('[data-testid="week-status"]').text()).toContain("semaine 1 sur 4");
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-07");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(w.find('[data-testid="week-status"]').text()).toContain("semaine 2 sur 4");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("adresse tapée : l'état arrive après le montage, aujourd'hui s'ouvre quand même", async () => {
     vi.spyOn(studioClock, "today").mockReturnValue(TODAY);
     const w = mount(StudioHome, {

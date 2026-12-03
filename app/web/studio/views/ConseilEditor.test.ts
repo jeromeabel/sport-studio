@@ -222,6 +222,12 @@ describe("ConseilEditor", () => {
     expect(aside.text()).not.toContain("Souffler en montant");
   });
 
+  test("cible du téléphone : une création sans ancre revient à l'accueil", async () => {
+    const target = ref<PhoneTarget>({ kind: "seance", slug: "x" });
+    await mountEditor(null, "", undefined, target);
+    expect(target.value).toEqual({ kind: "accueil" });
+  });
+
   test("cible du téléphone : l'ancre du conseil", async () => {
     const target = ref<PhoneTarget>({ kind: "accueil" });
     const { w } = await mountEditor("planche-1", "", undefined, target);

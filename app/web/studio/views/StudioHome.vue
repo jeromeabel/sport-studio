@@ -25,7 +25,6 @@ import {
   sameProgrammeForm,
   setDayMain,
   setDayNote,
-  studioClock,
   weekSummary,
   type ProgrammeForm,
 } from "../programme";
@@ -33,10 +32,11 @@ import { useStudioStore } from "../store";
 import { ddmmyyyy } from "../text";
 import { newExercises } from "../usage";
 import { LEAVE_MESSAGE, useNoteEditor } from "../useNoteEditor";
+import { useStudioToday } from "../useStudioToday";
 
 const store = useStudioStore();
 const router = useRouter();
-const today = studioClock.today();
+const today = useStudioToday();
 // Lu au montage (et non au chargement du module) : les tests basculent `DEV`.
 const dev = import.meta.env.DEV;
 
@@ -70,7 +70,7 @@ const exerciseRows = computed(() =>
 
 const active = computed(() => {
   if (!studio.value) return null;
-  const w = weekSummary(studio.value.programmes, studio.value.seances, today);
+  const w = weekSummary(studio.value.programmes, studio.value.seances, today.value);
   return w ? (studio.value.programmes.find((p) => p.slug === w.slug) ?? null) : null;
 });
 const slug = computed(() => active.value?.slug ?? "");
@@ -129,7 +129,7 @@ const edited = computed<Programme | null>(() =>
 const week = computed(() => {
   if (!studio.value || !edited.value) return null;
   const others = studio.value.programmes.filter((p) => p.slug !== slug.value);
-  return weekSummary([edited.value, ...others], seances.value, today);
+  return weekSummary([edited.value, ...others], seances.value, today.value);
 });
 
 const statusLine = computed(() => {
@@ -151,7 +151,7 @@ const strip = computed(() => {
   const p = edited.value;
   if (!w || !p) return [];
   return w.days.map((d) => {
-    const m = dayPanelModel(p, seances.value, d.date, today);
+    const m = dayPanelModel(p, seances.value, d.date, today.value);
     const plan = m ? p.blocks[m.blockIndex]?.days[d.day] : undefined;
     const key = plan ? principalItem(plan) : undefined;
     const icon = m?.main
@@ -177,7 +177,7 @@ watch(
   (w) => {
     if (defaulted || !w) return;
     defaulted = true;
-    if (w.days.some((d) => d.date === today)) openDate.value = today;
+    if (w.days.some((d) => d.date === today.value)) openDate.value = today.value;
   },
   { immediate: true },
 );
@@ -189,7 +189,7 @@ watch(
 
 const panel = computed(() =>
   edited.value && openDate.value
-    ? dayPanelModel(edited.value, seances.value, openDate.value, today)
+    ? dayPanelModel(edited.value, seances.value, openDate.value, today.value)
     : null,
 );
 

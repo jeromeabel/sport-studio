@@ -86,6 +86,7 @@ watch(
   ([kind, target]) => {
     if (target)
       phoneTarget.value = { kind: kind === "exercice" ? "exercice" : "seance", slug: target };
+    else phoneTarget.value = { kind: "accueil" };
   },
   { immediate: true },
 );

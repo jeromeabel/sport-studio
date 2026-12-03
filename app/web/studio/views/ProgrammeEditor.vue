@@ -36,11 +36,11 @@ import {
   setDayMain,
   setDayNote,
   splitProgrammeErrors,
-  studioClock,
   type ProgrammeForm,
 } from "../programme";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
+import { useStudioToday } from "../useStudioToday";
 import CarryDialog from "../components/CarryDialog.vue";
 import BlockEditor from "../components/BlockEditor.vue";
 import InvalidNote from "../components/InvalidNote.vue";
@@ -64,11 +64,11 @@ const store = useStudioStore();
 const route = useRoute();
 const router = useRouter();
 const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
-const today = studioClock.today();
+const today = useStudioToday();
 
 const empty = (): ProgrammeForm => ({
   name: "",
-  start: addWeeks(mondayOf(today), 1),
+  start: addWeeks(mondayOf(today.value), 1),
   goal: "",
   rules: [],
   blocks: [{ weeks: 1, days: {}, changes: [] }],
@@ -100,7 +100,7 @@ const invalidNote = computed(() =>
   props.slug === null ? undefined : store.state?.invalid.find((i) => i.path === path.value),
 );
 const targets = computed(() => changeTargets(seances.value));
-const starts = computed(() => mondayOptions(today, form.start));
+const starts = computed(() => mondayOptions(today.value, form.start));
 
 const current = (): ProgrammeForm => programmeForm(programmeFrontmatter(form), form.body);
 const frontmatter = (): ProgrammeFrontmatter => programmeFrontmatter(form);
@@ -298,7 +298,7 @@ watch(
   (p) => {
     if (defaulted || !p) return;
     defaulted = true;
-    if (dayPanelModel(p, seances.value, today, today)) openDate.value = today;
+    if (dayPanelModel(p, seances.value, today.value, today.value)) openDate.value = today.value;
   },
   { immediate: true },
 );
@@ -308,7 +308,7 @@ watch(
   { immediate: true },
 );
 const panel = computed(() =>
-  openDate.value ? dayPanelModel(preview.value, seances.value, openDate.value, today) : null,
+  openDate.value ? dayPanelModel(preview.value, seances.value, openDate.value, today.value) : null,
 );
 
 function editDay(
