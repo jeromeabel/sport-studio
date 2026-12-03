@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { targetWeek } from "../../../domain/apply-point";
 import {
@@ -17,6 +17,7 @@ import { applyProposition, closeProposition, decideItem } from "../api";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import ConseilItemRow from "../components/ConseilItemRow.vue";
 import PointItemRow from "../components/PointItemRow.vue";
+import StudioPage from "../components/StudioPage.vue";
 import SeancePreview from "../components/SeancePreview.vue";
 import { studioClock } from "../programme";
 import { anchorLabel, conseilPath } from "../conseils";
@@ -207,14 +208,20 @@ const applyConseil = () =>
   );
 
 const asSeance = (): SeanceProposition => seance.value!;
+const crumbs = computed(() => [
+  { label: "Propositions", to: "/studio/propositions" },
+  { label: proposition.value?.summary ?? props.slug },
+]);
+const title = computed(() => proposition.value?.summary ?? props.slug);
+const summary = computed(() =>
+  proposition.value
+    ? `${shortDate(proposition.value.date)} · ${KIND_LABELS[proposition.value.kind]} · ${done.value ? "traitée" : "ouverte"}`
+    : undefined,
+);
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <RouterLink to="/studio/propositions" class="text-sm underline underline-offset-4">
-      ← Propositions
-    </RouterLink>
-
+  <StudioPage :crumbs="crumbs" :title="title" :summary="summary">
     <p v-if="!store.state" class="text-sm text-muted-foreground">Chargement…</p>
     <p v-else-if="!note">Proposition « {{ slug }} » introuvable.</p>
     <div v-else-if="!proposition" role="alert" class="border border-destructive p-3">
@@ -245,13 +252,6 @@ const asSeance = (): SeanceProposition => seance.value!;
         </ul>
       </div>
 
-      <header class="flex flex-col gap-1">
-        <h1 class="text-xl font-semibold">{{ proposition.summary }}</h1>
-        <p class="text-sm text-muted-foreground">
-          {{ shortDate(proposition.date) }} · {{ KIND_LABELS[proposition.kind] }} ·
-          {{ done ? "traitée" : "ouverte" }}
-        </p>
-      </header>
       <p v-if="note.body.trim()" class="whitespace-pre-line text-sm">{{ note.body.trim() }}</p>
 
       <template v-if="seance">
@@ -369,5 +369,5 @@ const asSeance = (): SeanceProposition => seance.value!;
         </div>
       </template>
     </template>
-  </section>
+  </StudioPage>
 </template>

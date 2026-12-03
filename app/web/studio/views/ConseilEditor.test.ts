@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { ref } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import type { StudioState } from "../api";
+import type { PhoneTarget } from "../phone";
 import { useStudioStore } from "../store";
 import ConseilEditor from "./ConseilEditor.vue";
 
@@ -15,7 +17,7 @@ const state = (): StudioState =>
   ({
     studio: {
       exercises: [{ slug: "planche", name: "Planche" }],
-      seances: [{ slug: "renfo", title: "Renfo de base" }],
+      seances: [{ slug: "renfo", title: "Renfo de base", phases: [] }],
       programmes: [],
       conseils: [
         {
@@ -43,7 +45,12 @@ const state = (): StudioState =>
 const Stub = { template: "<div />" };
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null, query = "", tweak?: (s: StudioState) => void) {
+async function mountEditor(
+  slug: string | null,
+  query = "",
+  tweak?: (s: StudioState) => void,
+  target?: ReturnType<typeof ref<PhoneTarget>>,
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -57,7 +64,10 @@ async function mountEditor(slug: string | null, query = "", tweak?: (s: StudioSt
   const st = state();
   tweak?.(st);
   useStudioStore().state = st;
-  const w = mount(ConseilEditor, { props: { slug }, global: { plugins: [router] } });
+  const w = mount(ConseilEditor, {
+    props: { slug },
+    global: { plugins: [router], ...(target ? { provide: { studioPhoneTarget: target } } : {}) },
+  });
   await flushPromises();
   return { w, router };
 }
@@ -188,5 +198,36 @@ describe("ConseilEditor", () => {
     const { w } = await mountEditor("planche-1");
     await w.find("[data-field=date]").setValue("hier");
     expect(w.find("[data-testid=date-error]").text()).toBe("format attendu : AAAA-MM-JJ");
+  });
+
+  test("mise en page commune : fil, titre, barre d'enregistrement, aperçu téléphone", async () => {
+    const { w } = await mountEditor("planche-1");
+    expect(w.get('nav[aria-label="Fil d\'Ariane"] a').attributes("href")).toBe("/studio/conseils");
+    expect(w.get("h1").text()).toBe("planche-1");
+    expect(w.text()).toContain("Aucune modification");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
+    await w.get("[data-field=text]").setValue("Expirer en montant");
+    expect(w.text()).toContain("Modifié");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeUndefined();
+    expect(w.get("[data-testid=delete]").classes().join(" ")).toContain("border");
+  });
+
+  test("aperçu : la ligne comme au téléphone, préfixe de source compris", async () => {
+    const { w } = await mountEditor("planche-1");
+    const aside = w.get("aside[aria-label='Aperçu']");
+    expect(aside.text()).toContain("Moi Souffler en montant");
+    await w.get("[data-field=source]").setValue("soignant");
+    expect(aside.text()).toContain("Soignant · 01/11 Souffler en montant");
+    await w.get("[data-field=active]").setValue(false);
+    expect(aside.text()).not.toContain("Souffler en montant");
+  });
+
+  test("cible du téléphone : l'ancre du conseil", async () => {
+    const target = ref<PhoneTarget>({ kind: "accueil" });
+    const { w } = await mountEditor("planche-1", "", undefined, target);
+    expect(target.value).toEqual({ kind: "exercice", slug: "planche" });
+    await w.get("[data-field=kind]").setValue("seance");
+    await w.get("[data-field=target]").setValue("renfo");
+    expect(target.value).toEqual({ kind: "seance", slug: "renfo" });
   });
 });

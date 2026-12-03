@@ -445,3 +445,12 @@ describe("PropositionDetail", () => {
     });
   });
 });
+
+test("mise en page commune : fil vers Propositions, titre = résumé, actions du point conservées", async () => {
+  const { w } = await mountDetail([point()]);
+  const crumb = w.get('nav[aria-label="Fil d\'Ariane"] a');
+  expect(crumb.attributes("href")).toBe("/studio/propositions");
+  expect(crumb.text()).toBe("Propositions");
+  expect(w.get("main header h1").text()).toBe("Point de la semaine 2");
+  expect(w.find("[data-action=apply]").exists()).toBe(true);
+});

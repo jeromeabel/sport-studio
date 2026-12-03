@@ -1,4 +1,5 @@
 import type { Conseil, ConseilAnchor, ConseilSource } from "../../domain/conseil";
+import { conseilLines } from "../../domain/conseil-lines";
 import type { Studio } from "../../domain/studio";
 import { deepEqual } from "./equal";
 
@@ -110,3 +111,32 @@ export function conseilPayload(f: ConseilForm): { data: Record<string, unknown>;
 
 /** Égalité profonde, ordre des clés indifférent. */
 export const sameConseilForm = (a: ConseilForm, b: ConseilForm): boolean => deepEqual(a, b);
+
+/** La ligne telle que le téléphone l'affiche (préfixe de source compris) ; vide si inactive ou sans texte. */
+export function conseilPhoneLine(f: ConseilForm): string {
+  if (!f.active || !f.text.trim() || !f.target) return "";
+  const [line] = conseilLines(
+    [{ id: "form", source: f.source, date: f.date, anchor: formAnchor(f), text: f.text }],
+    formAnchor(f),
+    { all: true, moi: true, soignant: true, coach: true },
+    { max: maxShown(formAnchor(f)) },
+  );
+  return line ? `${line.prefix} ${line.text}` : "";
+}
+
+const FIELD_LABELS: Record<keyof ConseilForm, string> = {
+  text: "Texte",
+  source: "Source",
+  kind: "Ancre",
+  target: "Cible",
+  date: "Date",
+  ref: "Référence",
+  active: "Actif",
+  body: "Corps",
+};
+
+/** Libellés des champs modifiés, pour la barre d'enregistrement. */
+export const conseilChanges = (before: ConseilForm, after: ConseilForm): string[] =>
+  (Object.keys(FIELD_LABELS) as (keyof ConseilForm)[])
+    .filter((k) => before[k] !== after[k])
+    .map((k) => FIELD_LABELS[k]);

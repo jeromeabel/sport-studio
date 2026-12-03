@@ -77,3 +77,15 @@ test("traitées repliées sous « Traitées (n) », ouvertes d'abord", async () 
   expect(details.find("summary").text()).toBe("Traitées (1)");
   expect(details.text()).toContain("Point old");
 });
+
+test("mise en page commune : titre et résumé du nombre de propositions ouvertes", async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/studio/propositions/:slug", component: { template: "<div />" } }],
+  });
+  useStudioStore().state = { propositions: [note("new", [], [])] } as never;
+  const w = mount(PropositionList, { global: { plugins: [router] } });
+  await flushPromises();
+  expect(w.get("main header h1").text()).toBe("Propositions");
+  expect(w.get("main header p").text()).toBe("1 ouverte(s).");
+});

@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { Button } from "@/components/ui/button";
 import InvalidNote from "../components/InvalidNote.vue";
+import StudioPage from "../components/StudioPage.vue";
 import {
   activeCount,
   anchorSlug,
@@ -28,13 +29,12 @@ const newQuery = (g: (typeof groups.value)[number]) =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <div class="flex items-center justify-between">
-      <h1 class="text-xl font-semibold">Conseils</h1>
+  <StudioPage title="Conseils" summary="Une ligne, posée sur un exercice ou une séance.">
+    <template #head>
       <Button as-child>
         <RouterLink to="/studio/conseils/_nouveau">Nouveau conseil</RouterLink>
       </Button>
-    </div>
+    </template>
 
     <div
       v-if="store.state?.warnings.length"
@@ -100,5 +100,5 @@ const newQuery = (g: (typeof groups.value)[number]) =>
       <h2 class="font-semibold">Notes invalides</h2>
       <InvalidNote v-for="n in invalid" :key="n.path" :note="n" :root="store.state.root" />
     </template>
-  </section>
+  </StudioPage>
 </template>

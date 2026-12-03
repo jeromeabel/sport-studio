@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { computed, inject, onMounted, reactive, ref, watch, type Ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import {
   CONSEIL_SOURCES,
@@ -13,8 +13,13 @@ import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
+import PhonePreview from "../components/PhonePreview.vue";
+import SaveBar from "../components/SaveBar.vue";
+import StudioPage from "../components/StudioPage.vue";
 import {
+  conseilChanges,
   conseilPath,
+  conseilPhoneLine,
   conseilPayload,
   conseilToForm,
   formAnchor,
@@ -22,6 +27,7 @@ import {
   suggestSlug,
   type ConseilForm,
 } from "../conseils";
+import type { PhoneTarget } from "../phone";
 import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
@@ -66,6 +72,23 @@ const seances = computed(() => store.state?.studio.seances ?? []);
 const taken = computed(() => (store.state?.studio.conseils ?? []).map((c) => c.slug));
 
 const dirty = computed(() => !sameConseilForm(form, snapshot.value));
+const changes = computed(() => (creating.value ? [] : conseilChanges(snapshot.value, form)));
+const phoneLine = computed(() => conseilPhoneLine(form));
+const title = computed(() => (creating.value ? "Nouveau conseil" : slug.value));
+const crumbs = computed(() => [
+  { label: "Conseils", to: "/studio/conseils" },
+  { label: title.value },
+]);
+
+const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
+watch(
+  () => [form.kind, form.target] as const,
+  ([kind, target]) => {
+    if (target)
+      phoneTarget.value = { kind: kind === "exercice" ? "exercice" : "seance", slug: target };
+  },
+  { immediate: true },
+);
 
 const {
   busy,
@@ -190,6 +213,11 @@ async function remove(): Promise<void> {
   await leave(() => router.push({ name: "studio-conseils" }));
 }
 
+function cancelEdit(): void {
+  Object.assign(form, snapshot.value);
+  resetErrors();
+}
+
 async function reload(): Promise<void> {
   await store.load();
   loaded.value = false;
@@ -198,11 +226,7 @@ async function reload(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <RouterLink to="/studio/conseils" class="text-sm underline underline-offset-4">
-      ← Conseils
-    </RouterLink>
-
+  <StudioPage :crumbs="crumbs" :title="title">
     <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />
     <p v-else-if="!creating && store.state && !conseil">Conseil « {{ slug }} » introuvable.</p>
 
@@ -227,9 +251,7 @@ async function reload(): Promise<void> {
         </ul>
       </div>
 
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
-        <h1 class="text-xl font-semibold">{{ creating ? "Nouveau conseil" : slug }}</h1>
-
+      <form id="co-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
         <div class="flex flex-col gap-1">
           <label for="co-text" class="text-sm text-muted-foreground">
             Texte (une ligne, affichée telle quelle)
@@ -365,23 +387,41 @@ async function reload(): Promise<void> {
             class="rounded-md border border-border bg-background px-2 py-1"
           />
         </div>
+      </form>
+    </template>
 
-        <div class="flex flex-wrap gap-3">
-          <Button type="submit" :disabled="!canSave" data-testid="save">
-            {{ creating ? "Créer" : "Enregistrer" }}
-          </Button>
+    <template #aside>
+      <div class="p-6">
+        <PhonePreview :conseil="phoneLine" :target="phoneTarget" />
+      </div>
+    </template>
+
+    <template v-if="creating || loaded" #bar>
+      <SaveBar :dirty="dirty || creating" :changes="changes" :busy="busy" @cancel="cancelEdit">
+        <template #actions>
           <Button
             v-if="!creating"
             type="button"
-            variant="destructive"
+            variant="outline"
+            size="xl"
             :disabled="busy"
             data-testid="delete"
             @click="remove"
           >
             Supprimer
           </Button>
-        </div>
-      </form>
+          <Button
+            type="submit"
+            form="co-form"
+            :variant="dirty || creating ? 'default' : 'outline'"
+            size="xl"
+            :disabled="!canSave || (!creating && !dirty)"
+            data-testid="save"
+          >
+            {{ creating ? "Créer" : "Enregistrer" }}
+          </Button>
+        </template>
+      </SaveBar>
     </template>
-  </section>
+  </StudioPage>
 </template>

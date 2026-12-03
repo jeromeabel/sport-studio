@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import PropositionRow from "../components/PropositionRow.vue";
+import StudioPage from "../components/StudioPage.vue";
 import { openCount, splitPropositions } from "../propositions";
 import { useStudioStore } from "../store";
 
@@ -10,14 +11,17 @@ const open = computed(() => openCount(store.state?.propositions ?? []));
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <h1 class="text-xl font-semibold">Propositions</h1>
+  <StudioPage
+    title="Propositions"
+    :summary="
+      store.state && (groups.open.length || groups.done.length) ? `${open} ouverte(s).` : undefined
+    "
+  >
     <p v-if="!store.state" class="text-sm text-muted-foreground">Chargement…</p>
     <p v-else-if="!groups.open.length && !groups.done.length" class="text-sm text-muted-foreground">
       Aucune proposition.
     </p>
     <template v-else>
-      <p class="text-sm text-muted-foreground">{{ open }} ouverte(s).</p>
       <ul class="flex flex-col divide-y divide-border" data-testid="propositions">
         <li v-for="p in groups.open" :key="p.slug" class="py-2">
           <PropositionRow :p="p" />
@@ -32,5 +36,5 @@ const open = computed(() => openCount(store.state?.propositions ?? []));
         </ul>
       </details>
     </template>
-  </section>
+  </StudioPage>
 </template>

@@ -88,3 +88,10 @@ test("les warnings du state s'affichent en tête", async () => {
   const html = w.html();
   expect(html.indexOf('data-testid="warnings"')).toBeLessThan(html.indexOf('data-testid="group"'));
 });
+
+test("mise en page commune : titre, résumé, « Nouveau conseil » en tête", async () => {
+  const w = await mountList([c("a")]);
+  expect(w.get("main h1").text()).toBe("Conseils");
+  expect(w.get("header a").attributes("href")).toBe("/studio/conseils/_nouveau");
+  expect(w.get("header").text()).toContain("Nouveau conseil");
+});
