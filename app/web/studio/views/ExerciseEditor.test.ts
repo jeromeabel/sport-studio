@@ -44,6 +44,7 @@ const state: StudioState = {
   comments: { "catalogue/planche.md": false },
   propositions: [],
   journal: [],
+  bundle: null,
   root: "/racine",
 };
 

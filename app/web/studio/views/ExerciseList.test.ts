@@ -31,6 +31,7 @@ function mountList(exercises: Exercise[], errors: string[]) {
     comments: {},
     propositions: [],
     journal: [],
+    bundle: null,
     root: "/racine",
   } as StudioState;
   const router = createRouter({

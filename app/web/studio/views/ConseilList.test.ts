@@ -49,6 +49,7 @@ async function mountList(conseils: Conseil[], warnings: string[] = []) {
     comments: {},
     propositions: [],
     journal: [],
+    bundle: null,
     root: "/r",
   } as unknown as StudioState;
   const w = mount(ConseilList, { global: { plugins: [router] } });

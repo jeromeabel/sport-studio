@@ -16,6 +16,7 @@ import {
   type ConseilProposition,
   type Decision,
   type PointProposition,
+  SeanceProposition,
   type PropositionNote,
 } from "../domain/proposition.ts";
 import {
@@ -48,7 +49,11 @@ export type ApiRequest = {
   remoteAddress: string | undefined;
   body: Uint8Array;
 };
-export type ApiResponse = { status: number; type: "json" | "png"; body: unknown | Uint8Array };
+export type ApiResponse = {
+  status: number;
+  type: "json" | "png" | "zip";
+  body: unknown | Uint8Array;
+};
 
 /** Taille maximale d'un corps de requête (PNG compris). */
 export const MAX_BODY = 10 * 1024 * 1024;
@@ -668,6 +673,52 @@ async function closeProposition(root: string, slug: string, input: Json) {
 const withVariantOf = <T extends object>(seance: T, variantOf: string | undefined) =>
   variantOf === undefined ? seance : { ...seance, variantOf };
 
+/** `variantOf` de l'entrée : absent → `undefined`, sinon texte (le schéma contrôle le slug). */
+function variantOfInput(v: unknown): string | undefined {
+  if (v === undefined) return undefined;
+  if (typeof v !== "string") throw new HttpError(400, "variantOf : texte attendu");
+  return v;
+}
+
+/** Brouillon modifié : séance validée par `SeanceFrontmatter` (422 avec erreurs de champ). */
+function editedSeance(input: Json) {
+  const parsed = SeanceFrontmatter.safeParse(input.seance);
+  if (!parsed.success) {
+    throw new HttpError(422, "séance invalide", {
+      fields: fieldsOf(parsed.error),
+      errors: parsed.error.issues.map((i) => `${i.path.join(".") || "(racine)"} : ${i.message}`),
+    });
+  }
+  return parsed.data;
+}
+
+async function saveSeanceDraft(root: string, slug: string, input: Json) {
+  const { note } = await propositionOf(root, slug, input.base);
+  const p = note.proposition;
+  if (!p) throw unprocessable(note.errors.join("\n"));
+  if (p.kind !== "seance") throw unprocessable(`proposition de ${p.kind} : pas de séance`);
+  if (p.status === "done") throw unprocessable("proposition déjà traitée");
+  const seance = editedSeance(input);
+  const rest: Omit<typeof p, "variantOf"> = { ...p };
+  delete (rest as { variantOf?: string }).variantOf;
+  const ids = new Set(seance.phases.flatMap((ph) => ph.steps.map((s) => s.id)));
+  const next = {
+    ...rest,
+    seance,
+    sources: p.sources.filter((s) => s.step === undefined || ids.has(s.step)),
+  };
+  const draft = withVariantOf(next, variantOfInput(input.variantOf));
+  const checked = SeanceProposition.safeParse(draft);
+  if (!checked.success) {
+    throw new HttpError(422, "brouillon invalide", {
+      fields: fieldsOf(checked.error),
+      errors: checked.error.issues.map((i) => `${i.path.join(".")} : ${i.message}`),
+    });
+  }
+  await writeText(root, note.path, withDone(note, draft));
+  return json(await readState(root));
+}
+
 async function seanceFromProposition(root: string, slug: string, input: Json) {
   const name = slugOf(input.slug);
   const { files, note } = await propositionOf(root, slug, input.base);
@@ -678,11 +729,20 @@ async function seanceFromProposition(root: string, slug: string, input: Json) {
   if (note.errors.length > 0) throw unprocessable(note.errors.join("\n"));
   const path = notePath("seance", name);
   if (textAt(files, path) !== undefined) throw new HttpError(409, `${path} : existe déjà`);
-  const ops: WriteOp[] = [{ path, text: serializeNote(withVariantOf(p.seance, p.variantOf), "") }];
+  const edited = input.seance !== undefined;
+  const seance = edited ? editedSeance(input) : p.seance;
+  const variantOf = edited ? variantOfInput(input.variantOf) : p.variantOf;
+  const ops: WriteOp[] = [{ path, text: serializeNote(withVariantOf(seance, variantOf), "") }];
   refuseNewErrors(checkFuture(files, ops));
   ops.push({ path: note.path, text: withDone(note, { ...p, status: "done" }), before: note.text });
   await writeAll(root, ops);
   return json({ state: await readState(root), slug: name });
+}
+
+async function serveBundle(root: string) {
+  const data = await readFile(join(root, "data/build/bundle.zip")).catch(() => null);
+  if (!data) throw new HttpError(404, "aucun bundle : Préparer pour le téléphone");
+  return { status: 200, type: "zip" as const, body: new Uint8Array(data) };
 }
 
 async function serveImage(root: string, scope: string | undefined, name: string | undefined) {
@@ -700,6 +760,7 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
   const m = req.method;
   if (rest.length > 0) throw new HttpError(404, "route inconnue");
   if (m === "GET" && head === "state" && a === undefined) return json(await readState(root));
+  if (m === "GET" && head === "bundle" && a === undefined) return serveBundle(root);
   if (m === "GET" && head === "image") return serveImage(root, a, b);
   if (b === undefined && a === undefined) {
     if (m === "PUT" && head === "note") return putNote(root, parseBody(req.body));
@@ -714,6 +775,7 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
       return applyProposition(root, slug, parseBody(req.body), localDate(now()));
     }
     if (m === "POST" && b === "close") return closeProposition(root, slug, parseBody(req.body));
+    if (m === "PUT" && b === "seance") return saveSeanceDraft(root, slug, parseBody(req.body));
     if (m === "POST" && b === "seance") {
       return seanceFromProposition(root, slug, parseBody(req.body));
     }

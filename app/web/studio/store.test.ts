@@ -12,6 +12,7 @@ const state = {
   comments: {},
   propositions: [],
   journal: [],
+  bundle: null,
   root: "/racine",
 };
 

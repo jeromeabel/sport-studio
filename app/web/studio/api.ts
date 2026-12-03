@@ -1,3 +1,4 @@
+import type { SeanceFrontmatter } from "../../domain/schema";
 import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
 
@@ -105,5 +106,31 @@ export const applyProposition = (slug: string, req: ApplyRequest) =>
   json<ApplyResult>("POST", `proposition/${slug}/apply`, req);
 export const closeProposition = (slug: string, req: { base: string }) =>
   json<StudioState>("POST", `proposition/${slug}/close`, req);
-export const seanceFromProposition = (slug: string, req: { base: string; slug: string }) =>
-  json<{ state: StudioState; slug: string }>("POST", `proposition/${slug}/seance`, req);
+export const seanceFromProposition = (
+  slug: string,
+  req: { base: string; slug: string; seance?: SeanceFrontmatter; variantOf?: string },
+) => json<{ state: StudioState; slug: string }>("POST", `proposition/${slug}/seance`, req);
+export const saveSeanceDraft = (
+  slug: string,
+  req: { base: string; seance: SeanceFrontmatter; variantOf?: string },
+) => json<StudioState>("PUT", `proposition/${slug}/seance`, req);
+
+/** `bundle.zip` tel que compilé (téléchargement). */
+export async function getBundle(): Promise<ApiResult<Blob>> {
+  try {
+    const res = await fetch(`${BASE}/bundle`);
+    if (res.ok) return { ok: true, data: await res.blob() };
+    const e = ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    return {
+      ok: false,
+      status: res.status,
+      error: typeof e.error === "string" ? e.error : `erreur HTTP ${res.status}`,
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      error: "serveur de dev injoignable (pnpm dev est-il lancé ?)",
+    };
+  }
+}

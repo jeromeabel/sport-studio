@@ -36,6 +36,7 @@ const state = (): StudioState =>
     comments: { [PATH]: false },
     propositions: [],
     journal: [],
+    bundle: null,
     root: "/r",
   }) as unknown as StudioState;
 

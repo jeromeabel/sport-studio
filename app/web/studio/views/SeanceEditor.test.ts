@@ -77,6 +77,7 @@ const state: StudioState = {
   comments: { [PATH]: false },
   propositions: [],
   journal: [],
+  bundle: null,
   root: "/racine",
 };
 

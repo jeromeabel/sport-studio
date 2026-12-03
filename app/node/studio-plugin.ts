@@ -79,8 +79,12 @@ export function studioPlugin(): Plugin {
             () => new Date(),
           ).then(
             (r) =>
-              r.type === "png"
-                ? send(r.status, "image/png", r.body as Uint8Array)
+              r.type === "png" || r.type === "zip"
+                ? send(
+                    r.status,
+                    r.type === "png" ? "image/png" : "application/zip",
+                    r.body as Uint8Array,
+                  )
                 : send(r.status, "application/json; charset=utf-8", JSON.stringify(r.body)),
             (e: unknown) =>
               send(500, "application/json; charset=utf-8", JSON.stringify({ error: String(e) })),

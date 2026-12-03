@@ -1,4 +1,4 @@
-import { chmod, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -715,6 +715,53 @@ blocks:
 ---
 `;
 
+describe("état du bundle", () => {
+  const ZIP = "data/build/bundle.zip";
+  const stamp = (path: string, iso: string) => {
+    const d = new Date(iso);
+    return utimes(join(root, path), d, d);
+  };
+
+  it("sans bundle : state.bundle est null", async () => {
+    expect((await state()).bundle).toBeNull();
+  });
+
+  it("après compile : date du fichier, rien de changé ; une séance réécrite apparaît", async () => {
+    await call(req("POST", "/api/studio/compile"));
+    await stamp(ZIP, "2100-01-01T10:00:00.000Z");
+    const built = (await state()).bundle;
+    expect(built).toEqual({ builtAt: "2100-01-01T10:00:00.000Z", changed: [] });
+
+    await writeFile(
+      join(root, "data/seances/renfo-base.md"),
+      await read("data/seances/renfo-base.md"),
+    );
+    await stamp("data/seances/renfo-base.md", "2100-01-02T10:00:00.000Z");
+    expect((await state()).bundle?.changed).toEqual([
+      { kind: "seance", slug: "renfo-base", path: "data/seances/renfo-base.md" },
+    ]);
+  });
+
+  it("GET bundle : zip servi ; absent → 404", async () => {
+    const missing = await call(req("GET", "/api/studio/bundle"));
+    expect(missing.status).toBe(404);
+    expect((missing.body as { error: string }).error).toBe(
+      "aucun bundle : Préparer pour le téléphone",
+    );
+    await call(req("POST", "/api/studio/compile"));
+    const r = await call(req("GET", "/api/studio/bundle"));
+    expect(r.status).toBe(200);
+    expect(r.type).toBe("zip");
+    expect(responseHeaders("application/zip")["Content-Type"]).toBe("application/zip");
+    expect((r.body as Uint8Array).length).toBeGreaterThan(0);
+    expect(
+      Buffer.from(r.body as Uint8Array)
+        .subarray(0, 2)
+        .toString(),
+    ).toBe("PK");
+  });
+});
+
 describe("report des niveaux", () => {
   beforeEach(() => writeFile(join(root, "data/programmes/automne.md"), withChange));
 
@@ -1078,6 +1125,103 @@ Raisonnement.
     );
     expect(bad.status).toBe(400);
     expect(await read(SEANCE)).toBe(before);
+  });
+
+  describe("brouillon et acceptation modifiée", () => {
+    const edited = (over: Record<string, unknown> = {}) => ({
+      title: "Mobilité modifiée",
+      phases: [
+        {
+          title: "Corps",
+          steps: [
+            {
+              id: "pont-1",
+              slug: "pont-fessier",
+              label: "Pont fessier",
+              dose: { sets: 3, reps: 8 },
+            },
+          ],
+        },
+      ],
+      ...over,
+    });
+    const put = async (body: object) => call(req("PUT", url(SEANCE_SLUG, "seance"), body), now);
+
+    it("PUT remplace la séance, garde status, summary et les sources encore valides", async () => {
+      const s = await state();
+      const r = await put({ base: s.versions[SEANCE], seance: edited(), variantOf: "renfo-base" });
+      expect(r.status).toBe(200);
+      const data = parseNote(await read(SEANCE)).data as {
+        seance: { title: string };
+        variantOf?: string;
+        status: string;
+        summary: string;
+        sources: unknown[];
+      };
+      expect(data.seance.title).toBe("Mobilité modifiée");
+      expect(data.variantOf).toBe("renfo-base");
+      expect(data.status).toBe("open");
+      expect(data.summary).toBe("Petite séance de mobilité");
+      expect(data.sources).toEqual([{ step: "pont-1", text: "Exercice simple et court" }]);
+      // variantOf retiré quand absent
+      const again = await put({ base: (await state()).versions[SEANCE], seance: edited() });
+      expect(again.status).toBe(200);
+      expect(parseNote(await read(SEANCE)).data).not.toHaveProperty("variantOf");
+    });
+
+    it("PUT : une source dont l'étape a disparu est retirée", async () => {
+      const s = await state();
+      const seance = edited({
+        phases: [{ title: "Corps", steps: [{ id: "libre-1", label: "Marche", detail: "2 min" }] }],
+      });
+      expect((await put({ base: s.versions[SEANCE], seance })).status).toBe(200);
+      expect((parseNote(await read(SEANCE)).data as { sources: unknown[] }).sources).toEqual([]);
+    });
+
+    it("PUT : base périmée → 409, déjà traitée → 422, invalide → 422 sans écriture", async () => {
+      const s = await state();
+      const before = await read(SEANCE);
+      expect((await put({ base: "périmée", seance: edited() })).status).toBe(409);
+      const bad = await put({ base: s.versions[SEANCE], seance: { title: "x" } });
+      expect(bad.status).toBe(422);
+      expect((bad.body as { errors?: string[] }).errors?.length).toBeGreaterThan(0);
+      expect(await read(SEANCE)).toBe(before);
+      await call(req("POST", url(SEANCE_SLUG, "close"), { base: s.versions[SEANCE] }), now);
+      const done = await put({ base: (await state()).versions[SEANCE], seance: edited() });
+      expect(done.status).toBe(422);
+      expect((done.body as { error: string }).error).toBe("proposition déjà traitée");
+    });
+
+    it("POST seance avec seance : écrit cette séance, proposition done", async () => {
+      const s = await state();
+      const r = await call(
+        req("POST", url(SEANCE_SLUG, "seance"), {
+          base: s.versions[SEANCE],
+          slug: "mobilite",
+          seance: edited(),
+        }),
+        now,
+      );
+      expect(r.status).toBe(200);
+      expect(
+        (parseNote(await read("data/seances/mobilite.md")).data as { title: string }).title,
+      ).toBe("Mobilité modifiée");
+      expect((parseNote(await read(SEANCE)).data as { status: string }).status).toBe("done");
+    });
+
+    it("POST seance avec seance invalide → 422, rien écrit", async () => {
+      const s = await state();
+      const r = await call(
+        req("POST", url(SEANCE_SLUG, "seance"), {
+          base: s.versions[SEANCE],
+          slug: "mobilite",
+          seance: { title: "x" },
+        }),
+        now,
+      );
+      expect(r.status).toBe(422);
+      expect(existsSync(join(root, "data/seances/mobilite.md"))).toBe(false);
+    });
   });
 
   it("proposition en erreur (exercice inconnu) → apply et seance 422", async () => {
