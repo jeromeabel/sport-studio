@@ -1,6 +1,6 @@
 ---
 name: coach
-description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode légère (« une version légère de renfo ») : variante `light` d'une séance pour les jours d'imprévu. Mode revue (« revue de la semaine », « revue du mois ») : lit les faits de `pnpm coach:revue` (jours tenus, imprévus, douleurs) et propose au plus quelques suites. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. Mode conseil (« conseils sur le pont fessier ») : quelques conseils courts ancrés à un exercice ou une séance, en proposition. N'écrit que dans data/propositions/ ; l'utilisateur décide dans le studio.
+description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode légère (« une version légère de renfo ») : variante `light` d'une séance pour les jours d'imprévu. Mode revue (« revue de la semaine », « revue du mois ») : lit les faits de `pnpm coach:revue` (jours tenus, imprévus, douleurs) et propose au plus quelques suites. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. Mode conseil (« conseils sur le pont fessier ») : quelques conseils courts ancrés à un exercice ou une séance, en proposition. Mode programme (« fais-moi un programme », « bloc suivant ») : semaine type montrée d'abord, puis propositions de séance et de programme (complet ou suite) selon les objectifs du profil. N'écrit que dans data/propositions/ ; l'utilisateur décide dans le studio.
 ---
 
 # coach
@@ -15,6 +15,7 @@ Les soignants ont le dernier mot.
 ## Lectures d'abord
 
 1. `data/profil/*` (objectifs, historique, avis de soignants, points faibles), s'il existe.
+   `data/profil/objectifs.md` : voir « Objectifs » plus bas.
 2. Les `rules` du programme actif (`data/programmes/`) et sa semaine en cours.
 3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.
 4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices.
@@ -24,8 +25,32 @@ Les soignants ont le dernier mot.
    catalogue), le journal de l'exercice ou de la séance visés et les conseils déjà dans
    `data/conseils/` (ne pas les redire).
 
-Source la plus fiable d'abord : `soignant` > `vault` > `web`. Un avis de soignant est **cité tel
+7. Mode programme : en plus, le programme actif, `pnpm coach:revue` sur la période récente, et
+   les fiches `data/sources/*/fiche.md` comme **idées** seulement (voir plus bas).
+
+Source la plus fiable d'abord : `soignant` > `vault` > `web` > idée d'une fiche de source. Un avis de soignant est **cité tel
 quel** (daté, jamais reformulé) et l'emporte. Conflit entre deux sources : le dire, ne pas trancher.
+
+Les **fiches de source** sont des idées : rang le plus bas, jamais citées comme un fait, jamais
+sur un point médical. Une idée utile se vérifie dans le savoir ou le catalogue avant d'entrer dans
+une proposition.
+
+## Objectifs
+
+`data/profil/objectifs.md` dit ce que l'utilisateur veut travailler. Il reste dans `data/` et
+n'entre jamais dans le bundle.
+
+```yaml
+---
+objectifs:
+  - { id: souplesse-hanches, texte: ses mots, rang: prioritaire, indicateur: comment il le verra }
+  - { id: entretien-cardio, texte: ses mots, rang: general }
+---
+```
+
+`id` : slug unique ; `rang` : `prioritaire` | `general` ; `indicateur` facultatif. Si le fichier
+manque, **l'écrire avec l'utilisateur** (ses mots dans `texte`, jamais les tiens) avant toute
+proposition de programme ; l'écrire seulement après son accord, puis `pnpm coach:check`.
 
 ## Garde-fous (toujours)
 
@@ -49,6 +74,8 @@ Déclencheur : « fais-moi une séance … ».
 2. Choisir **uniquement des exercices du catalogue** (`slug` existant). Chaque phase respecte
    l'ordre ci-dessus ; titres de phase `Échauffement`, `Corps`, `Retour au calme`.
 3. Doser au palier courant connu (journal, sinon programme, sinon dose par défaut du catalogue).
+   Chaque étape sert au moins un objectif de `objectifs.md` : le dire en prose dans le corps de la
+   proposition (« pont fessier : souplesse-hanches »), jamais dans la séance.
 4. Id d'étape : 6 caractères `[a-z0-9]`, uniques dans la séance (comme `app/domain/ids.ts`).
 5. Écrire `data/propositions/<AAAA-MM-JJ>-<slug>.md`, sans commentaire YAML dans le frontmatter (le
    studio le réécrit). Frontmatter validé par le schéma de séance existant :
@@ -269,3 +296,101 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
 6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
 7. Montrer le `summary` et le nombre d'items, rien d'autre. Décider et appliquer se fait dans le
    studio (Propositions).
+
+## Mode programme
+
+Déclencheur : « fais-moi un programme », « bloc suivant », « suite du programme ».
+
+1. Lire : `objectifs.md` (le faire écrire avec l'utilisateur s'il manque), le programme actif et sa
+   semaine en cours, `pnpm coach:revue mois` pour les faits récents, le catalogue, le savoir, les
+   idées des fiches de source. Signal d'alerte : « consulter », rien d'autre.
+2. **Montrer d'abord la semaine type**, dans la conversation, en tableau : jours × séances ou
+   activités, avec l'objectif servi par chacune et les semaines du bloc. Pas d'écriture. L'utilisateur
+   corrige ; reprendre le tableau jusqu'à son accord.
+3. **Règle d'équilibre.** Chaque semaine type couvre **tous** les objectifs. Les `prioritaire` ont
+   plus de place (fréquence, et en tête de séance quand l'ordre d'échauffement le permet) ; les
+   `general` sont en entretien. Une ligne par objectif dans le corps de la proposition : où il est
+   travaillé. Principes du sport comme plus haut : ordre d'une séance, souplesse active avant et
+   passive après, 1 à 2 répétitions en réserve, **un seul palier à la fois**, 48 h entre deux jours
+   de charge dure sur les jambes. Étape `paused` / `caution` : « voir avec le soignant », jamais de
+   dose. Un objectif qui touche à un point médical : le citer, ne rien interpréter.
+4. Après l'accord, écrire d'abord les **propositions de séance** nouvelles (mode séance, une par
+   séance qui n'existe pas encore dans `data/seances/`), puis la proposition `kind: programme`
+   dans `data/propositions/<AAAA-MM-JJ>-programme-<slug>.md`, sans commentaire YAML. Champs :
+   - `programme` : slug du programme écrit (complet) ou visé (suite) ;
+   - `complet` (programme entier, `start` = **lundi à venir**) **ou** `suite: { blocks }`, jamais
+     les deux ;
+   - `seances` : les **identifiants des notes de proposition de séance** citées (nom du fichier sans
+     `.md`, par exemple `2026-12-07-mobilite-a`), pas les slugs de séance ;
+   - `repartition` : une ligne par objectif, `ou` = noms d'activité (`karate`, `velo`, `marche`,
+     `footing`) ou slugs de séance présents dans la semaine type (chaque bloc doit travailler chaque
+     objectif) ;
+   - `sources` : `{ text, ref? }`.
+
+   Programme complet :
+
+   ```yaml
+   ---
+   kind: programme
+   date: 2026-12-07
+   status: open
+   summary: Programme d'entretien sur 6 semaines
+   programme: entretien
+   seances: [2026-12-07-mobilite-a]
+   repartition:
+     - { objectif: souplesse-hanches, ou: [mobilite-a] }
+     - { objectif: entretien-cardio, ou: [marche] }
+   complet:
+     name: Entretien
+     start: 2027-01-11
+     weeks: 6
+     goal: Régularité
+     blocks:
+       - weeks: 6
+         days:
+           lun: { items: [{ seance: mobilite-a, main: true }] }
+           mer: { items: [{ activity: marche, label: Marche }] }
+           ven: { items: [{ seance: mobilite-a, main: true }] }
+   sources:
+     - { text: "Équilibre : chaque objectif a une place dans la semaine type" }
+   ---
+   Une ligne par objectif : où il est travaillé.
+   ```
+
+   Suite d'un programme existant (**bloc suivant**) :
+
+   ```yaml
+   ---
+   kind: programme
+   date: 2026-12-07
+   status: open
+   summary: Bloc suivant de « base », deux semaines
+   programme: base
+   seances: [2026-12-07-mobilite-a]
+   repartition:
+     - { objectif: souplesse-hanches, ou: [mobilite-a] }
+     - { objectif: entretien-cardio, ou: [marche] }
+   suite:
+     blocks:
+       - weeks: 2
+         days:
+           lun: { items: [{ seance: renfo-base, main: true }] }
+           mer: { items: [{ activity: marche, label: Marche }] }
+           ven: { items: [{ seance: mobilite-a, main: true }] }
+         changes:
+           - { seance: renfo-base, step: pont-1, dose: { sets: 2, reps: 12, rest: 60 } }
+   sources:
+     - { text: "Pont fessier propre deux séances de suite", ref: "point du 2026-12-07" }
+   ---
+   Remplace les blocs pas encore commencés.
+   ```
+
+5. **Évolutif.** Un bloc suivant se propose après une revue ou un point, jamais seul ni
+   automatiquement. La suite **remplace** les blocs pas encore commencés ; la semaine en cours et
+   le passé restent. Sur un programme pas encore commencé, le premier bloc proposé n'a pas de
+   `changes`. Un `change` vise une séance et un `id` d'étape, jamais un index.
+6. Lancer `pnpm coach:check` (sans argument : les contrôles croisés voient aussi les propositions
+   de séance citées) ; corriger jusqu'à `0 erreur(s)`.
+7. Montrer le `summary` et la semaine type, rien d'autre. Dans le studio, la proposition s'ouvre
+   dans l'éditeur de programme ; « Accepter » reste bloqué tant qu'une séance citée n'est pas
+   acceptée. Le coach n'écrit jamais dans `data/programmes/`.

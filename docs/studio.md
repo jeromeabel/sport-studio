@@ -227,6 +227,13 @@ dans le studio, écran **Propositions**.
 - **Point** : une ligne par étape (monter, tenir, descendre, voir avec le soignant). Accepter,
   modifier ou refuser chaque ligne ; « Appliquer » coupe le bloc, le changement prend effet la
   semaine suivante ; « Clore » traite la proposition sans toucher au programme.
+- **Programme** : un programme complet, ou la suite (blocs) d'un programme existant. Il s'ouvre
+  dans l'éditeur de programme (`/studio/propositions/<note>/programme`) : grille semaines × jours,
+  avec la répartition des objectifs et les sources. Un bandeau « Séances à relire d'abord » liste
+  les propositions de séance citées ; « Accepter » reste bloqué tant que l'une d'elles n'est pas
+  acceptée. « Accepter » écrit le programme (ou remplace les blocs pas encore commencés d'un
+  programme existant : le passé et la semaine en cours restent) ; « Enregistrer » garde vos
+  changements, « Refuser » ne crée rien.
 - Étape `paused` / `caution` : seule action permise, voir avec le soignant, jamais de dose.
 - Les éditeurs affichent des avertissements de règles (ordre de séance, tenue passive hors retour
   au calme, 48 h entre deux jours de jambes). Ils n'empêchent jamais d'enregistrer.
@@ -235,6 +242,10 @@ dans le studio, écran **Propositions**.
 [semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus, douleurs, notes, en
 faits), répond en quelques lignes et ne propose au plus que trois suites (séance légère, point,
 conseil), écrites seulement après accord. La revue ne s'écrit pas en proposition.
+
+**Programme** (« fais-moi un programme », « bloc suivant ») : le coach lit vos objectifs
+(`data/profil/objectifs.md`, écrit avec vous), montre d'abord la semaine type dans la conversation,
+puis écrit les propositions de séance et la proposition de programme après votre accord.
 
 `pnpm coach:check [fichier]` valide les propositions (toutes sans argument) et les notes de
 `data/savoir/` et `data/conseils/`. Le skill `import-vault` copie les notes sport utiles du vault `secondbrain`

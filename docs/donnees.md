@@ -223,6 +223,56 @@ items:
 Au téléphone : au plus 2 conseils par exercice et 3 par séance ; réglables par source dans
 Données.
 
+## Objectifs (`data/profil/objectifs.md`)
+
+Ce que l'utilisateur veut travailler, dans ses mots ; lu par le coach, validé par `pnpm coach:check`,
+jamais compilé dans le bundle. Frontmatter : `objectifs[]` (au moins un), chacun `{id, texte, rang,
+indicateur?}` : `id` unique (slug), `rang` `prioritaire` ou `general`.
+
+```yaml
+---
+objectifs:
+  - { id: souplesse-hanches, texte: Retrouver de l'amplitude aux hanches, rang: prioritaire, indicateur: S'accroupir sans compensation }
+  - { id: entretien-cardio, texte: Garder un peu de cardio, rang: general }
+---
+```
+
+### Proposition de programme (`data/propositions/`, `kind: programme`)
+
+Frontmatter : `kind`, `date`, `status`, `summary`, `programme` (slug écrit, ou programme visé),
+`complet` (un programme entier, `start` = lundi à venir) **ou** `suite: {blocks}` (jamais les deux),
+`seances[]` (identifiants des notes de proposition de séance citées, par exemple
+`2026-12-07-mobilite-a`), `repartition[]` (`{objectif, ou[]}` : `ou` = activités ou slugs de séance
+de la semaine type), `sources[]` (`{text, ref?}`). `coach:check` exige que chaque objectif figure
+dans la répartition et que chaque bloc le travaille, que les séances et étapes visées existent,
+qu'un programme complet n'existe pas déjà. Accepter : un `complet` écrit
+`data/programmes/<slug>.md` ; une `suite` remplace les blocs pas encore commencés (passé et semaine
+en cours gardés, `weeks` recalculé ; sur un programme pas commencé, le premier bloc proposé n'a pas
+de `changes`). Les séances citées s'acceptent d'abord.
+
+```yaml
+---
+kind: programme
+date: 2026-12-07
+status: open
+summary: Bloc suivant de « base », deux semaines
+programme: base
+seances: [2026-12-07-mobilite-a]
+repartition:
+  - { objectif: souplesse-hanches, ou: [mobilite-a] }
+  - { objectif: entretien-cardio, ou: [marche] }
+suite:
+  blocks:
+    - weeks: 2
+      days:
+        lun: { items: [{ seance: renfo-base, main: true }] }
+        ven: { items: [{ seance: mobilite-a, main: true }] }
+        mer: { items: [{ activity: marche, label: Marche }] }
+sources:
+  - { text: "Pont fessier propre deux séances de suite" }
+---
+```
+
 ## Savoir (`data/savoir/{sport,medical}/<slug>.md`)
 
 Une note par sujet, lue par le coach, jamais compilée dans le bundle. Frontmatter :
