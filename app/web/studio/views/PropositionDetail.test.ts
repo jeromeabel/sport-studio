@@ -153,6 +153,11 @@ async function mountDetail(notes: PropositionNote[], slug = notes[0]!.slug) {
         name: "studio-proposition-seance",
         component: { template: "<div />" },
       },
+      {
+        path: "/studio/propositions/:slug/programme",
+        name: "studio-proposition-programme",
+        component: { template: "<div />" },
+      },
     ],
   });
   await router.push("/studio/propositions");
@@ -453,4 +458,50 @@ test("mise en page commune : fil vers Propositions, titre = résumé, actions du
   expect(crumb.text()).toBe("Propositions");
   expect(w.get("main header h1").text()).toBe("Point de la semaine 2");
   expect(w.find("[data-action=apply]").exists()).toBe(true);
+});
+
+describe("PropositionDetail : programme", () => {
+  const PROG = "data/propositions/2026-11-10-hiver.md";
+  const programmeNote = (blocking: string[] = []): PropositionNote => ({
+    path: PROG,
+    slug: "2026-11-10-hiver",
+    text: "",
+    body: "",
+    errors: blocking,
+    blocking,
+    proposition: {
+      kind: "programme",
+      date: "2026-11-10",
+      status: "open",
+      summary: "Programme d'hiver",
+      programme: "hiver",
+      complet: {
+        name: "Hiver",
+        start: "2026-11-16",
+        weeks: 3,
+        goal: "Souplesse",
+        rules: [],
+        blocks: [{ weeks: 3, days: {}, changes: [] }],
+      },
+      seances: [],
+      repartition: [{ objectif: "souplesse-hanches", ou: ["mobilite-a"] }],
+      sources: [],
+    } as PropositionNote["proposition"],
+  });
+
+  test("résumé et lien « Relire dans l'éditeur »", async () => {
+    const { w } = await mountDetail([programmeNote()]);
+    expect(w.text()).toContain("Programme proposé · 10 novembre · 3 semaines");
+    const link = w.findAll("a").find((a) => a.text() === "Relire dans l'éditeur")!;
+    expect(link.attributes("href")).toBe("/studio/propositions/2026-11-10-hiver/programme");
+  });
+
+  test("erreurs croisées : listées, le lien reste (l'éditeur permet de corriger)", async () => {
+    const { w } = await mountDetail([
+      programmeNote([`${PROG} : début passé (2026-11-02) : choisir un lundi à venir`]),
+    ]);
+    expect(w.text()).toContain("début passé (2026-11-02) : choisir un lundi à venir");
+    const link = w.findAll("a").find((a) => a.text() === "Relire dans l'éditeur")!;
+    expect(link.attributes("href")).toBe("/studio/propositions/2026-11-10-hiver/programme");
+  });
 });

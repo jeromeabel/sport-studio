@@ -173,6 +173,13 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: (route) => ({ slug: null, proposition: String(route.params.slug) }),
       },
       {
+        // Relecture d'une proposition de programme : l'éditeur de programme, rien d'écrit à l'ouverture.
+        path: "propositions/:slug/programme",
+        name: "studio-proposition-programme",
+        component: () => import("./views/ProgrammeEditor.vue"),
+        props: (route) => ({ slug: null, proposition: String(route.params.slug) }),
+      },
+      {
         path: "propositions/:slug/exercice/:exo",
         name: "studio-proposition-exercise",
         component: () => import("./views/ExerciseEditor.vue"),

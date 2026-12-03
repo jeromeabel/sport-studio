@@ -14,7 +14,11 @@ const props = defineProps<{
   today: string;
   /** Date du jour ouvert dans le panneau. */
   open?: string;
+  /** Relecture d'une proposition : semaines proposées, à partir de celle-ci (marque « proposé »). */
+  fromWeek?: number;
 }>();
+const proposedWeek = (week: number): boolean =>
+  props.fromWeek !== undefined && week >= props.fromWeek;
 defineEmits<{ open: [date: string | null] }>();
 
 const DAY_HEADS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -67,6 +71,7 @@ const icon = (k: GridItem) => (k.activity ? activityIcon(k.activity) : seanceIco
             :key="r.week"
             :data-week="r.week"
             :aria-current="r.week === current ? 'date' : undefined"
+            :data-proposed="proposedWeek(r.week) ? '' : undefined"
           >
             <th
               scope="row"
@@ -74,7 +79,13 @@ const icon = (k: GridItem) => (k.activity ? activityIcon(k.activity) : seanceIco
               :class="{ 'bg-muted': r.week === current }"
             >
               <span class="block font-semibold">S{{ r.week }}</span
-              >{{ " " }}<span class="block text-muted-foreground">{{ r.range }}</span>
+              >{{ " " }}<span class="block text-muted-foreground">{{ r.range }}</span
+              >{{ " "
+              }}<span
+                v-if="proposedWeek(r.week)"
+                class="mt-0.5 inline-block rounded-sm border border-accent px-1 text-xs font-semibold"
+                >proposé</span
+              >
             </th>
             <td v-for="d in r.days" :key="d.date" class="h-full align-top">
               <button
@@ -119,6 +130,9 @@ const icon = (k: GridItem) => (k.activity ? activityIcon(k.activity) : seanceIco
       <span class="flex items-center gap-1.5">
         <i aria-hidden="true" class="size-3 rounded-sm border border-accent" />dose changée par le
         bloc
+      </span>
+      <span v-if="fromWeek !== undefined" class="flex items-center gap-1.5">
+        <i aria-hidden="true" class="size-3 rounded-sm border border-accent" />semaine proposée
       </span>
       <span class="flex items-center gap-1.5">
         <i aria-hidden="true" class="size-3 rounded-sm border-2 border-foreground" />jour ouvert

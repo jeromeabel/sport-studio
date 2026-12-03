@@ -24,6 +24,8 @@ defineProps<{
   /** « semaines 3 et 4 · semaine type : lundi, jeudi · 1 changement » */
   summary: string;
   open?: boolean;
+  /** Bloc gardé d'une proposition de suite (semaines commencées) : lu, pas modifié. */
+  readonly?: boolean;
 }>();
 const emit = defineEmits<{
   weeks: [string];
@@ -48,7 +50,10 @@ const emit = defineEmits<{
       >{{ " " }}
       <span class="text-sm text-muted-foreground">{{ summary }}</span>
     </summary>
-    <div class="flex flex-col gap-3 pt-3">
+    <fieldset :disabled="readonly" class="flex min-w-0 flex-col gap-3 pt-3">
+      <p v-if="readonly" class="text-sm text-muted-foreground" data-testid="kept-block">
+        Bloc gardé : semaines déjà commencées, non modifiables ici.
+      </p>
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex w-28 flex-col gap-1">
           <label :for="`pr-b${index}-weeks`" class="text-sm text-muted-foreground">Semaines</label>
@@ -100,6 +105,6 @@ const emit = defineEmits<{
         @update:changes="emit('update:changes', $event)"
         @valid="emit('valid', $event)"
       />
-    </div>
+    </fieldset>
   </details>
 </template>

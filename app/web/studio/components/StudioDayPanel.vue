@@ -10,7 +10,12 @@ import { ACTIVITY_LABELS } from "../programme";
  * Panneau du jour (accueil et programme). N'écrit rien : il émet, l'hôte applique les changements
  * au `days` du bloc `model.blockIndex`. Le slot `bar` porte la barre de l'hôte.
  */
-const props = defineProps<{ model: DayPanelModel; seances: Seance[] }>();
+const props = defineProps<{
+  model: DayPanelModel;
+  seances: Seance[];
+  /** Jour d'un bloc gardé (relecture d'une suite) : lu, pas modifié. */
+  readonly?: boolean;
+}>();
 const emit = defineEmits<{
   close: [];
   "set-main": [slug: string];
@@ -66,6 +71,10 @@ function add(event: Event): void {
       </Button>
     </header>
 
+    <p v-if="readonly" class="text-sm text-muted-foreground" data-testid="day-readonly">
+      Semaine déjà commencée : gardée telle quelle, non modifiable ici.
+    </p>
+
     <section class="flex flex-col gap-2" aria-labelledby="day-main">
       <h3 id="day-main" class="text-sm font-semibold">Séance principale · clé du jour</h3>
       <template v-if="model.main">
@@ -99,6 +108,7 @@ function add(event: Event): void {
       <p v-else class="text-sm text-muted-foreground">Rien de prévu</p>
       <div class="flex flex-wrap gap-2">
         <Button
+          v-if="!readonly"
           type="button"
           variant="outline"
           size="sm"
@@ -118,7 +128,10 @@ function add(event: Event): void {
           Ouvrir la séance
         </Button>
       </div>
-      <ul v-if="picking" class="flex max-h-48 flex-col overflow-y-auto border border-border p-1">
+      <ul
+        v-if="picking && !readonly"
+        class="flex max-h-48 flex-col overflow-y-auto border border-border p-1"
+      >
         <li v-for="s in sortedSeances" :key="s.slug">
           <button
             type="button"
@@ -142,6 +155,7 @@ function add(event: Event): void {
         >
           <span>{{ o.label }}</span>
           <Button
+            v-if="!readonly"
             type="button"
             variant="ghost"
             size="xs"
@@ -153,6 +167,7 @@ function add(event: Event): void {
         </li>
       </ul>
       <Button
+        v-if="!readonly"
         type="button"
         variant="outline"
         size="sm"
@@ -163,7 +178,7 @@ function add(event: Event): void {
         Ajouter un optionnel
       </Button>
       <select
-        v-if="adding"
+        v-if="adding && !readonly"
         data-field="optional-choice"
         aria-label="Optionnel à ajouter"
         class="rounded-md border border-border bg-background px-2 py-1"
@@ -188,6 +203,7 @@ function add(event: Event): void {
         v-model="note"
         type="text"
         data-field="note"
+        :readonly="readonly"
         placeholder="Une ligne affichée sous la séance, au téléphone"
         class="rounded-md border border-border bg-background px-2 py-1"
         @change="emit('set-note', note)"

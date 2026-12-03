@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { ref } from "vue";
+import { ref, toRaw } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { readState } from "../../../node/studio-state";
 import type { StudioState } from "../api";
@@ -17,6 +17,9 @@ vi.mock("../api", () => ({
   deleteNote: vi.fn(),
   carryPlan: vi.fn(),
   carry: vi.fn(),
+  saveProgrammeDraft: vi.fn(),
+  acceptProgramme: vi.fn(),
+  closeProposition: vi.fn(),
 }));
 const api = await import("../api");
 
@@ -400,5 +403,269 @@ describe("ProgrammeEditor : garde de sortie", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(api.saveNote).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ProgrammeEditor : relecture d'une proposition de programme", () => {
+  const PROP = "data/propositions/2026-12-15-suite.md";
+  const SEANCE_PROP = "2026-12-15-mobilite-a";
+  const proposedBlock = {
+    weeks: 2,
+    days: {
+      lun: { items: [{ seance: "mobilite-a", main: true }] },
+      jeu: { items: [{ seance: "renfo-demo", main: true }] },
+    },
+    changes: [],
+  };
+  const mobiliteA = {
+    title: "Mobilité A",
+    phases: [{ title: "Corps", steps: [{ id: "a", label: "Cercles de hanches" }] }],
+  };
+  const seanceNote = (status: "open" | "done" = "open") => ({
+    path: `data/propositions/${SEANCE_PROP}.md`,
+    slug: SEANCE_PROP,
+    text: "",
+    body: "",
+    errors: [],
+    blocking: [],
+    proposition: {
+      kind: "seance" as const,
+      date: "2026-12-15",
+      status,
+      summary: "Mobilité des hanches",
+      slug: "mobilite-a",
+      sources: [],
+      seance: structuredClone(mobiliteA),
+    },
+  });
+  const programmeNote = (over: Record<string, unknown> = {}) => ({
+    path: PROP,
+    slug: "2026-12-15-suite",
+    text: "",
+    body: "",
+    errors: [],
+    blocking: [],
+    proposition: {
+      kind: "programme" as const,
+      date: "2026-12-15",
+      status: "open" as const,
+      summary: "Bloc suivant : hanches",
+      programme: "demo",
+      suite: { blocks: [structuredClone(proposedBlock)] },
+      seances: [SEANCE_PROP],
+      repartition: [
+        { objectif: "souplesse-hanches", ou: ["mobilite-a"] },
+        { objectif: "entretien-cardio", ou: ["renfo-demo", "marche"] },
+      ],
+      sources: [{ text: "Progression lente", ref: "savoir/progression" }],
+      ...over,
+    },
+  });
+  const reviewState = (notes: unknown[] = [programmeNote(), seanceNote()]): StudioState => {
+    const s = structuredClone(state);
+    s.propositions = notes as never;
+    s.versions = { ...s.versions, [PROP]: "p1" };
+    return s;
+  };
+
+  async function mountReview(initial = reviewState()) {
+    // Mercredi de la semaine 3 : semaines 1 à 3 gardées (bloc 2 coupé), la suite dès la semaine 4.
+    vi.mocked(studioClock.today).mockReturnValue("2026-12-16");
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/studio/propositions", name: "studio-propositions", component: Stub },
+        {
+          path: "/studio/propositions/:slug/programme",
+          name: "studio-proposition-programme",
+          component: ProgrammeEditor,
+          props: (r) => ({ slug: null, proposition: String(r.params.slug) }),
+        },
+        { path: "/studio/propositions/:slug/seance", component: Stub },
+        { path: "/studio/programmes", name: "studio-programmes", component: Stub },
+        { path: "/studio/programmes/:slug", name: "studio-programme", component: Stub },
+      ],
+    });
+    await router.push("/studio/propositions/2026-12-15-suite/programme");
+    await router.isReady();
+    useStudioStore().state = structuredClone(initial);
+    const w = mount(RouterView, {
+      global: { plugins: [router], provide: { studioPhoneTarget: phone } },
+    });
+    await flushPromises();
+    return { w, router };
+  }
+  beforeEach(() => {
+    vi.mocked(api.saveProgrammeDraft).mockReset();
+    vi.mocked(api.acceptProgramme).mockReset();
+    vi.mocked(api.closeProposition).mockReset();
+  });
+
+  type W = Awaited<ReturnType<typeof mountReview>>["w"];
+  const review = (w: W) => w.get("[data-testid=programme-review]");
+  const accept = (w: W) => w.get("[data-testid=accept]");
+
+  test("fil Propositions ; formulaire = programme proposé, semaines 4 et 5 marquées proposées", async () => {
+    const { w } = await mountReview();
+    const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
+    expect(crumb.get("a").text()).toBe("Propositions");
+    expect(crumb.get("a").attributes("href")).toBe("/studio/propositions");
+    expect(w.findAll("[data-testid=block]")).toHaveLength(3);
+    expect(w.get("[data-testid=total-weeks]").text()).toContain("5");
+    const proposed = w
+      .findAll("[data-week]")
+      .filter((r) => r.attributes("data-proposed") !== undefined)
+      .map((r) => r.attributes("data-week"));
+    expect(proposed).toEqual(["4", "5"]);
+  });
+
+  test("bandeau : séance à relire (lien), répartition (ids), sources ; « Accepter » désactivé", async () => {
+    const { w } = await mountReview();
+    const r = review(w);
+    expect(r.text()).toContain("Séances à relire d'abord");
+    const link = r.findAll("a").find((a) => a.text() === "Mobilité A")!;
+    expect(link.attributes("href")).toBe(`/studio/propositions/${SEANCE_PROP}/seance`);
+    const lines = r.findAll("[data-testid=repartition] li").map((li) => li.text());
+    expect(lines).toEqual([
+      "souplesse-hanches — mobilite-a",
+      "entretien-cardio — renfo-demo, marche",
+    ]);
+    expect(r.get("[data-testid=sources]").text()).toContain("Progression lente");
+    expect(r.get("[data-testid=sources]").text()).toContain("savoir/progression");
+    expect(accept(w).attributes("disabled")).toBeDefined();
+    expect(accept(w).attributes("data-variant")).toBe("default");
+  });
+
+  test("la séance acceptée au studio : la liste se vide, « Accepter » s'active", async () => {
+    const { w } = await mountReview();
+    const store = useStudioStore();
+    const next = structuredClone(toRaw(store.state!));
+    next.studio.seances.push({ ...structuredClone(mobiliteA), slug: "mobilite-a", notes: "" });
+    store.state = next;
+    await flushPromises();
+    expect(review(w).text()).not.toContain("Séances à relire d'abord");
+    expect(accept(w).attributes("disabled")).toBeUndefined();
+  });
+
+  test("séance refusée ou renommée : message exact, « Accepter » désactivé", async () => {
+    const { w } = await mountReview(reviewState([programmeNote(), seanceNote("done")]));
+    expect(review(w).text()).toContain(
+      "Mobilité A : séance refusée ou renommée — demander une révision au coach",
+    );
+    expect(accept(w).attributes("disabled")).toBeDefined();
+  });
+
+  test("proposition de séance introuvable : « <id> : proposition introuvable »", async () => {
+    const { w } = await mountReview(reviewState([programmeNote({ seances: ["absente"] })]));
+    expect(review(w).text()).toContain("absente : proposition introuvable");
+    expect(accept(w).attributes("disabled")).toBeDefined();
+  });
+
+  test("programme visé introuvable : raison affichée, « Accepter » désactivé", async () => {
+    const { w } = await mountReview(
+      reviewState([programmeNote({ programme: "absent", seances: [] })]),
+    );
+    expect(review(w).text()).toContain("programme « absent » introuvable");
+    expect(accept(w).attributes("disabled")).toBeDefined();
+  });
+
+  test("blocs gardés en lecture seule, bloc proposé éditable", async () => {
+    const { w } = await mountReview();
+    const fieldsets = w.findAll("[data-testid=block] > fieldset");
+    expect(fieldsets.map((f) => f.attributes("disabled") !== undefined)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    expect(w.findAll("[data-testid=block]")[0]!.text()).toContain("Bloc gardé");
+  });
+
+  test("jour d'une semaine gardée : panneau en lecture seule ; semaine proposée : éditable", async () => {
+    const { w } = await mountReview();
+    // Aujourd'hui (semaine 3, bloc gardé) est ouvert d'office.
+    expect(w.get('[data-date="2026-12-16"]').attributes("aria-pressed")).toBe("true");
+    expect(w.find("[data-testid=day-readonly]").exists()).toBe(true);
+    await w.get('[data-date="2026-12-21"]').trigger("click");
+    await flushPromises();
+    expect(w.find("[data-testid=day-readonly]").exists()).toBe(false);
+  });
+
+  test("« Accepter » : blocs proposés seulement, versions, puis le programme", async () => {
+    const accepted = structuredClone(state);
+    vi.mocked(api.acceptProgramme).mockResolvedValue({
+      ok: true,
+      data: { state: accepted, slug: "demo" },
+    });
+    const s = reviewState([programmeNote({ seances: [] })]);
+    const { w, router } = await mountReview(s);
+    await accept(w).trigger("click");
+    await flushPromises();
+    const [slug, req] = vi.mocked(api.acceptProgramme).mock.calls[0]!;
+    expect(slug).toBe("2026-12-15-suite");
+    expect(req.base).toBe("p1");
+    expect(req.programmeBase).toBe(state.versions[PATH]);
+    expect(req.complet).toBeUndefined();
+    expect(req.blocks).toHaveLength(1);
+    expect(req.blocks![0]).toMatchObject({ weeks: 2, days: proposedBlock.days });
+    expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo");
+  });
+
+  test("« Accepter » refusé par le serveur (422) : messages affichés", async () => {
+    vi.mocked(api.acceptProgramme).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: "bloc 1 : objectif « souplesse-hanches » non travaillé",
+    });
+    const { w } = await mountReview(reviewState([programmeNote({ seances: [] })]));
+    await accept(w).trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=save-errors]").text()).toContain(
+      "bloc 1 : objectif « souplesse-hanches » non travaillé",
+    );
+  });
+
+  test("« Enregistrer » d'un bloc proposé modifié : brouillon, blocs proposés seulement", async () => {
+    vi.mocked(api.saveProgrammeDraft).mockResolvedValue({ ok: true, data: reviewState() });
+    const { w } = await mountReview();
+    await w.findAll("[data-field=block-weeks]")[2]!.setValue("3");
+    expect(w.get("[data-testid=save]").attributes("data-variant")).toBe("outline");
+    await w.get("form#pr-form").trigger("submit");
+    await flushPromises();
+    const [slug, req] = vi.mocked(api.saveProgrammeDraft).mock.calls[0]!;
+    expect(slug).toBe("2026-12-15-suite");
+    expect(req).toMatchObject({ base: "p1" });
+    expect(req.blocks?.map((b) => b.weeks)).toEqual([3]);
+  });
+
+  test("« Refuser » : la proposition est close, retour aux propositions", async () => {
+    vi.mocked(api.closeProposition).mockResolvedValue({ ok: true, data: reviewState() });
+    const { w, router } = await mountReview();
+    await w.get("[data-action=refuse]").trigger("click");
+    await flushPromises();
+    expect(api.closeProposition).toHaveBeenCalledWith("2026-12-15-suite", { base: "p1" });
+    expect(router.currentRoute.value.fullPath).toBe("/studio/propositions");
+  });
+
+  test("complet : « Enregistrer » envoie le programme entier", async () => {
+    vi.mocked(api.saveProgrammeDraft).mockResolvedValue({ ok: true, data: reviewState() });
+    const complet = {
+      name: "Hiver",
+      start: "2026-12-21",
+      weeks: 2,
+      goal: "Souplesse",
+      rules: [],
+      blocks: [structuredClone(proposedBlock)],
+    };
+    const { w } = await mountReview(
+      reviewState([programmeNote({ programme: "hiver", suite: undefined, complet, seances: [] })]),
+    );
+    expect(w.get("h1").text()).toBe("Hiver");
+    expect(w.findAll("[data-proposed]").length).toBe(2);
+    await w.get("[data-field=goal]").setValue("Hanches");
+    await w.get("form#pr-form").trigger("submit");
+    await flushPromises();
+    const [, req] = vi.mocked(api.saveProgrammeDraft).mock.calls[0]!;
+    expect(req.blocks).toBeUndefined();
+    expect(req.complet).toMatchObject({ name: "Hiver", goal: "Hanches", weeks: 2 });
   });
 });

@@ -13,8 +13,23 @@ import type { Day, Programme, ProgrammeFrontmatter } from "../../../domain/schem
 import { slugify } from "../../../domain/studio-edit";
 import { mondayOf } from "../../../domain/week";
 import { addWeeks } from "../../../domain/programme";
-import { deleteNote, saveNote } from "../api";
+import {
+  pendingSeances,
+  proposedProgramme,
+  type SuiteResult,
+} from "../../../domain/programme-proposition";
+import type { ProgrammeProposition } from "../../../domain/proposition";
+import type { Seance } from "../../../domain/schema";
+import {
+  acceptProgramme,
+  closeProposition,
+  deleteNote,
+  saveNote,
+  saveProgrammeDraft,
+  type ApiResult,
+} from "../api";
 import { dayPanelModel } from "../day";
+import { programmePropositionLine } from "../home";
 import type { PhoneTarget } from "../phone";
 import {
   blockRemovalBlocker,
@@ -43,6 +58,7 @@ import BlockEditor from "../components/BlockEditor.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import ProgrammeGrid from "../components/ProgrammeGrid.vue";
+import ProgrammeReview from "../components/ProgrammeReview.vue";
 import { checkProgramme } from "../../../domain/rules";
 import RulesEditor from "../components/RulesEditor.vue";
 import SaveBar from "../components/SaveBar.vue";
@@ -54,8 +70,10 @@ import StudioPage from "../components/StudioPage.vue";
  * changements, puis Identité, Règles et Niveaux repliés. Une seule barre d'enregistrement, celle de
  * la page : le panneau du jour modifie le formulaire, rien n'est écrit avant « Enregistrer ».
  * `slug` nul : création (de rien, ou à la suite de `?suite=<slug>`).
+ * `proposition` : relecture d'une proposition de programme du coach (lot 12b) ; le formulaire est le
+ * programme tel qu'il serait écrit, « Enregistrer » garde le brouillon, « Accepter » l'écrit.
  */
-const props = defineProps<{ slug: string | null }>();
+const props = defineProps<{ slug: string | null; proposition?: string }>();
 
 const store = useStudioStore();
 const route = useRoute();
@@ -71,7 +89,9 @@ const empty = (): ProgrammeForm => ({
   blocks: [{ weeks: 1, days: {}, changes: [] }],
   body: "",
 });
-const creating = computed(() => props.slug === null);
+/** Relecture d'une proposition : ni création, ni programme existant ouvert. */
+const proposing = computed(() => props.proposition !== undefined);
+const creating = computed(() => props.slug === null && !proposing.value);
 const form = reactive<ProgrammeForm>(empty());
 const snapshot = ref<ProgrammeForm>(empty());
 const loaded = ref(false);
@@ -85,14 +105,60 @@ const invalid = reactive(new Set<string>());
 
 // Copie brute : le domaine passe par `structuredClone`, que les proxys Vue refusent.
 const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
-const seances = computed(() => studio.value?.seances ?? []);
+const propositionNote = computed(() =>
+  proposing.value ? store.state?.propositions.find((n) => n.slug === props.proposition) : undefined,
+);
+/**
+ * Proposition de programme lisible. Ses erreurs croisées (bloquantes) ne ferment pas la relecture :
+ * certaines se corrigent ici (début passé) ; le serveur refait les contrôles sur le brouillon.
+ */
+const proposed = computed((): ProgrammeProposition | null => {
+  const p = propositionNote.value?.proposition;
+  return p?.kind === "programme" ? toRaw(p) : null;
+});
+const proposedDone = computed(() => proposed.value?.status === "done");
+/** Suite : seuls les blocs proposés s'éditent et partent au serveur ; complet : tout le programme. */
+const isSuite = computed(() => !!proposed.value && !proposed.value.complet);
+const review = computed((): SuiteResult | null =>
+  proposed.value && studio.value
+    ? proposedProgramme(proposed.value, studio.value, today.value)
+    : null,
+);
+/** Blocs gardés (semaines commencées) en tête du formulaire : lecture seule. */
+const kept = computed(() => (review.value?.ok ? review.value.kept : 0));
+const pending = computed(() =>
+  proposed.value && store.state && studio.value
+    ? pendingSeances(proposed.value, toRaw(store.state).propositions, studio.value)
+    : [],
+);
+/** Erreurs croisées de la note enregistrée, sans le chemin en tête. */
+const reviewErrors = computed(() => {
+  const n = propositionNote.value;
+  return n ? n.blocking.map((e) => e.replace(`${n.path} : `, "")) : [];
+});
+/** Séances du studio, plus les séances citées par la proposition pas encore acceptées. */
+const seances = computed((): Seance[] => {
+  const own = studio.value?.seances ?? [];
+  if (!proposed.value || !store.state) return own;
+  const cited = proposed.value.seances.flatMap((id): Seance[] => {
+    const p = toRaw(store.state!).propositions.find((n) => n.slug === id)?.proposition;
+    if (p?.kind !== "seance" || own.some((s) => s.slug === p.slug)) return [];
+    return [{ ...p.seance, slug: p.slug, notes: "" }];
+  });
+  return [...own, ...cited];
+});
 const programme = computed(() => studio.value?.programmes.find((p) => p.slug === props.slug));
 const suite = computed(() =>
   creating.value && typeof route.query.suite === "string"
     ? studio.value?.programmes.find((p) => p.slug === route.query.suite)
     : undefined,
 );
-const path = computed(() => programmePath(slug.value));
+/** Note suivie (version, bandeau) : la proposition en relecture, sinon le programme. */
+const path = computed(() =>
+  proposing.value
+    ? (propositionNote.value?.path ?? `data/propositions/${props.proposition}.md`)
+    : programmePath(slug.value),
+);
 const invalidNote = computed(() =>
   props.slug === null ? undefined : store.state?.invalid.find((i) => i.path === path.value),
 );
@@ -107,15 +173,30 @@ const warnings = computed(() => checkProgramme(frontmatter(), seances.value, exe
 const totalWeeks = computed(() => form.blocks.reduce((n, b) => n + b.weeks, 0));
 const preview = computed<Programme>(() => formProgramme(form, slug.value));
 const summary = computed(() =>
-  programmeSummary({ start: form.start, weeks: totalWeeks.value, goal: form.goal }),
+  proposed.value
+    ? programmePropositionLine(proposed.value)
+    : programmeSummary({ start: form.start, weeks: totalWeeks.value, goal: form.goal }),
 );
 const identity = computed(() =>
   identityLine({ name: form.name, start: form.start, weeks: totalWeeks.value, goal: form.goal }),
 );
 const heading = computed(() => {
+  if (proposing.value) return form.name || proposed.value?.programme || props.proposition!;
   if (!creating.value) return form.name || slug.value;
   return suite.value ? `Nouveau à la suite de ${suite.value.name}` : "Nouveau programme";
 });
+const crumbs = computed(() => [
+  proposing.value
+    ? { label: "Propositions", to: "/studio/propositions" }
+    : { label: "Programmes", to: { name: "studio-programmes" } },
+  { label: heading.value },
+]);
+/** Formulaire visible : création, programme chargé, ou relecture d'une proposition ouverte. */
+const shown = computed(
+  () => creating.value || loaded.value || (!!proposed.value && !proposedDone.value),
+);
+/** Suite d'un programme en relecture : identité et règles restent celles du programme visé. */
+const lockedIdentity = computed(() => proposing.value && isSuite.value);
 const dirty = computed(() => invalid.size > 0 || !sameProgrammeForm(form, snapshot.value));
 
 const {
@@ -150,6 +231,31 @@ watch(
   ([p, version]) => {
     if (!p || creating.value) return;
     if (!loaded.value || (version !== base.value && !dirty.value && !conflict.value)) fill(p);
+  },
+  { immediate: true },
+);
+
+/** Remplit le formulaire avec le programme tel qu'il serait écrit à l'acceptation. */
+function fillReview(): void {
+  const p = proposed.value;
+  const r = review.value;
+  if (!p || !r?.ok) return;
+  const body = p.complet
+    ? ""
+    : (studio.value?.programmes.find((g) => g.slug === p.programme)?.notes ?? "");
+  Object.assign(form, programmeForm(r.programme, body));
+  slug.value = p.programme;
+  snapshot.value = current();
+  base.value = store.version(path.value);
+  conflict.value = false;
+  loaded.value = true;
+}
+
+watch(
+  () => [proposed.value, review.value?.ok, store.version(path.value)] as const,
+  ([p, ok, version]) => {
+    if (!p || !ok) return;
+    if (!loaded.value || (version !== base.value && !dirty.value && !conflict.value)) fillReview();
   },
   { immediate: true },
 );
@@ -234,6 +340,90 @@ const canSave = computed(
     (!creating.value || slugError.value === null),
 );
 
+/** « Accepter » : séances citées toutes au studio, programme calculable, proposition ouverte. */
+const canAccept = computed(
+  () =>
+    canSave.value &&
+    loaded.value &&
+    !proposedDone.value &&
+    pending.value.length === 0 &&
+    review.value?.ok === true,
+);
+
+const submit = (): Promise<void> => (proposing.value ? saveDraft() : save());
+
+/** Ce que la proposition reçoit : le programme entier (complet) ou les blocs proposés (suite). */
+function draftPayload() {
+  const fm = frontmatter();
+  return isSuite.value ? { blocks: fm.blocks.slice(kept.value) } : { complet: fm };
+}
+
+/** Écriture sur la proposition : 409 du programme visé → message (le bandeau suit la proposition). */
+async function write<T>(
+  call: (base: string) => Promise<ApiResult<T>>,
+  onOk: (data: T) => Promise<void> | void,
+): Promise<void> {
+  resetErrors();
+  busy.value = true;
+  try {
+    const res = await call(base.value ?? store.version(path.value) ?? "");
+    if (!res.ok) {
+      if (res.status === 409 && res.error.startsWith("data/programmes/")) {
+        message.value = res.error;
+        void store.load();
+        return;
+      }
+      return showFailure(res);
+    }
+    await onOk(res.data);
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** « Enregistrer » d'une proposition : brouillon dans sa note, sans la trancher. */
+async function saveDraft(): Promise<void> {
+  if (!canSave.value || !dirty.value || proposedDone.value || !props.proposition) return;
+  const id = props.proposition;
+  await write(
+    (b) => saveProgrammeDraft(id, { base: b, ...draftPayload() }),
+    (state) => {
+      store.apply(state);
+      base.value = store.version(path.value);
+      snapshot.value = current();
+    },
+  );
+}
+
+/** « Accepter » : le programme est écrit, la proposition tranchée. */
+async function accept(): Promise<void> {
+  if (!canAccept.value || !props.proposition || !proposed.value) return;
+  const id = props.proposition;
+  const programmeBase = isSuite.value
+    ? { programmeBase: store.version(programmePath(proposed.value.programme)) ?? "" }
+    : {};
+  await write(
+    (b) => acceptProgramme(id, { base: b, ...programmeBase, ...draftPayload() }),
+    async (data) => {
+      store.apply(data.state);
+      await leave(() => router.push({ name: "studio-programme", params: { slug: data.slug } }));
+    },
+  );
+}
+
+/** « Refuser » : la proposition est close, rien n'est écrit au programme. */
+async function refuse(): Promise<void> {
+  if (busy.value || !props.proposition) return;
+  const id = props.proposition;
+  await write(
+    (b) => closeProposition(id, { base: b }),
+    async (state) => {
+      store.apply(state);
+      await leave(() => router.push({ name: "studio-propositions" }));
+    },
+  );
+}
+
 async function save(): Promise<void> {
   if (!canSave.value) return;
   if (!confirmComments(path.value)) return;
@@ -275,7 +465,8 @@ async function reload(): Promise<void> {
   loaded.value = false;
   invalid.clear();
   gen.value++;
-  if (programme.value) fill(programme.value);
+  if (proposing.value) fillReview();
+  else if (programme.value) fill(programme.value);
 }
 
 const setDays = (bi: number, days: ProgrammeForm["blocks"][number]["days"]) =>
@@ -316,12 +507,8 @@ function cancel(): void {
 </script>
 
 <template>
-  <StudioPage
-    :crumbs="[{ label: 'Programmes', to: { name: 'studio-programmes' } }, { label: heading }]"
-    :title="heading"
-    :summary="creating || loaded ? summary : undefined"
-  >
-    <template #head>
+  <StudioPage :crumbs="crumbs" :title="heading" :summary="shown ? summary : undefined">
+    <template v-if="!proposing" #head>
       <RouterLink
         :to="{ name: 'studio-programmes' }"
         class="text-sm font-semibold underline underline-offset-4"
@@ -330,7 +517,24 @@ function cancel(): void {
       </RouterLink>
     </template>
 
-    <InvalidNote v-if="invalidNote && store.state" :note="invalidNote" :root="store.state.root" />
+    <template v-if="proposing">
+      <p v-if="store.state && !proposed">Proposition « {{ proposition }} » introuvable.</p>
+      <p v-else-if="proposedDone">Proposition déjà traitée.</p>
+      <ProgrammeReview
+        v-else-if="proposed"
+        :proposition="proposed"
+        :pending="pending"
+        :failure="review && !review.ok ? review.reason : null"
+        :errors="reviewErrors"
+        :busy="busy"
+        @refuse="refuse"
+      />
+    </template>
+    <InvalidNote
+      v-else-if="invalidNote && store.state"
+      :note="invalidNote"
+      :root="store.state.root"
+    />
     <p v-else-if="!creating && store.state && !programme">Programme « {{ slug }} » introuvable.</p>
     <p v-else-if="creating && route.query.suite && store.state && !suite">
       Programme « {{ route.query.suite }} » introuvable.
@@ -341,7 +545,7 @@ function cancel(): void {
       id="pr-form"
       class="flex flex-col gap-6"
       novalidate
-      @submit.prevent="save"
+      @submit.prevent="submit"
     >
       <ModifiedBanner
         v-if="!creating"
@@ -357,6 +561,7 @@ function cancel(): void {
         :seances="seances"
         :today="today"
         :open="openDate ?? undefined"
+        :from-week="review?.ok ? review.fromWeek : undefined"
         @open="openDate = $event"
       />
 
@@ -384,6 +589,7 @@ function cancel(): void {
           :weeks-invalid="invalid.has(`${gen}:weeks:${bi}`)"
           :removal-blocker="removalBlockers[bi] ?? null"
           :errors="split.blocks[bi]"
+          :readonly="proposing && bi < kept"
           @weeks="setWeeks(bi, $event)"
           @remove="dropBlock(bi)"
           @update:days="setDays(bi, $event)"
@@ -411,7 +617,10 @@ function cancel(): void {
           <span class="font-semibold">Identité</span>{{ " " }}
           <span class="text-sm text-muted-foreground">{{ identity }}</span>
         </summary>
-        <div class="flex flex-col gap-4 pt-3">
+        <fieldset :disabled="lockedIdentity" class="flex min-w-0 flex-col gap-4 pt-3">
+          <p v-if="lockedIdentity" class="text-sm text-muted-foreground">
+            Suite d'un programme : identité gardée, seuls les blocs proposés changent.
+          </p>
           <div class="flex flex-wrap items-end gap-4">
             <div class="flex min-w-64 flex-1 flex-col gap-1">
               <label for="pr-name" class="text-sm text-muted-foreground">Nom</label>
@@ -456,7 +665,7 @@ function cancel(): void {
           >
             <li v-for="(v, k) in split.fields" :key="k">{{ k }} : {{ v }}</li>
           </ul>
-          <p v-if="!creating" class="text-sm text-muted-foreground">{{ path }}</p>
+          <p v-if="!creating && !proposing" class="text-sm text-muted-foreground">{{ path }}</p>
           <div class="flex flex-col gap-1">
             <label for="pr-goal" class="text-sm text-muted-foreground">Objectif</label>
             <input
@@ -472,11 +681,12 @@ function cancel(): void {
               id="pr-body"
               v-model="form.body"
               rows="4"
+              :disabled="proposing"
               class="rounded-md border border-border bg-background px-2 py-1"
             />
           </div>
           <Button
-            v-if="!creating"
+            v-if="!creating && !proposing"
             type="button"
             variant="destructive"
             class="self-start"
@@ -486,7 +696,7 @@ function cancel(): void {
           >
             Supprimer le programme
           </Button>
-        </div>
+        </fieldset>
       </details>
 
       <details data-fold class="rounded-md border border-border px-3 py-2">
@@ -494,10 +704,12 @@ function cancel(): void {
           <span class="font-semibold">Règles</span>{{ " " }}
           <span class="text-sm text-muted-foreground">{{ rulesLine(form.rules) }}</span>
         </summary>
-        <div class="pt-3"><RulesEditor v-model="form.rules" /></div>
+        <fieldset :disabled="lockedIdentity" class="min-w-0 pt-3">
+          <RulesEditor v-model="form.rules" />
+        </fieldset>
       </details>
 
-      <details data-fold class="rounded-md border border-border px-3 py-2">
+      <details v-if="!proposing" data-fold class="rounded-md border border-border px-3 py-2">
         <summary class="flex min-h-10 cursor-pointer flex-wrap items-baseline gap-x-3">
           <span class="font-semibold">Niveaux</span>{{ " " }}
           <span class="text-sm text-muted-foreground">
@@ -522,6 +734,7 @@ function cancel(): void {
         :key="openDate ?? ''"
         :model="panel"
         :seances="seances"
+        :readonly="proposing && panel.blockIndex < kept"
         @close="openDate = null"
         @set-main="setDayMainItem"
         @add-optional="addOptional"
@@ -534,7 +747,7 @@ function cancel(): void {
       </p>
     </template>
 
-    <template v-if="creating || loaded" #bar>
+    <template v-if="shown" #bar>
       <div
         v-if="message || errors.length || split.other.length"
         role="alert"
@@ -554,7 +767,29 @@ function cancel(): void {
         :clean-label="creating ? 'Nouveau programme' : 'Aucune modification'"
         @cancel="cancel"
       >
-        <template #actions>
+        <template v-if="proposing" #actions>
+          <Button
+            type="submit"
+            form="pr-form"
+            size="xl"
+            variant="outline"
+            :disabled="!canSave || !dirty || !loaded || proposedDone"
+            data-testid="save"
+          >
+            Enregistrer
+          </Button>
+          <Button
+            type="button"
+            size="xl"
+            variant="default"
+            :disabled="!canAccept"
+            data-testid="accept"
+            @click="accept"
+          >
+            Accepter
+          </Button>
+        </template>
+        <template v-else #actions>
           <Button
             type="submit"
             form="pr-form"

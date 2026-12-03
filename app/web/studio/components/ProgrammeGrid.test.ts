@@ -8,7 +8,7 @@ import ProgrammeGrid from "./ProgrammeGrid.vue";
 const { studio } = checkStudio(await loadStudioFiles("app/demo/studio"));
 const demo = studio.programmes.find((p) => p.slug === "demo")!;
 
-const grid = (over: { open?: string; today?: string } = {}, programme = demo) =>
+const grid = (over: { open?: string; today?: string; fromWeek?: number } = {}, programme = demo) =>
   mount(ProgrammeGrid, {
     props: { programme, seances: studio.seances, today: "2026-12-03", ...over },
   });
@@ -81,4 +81,18 @@ test("erreurs de résolution affichées au-dessus de la grille", () => {
   broken.blocks[1]!.changes.push({ seance: "renfo-demo", step: "absente", dose: { sets: 1 } });
   const w = grid({}, broken);
   expect(w.find("[role=alert]").text()).toContain("étape renfo-demo/absente introuvable");
+});
+
+test("fromWeek : les semaines proposées portent la marque « proposé », pas les gardées", () => {
+  const w = grid({ fromWeek: 4 });
+  const marked = w.findAll("[data-week]").map((r) => r.attributes("data-proposed") !== undefined);
+  expect(marked).toEqual([false, false, false, true]);
+  expect(w.find('[data-week="4"]').text()).toContain("proposé");
+  expect(w.find("[data-testid=legend]").text()).toContain("semaine proposée");
+});
+
+test("sans fromWeek : aucune marque « proposé »", () => {
+  const w = grid();
+  expect(w.findAll("[data-proposed]")).toHaveLength(0);
+  expect(w.find("[data-testid=legend]").text()).not.toContain("semaine proposée");
 });

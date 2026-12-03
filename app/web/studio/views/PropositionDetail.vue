@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { targetWeek } from "../../../domain/apply-point";
 import {
@@ -19,6 +19,7 @@ import ConseilItemRow from "../components/ConseilItemRow.vue";
 import PointItemRow from "../components/PointItemRow.vue";
 import StudioPage from "../components/StudioPage.vue";
 import SeancePreview from "../components/SeancePreview.vue";
+import { programmePropositionLine } from "../home";
 import { studioClock } from "../programme";
 import { anchorLabel, conseilPath } from "../conseils";
 import { itemErrorsFor, itemView, KIND_LABELS, refText, shortDate } from "../propositions";
@@ -53,6 +54,13 @@ const variantTitle = computed(() => {
 });
 const conseil = computed(() => (proposition.value?.kind === "conseil" ? proposition.value : null));
 const done = computed(() => proposition.value?.status === "done");
+/**
+ * Proposition de programme lisible, même avec des erreurs croisées (début passé…) : elles se
+ * corrigent dans l'éditeur, le lien reste donc offert tant qu'elle est ouverte.
+ */
+const programmeP = computed(() =>
+  note.value?.proposition?.kind === "programme" ? note.value.proposition : null,
+);
 
 const { busy, conflict, message, errors, showFailure, resetErrors } = useNoteEditor({
   creating: ref(false),
@@ -229,6 +237,15 @@ const summary = computed(() =>
       <ul class="list-disc pl-5 text-sm text-destructive">
         <li v-for="e in note.errors" :key="e">{{ e }}</li>
       </ul>
+      <template v-if="programmeP && programmeP.status === 'open'">
+        <p class="mt-2 text-sm">{{ programmePropositionLine(programmeP) }}</p>
+        <RouterLink
+          :to="{ name: 'studio-proposition-programme', params: { slug } }"
+          class="text-sm font-semibold underline underline-offset-4"
+          data-action="open-programme"
+          >Relire dans l'éditeur</RouterLink
+        >
+      </template>
     </div>
 
     <template v-else>
@@ -278,6 +295,17 @@ const summary = computed(() =>
             Refuser
           </Button>
         </div>
+      </template>
+
+      <template v-else-if="programmeP">
+        <p data-testid="programme-line">{{ programmePropositionLine(programmeP) }}</p>
+        <RouterLink
+          v-if="!done"
+          :to="{ name: 'studio-proposition-programme', params: { slug } }"
+          class="self-start font-semibold underline underline-offset-4"
+          data-action="open-programme"
+          >Relire dans l'éditeur</RouterLink
+        >
       </template>
 
       <template v-else-if="conseil">

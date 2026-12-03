@@ -1,4 +1,4 @@
-import type { PropositionNote } from "../../domain/proposition";
+import type { ProgrammeProposition, PropositionNote } from "../../domain/proposition";
 import type { Studio } from "../../domain/studio";
 import type { JournalRef } from "../../node/propositions";
 import type { StudioState } from "./api";
@@ -37,7 +37,18 @@ export function longDateTime(iso: string): string {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`;
 
-/** `to` : séance → l'éditeur de séance (relecture fine), sinon la fiche de la proposition. */
+/**
+ * « Programme proposé · 2 décembre · 6 semaines » (complet) ou « Bloc suivant proposé · … » (suite ;
+ * semaines des blocs proposés seulement).
+ */
+export function programmePropositionLine(p: ProgrammeProposition): string {
+  const blocks = p.complet?.blocks ?? p.suite?.blocks ?? [];
+  const weeks = blocks.reduce((n, b) => n + b.weeks, 0);
+  const what = p.complet ? "Programme proposé" : "Bloc suivant proposé";
+  return `${what} · ${longDate(p.date)} · ${plural(weeks, "semaine", "semaines")}`;
+}
+
+/** `to` : séance ou programme → son éditeur (relecture fine), sinon la fiche de la proposition. */
 export type ReviewRow = { slug: string; title: string; line: string; newCount: number; to: string };
 
 /** Une ligne par proposition ouverte et lisible (même règle que le compte de la nav). */
@@ -92,14 +103,13 @@ export function reviewRows(
       ];
     }
     if (p.kind === "programme") {
-      // Ligne provisoire : la tâche 5 la remplace.
       return [
         {
           slug: n.slug,
           title: p.summary,
-          line: `Programme proposé · ${date}`,
+          line: programmePropositionLine(p),
           newCount: 0,
-          to: `/studio/propositions/${n.slug}`,
+          to: `/studio/propositions/${n.slug}/programme`,
         },
       ];
     }
