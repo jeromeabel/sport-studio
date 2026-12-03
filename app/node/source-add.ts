@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { htmlToText, parseSceneTimes, vttToMarkdown } from "../domain/source-convert.ts";
 import {
   detectGenre,
+  SourceFrontmatterSchema,
   parseSourceMd,
   renderSourceMd,
   slugId,
@@ -111,17 +112,32 @@ const claim = (ctx: Ctx, titre: string, key: string): string => {
   return id;
 };
 
+/** Aucun `source.md` invalide n'est jamais écrit. */
+const valid = (fm: SourceFrontmatter): SourceFrontmatter => {
+  const r = SourceFrontmatterSchema.safeParse(fm);
+  if (!r.success) {
+    throw new SourceError(
+      `source invalide : ${r.error.issues.map((i) => `${i.path.join(".")} : ${i.message}`).join(" ; ")}`,
+    );
+  }
+  return r.data;
+};
+
 const finish = async (ctx: Ctx, p: Pending, fm: SourceFrontmatter): Promise<void> => {
-  await writeFile(join(p.tmp, "source.md"), renderSourceMd(fm));
+  await writeFile(join(p.tmp, "source.md"), renderSourceMd(valid(fm)));
   ctx.report.ecrites.push(fm.id);
 };
 
 const FETCH_TIMEOUT_MS = 60_000;
 
-/** `fetch` avec délai ; un échec réseau devient une `SourceError` claire. */
-const fetchOrThrow = async (ctx: Ctx, url: string): Promise<Response> => {
+type Fetched = { ok: boolean; status: number; type: string | null; bytes: Uint8Array };
+
+/** `fetch` avec délai, corps lu dans le même délai ; tout échec réseau devient une `SourceError` claire. */
+const fetchOrThrow = async (ctx: Ctx, url: string): Promise<Fetched> => {
   try {
-    return await ctx.deps.fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const res = await ctx.deps.fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : new Uint8Array();
+    return { ok: res.ok, status: res.status, type: res.headers.get("content-type"), bytes };
   } catch (e) {
     const cause = e instanceof Error ? e.message : String(e);
     throw new SourceError(`téléchargement impossible : ${url} (${cause})`);
@@ -258,7 +274,7 @@ const addPdf = async (ctx: Ctx, arg: string, titre: string | undefined): Promise
   if (remote) {
     const res = await fetchOrThrow(ctx, arg);
     if (!res.ok) throw new SourceError(`téléchargement refusé (${res.status}) : ${arg}`);
-    bytes = new Uint8Array(await res.arrayBuffer());
+    bytes = res.bytes;
   }
   const name = titre ?? (remote ? urlTitle(arg) : noExt(basename(arg)));
   const id = claim(ctx, name, key);
@@ -309,7 +325,9 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
   }
   let info: { title?: unknown; uploader?: unknown; duration?: unknown };
   try {
-    info = JSON.parse((await deps.run("yt-dlp", ["--dump-json", "--skip-download", arg])).stdout);
+    info = JSON.parse(
+      (await deps.run("yt-dlp", ["--dump-json", "--no-playlist", "--skip-download", arg])).stdout,
+    );
   } catch (e) {
     if (e instanceof SyntaxError) throw new SourceError(`réponse de yt-dlp illisible : ${arg}`);
     throw e;
@@ -318,6 +336,7 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
   const work = await mkdtemp(join(tmpdir(), "source-video-"));
   try {
     await deps.run("yt-dlp", [
+      "--no-playlist",
       "--skip-download",
       "--write-subs",
       "--write-auto-subs",
@@ -337,6 +356,7 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
     const md = subFile ? vttToMarkdown(await readFile(join(work, subFile), "utf8")) : "";
 
     await deps.run("yt-dlp", [
+      "--no-playlist",
       "-f",
       "worstvideo[height>=360]/worst",
       "-o",
@@ -414,7 +434,7 @@ const addPage = async (ctx: Ctx, arg: string, titre: string | undefined): Promis
   }
   const res = await fetchOrThrow(ctx, arg);
   if (!res.ok) throw new SourceError(`page inaccessible : ${res.status}`);
-  const page = htmlToText(await res.text(), arg);
+  const page = htmlToText(new TextDecoder().decode(res.bytes), arg);
   const name = titre ?? page.titre;
   const id = claim(ctx, name, key);
   const p = await makeTmp(ctx, id);
@@ -427,10 +447,7 @@ const addPage = async (ctx: Ctx, arg: string, titre: string | undefined): Promis
       const r = await fetchOrThrow(ctx, imgUrl);
       if (!r.ok) throw new SourceError(`${r.status}`);
       n += 1;
-      await writeFile(
-        join(imagesDir, `${pad3(n)}${remoteImageExt(imgUrl, r.headers.get("content-type"))}`),
-        new Uint8Array(await r.arrayBuffer()),
-      );
+      await writeFile(join(imagesDir, `${pad3(n)}${remoteImageExt(imgUrl, r.type)}`), r.bytes);
     } catch (e) {
       const cause = e instanceof Error ? e.message : String(e);
       ctx.report.notes.push(`image non téléchargée : ${imgUrl} (${cause})`);

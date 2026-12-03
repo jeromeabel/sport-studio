@@ -12,7 +12,7 @@ try {
     if (argv[i] === "--groupe") groupe = true;
     else if (argv[i] === "--titre") {
       const next = argv[i + 1];
-      if (next === undefined || next.startsWith("--")) {
+      if (next === undefined || next.startsWith("--") || next.trim() === "") {
         console.error(usage);
         process.exit(1);
       }

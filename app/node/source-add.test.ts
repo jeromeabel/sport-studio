@@ -240,6 +240,13 @@ describe("addSource : vidéo", () => {
     );
   });
 
+  it("--no-playlist sur les trois appels yt-dlp", async () => {
+    await addSource(root, url, {}, deps());
+    const yt = calls.filter((c) => c.cmd === "yt-dlp");
+    expect(yt).toHaveLength(3);
+    for (const c of yt) expect(c.args).toContain("--no-playlist");
+  });
+
   it("--titre l'emporte sur le titre de la vidéo", async () => {
     const r = await addSource(root, url, { titre: "Gainage" }, deps());
     expect(r.ecrites).toEqual(["gainage"]);
@@ -300,6 +307,38 @@ describe("addSource : page web", () => {
     expect(texte.startsWith(`# Gainage\n\nSource : ${url}\n`)).toBe(true);
     expect(texte).toContain("Texte");
     expect((await listSources(root))[0]).toMatchObject({ genre: "page", url, cle: url });
+  });
+
+  it("corps de page illisible (délai) : téléchargement impossible, rien d'écrit", async () => {
+    const broken = new Response(
+      new ReadableStream({
+        start: (c) => c.error(new Error("The operation was aborted due to timeout")),
+      }),
+    );
+    await expect(
+      addSource(root, url, {}, { ...deps(), fetch: htmlFetch({ [url]: broken }) }),
+    ).rejects.toThrow(/téléchargement impossible : .*aborted due to timeout/);
+    expect(await sources()).toEqual([]);
+  });
+
+  it("corps d'image illisible : note, pas d'échec", async () => {
+    const broken = new Response(
+      new ReadableStream({ start: (c) => c.error(new Error("coupé net")) }),
+    );
+    const f = htmlFetch({ [url]: new Response(html), "https://exemple.org/ok.png": broken });
+    const r = await addSource(root, url, {}, { ...deps(), fetch: f });
+    expect(r.ecrites).toEqual(["gainage"]);
+    expect(
+      r.notes.some((n) => n.includes("téléchargement impossible") && n.includes("coupé net")),
+    ).toBe(true);
+  });
+
+  it("titre vide : refusé avant d'écrire un source.md invalide", async () => {
+    const f = htmlFetch({ [url]: new Response(html) });
+    await expect(addSource(root, url, { titre: "" }, { ...deps(), fetch: f })).rejects.toThrow(
+      /source invalide/,
+    );
+    expect(await sources()).toEqual([]);
   });
 
   it("image en échec réseau : note, pas d'échec", async () => {
