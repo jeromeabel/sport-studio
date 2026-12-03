@@ -468,9 +468,9 @@ describe("ProgrammeEditor : relecture d'une proposition de programme", () => {
     return s;
   };
 
-  async function mountReview(initial = reviewState()) {
+  async function mountReview(initial = reviewState(), today = "2026-12-16") {
     // Mercredi de la semaine 3 : semaines 1 à 3 gardées (bloc 2 coupé), la suite dès la semaine 4.
-    vi.mocked(studioClock.today).mockReturnValue("2026-12-16");
+    vi.mocked(studioClock.today).mockReturnValue(today);
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
@@ -608,6 +608,72 @@ describe("ProgrammeEditor : relecture d'une proposition de programme", () => {
     expect(req.blocks).toHaveLength(1);
     expect(req.blocks![0]).toMatchObject({ weeks: 2, days: proposedBlock.days });
     expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/demo");
+  });
+
+  test("programme modifié ailleurs après remplissage : « Accepter » envoie l'ancienne version (409)", async () => {
+    vi.mocked(api.acceptProgramme).mockResolvedValue({
+      ok: false,
+      status: 409,
+      error: `${PATH} : note modifiée ailleurs, recharger`,
+    });
+    const { w } = await mountReview(reviewState([programmeNote({ seances: [] })]));
+    await w.findAll("[data-field=block-weeks]")[2]!.setValue("3");
+    const store = useStudioStore();
+    const next = structuredClone(toRaw(store.state!));
+    next.versions = { ...next.versions, [PATH]: "programme-modifie" };
+    store.state = next;
+    await flushPromises();
+    await accept(w).trigger("click");
+    await flushPromises();
+    const [, req] = vi.mocked(api.acceptProgramme).mock.calls[0]!;
+    expect(req.programmeBase).toBe(state.versions[PATH]);
+    expect(req.blocks?.map((b) => b.weeks)).toEqual([3]);
+    expect(w.find("[data-testid=modified-banner]").exists()).toBe(true);
+  });
+
+  test("programme modifié ailleurs, formulaire intact : rempli à nouveau, nouvelle version", async () => {
+    vi.mocked(api.acceptProgramme).mockResolvedValue({
+      ok: true,
+      data: { state: structuredClone(state), slug: "demo" },
+    });
+    const { w } = await mountReview(reviewState([programmeNote({ seances: [] })]));
+    const store = useStudioStore();
+    const next = structuredClone(toRaw(store.state!));
+    next.versions = { ...next.versions, [PATH]: "programme-modifie" };
+    store.state = next;
+    await flushPromises();
+    await accept(w).trigger("click");
+    await flushPromises();
+    expect(vi.mocked(api.acceptProgramme).mock.calls[0]![1].programmeBase).toBe(
+      "programme-modifie",
+    );
+  });
+
+  test("semaine franchie après remplissage : blocs gardés et envoyés inchangés", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      vi.mocked(api.acceptProgramme).mockResolvedValue({
+        ok: true,
+        data: { state: structuredClone(state), slug: "demo" },
+      });
+      // Semaine 2 : seul le bloc 1 est gardé ; le passage en semaine 3 ne change pas le formulaire.
+      const { w } = await mountReview(reviewState([programmeNote({ seances: [] })]), "2026-12-09");
+      const readonly = () =>
+        w
+          .findAll("[data-testid=block] > fieldset")
+          .map((f) => f.attributes("disabled") !== undefined);
+      expect(readonly()).toEqual([true, false]);
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-16");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(readonly()).toEqual([true, false]);
+      await accept(w).trigger("click");
+      await flushPromises();
+      const [, req] = vi.mocked(api.acceptProgramme).mock.calls[0]!;
+      expect(req.blocks?.map((b) => b.weeks)).toEqual([2]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("« Accepter » refusé par le serveur (422) : messages affichés", async () => {

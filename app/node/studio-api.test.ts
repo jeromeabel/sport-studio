@@ -1689,6 +1689,23 @@ describe("proposition de programme", () => {
     expect(await read(P)).toBe(SUITE);
   });
 
+  it("suite : programmeBase périmé + blocs en erreur → 409 (pas 422)", async () => {
+    await put(SUITE);
+    const v = await versions();
+    const autre = (await read(AUTOMNE)).replace("Régularité", "Autre but");
+    await writeFile(join(root, AUTOMNE), autre);
+    const r = await call(
+      req("POST", url("programme"), {
+        base: v[P],
+        programmeBase: v[AUTOMNE],
+        blocks: [{ weeks: 2, days: { lun: { items: [{ seance: "renfo-base", main: true }] } } }],
+      }),
+      now,
+    );
+    expect(r.status).toBe(409);
+    expect(await read(AUTOMNE)).toBe(autre);
+  });
+
   it("suite : programmeBase absent → 400", async () => {
     await put(SUITE);
     const r = await call(req("POST", url("programme"), { base: (await versions())[P] }), now);

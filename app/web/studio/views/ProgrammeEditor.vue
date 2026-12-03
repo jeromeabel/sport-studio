@@ -124,8 +124,20 @@ const review = computed((): SuiteResult | null =>
     ? proposedProgramme(proposed.value, studio.value, today.value)
     : null,
 );
+/**
+ * Relevé au remplissage du formulaire : blocs gardés, première semaine proposée, version du
+ * programme visé (suite). Ni le rechargement du studio ni le passage d'une semaine ne les bougent
+ * tant que le formulaire n'est pas rempli à nouveau : le serveur refuse (409) un programme changé.
+ */
+const filled = ref<{ kept: number; fromWeek: number; programmeBase: string | null } | null>(null);
 /** Blocs gardés (semaines commencées) en tête du formulaire : lecture seule. */
-const kept = computed(() => (review.value?.ok ? review.value.kept : 0));
+const kept = computed(() => filled.value?.kept ?? 0);
+/** Version du programme visé par une suite (rien pour un programme complet). */
+const targetVersion = computed(() =>
+  proposed.value && !proposed.value.complet
+    ? store.version(programmePath(proposed.value.programme))
+    : null,
+);
 const pending = computed(() =>
   proposed.value && store.state && studio.value
     ? pendingSeances(proposed.value, toRaw(store.state).propositions, studio.value)
@@ -245,17 +257,25 @@ function fillReview(): void {
     : (studio.value?.programmes.find((g) => g.slug === p.programme)?.notes ?? "");
   Object.assign(form, programmeForm(r.programme, body));
   slug.value = p.programme;
+  filled.value = {
+    kept: r.kept,
+    fromWeek: r.fromWeek,
+    programmeBase: p.complet ? null : (targetVersion.value ?? null),
+  };
   snapshot.value = current();
   base.value = store.version(path.value);
   conflict.value = false;
   loaded.value = true;
 }
 
+// Un formulaire intact suit aussi le programme visé (suite) ; modifié, l'ancienne version part et
+// le serveur répond 409.
 watch(
-  () => [proposed.value, review.value?.ok, store.version(path.value)] as const,
-  ([p, ok, version]) => {
+  () => [proposed.value, review.value?.ok, store.version(path.value), targetVersion.value] as const,
+  ([p, ok, version, target]) => {
     if (!p || !ok) return;
-    if (!loaded.value || (version !== base.value && !dirty.value && !conflict.value)) fillReview();
+    const moved = version !== base.value || target !== (filled.value?.programmeBase ?? null);
+    if (!loaded.value || (moved && !dirty.value && !conflict.value)) fillReview();
   },
   { immediate: true },
 );
@@ -370,6 +390,8 @@ async function write<T>(
     if (!res.ok) {
       if (res.status === 409 && res.error.startsWith("data/programmes/")) {
         message.value = res.error;
+        // Bandeau « Recharger » : le formulaire relève alors la nouvelle version du programme.
+        conflict.value = true;
         void store.load();
         return;
       }
@@ -399,9 +421,7 @@ async function saveDraft(): Promise<void> {
 async function accept(): Promise<void> {
   if (!canAccept.value || !props.proposition || !proposed.value) return;
   const id = props.proposition;
-  const programmeBase = isSuite.value
-    ? { programmeBase: store.version(programmePath(proposed.value.programme)) ?? "" }
-    : {};
+  const programmeBase = isSuite.value ? { programmeBase: filled.value?.programmeBase ?? "" } : {};
   await write(
     (b) => acceptProgramme(id, { base: b, ...programmeBase, ...draftPayload() }),
     async (data) => {
@@ -561,7 +581,7 @@ function cancel(): void {
         :seances="seances"
         :today="today"
         :open="openDate ?? undefined"
-        :from-week="review?.ok ? review.fromWeek : undefined"
+        :from-week="filled?.fromWeek"
         @open="openDate = $event"
       />
 

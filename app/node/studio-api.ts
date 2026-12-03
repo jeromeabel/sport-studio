@@ -800,10 +800,18 @@ async function programmeFromProposition(root: string, slug: string, input: Json,
   if (p.complet) {
     if (before !== undefined) throw new HttpError(409, `${path} : existe déjà`);
     if (p.complet.start < today) throw unprocessable("début passé : choisir un lundi à venir");
+  } else {
+    if (typeof input.programmeBase !== "string") {
+      throw new HttpError(400, "programmeBase : version attendue");
+    }
+    if (before === undefined) throw unprocessable(`programme « ${p.programme} » introuvable`);
+    if (sha256(before) !== input.programmeBase) {
+      throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
+    }
   }
   // Contrôles croisés refaits sur le brouillon (pas sur la note enregistrée).
   const parsed = await loadParsedPropositions(root, studio);
-  const { objectifs } = await loadObjectifs(root);
+  const { state: objectifs } = await loadObjectifs(root);
   const draftNotes = parsed.map((n) =>
     n.slug === note.slug ? { ...n, proposition: { ...p, status: "open" as const } } : n,
   );
@@ -820,12 +828,6 @@ async function programmeFromProposition(root: string, slug: string, input: Json,
   if (p.complet) {
     text = serializeNote(p.complet, "");
   } else {
-    if (typeof input.programmeBase !== "string") {
-      throw new HttpError(400, "programmeBase : version attendue");
-    }
-    if (before === undefined || sha256(before) !== input.programmeBase) {
-      throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
-    }
     const result = proposedProgramme(p, studio, today);
     if (!result.ok) throw unprocessable(result.reason);
     const body = studio.programmes.find((g) => g.slug === p.programme)?.notes ?? "";
