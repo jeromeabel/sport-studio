@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
 import { noteToEntry } from "../domain/journal-note.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
+import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
 import { checkSavoirNote } from "../domain/savoir.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
 import { JOURNAL_DIR } from "./journal-import.ts";
@@ -43,6 +44,18 @@ export async function loadSavoirErrors(root: string): Promise<string[]> {
     }
   }
   return errors;
+}
+
+/** Objectifs du profil ; fichier absent = `null` sans erreur. */
+export async function loadObjectifs(
+  root: string,
+): Promise<{ objectifs: Objectif[] | null; errors: string[] }> {
+  try {
+    return parseObjectifs(OBJECTIFS_PATH, await readFile(join(root, OBJECTIFS_PATH), "utf8"));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { objectifs: null, errors: [] };
+    throw e;
+  }
 }
 
 /** Index du journal pour résoudre les `refs` ; une note illisible est ignorée. */
@@ -95,8 +108,9 @@ export async function coachCheckLines(
   }
   const savoir = await loadSavoirErrors(root);
   const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
-  lines.push(...savoir, ...conseils, ...conseilWarnings(studio));
-  errorCount += savoir.length + conseils.length;
+  const { errors: objectifs } = await loadObjectifs(root);
+  lines.push(...savoir, ...objectifs, ...conseils, ...conseilWarnings(studio));
+  errorCount += savoir.length + objectifs.length + conseils.length;
   lines.push(`${count} proposition(s), ${errorCount} erreur(s)`);
   return { lines, errorCount };
 }

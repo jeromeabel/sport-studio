@@ -8,6 +8,7 @@ import { loadStudioFiles } from "./load.ts";
 import {
   coachCheckLines,
   loadJournalIndex,
+  loadObjectifs,
   loadPropositions,
   loadSavoirErrors,
 } from "./propositions.ts";
@@ -121,5 +122,24 @@ describe("coachCheckLines", () => {
     const r = await coachCheckLines(root, []);
     expect(r.errorCount).toBe(0);
     expect(r.lines.some((l) => l.includes("voir avec le soignant"))).toBe(true);
+  });
+});
+
+describe("objectifs du profil", () => {
+  it("fichier absent : aucune ligne d'objectifs", async () => {
+    expect(await loadObjectifs(root)).toEqual({ objectifs: null, errors: [] });
+    const { lines } = await coachCheckLines(root, []);
+    expect(lines.some((l) => l.includes("objectifs.md"))).toBe(false);
+  });
+
+  it("fichier invalide : une ligne d'erreur comptée", async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(
+      join(root, "data/profil/objectifs.md"),
+      "---\nobjectifs:\n  - id: souplesse-hanches\n    texte: x\n    rang: autre\n---\n",
+    );
+    const { lines, errorCount } = await coachCheckLines(root, []);
+    expect(lines.filter((l) => l.includes("data/profil/objectifs.md"))).toHaveLength(1);
+    expect(errorCount).toBeGreaterThanOrEqual(1);
   });
 });
