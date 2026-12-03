@@ -826,8 +826,8 @@ async function reload(): Promise<void> {
               class="grid grid-cols-[repeat(6,3.75rem)] gap-1 text-center"
               :class="DOSE_COL"
             >
-              <span>Séries</span><span>Rép.</span><span>Tenue</span><span>Repos</span>
-              <span>Durée</span><span>Côté</span>
+              <span>Séries</span><span>Rép.</span><span>Tenue (s)</span><span>Repos (s)</span>
+              <span>Durée (s)</span><span>Côté</span>
             </span>
             <span />
           </div>

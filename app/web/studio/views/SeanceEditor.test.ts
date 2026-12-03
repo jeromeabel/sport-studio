@@ -612,7 +612,7 @@ describe("SeanceEditor : séance de démo en lignes", () => {
         .get("[data-testid=dose-columns]")
         .findAll("span")
         .map((c) => c.text()),
-    ).toEqual(["Séries", "Rép.", "Tenue", "Repos", "Durée", "Côté"]);
+    ).toEqual(["Séries", "Rép.", "Tenue (s)", "Repos (s)", "Durée (s)", "Côté"]);
     expect(phases[1]!.findAll("[data-testid=step]")).toHaveLength(3);
     expect(phases[1]!.get("[data-testid=dose-columns]").classes()).toContain(DOSE_COL);
     expect(row(w, "marche").text()).toContain("Texte seul");
