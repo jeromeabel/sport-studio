@@ -3,13 +3,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
-import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { createMemoryHistory, createRouter, RouterView, type RouteRecordRaw } from "vue-router";
 import { checkStudio } from "../../../domain/studio";
 import { loadStudioFiles } from "../../../node/load";
 import type { StudioState } from "../api";
 import type { PhoneTarget } from "../phone";
 import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
+import { dropSeanceDraft } from "../draft";
+import { studioRoutes } from "../routes";
+import { LEAVE_MESSAGE } from "../useNoteEditor";
+import ExerciseEditor from "./ExerciseEditor.vue";
 import SeanceEditor from "./SeanceEditor.vue";
 
 vi.mock("../api", () => ({
@@ -495,6 +499,11 @@ describe("SeanceEditor : séance de démo en lignes", () => {
         { path: "/studio/seances", name: "studio-seances", component: Stub },
         { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
         { path: "/studio/exercices/:slug", name: "studio-exercise", component: Stub },
+        {
+          path: "/studio/seances/:slug/exercice/:exo",
+          name: "studio-seance-exercise",
+          component: Stub,
+        },
       ],
     });
     await router.push("/studio/seances/renfo-demo");
@@ -600,6 +609,22 @@ describe("SeanceEditor : séance de démo en lignes", () => {
     expect(inputValue(row(w, "marche").get("[data-field=duration]"))).toBe("60");
   });
 
+  test("« Annuler les modifications » puis une autre modification : l'enregistrement part", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: demoState() });
+    const { w } = await mountDemo();
+    await row(w, "marche").get("[data-field=duration]").setValue("120");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Annuler les modifications")!
+      .trigger("click");
+    await w.get("[data-field=title]").setValue("Renfo du jeudi");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(vi.mocked(api.saveNote).mock.calls.at(-1)?.[0]).toMatchObject({
+      data: { title: "Renfo du jeudi" },
+    });
+  });
+
   test("aperçu : suit le formulaire ; une étape cliquée s'ouvre et prend le focus", async () => {
     const { w, target } = await mountDemo();
     expect(target.value).toEqual({ kind: "seance", slug: "renfo-demo" });
@@ -620,11 +645,13 @@ describe("SeanceEditor : séance de démo en lignes", () => {
     expect(document.activeElement).toBe(row(w, "pont").element);
   });
 
-  test("nom d'un exercice : ouvre sa fiche", async () => {
+  test("nom d'un exercice : ouvre sa fiche en détour (titre de la séance, phase)", async () => {
     const { w, router } = await mountDemo();
     await row(w, "planche").get("[data-action=open-exercise]").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
+    expect(router.currentRoute.value.name).toBe("studio-seance-exercise");
+    expect(router.currentRoute.value.params).toEqual({ slug: "renfo-demo", exo: "planche" });
+    expect(router.currentRoute.value.query).toEqual({ titre: "Renfo démo", phase: "Corps" });
   });
 });
 
@@ -739,7 +766,8 @@ describe("SeanceEditor : proposition de séance", () => {
     expect(inputValue(w.get("[data-field=title]"))).toBe("Gainage débutant");
     expect(w.findAll("[data-testid=step]")).toHaveLength(6);
     expect(inputValue(w.get("[data-field=slug]"))).toBe("gainage-debutant");
-    expect(target.value).toEqual({ kind: "seance", slug: "gainage-debutant" });
+    // La séance proposée n'existe pas encore au téléphone : l'accueil reste la cible.
+    expect(target.value).toEqual({ kind: "accueil" });
     expect(w.get("[data-testid=phone-frame]").text()).toContain("Gainage débutant");
   });
 
@@ -868,5 +896,160 @@ describe("SeanceEditor : proposition de séance", () => {
     expect(w.text()).toContain("Proposition déjà traitée.");
     expect(button(w, "Enregistrer")).toBeUndefined();
     expect(button(w, "Accepter")).toBeUndefined();
+  });
+});
+
+describe("SeanceEditor : détour vers un exercice", () => {
+  const child = (name: string) => studioRoutes[0]!.children!.find((r) => r.name === name)!;
+  const detourState = (): StudioState => {
+    const s = structuredClone(state);
+    s.studio.exercises.push({
+      slug: "quadrupedie",
+      name: "Quadrupédie croisée",
+      type: "renfo",
+      zones: ["dos"],
+      equipment: ["matelas"],
+      dose: { sets: 2, reps: 8, side: true },
+      postures: [],
+      private: true,
+      cues: ["Dos plat, regard vers le sol"],
+      notes: "",
+    });
+    s.studio.seances[0]!.phases[1]!.steps.push({
+      id: "quadru-1",
+      slug: "quadrupedie",
+      label: "Quadrupédie croisée",
+      dose: { sets: 2, reps: 8 },
+    });
+    s.versions["data/catalogue/quadrupedie.md"] = "q1";
+    return s;
+  };
+
+  const confirm = vi.fn();
+  beforeEach(() => {
+    confirm.mockReset();
+    vi.stubGlobal("confirm", confirm);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    dropSeanceDraft("seance:renfo-base");
+  });
+
+  async function mountDetour() {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/studio/exercices", name: "studio-exercises", component: Stub },
+        { path: "/studio/seances", name: "studio-seances", component: Stub },
+        { ...child("studio-seance"), path: "/studio/seances/:slug", component: SeanceEditor },
+        {
+          ...child("studio-seance-exercise"),
+          path: "/studio/seances/:slug/exercice/:exo",
+          component: ExerciseEditor,
+        },
+      ] as RouteRecordRaw[],
+    });
+    await router.push("/studio/seances/renfo-base");
+    await router.isReady();
+    useStudioStore().state = detourState();
+    const target = ref<PhoneTarget>({ kind: "accueil" });
+    const w = mount(RouterView, {
+      attachTo: document.body,
+      global: { plugins: [router], provide: { studioPhoneTarget: target } },
+    });
+    await flushPromises();
+    return { w, router, target };
+  }
+  type W = Awaited<ReturnType<typeof mountDetour>>["w"];
+  const button = (w: W, label: string) => w.findAll("button").find((b) => b.text() === label);
+  const openQuadru = async (w: W) => {
+    await w.get("[data-step-id=quadru-1] [data-action=open-exercise]").trigger("click");
+    await flushPromises();
+  };
+
+  test("séance modifiée → « Quadrupédie croisée » : aucune confirmation, fiche de l'exercice", async () => {
+    const { w, router, target } = await mountDetour();
+    await w.get("[data-field=title]").setValue("Renfo modifié");
+    await openQuadru(w);
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe("studio-seance-exercise");
+    expect(router.currentRoute.value.params).toEqual({ slug: "renfo-base", exo: "quadrupedie" });
+    const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
+    expect(crumb.text()).toBe("Renfo modifié· étape Corps›Quadrupédie croisée");
+    expect(crumb.get("a").text()).toBe("Renfo modifié");
+    expect(w.get("h1").text()).toBe("Quadrupédie croisée");
+    expect(w.text()).toContain(
+      "Écrit la note de l'exercice tout de suite ; la séance s'enregistre à part.",
+    );
+    expect(w.get("[data-testid=phone-frame]").text()).toContain("Dos plat, regard vers le sol");
+    expect(target.value).toEqual({ kind: "exercice", slug: "quadrupedie" });
+
+    const back = button(w, "Revenir à la séance")!;
+    const save = button(w, "Enregistrer l'exercice")!;
+    expect(back.attributes("data-variant")).toBe("outline");
+    expect(save.attributes("disabled")).toBeDefined();
+    await w.get("[data-field=name]").setValue("Quadrupédie");
+    expect(w.text()).toContain("Exercice modifié");
+    expect(button(w, "Enregistrer l'exercice")!.attributes("data-variant")).toBe("default");
+    expect(button(w, "Enregistrer l'exercice")!.attributes("disabled")).toBeUndefined();
+  });
+
+  test("« Revenir à la séance » : formulaire identique à avant le détour, barre « Modifié »", async () => {
+    const { w, router } = await mountDetour();
+    await w.get("[data-field=title]").setValue("Renfo modifié");
+    await w.get("[data-step-id=pont-1] [data-field=reps]").setValue("15");
+    await openQuadru(w);
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/renfo-base");
+    expect(inputValue(w.get("[data-field=title]"))).toBe("Renfo modifié");
+    expect(inputValue(w.get("[data-step-id=pont-1] [data-field=reps]"))).toBe("15");
+    expect(w.text()).toContain("Modifié");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeUndefined();
+  });
+
+  test("note changée pendant le détour : la séance se recharge depuis la note", async () => {
+    const { w } = await mountDetour();
+    await w.get("[data-field=title]").setValue("Renfo modifié");
+    await openQuadru(w);
+    const store = useStudioStore();
+    store.state!.studio.seances[0]!.title = "Renfo changé ailleurs";
+    store.state!.versions["data/seances/renfo-base.md"] = "v2";
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+
+    expect(inputValue(w.get("[data-field=title]"))).toBe("Renfo changé ailleurs");
+    expect(w.text()).toContain("Aucune modification");
+  });
+
+  test("lien de nav « Exercices » depuis la séance modifiée : confirmation", async () => {
+    const { w, router } = await mountDetour();
+    await w.get("[data-field=title]").setValue("Renfo modifié");
+    confirm.mockReturnValue(false);
+    await router.push("/studio/exercices");
+    expect(confirm).toHaveBeenCalledWith(LEAVE_MESSAGE);
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/renfo-base");
+  });
+
+  test("pendant le détour, ailleurs que la séance : confirmation, puis le brouillon est oublié", async () => {
+    const { w, router } = await mountDetour();
+    await w.get("[data-field=title]").setValue("Renfo modifié");
+    await openQuadru(w);
+
+    confirm.mockReturnValue(false);
+    await router.push("/studio/exercices");
+    expect(confirm).toHaveBeenCalledWith(LEAVE_MESSAGE);
+    expect(router.currentRoute.value.name).toBe("studio-seance-exercise");
+
+    confirm.mockReturnValue(true);
+    await router.push("/studio/exercices");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
+    await router.push("/studio/seances/renfo-base");
+    await flushPromises();
+    expect(inputValue(w.get("[data-field=title]"))).toBe("Renfo de base");
+    expect(w.text()).toContain("Aucune modification");
   });
 });

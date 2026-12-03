@@ -46,6 +46,35 @@ describe("studioRoutes", () => {
     );
   });
 
+  test("détour séance → exercice : fiche de l'exercice avec `from` (titre et phase en requête)", () => {
+    const props = (path: string) => {
+      const r = router.resolve(path);
+      const fn = r.matched.at(-1)!.props.default as (route: typeof r) => Record<string, unknown>;
+      return { name: r.name, props: fn(r) };
+    };
+    expect(
+      props("/studio/seances/renfo-base/exercice/quadrupedie?titre=Renfo%20de%20base&phase=Corps"),
+    ).toEqual({
+      name: "studio-seance-exercise",
+      props: {
+        slug: "quadrupedie",
+        from: { kind: "seance", slug: "renfo-base", title: "Renfo de base", phase: "Corps" },
+      },
+    });
+    expect(props("/studio/propositions/2026-12-02-gainage/exercice/planche")).toEqual({
+      name: "studio-proposition-exercise",
+      props: {
+        slug: "planche",
+        from: {
+          kind: "proposition",
+          slug: "2026-12-02-gainage",
+          title: "2026-12-02-gainage",
+          phase: "",
+        },
+      },
+    });
+  });
+
   describe("/studio/programme", () => {
     beforeEach(() => {
       setActivePinia(createPinia());

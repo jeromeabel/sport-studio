@@ -6,7 +6,8 @@ import { RouterLink, type RouteLocationRaw } from "vue-router";
  * (`aside`) et barre collante en bas du contenu (`bar`).
  */
 defineProps<{
-  crumbs?: { label: string; to?: RouteLocationRaw }[];
+  /** `note` : précision estompée après le lien (« · étape Corps »). */
+  crumbs?: { label: string; to?: RouteLocationRaw; note?: string }[];
   title: string;
   summary?: string;
 }>();
@@ -25,9 +26,12 @@ defineProps<{
       >
         <template v-for="(c, i) in crumbs" :key="i">
           <span v-if="i > 0" aria-hidden="true" class="text-muted-foreground">›</span>
-          <RouterLink v-if="c.to" :to="c.to" class="font-semibold underline underline-offset-4">
-            {{ c.label }}
-          </RouterLink>
+          <template v-if="c.to">
+            <RouterLink :to="c.to" class="font-semibold underline underline-offset-4">
+              {{ c.label }}
+            </RouterLink>
+            <span v-if="c.note" class="text-muted-foreground">{{ c.note }}</span>
+          </template>
           <span v-else aria-current="page" class="text-muted-foreground">{{ c.label }}</span>
         </template>
       </nav>

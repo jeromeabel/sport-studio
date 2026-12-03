@@ -233,3 +233,70 @@ describe("ExerciseEditor : garde de sortie", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/pont");
   });
 });
+
+describe("ExerciseEditor : détour depuis une séance", () => {
+  async function mountFrom(kind: "seance" | "proposition") {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/studio/exercices", name: "studio-exercises", component: Stub },
+        { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
+        {
+          path: "/studio/propositions/:slug/seance",
+          name: "studio-proposition-seance",
+          component: Stub,
+        },
+        { path: "/studio/:rest(.*)*", name: "detour", component: Stub },
+      ],
+    });
+    await router.push("/studio/seances/gainage/exercice/planche");
+    await router.isReady();
+    useStudioStore().state = structuredClone(state);
+    const from = { kind, slug: "gainage", title: "Gainage débutant", phase: "Corps" };
+    const w = mount(ExerciseEditor, {
+      props: { slug: "planche", from },
+      attachTo: document.body,
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    return { w, router };
+  }
+  const button = (w: { findAll: (s: string) => { text(): string }[] }, label: string) =>
+    w.findAll("button").find((b) => b.text() === label) as never as ReturnType<
+      Awaited<ReturnType<typeof mountFrom>>["w"]["get"]
+    >;
+
+  test("fil vers la séance, barre propre : « Aucune modification », « Enregistrer l'exercice » désactivé", async () => {
+    const { w } = await mountFrom("seance");
+    const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
+    expect(crumb.get("a").attributes("href")).toBe("/studio/seances/gainage");
+    expect(crumb.text()).toBe("Gainage débutant· étape Corps›Planche");
+    expect(w.text()).toContain("Aucune modification");
+    expect(w.text()).not.toContain("← Exercices");
+    expect(button(w, "Enregistrer l'exercice").attributes("disabled")).toBeDefined();
+  });
+
+  test("« Enregistrer l'exercice » écrit la note de l'exercice et reste sur la fiche", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w, router } = await mountFrom("seance");
+    await w.get("[data-field=name]").setValue("Planche haute");
+    await button(w, "Enregistrer l'exercice").trigger("click");
+    await flushPromises();
+    expect(vi.mocked(api.saveNote).mock.calls.at(-1)?.[0]).toMatchObject({
+      kind: "exercise",
+      slug: "planche",
+      data: { name: "Planche haute" },
+    });
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/gainage/exercice/planche");
+  });
+
+  test("proposition : « Revenir à la séance » rouvre la proposition dans l'éditeur", async () => {
+    const { w, router } = await mountFrom("proposition");
+    expect(w.get('nav[aria-label="Fil d\'Ariane"] a').attributes("href")).toBe(
+      "/studio/propositions/gainage/seance",
+    );
+    await button(w, "Revenir à la séance").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/gainage/seance");
+  });
+});

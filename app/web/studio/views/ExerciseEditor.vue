@@ -1,6 +1,22 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  toRaw,
+  watch,
+  type Ref,
+} from "vue";
+import {
+  matchedRouteKey,
+  onBeforeRouteLeave,
+  RouterLink,
+  useRouter,
+  type RouteLocationNormalized,
+} from "vue-router";
 import { Button } from "@/components/ui/button";
 import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../../domain/kit";
 import {
@@ -14,7 +30,10 @@ import {
 } from "../../../domain/schema";
 import { nextImageName, slugify } from "../../../domain/studio-edit";
 import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
+import { dropSeanceDraft, hasSeanceDraft } from "../draft";
 import { deepEqual } from "../equal";
+import type { PhoneTarget } from "../phone";
+import { previewExercise } from "../preview";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 import DoseFields from "../components/DoseFields.vue";
@@ -23,10 +42,19 @@ import PostureList, { type PostureRow } from "../components/PostureList.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
+import PhonePreview from "../components/PhonePreview.vue";
+import SaveBar from "../components/SaveBar.vue";
+import StudioPage from "../components/StudioPage.vue";
 import { exercisePath, TYPE_LABELS } from "../catalogue";
 
-/** `slug` nul : création d'un exercice. */
-const props = defineProps<{ slug: string | null }>();
+/**
+ * `slug` nul : création d'un exercice. `from` : fiche ouverte depuis une étape (détour), à la place
+ * de l'éditeur de séance, dont le brouillon reste en mémoire (`draft.ts`).
+ */
+const props = defineProps<{
+  slug: string | null;
+  from?: { kind: "seance" | "proposition"; slug: string; title: string; phase: string };
+}>();
 
 const store = useStudioStore();
 const router = useRouter();
@@ -111,6 +139,24 @@ const frozen = () => JSON.parse(JSON.stringify(payload())) as unknown;
 // modification.
 const dirty = computed(() => !doseValid.value || !deepEqual(payload(), snapshot.value));
 
+// --- Détour depuis une étape -----------------------------------------------------------------
+
+/** Séance (ou proposition) d'où l'on vient : « Revenir à la séance » et le fil y mènent. */
+const back = computed(() =>
+  props.from
+    ? {
+        name: props.from.kind === "seance" ? "studio-seance" : "studio-proposition-seance",
+        params: { slug: props.from.slug },
+      }
+    : null,
+);
+const isBack = (to: RouteLocationNormalized): boolean =>
+  !!back.value && to.name === back.value.name && to.params.slug === back.value.params.slug;
+const draftKey = props.from ? `${props.from.kind}:${props.from.slug}` : null;
+/** Brouillon de la séance gardé pendant le détour : le quitter ailleurs qu'à la séance le perd. */
+const draftHeld = draftKey !== null && hasSeanceDraft(draftKey);
+const leaveDirty = computed(() => dirty.value || draftHeld);
+
 const {
   busy,
   conflict,
@@ -123,12 +169,58 @@ const {
   leave,
 } = useNoteEditor({
   creating,
-  dirty,
+  dirty: leaveDirty,
+  // Retour à la séance, exercice intact : rien ne se perd, le brouillon y revient.
+  pass: (to) => !dirty.value && isBack(to),
   describe: (res) =>
     res.usedBy?.length
       ? `Suppression refusée : exercice utilisé par les séances ${res.usedBy.join(", ")}.`
       : res.error,
 });
+
+// Garde passée (sinon la navigation s'arrête avant) : partir ailleurs oublie le brouillon.
+if (draftKey && inject(matchedRouteKey, null)) {
+  onBeforeRouteLeave((to) => {
+    if (!isBack(to)) dropSeanceDraft(draftKey);
+  });
+}
+
+const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
+watch(
+  () => props.slug,
+  (s) => {
+    if (props.from && s) phoneTarget.value = { kind: "exercice", slug: s };
+  },
+  { immediate: true },
+);
+/** Fiche du téléphone d'après le formulaire en cours. */
+const preview = computed(() =>
+  store.state
+    ? previewExercise(toRaw(store.state).studio, {
+        slug: form.slug,
+        ...payload().data,
+        cues: payload().cues,
+        notes: form.notes,
+      })
+    : undefined,
+);
+const crumbs = computed(() =>
+  props.from && back.value
+    ? [
+        {
+          label: props.from.title,
+          to: back.value,
+          ...(props.from.phase ? { note: `· étape ${props.from.phase}` } : {}),
+        },
+        { label: form.name || props.slug || "" },
+      ]
+    : [],
+);
+/** « Annuler les modifications » de la barre : le formulaire reprend la note. */
+function cancel(): void {
+  resetErrors();
+  if (exercise.value) fill(exercise.value);
+}
 
 function fill(e: Exercise): void {
   fillCount.value++;
@@ -302,8 +394,13 @@ async function reload(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <RouterLink to="/studio/exercices" class="text-sm underline underline-offset-4">
+  <!-- Détour : la fiche prend la place de l'éditeur de séance (fil, barre, aperçu à droite) ;
+       sinon l'éditeur seul. Un élément natif ne rend que le contenu par défaut. -->
+  <component
+    :is="from ? StudioPage : 'section'"
+    v-bind="from ? { crumbs, title: form.name || slug || '' } : { class: 'flex flex-col gap-4' }"
+  >
+    <RouterLink v-if="!from" to="/studio/exercices" class="text-sm underline underline-offset-4">
       ← Exercices
     </RouterLink>
 
@@ -331,9 +428,9 @@ async function reload(): Promise<void> {
         </ul>
       </div>
 
-      <div class="grid grid-cols-[minmax(0,1fr)_20rem] gap-8">
-        <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
-          <h1 class="text-xl font-semibold">
+      <div :class="from ? 'contents' : 'grid grid-cols-[minmax(0,1fr)_20rem] gap-8'">
+        <form id="ex-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
+          <h1 v-if="!from" class="text-xl font-semibold">
             {{ creating ? "Nouvel exercice" : form.name || slug }}
           </h1>
 
@@ -452,7 +549,7 @@ async function reload(): Promise<void> {
             />
           </div>
 
-          <div class="flex flex-wrap gap-3">
+          <div v-if="!from" class="flex flex-wrap gap-3">
             <Button type="submit" :disabled="!canSave" data-testid="save">
               {{ creating ? "Créer" : "Enregistrer" }}
             </Button>
@@ -482,6 +579,7 @@ async function reload(): Promise<void> {
         </form>
 
         <ExercisePreview
+          v-if="!from"
           :name="form.name"
           :dose="form.dose"
           :dose-note="form.doseNote"
@@ -492,5 +590,37 @@ async function reload(): Promise<void> {
         />
       </div>
     </template>
-  </section>
+
+    <template v-if="from" #aside>
+      <aside class="sticky top-0 p-6">
+        <PhonePreview :exercise="preview" :target="phoneTarget" />
+      </aside>
+    </template>
+    <template v-if="from && loaded" #bar>
+      <SaveBar
+        :dirty="dirty"
+        :changes="[]"
+        :busy="busy"
+        dirty-label="Exercice modifié"
+        hint="Écrit la note de l'exercice tout de suite ; la séance s'enregistre à part."
+        @cancel="cancel"
+      >
+        <template #actions>
+          <Button type="button" variant="outline" size="xl" @click="router.push(back!)">
+            Revenir à la séance
+          </Button>
+          <Button
+            type="submit"
+            form="ex-form"
+            variant="default"
+            size="xl"
+            :disabled="!canSave || !dirty"
+            data-testid="save"
+          >
+            Enregistrer l'exercice
+          </Button>
+        </template>
+      </SaveBar>
+    </template>
+  </component>
 </template>

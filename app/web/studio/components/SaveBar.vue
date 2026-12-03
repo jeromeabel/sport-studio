@@ -9,8 +9,10 @@ withDefaults(
     busy?: boolean;
     cleanLabel?: string;
     dirtyLabel?: string;
+    /** Phrase sous l'état (ce que fait l'enregistrement). */
+    hint?: string;
   }>(),
-  { busy: false, cleanLabel: "Aucune modification", dirtyLabel: "Modifié" },
+  { busy: false, cleanLabel: "Aucune modification", dirtyLabel: "Modifié", hint: undefined },
 );
 defineEmits<{ cancel: [] }>();
 </script>
@@ -33,6 +35,7 @@ defineEmits<{ cancel: [] }>();
       >
         <li v-for="(c, i) in changes" :key="`${i}-${c}`">{{ c }}</li>
       </ul>
+      <p v-if="hint" class="basis-full text-sm text-muted-foreground">{{ hint }}</p>
     </div>
     <div class="ml-auto flex flex-wrap items-center gap-2">
       <Button v-if="dirty" type="button" variant="secondary" size="xl" @click="$emit('cancel')">

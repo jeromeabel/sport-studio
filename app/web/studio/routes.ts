@@ -1,6 +1,16 @@
-import type { RouteRecordRaw } from "vue-router";
+import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { currentProgrammeSlug, studioClock } from "./programme";
 import { useStudioStore } from "./store";
+
+/** Fiche d'un exercice ouverte depuis une étape : `from` mène le fil et « Revenir à la séance ». */
+const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNormalized) => {
+  const slug = String(route.params.slug);
+  const q = (k: string) => (typeof route.query[k] === "string" ? route.query[k] : undefined);
+  return {
+    slug: String(route.params.exo),
+    from: { kind, slug, title: q("titre") ?? slug, phase: q("phase") ?? "" },
+  };
+};
 
 export const studioRoutes: RouteRecordRaw[] = [
   {
@@ -56,6 +66,13 @@ export const studioRoutes: RouteRecordRaw[] = [
         name: "studio-seance",
         component: () => import("./views/SeanceEditor.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),
+      },
+      {
+        // Détour depuis une étape : le brouillon de la séance reste en mémoire (`draft.ts`).
+        path: "seances/:slug/exercice/:exo",
+        name: "studio-seance-exercise",
+        component: () => import("./views/ExerciseEditor.vue"),
+        props: detourProps("seance"),
       },
       {
         // « Programme » de la nav : le programme en cours, sinon la liste. L'état peut ne pas être
@@ -127,6 +144,12 @@ export const studioRoutes: RouteRecordRaw[] = [
         name: "studio-proposition-seance",
         component: () => import("./views/SeanceEditor.vue"),
         props: (route) => ({ slug: null, proposition: String(route.params.slug) }),
+      },
+      {
+        path: "propositions/:slug/exercice/:exo",
+        name: "studio-proposition-exercise",
+        component: () => import("./views/ExerciseEditor.vue"),
+        props: detourProps("proposition"),
       },
     ],
   },

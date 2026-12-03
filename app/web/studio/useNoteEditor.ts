@@ -1,5 +1,10 @@
 import { inject, ref, type Ref } from "vue";
-import { matchedRouteKey, onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
+import {
+  matchedRouteKey,
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  type RouteLocationNormalized,
+} from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import type { ApiResult } from "./api";
 import { useStudioStore } from "./store";
@@ -13,11 +18,16 @@ export const COMMENTS_MESSAGE =
 /**
  * Garde de sortie : formulaire modifié → confirmation avant de changer de page, et
  * `beforeunload` (fermer l'onglet, recharger). `leave` couvre les navigations voulues
- * (après une création ou une suppression), qui ne demandent rien.
+ * (après une création ou une suppression), qui ne demandent rien. `pass` laisse passer sans
+ * rien demander les destinations qui ne perdent rien (détour séance → exercice, brouillon gardé).
  */
-export function useLeaveGuard(dirty: Readonly<Ref<boolean>>) {
+export function useLeaveGuard(
+  dirty: Readonly<Ref<boolean>>,
+  pass: (to: RouteLocationNormalized) => boolean = () => false,
+) {
   let released = false;
-  const allow = () => released || !dirty.value || window.confirm(LEAVE_MESSAGE);
+  const allow = (to: RouteLocationNormalized) =>
+    released || !dirty.value || pass(to) || window.confirm(LEAVE_MESSAGE);
   // Hors d'un RouterView (tests qui montent l'éditeur seul), vue-router ignorerait les gardes
   // en avertissant : on ne les pose que sous une route.
   if (inject(matchedRouteKey, null)) {
@@ -45,6 +55,8 @@ export function useNoteEditor(opts: {
   dirty: Readonly<Ref<boolean>>;
   /** Message principal d'un échec (hors 409). */
   describe: (res: ApiFailure) => string;
+  /** Destinations sans confirmation (voir `useLeaveGuard`). */
+  pass?: (to: RouteLocationNormalized) => boolean;
 }) {
   const store = useStudioStore();
   const busy = ref(false);
@@ -84,6 +96,6 @@ export function useNoteEditor(opts: {
     resetErrors,
     showFailure,
     confirmComments,
-    ...useLeaveGuard(opts.dirty),
+    ...useLeaveGuard(opts.dirty, opts.pass),
   };
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, reactive, ref, toRaw, watch, type Ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, type RouteLocationNormalized } from "vue-router";
 import { ArrowDown, ArrowUp } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +23,7 @@ import {
 import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote, saveSeanceDraft, seanceFromProposition } from "../api";
+import { keepSeanceDraft, takeSeanceDraft } from "../draft";
 import { longDate } from "../home";
 import {
   programmesUsing,
@@ -200,8 +201,9 @@ const changes = computed(() =>
 // --- Aperçu du téléphone -------------------------------------------------------------------
 
 const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
+// Une séance proposée n'existe pas au téléphone avant d'être acceptée : la cible reste l'accueil.
 watch(
-  () => props.slug ?? (proposing.value ? slug.value : null),
+  () => props.slug,
   (s) => {
     if (s) phoneTarget.value = { kind: "seance", slug: s };
   },
@@ -230,14 +232,50 @@ async function focusStep(id: string): Promise<void> {
   root.value?.querySelector<HTMLElement>(`[data-step-id="${CSS.escape(id)}"]`)?.focus();
 }
 
+// --- Détour vers la fiche d'un exercice ----------------------------------------------------
+
+/** Note relue ici (séance ou proposition) ; nulle à la création, qui n'a pas de détour. */
+const detour = computed(() =>
+  proposing.value
+    ? {
+        name: "studio-proposition-exercise",
+        slug: props.proposition!,
+        key: `proposition:${props.proposition}`,
+      }
+    : props.slug
+      ? { name: "studio-seance-exercise", slug: props.slug, key: `seance:${props.slug}` }
+      : null,
+);
+/** Le détour ne perd rien (brouillon gardé) : la garde de sortie le laisse passer. */
+const isDetour = (to: RouteLocationNormalized): boolean =>
+  !!detour.value && to.name === detour.value.name && to.params.slug === detour.value.slug;
+
 /** Seul endroit qui mène à la fiche d'un exercice depuis la séance. */
-const openExercise = (s: string) => router.push({ name: "studio-exercise", params: { slug: s } });
+function openExercise(exo: string, phase: string): Promise<unknown> {
+  const d = detour.value;
+  if (!d) return router.push({ name: "studio-exercise", params: { slug: exo } });
+  if (dirty.value) keepSeanceDraft(d.key, current(), base.value);
+  return router.push({
+    name: d.name,
+    params: { slug: d.slug, exo },
+    query: { titre: title.value, phase },
+  });
+}
+
+/** Retour du détour : le brouillon remplace le formulaire, sauf si la note a changé entre-temps. */
+function restoreDraft(): void {
+  const draft = detour.value ? takeSeanceDraft(detour.value.key, base.value) : null;
+  if (!draft) return;
+  Object.assign(form, { ...draft, phases: withUids(draft.phases) });
+}
 
 /** Compteur de remise à zéro : « Annuler les modifications » remonte les lignes (saisies locales). */
 const resetCount = ref(0);
 function cancel(): void {
-  Object.assign(form, structuredClone(toRaw(snapshot.value)));
-  form.phases = withUids(form.phases);
+  // Phases du clone, pas `form.phases` relues par le proxy : des étapes proxifiées rendraient le
+  // formulaire impossible à copier (`structuredClone`) au prochain enregistrement.
+  const s = structuredClone(toRaw(snapshot.value));
+  Object.assign(form, { ...s, phases: withUids(s.phases) });
   invalidDoses.clear();
   resetErrors();
   resetCount.value++;
@@ -260,6 +298,7 @@ const {
     res.usedBy?.length
       ? `Suppression refusée : séance placée dans les programmes ${res.usedBy.join(", ")}.`
       : res.error,
+  pass: isDetour,
 });
 
 function fill(s: SeanceFrontmatter, body: string): void {
@@ -296,8 +335,10 @@ watch(
   () => [proposing.value ? proposed.value : seance.value, store.version(path.value)] as const,
   ([s, version]) => {
     if (!s || creating.value) return;
-    if (!loaded.value || (version !== base.value && !dirty.value && !conflict.value)) {
+    const first = !loaded.value;
+    if (first || (version !== base.value && !dirty.value && !conflict.value)) {
       fillFromNote();
+      if (first && loaded.value) restoreDraft();
     }
   },
   { immediate: true },
@@ -705,7 +746,7 @@ async function reload(): Promise<void> {
                 @up="edit((s) => moveStep(s, step.id, -1))"
                 @down="edit((s) => moveStep(s, step.id, 1))"
                 @remove="edit((s) => removeStep(s, step.id))"
-                @open-exercise="openExercise"
+                @open-exercise="openExercise($event, phase.title)"
                 @valid="setValid(step.id, $event)"
               />
               <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
