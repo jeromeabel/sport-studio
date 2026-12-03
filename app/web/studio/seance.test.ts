@@ -256,6 +256,23 @@ describe("libraryGroups", () => {
       { title: "Autres", items: [expect.objectContaining({ slug: "court", variants: [] })] },
     ]);
   });
+
+  test("chaîne de versions courtes ou cycle : aucune séance ne disparaît", () => {
+    const slugsOf = (g: ReturnType<typeof libraryGroups>) =>
+      g.flatMap((x) => x.items.flatMap((i) => [i.slug, ...i.variants.map((v) => v.slug)])).sort();
+    const chain = libraryGroups(
+      studio([
+        seance("a"),
+        seance("b", { variantOf: "a" }),
+        seance("c", { variantOf: "b" }),
+      ]),
+    );
+    expect(slugsOf(chain)).toEqual(["a", "b", "c"]);
+    const cycle = libraryGroups(
+      studio([seance("x", { variantOf: "y" }), seance("y", { variantOf: "x" })]),
+    );
+    expect(slugsOf(cycle)).toEqual(["x", "y"]);
+  });
 });
 
 describe("seanceSummary", () => {

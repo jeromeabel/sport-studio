@@ -185,13 +185,17 @@ export const seanceSummary = (s: Pick<Seance, "type" | "phases">): string =>
 /**
  * Bibliothèque : « Dans le programme », « Accès rapide », « Autres » (une séance d'accès rapide
  * placée au programme reste en accès rapide). Une version courte est rangée sous sa base, jamais
- * à sa place propre, sauf si la base manque. Un groupe vide n'apparaît pas.
+ * à sa place propre, sauf si la base manque ou est elle-même une version courte (chaîne, cycle :
+ * erreur signalée par la compilation, la séance reste visible). Un groupe vide n'apparaît pas.
  */
 export function libraryGroups(studio: Studio): LibraryGroup[] {
   const sorted = [...studio.seances].sort((a, b) => a.title.localeCompare(b.title, "fr"));
-  const slugs = new Set(sorted.map((s) => s.slug));
-  const nested = (s: Seance): boolean =>
-    s.variantOf !== undefined && s.variantOf !== s.slug && slugs.has(s.variantOf);
+  const bySlug = new Map(sorted.map((s) => [s.slug, s]));
+  const nested = (s: Seance): boolean => {
+    if (s.variantOf === undefined || s.variantOf === s.slug) return false;
+    const base = bySlug.get(s.variantOf);
+    return base !== undefined && base.variantOf === undefined;
+  };
   const item = (s: Seance) => ({
     slug: s.slug,
     title: s.title,
