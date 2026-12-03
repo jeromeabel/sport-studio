@@ -41,10 +41,12 @@ describe("StudioDayPanel", () => {
       ...model,
       main: { ...model.main!, doses: [{ label: "Rêve", dose: "", caution: false, paused: true }] },
     });
-    expect(w.get("[data-testid=doses] li").findAll("span").map((x) => x.text())).toEqual([
-      "Rêve",
-      "en pause",
-    ]);
+    expect(
+      w
+        .get("[data-testid=doses] li")
+        .findAll("span")
+        .map((x) => x.text()),
+    ).toEqual(["Rêve", "en pause"]);
   });
 
   test("sections, marques et slot", () => {

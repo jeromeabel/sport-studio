@@ -356,11 +356,9 @@ describe("dayStatus avec imprévu", () => {
     };
     expect(isItemDone({ seance: "renfo" }, "2026-11-23", [stoppedEntry(), activity])).toBe(true);
     expect(
-      isItemDone(
-        { activity: "marche", label: "Marche" },
-        "2026-11-23",
-        [stoppedEntry("renfo", "marche")],
-      ),
+      isItemDone({ activity: "marche", label: "Marche" }, "2026-11-23", [
+        stoppedEntry("renfo", "marche"),
+      ]),
     ).toBe(false);
   });
 

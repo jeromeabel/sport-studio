@@ -148,7 +148,9 @@ describe("DoseFields — texte invalide gardé (rawText)", () => {
     await w.find("[data-field=reps]").setValue("3x");
     const raw = w.emitted("update:rawText")?.at(-1)?.[0] as Record<string, string>;
     expect(raw).toMatchObject({ sets: "4", reps: "3x" });
-    const back = mount(DoseFields, { props: { modelValue: { reps: 10 }, rawText: raw, inline: true } });
+    const back = mount(DoseFields, {
+      props: { modelValue: { reps: 10 }, rawText: raw, inline: true },
+    });
     expect((back.find("[data-field=sets]").element as HTMLInputElement).value).toBe("4");
   });
 

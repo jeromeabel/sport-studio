@@ -9,15 +9,14 @@ import {
   removeBlock,
   setMain,
 } from "../../../domain/programme-edit";
-import type { Day, DayItem, Programme, ProgrammeFrontmatter } from "../../../domain/schema";
+import type { Day, Programme, ProgrammeFrontmatter } from "../../../domain/schema";
 import { slugify } from "../../../domain/studio-edit";
-import { dayOf, mondayOf } from "../../../domain/week";
+import { mondayOf } from "../../../domain/week";
 import { addWeeks } from "../../../domain/programme";
 import { deleteNote, saveNote } from "../api";
 import { dayPanelModel } from "../day";
 import type { PhoneTarget } from "../phone";
 import {
-  addDayItem,
   blockRemovalBlocker,
   blockSummary,
   changeTargets,
@@ -30,16 +29,14 @@ import {
   programmePayload,
   programmeSlugError,
   programmeSummary,
-  removeDayItem,
   rulesLine,
   sameProgrammeForm,
-  setDayMain,
-  setDayNote,
   splitProgrammeErrors,
   type ProgrammeForm,
 } from "../programme";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
+import { useDayEdit } from "../useDayEdit";
 import { useStudioToday } from "../useStudioToday";
 import CarryDialog from "../components/CarryDialog.vue";
 import BlockEditor from "../components/BlockEditor.vue";
@@ -291,43 +288,23 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
  * Aujourd'hui ouvert d'office s'il tombe dans le programme, une fois le programme chargé (adresse
  * tapée : l'état arrive après le montage) ; changer de jour garde les saisies.
  */
-const openDate = ref<string | null>(null);
-let defaulted = false;
-watch(
-  () => (creating.value || loaded.value ? preview.value : null),
-  (p) => {
-    if (defaulted || !p) return;
-    defaulted = true;
-    if (dayPanelModel(p, seances.value, today.value, today.value)) openDate.value = today.value;
-  },
-  { immediate: true },
-);
-// Minuit passé : le jour ouvert d'office suit, s'il n'est ni changé à la main ni le programme modifié.
-watch(today, (t, old) => {
-  if (openDate.value !== old || dirty.value) return;
-  openDate.value = dayPanelModel(preview.value, seances.value, t, t) ? t : null;
-});
-watch(
+const {
   openDate,
-  (date) => (phoneTarget.value = date ? { kind: "jour", date } : { kind: "accueil" }),
-  { immediate: true },
-);
-const panel = computed(() =>
-  openDate.value ? dayPanelModel(preview.value, seances.value, openDate.value, today.value) : null,
-);
-
-function editDay(
-  f: (days: Programme["blocks"][number]["days"], day: Day) => Programme["blocks"][number]["days"],
-): void {
-  const m = panel.value;
-  const block = m ? form.blocks[m.blockIndex] : undefined;
-  if (!block || !openDate.value) return;
-  block.days = f(block.days, dayOf(openDate.value));
-}
-const setDayMainItem = (seance: string) => editDay((days, day) => setDayMain(days, day, seance));
-const addOptional = (item: DayItem) => editDay((days, day) => addDayItem(days, day, item));
-const removeOptional = (index: number) => editDay((days, day) => removeDayItem(days, day, index));
-const setNote = (note: string) => editDay((days, day) => setDayNote(days, day, note));
+  panel,
+  setMain: setDayMainItem,
+  addOptional,
+  removeOptional,
+  setNote,
+} = useDayEdit({
+  programme: () => preview.value,
+  seances: () => seances.value,
+  blocks: () => form.blocks,
+  today,
+  dirty,
+  phoneTarget,
+  ready: () => (creating.value || loaded.value ? preview.value : null),
+  canOpen: (date) => dayPanelModel(preview.value, seances.value, date, date) !== null,
+});
 const openSeance = (s: string) => void router.push(`/studio/seances/${s}`);
 
 function cancel(): void {

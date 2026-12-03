@@ -261,11 +261,7 @@ describe("libraryGroups", () => {
     const slugsOf = (g: ReturnType<typeof libraryGroups>) =>
       g.flatMap((x) => x.items.flatMap((i) => [i.slug, ...i.variants.map((v) => v.slug)])).sort();
     const chain = libraryGroups(
-      studio([
-        seance("a"),
-        seance("b", { variantOf: "a" }),
-        seance("c", { variantOf: "b" }),
-      ]),
+      studio([seance("a"), seance("b", { variantOf: "a" }), seance("c", { variantOf: "b" })]),
     );
     expect(slugsOf(chain)).toEqual(["a", "b", "c"]);
     const cycle = libraryGroups(

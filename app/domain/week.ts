@@ -155,8 +155,7 @@ export function isItemDone(item: DayItem, date: string, entries: JournalEntry[])
     if ("seance" in item)
       return (seance && e.seance === item.seance) || (replacer && e.replaces === item.seance);
     return (
-      (e.kind === "activity" && sameActivity(e, item)) ||
-      (replacer && e.replaces === item.activity)
+      (e.kind === "activity" && sameActivity(e, item)) || (replacer && e.replaces === item.activity)
     );
   });
 }
