@@ -40,12 +40,22 @@ const input = computed<CalInput | null>(() => {
   };
 });
 
-/** La vue vit dans l'URL : le retour arrière depuis un jour la retrouve. */
-const view = computed<"mois" | "liste">(() => (route.query.vue === "liste" ? "liste" : "mois"));
+/**
+ * La vue vit dans l'URL (`?vue=liste`), le retour arrière depuis un jour la retrouve ; sans
+ * `?vue`, un mois demandé (`?mois`) ouvre Mois, sinon la vue préférée — lue dès le premier rendu,
+ * sans détour par l'URL (pas de frame en Mois avant la Liste).
+ */
 const preferred = useCalendarView();
+const view = computed<"mois" | "liste">(() =>
+  route.query.vue === "liste"
+    ? "liste"
+    : route.query.vue === "mois" || typeof route.query.mois === "string"
+      ? "mois"
+      : preferred.value,
+);
 function setView(v: "mois" | "liste"): void {
   preferred.value = v;
-  if (v === view.value) return;
+  if ((route.query.vue === "liste") === (v === "liste")) return;
   const rest = { ...route.query };
   delete rest.vue;
   void router.replace({ query: v === "liste" ? { ...rest, vue: "liste" } : rest });
@@ -118,10 +128,6 @@ async function showMonth(month?: string): Promise<void> {
 }
 const askedMonth = () => (typeof route.query.mois === "string" ? route.query.mois : undefined);
 onMounted(() => {
-  if (route.query.vue === undefined && preferred.value === "liste") {
-    void router.replace({ query: { ...route.query, vue: "liste" } });
-    return;
-  }
   if (view.value === "mois") void showMonth(askedMonth());
 });
 watch(view, (v) => {

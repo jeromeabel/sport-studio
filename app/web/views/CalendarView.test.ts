@@ -281,16 +281,24 @@ describe("CalendarView", () => {
     await tap(first.w, "Liste");
     expect(localStorage.getItem("calendrier-vue")).toBe("liste");
     first.w.unmount();
-    const { w, router } = await mountCal();
-    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    const { w } = await mountCal();
     expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(w.find("[data-testid=cal-week]").exists()).toBe(false);
+  });
+
+  test("préférence Liste + ?mois : le mois demandé s'ouvre en Mois", async () => {
+    localStorage.setItem("calendrier-vue", "liste");
+    const { w } = await mountCal({ path: "/calendrier?mois=2026-10" });
+    expect(byText(w, "Mois")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
   });
 
   test("choisir Mois après Liste : rouvrir en Mois", async () => {
     localStorage.setItem("calendrier-vue", "liste");
-    const { w, router } = await mountCal();
-    await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
+    const { w } = await mountCal();
+    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
     await tap(w, "Mois");
+    expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
     expect(localStorage.getItem("calendrier-vue")).toBe("mois");
   });
 
