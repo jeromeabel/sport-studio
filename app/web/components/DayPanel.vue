@@ -190,10 +190,15 @@ const secondary = computed<Mini[]>(() => {
         const declaredEntry = store.journal.findLast(
           (e) => same(e) && e.kind === "seance" && e.status === "declared",
         );
+        // Arrêtée : ne tient pas la mini-carte, sa déclaration (« Fait ») reste annulable.
         const real = store.journal.findLast(
-          (e) => same(e) && e.kind === "seance" && e.status !== "declared",
+          (e) =>
+            same(e) && e.kind === "seance" && e.status !== "declared" && e.status !== "stopped",
         );
-        const shown = real ?? declaredEntry;
+        const stopped = store.journal.findLast(
+          (e) => same(e) && e.kind === "seance" && e.status === "stopped",
+        );
+        const shown = real ?? declaredEntry ?? stopped;
         return {
           key: `${i}-${item.seance}`,
           title: titleOf(item.seance),
@@ -314,12 +319,12 @@ function onMove(): void {
   if (s) void once(() => store.addEntry(moveEntry({ ...ctx(s.seance), to: s.to })));
 }
 
-/** « Je l'ai faite » : séance déclarée, datée du jour vu. */
+/** « Je l'ai faite » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
 function onDeclare(): void {
   const c = card.value;
-  if (c.state !== "planned" || c.subject.kind !== "seance") return;
+  if ((c.state !== "planned" && c.state !== "stopped") || c.subject.kind !== "seance") return;
   const seance = c.subject.slug;
-  const replaces = c.replaces?.slug;
+  const replaces = c.state === "planned" ? c.replaces?.slug : undefined;
   void once(() =>
     store.addEntry(
       declaredSeanceEntry({

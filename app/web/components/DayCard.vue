@@ -121,6 +121,15 @@ const noteClass = computed(() =>
         @click="emit('resume')"
         >{{ resumeLabel }}</Button
       >
+      <!-- Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue. -->
+      <Button
+        v-else-if="card.state === 'stopped' && !isFuture"
+        type="button"
+        :variant="secondary ? 'outline' : 'default'"
+        size="primary-action"
+        @click="emit('declare')"
+        >Je l'ai faite</Button
+      >
 
       <!-- Activité : ni « Pas aujourd'hui » ni « Voir » (R9), « Autre chose » seulement. -->
       <div v-if="card.state === 'planned'" class="flex gap-2">

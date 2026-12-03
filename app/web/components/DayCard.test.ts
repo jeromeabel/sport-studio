@@ -145,7 +145,7 @@ describe("DayCard", () => {
     expect(labels(show(done, "past"))).toEqual(["Ajouter une note"]);
   });
 
-  test("past stopped viewable : Voir émet view, sans bouton plein", async () => {
+  test("past stopped viewable : Je l'ai faite plein, Voir émet view", async () => {
     const stopped: Card = {
       state: "stopped",
       subject: seance,
@@ -155,11 +155,37 @@ describe("DayCard", () => {
       of: 6,
     };
     const w = show(stopped, "past", { viewable: true });
-    expect(labels(w)).toEqual(["Voir", "Ajouter une note"]);
-    expect(full(w)).toHaveLength(0);
-    await w.findAll("button")[0]!.trigger("click");
+    expect(labels(w)).toEqual(["Je l'ai faite", "Voir", "Ajouter une note"]);
+    await w.findAll("button")[1]!.trigger("click");
     expect(w.emitted("view")).toHaveLength(1);
-    expect(labels(show(stopped, "past"))).toEqual(["Ajouter une note"]);
+    expect(labels(show(stopped, "past"))).toEqual(["Je l'ai faite", "Ajouter une note"]);
+  });
+
+  test("stopped sans reprise (passé ou aujourd'hui) : Je l'ai faite plein, émet declare", async () => {
+    const stopped: Card = {
+      state: "stopped",
+      subject: seance,
+      entryId: "e",
+      minutes: 10,
+      done: 3,
+      of: 6,
+    };
+    for (const m of ["past", "today"] as const) {
+      const w = show(stopped, m);
+      expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
+      await full(w)[0]!.trigger("click");
+      expect(w.emitted("declare")).toHaveLength(1);
+    }
+    // Une autre séance tourne : son « Reprendre » garde le seul bouton plein.
+    const other = mount(DayCard, { props: { card: stopped, mode: "today", secondary: true } });
+    expect(other.findAll('[data-variant="default"]')).toHaveLength(0);
+    expect(labels(other)).toContain("Je l'ai faite");
+  });
+
+  test("stopped avec reprise : Reprendre seul plein, pas de Je l'ai faite", () => {
+    const w = show(CARDS[5]!, "today");
+    expect(full(w).map((b) => b.text())).toEqual(["Reprendre à l'exercice 5"]);
+    expect(labels(w)).not.toContain("Je l'ai faite");
   });
 
   test("dropped : la ligne suit le mode (Pas aujourd'hui, Pas faite, Pas ce jour-là)", () => {

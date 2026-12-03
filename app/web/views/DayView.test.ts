@@ -306,11 +306,54 @@ describe("DayView", () => {
       seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
     ]);
     expect(card(w).attributes("data-state")).toBe("stopped");
-    expect(full(w)).toHaveLength(0);
     await tap(w, "Voir");
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
     );
+  });
+
+  test("jour passé arrêté : Je l'ai faite déclare la séance, Pas faite finalement revient à arrêtée", async () => {
+    const { w, store } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
+    ]);
+    expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
+    await tap(w, "Je l'ai faite");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(2));
+    expect(store.journal.find((e) => e.id !== "s-2026-11-30-renfo")).toMatchObject({
+      kind: "seance",
+      date: "2026-11-30",
+      seance: "renfo",
+      status: "declared",
+    });
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("done");
+    await tap(w, "Pas faite finalement");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("stopped");
+  });
+
+  test("séance secondaire arrêtée : « Fait » la déclare, un second tap l'annule", async () => {
+    const { w, store } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "materiel", { status: "stopped", plannedSteps: 4 }),
+    ]);
+    const fait = () =>
+      w
+        .get("[data-testid=secondary]")
+        .findAll("button")
+        .find((b) => b.text().trim() === "Fait")!;
+    expect(fait().attributes("aria-pressed")).toBe("false");
+    await fait().trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(2));
+    expect(store.journal.find((e) => e.id !== "s-2026-11-30-materiel")).toMatchObject({
+      seance: "materiel",
+      status: "declared",
+    });
+    await flushPromises();
+    expect(fait().attributes("aria-pressed")).toBe("true");
+    await fait().trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]!.id).toBe("s-2026-11-30-materiel");
   });
 
   test("deux entrées de la même séance secondaire : la seconde reste dans Aussi ce jour-là", async () => {
