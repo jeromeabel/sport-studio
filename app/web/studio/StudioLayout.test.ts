@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, useRoute } from "vue-router";
 import { defineComponent, h, inject, ref, type Ref } from "vue";
 import { appDeps } from "../stores/app";
 import type { PhoneTarget } from "./phone";
@@ -100,5 +100,54 @@ describe("StudioLayout", () => {
     expect(w.find("a.ouvrir").attributes("href")).toBe(
       `${import.meta.env.BASE_URL}#/seance/gainage`,
     );
+  });
+
+  test("Programme est courant sur /studio/programmes/<slug>, Séances sur /studio/seances/<slug>", async () => {
+    const current = (w: Awaited<ReturnType<typeof mountAt>>) =>
+      w.findAll('nav[aria-label="Studio"] a[aria-current="page"]').map((a) => a.text());
+    expect(current(await mountAt("/studio/programmes/hiver"))).toEqual(["Programme"]);
+    expect(current(await mountAt("/studio/seances/gainage"))).toEqual(["Séances"]);
+    expect(current(await mountAt("/studio/exercices/_nouveau"))).toEqual(["Exercices"]);
+    expect(current(await mountAt("/studio"))).toEqual([]);
+  });
+
+  test("la cible du téléphone revient à l'accueil à chaque navigation", async () => {
+    const Page = defineComponent({
+      setup() {
+        const target = inject<Ref<PhoneTarget>>("studioPhoneTarget")!;
+        if (useRoute().query.set) target.value = { kind: "seance", slug: "gainage" };
+        return () => h("div");
+      },
+    });
+    loaded.ok = true;
+    const w = await mountAt("/studio/p?set=1", Page);
+    expect(w.find("a.ouvrir").attributes("href")).toBe(
+      `${import.meta.env.BASE_URL}#/seance/gainage`,
+    );
+    await w.vm.$router.push("/studio/p");
+    await flushPromises();
+    loaded.ok = false;
+    expect(w.find("a.ouvrir").attributes("href")).toBe(`${import.meta.env.BASE_URL}#/`);
+  });
+
+  test("la date du bundle se relit : fonction fournie et retour sur la fenêtre", async () => {
+    let refresh: (() => Promise<void>) | undefined;
+    const Page = defineComponent({
+      setup() {
+        refresh = inject("studioRefreshImportedAt");
+        return () => h("div");
+      },
+    });
+    const w = await mountAt("/studio/p", Page);
+    expect(w.text()).toContain("aucun bundle chargé");
+    bundleRow.value = { importedAt: "2026-12-02T08:00:00.000Z" };
+    await refresh!();
+    await flushPromises();
+    expect(w.text()).toContain("bundle chargé le 02/12/2026");
+    bundleRow.value = { importedAt: "2026-12-03T08:00:00.000Z" };
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(w.text()).toContain("bundle chargé le 03/12/2026");
+    bundleRow.value = undefined;
   });
 });

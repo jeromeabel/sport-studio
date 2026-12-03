@@ -31,7 +31,7 @@ defineEmits<{ cancel: [] }>();
         v-if="dirty && changes.length"
         class="flex flex-wrap gap-x-3 text-sm text-muted-foreground"
       >
-        <li v-for="c in changes" :key="c">{{ c }}</li>
+        <li v-for="(c, i) in changes" :key="`${i}-${c}`">{{ c }}</li>
       </ul>
     </div>
     <div class="ml-auto flex flex-wrap items-center gap-2">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, toRaw } from "vue";
-import { RouterLink, RouterView } from "vue-router";
+import { computed, onMounted, provide, ref, toRaw, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { RouterLink, RouterView, useRoute } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { appDeps } from "../stores/app";
 import { phoneRoute, type PhoneTarget } from "./phone";
@@ -9,6 +10,7 @@ import { useStudioStore } from "./store";
 import { ddmmyyyy } from "./text";
 
 const store = useStudioStore();
+const route = useRoute();
 store.reloadOnFocus();
 onMounted(() => {
   void store.load();
@@ -32,6 +34,23 @@ const after = computed(() => [
 // Cible du téléphone : chaque vue la pose (`inject("studioPhoneTarget")`).
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
 provide("studioPhoneTarget", phoneTarget);
+// Remise à l'accueil avant que la nouvelle vue (remontée à chaque `fullPath`) pose la sienne.
+watch(
+  () => route.fullPath,
+  () => (phoneTarget.value = { kind: "accueil" }),
+  { flush: "sync" },
+);
+
+// Rubrique active d'après le chemin : les pages de détail et la redirection « Programme » comptent.
+const sections: Record<string, string[]> = {
+  "/studio/exercices": ["/studio/exercices"],
+  "/studio/seances": ["/studio/seances"],
+  "/studio/programme": ["/studio/programme", "/studio/programmes"],
+  "/studio/conseils": ["/studio/conseils"],
+  "/studio/propositions": ["/studio/propositions"],
+};
+const isActive = (to: string): boolean =>
+  (sections[to] ?? [to]).some((p) => route.path === p || route.path.startsWith(`${p}/`));
 
 // Pas de dossier surveillé : la PWA (même origine en dev) garde la date de son dernier import.
 // Lecture seule de la base, sans `useAppStore().load()` qui règle aussi une séance en cours.
@@ -43,6 +62,9 @@ async function loadImportedAt(): Promise<void> {
     importedAt.value = null;
   }
 }
+// Relue au retour sur la fenêtre (import fait dans l'appli) et à la demande (« Charger dans l'appli »).
+provide("studioRefreshImportedAt", loadImportedAt);
+useEventListener(window, "focus", () => void loadImportedAt());
 
 // La PWA route par `#` (historique « hash »), sous la base de Vite.
 const phoneHref = computed(() => {
@@ -69,9 +91,9 @@ const linkClass = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font
           v-for="l in before"
           :key="l.to"
           :to="l.to"
-          :class="linkClass"
           class="text-muted-foreground hover:bg-surface-2"
-          active-class="!bg-select !text-select-foreground"
+          :aria-current="isActive(l.to) ? 'page' : undefined"
+          :class="[linkClass, isActive(l.to) ? '!bg-select !text-select-foreground' : '']"
         >
           {{ l.label }}
         </RouterLink>
@@ -80,9 +102,9 @@ const linkClass = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font
           v-for="l in after"
           :key="l.to"
           :to="l.to"
-          :class="linkClass"
           class="text-muted-foreground hover:bg-surface-2"
-          active-class="!bg-select !text-select-foreground"
+          :aria-current="isActive(l.to) ? 'page' : undefined"
+          :class="[linkClass, isActive(l.to) ? '!bg-select !text-select-foreground' : '']"
         >
           {{ l.label }}
         </RouterLink>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
 import { mount } from "@vue/test-utils";
+import { Button } from "@/components/ui/button";
 import SaveBar from "./SaveBar.vue";
 
 describe("SaveBar", () => {
@@ -31,5 +32,14 @@ describe("SaveBar", () => {
       props: { dirty: false, changes: [], cleanLabel: "Rien à enregistrer" },
     });
     expect(w.text()).toContain("Rien à enregistrer");
+  });
+
+  test("bouton plein désactivé : contour estompé, sans fond ni opacité", () => {
+    const w = mount(Button, { attrs: { disabled: true }, slots: { default: "Enregistrer" } });
+    const cls = w.classes();
+    expect(cls).toContain("disabled:border-outline-dim");
+    expect(cls).toContain("disabled:bg-transparent");
+    expect(cls).toContain("disabled:opacity-100");
+    expect(cls).not.toContain("disabled:opacity-50");
   });
 });
