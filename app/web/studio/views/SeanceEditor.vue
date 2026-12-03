@@ -78,6 +78,7 @@ const snapshot = ref<SeanceForm>(empty());
 const loaded = ref(false);
 const base = ref<string | null>(null);
 const slug = ref(props.slug ?? "");
+const snapshotSlug = ref(props.slug ?? "");
 const slugTouched = ref(false);
 /** Étapes dont la dose saisie est invalide (elle n'atteint pas `form`). */
 const invalidDoses = reactive(new Set<string>());
@@ -202,7 +203,12 @@ const current = (): SeanceForm => structuredClone({ ...toRaw(form), phases: toRa
 /** Vérifications sur le formulaire courant (saisies non enregistrées) ; jamais bloquantes. */
 const warnings = computed(() => checkSeance(seancePayload(form).data, exercises.value));
 
-const dirty = computed(() => invalidDoses.size > 0 || !sameSeanceForm(form, snapshot.value));
+const dirty = computed(
+  () =>
+    invalidDoses.size > 0 ||
+    slug.value !== snapshotSlug.value ||
+    !sameSeanceForm(form, snapshot.value),
+);
 const changes = computed(() =>
   store.state ? seanceChanges(snapshot.value, form, toRaw(store.state).studio) : [],
 );
@@ -264,7 +270,13 @@ const isDetour = (to: RouteLocationNormalized): boolean =>
 function openExercise(exo: string, phase: string): Promise<unknown> {
   const d = detour.value;
   if (!d) return router.push({ name: "studio-exercise", params: { slug: exo } });
-  if (dirty.value) keepSeanceDraft(d.key, current(), base.value);
+  if (dirty.value)
+    keepSeanceDraft(d.key, {
+      form: current(),
+      base: base.value,
+      slug: slug.value,
+      invalidDoses: [...invalidDoses],
+    });
   return router.push({
     name: d.name,
     params: { slug: d.slug, exo },
@@ -276,7 +288,10 @@ function openExercise(exo: string, phase: string): Promise<unknown> {
 function restoreDraft(): void {
   const draft = detour.value ? takeSeanceDraft(detour.value.key, base.value) : null;
   if (!draft) return;
-  Object.assign(form, { ...draft, phases: withUids(draft.phases) });
+  Object.assign(form, { ...draft.form, phases: withUids(draft.form.phases) });
+  slug.value = draft.slug;
+  invalidDoses.clear();
+  for (const id of draft.invalidDoses) invalidDoses.add(id);
 }
 
 /** Compteur de remise à zéro : « Annuler les modifications » remonte les lignes (saisies locales). */
@@ -286,6 +301,7 @@ function cancel(): void {
   // formulaire impossible à copier (`structuredClone`) au prochain enregistrement.
   const s = structuredClone(toRaw(snapshot.value));
   Object.assign(form, { ...s, phases: withUids(s.phases) });
+  slug.value = snapshotSlug.value;
   invalidDoses.clear();
   resetErrors();
   resetCount.value++;
@@ -338,6 +354,7 @@ function fillFromNote(): void {
   } else if (seance.value) {
     fill(seance.value, seance.value.notes);
   }
+  snapshotSlug.value = slug.value;
 }
 
 // Même règle que le catalogue : un formulaire intact suit la note ; modifié, le bandeau décide.

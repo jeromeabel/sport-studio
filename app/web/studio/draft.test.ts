@@ -22,24 +22,32 @@ const form = (): SeanceForm => ({
 describe("brouillon de séance", () => {
   test("gardé puis repris tel quel (formulaire réactif), une seule fois", () => {
     const f = reactive(form());
-    keepSeanceDraft("seance:renfo", f, "v1");
+    keepSeanceDraft("seance:renfo", { form: f, base: "v1", slug: "", invalidDoses: [] });
     f.title = "Changé après";
     expect(hasSeanceDraft("seance:renfo")).toBe(true);
-    expect(takeSeanceDraft("seance:renfo", "v1")).toEqual(form());
+    expect(takeSeanceDraft("seance:renfo", "v1")?.form).toEqual(form());
     expect(hasSeanceDraft("seance:renfo")).toBe(false);
     expect(takeSeanceDraft("seance:renfo", "v1")).toBeNull();
   });
 
   test("base différente (note changée entre-temps) → null, brouillon oublié", () => {
-    keepSeanceDraft("seance:renfo", form(), "v1");
+    keepSeanceDraft("seance:renfo", { form: form(), base: "v1", slug: "", invalidDoses: [] });
     expect(takeSeanceDraft("seance:renfo", "v2")).toBeNull();
     expect(hasSeanceDraft("seance:renfo")).toBe(false);
   });
 
   test("une clé par séance ou proposition ; dropSeanceDraft l'oublie", () => {
-    keepSeanceDraft("seance:a", form(), "v1");
-    keepSeanceDraft("proposition:a", { ...form(), title: "Proposée" }, null);
-    expect(takeSeanceDraft("proposition:a", null)?.title).toBe("Proposée");
+    keepSeanceDraft("seance:a", { form: form(), base: "v1", slug: "", invalidDoses: [] });
+    keepSeanceDraft("proposition:a", {
+      form: { ...form(), title: "Proposée" },
+      base: null,
+      slug: "a",
+      invalidDoses: ["pont"],
+    });
+    const taken = takeSeanceDraft("proposition:a", null);
+    expect(taken?.form.title).toBe("Proposée");
+    expect(taken?.slug).toBe("a");
+    expect(taken?.invalidDoses).toEqual(["pont"]);
     dropSeanceDraft("seance:a");
     expect(takeSeanceDraft("seance:a", "v1")).toBeNull();
   });

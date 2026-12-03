@@ -413,6 +413,14 @@ describe("SeanceEditor : garde de sortie", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances");
   });
 
+  test("création : seul le slug tapé suffit pour la barre « Modifié » et la garde de départ", async () => {
+    const { w } = await mountRouted(null);
+    expect(unloadPrevented()).toBe(false);
+    await w.find("[data-field=slug]").setValue("pause-cafe");
+    expect(unloadPrevented()).toBe(true);
+    expect(w.text()).toContain("Modifié");
+  });
+
   test("intact : ni confirmation ni beforeunload", async () => {
     const { router } = await mountRouted("renfo-base");
     expect(unloadPrevented()).toBe(false);
@@ -1033,6 +1041,18 @@ describe("SeanceEditor : détour vers un exercice", () => {
     expect(inputValue(w.get("[data-step-id=pont-1] [data-field=reps]"))).toBe("15");
     expect(w.text()).toContain("Modifié");
     expect(w.get("[data-testid=save]").attributes("disabled")).toBeUndefined();
+  });
+
+  test("détour avec une dose invalide : retour sale, « Enregistrer » toujours bloqué", async () => {
+    const { w } = await mountDetour();
+    await w.get("[data-step-id=pont-1] [data-field=reps]").setValue("abc");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
+    await openQuadru(w);
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+
+    expect(w.text()).toContain("Modifié");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
   });
 
   test("note changée pendant le détour : la séance se recharge depuis la note", async () => {
