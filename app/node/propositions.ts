@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
 import { noteToEntry } from "../domain/journal-note.ts";
-import { crossCheckProgrammes } from "../domain/programme-proposition.ts";
+import { crossCheckProgrammes, type ObjectifsState } from "../domain/programme-proposition.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
 import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
 import { checkSavoirNote } from "../domain/savoir.ts";
@@ -48,8 +48,8 @@ export async function loadPropositions(
   today: string = localDate(new Date()),
 ): Promise<PropositionNote[]> {
   const notes = await loadParsedPropositions(root, studio);
-  const { objectifs } = await loadObjectifs(root);
-  return crossCheckProgrammes(notes, studio, objectifs, today);
+  const { state } = await loadObjectifs(root);
+  return crossCheckProgrammes(notes, studio, state, today);
 }
 
 export async function loadSavoirErrors(root: string): Promise<string[]> {
@@ -63,16 +63,27 @@ export async function loadSavoirErrors(root: string): Promise<string[]> {
   return errors;
 }
 
-/** Objectifs du profil ; fichier absent = `null` sans erreur. */
+/**
+ * Objectifs du profil ; fichier absent = `null` sans erreur. `state` distingue la note absente
+ * (`null`) de la note invalide ou illisible (`"invalides"`, avec une ligne d'erreur).
+ */
 export async function loadObjectifs(
   root: string,
-): Promise<{ objectifs: Objectif[] | null; errors: string[] }> {
+): Promise<{ objectifs: Objectif[] | null; state: ObjectifsState; errors: string[] }> {
+  let text: string;
   try {
-    return parseObjectifs(OBJECTIFS_PATH, await readFile(join(root, OBJECTIFS_PATH), "utf8"));
+    text = await readFile(join(root, OBJECTIFS_PATH), "utf8");
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { objectifs: null, errors: [] };
-    throw e;
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return { objectifs: null, state: null, errors: [] };
+    return {
+      objectifs: null,
+      state: "invalides",
+      errors: [`${OBJECTIFS_PATH} : illisible (${code ?? String(e)})`],
+    };
   }
+  const { objectifs, errors } = parseObjectifs(OBJECTIFS_PATH, text);
+  return { objectifs, state: objectifs ?? "invalides", errors };
 }
 
 /** Index du journal pour résoudre les `refs` ; une note illisible est ignorée. */

@@ -256,7 +256,7 @@ describe("crossCheckProgrammes", () => {
   const check = (
     p: ProgrammeProposition,
     others: PropositionNote[] = [],
-    obj: Objectif[] | null = objectifs,
+    obj: Objectif[] | null | "invalides" = objectifs,
     st: Studio = studio(),
   ) => {
     const out = crossCheckProgrammes([note("hiver", p), ...others], st, obj, TODAY);
@@ -333,7 +333,7 @@ describe("crossCheckProgrammes", () => {
     const p = progProp({
       complet: complet({ blocks: [block({ lun: day("mobilite-a"), mer: day("velo", "x") }, 2)] }),
     });
-    expect(errorsOf(p)).toEqual(["jour mer du bloc 1 : séance « x » introuvable"]);
+    expect(errorsOf(p)).toEqual(["jour mercredi du bloc 1 : séance « x » introuvable"]);
   });
 
   it("change visant une étape absente", () => {
@@ -417,6 +417,59 @@ describe("crossCheckProgrammes", () => {
     expect(errorsOf(p, [desordre])).toEqual([
       "Phase « Échauffement » : ordre habituel échauffement → corps → retour au calme.",
     ]);
+  });
+
+  it("objectifs invalides : pas « absents »", () => {
+    expect(errorsOf(progProp(), [], "invalides")).toEqual([
+      "objectifs invalides : corriger data/profil/objectifs.md",
+    ]);
+  });
+
+  it("change sur une étape en pause ou en prudence : voir avec le soignant", () => {
+    const statut: Seance = {
+      ...seanceFm("Mobilité A", [
+        {
+          title: "Corps",
+          steps: [
+            { id: "chat01", slug: "chat-vache", label: "Chat-vache", status: "paused" },
+            { id: "chat02", slug: "chat-vache", label: "Chat-vache", status: "caution" },
+          ],
+        },
+      ]),
+      slug: "mobilite-a",
+      notes: "",
+    };
+    const p = progProp({
+      complet: undefined,
+      programme: "automne",
+      suite: {
+        blocks: [
+          block({ lun: day("mobilite-a"), mer: day("velo") }, 2, [
+            { seance: "mobilite-a", step: "chat01", dose: { reps: 8 } },
+            { seance: "mobilite-a", step: "chat02", dose: { reps: 8 } },
+          ]),
+        ],
+      },
+    });
+    expect(errorsOf(p, [], objectifs, studio({ seances: [statut] }))).toEqual([
+      "bloc 1 : étape mobilite-a/chat01 en pause — seule action permise : voir avec le soignant",
+      "bloc 1 : étape mobilite-a/chat02 en prudence — seule action permise : voir avec le soignant",
+    ]);
+  });
+
+  it("séance citée déjà au studio : plus contrôlée", () => {
+    const desordre = note(
+      "prop-desordre",
+      seanceProp(
+        "mobilite-a",
+        seanceFm("Mobilité A", [
+          { title: "Retour au calme", steps: [] },
+          { title: "Échauffement", steps: [] },
+        ]),
+        "done",
+      ),
+    );
+    expect(errorsOf(progProp({ seances: ["prop-desordre"] }), [desordre])).toEqual([]);
   });
 
   it("proposition done : pas recontrôlée ; autres sortes inchangées", () => {

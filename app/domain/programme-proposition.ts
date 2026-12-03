@@ -1,9 +1,18 @@
+import { DAY_NAMES } from "./home.ts";
 import type { Objectif } from "./profil.ts";
 import { withTotalWeeks } from "./programme-edit.ts";
-import type { ProgrammeProposition, PropositionNote, SeanceProposition } from "./proposition.ts";
+import {
+  PRUDENCE,
+  type ProgrammeProposition,
+  type PropositionNote,
+  type SeanceProposition,
+} from "./proposition.ts";
 import { checkProgramme, checkSeance } from "./rules.ts";
 import { DAYS, type Block, type ProgrammeFrontmatter, type Seance } from "./schema.ts";
 import type { Studio } from "./studio.ts";
+
+/** Objectifs du profil : liste, `null` si la note est absente, `"invalides"` si elle ne passe pas. */
+export type ObjectifsState = Objectif[] | null | "invalides";
 
 export type PendingSeance = {
   proposition: string;
@@ -106,11 +115,13 @@ const itemKeys = (block: Block): Set<string> =>
 function repartitionErrors(
   p: ProgrammeProposition,
   blocks: Block[],
-  objectifs: Objectif[] | null,
+  objectifs: ObjectifsState,
 ): string[] {
   const out: string[] = [];
   if (objectifs === null) {
     out.push("objectifs absents : écrire data/profil/objectifs.md d'abord");
+  } else if (objectifs === "invalides") {
+    out.push("objectifs invalides : corriger data/profil/objectifs.md");
   } else {
     const spread = new Set(p.repartition.map((r) => r.objectif));
     const known = new Set(objectifs.map((o) => o.id));
@@ -142,7 +153,7 @@ function programmeErrors(
   p: ProgrammeProposition,
   notes: PropositionNote[],
   studio: Studio,
-  objectifs: Objectif[] | null,
+  objectifs: ObjectifsState,
   today: string,
 ): string[] {
   const blocks = p.complet?.blocks ?? p.suite?.blocks ?? [];
@@ -167,14 +178,20 @@ function programmeErrors(
     for (const day of DAYS) {
       for (const item of block.days[day]?.items ?? []) {
         if ("seance" in item && !available.some((s) => s.slug === item.seance)) {
-          out.push(`jour ${day} du bloc ${k} : séance « ${item.seance} » introuvable`);
+          out.push(
+            `jour ${DAY_NAMES[day].toLowerCase()} du bloc ${k} : séance « ${item.seance} » introuvable`,
+          );
         }
       }
     }
     for (const c of block.changes) {
       const seance = available.find((s) => s.slug === c.seance);
-      if (!seance?.phases.some((ph) => ph.steps.some((st) => st.id === c.step))) {
+      const step = seance?.phases.flatMap((ph) => ph.steps).find((st) => st.id === c.step);
+      if (!step) {
         out.push(`bloc ${k} : étape ${c.seance}/${c.step} introuvable`);
+      } else if (step.status) {
+        const state = step.status === "caution" ? "en prudence" : "en pause";
+        out.push(`bloc ${k} : étape ${c.seance}/${c.step} ${state} — ${PRUDENCE}`);
       }
     }
   });
@@ -201,7 +218,11 @@ function programmeErrors(
     blocks,
   };
   out.push(...checkProgramme(proposed, available, studio.exercises).map((w) => w.text));
-  for (const c of cited) out.push(...checkSeance(c.seance, studio.exercises).map((w) => w.text));
+  // Une séance déjà au studio est contrôlée par le studio, plus par la proposition.
+  for (const c of cited) {
+    if (studio.seances.some((s) => s.slug === c.slug)) continue;
+    out.push(...checkSeance(c.seance, studio.exercises).map((w) => w.text));
+  }
   return [...new Set(out)];
 }
 
@@ -209,7 +230,7 @@ function programmeErrors(
 export function crossCheckProgrammes(
   notes: PropositionNote[],
   studio: Studio,
-  objectifs: Objectif[] | null,
+  objectifs: ObjectifsState,
   today: string,
 ): PropositionNote[] {
   return notes.map((note) => {

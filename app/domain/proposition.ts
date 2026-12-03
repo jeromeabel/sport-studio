@@ -269,7 +269,7 @@ export type PropositionNote = {
   blocking: string[];
 };
 
-const PRUDENCE = "seule action permise : voir avec le soignant";
+export const PRUDENCE = "seule action permise : voir avec le soignant";
 
 export type RefIssue = { message: string; item?: string };
 

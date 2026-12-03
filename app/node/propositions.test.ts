@@ -127,7 +127,7 @@ describe("coachCheckLines", () => {
 
 describe("objectifs du profil", () => {
   it("fichier absent : aucune ligne d'objectifs", async () => {
-    expect(await loadObjectifs(root)).toEqual({ objectifs: null, errors: [] });
+    expect(await loadObjectifs(root)).toEqual({ objectifs: null, state: null, errors: [] });
     const { lines } = await coachCheckLines(root, []);
     expect(lines.some((l) => l.includes("objectifs.md"))).toBe(false);
   });
@@ -141,6 +141,18 @@ describe("objectifs du profil", () => {
     const { lines, errorCount } = await coachCheckLines(root, []);
     expect(lines.filter((l) => l.includes("data/profil/objectifs.md"))).toHaveLength(1);
     expect(errorCount).toBeGreaterThanOrEqual(1);
+    expect((await loadObjectifs(root)).state).toBe("invalides");
+  });
+
+  it("illisible (dossier) : une ligne d'erreur, pas d'exception", async () => {
+    await mkdir(join(root, "data/profil/objectifs.md"), { recursive: true });
+    expect(await loadObjectifs(root)).toEqual({
+      objectifs: null,
+      state: "invalides",
+      errors: ["data/profil/objectifs.md : illisible (EISDIR)"],
+    });
+    const { lines } = await coachCheckLines(root, []);
+    expect(lines).toContain("data/profil/objectifs.md : illisible (EISDIR)");
   });
 });
 
@@ -194,5 +206,13 @@ describe("proposition de programme", () => {
       `${path} : objectifs absents : écrire data/profil/objectifs.md d'abord`,
     );
     expect(errorCount).toBe(1);
+  });
+
+  it("objectifs.md invalide : objectifs invalides, pas absents", async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(join(root, "data/profil/objectifs.md"), "---\nobjectifs: []\n---\n");
+    const { lines } = await coachCheckLines(root, []);
+    expect(lines).toContain(`${path} : objectifs invalides : corriger data/profil/objectifs.md`);
+    expect(lines.some((l) => l.includes("objectifs absents"))).toBe(false);
   });
 });
