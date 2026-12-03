@@ -316,19 +316,39 @@ describe("dayStatus avec imprévu", () => {
     expect(isItemDone({ seance: "renfo" }, "2026-11-23", e)).toBe(true);
   });
 
-  test("séance arrêtée ou déclarée : jour fait", () => {
-    const stopped = {
-      ...seanceEntry("2026-11-23"),
+  const stoppedEntry = (seance = "renfo", replaces?: string, id = "e1") =>
+    ({
+      ...seanceEntry("2026-11-23", seance, replaces),
+      id,
       status: "stopped",
       plannedSteps: 9,
-    } as JournalEntry;
+    }) as JournalEntry;
+
+  test("séance arrêtée seule : jour non tenu", () => {
+    const e = [stoppedEntry()];
+    expect(dayStatus({ ...base, entries: e })).toBe("missed");
+    expect(dayStatus({ ...base, today: "2026-11-23", entries: e })).toBe("today");
+    expect(isItemDone({ seance: "renfo" }, "2026-11-23", e)).toBe(false);
+  });
+
+  test("séance déclarée : jour fait", () => {
     const declared = {
       ...seanceEntry("2026-11-23"),
       status: "declared",
       durationSec: 0,
     } as JournalEntry;
-    expect(dayStatus({ ...base, entries: [stopped] })).toBe("done");
     expect(dayStatus({ ...base, entries: [declared] })).toBe("done");
+  });
+
+  test("séance arrêtée puis séance complète : jour fait", () => {
+    const e = [stoppedEntry(), seanceEntry("2026-11-23")];
+    expect(dayStatus({ ...base, entries: e })).toBe("done");
+  });
+
+  test("séance arrêtée à la place de la séance prévue : pas faite", () => {
+    const e = [stoppedEntry("mixte", "renfo")];
+    expect(isItemDone({ seance: "renfo" }, "2026-11-23", e)).toBe(false);
+    expect(dayStatus({ ...base, entries: e })).toBe("missed");
   });
 
   describe("jour libre", () => {
@@ -343,14 +363,14 @@ describe("dayStatus avec imprévu", () => {
     test("trois pauses bureau ne le tiennent pas", () => {
       expect(dayStatus({ ...free, entries: [pause("p1"), pause("p2"), pause("p3")] })).toBe("rest");
     });
-    test("pause bureau + séance arrêtée le tiennent", () => {
+    test("pause bureau + séance arrêtée ne le tiennent pas", () => {
       const stopped = {
         ...seanceEntry("2026-11-24", "renfo"),
         id: "s2",
         status: "stopped",
         plannedSteps: 9,
       } as JournalEntry;
-      expect(dayStatus({ ...free, entries: [pause("p1"), stopped] })).toBe("done");
+      expect(dayStatus({ ...free, entries: [pause("p1"), stopped] })).toBe("rest");
     });
     test("bundle absent : toute séance compte", () => {
       expect(dayStatus({ ...free, bundle: null, entries: [pause("p1")] })).toBe("done");

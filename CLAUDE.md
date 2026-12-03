@@ -125,7 +125,7 @@ Trois lieux de données, jamais mélangés :
 - **Minuteur** (dose → interaction) : `hold` → compte à rebours ; `reps` → « Série faite » ;
   `rest` → repos auto ; `side` → G puis D ; `duration` → long compte à rebours ou « Fait » ; dose
   non structurable → « Fait ». Étapes filtrées par jour.
-- **Jour tenu** = élément principal du jour fait (séance légère ou activité `replaces` comprises) ;
+- **Jour tenu** = élément principal du jour fait (séance légère ou activité `replaces` comprises) ; une séance arrêtée ne tient pas le jour (la carte la montre arrêtée) ;
   le repos santé n'en est plus un ; jour sans élément principal = tenu s'il porte une activité ou
   une séance hors `quick` (des pauses bureau déclarées ne tiennent pas un jour) ; activités non guidées (vélo, marche, karaté) = cochées « Fait ». Comptes semaine et
   mois (`app/domain/held.ts`) à l'accueil et en fin de séance ; jamais de série ni de badge.

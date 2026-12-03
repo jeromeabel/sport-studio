@@ -174,6 +174,15 @@ describe("calendarWeeks", () => {
     expect(dec7.monthLabel).toBe("Décembre");
   });
 
+  test("semaine à cheval : titre du mois du lundi, suivante sous le nouveau mois", () => {
+    const w = calendarWeeks(input(withProgramme("2026-10-26"), [], "2026-11-02"));
+    expect(w[0]).toMatchObject({ monday: "2026-10-26", month: "2026-10", monthLabel: "Octobre" });
+    expect(w[0]!.days[6]!.date).toBe("2026-11-01");
+    expect(w.find((x) => x.monday === "2026-11-02")!.monthLabel).toBe("Novembre");
+    const autre = calendarWeeks(input(withProgramme("2026-10-12"), [], "2026-11-02"));
+    expect(autre.find((x) => x.monday === "2026-10-26")!.monthLabel).toBeNull();
+  });
+
   test("1er du mois un lundi : titre sur cette semaine", () => {
     const w = calendarWeeks(input(noProgramme, [], "2027-03-01"));
     expect(w.find((x) => x.monday === "2027-03-01")).toMatchObject({

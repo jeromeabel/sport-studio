@@ -151,8 +151,9 @@ export function isItemDone(item: DayItem, date: string, entries: JournalEntry[])
     if (e.date !== date) return false;
     if ("seance" in item)
       return (
-        (e.kind === "seance" && e.seance === item.seance) ||
-        ((e.kind === "seance" || e.kind === "activity") && e.replaces === item.seance)
+        (e.kind === "seance" && e.status !== "stopped" && e.seance === item.seance) ||
+        (((e.kind === "seance" && e.status !== "stopped") || e.kind === "activity") &&
+          e.replaces === item.seance)
       );
     return (
       (e.kind === "activity" && sameActivity(e, item)) ||
@@ -186,7 +187,8 @@ export function dayStatus(a: {
     return a.entries.some(
       (e) =>
         e.date === a.date &&
-        (e.kind === "activity" || (e.kind === "seance" && !quick.has(e.seance))),
+        (e.kind === "activity" ||
+          (e.kind === "seance" && e.status !== "stopped" && !quick.has(e.seance))),
     )
       ? "done"
       : "rest";

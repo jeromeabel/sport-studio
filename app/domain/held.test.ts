@@ -63,6 +63,12 @@ describe("isHeldDay", () => {
     expect(isHeldDay("2026-11-24", [moved], b)).toBe(false);
   });
 
+  test("séance arrêtée seule : le jour n'est pas tenu", () => {
+    const stopped = { ...seance("2026-11-23"), status: "stopped", plannedSteps: 9 } as JournalEntry;
+    expect(isHeldDay("2026-11-23", [stopped], b)).toBe(false);
+    expect(heldCounts({ bundle: b, entries: [stopped], today: "2026-11-25" }).week).toBe(0);
+  });
+
   test("activité principale cochée « Fait » → tenu", () => {
     expect(isHeldDay("2026-11-25", [marche("2026-11-25")], b)).toBe(true);
     expect(isHeldDay("2026-11-25", [], b)).toBe(false);
