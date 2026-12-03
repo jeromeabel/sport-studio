@@ -156,6 +156,11 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     }
     expect(t["--timer-ring-track"]).toBeTruthy();
   });
+  it(`${label} : contour de bouton désactivé ≥ 3:1 sur surface, sélection de liste ≥ 4,5:1`, () => {
+    expect(ratio(t["--outline-dim"]!, t["--surface"]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--select-foreground"]!, t["--select"]!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t["--select"]!, t["--surface"]!)).toBeGreaterThanOrEqual(3);
+  });
   it(`${label} : « fait » par inversion, le marqueur plein vaut le texte`, () => {
     expect(ratio(t["--foreground"]!, t["--background"]!)).toBeGreaterThanOrEqual(15);
   });

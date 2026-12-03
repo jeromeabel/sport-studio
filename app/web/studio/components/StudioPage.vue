@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { RouterLink, type RouteLocationRaw } from "vue-router";
+
+/**
+ * Coquille d'une vue du studio : fil, titre, résumé, contenu ; colonne de droite collante
+ * (`aside`) et barre collante en bas du contenu (`bar`).
+ */
+defineProps<{
+  crumbs?: { label: string; to?: RouteLocationRaw }[];
+  title: string;
+  summary?: string;
+}>();
+</script>
+
+<template>
+  <div
+    class="grid items-start"
+    :class="$slots.aside ? 'grid-cols-[minmax(0,1fr)_28rem]' : 'grid-cols-1'"
+  >
+    <main class="flex min-w-0 flex-col gap-6 px-6 pt-6">
+      <nav
+        v-if="crumbs?.length"
+        aria-label="Fil d'Ariane"
+        class="flex items-center gap-1.5 text-sm"
+      >
+        <template v-for="(c, i) in crumbs" :key="i">
+          <span v-if="i > 0" aria-hidden="true" class="text-muted-foreground">›</span>
+          <RouterLink v-if="c.to" :to="c.to" class="font-semibold underline underline-offset-4">
+            {{ c.label }}
+          </RouterLink>
+          <span v-else aria-current="page" class="text-muted-foreground">{{ c.label }}</span>
+        </template>
+      </nav>
+      <header class="flex flex-col gap-1">
+        <h1 class="text-xl font-semibold">{{ title }}</h1>
+        <p v-if="summary" class="max-w-[70ch] text-muted-foreground">{{ summary }}</p>
+      </header>
+      <div class="flex min-w-0 max-w-[110ch] flex-col gap-6 pb-6"><slot /></div>
+      <slot name="bar" />
+    </main>
+    <aside
+      v-if="$slots.aside"
+      aria-label="Aperçu"
+      class="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-auto border-l border-border"
+    >
+      <slot name="aside" />
+    </aside>
+  </div>
+</template>

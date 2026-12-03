@@ -1,4 +1,6 @@
 import type { RouteRecordRaw } from "vue-router";
+import { currentProgrammeSlug, studioClock } from "./programme";
+import { useStudioStore } from "./store";
 
 export const studioRoutes: RouteRecordRaw[] = [
   {
@@ -54,6 +56,23 @@ export const studioRoutes: RouteRecordRaw[] = [
         name: "studio-seance",
         component: () => import("./views/SeanceEditor.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),
+      },
+      {
+        // « Programme » de la nav : le programme en cours, sinon la liste. L'état peut ne pas être
+        // chargé (adresse tapée) : on le charge avant de décider.
+        path: "programme",
+        name: "studio-programme-current",
+        component: () => import("./views/ProgrammeList.vue"),
+        beforeEnter: async () => {
+          const store = useStudioStore();
+          if (!store.state) await store.load();
+          const slug = store.state
+            ? currentProgrammeSlug(store.state.studio.programmes, studioClock.today())
+            : null;
+          return slug
+            ? { name: "studio-programme", params: { slug }, replace: true }
+            : { name: "studio-programmes", replace: true };
+        },
       },
       {
         path: "programmes",

@@ -1,6 +1,15 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { useStudioStore } from "./store";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { studioRoutes } from "./routes";
+
+const slug = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock("./programme", async (orig) => ({
+  ...(await orig<typeof import("./programme")>()),
+  currentProgrammeSlug: () => slug.value,
+}));
+vi.mock("./api", () => ({ getState: vi.fn() }));
 
 const router = createRouter({ history: createMemoryHistory(), routes: studioRoutes });
 
@@ -24,5 +33,24 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/_nouveau");
     await router.push("/studio/catalogue");
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
+  });
+
+  describe("/studio/programme", () => {
+    beforeEach(() => {
+      setActivePinia(createPinia());
+      useStudioStore().state = { studio: { programmes: [] } } as never;
+    });
+
+    test("mène au programme en cours", async () => {
+      slug.value = "hiver";
+      await router.push("/studio/programme");
+      expect(router.currentRoute.value.fullPath).toBe("/studio/programmes/hiver");
+    });
+
+    test("sans programme : la liste", async () => {
+      slug.value = null;
+      await router.push("/studio/programme");
+      expect(router.currentRoute.value.fullPath).toBe("/studio/programmes");
+    });
   });
 });

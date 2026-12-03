@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { Button } from "@/components/ui/button";
+
+/** Barre d'enregistrement : état, liste des changements, annuler ; les boutons viennent du parent. */
+withDefaults(
+  defineProps<{
+    dirty: boolean;
+    changes: string[];
+    busy?: boolean;
+    cleanLabel?: string;
+    dirtyLabel?: string;
+  }>(),
+  { busy: false, cleanLabel: "Aucune modification", dirtyLabel: "Modifié" },
+);
+defineEmits<{ cancel: [] }>();
+</script>
+
+<template>
+  <div
+    class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3"
+    :aria-busy="busy"
+  >
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1" role="status">
+      <span
+        aria-hidden="true"
+        class="size-2.5 shrink-0 rounded-full"
+        :class="dirty ? 'bg-accent' : 'border-2 border-border-strong'"
+      />
+      <span class="font-semibold">{{ dirty ? dirtyLabel : cleanLabel }}</span>
+      <ul
+        v-if="dirty && changes.length"
+        class="flex flex-wrap gap-x-3 text-sm text-muted-foreground"
+      >
+        <li v-for="c in changes" :key="c">{{ c }}</li>
+      </ul>
+    </div>
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <Button v-if="dirty" type="button" variant="secondary" size="xl" @click="$emit('cancel')">
+        Annuler les modifications
+      </Button>
+      <slot name="actions" />
+    </div>
+  </div>
+</template>
