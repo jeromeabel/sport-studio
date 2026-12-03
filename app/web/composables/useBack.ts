@@ -72,13 +72,19 @@ export function useBack(fallback?: RouteLocationRaw) {
   return { label, to, go };
 }
 
-/** Attend la fin de la prochaine navigation. */
+/** Délai au-delà duquel un retour arrière qui n'a pas navigué est tenu pour fini. */
+const BACK_TIMEOUT_MS = 1000;
+
+/** Attend la fin de la prochaine navigation (ou le délai : `back` sans entrée ne navigue pas). */
 const nextNavigation = (router: Router): Promise<void> =>
   new Promise((resolve) => {
-    const off = router.afterEach(() => {
+    const done = (): void => {
       off();
+      clearTimeout(timer);
       resolve();
-    });
+    };
+    const off = router.afterEach(done);
+    const timer = setTimeout(done, BACK_TIMEOUT_MS);
   });
 
 /** Après un geste : retour à la cible, sans empiler (en sautant « Autre chose » déjà traité). */
@@ -86,7 +92,9 @@ export async function returnTo(router: Router, target: RouteLocationRaw): Promis
   const prev = previous(router);
   const resolved = router.resolve(target);
   if (prev === resolved.fullPath) {
+    const done = nextNavigation(router);
     router.back();
+    await done;
     return;
   }
   if (prev !== null && resolved.name !== "autre" && router.resolve(prev).name === "autre") {
@@ -102,13 +110,21 @@ export async function returnTo(router: Router, target: RouteLocationRaw): Promis
  * Sortie du lecteur (fin ou arrêt) : la fiche séance d'où il a été lancé est retirée de
  * l'historique, puis retour à l'accueil sans empiler. Le retour arrière ne rouvre ni le
  * lecteur ni la fiche séance close ; lancé de l'accueil, retour arrière ; ouvert à froid, replace.
+ * La séance est déjà écrite : si la navigation échoue ou ne mène pas à l'accueil, repli par
+ * `replace` vers l'accueil (jamais d'écran d'erreur pour un retour).
  */
 export async function leavePlayer(router: Router): Promise<unknown> {
-  const prev = previous(router);
-  if (prev !== null && router.resolve(prev).name === "seance") {
-    const done = nextNavigation(router);
-    router.back();
-    await done;
+  try {
+    const prev = previous(router);
+    if (prev !== null && router.resolve(prev).name === "seance") {
+      const done = nextNavigation(router);
+      router.back();
+      await done;
+    }
+    await returnTo(router, { name: "home" });
+  } catch {
+    // Repli ci-dessous.
   }
-  return returnTo(router, { name: "home" });
+  if (router.currentRoute.value.name === "home") return;
+  return router.replace({ name: "home" });
 }

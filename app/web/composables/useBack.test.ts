@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Router } from "vue-router";
 import { createTrackedHistory } from "../../test/memory-history";
 import { defineComponent, h } from "vue";
@@ -186,5 +186,35 @@ describe("leavePlayer", () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
     expect(router.options.history.state.back).toBeNull();
+  });
+
+  test("le retour arrière ne navigue pas : l'accueil quand même, sans rester bloqué", async () => {
+    vi.useFakeTimers();
+    try {
+      await router.push("/");
+      await router.push("/seance/x");
+      await router.push("/seance/x/go");
+      const back = vi.spyOn(router, "back").mockImplementation(() => {});
+      const left = leavePlayer(router);
+      await vi.advanceTimersByTimeAsync(2000);
+      await left;
+      back.mockRestore();
+      expect(router.currentRoute.value.name).toBe("home");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("navigation en échec : repli sur l'accueil par replace", async () => {
+    await router.push("/seance/x/go");
+    const replace = router.replace.bind(router);
+    const spy = vi
+      .spyOn(router, "replace")
+      .mockRejectedValueOnce(new Error("navigation"))
+      .mockImplementation(replace);
+    await leavePlayer(router);
+    await flushPromises();
+    spy.mockRestore();
+    expect(router.currentRoute.value.name).toBe("home");
   });
 });
