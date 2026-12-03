@@ -154,7 +154,7 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
             {{ stepIndex + 1 }}/{{ seance.plan.length }} · {{ current.step.label }}
           </p>
           <ul class="self-start">
-            <StepCard :item="current" :posture-url="postureOf(current.step.id)" />
+            <StepCard :item="current" :posture-url="postureOf(current.step.id) ?? ''" />
           </ul>
           <p v-if="work" class="text-sm font-semibold text-muted-foreground">
             Série {{ work.set }}/{{ work.sets }}

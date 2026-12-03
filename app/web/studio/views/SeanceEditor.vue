@@ -674,7 +674,7 @@ async function reload(): Promise<void> {
               :disabled="baseOf.length > 0"
               class="rounded-md border border-border bg-background px-2 py-1 disabled:text-muted-foreground"
             >
-              <option value="">—</option>
+              <option value="">Aucune (séance de base)</option>
               <option v-for="b in bases" :key="b.slug" :value="b.slug">{{ b.title }}</option>
               <option v-if="strayBase" :value="strayBase">{{ strayBase }}</option>
             </select>

@@ -36,6 +36,17 @@ const mountPanel = (m: DayPanelModel = model) =>
   });
 
 describe("StudioDayPanel", () => {
+  test("étape en pause sans dose : pas de case de dose vide", () => {
+    const w = mountPanel({
+      ...model,
+      main: { ...model.main!, doses: [{ label: "Rêve", dose: "", caution: false, paused: true }] },
+    });
+    expect(w.get("[data-testid=doses] li").findAll("span").map((x) => x.text())).toEqual([
+      "Rêve",
+      "en pause",
+    ]);
+  });
+
   test("sections, marques et slot", () => {
     const w = mountPanel();
     const t = w.text();

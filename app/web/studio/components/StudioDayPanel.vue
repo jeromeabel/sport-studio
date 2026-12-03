@@ -86,7 +86,7 @@ function add(event: Event): void {
             class="flex flex-wrap items-baseline gap-x-2"
           >
             <span>{{ d.label }}</span>
-            <span class="text-muted-foreground">{{ d.dose }}</span>
+            <span v-if="d.dose" class="text-muted-foreground">{{ d.dose }}</span>
             <span v-if="d.changedBy" class="border border-border px-1 text-xs">
               bloc {{ d.changedBy }}
             </span>

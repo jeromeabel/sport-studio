@@ -343,7 +343,7 @@ describe("SeanceEditor : type et version courte", () => {
   test("« Version courte de » : « — » + bases possibles ; choisir une base l'écrit", async () => {
     const { w } = await mountEditor("zen", withSeances());
     expect(w.find("label[for=se-variant]").text()).toBe("Version courte de");
-    expect(options(w, "variantOf")).toEqual(["—", "Renfo de base"]);
+    expect(options(w, "variantOf")).toEqual(["Aucune (séance de base)", "Renfo de base"]);
     await w.find("select[data-field=variantOf]").setValue("renfo-base");
     expect((await save(w)).variantOf).toBe("renfo-base");
     await w.find("select[data-field=variantOf]").setValue("");
@@ -365,7 +365,7 @@ describe("SeanceEditor : type et version courte", () => {
 
   test("création : bases = toutes les séances qui ne sont pas des versions courtes", async () => {
     const { w } = await mountEditor(null, withSeances());
-    expect(options(w, "variantOf")).toEqual(["—", "Renfo de base", "Zen"]);
+    expect(options(w, "variantOf")).toEqual(["Aucune (séance de base)", "Renfo de base", "Zen"]);
   });
 });
 

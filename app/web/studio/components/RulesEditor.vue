@@ -10,7 +10,7 @@ const add = () => rules.value.push({ title: "", items: [] });
 
 <template>
   <fieldset class="flex flex-col gap-3">
-    <legend class="mb-1 font-semibold">Règles</legend>
+    <legend class="sr-only">Règles</legend>
     <div
       v-for="(rule, ri) in rules"
       :key="ri"
