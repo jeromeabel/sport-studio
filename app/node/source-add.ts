@@ -15,6 +15,7 @@ import {
   sourceKey,
   type SourceFrontmatter,
 } from "../domain/source.ts";
+import { parseFiche, renderIndex, type IndexRow } from "../domain/source-fiche.ts";
 
 export type Run = (
   cmd: string,
@@ -68,6 +69,41 @@ export async function listSources(root: string): Promise<SourceFrontmatter[]> {
     out.push(parseSourceMd(text));
   }
   return out;
+}
+
+/** Écrit `data/sources/INDEX.md` ; une fiche illisible ou d'un autre id est signalée sur sa ligne. */
+export async function writeIndex(root: string): Promise<{ path: string; erreurs: number }> {
+  const dir = sourcesDir(root);
+  let erreurs = 0;
+  const rows: IndexRow[] = [];
+  for (const source of await listSources(root)) {
+    let text: string;
+    try {
+      text = await readFile(join(dir, source.id, "fiche.md"), "utf8");
+    } catch {
+      rows.push({ source });
+      continue;
+    }
+    try {
+      const fiche = parseFiche(text);
+      if (fiche.source !== source.id) {
+        throw new SourceError(`source « ${fiche.source} » au lieu de « ${source.id} »`);
+      }
+      rows.push({ source, fiche });
+    } catch (e) {
+      erreurs++;
+      const msg = e instanceof Error ? e.message : String(e);
+      rows.push({
+        source,
+        ficheErreur: msg.replace(/^fiche invalide : /, "").replace(/\s+/g, " "),
+      });
+    }
+  }
+  const path = join(dir, "INDEX.md");
+  const tmp = join(dir, `.tmp-index-${randomBytes(4).toString("hex")}`);
+  await writeFile(tmp, renderIndex(rows));
+  await rename(tmp, path);
+  return { path, erreurs };
 }
 
 type Pending = { tmp: string; final: string };
@@ -512,6 +548,10 @@ export async function addSource(
     }
     for (const p of ctx.pending) await rename(p.tmp, p.final);
     ctx.pending = [];
+    if (ctx.report.ecrites.length > 0) {
+      // Un index en échec ne défait jamais les sources déjà écrites.
+      await writeIndex(root).catch(() => undefined);
+    }
     return ctx.report;
   } catch (e) {
     for (const p of ctx.pending) await rm(p.tmp, { recursive: true, force: true });

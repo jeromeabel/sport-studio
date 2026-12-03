@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addSource, listSources, type Run, type SourceDeps } from "./source-add.ts";
+import { addSource, listSources, writeIndex, type Run, type SourceDeps } from "./source-add.ts";
 
 let root: string;
 let src: string;
@@ -104,7 +104,7 @@ describe("addSource", () => {
     const r = await addSource(root, join(src, "x.png"), {}, deps());
     expect(r.deja).toEqual([{ arg: join(src, "x.png"), id: "x" }]);
     expect(r.ecrites).toEqual([]);
-    expect(await sources()).toEqual(["x"]);
+    expect(await sources()).toEqual(["INDEX.md", "x"]);
   });
 
   it("dossier : une source par image, doublon signalé", async () => {
@@ -114,7 +114,7 @@ describe("addSource", () => {
     const r = await addSource(root, src, {}, deps());
     expect(r.ecrites).toEqual(["a", "b"]);
     expect(r.deja).toEqual([{ arg: join(src, "a (1).jpg"), id: "a" }]);
-    expect((await sources()).sort()).toEqual(["a", "b"]);
+    expect((await sources()).sort()).toEqual(["INDEX.md", "a", "b"]);
     expect((await listSources(root))[0].titre).toBe("a");
   });
 
@@ -359,5 +359,52 @@ describe("listSources", () => {
     await writeFile(join(dir, ".tmp-x", "source.md"), "pas du yaml");
     await writeFile(join(dir, "INDEX.md"), "index");
     expect(await listSources(root)).toEqual([]);
+  });
+});
+
+describe("writeIndex", () => {
+  it("addSource écrit l'index après un ajout", async () => {
+    await writeFile(join(src, "x.png"), "aaa");
+    await addSource(root, join(src, "x.png"), {}, deps());
+    const index = await readFile(join(root, "data", "sources", "INDEX.md"), "utf8");
+    expect(index).toContain("[[x/source]]");
+    expect(index).toContain("1 source · 1 brute");
+  });
+
+  it("fiche invalide : erreurs 1, index écrit", async () => {
+    await writeFile(join(src, "x.png"), "aaa");
+    await addSource(root, join(src, "x.png"), {}, deps());
+    await writeFile(
+      join(root, "data", "sources", "x", "fiche.md"),
+      "---\nsource: x\nexercices:\n  - nom: N\n    statut: ajoute\n---\n",
+    );
+    const r = await writeIndex(root);
+    expect(r.erreurs).toBe(1);
+    expect(await readFile(r.path, "utf8")).toContain("fiche invalide :");
+  });
+
+  it("fiche d'un autre id : erreur sur la ligne", async () => {
+    await writeFile(join(src, "x.png"), "aaa");
+    await addSource(root, join(src, "x.png"), {}, deps());
+    await writeFile(
+      join(root, "data", "sources", "x", "fiche.md"),
+      "---\nsource: autre\nexercices: []\n---\n",
+    );
+    const r = await writeIndex(root);
+    expect(r.erreurs).toBe(1);
+  });
+
+  it("fiche valide : comptes dans la ligne", async () => {
+    await writeFile(join(src, "x.png"), "aaa");
+    await addSource(root, join(src, "x.png"), {}, deps());
+    await writeFile(
+      join(root, "data", "sources", "x", "fiche.md"),
+      "---\nsource: x\nexercices:\n  - nom: N\n    statut: nouveau\n---\nlibre",
+    );
+    const r = await writeIndex(root);
+    expect(r.erreurs).toBe(0);
+    expect(await readFile(r.path, "utf8")).toContain(
+      "| [[x/source]] | image | brute | 1 | 1 | 0 | 0 | 0 |",
+    );
   });
 });
