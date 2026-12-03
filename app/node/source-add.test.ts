@@ -27,6 +27,10 @@ const fakeRun: Run = async (cmd, args, opts) => {
     }
     const out = args[args.indexOf("-o") + 1];
     if (args.includes("--write-subs")) {
+      if (failOn === "subs")
+        throw new Error(
+          "Command failed: yt-dlp …\nWARNING: vieux\nERROR: Unable to download video subtitles for 'fr': HTTP Error 429: Too Many Requests\n",
+        );
       for (const name of subs)
         await writeFile(
           join(dirname(out), name),
@@ -238,6 +242,21 @@ describe("addSource : vidéo", () => {
     expect(await readdir(join(root, "data", "sources", "ma-video-de-test"))).not.toContain(
       "sous-titres.md",
     );
+  });
+
+  it("limite d'images clés atteinte : note avec l'instant de la dernière", async () => {
+    scenes = Array.from({ length: 60 }, (_, i) => 5 + i * 5);
+    const r = await addSource(root, url, {}, deps());
+    expect(r.notes).toContain("ma-video-de-test : limite de 60 images clés atteinte à 05:00");
+  });
+
+  it("sous-titres en échec (429) : source écrite quand même, note avec la cause", async () => {
+    failOn = "subs";
+    const r = await addSource(root, url, {}, deps());
+    expect(r.ecrites).toHaveLength(1);
+    expect(r.notes.join("\n")).toContain("sous-titres indisponibles");
+    expect(r.notes.join("\n")).toContain("HTTP Error 429");
+    expect((await listSources(root))[0].sous_titres).toBe("aucun");
   });
 
   it("--no-playlist sur les trois appels yt-dlp", async () => {

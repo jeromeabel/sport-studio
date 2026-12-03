@@ -341,14 +341,30 @@ const subtitleFile = (names: string[], lang: "fr" | "en"): string | undefined =>
   names.filter((n) => n.startsWith(`st.${lang}`) && n.endsWith(".vtt")).sort()[0];
 
 /** Renomme `NNN.jpg` en `NNN-mm-ss.jpg` d'après les instants de ffmpeg. */
+/** Secondes → [mm, ss] sur deux chiffres. */
+const mmss = (t: number): [string, string] => {
+  const s = Math.floor(t);
+  return [String(Math.floor(s / 60)).padStart(2, "0"), String(s % 60).padStart(2, "0")];
+};
+
 const stampFrames = async (imagesDir: string, times: number[]): Promise<void> => {
   const files = (await readdir(imagesDir)).filter((f) => /^\d{3}\.jpg$/.test(f)).sort();
   for (const [i, f] of files.entries()) {
     if (i >= times.length) break;
-    const s = Math.floor(times[i]);
-    const name = `${pad3(i + 1)}-${String(Math.floor(s / 60)).padStart(2, "0")}-${String(s % 60).padStart(2, "0")}.jpg`;
+    const name = `${pad3(i + 1)}-${mmss(times[i]).join("-")}.jpg`;
     await rename(join(imagesDir, f), join(imagesDir, name));
   }
+};
+
+/** Première ligne « ERROR: » d'un échec de commande, sinon sa première ligne. */
+const firstError = (e: unknown): string => {
+  const msg = e instanceof Error ? e.message : String(e);
+  const lines = msg
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const err = lines.find((l) => l.startsWith("ERROR:"));
+  return (err ? err.slice(6).trim() : lines[0]) ?? "erreur inconnue";
 };
 
 const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promise<void> => {
@@ -371,19 +387,24 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
   const name = titre ?? (typeof info.title === "string" && info.title ? info.title : urlTitle(arg));
   const work = await mkdtemp(join(tmpdir(), "source-video-"));
   try {
-    await deps.run("yt-dlp", [
-      "--no-playlist",
-      "--skip-download",
-      "--write-subs",
-      "--write-auto-subs",
-      "--sub-langs",
-      "fr.*,en.*",
-      "--sub-format",
-      "vtt",
-      "-o",
-      join(work, "st"),
-      arg,
-    ]);
+    let subsError: string | undefined;
+    try {
+      await deps.run("yt-dlp", [
+        "--no-playlist",
+        "--skip-download",
+        "--write-subs",
+        "--write-auto-subs",
+        "--sub-langs",
+        "fr.*,en.*",
+        "--sub-format",
+        "vtt",
+        "-o",
+        join(work, "st"),
+        arg,
+      ]);
+    } catch (e) {
+      subsError = firstError(e);
+    }
     const names = await readdir(work);
     const fr = subtitleFile(names, "fr");
     const en = fr ? undefined : subtitleFile(names, "en");
@@ -421,11 +442,16 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
     const count = (await readdir(imagesDir)).length;
     await stampFrames(imagesDir, times);
     if (count === 0) ctx.report.notes.push(`aucune image clé détectée : ${id}`);
-    else if (times.length < count) {
+    if (count >= FRAMES_MAX && times.length > 0) {
+      ctx.report.notes.push(
+        `${id} : limite de ${FRAMES_MAX} images clés atteinte à ${mmss(times[times.length - 1]).join(":")}`,
+      );
+    } else if (times.length < count) {
       ctx.report.notes.push(
         `${id} : instants inconnus pour ${count - times.length} image(s) clé(s)`,
       );
     }
+    if (subsError) ctx.report.notes.push(`sous-titres indisponibles (${subsError})`);
     if (sousTitres === "aucun") ctx.report.notes.push("pas de sous-titres : images clés seules");
     else await writeFile(join(p.tmp, "sous-titres.md"), `${md}\n`);
 
