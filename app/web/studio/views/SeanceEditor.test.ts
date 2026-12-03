@@ -967,12 +967,18 @@ describe("SeanceEditor : détour vers un exercice", () => {
     dropSeanceDraft("seance:renfo-base");
   });
 
-  async function mountDetour() {
+  async function mountDetour(start = "/studio/seances/renfo-base") {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
         { path: "/studio/exercices", name: "studio-exercises", component: Stub },
         { path: "/studio/seances", name: "studio-seances", component: Stub },
+        {
+          path: "/studio/seances/_nouvelle",
+          name: "studio-seance-new",
+          component: SeanceEditor,
+          props: (r) => ({ slug: null, from: r.query.depuis ? String(r.query.depuis) : undefined }),
+        },
         { ...child("studio-seance"), path: "/studio/seances/:slug", component: SeanceEditor },
         {
           ...child("studio-seance-exercise"),
@@ -981,7 +987,7 @@ describe("SeanceEditor : détour vers un exercice", () => {
         },
       ] as RouteRecordRaw[],
     });
-    await router.push("/studio/seances/renfo-base");
+    await router.push(start);
     await router.isReady();
     useStudioStore().state = detourState();
     const target = ref<PhoneTarget>({ kind: "accueil" });
@@ -1052,6 +1058,30 @@ describe("SeanceEditor : détour vers un exercice", () => {
     await flushPromises();
 
     expect(w.text()).toContain("Modifié");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
+  });
+
+  test("séance nouvelle : slug tapé, détour, retour → slug retrouvé", async () => {
+    const { w, router } = await mountDetour("/studio/seances/_nouvelle?depuis=renfo-base");
+    await w.get("[data-field=slug]").setValue("ma-seance");
+    await openQuadru(w);
+    expect(router.currentRoute.value.params).toEqual({ slug: "_nouvelle", exo: "quadrupedie" });
+    expect(confirm).not.toHaveBeenCalled();
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe("studio-seance-new");
+    expect(inputValue(w.get("[data-field=slug]"))).toBe("ma-seance");
+    expect(w.text()).toContain("Modifié");
+  });
+
+  test("séance nouvelle : dose invalide gardée au détour, « Créer » bloqué", async () => {
+    const { w } = await mountDetour("/studio/seances/_nouvelle?depuis=renfo-base");
+    await w.get("[data-step-id=pont-1] [data-field=reps]").setValue("abc");
+    await openQuadru(w);
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
     expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
   });
 

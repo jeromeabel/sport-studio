@@ -250,7 +250,7 @@ async function focusStep(id: string): Promise<void> {
 
 // --- Détour vers la fiche d'un exercice ----------------------------------------------------
 
-/** Note relue ici (séance ou proposition) ; nulle à la création, qui n'a pas de détour. */
+/** Note relue ici (séance, proposition ou séance en création, clé « _nouvelle »). */
 const detour = computed(() =>
   proposing.value
     ? {
@@ -258,9 +258,12 @@ const detour = computed(() =>
         slug: props.proposition!,
         key: `proposition:${props.proposition}`,
       }
-    : props.slug
-      ? { name: "studio-seance-exercise", slug: props.slug, key: `seance:${props.slug}` }
-      : null,
+    : // `_` n'entre jamais dans un slug : « _nouvelle » désigne la séance en création.
+      {
+        name: "studio-seance-exercise",
+        slug: props.slug ?? "_nouvelle",
+        key: `seance:${props.slug ?? "_nouvelle"}`,
+      },
 );
 /** Le détour ne perd rien (brouillon gardé) : la garde de sortie le laisse passer. */
 const isDetour = (to: RouteLocationNormalized): boolean =>
@@ -290,6 +293,8 @@ function restoreDraft(): void {
   if (!draft) return;
   Object.assign(form, { ...draft.form, phases: withUids(draft.form.phases) });
   slug.value = draft.slug;
+  // Slug tapé à la main : le titre restauré ne doit pas le réécrire.
+  if (creating.value) slugTouched.value = draft.slug !== slugify(draft.form.title);
   invalidDoses.clear();
   for (const id of draft.invalidDoses) invalidDoses.add(id);
 }
@@ -402,6 +407,9 @@ watch(
   },
   { immediate: true },
 );
+
+// Retour d'un détour pendant la création : le brouillon (clé « _nouvelle », sans base) revient.
+if (creating.value) restoreDraft();
 
 onMounted(() => {
   if (!store.state) void store.load();

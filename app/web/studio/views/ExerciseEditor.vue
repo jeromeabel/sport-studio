@@ -133,10 +133,12 @@ const dirty = computed(() => !doseValid.value || !deepEqual(payload(), snapshot.
 /** Séance (ou proposition) d'où l'on vient : « Revenir à la séance » et le fil y mènent. */
 const back = computed(() =>
   props.from
-    ? {
-        name: props.from.kind === "seance" ? "studio-seance" : "studio-proposition-seance",
-        params: { slug: props.from.slug },
-      }
+    ? props.from.kind === "seance" && props.from.slug === "_nouvelle"
+      ? { name: "studio-seance-new", params: {} as { slug?: string } }
+      : {
+          name: props.from.kind === "seance" ? "studio-seance" : "studio-proposition-seance",
+          params: { slug: props.from.slug } as { slug?: string },
+        }
     : null,
 );
 const isBack = (to: RouteLocationNormalized): boolean =>
