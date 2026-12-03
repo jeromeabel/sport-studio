@@ -367,3 +367,11 @@ export function programmeSlugError(slug: string, taken: string[]): string | null
   if (taken.includes(slug)) return `Un programme « ${slug} » existe déjà.`;
   return null;
 }
+
+/** Programme de la semaine du jour, sinon le prochain, sinon le dernier (par `start`) ; null si aucun. */
+export function currentProgrammeSlug(programmes: Programme[], today: string): string | null {
+  const byStart = [...programmes].sort((a, b) => a.start.localeCompare(b.start));
+  const during = byStart.filter((p) => currentWeek(p, today) !== null);
+  const next = byStart.find((p) => p.start > today);
+  return (during.at(-1) ?? next ?? byStart.at(-1))?.slug ?? null;
+}

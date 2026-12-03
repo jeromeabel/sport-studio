@@ -3,6 +3,7 @@ import {
   DAYS,
   type Day,
   type Dose,
+  type Range,
   type SeanceFrontmatter,
   type SeanceType,
   type Step,
@@ -179,4 +180,95 @@ export function seanceSlugError(slug: string, taken: string[]): string | null {
   if (!/^[a-z0-9-]+$/.test(slug)) return "Slug : a-z, 0-9 et - seulement.";
   if (taken.includes(slug)) return `Une séance « ${slug} » existe déjà.`;
   return null;
+}
+
+const FIELD_LABEL: Record<keyof Dose, string> = {
+  sets: "séries",
+  reps: "rép.",
+  hold: "tenue",
+  rest: "repos",
+  duration: "durée",
+  side: "côté",
+};
+
+const rangeText = (r: Range): string => (Array.isArray(r) ? `${r[0]}–${r[1]}` : String(r));
+
+/** Valeur d'un champ de dose, avec son unité (« 2 min », « 30 s », « 3 »). */
+function fieldValue(key: keyof Dose, v: Dose[keyof Dose]): string {
+  if (v === undefined) return "—";
+  if (key === "side") return v ? "oui" : "non";
+  const r = v as Range;
+  if (key === "hold" || key === "rest") return `${rangeText(r)} s`;
+  if (key === "duration") {
+    return !Array.isArray(r) && r % 60 === 0 ? `${r / 60} min` : `${rangeText(r)} s`;
+  }
+  return rangeText(r);
+}
+
+/** `1 min` → `2 min` devient `1 → 2 min` quand l'unité est la même. */
+function arrow(a: string, b: string): string {
+  const ua = /\s(min|s)$/.exec(a)?.[1];
+  const ub = /\s(min|s)$/.exec(b)?.[1];
+  return ua && ua === ub ? `${a.slice(0, -ua.length - 1)} → ${b}` : `${a} → ${b}`;
+}
+
+function doseChanges(label: string, a: Dose | undefined, b: Dose | undefined): string[] {
+  if (deepEqualDose(a, b)) return [];
+  return (Object.keys(FIELD_LABEL) as (keyof Dose)[]).flatMap((k) => {
+    const x = a?.[k];
+    const y = b?.[k];
+    const same = k === "side" ? x === y : deepEqualDose({ [k]: x } as Dose, { [k]: y } as Dose);
+    return same
+      ? []
+      : [`${label} : ${FIELD_LABEL[k]} ${arrow(fieldValue(k, x), fieldValue(k, y))}`];
+  });
+}
+
+/** Une ligne par différence, ex. « Marche sur place : durée 1 → 2 min », « Nom : A → B », « Étape ajoutée : X ». */
+export function seanceChanges(before: SeanceForm, after: SeanceForm, studio: Studio): string[] {
+  const out: string[] = [];
+  const flag = (name: string, a: unknown, b: unknown) => {
+    if ((a ?? "") !== (b ?? "")) out.push(`${name} : ${a || "—"} → ${b || "—"}`);
+  };
+  const yesNo = (v: boolean) => (v ? "oui" : "non");
+  flag("Nom", before.title, after.title);
+  flag("Type", before.type, after.type);
+  flag("Version courte de", before.variantOf, after.variantOf);
+  if (before.quick !== after.quick)
+    out.push(`Accès rapide : ${yesNo(before.quick)} → ${yesNo(after.quick)}`);
+  if (before.light !== after.light)
+    out.push(`Légère : ${yesNo(before.light)} → ${yesNo(after.light)}`);
+  if (before.body !== after.body) out.push("Note modifiée");
+
+  const stepsB = new Map(before.phases.flatMap((p) => p.steps.map((s) => [s.id, s] as const)));
+  const stepsA = new Map(after.phases.flatMap((p) => p.steps.map((s) => [s.id, s] as const)));
+  const exName = (slug: string | undefined) =>
+    slug ? (studio.exercises.find((e) => e.slug === slug)?.name ?? slug) : "aucun";
+  const phaseCount = Math.max(before.phases.length, after.phases.length);
+  for (let i = 0; i < phaseCount; i++) {
+    const pb = before.phases[i];
+    const pa = after.phases[i];
+    if (pb && pa && pb.title !== pa.title) out.push(`Phase : ${pb.title} → ${pa.title}`);
+    if (pb && !pa) out.push(`Phase retirée : ${pb.title}`);
+    if (!pb && pa) out.push(`Phase ajoutée : ${pa.title}`);
+  }
+  for (const [id, a] of stepsA) {
+    const b = stepsB.get(id);
+    if (!b) {
+      out.push(`Étape ajoutée : ${a.label}`);
+      continue;
+    }
+    if (b.label !== a.label) out.push(`Étape : ${b.label} → ${a.label}`);
+    if ((b.slug ?? "") !== (a.slug ?? "")) {
+      out.push(`${a.label} : exercice ${exName(b.slug)} → ${exName(a.slug)}`);
+    }
+    out.push(...doseChanges(a.label, b.dose, a.dose));
+    if ((b.detail ?? "") !== (a.detail ?? "")) out.push(`${a.label} : texte modifié`);
+    if ((b.status ?? "") !== (a.status ?? "")) {
+      out.push(`${a.label} : statut ${b.status ?? "aucun"} → ${a.status ?? "aucun"}`);
+    }
+    if ((b.days ?? []).join() !== (a.days ?? []).join()) out.push(`${a.label} : jours modifiés`);
+  }
+  for (const [id, b] of stepsB) if (!stepsA.has(id)) out.push(`Étape retirée : ${b.label}`);
+  return out;
 }

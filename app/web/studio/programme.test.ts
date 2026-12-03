@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
-import type { Block, Seance } from "../../domain/schema";
+import type { Block, Programme, Seance } from "../../domain/schema";
 import {
   addDayItem,
   blockRemovalBlocker,
   changeTargets,
+  currentProgrammeSlug,
   currentWeek,
   gridModel,
   mondayOptions,
@@ -330,5 +331,18 @@ describe("weekSummary", () => {
     expect(after.phase).toBe("after");
     expect(after.week).toBeUndefined();
     expect(after.days).toEqual([]);
+  });
+});
+
+describe("currentProgrammeSlug", () => {
+  const prog = (slug: string, start: string, weeks: number) =>
+    ({ slug, name: slug, start, weeks, rules: [], blocks: [], notes: "" }) as unknown as Programme;
+  const ps = [prog("p2", "2027-01-04", 4), prog("p1", "2026-11-30", 4)];
+  test("dans P1 → P1 ; entre les deux → P2 ; après tout → dernier ; vide → null", () => {
+    expect(currentProgrammeSlug(ps, "2026-12-10")).toBe("p1");
+    expect(currentProgrammeSlug(ps, "2026-12-31")).toBe("p2");
+    expect(currentProgrammeSlug(ps, "2027-06-01")).toBe("p2");
+    expect(currentProgrammeSlug([ps[1]!], "2027-06-01")).toBe("p1");
+    expect(currentProgrammeSlug([], "2026-12-10")).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import {
   libraryGroup,
   programmesUsing,
   sameSeanceForm,
+  seanceChanges,
   seancePayload,
   seanceSlugError,
   splitFieldErrors,
@@ -206,5 +207,36 @@ describe("variantBases / variantsOf", () => {
   test("versions courtes d'une séance", () => {
     expect(variantsOf(studio, "a")).toEqual(["a-court", "a-mini"]);
     expect(variantsOf(studio, "zen")).toEqual([]);
+  });
+});
+
+describe("seanceChanges", () => {
+  const withMarche = (duration: number): SeanceForm => ({
+    ...form(),
+    phases: [
+      {
+        title: "Échauffement",
+        steps: [{ id: "m", label: "Marche sur place", dose: { duration } }],
+      },
+    ],
+  });
+  const studio = { exercises: [], seances: [], programmes: [], conseils: [] } as Studio;
+  test("durée 1 → 2 min", () => {
+    expect(seanceChanges(withMarche(60), withMarche(120), studio)).toEqual([
+      "Marche sur place : durée 1 → 2 min",
+    ]);
+  });
+  test("formulaires égaux → aucune ligne", () => {
+    expect(seanceChanges(form(), form(), studio)).toEqual([]);
+  });
+  test("nom et étape ajoutée", () => {
+    const after = { ...withMarche(60), title: "Autre" };
+    expect(
+      seanceChanges(
+        { ...withMarche(60), phases: [{ title: "Échauffement", steps: [] }] },
+        after,
+        studio,
+      ),
+    ).toEqual(["Nom : Renfo → Autre", "Étape ajoutée : Marche sur place"]);
   });
 });
