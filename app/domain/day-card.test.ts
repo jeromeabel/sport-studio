@@ -276,6 +276,26 @@ describe("dayCard", () => {
     expect(cardSummary(done)).toBe("Fait");
   });
 
+  test("principal activité sans identifiant : seule l'entrée de même libellé la fait", () => {
+    const yoga: Bundle = {
+      ...bundle,
+      programme: {
+        ...programmeFixture,
+        schedule: programmeFixture.schedule.map((w) => ({
+          ...w,
+          days: { mar: { items: [{ label: "Yoga", main: true } as never] } },
+        })),
+      },
+    };
+    const other = activityEntry({ date: MAR, label: "Natation" });
+    expect(card([other], { bundle: yoga }, MAR).state).toBe("planned");
+    const same = activityEntry({ id: "a2", date: MAR, label: "Yoga" });
+    expect(card([other, same], { bundle: yoga }, MAR)).toMatchObject({
+      state: "done",
+      entryId: "a2",
+    });
+  });
+
   test("jour cible d'une séance décalée (movedFrom) : planned, puis done une fois faite", () => {
     const moved = imprevu({ choice: "moved", to: JEU });
     expect(card([moved], {}, JEU)).toMatchObject({

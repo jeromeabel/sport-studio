@@ -5,7 +5,14 @@ import type { ActivityEntry, ImprevuEntry, JournalEntry, SeanceEntry } from "./j
 import { ACTIVITY_EQUIPMENT, formatKit } from "./kit.ts";
 import { buildPlan, planEquipment, planPlace } from "./player.ts";
 import type { Activity, DayItem, SeanceType } from "./schema.ts";
-import { dayOf, effectiveItems, imprevuFor, principalItem, programmeWeek } from "./week.ts";
+import {
+  dayOf,
+  effectiveItems,
+  imprevuFor,
+  principalItem,
+  programmeWeek,
+  sameActivity,
+} from "./week.ts";
 
 export type CardSubject =
   | {
@@ -152,10 +159,10 @@ export function dayCard(a: {
       activity: main.activity,
       label: main.label,
     };
-    // Même règle que `isItemDone` pour une activité : une entrée de cette activité ce jour-là.
+    // Même règle que `isItemDone` : `sameActivity` (identifiant, ou libellé sans identifiant).
     const e = entries.findLast(
       (x): x is ActivityEntry =>
-        x.kind === "activity" && x.date === a.date && x.activity === main.activity,
+        x.kind === "activity" && x.date === a.date && sameActivity(x, main),
     );
     if (e)
       return {
@@ -167,6 +174,7 @@ export function dayCard(a: {
       };
     const by = entries.findLast(
       (x): x is SeanceEntry | ActivityEntry =>
+        main.activity !== undefined &&
         (x.kind === "activity" || (x.kind === "seance" && x.status !== "stopped")) &&
         x.date === a.date &&
         x.replaces === main.activity,

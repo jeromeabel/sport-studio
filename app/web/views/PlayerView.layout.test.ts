@@ -278,7 +278,7 @@ describe("PlayerView : disposition", () => {
     await advance(20 * SEC); // première tenue finie : repos
     expect(w.text()).toContain("Passer le repos");
     await skipFirst();
-    expect(w.get("[data-testid=skip-banner]").exists()).toBe(true);
+    expect(w.find("[data-testid=skip-banner]").exists()).toBe(true);
     expect(w.find("[data-testid=skip-undo]").exists()).toBe(true);
     expect(router.currentRoute.value.name).toBe("player");
     expect(await db.journal.count()).toBe(0);
