@@ -49,6 +49,11 @@ describe("renderIndex", () => {
     const out = renderIndex([{ source: src({ id: "a" }) }, { source: src({ id: "b" }) }]);
     expect(out).toContain("2 sources · 2 brutes · 0 lue · 0 triée · 0 ajouté · 0 image à faire");
   });
+  it("id avec | ou ] : pas de lien wiki cassé", () => {
+    const out = renderIndex([], [{ id: "a|b]c", erreur: "e" }]);
+    expect(out).not.toContain("[[a|b");
+    expect(out).toContain("| `a\\|b]c/source` | —");
+  });
   it("fiche invalide", () => {
     const out = renderIndex([{ source: src({}), ficheErreur: "oups" }]);
     expect(out).toContain("fiche invalide : oups");

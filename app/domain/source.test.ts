@@ -18,6 +18,12 @@ describe("detectGenre", () => {
     expect(detectGenre("https://exemple.fr/exercices/")).toBe("page");
     expect(detectGenre("/a/b.avif")).toBe("image");
   });
+  it("reconnaît les URL YouTube /embed/ et /live/, et d'autres sites vidéo", () => {
+    expect(detectGenre("https://www.youtube.com/embed/abcDEFghi12")).toBe("video");
+    expect(detectGenre("https://www.youtube.com/live/abcDEFghi12?si=x")).toBe("video");
+    expect(detectGenre("https://vimeo.com/123456")).toBe("video");
+    expect(detectGenre("https://www.dailymotion.com/video/x8abc")).toBe("video");
+  });
   it("refuse un genre inconnu", () => {
     expect(() => detectGenre("/a/b.txt")).toThrow(/genre inconnu/);
   });
@@ -30,6 +36,8 @@ describe("sourceKey", () => {
       "youtube:abcDEFghi12",
     );
     expect(sourceKey("https://www.youtube.com/shorts/abcDEFghi12")).toBe("youtube:abcDEFghi12");
+    expect(sourceKey("https://www.youtube.com/embed/abcDEFghi12")).toBe("youtube:abcDEFghi12");
+    expect(sourceKey("https://youtube.com/live/abcDEFghi12")).toBe("youtube:abcDEFghi12");
   });
   it("normalise une URL de page", () => {
     expect(sourceKey("https://Exemple.FR/a/?utm_source=x#top")).toBe("https://exemple.fr/a/");
@@ -48,6 +56,8 @@ describe("slugId", () => {
       "capture-d-ecran-du-2026-11-30-23-50-55",
     );
     expect(slugId("!!!", new Set())).toBe("source");
+    expect(slugId("Gainage du cœur", new Set())).toBe("gainage-du-coeur");
+    expect(slugId("Æsthète Straße", new Set())).toBe("aesthete-strasse");
   });
   it("suffixe si pris", () => {
     expect(slugId("Étirements", new Set(["etirements"]))).toBe("etirements-2");
@@ -57,6 +67,12 @@ describe("slugId", () => {
     const id = slugId("un deux trois quatre cinq six sept huit neuf dix onze douze", new Set());
     expect(id.length).toBeLessThanOrEqual(48);
     expect(id).toBe("un-deux-trois-quatre-cinq-six-sept-huit-neuf-dix");
+  });
+  it("garde 48 caractères avec le suffixe", () => {
+    const base = "un-deux-trois-quatre-cinq-six-sept-huit-neuf-dix";
+    const id = slugId("un deux trois quatre cinq six sept huit neuf dix", new Set([base]));
+    expect(id.length).toBeLessThanOrEqual(48);
+    expect(id).toBe("un-deux-trois-quatre-cinq-six-sept-huit-neuf-2");
   });
 });
 
@@ -95,5 +111,12 @@ describe("source.md", () => {
       parseSourceMd(renderSourceMd(complet).replace("etat:", "bidule: 1\netat:")),
     ).toThrow();
     expect(() => parseSourceMd(renderSourceMd(complet).replace("brute", "autre"))).toThrow();
+  });
+  it("refuse une clé sans préfixe connu", () => {
+    expect(() => parseSourceMd(renderSourceMd({ ...complet, cle: "abcDEFghi12" }))).toThrow(/cle/);
+    expect(() => parseSourceMd(renderSourceMd({ ...minimal, cle: "sha256:zz" }))).toThrow(/cle/);
+    expect(parseSourceMd(renderSourceMd({ ...complet, cle: "https://x.fr/a" })).cle).toBe(
+      "https://x.fr/a",
+    );
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlToText, parseSceneTimes, vttToMarkdown } from "./source-convert.ts";
+import { htmlToText, parseSceneTimes, stampName, vttToMarkdown } from "./source-convert.ts";
 
 describe("vttToMarkdown", () => {
   const vtt = `WEBVTT
@@ -31,6 +31,11 @@ puis les squats
     expect(out.match(/Bonjour/g)).toHaveLength(1);
     expect(out.match(/on commence/g)).toHaveLength(1);
   });
+  it("garde une ligne répétée légitime entre deux cues d'une ligne", () => {
+    const rep =
+      "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nEt un\n\n00:00:01.000 --> 00:00:02.000\nEt un\n";
+    expect(vttToMarkdown(rep)).toBe("**[00:00]** Et un Et un");
+  });
   it("utilise h:mm:ss au-delà d'une heure", () => {
     expect(vttToMarkdown("WEBVTT\n\n01:02:03.000 --> 01:02:05.000\nSalut\n")).toBe(
       "**[1:02:03]** Salut",
@@ -60,6 +65,16 @@ describe("htmlToText", () => {
   it("images absolues, sans doublon, svg ni data-URI", () => {
     expect(r.images).toEqual(["https://x.fr/a.jpg", "https://x.fr/p/b.png"]);
   });
+  it("garde le h1 d'un <header> pour le titre", () => {
+    const h = "<body><header><h1>Le vrai titre</h1></header><article><p>corps</p></article></body>";
+    const out = htmlToText(h, "https://x.fr/");
+    expect(out.titre).toBe("Le vrai titre");
+    expect(out.texte).toBe("corps");
+  });
+  it("ne tronque pas sur un article imbriqué", () => {
+    const h = "<article><p>avant</p><article><p>dedans</p></article><p>après</p></article>";
+    expect(htmlToText(h, "https://x.fr/").texte).toContain("après");
+  });
   it("préfère article à body, main à body", () => {
     expect(
       htmlToText("<body><p>hors</p><main><p>dedans</p></main></body>", "https://x.fr/").texte,
@@ -70,5 +85,15 @@ describe("htmlToText", () => {
 describe("parseSceneTimes", () => {
   it("lit pts_time", () => {
     expect(parseSceneTimes("…pts_time:12.5 …\n…pts_time:75 …")).toEqual([12.5, 75]);
+  });
+  it("lit un pts_time négatif (ramené à 0) sans décaler les suivants", () => {
+    expect(parseSceneTimes("pts_time:-0.04 x\npts_time:3 x")).toEqual([0, 3]);
+  });
+});
+
+describe("stampName", () => {
+  it("mm-ss, ou h-mm-ss au-delà d'une heure", () => {
+    expect(stampName(75.9)).toBe("01-15");
+    expect(stampName(3723)).toBe("1-02-03");
   });
 });

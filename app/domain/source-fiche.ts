@@ -53,6 +53,10 @@ export type InvalidSourceRow = { id: string; erreur: string };
 
 const cell = (text: string): string => text.replace(/\s+/g, " ").replace(/\|/g, "\\|");
 
+/** Lien wiki vers `<id>/source`, ou id en code si `|`, `[`, `]`, `#` ou `^` le casseraient. */
+const sourceLink = (id: string): string =>
+  /[|[\]#^]/.test(id) ? `\`${cell(id)}/source\`` : `[[${id}/source]]`;
+
 const ETAT_LABEL = { brute: "brute", lue: "lue", triee: "triée" } as const;
 
 const plural = (n: number, singulier: string, pluriel: string): string =>
@@ -62,7 +66,7 @@ const countStatut = (f: FicheFrontmatter, s: string): number =>
   f.exercices.filter((e) => e.statut === s).length;
 
 function renderRow({ source, fiche, ficheErreur }: IndexRow): string {
-  const head = `| [[${source.id}/source]] | ${source.genre} | ${ETAT_LABEL[source.etat]} |`;
+  const head = `| ${sourceLink(source.id)} | ${source.genre} | ${ETAT_LABEL[source.etat]} |`;
   if (ficheErreur !== undefined) {
     return `${head} — | — | — | — | fiche invalide : ${cell(ficheErreur)} |`;
   }
@@ -106,7 +110,8 @@ export function renderIndex(rows: IndexRow[], invalides: InvalidSourceRow[] = []
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...sorted.map(renderRow),
     ...invalides.map(
-      (i) => `| [[${i.id}/source]] | — | — | — | — | — | — | source invalide : ${cell(i.erreur)} |`,
+      (i) =>
+        `| ${sourceLink(i.id)} | — | — | — | — | — | — | source invalide : ${cell(i.erreur)} |`,
     ),
     "",
   ].join("\n");

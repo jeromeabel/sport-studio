@@ -4,7 +4,13 @@ import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { htmlToText, parseSceneTimes, vttToMarkdown } from "../domain/source-convert.ts";
+import {
+  htmlToText,
+  parseSceneTimes,
+  stampName,
+  stampText,
+  vttToMarkdown,
+} from "../domain/source-convert.ts";
 import {
   detectGenre,
   SourceFrontmatterSchema,
@@ -139,8 +145,13 @@ export async function writeIndex(root: string): Promise<{ path: string; erreurs:
   }
   const path = join(dir, "INDEX.md");
   const tmp = join(dir, `.tmp-index-${randomBytes(4).toString("hex")}`);
-  await writeFile(tmp, renderIndex(rows, invalides));
-  await rename(tmp, path);
+  try {
+    await writeFile(tmp, renderIndex(rows, invalides));
+    await rename(tmp, path);
+  } catch (e) {
+    await rm(tmp, { force: true });
+    throw e;
+  }
   return { path, erreurs };
 }
 
@@ -202,14 +213,20 @@ const finish = async (ctx: Ctx, p: Pending, fm: SourceFrontmatter): Promise<void
   ctx.report.ecrites.push(fm.id);
 };
 
+/** Page et images : 60 s ; PDF (corps parfois lourd) : 5 min. */
 const FETCH_TIMEOUT_MS = 60_000;
+const PDF_TIMEOUT_MS = 300_000;
 
 type Fetched = { ok: boolean; status: number; type: string | null; bytes: Uint8Array };
 
 /** `fetch` avec délai, corps lu dans le même délai ; tout échec réseau devient une `SourceError` claire. */
-const fetchOrThrow = async (ctx: Ctx, url: string): Promise<Fetched> => {
+const fetchOrThrow = async (
+  ctx: Ctx,
+  url: string,
+  timeoutMs = FETCH_TIMEOUT_MS,
+): Promise<Fetched> => {
   try {
-    const res = await ctx.deps.fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const res = await ctx.deps.fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     const bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : new Uint8Array();
     return { ok: res.ok, status: res.status, type: res.headers.get("content-type"), bytes };
   } catch (e) {
@@ -223,7 +240,7 @@ const pad3 = (n: number): string => String(n).padStart(3, "0");
 /** Copie une image dans `images/`, convertit l'avif en png. Renvoie le nom écrit. */
 const putImage = async (
   ctx: Ctx,
-  file: string,
+  { file, bytes }: Hashed,
   imagesDir: string,
   names: Set<string>,
 ): Promise<string> => {
@@ -237,11 +254,12 @@ const putImage = async (
   }
   const out = `${stem}${ext}`;
   names.add(stem);
-  await writeFile(join(imagesDir, out), await readFile(file));
+  await writeFile(join(imagesDir, out), bytes);
   return out;
 };
 
-type Hashed = { file: string; empreinte: string };
+/** Fichier lu une seule fois : empreinte et octets à copier. */
+type Hashed = { file: string; empreinte: string; bytes: Uint8Array };
 
 /** Par empreinte, garde le fichier au nom le plus court (l'original, pas « x (1) »), à égalité l'ordre des octets. */
 const pickReps = (hashed: Hashed[]): { reps: Hashed[]; copies: Hashed[] } => {
@@ -268,7 +286,10 @@ const addImages = async (
 ): Promise<void> => {
   const { today } = ctx.deps;
   const hashed = await Promise.all(
-    files.map(async (file) => ({ file, empreinte: sha256(await readFile(file)) })),
+    files.map(async (file) => {
+      const bytes = new Uint8Array(await readFile(file));
+      return { file, empreinte: sha256(bytes), bytes };
+    }),
   );
   if (groupe) {
     const { reps: kept, copies } = pickReps(hashed);
@@ -287,7 +308,7 @@ const addImages = async (
     const imagesDir = join(p.tmp, "images");
     await mkdir(imagesDir);
     const names = new Set<string>();
-    for (const h of kept) await putImage(ctx, h.file, imagesDir, names);
+    for (const h of kept) await putImage(ctx, h, imagesDir, names);
     await finish(ctx, p, {
       id,
       genre: "image",
@@ -313,7 +334,7 @@ const addImages = async (
     const p = await makeTmp(ctx, id);
     const imagesDir = join(p.tmp, "images");
     await mkdir(imagesDir);
-    await putImage(ctx, h.file, imagesDir, new Set());
+    await putImage(ctx, h, imagesDir, new Set());
     await finish(ctx, p, {
       id,
       genre: "image",
@@ -346,7 +367,7 @@ const addPdf = async (ctx: Ctx, arg: string, titre: string | undefined): Promise
     return;
   }
   if (remote) {
-    const res = await fetchOrThrow(ctx, arg);
+    const res = await fetchOrThrow(ctx, arg, PDF_TIMEOUT_MS);
     if (!res.ok) throw new SourceError(`téléchargement refusé (${res.status}) : ${arg}`);
     bytes = res.bytes;
   }
@@ -378,18 +399,12 @@ const FRAMES_MAX = 60;
 const subtitleFile = (names: string[], lang: "fr" | "en"): string | undefined =>
   names.filter((n) => n.startsWith(`st.${lang}`) && n.endsWith(".vtt")).sort()[0];
 
-/** Secondes → [mm, ss] sur deux chiffres. */
-const mmss = (t: number): [string, string] => {
-  const s = Math.floor(t);
-  return [String(Math.floor(s / 60)).padStart(2, "0"), String(s % 60).padStart(2, "0")];
-};
-
-/** Renomme `NNN.jpg` en `NNN-mm-ss.jpg` d'après les instants de ffmpeg. */
+/** Renomme `NNN.jpg` en `NNN-mm-ss.jpg` (`NNN-h-mm-ss.jpg` au-delà d'une heure) d'après les instants de ffmpeg. */
 const stampFrames = async (imagesDir: string, times: number[]): Promise<void> => {
   const files = (await readdir(imagesDir)).filter((f) => /^\d{3}\.jpg$/.test(f)).sort();
   for (const [i, f] of files.entries()) {
     if (i >= times.length) break;
-    const name = `${pad3(i + 1)}-${mmss(times[i]).join("-")}.jpg`;
+    const name = `${pad3(i + 1)}-${stampName(times[i])}.jpg`;
     await rename(join(imagesDir, f), join(imagesDir, name));
   }
 };
@@ -433,8 +448,11 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
         "--skip-download",
         "--write-subs",
         "--write-auto-subs",
+        // Liste courte : `fr.*,en.*` demande toutes les pistes traduites (cause probable de HTTP 429).
         "--sub-langs",
-        "fr.*,en.*",
+        "fr,fr-FR,fr-CA,en,en-US,en-GB,en-orig",
+        "--sleep-subtitles",
+        "1",
         "--sub-format",
         "vtt",
         "-o",
@@ -476,7 +494,7 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
       join(work, video),
       "-vf",
       "select='gt(scene,0.3)',showinfo,scale=640:-2",
-      "-vsync",
+      "-fps_mode",
       "vfr",
       "-frames:v",
       String(FRAMES_MAX),
@@ -489,7 +507,7 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
     if (count >= FRAMES_MAX && times.length > 0) {
       const last = times[Math.min(count, times.length) - 1];
       ctx.report.notes.push(
-        `${id} : limite de ${FRAMES_MAX} images clés atteinte à ${mmss(last).join(":")}`,
+        `${id} : limite de ${FRAMES_MAX} images clés atteinte à ${stampText(last)}`,
       );
     }
     if (times.length < count) {
@@ -505,7 +523,8 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
       const label = sousTitres === "aucun" ? "indisponibles" : "incomplets";
       ctx.report.notes.push(`${id} : sous-titres ${label} (${subsError})${retry}`);
     }
-    if (sousTitres === "aucun") ctx.report.notes.push("pas de sous-titres : images clés seules");
+    if (sousTitres === "aucun")
+      ctx.report.notes.push(`${id} : pas de sous-titres : images clés seules`);
     else await writeFile(join(p.tmp, "sous-titres.md"), `${md}\n`);
 
     await finish(ctx, p, {
@@ -539,6 +558,20 @@ const remoteImageExt = (url: string, contentType: string | null): string => {
   return IMAGE_TYPES[(contentType ?? "").split(";")[0].trim().toLowerCase()] ?? ".jpg";
 };
 
+/** Jeu de caractères : en-tête HTTP, sinon `<meta charset>` des premiers octets, sinon UTF-8. */
+const decodeHtml = (bytes: Uint8Array, contentType: string | null): string => {
+  const head = new TextDecoder("latin1").decode(bytes.subarray(0, 2048));
+  const label =
+    /charset\s*=\s*["']?([\w-]+)/i.exec(contentType ?? "")?.[1] ??
+    /<meta\b[^>]*charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1] ??
+    "utf-8";
+  try {
+    return new TextDecoder(label).decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes);
+  }
+};
+
 const addPage = async (ctx: Ctx, arg: string, titre: string | undefined): Promise<void> => {
   const { deps } = ctx;
   const key = sourceKey(arg);
@@ -549,7 +582,7 @@ const addPage = async (ctx: Ctx, arg: string, titre: string | undefined): Promis
   }
   const res = await fetchOrThrow(ctx, arg);
   if (!res.ok) throw new SourceError(`page inaccessible : ${res.status}`);
-  const page = htmlToText(new TextDecoder().decode(res.bytes), arg);
+  const page = htmlToText(decodeHtml(res.bytes, res.type), arg);
   const name = titre ?? page.titre;
   const id = claim(ctx, name, key);
   const p = await makeTmp(ctx, id);
@@ -561,8 +594,8 @@ const addPage = async (ctx: Ctx, arg: string, titre: string | undefined): Promis
     try {
       const r = await fetchOrThrow(ctx, imgUrl);
       if (!r.ok) throw new SourceError(`${r.status}`);
+      await writeFile(join(imagesDir, `${pad3(n + 1)}${remoteImageExt(imgUrl, r.type)}`), r.bytes);
       n += 1;
-      await writeFile(join(imagesDir, `${pad3(n)}${remoteImageExt(imgUrl, r.type)}`), r.bytes);
     } catch (e) {
       const cause = e instanceof Error ? e.message : String(e);
       ctx.report.notes.push(`image non téléchargée : ${imgUrl} (${cause})`);
@@ -625,7 +658,17 @@ export async function addSource(
       else if (genre === "video") await addVideo(ctx, arg, opts.titre);
       else await addPage(ctx, arg, opts.titre);
     }
-    for (const p of ctx.pending) await rename(p.tmp, p.final);
+    // Tout ou rien : si un renommage échoue, les dossiers déjà renommés de cet appel sont retirés.
+    const moved: string[] = [];
+    try {
+      for (const p of ctx.pending) {
+        await rename(p.tmp, p.final);
+        moved.push(p.final);
+      }
+    } catch (e) {
+      for (const f of moved) await rm(f, { recursive: true, force: true });
+      throw e;
+    }
     ctx.pending = [];
     if (ctx.report.ecrites.length > 0) {
       // Un index en échec ne défait jamais les sources déjà écrites.

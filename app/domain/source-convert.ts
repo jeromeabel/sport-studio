@@ -4,13 +4,20 @@ const PARAGRAPH_S = 30;
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 
-/** `mm:ss`, ou `h:mm:ss` au-delà d'une heure. */
-const stamp = (seconds: number): string => {
-  const s = Math.floor(seconds);
+/** `mm:ss`, ou `h:mm:ss` au-delà d'une heure (séparateur au choix). */
+const stamp = (seconds: number, sep = ":"): string => {
+  const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  return h > 0 ? `${h}:${pad2(m)}:${pad2(s % 60)}` : `${pad2(m)}:${pad2(s % 60)}`;
+  const ms = `${pad2(m)}${sep}${pad2(s % 60)}`;
+  return h > 0 ? `${h}${sep}${ms}` : ms;
 };
+
+/** Instant pour un nom de fichier : `mm-ss`, ou `h-mm-ss` au-delà d'une heure. */
+export const stampName = (seconds: number): string => stamp(seconds, "-");
+
+/** Instant lisible : `mm:ss`, ou `h:mm:ss` au-delà d'une heure. */
+export const stampText = (seconds: number): string => stamp(seconds);
 
 const TIMING = /^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{3})\s+-->/;
 
@@ -46,11 +53,21 @@ const parseCues = (vtt: string): Cue[] => {
 /** Sous-titres VTT → paragraphes d'environ 30 s, chacun préfixé `**[mm:ss]**`. */
 export function vttToMarkdown(vtt: string): string {
   const paragraphs: { start: number; lines: string[] }[] = [];
-  let previous = new Set<string>();
+  let previous: string[] = [];
   for (const cue of parseCues(vtt)) {
-    // Les sous-titres automatiques répètent la ligne précédente dans le cue suivant.
-    const fresh = cue.lines.filter((l) => !previous.has(l));
-    previous = new Set(cue.lines);
+    // Les sous-titres automatiques reprennent en tête la fin du cue précédent (cues de
+    // plusieurs lignes). Deux cues d'une seule ligne identiques sont une vraie répétition.
+    let overlap = 0;
+    if (previous.length + cue.lines.length > 2) {
+      for (let k = Math.min(previous.length, cue.lines.length); k > 0; k--) {
+        if (previous.slice(-k).every((l, i) => l === cue.lines[i])) {
+          overlap = k;
+          break;
+        }
+      }
+    }
+    const fresh = cue.lines.slice(overlap);
+    previous = cue.lines;
     if (fresh.length === 0) continue;
     let para = paragraphs.at(-1);
     if (!para || cue.start >= para.start + PARAGRAPH_S) {
@@ -59,7 +76,7 @@ export function vttToMarkdown(vtt: string): string {
     }
     para.lines.push(...fresh);
   }
-  return paragraphs.map((p) => `**[${stamp(p.start)}]** ${p.lines.join(" ")}`).join("\n\n");
+  return paragraphs.map((p) => `**[${stampText(p.start)}]** ${p.lines.join(" ")}`).join("\n\n");
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -124,6 +141,15 @@ const REMOVED = "script|style|noscript|nav|header|footer|aside|form";
 const firstMatch = (html: string, tag: string): string | null =>
   new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, "i").exec(html)?.[1] ?? null;
 
+/** Contenu du premier `<tag>` jusqu'au dernier `</tag>` (balises imbriquées comprises). */
+const outerMatch = (html: string, tag: string): string | null => {
+  const open = new RegExp(`<${tag}\\b[^>]*>`, "i").exec(html);
+  if (!open) return null;
+  const start = open.index + open[0].length;
+  const end = html.toLowerCase().lastIndexOf(`</${tag}>`);
+  return end >= start ? html.slice(start, end) : null;
+};
+
 const cleanInline = (html: string): string =>
   decodeEntities(stripTags(html)).replace(/\s+/g, " ").trim();
 
@@ -151,16 +177,21 @@ export function htmlToText(
   html: string,
   baseUrl: string,
 ): { titre: string; texte: string; images: string[] } {
-  const cleaned = html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(new RegExp(`<(${REMOVED})\\b[^>]*>[\\s\\S]*?</\\1>`, "gi"), "");
+  const noComments = html.replace(/<!--[\s\S]*?-->/g, "");
+  const cleaned = noComments.replace(
+    new RegExp(`<(${REMOVED})\\b[^>]*>[\\s\\S]*?</\\1>`, "gi"),
+    "",
+  );
   const content =
-    firstMatch(cleaned, "article") ??
-    firstMatch(cleaned, "main") ??
-    firstMatch(cleaned, "body") ??
+    outerMatch(cleaned, "article") ??
+    outerMatch(cleaned, "main") ??
+    outerMatch(cleaned, "body") ??
     cleaned;
 
-  const h1 = firstMatch(content, "h1");
+  // Le h1 peut vivre dans un <header> retiré du texte : on le cherche avant ce retrait.
+  const h1 =
+    firstMatch(content, "h1") ??
+    firstMatch(noComments.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ""), "h1");
   const title = firstMatch(cleaned, "title");
   const titre =
     (h1 && cleanInline(h1)) || (title && cleanInline(title)) || new URL(baseUrl).hostname;
@@ -188,5 +219,5 @@ export function htmlToText(
 
 /** Instants (secondes) des images détectées, lus dans la sortie `showinfo` de ffmpeg. */
 export function parseSceneTimes(stderr: string): number[] {
-  return [...stderr.matchAll(/pts_time:(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  return [...stderr.matchAll(/pts_time:(-?\d+(?:\.\d+)?)/g)].map((m) => Math.max(0, Number(m[1])));
 }

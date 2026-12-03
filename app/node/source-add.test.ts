@@ -216,6 +216,17 @@ describe("addSource", () => {
   });
 });
 
+describe("addSource : vidéo d'un autre site", () => {
+  it("Vimeo passe par yt-dlp, clé = URL", async () => {
+    const r = await addSource(root, "https://vimeo.com/123456", {}, deps());
+    expect(r.ecrites).toEqual(["ma-video-de-test"]);
+    expect((await listSources(root))[0]).toMatchObject({
+      genre: "video",
+      cle: "https://vimeo.com/123456",
+    });
+  });
+});
+
 describe("addSource : vidéo", () => {
   const url = "https://youtu.be/abc123";
 
@@ -240,11 +251,24 @@ describe("addSource : vidéo", () => {
     expect(existsSync(videoDirs[0])).toBe(false);
     const ff = calls.find((c) => c.cmd === "ffmpeg")!;
     expect(ff.args.join(" ")).toContain("frames:v 60");
+    expect(ff.args.join(" ")).toContain("-fps_mode vfr");
+    expect(ff.args).not.toContain("-vsync");
+    const st = calls.find((c) => c.args.includes("--write-subs"))!;
+    expect(st.args[st.args.indexOf("--sub-langs") + 1]).not.toContain("*");
+    expect(st.args).toContain("--sleep-subtitles");
+  });
+
+  it("image clé au-delà d'une heure : h-mm-ss dans le nom", async () => {
+    scenes = [3723];
+    await addSource(root, url, {}, deps());
+    expect(await readdir(join(root, "data", "sources", "ma-video-de-test", "images"))).toEqual([
+      "001-1-02-03.jpg",
+    ]);
   });
 
   it("sans sous-titres : images clés seules, note, source écrite", async () => {
     const r = await addSource(root, url, {}, deps());
-    expect(r.notes).toContain("pas de sous-titres : images clés seules");
+    expect(r.notes).toContain("ma-video-de-test : pas de sous-titres : images clés seules");
     expect((await listSources(root))[0].sous_titres).toBe("aucun");
     expect(await readdir(join(root, "data", "sources", "ma-video-de-test"))).not.toContain(
       "sous-titres.md",
@@ -416,6 +440,30 @@ describe("addSource : page web", () => {
     expect(await sources()).toEqual([]);
   });
 
+  it("page en ISO-8859-1 : décodée selon le charset", async () => {
+    const latin = new Uint8Array([
+      ...Buffer.from("<article><h1>Cr", "latin1"),
+      0xe9,
+      ...Buffer.from("ation</h1><p>x</p></article>", "latin1"),
+    ]);
+    const f = htmlFetch({
+      [url]: new Response(latin, { headers: { "content-type": "text/html; charset=ISO-8859-1" } }),
+    });
+    const r = await addSource(root, url, {}, { ...deps(), fetch: f });
+    expect(r.ecrites).toEqual(["creation"]);
+  });
+
+  it("page avec <meta charset> : décodée selon la balise", async () => {
+    const latin = new Uint8Array([
+      ...Buffer.from('<meta charset="windows-1252"><article><h1>Cr', "latin1"),
+      0xe9,
+      ...Buffer.from("ation</h1></article>", "latin1"),
+    ]);
+    const f = htmlFetch({ [url]: new Response(latin) });
+    const r = await addSource(root, url, {}, { ...deps(), fetch: f });
+    expect(r.ecrites).toEqual(["creation"]);
+  });
+
   it("image en échec réseau : note, pas d'échec", async () => {
     const f = htmlFetch({
       [url]: new Response(html, { status: 200 }),
@@ -509,6 +557,9 @@ describe("writeIndex", () => {
     );
     const r = await writeIndex(root);
     expect(r.erreurs).toBe(1);
+    expect(await readFile(r.path, "utf8")).toContain(
+      "fiche invalide : source « autre » au lieu de « x »",
+    );
   });
 
   it("fiche valide : comptes dans la ligne", async () => {

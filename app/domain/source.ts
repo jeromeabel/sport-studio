@@ -26,7 +26,10 @@ export const SourceFrontmatterSchema = z
       .string()
       .regex(/^[0-9a-f]{64}$/)
       .optional(),
-    cle: z.string().min(1),
+    /** `youtube:<id>`, `sha256:<hex>` (fichier local ou planche) ou URL http(s). */
+    cle: z
+      .string()
+      .regex(/^(?:youtube:[\w-]+|sha256:[0-9a-f]{64}|https?:\/\/\S+)$/, "préfixe de clé inconnu"),
     sous_titres: z.enum(["fr", "en", "aucun"]).optional(),
     chaine: z.string().min(1).optional(),
     duree_s: z.number().nonnegative().optional(),
@@ -56,18 +59,33 @@ const extension = (arg: string): string => {
 
 const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
 
-/** Id de vidéo YouTube (`watch?v=`, `youtu.be/`, `shorts/`), sinon `null`. */
+/** Id de vidéo YouTube (`watch?v=`, `youtu.be/`, `shorts/`, `embed/`, `live/`), sinon `null`. */
 const youtubeId = (arg: string): string | null => {
   const url = isUrl(arg) ? toUrl(arg) : null;
   if (!url || !YOUTUBE_HOSTS.has(url.hostname.toLowerCase())) return null;
   if (url.hostname.toLowerCase() === "youtu.be") return url.pathname.split("/")[1] || null;
-  const shorts = /^\/shorts\/([^/]+)/.exec(url.pathname);
-  if (shorts) return shorts[1];
+  const path = /^\/(?:shorts|embed|live)\/([^/]+)/.exec(url.pathname);
+  if (path) return path[1];
   return url.searchParams.get("v");
 };
 
+/** Autres sites vidéo lus par yt-dlp ; leur clé est l'URL normalisée. */
+const VIDEO_HOSTS = new Set([
+  "vimeo.com",
+  "www.vimeo.com",
+  "player.vimeo.com",
+  "dailymotion.com",
+  "www.dailymotion.com",
+  "dai.ly",
+]);
+
+const isOtherVideo = (arg: string): boolean => {
+  const url = isUrl(arg) ? toUrl(arg) : null;
+  return url !== null && VIDEO_HOSTS.has(url.hostname.toLowerCase()) && url.pathname.length > 1;
+};
+
 export function detectGenre(arg: string): SourceGenre {
-  if (youtubeId(arg)) return "video";
+  if (youtubeId(arg) || isOtherVideo(arg)) return "video";
   const ext = extension(arg);
   if (ext === "pdf") return "pdf";
   if (isUrl(arg)) return "page";
@@ -93,17 +111,21 @@ export function sourceKey(arg: string, empreinte?: string): string {
 
 const SLUG_MAX = 48;
 
-/** Coupe à `SLUG_MAX` caractères, sur un tiret si un mot est entamé. */
-const cutOnDash = (slug: string): string => {
-  if (slug.length <= SLUG_MAX) return slug;
-  const head = slug.slice(0, SLUG_MAX);
-  if (slug[SLUG_MAX] === "-") return head;
+/** Coupe à `max` caractères, sur un tiret si un mot est entamé. */
+const cutOnDash = (slug: string, max = SLUG_MAX): string => {
+  if (slug.length <= max) return slug;
+  const head = slug.slice(0, max);
+  if (slug[max] === "-") return head;
   const dash = head.lastIndexOf("-");
   return dash > 0 ? head.slice(0, dash) : head;
 };
 
+/** Ligatures et lettres que NFD ne décompose pas. */
+const LIGATURES: Record<string, string> = { œ: "oe", Œ: "oe", æ: "ae", Æ: "ae", ß: "ss" };
+
 export function slugId(titre: string, taken: ReadonlySet<string>): string {
   const slug = titre
+    .replace(/[œŒæÆß]/g, (c) => LIGATURES[c])
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
@@ -112,7 +134,8 @@ export function slugId(titre: string, taken: ReadonlySet<string>): string {
   const base = cutOnDash(slug) || "source";
   if (!taken.has(base)) return base;
   for (let n = 2; ; n++) {
-    const candidate = `${base}-${n}`;
+    const suffix = `-${n}`;
+    const candidate = `${cutOnDash(base, SLUG_MAX - suffix.length)}${suffix}`;
     if (!taken.has(candidate)) return candidate;
   }
 }

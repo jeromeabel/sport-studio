@@ -19,8 +19,8 @@ dans la fiche.
 
 ## Lectures d'abord
 
-1. `app/domain/schema.ts` : `EXERCISE_TYPES` (renfo, mobilite, souplesse, bureau, kine, cardio,
-   equilibre) et `EQUIPMENT` (valeurs autorisées).
+1. `app/domain/schema.ts` : `EXERCISE_TYPES` et `EQUIPMENT` (valeurs autorisées ; toujours les
+   relire là, jamais de mémoire).
 2. `app/domain/source.ts` et `app/domain/source-fiche.ts` : formats de `source.md` et de la fiche.
 3. `data/sources/INDEX.md` : sources et états (`brute` → `lue` → `triee`).
 4. `catalogue/` et `data/catalogue/` : slugs et noms existants (pour le tri).
