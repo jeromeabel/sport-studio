@@ -229,12 +229,32 @@ describe("CalendarView", () => {
     }
   });
 
-  test("?mois=2026-12 : le titre Décembre est amené en haut", async () => {
+  test("?mois=2026-12 (mois courant) : la semaine en cours reste visible, pas le titre Décembre", async () => {
     const spy = vi.fn();
     Element.prototype.scrollIntoView = spy;
     try {
       const { w } = await mountCal({ path: "/calendrier?mois=2026-12" });
-      const head = w.get("[data-month='2026-12']");
+      const el = spy.mock.contexts.at(-1) as HTMLElement;
+      // Même cible que sans ?mois : le titre qui précède la semaine du lundi 30 novembre.
+      expect(el).not.toBe(w.get("[data-month='2026-12']").element);
+      const nodes = w.findAll("[data-testid=cal-month], [data-current-week]").map((x) => x.element);
+      const at = nodes.findIndex((x) => x.hasAttribute("data-current-week"));
+      expect(nodes[at]!.querySelector("[data-testid='cal-2026-11-30']")).not.toBeNull();
+      expect(el).toBe(nodes.slice(0, at).at(-1));
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  test("?mois=2026-10 (autre mois) : le titre Octobre est amené en haut", async () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      const { w } = await mountCal({
+        path: "/calendrier?mois=2026-10",
+        journal: [...JOURNAL, velo("2026-10-14")],
+      });
+      const head = w.get("[data-month='2026-10']");
       expect(head.attributes("data-testid")).toBe("cal-month");
       expect(spy).toHaveBeenCalledWith({ block: "start" });
       expect(spy.mock.contexts.at(-1)).toBe(head.element);

@@ -89,16 +89,18 @@ function open(date: string): void {
 const grid = ref<HTMLElement | null>(null);
 /**
  * Amène un titre de mois en haut (`?mois=AAAA-MM`, sinon celui de la semaine courante, qui la
- * suit : un mois tient sur l'écran). Sans titre avant elle, la semaine au centre (jsdom n'a pas
+ * suit : un mois tient sur l'écran). Le mois courant prend la branche de la semaine courante : du
+ * 1er au 6, elle commence au mois d'avant et passerait sous son titre. Sans titre avant elle, la semaine au centre (jsdom n'a pas
  * `scrollIntoView`).
  */
 async function showMonth(month?: string): Promise<void> {
   await nextTick();
   const root = grid.value;
   if (!root) return;
-  const asked = month
-    ? root.querySelector<HTMLElement>(`[data-testid=cal-month][data-month="${month}"]`)
-    : null;
+  const asked =
+    month && month !== today.value.slice(0, 7)
+      ? root.querySelector<HTMLElement>(`[data-testid=cal-month][data-month="${month}"]`)
+      : null;
   if (asked && typeof asked.scrollIntoView === "function") {
     asked.scrollIntoView({ block: "start" });
     return;
