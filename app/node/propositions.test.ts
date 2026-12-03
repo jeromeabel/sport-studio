@@ -143,3 +143,56 @@ describe("objectifs du profil", () => {
     expect(errorCount).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("proposition de programme", () => {
+  const PROG = [
+    "---",
+    "kind: programme",
+    "date: 2026-12-03",
+    "status: open",
+    "summary: Programme d'essai",
+    "programme: hiver",
+    "complet:",
+    "  name: Hiver",
+    "  start: 2099-01-05",
+    "  weeks: 2",
+    "  goal: Souplesse",
+    "  blocks:",
+    "    - weeks: 2",
+    "      days:",
+    "        lun: { items: [{ seance: renfo-base, main: true }] }",
+    "        mer: { items: [{ activity: velo, label: Vélo, main: true }] }",
+    "repartition:",
+    "  - { objectif: souplesse-hanches, ou: [renfo-base] }",
+    "  - { objectif: entretien-cardio, ou: [velo] }",
+    "---",
+    "",
+  ].join("\n");
+  const OBJECTIFS = [
+    "---",
+    "objectifs:",
+    "  - { id: souplesse-hanches, texte: Souplesse des hanches, rang: prioritaire }",
+    "  - { id: entretien-cardio, texte: Entretien cardio, rang: general }",
+    "---",
+    "",
+  ].join("\n");
+  const path = "data/propositions/2026-12-03-programme.md";
+
+  beforeEach(() => writeFile(join(root, path), PROG));
+
+  it("conforme : ligne ok", async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(join(root, "data/profil/objectifs.md"), OBJECTIFS);
+    const { lines, errorCount } = await coachCheckLines(root, []);
+    expect(lines).toContain(`ok  ${path}`);
+    expect(errorCount).toBe(0);
+  });
+
+  it("sans objectifs.md : objectifs absents", async () => {
+    const { lines, errorCount } = await coachCheckLines(root, []);
+    expect(lines).toContain(
+      `${path} : objectifs absents : écrire data/profil/objectifs.md d'abord`,
+    );
+    expect(errorCount).toBe(1);
+  });
+});

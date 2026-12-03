@@ -2,10 +2,12 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
 import { noteToEntry } from "../domain/journal-note.ts";
+import { crossCheckProgrammes } from "../domain/programme-proposition.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
 import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
 import { checkSavoirNote } from "../domain/savoir.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
+import { localDate } from "./compile-disk.ts";
 import { JOURNAL_DIR } from "./journal-import.ts";
 import { loadStudioFiles } from "./load.ts";
 
@@ -26,13 +28,19 @@ async function noteNames(dir: string): Promise<string[]> {
     .sort();
 }
 
-export async function loadPropositions(root: string, studio: Studio): Promise<PropositionNote[]> {
+/** Notes de proposition ; les propositions de programme ouvertes reçoivent leurs contrôles croisés. */
+export async function loadPropositions(
+  root: string,
+  studio: Studio,
+  today: string = localDate(new Date()),
+): Promise<PropositionNote[]> {
   const notes: PropositionNote[] = [];
   for (const name of await noteNames(join(root, PROPOSITIONS_DIR))) {
     const text = await readFile(join(root, PROPOSITIONS_DIR, name), "utf8");
     notes.push(parsePropositionNote(`${PROPOSITIONS_DIR}/${name}`, text, studio));
   }
-  return notes;
+  const { objectifs } = await loadObjectifs(root);
+  return crossCheckProgrammes(notes, studio, objectifs, today);
 }
 
 export async function loadSavoirErrors(root: string): Promise<string[]> {
