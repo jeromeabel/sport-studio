@@ -7,6 +7,7 @@ import { ConseilFrontmatter } from "../domain/conseil.ts";
 import { findLeaks } from "../domain/leaks.ts";
 import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note.ts";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit.ts";
+import { pendingSeances, proposedProgramme } from "../domain/programme-proposition.ts";
 import {
   DECISIONS,
   conseilProgress,
@@ -16,6 +17,7 @@ import {
   type ConseilProposition,
   type Decision,
   type PointProposition,
+  ProgrammeProposition,
   SeanceProposition,
   type PropositionNote,
 } from "../domain/proposition.ts";
@@ -496,14 +498,15 @@ async function carryLevels(root: string, slug: string, input: Json, now: Date) {
 const unprocessable = (reason: string) => new HttpError(422, reason);
 
 /** Note de proposition (404 si absente), version `base` vérifiée (409). */
-async function propositionOf(root: string, slug: string, base: unknown) {
+async function propositionOf(root: string, slug: string, base: unknown, today?: string) {
   if (typeof base !== "string") throw new HttpError(400, "base : version attendue");
   const files = await loadStudioFiles(root);
   const { studio } = checkStudio(files);
-  const note = (await loadPropositions(root, studio)).find((n) => n.slug === slug);
+  const notes = await loadPropositions(root, studio, today);
+  const note = notes.find((n) => n.slug === slug);
   if (!note) throw new HttpError(404, `data/propositions/${slug}.md : note introuvable`);
   if (sha256(note.text) !== base) throw new HttpError(409, "note modifiée ailleurs, recharger");
-  return { files, studio, note };
+  return { files, studio, note, notes };
 }
 
 const withDone = (note: PropositionNote, proposition: object) =>
@@ -742,6 +745,86 @@ async function seanceFromProposition(root: string, slug: string, input: Json) {
   return json({ state: await readState(root), slug: name });
 }
 
+/** Brouillon modifié d'une proposition de programme, validé par `ProgrammeProposition`. */
+function editedProgrammeDraft(p: ProgrammeProposition, input: Json): ProgrammeProposition {
+  const { complet, blocks } = input;
+  if (complet !== undefined && p.suite !== undefined) {
+    throw unprocessable("proposition de suite : pas de programme complet");
+  }
+  if (blocks !== undefined && p.complet !== undefined) {
+    throw unprocessable("proposition de programme complet : pas de blocs");
+  }
+  if (blocks !== undefined && !Array.isArray(blocks)) {
+    throw new HttpError(400, "blocks : liste attendue");
+  }
+  const draft = {
+    ...p,
+    ...(complet === undefined ? {} : { complet }),
+    ...(blocks === undefined ? {} : { suite: { blocks } }),
+  };
+  const checked = ProgrammeProposition.safeParse(draft);
+  if (!checked.success) {
+    throw new HttpError(422, "brouillon invalide", {
+      fields: fieldsOf(checked.error),
+      errors: checked.error.issues.map((i) => `${i.path.join(".")} : ${i.message}`),
+    });
+  }
+  return checked.data;
+}
+
+function openProgramme(note: PropositionNote): ProgrammeProposition {
+  const p = note.proposition;
+  if (!p) throw unprocessable(note.errors.join("\n"));
+  if (p.kind !== "programme") throw unprocessable(`proposition de ${p.kind} : pas de programme`);
+  if (p.status === "done") throw unprocessable("proposition déjà traitée");
+  return p;
+}
+
+async function saveProgrammeDraft(root: string, slug: string, input: Json, today: string) {
+  const { note } = await propositionOf(root, slug, input.base, today);
+  const draft = editedProgrammeDraft(openProgramme(note), input);
+  await writeText(root, note.path, withDone(note, draft));
+  return json(await readState(root));
+}
+
+async function programmeFromProposition(root: string, slug: string, input: Json, today: string) {
+  const { files, studio, note, notes } = await propositionOf(root, slug, input.base, today);
+  const p = editedProgrammeDraft(openProgramme(note), input);
+  const path = notePath("programme", p.programme);
+  const before = textAt(files, path);
+  // Dits avant les erreurs croisées : leur message est celui que le studio affiche.
+  if (p.complet) {
+    if (before !== undefined) throw new HttpError(409, `${path} : existe déjà`);
+    if (p.complet.start < today) throw unprocessable("début passé : choisir un lundi à venir");
+  }
+  if (note.blocking.length > 0) throw unprocessable(note.blocking.join("\n"));
+  const pending = pendingSeances(p, notes, studio);
+  if (pending.length > 0) {
+    const ids = pending.map((x) => x.proposition).join(", ");
+    throw unprocessable(`séances à relire d'abord : ${ids}`);
+  }
+  let text: string;
+  if (p.complet) {
+    text = serializeNote(p.complet, "");
+  } else {
+    if (typeof input.programmeBase !== "string") {
+      throw new HttpError(400, "programmeBase : version attendue");
+    }
+    if (before === undefined || sha256(before) !== input.programmeBase) {
+      throw new HttpError(409, `${path} : note modifiée ailleurs, recharger`);
+    }
+    const result = proposedProgramme(p, studio, today);
+    if (!result.ok) throw unprocessable(result.reason);
+    const body = studio.programmes.find((g) => g.slug === p.programme)?.notes ?? "";
+    text = serializeNote(result.programme, body);
+  }
+  const ops: WriteOp[] = [{ path, text, before }];
+  refuseNewErrors(checkFuture(files, ops));
+  ops.push({ path: note.path, text: withDone(note, { ...p, status: "done" }), before: note.text });
+  await writeAll(root, ops);
+  return json({ state: await readState(root), slug: p.programme });
+}
+
 async function serveBundle(root: string) {
   const data = await readFile(join(root, "data/build/bundle.zip")).catch(() => null);
   if (!data) throw new HttpError(404, "aucun bundle : Préparer pour le téléphone");
@@ -781,6 +864,12 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
     if (m === "PUT" && b === "seance") return saveSeanceDraft(root, slug, parseBody(req.body));
     if (m === "POST" && b === "seance") {
       return seanceFromProposition(root, slug, parseBody(req.body));
+    }
+    if (m === "PUT" && b === "programme") {
+      return saveProgrammeDraft(root, slug, parseBody(req.body), localDate(now()));
+    }
+    if (m === "POST" && b === "programme") {
+      return programmeFromProposition(root, slug, parseBody(req.body), localDate(now()));
     }
   }
   if (b === undefined && a !== undefined) {

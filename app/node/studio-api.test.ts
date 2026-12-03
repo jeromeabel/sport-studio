@@ -1,4 +1,4 @@
-import { chmod, cp, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1532,5 +1532,190 @@ Raisonnement de fixture.
     const s = await state();
     const r = await call(req("POST", url("seance"), { base: s.versions[PATH], slug: "x" }), now);
     expect(r.status).toBe(422);
+  });
+});
+
+describe("proposition de programme", () => {
+  const OBJ = [
+    "---",
+    "objectifs:",
+    "  - { id: souplesse-hanches, texte: Souplesse des hanches, rang: prioritaire }",
+    "  - { id: entretien-cardio, texte: Entretien cardio, rang: general }",
+    "---",
+    "",
+  ].join("\n");
+  const REP = [
+    "repartition:",
+    "  - { objectif: souplesse-hanches, ou: [renfo-base] }",
+    "  - { objectif: entretien-cardio, ou: [velo] }",
+  ];
+  const DAYS = [
+    "      days:",
+    "        lun: { items: [{ seance: renfo-base, main: true }] }",
+    "        mer: { items: [{ activity: velo, label: Vélo, main: true }] }",
+  ];
+  const note = (lines: string[]) =>
+    [
+      "---",
+      "kind: programme",
+      "date: 2026-12-03",
+      "status: open",
+      "summary: Essai",
+      ...lines,
+      "---",
+      "",
+    ].join("\n");
+  const COMPLET = (start: string, slug = "hiver", seances = "") =>
+    note([
+      `programme: ${slug}`,
+      ...(seances ? [`seances: [${seances}]`] : []),
+      "complet:",
+      "  name: Hiver",
+      `  start: ${start}`,
+      "  weeks: 2",
+      "  goal: Souplesse",
+      "  blocks:",
+      "    - weeks: 2",
+      ...DAYS,
+      ...REP,
+    ]);
+  const SUITE = note([
+    "programme: automne",
+    "suite:",
+    "  blocks:",
+    "    - weeks: 2",
+    ...DAYS,
+    ...REP,
+  ]);
+  const P = "data/propositions/2026-12-03-programme.md";
+  const SLUG = "2026-12-03-programme";
+  const AUTOMNE = "data/programmes/automne.md";
+  const url = (a: string) => `/api/studio/proposition/${SLUG}/${a}`;
+  const now = at("2026-12-02");
+  const put = (text: string) => writeFile(join(root, P), text);
+  const versions = async () => (await state()).versions;
+
+  beforeEach(async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(join(root, "data/profil/objectifs.md"), OBJ);
+  });
+
+  it("brouillon enregistré puis relu", async () => {
+    await put(COMPLET("2026-12-07"));
+    const base = (await versions())[P];
+    const r = await call(
+      req("PUT", url("programme"), {
+        base,
+        complet: {
+          name: "Hiver bis",
+          start: "2026-12-14",
+          weeks: 2,
+          goal: "Souplesse",
+          blocks: [
+            {
+              weeks: 2,
+              days: {
+                lun: { items: [{ seance: "renfo-base", main: true }] },
+                mer: { items: [{ activity: "velo", label: "Vélo", main: true }] },
+              },
+            },
+          ],
+        },
+      }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const data = parseNote(await read(P)).data as { complet: { name: string } };
+    expect(data.complet.name).toBe("Hiver bis");
+  });
+
+  it("brouillon invalide : 422 avec fields", async () => {
+    await put(COMPLET("2026-12-07"));
+    const r = await call(
+      req("PUT", url("programme"), { base: (await versions())[P], complet: { name: "x" } }),
+      now,
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toBe("brouillon invalide");
+    expect((r.body as { fields?: unknown }).fields).toBeDefined();
+  });
+
+  it("acceptation complète : écrit le programme, proposition done", async () => {
+    await put(COMPLET("2026-12-07"));
+    const r = await call(req("POST", url("programme"), { base: (await versions())[P] }), now);
+    expect(r.status).toBe(200);
+    expect((r.body as { slug: string }).slug).toBe("hiver");
+    const prog = parseNote(await read("data/programmes/hiver.md"));
+    expect((prog.data as { name: string }).name).toBe("Hiver");
+    expect(prog.body).toBe("");
+    expect((parseNote(await read(P)).data as { status: string }).status).toBe("done");
+  });
+
+  it("slug de programme existant : 409", async () => {
+    await put(COMPLET("2026-12-07", "automne"));
+    const before = await read(AUTOMNE);
+    const r = await call(req("POST", url("programme"), { base: (await versions())[P] }), now);
+    expect(r.status).toBe(409);
+    expect(await read(AUTOMNE)).toBe(before);
+  });
+
+  it("début passé : 422", async () => {
+    await put(COMPLET("2026-11-23"));
+    const r = await call(req("POST", url("programme"), { base: (await versions())[P] }), now);
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toBe("début passé : choisir un lundi à venir");
+    expect(existsSync(join(root, "data/programmes/hiver.md"))).toBe(false);
+  });
+
+  it("séance citée encore ouverte : 422 avec l'id", async () => {
+    await put(COMPLET("2026-12-07", "hiver", "2026-12-07-mobilite"));
+    const r = await call(req("POST", url("programme"), { base: (await versions())[P] }), now);
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain(
+      "séances à relire d'abord : 2026-12-07-mobilite",
+    );
+    expect(existsSync(join(root, "data/programmes/hiver.md"))).toBe(false);
+  });
+
+  it("suite : programmeBase périmé → 409, aucun fichier modifié", async () => {
+    await put(SUITE);
+    const v = await versions();
+    const stale = v[AUTOMNE];
+    const autre = (await read(AUTOMNE)).replace("Régularité", "Autre but");
+    await writeFile(join(root, AUTOMNE), autre);
+    const r = await call(req("POST", url("programme"), { base: v[P], programmeBase: stale }), now);
+    expect(r.status).toBe(409);
+    expect(await read(AUTOMNE)).toBe(autre);
+    expect(await read(P)).toBe(SUITE);
+  });
+
+  it("suite : programmeBase absent → 400", async () => {
+    await put(SUITE);
+    const r = await call(req("POST", url("programme"), { base: (await versions())[P] }), now);
+    expect(r.status).toBe(400);
+  });
+
+  it("suite acceptée : weeks recalculé, blocs passés intacts, corps gardé", async () => {
+    await put(SUITE);
+    await writeFile(join(root, AUTOMNE), `${await read(AUTOMNE)}\nMes notes.\n`);
+    const v = await versions();
+    const r = await call(
+      req("POST", url("programme"), { base: v[P], programmeBase: v[AUTOMNE] }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const prog = parseNote(await read(AUTOMNE));
+    const data = prog.data as { weeks: number; blocks: { weeks: number }[] };
+    expect(data.blocks.map((b) => b.weeks)).toEqual([1, 2]);
+    expect(data.weeks).toBe(3);
+    expect(prog.body).toContain("Mes notes.");
+    expect((parseNote(await read(P)).data as { status: string }).status).toBe("done");
+  });
+
+  it("proposition done : 422", async () => {
+    await put(COMPLET("2026-12-07").replace("status: open", "status: done"));
+    const base = (await versions())[P];
+    expect((await call(req("POST", url("programme"), { base }), now)).status).toBe(422);
+    expect((await call(req("PUT", url("programme"), { base }), now)).status).toBe(422);
   });
 });
