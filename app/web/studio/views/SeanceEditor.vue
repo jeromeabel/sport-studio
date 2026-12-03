@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, toRaw, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { computed, inject, nextTick, onMounted, reactive, ref, toRaw, watch, type Ref } from "vue";
+import { useRouter } from "vue-router";
 import { ArrowDown, ArrowUp } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +9,6 @@ import {
   type Seance,
   type SeanceFrontmatter,
   type SeanceType,
-  type Step,
 } from "../../../domain/schema";
 import {
   addPhase,
@@ -21,7 +20,6 @@ import {
   removeStep,
   stepFromExercise,
   textStep,
-  updateStep,
 } from "../../../domain/seance-edit";
 import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
@@ -30,13 +28,19 @@ import {
   programmesUsing,
   sameSeanceForm,
   seancePath,
+  seanceChanges,
   seancePayload,
   seanceSlugError,
   splitFieldErrors,
   variantBases,
   variantsOf,
   type SeanceForm,
+  type StepForm,
 } from "../seance";
+import type { PhoneTarget } from "../phone";
+import { previewSeance } from "../preview";
+import { studioClock } from "../programme";
+import { newExercises, seanceUsage } from "../usage";
 import { SEANCE_TYPE_LABEL } from "../../lib/seance-icons";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
@@ -44,10 +48,13 @@ import ExercisePicker from "../components/ExercisePicker.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import RuleWarnings from "../components/RuleWarnings.vue";
-import StepEditor from "../components/StepEditor.vue";
+import PhonePreview from "../components/PhonePreview.vue";
+import SaveBar from "../components/SaveBar.vue";
+import StepRow from "../components/StepRow.vue";
+import StudioPage from "../components/StudioPage.vue";
 
-/** `slug` nul : création d'une séance. */
-const props = defineProps<{ slug: string | null }>();
+/** `slug` nul : création d'une séance. `proposition` : séance proposée par le coach (lot 11g, tâche 8). */
+const props = defineProps<{ slug: string | null; proposition?: string }>();
 
 const store = useStudioStore();
 const router = useRouter();
@@ -75,11 +82,47 @@ const invalid = computed(() =>
   props.slug === null ? undefined : store.state?.invalid.find((i) => i.path === path.value),
 );
 const exercises = computed(() => store.state?.studio.exercises ?? []);
-const exerciseName = (s: string | undefined) =>
-  exercises.value.find((e) => e.slug === s)?.name ?? null;
 const usedIn = computed(() =>
   store.state && props.slug ? programmesUsing(store.state.studio, props.slug) : [],
 );
+
+/** Exercices encore jamais placés dans une séance enregistrée : marque « Nouveau ». */
+const fresh = computed(
+  () =>
+    new Set(
+      store.state
+        ? newExercises(toRaw(store.state).studio, toRaw(store.state).propositions).map(
+            (n) => n.slug,
+          )
+        : [],
+    ),
+);
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+const stepCount = computed(() => form.phases.reduce((n, p) => n + p.steps.length, 0));
+const summary = computed(() => {
+  const programmes =
+    store.state && props.slug
+      ? seanceUsage(toRaw(store.state).studio, props.slug).programme.map((p) => p.name)
+      : [];
+  return [
+    form.type ? SEANCE_TYPE_LABEL[form.type] : null,
+    plural(form.phases.length, "phase"),
+    plural(stepCount.value, "exercice"),
+    programmes.length === 1
+      ? `dans le programme ${programmes[0]}`
+      : programmes.length > 1
+        ? `dans les programmes ${programmes.join(", ")}`
+        : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+});
+const title = computed(() => (creating.value ? "Nouvelle séance" : form.title || slug.value));
+const crumbs = computed(() => [
+  { label: "Séances", to: "/studio/seances" },
+  { label: title.value },
+]);
 
 const bases = computed(() => (store.state ? variantBases(store.state.studio, props.slug) : []));
 /** Titres des versions courtes de cette séance : une base ne peut pas devenir version courte. */
@@ -93,6 +136,19 @@ const baseOf = computed(() => {
 /** Base absente des choix (note posée à la main, base introuvable) : gardée, montrée telle quelle. */
 const strayBase = computed(() =>
   form.variantOf && !bases.value.some((b) => b.slug === form.variantOf) ? form.variantOf : null,
+);
+/** Ligne repliée de « Plus » : ce qu'il y a dedans, sans l'ouvrir. */
+const plusLine = computed(() =>
+  [
+    `slug ${slug.value || "—"}`,
+    `accès rapide : ${form.quick ? "oui" : "non"}`,
+    `séance légère : ${form.light ? "oui" : "non"}`,
+    ...(baseOf.value.length
+      ? [
+          `${baseOf.value.length > 1 ? "versions courtes" : "version courte"} : ${baseOf.value.join(", ")}`,
+        ]
+      : []),
+  ].join(" · "),
 );
 // Vide au select = absent de la note (jamais `type: ""` ni `variantOf: ""`).
 const typeField = computed({
@@ -111,6 +167,55 @@ const current = (): SeanceForm => structuredClone({ ...toRaw(form), phases: toRa
 const warnings = computed(() => checkSeance(seancePayload(form).data, exercises.value));
 
 const dirty = computed(() => invalidDoses.size > 0 || !sameSeanceForm(form, snapshot.value));
+const changes = computed(() =>
+  store.state ? seanceChanges(snapshot.value, form, toRaw(store.state).studio) : [],
+);
+
+// --- Aperçu du téléphone -------------------------------------------------------------------
+
+const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
+watch(
+  () => props.slug,
+  (s) => {
+    if (s) phoneTarget.value = { kind: "seance", slug: s };
+  },
+  { immediate: true },
+);
+/** Formulaire en cours, avant enregistrement ; étapes en pause retirées comme au téléphone. */
+const preview = computed(() =>
+  store.state
+    ? previewSeance(
+        toRaw(store.state).studio,
+        { slug: slug.value, notes: form.body, ...seancePayload(form).data },
+        studioClock.today(),
+      )
+    : undefined,
+);
+
+/** Étape ouverte (dépli) ; une seule à la fois. */
+const openStep = ref<string | null>(null);
+const root = ref<HTMLElement | null>(null);
+const toggleStep = (id: string) => (openStep.value = openStep.value === id ? null : id);
+
+/** Étape touchée dans l'aperçu : sa ligne s'ouvre et prend le focus. */
+async function focusStep(id: string): Promise<void> {
+  openStep.value = id;
+  await nextTick();
+  root.value?.querySelector<HTMLElement>(`[data-step-id="${CSS.escape(id)}"]`)?.focus();
+}
+
+/** Seul endroit qui mène à la fiche d'un exercice depuis la séance. */
+const openExercise = (s: string) => router.push({ name: "studio-exercise", params: { slug: s } });
+
+/** Compteur de remise à zéro : « Annuler les modifications » remonte les lignes (saisies locales). */
+const resetCount = ref(0);
+function cancel(): void {
+  Object.assign(form, structuredClone(toRaw(snapshot.value)));
+  form.phases = withUids(form.phases);
+  invalidDoses.clear();
+  resetErrors();
+  resetCount.value++;
+}
 
 const {
   busy,
@@ -177,12 +282,21 @@ function edit(op: (s: SeanceFrontmatter) => SeanceFrontmatter): void {
 const ids = () => allStepIds({ title: form.title, phases: toRaw(form.phases) });
 
 function pick(pi: number, e: Exercise): void {
-  edit((s) => addStep(s, pi, stepFromExercise(toRaw(e), ids())));
+  const step = stepFromExercise(toRaw(e), ids());
+  edit((s) => addStep(s, pi, step));
   picking.value = null;
+  openStep.value = step.id;
 }
-const addText = (pi: number) => edit((s) => addStep(s, pi, textStep("", ids())));
-const patchStep = (id: string, patch: Partial<Omit<Step, "id">>) =>
-  edit((s) => updateStep(s, id, patch));
+function addText(pi: number): void {
+  const step = textStep("", ids());
+  edit((s) => addStep(s, pi, step));
+  openStep.value = step.id;
+}
+/** Étape entière remplacée à sa place (champs retirés compris). */
+function replaceStep(pi: number, si: number, step: StepForm): void {
+  const phase = form.phases[pi];
+  if (phase) phase.steps[si] = step;
+}
 
 function dropPhase(pi: number): void {
   const phase = form.phases[pi];
@@ -209,6 +323,7 @@ const slugError = computed(() =>
   ),
 );
 const split = computed(() => splitFieldErrors(fields.value, form.phases));
+const stepErrors = (id: string) => split.value.steps[id] ?? {};
 const canSave = computed(
   () =>
     !busy.value &&
@@ -265,43 +380,24 @@ async function reload(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <RouterLink to="/studio/seances" class="text-sm underline underline-offset-4">
-      ← Séances
-    </RouterLink>
+  <form id="se-form" ref="root" novalidate @submit.prevent="save">
+    <StudioPage :crumbs="crumbs" :title="title" :summary="creating ? undefined : summary">
+      <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />
+      <p v-else-if="!creating && store.state && !seance">Séance « {{ slug }} » introuvable.</p>
 
-    <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />
-    <p v-else-if="!creating && store.state && !seance">Séance « {{ slug }} » introuvable.</p>
+      <template v-if="creating || loaded">
+        <ModifiedBanner
+          v-if="!creating"
+          :path="path"
+          :base="base"
+          :conflict="conflict"
+          @reload="reload"
+          @keep="conflict = false"
+        />
 
-    <template v-if="creating || loaded">
-      <ModifiedBanner
-        v-if="!creating"
-        :path="path"
-        :base="base"
-        :conflict="conflict"
-        @reload="reload"
-        @keep="conflict = false"
-      />
-      <div
-        v-if="message || errors.length || split.other.length"
-        role="alert"
-        class="border border-destructive p-3"
-      >
-        <p v-if="message" class="whitespace-pre-line">{{ message }}</p>
-        <ul v-if="errors.length || split.other.length" class="list-disc pl-5 text-sm">
-          <li v-for="e in errors" :key="e">{{ e }}</li>
-          <li v-for="[k, v] in split.other" :key="k">{{ k }} : {{ v }}</li>
-        </ul>
-      </div>
-
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
-        <h1 class="text-xl font-semibold">
-          {{ creating ? "Nouvelle séance" : form.title || slug }}
-        </h1>
-
-        <div class="flex flex-wrap items-end gap-4">
+        <div data-testid="identity" class="flex flex-wrap items-end gap-4">
           <div class="flex min-w-64 flex-1 flex-col gap-1">
-            <label for="se-title" class="text-sm text-muted-foreground">Titre</label>
+            <label for="se-title" class="text-sm text-muted-foreground">Nom</label>
             <input
               id="se-title"
               v-model="form.title"
@@ -309,29 +405,6 @@ async function reload(): Promise<void> {
               class="rounded-md border border-border bg-background px-2 py-1"
             />
           </div>
-          <div class="flex min-w-64 flex-col gap-1">
-            <label for="se-slug" class="text-sm text-muted-foreground">
-              Slug (nom du fichier{{ creating ? ", figé à la création" : "" }})
-            </label>
-            <input
-              id="se-slug"
-              v-model="slug"
-              data-field="slug"
-              :readonly="!creating"
-              class="rounded-md border border-border bg-background px-2 py-1 read-only:text-muted-foreground"
-              @input="slugTouched = true"
-            />
-          </div>
-          <label class="flex items-center gap-2 pb-1 text-sm">
-            <input v-model="form.quick" type="checkbox" data-field="quick" />
-            Accès rapide
-          </label>
-          <label class="flex items-center gap-2 pb-1 text-sm">
-            <input v-model="form.light" type="checkbox" data-field="light" />
-            Séance légère (remplacement en cas d'imprévu)
-          </label>
-        </div>
-        <div class="flex flex-wrap items-end gap-4">
           <div class="flex flex-col gap-1">
             <label for="se-type" class="text-sm text-muted-foreground">Type</label>
             <select
@@ -346,7 +419,7 @@ async function reload(): Promise<void> {
               </option>
             </select>
           </div>
-          <div class="flex min-w-64 flex-col gap-1">
+          <div class="flex min-w-56 flex-col gap-1">
             <label for="se-variant" class="text-sm text-muted-foreground">Version courte de</label>
             <select
               id="se-variant"
@@ -367,41 +440,98 @@ async function reload(): Promise<void> {
         <p v-if="creating && slug && slugError" class="text-sm text-destructive">
           {{ slugError }}
         </p>
-        <p v-if="!creating" class="text-sm text-muted-foreground">
-          {{ path }} ·
-          {{ usedIn.length ? `placée dans : ${usedIn.join(", ")}` : "placée dans aucun programme" }}
-        </p>
 
-        <div
+        <details
+          data-testid="plus"
+          :open="creating"
+          class="group rounded-md border border-border px-3 py-2"
+        >
+          <summary
+            class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 [&::-webkit-details-marker]:hidden"
+          >
+            <span class="font-semibold">Plus</span>
+            <span class="text-sm text-muted-foreground">{{ plusLine }}</span>
+          </summary>
+          <div class="flex flex-col gap-4 pt-3">
+            <div class="flex flex-wrap items-end gap-4">
+              <div class="flex min-w-64 flex-col gap-1">
+                <label for="se-slug" class="text-sm text-muted-foreground">
+                  Slug (nom du fichier{{ creating ? ", figé à la création" : "" }})
+                </label>
+                <input
+                  id="se-slug"
+                  v-model="slug"
+                  data-field="slug"
+                  :readonly="!creating"
+                  class="rounded-md border border-border bg-background px-2 py-1 read-only:text-muted-foreground"
+                  @input="slugTouched = true"
+                />
+              </div>
+              <label class="flex items-center gap-2 pb-1 text-sm">
+                <input v-model="form.quick" type="checkbox" data-field="quick" />
+                Accès rapide
+              </label>
+              <label class="flex items-center gap-2 pb-1 text-sm">
+                <input v-model="form.light" type="checkbox" data-field="light" />
+                Séance légère (remplacement en cas d'imprévu)
+              </label>
+            </div>
+            <p v-if="!creating" class="text-sm text-muted-foreground">
+              {{ path }} ·
+              {{
+                usedIn.length ? `placée dans : ${usedIn.join(", ")}` : "placée dans aucun programme"
+              }}
+            </p>
+            <div class="flex flex-col gap-1">
+              <label for="se-body" class="text-sm text-muted-foreground">
+                Corps de la note (intention, remarques)
+              </label>
+              <textarea
+                id="se-body"
+                v-model="form.body"
+                rows="4"
+                class="rounded-md border border-border bg-background px-2 py-1"
+              />
+            </div>
+            <Button
+              v-if="!creating"
+              type="button"
+              variant="outline"
+              class="self-start"
+              :disabled="busy"
+              data-testid="delete"
+              @click="remove"
+            >
+              Supprimer la séance
+            </Button>
+          </div>
+        </details>
+
+        <section
           v-for="(phase, pi) in form.phases"
           :key="phase.uid"
-          class="flex flex-col gap-3 border-l-2 border-border pl-4"
+          class="flex flex-col gap-2"
           data-testid="phase"
         >
-          <div class="flex flex-wrap items-end gap-2">
-            <div class="flex min-w-48 flex-1 flex-col gap-1">
-              <label :for="`se-phase-${pi}`" class="text-sm text-muted-foreground">
-                Phase {{ pi + 1 }}
-              </label>
-              <input
-                :id="`se-phase-${pi}`"
-                v-model="phase.title"
-                data-field="phase-title"
-                class="rounded-md border border-border bg-background px-2 py-1 font-semibold"
-              />
-            </div>
-            <div class="flex min-w-48 flex-1 flex-col gap-1">
-              <label :for="`se-phase-${pi}-sub`" class="text-sm text-muted-foreground">
-                Sous-titre
-              </label>
-              <input
-                :id="`se-phase-${pi}-sub`"
-                :value="phase.subtitle ?? ''"
-                data-field="phase-subtitle"
-                class="rounded-md border border-border bg-background px-2 py-1"
-                @input="phase.subtitle = ($event.target as HTMLInputElement).value || undefined"
-              />
-            </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              :id="`se-phase-${pi}`"
+              v-model="phase.title"
+              :aria-label="`Phase ${pi + 1}`"
+              data-field="phase-title"
+              class="min-w-40 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold hover:border-border focus:border-border"
+            />
+            <span data-testid="phase-count" class="text-sm text-muted-foreground">
+              {{ plural(phase.steps.length, "exercice") }}
+            </span>
+            <input
+              :value="phase.subtitle ?? ''"
+              aria-label="Sous-titre"
+              placeholder="Sous-titre"
+              data-field="phase-subtitle"
+              class="min-w-40 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm hover:border-border focus:border-border"
+              @input="phase.subtitle = ($event.target as HTMLInputElement).value || undefined"
+            />
             <Button
               type="button"
               variant="ghost"
@@ -424,36 +554,49 @@ async function reload(): Promise<void> {
             >
               <ArrowDown />
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              data-action="remove-phase"
-              @click="dropPhase(pi)"
-            >
+            <Button type="button" variant="ghost" data-action="remove-phase" @click="dropPhase(pi)">
               Supprimer la phase
             </Button>
           </div>
           <ul v-if="split.phases[pi]" class="list-disc pl-5 text-sm text-destructive">
             <li v-for="e in split.phases[pi]" :key="e">{{ e }}</li>
           </ul>
-
           <RuleWarnings :warnings="warnings" :path="`phase:${pi}`" />
 
-          <p v-if="phase.steps.length === 0" class="text-sm text-muted-foreground">Aucune étape.</p>
-          <template v-for="(step, si) in phase.steps" :key="step.id">
-            <StepEditor
-              :step="step"
-              :exercise-name="exerciseName(step.slug)"
-              :can-up="pi > 0 || si > 0"
-              :can-down="pi < form.phases.length - 1 || si < phase.steps.length - 1"
-              :errors="split.steps[step.id]"
-              @update="patchStep(step.id, $event)"
-              @move="(dir) => edit((s) => moveStep(s, step.id, dir))"
-              @remove="edit((s) => removeStep(s, step.id))"
-              @valid="setValid(step.id, $event)"
-            />
-            <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
-          </template>
+          <div
+            v-if="phase.steps.length"
+            aria-hidden="true"
+            class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto_2.5rem] gap-3 border-b border-border pb-1 text-xs text-muted-foreground"
+          >
+            <span />
+            <span />
+            <span data-testid="dose-columns" class="grid grid-cols-[repeat(6,3.75rem)] gap-1">
+              <span>Séries</span><span>Rép.</span><span>Tenue</span><span>Repos</span>
+              <span>Durée</span><span>Côté</span>
+            </span>
+            <span />
+          </div>
+          <p v-else class="text-sm text-muted-foreground">Aucune étape.</p>
+
+          <ol class="flex flex-col">
+            <template v-for="(step, si) in phase.steps" :key="`${resetCount}-${step.id}`">
+              <StepRow
+                :step="step"
+                :exercises="exercises"
+                :is-new="!!step.slug && fresh.has(step.slug)"
+                :open="openStep === step.id"
+                :errors="stepErrors(step.id)"
+                @update:step="replaceStep(pi, si, $event)"
+                @toggle="toggleStep(step.id)"
+                @up="edit((s) => moveStep(s, step.id, -1))"
+                @down="edit((s) => moveStep(s, step.id, 1))"
+                @remove="edit((s) => removeStep(s, step.id))"
+                @open-exercise="openExercise"
+                @valid="setValid(step.id, $event)"
+              />
+              <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
+            </template>
+          </ol>
 
           <ExercisePicker
             v-if="picking === pi"
@@ -461,7 +604,7 @@ async function reload(): Promise<void> {
             @pick="pick(pi, $event)"
             @close="picking = null"
           />
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
@@ -470,11 +613,11 @@ async function reload(): Promise<void> {
             >
               Ajouter un exercice
             </Button>
-            <Button type="button" variant="outline" data-action="add-text" @click="addText(pi)">
+            <Button type="button" variant="ghost" data-action="add-text" @click="addText(pi)">
               Ajouter une étape texte
             </Button>
           </div>
-        </div>
+        </section>
 
         <Button
           type="button"
@@ -488,35 +631,40 @@ async function reload(): Promise<void> {
         <p v-if="form.phases.length === 0" class="text-sm text-muted-foreground">
           Une séance a au moins une phase.
         </p>
+      </template>
 
-        <div class="flex flex-col gap-1">
-          <label for="se-body" class="text-sm text-muted-foreground">
-            Corps de la note (intention, remarques)
-          </label>
-          <textarea
-            id="se-body"
-            v-model="form.body"
-            rows="5"
-            class="rounded-md border border-border bg-background px-2 py-1"
-          />
-        </div>
+      <template #aside>
+        <aside class="sticky top-0 p-6">
+          <PhonePreview :seance="preview" :target="phoneTarget" @step="focusStep" />
+        </aside>
+      </template>
 
-        <div class="flex flex-wrap gap-3">
-          <Button type="submit" :disabled="!canSave" data-testid="save">
-            {{ creating ? "Créer" : "Enregistrer" }}
-          </Button>
-          <Button
-            v-if="!creating"
-            type="button"
-            variant="destructive"
-            :disabled="busy"
-            data-testid="delete"
-            @click="remove"
-          >
-            Supprimer
-          </Button>
+      <template v-if="creating || loaded" #bar>
+        <div
+          v-if="message || errors.length || split.other.length"
+          role="alert"
+          class="border border-destructive p-3"
+        >
+          <p v-if="message" class="whitespace-pre-line">{{ message }}</p>
+          <ul v-if="errors.length || split.other.length" class="list-disc pl-5 text-sm">
+            <li v-for="e in errors" :key="e">{{ e }}</li>
+            <li v-for="[k, v] in split.other" :key="k">{{ k }} : {{ v }}</li>
+          </ul>
         </div>
-      </form>
-    </template>
-  </section>
+        <SaveBar :dirty="dirty" :changes="changes" :busy="busy" @cancel="cancel">
+          <template #actions>
+            <Button
+              type="submit"
+              form="se-form"
+              size="xl"
+              :disabled="!canSave || (!creating && !dirty)"
+              data-testid="save"
+            >
+              {{ creating ? "Créer" : "Enregistrer" }}
+            </Button>
+          </template>
+        </SaveBar>
+      </template>
+    </StudioPage>
+  </form>
 </template>

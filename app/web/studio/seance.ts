@@ -26,6 +26,9 @@ export type SeanceForm = {
   body: string;
 };
 
+/** Étape du formulaire (même forme que l'étape de la note). */
+export type StepForm = SeanceForm["phases"][number]["steps"][number];
+
 const sortDays = (days: Day[]): Day[] => DAYS.filter((d) => days.includes(d));
 
 // Copies à la main : le formulaire est un proxy Vue, que `structuredClone` refuse.
@@ -99,8 +102,8 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
 }
 
 export type FieldErrors = {
-  /** Par `id` d'étape : « champ : message ». */
-  steps: Record<string, string[]>;
+  /** Par `id` d'étape : champ (`label`, `dose.reps`, `""` pour l'étape) → message. */
+  steps: Record<string, Record<string, string>>;
   /** Par index de phase. */
   phases: Record<number, string[]>;
   other: [string, string][];
@@ -116,7 +119,7 @@ export function splitFieldErrors(
     const step = /^phases\.(\d+)\.steps\.(\d+)\.?(.*)$/.exec(key);
     const id = step && phases[Number(step[1])]?.steps[Number(step[2])]?.id;
     if (step && id) {
-      (out.steps[id] ??= []).push(step[3] ? `${step[3]} : ${message}` : message);
+      (out.steps[id] ??= {})[step[3] ?? ""] = message;
       continue;
     }
     const phase = /^phases\.(\d+)\.?(.*)$/.exec(key);

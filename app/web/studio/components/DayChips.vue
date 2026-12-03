@@ -39,7 +39,7 @@ function toggle(d: Day): void {
       {{ LETTERS[d] }}
     </button>
     <span class="ml-2 text-sm text-muted-foreground">
-      {{ modelValue?.length ? "" : "tous les jours" }}
+      {{ modelValue?.length ? "" : "Tous les jours" }}
     </span>
   </fieldset>
 </template>

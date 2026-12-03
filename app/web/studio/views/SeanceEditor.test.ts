@@ -2,8 +2,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { ref } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { checkStudio } from "../../../domain/studio";
+import { loadStudioFiles } from "../../../node/load";
 import type { StudioState } from "../api";
+import type { PhoneTarget } from "../phone";
+import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
 import SeanceEditor from "./SeanceEditor.vue";
 
@@ -133,7 +138,8 @@ describe("SeanceEditor", () => {
     await corps().find("[data-pick=planche]").trigger("click");
 
     const added = corps().findAll("[data-testid=step]")[1];
-    expect(inputValue(added.find("[data-field=label]"))).toBe("Planche");
+    expect(added.find("[data-testid=step-name]").text()).toBe("Planche");
+    expect(added.find("[data-testid=step-details]").exists()).toBe(true);
     expect(inputValue(added.find("[data-field=sets]"))).toBe("3");
     expect(inputValue(added.find("[data-field=hold]"))).toBe("30");
 
@@ -191,6 +197,7 @@ describe("SeanceEditor", () => {
 
   test("descendre la dernière étape d'une phase : en tête de la suivante, id inchangé", async () => {
     const { w } = await mountEditor("renfo-base");
+    await w.find("[data-step-id=marche-1] [data-action=toggle]").trigger("click");
     await w.find("[data-step-id=marche-1] [data-action=step-down]").trigger("click");
     expect(stepIds(w, 0)).toEqual([]);
     expect(stepIds(w, 1)).toEqual(["marche-1", "pont-1"]);
@@ -200,6 +207,7 @@ describe("SeanceEditor", () => {
   test("« Remplir depuis la dose » remplit detail ; changer la dose ensuite ne le change pas", async () => {
     const { w } = await mountEditor("renfo-base");
     const step = () => w.find("[data-step-id=pont-1]");
+    await step().find("[data-action=toggle]").trigger("click");
     expect(inputValue(step().find("[data-field=detail]"))).toBe("");
     await step().find("[data-action=fill-detail]").trigger("click");
     expect(inputValue(step().find("[data-field=detail]"))).toBe("2 × 12 rép. · repos 60 s");
@@ -217,6 +225,7 @@ describe("SeanceEditor", () => {
       errors: [error],
     });
     const { w, router } = await mountEditor("renfo-base");
+    await w.find("[data-step-id=pont-1] [data-action=toggle]").trigger("click");
     await w.find("[data-step-id=pont-1] [data-action=remove-step]").trigger("click");
     await w.find("[data-field=title]").setValue("Renfo modifié");
     await w.find("form").trigger("submit");
@@ -463,5 +472,156 @@ describe("SeanceEditor : garde de sortie", () => {
       const req = vi.mocked(api.saveNote).mock.calls[0][0];
       expect(JSON.stringify(req.data)).not.toContain("uid");
     });
+  });
+});
+
+const { studio: demo } = checkStudio(await loadStudioFiles("app/demo/studio"));
+
+describe("SeanceEditor : séance de démo en lignes", () => {
+  const demoState = (): StudioState => ({
+    ...structuredClone(state),
+    studio: structuredClone(demo),
+    versions: { "data/seances/renfo-demo.md": "v1" },
+    comments: {},
+  });
+
+  async function mountDemo() {
+    vi.spyOn(studioClock, "today").mockReturnValue("2026-12-03");
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/studio/seances", name: "studio-seances", component: Stub },
+        { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
+        { path: "/studio/exercices/:slug", name: "studio-exercise", component: Stub },
+      ],
+    });
+    await router.push("/studio/seances/renfo-demo");
+    await router.isReady();
+    useStudioStore().state = demoState();
+    const target = ref<PhoneTarget>({ kind: "accueil" });
+    const w = mount(SeanceEditor, {
+      props: { slug: "renfo-demo" },
+      attachTo: document.body,
+      global: { plugins: [router], provide: { studioPhoneTarget: target } },
+    });
+    await flushPromises();
+    return { w, router, target };
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  type Demo = Awaited<ReturnType<typeof mountDemo>>["w"];
+  const row = (w: Demo, id: string) => w.get(`[data-step-id=${id}]`);
+  const saveButton = (w: Demo) => w.get("[data-testid=save]");
+
+  test("en-tête : fil, résumé, identité sur une ligne, « Plus » replié", async () => {
+    const { w } = await mountDemo();
+    const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
+    expect(crumb.text()).toBe("Séances›Renfo démo");
+    expect(crumb.findAll("a, [aria-current]").map((c) => c.text())).toEqual([
+      "Séances",
+      "Renfo démo",
+    ]);
+    expect(w.get("h1").text()).toBe("Renfo démo");
+    expect(w.text()).toContain("Renfo · 3 phases · 5 exercices · dans le programme Démo");
+    const ident = w.get("[data-testid=identity]");
+    expect(ident.findAll("label").map((l) => l.text())).toEqual([
+      "Nom",
+      "Type",
+      "Version courte de",
+    ]);
+    const plus = w.get("details[data-testid=plus]");
+    expect(plus.attributes("open")).toBeUndefined();
+    const summary = plus.get("summary").text();
+    expect(summary).toContain("Plus");
+    expect(summary).toContain("slug renfo-demo");
+    expect(summary).toContain("accès rapide : non");
+    expect(summary).toContain("séance légère : non");
+    expect(summary).toContain("version courte : Renfo démo léger");
+    expect(plus.find("[data-field=slug]").exists()).toBe(true);
+    expect(plus.find("[data-field=quick]").exists()).toBe(true);
+    expect(plus.find("[data-field=light]").exists()).toBe(true);
+  });
+
+  test("phases : titre, nombre d'exercices, en-têtes de colonnes, une ligne par étape", async () => {
+    const { w } = await mountDemo();
+    const phases = w.findAll("[data-testid=phase]");
+    expect(phases).toHaveLength(3);
+    expect(phases.map((p) => p.get("[data-testid=phase-count]").text())).toEqual([
+      "1 exercice",
+      "3 exercices",
+      "1 exercice",
+    ]);
+    expect(
+      phases[1]!
+        .get("[data-testid=dose-columns]")
+        .findAll("span")
+        .map((c) => c.text()),
+    ).toEqual(["Séries", "Rép.", "Tenue", "Repos", "Durée", "Côté"]);
+    expect(phases[1]!.findAll("[data-testid=step]")).toHaveLength(3);
+    expect(row(w, "marche").text()).toContain("Texte seul");
+    expect(
+      row(w, "gainage")
+        .findAll("[data-mark]")
+        .map((m) => m.text()),
+    ).toContain("prudence");
+    expect(row(w, "marche").find("[data-testid=step-details]").exists()).toBe(false);
+  });
+
+  test("dépli d'une étape : Jours, Statut, Texte affiché, Exercice et id, actions", async () => {
+    const { w } = await mountDemo();
+    await row(w, "planche").get("[data-action=toggle]").trigger("click");
+    const det = row(w, "planche").get("[data-testid=step-details]");
+    expect(det.text()).toContain("Tous les jours");
+    expect(det.text()).toContain("Aucun");
+    expect(det.text()).toContain("Remplir depuis la dose");
+    expect(det.text()).toContain("id planche");
+    for (const a of ["Monter", "Descendre", "Retirer"]) expect(det.text()).toContain(a);
+  });
+
+  test("durée de « Marche sur place » 1 → 2 min : barre « Modifié », « Enregistrer » plein", async () => {
+    const { w } = await mountDemo();
+    expect(w.text()).toContain("Aucune modification");
+    expect(saveButton(w).attributes("disabled")).toBeDefined();
+    expect(saveButton(w).text()).toBe("Enregistrer");
+    expect(saveButton(w).attributes("data-variant")).toBeUndefined();
+
+    await row(w, "marche").get("[data-field=duration]").setValue("120");
+    expect(w.text()).toContain("Modifié");
+    expect(w.text()).toContain("Marche sur place : durée 1 → 2 min");
+    expect(saveButton(w).attributes("disabled")).toBeUndefined();
+
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Annuler les modifications")!
+      .trigger("click");
+    expect(w.text()).toContain("Aucune modification");
+    expect(inputValue(row(w, "marche").get("[data-field=duration]"))).toBe("60");
+  });
+
+  test("aperçu : suit le formulaire ; une étape cliquée s'ouvre et prend le focus", async () => {
+    const { w, target } = await mountDemo();
+    expect(target.value).toEqual({ kind: "seance", slug: "renfo-demo" });
+    const phone = w.get("[data-testid=phone-frame]");
+    expect(phone.text()).toContain("Renfo démo");
+    await w.get("[data-field=title]").setValue("Renfo du jeudi");
+    expect(w.get("[data-testid=phone-frame]").text()).toContain("Renfo du jeudi");
+    expect(w.findAll("button").map((b) => b.text())).toEqual(
+      expect.arrayContaining(["Liste", "Étape"]),
+    );
+
+    const pont = w
+      .findAll("[data-testid=phone-step]")
+      .find((b) => b.text().includes("Pont fessier"))!;
+    await pont.trigger("click");
+    await flushPromises();
+    expect(row(w, "pont").find("[data-testid=step-details]").exists()).toBe(true);
+    expect(document.activeElement).toBe(row(w, "pont").element);
+  });
+
+  test("nom d'un exercice : ouvre sa fiche", async () => {
+    const { w, router } = await mountDemo();
+    await row(w, "planche").get("[data-action=open-exercise]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
   });
 });

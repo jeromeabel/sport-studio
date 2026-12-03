@@ -137,7 +137,7 @@ describe("splitFieldErrors", () => {
       },
       form().phases,
     );
-    expect(r.steps).toEqual({ c3d4: ["label : texte attendu"] });
+    expect(r.steps).toEqual({ c3d4: { label: "texte attendu" } });
     expect(r.phases).toEqual({ 0: ["title : texte attendu"] });
     expect(r.other).toEqual([["title", "texte attendu"]]);
   });

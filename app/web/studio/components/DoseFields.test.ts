@@ -85,3 +85,39 @@ describe("DoseFields — dose venue de l'extérieur", () => {
     expect(w.emitted("valid")?.at(-1)).toEqual([true]);
   });
 });
+
+describe("DoseFields — en ligne", () => {
+  test("six champs courts sans libellé visible, nommés pour le lecteur d'écran", () => {
+    const w = mount(DoseFields, { props: { modelValue: { sets: 2, hold: 30 }, inline: true } });
+    expect(w.findAll("label")).toHaveLength(0);
+    const fields = w.findAll("[data-field]");
+    expect(fields.map((f) => f.attributes("data-field"))).toEqual([
+      "sets",
+      "reps",
+      "hold",
+      "rest",
+      "duration",
+      "side",
+    ]);
+    expect(fields.map((f) => f.attributes("aria-label"))).toEqual([
+      "Séries",
+      "Répétitions",
+      "Tenue (s)",
+      "Repos (s)",
+      "Durée (s)",
+      "Un côté puis l'autre",
+    ]);
+    expect(w.text()).not.toContain("Un côté puis l'autre");
+    expect((w.find("[data-field=hold]").element as HTMLInputElement).value).toBe("30");
+  });
+
+  test("saisie en ligne : même validation, même émission", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { duration: 60 }, inline: true } });
+    await w.find("[data-field=duration]").setValue("120");
+    expect(w.emitted("update:modelValue")?.at(-1)).toEqual([{ duration: 120 }]);
+    await w.find("[data-field=reps]").setValue("12-8");
+    expect(w.emitted("valid")?.at(-1)).toEqual([false]);
+    expect(w.find("[data-field=reps]").attributes("aria-invalid")).toBe("true");
+    expect(w.find("[data-error=reps]").text()).toContain("croissant");
+  });
+});

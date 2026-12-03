@@ -4,8 +4,12 @@ import { deepEqualDose } from "../../../domain/dose-view";
 import { formatRangeInput, parseRangeInput } from "../../../domain/studio-edit";
 import type { Dose } from "../../../domain/schema";
 
-/** Formulaire de dose partagé (exercice, étape, change) : texte `12` ou `8-12`, vide = absent. */
-const props = defineProps<{ modelValue: Dose | undefined; resetKey?: number }>();
+/**
+ * Formulaire de dose partagé (exercice, étape, change) : texte `12` ou `8-12`, vide = absent.
+ * `inline` : six champs courts sur une ligne, sans libellé visible (les en-têtes de colonnes
+ * viennent de la phase) ; chaque champ garde son nom pour le lecteur d'écran.
+ */
+const props = defineProps<{ modelValue: Dose | undefined; resetKey?: number; inline?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [Dose | undefined]; valid: [boolean] }>();
 
 const RANGES = ["sets", "reps", "hold", "duration"] as const;
@@ -13,7 +17,7 @@ type TextField = (typeof RANGES)[number] | "rest";
 const FIELDS: { key: TextField; label: string }[] = [
   { key: "sets", label: "Séries" },
   { key: "reps", label: "Répétitions" },
-  { key: "hold", label: "Tenu (s)" },
+  { key: "hold", label: "Tenue (s)" },
   { key: "rest", label: "Repos (s)" },
   { key: "duration", label: "Durée (s)" },
 ];
@@ -87,7 +91,40 @@ function changed(): void {
 </script>
 
 <template>
-  <fieldset class="flex flex-wrap items-start gap-3">
+  <fieldset v-if="inline" class="flex flex-col gap-1">
+    <legend class="sr-only">Dose</legend>
+    <div class="grid grid-cols-[repeat(6,3.75rem)] items-center gap-1">
+      <input
+        v-for="f in FIELDS"
+        :key="f.key"
+        v-model="text[f.key]"
+        :data-field="f.key"
+        :aria-label="f.label"
+        :aria-invalid="parsed.errors[f.key] ? 'true' : undefined"
+        inputmode="numeric"
+        placeholder="–"
+        class="h-9 w-full rounded-md border border-border bg-background px-1 text-center tabular-nums aria-invalid:border-destructive"
+        @input="changed"
+      />
+      <input
+        v-model="side.value"
+        type="checkbox"
+        data-field="side"
+        aria-label="Un côté puis l'autre"
+        class="size-5 justify-self-center"
+        @change="changed"
+      />
+    </div>
+    <p
+      v-for="f in FIELDS.filter((x) => parsed.errors[x.key])"
+      :key="f.key"
+      :data-error="f.key"
+      class="text-sm text-destructive"
+    >
+      {{ f.label }} : {{ parsed.errors[f.key] }}
+    </p>
+  </fieldset>
+  <fieldset v-else class="flex flex-wrap items-start gap-3">
     <legend class="sr-only">Dose</legend>
     <div v-for="f in FIELDS" :key="f.key" class="flex w-28 flex-col gap-1">
       <label :for="`${id}-${f.key}`" class="text-sm text-muted-foreground">{{ f.label }}</label>
