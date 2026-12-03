@@ -978,7 +978,9 @@ describe("SeanceEditor : détour vers un exercice", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    dropSeanceDraft("seance:renfo-base");
+    for (const key of ["seance:renfo-base", "seance:_nouvelle", "seance:_nouvelle:renfo-base"]) {
+      dropSeanceDraft(key);
+    }
   });
 
   async function mountDetour(start = "/studio/seances/renfo-base") {
@@ -1097,6 +1099,51 @@ describe("SeanceEditor : détour vers un exercice", () => {
     await button(w, "Revenir à la séance")!.trigger("click");
     await flushPromises();
     expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
+  });
+
+  test("dupliquer : brouillon gardé sous la séance de départ, création vierge ensuite → vide", async () => {
+    const { w, router } = await mountDetour("/studio/seances/_nouvelle?depuis=renfo-base");
+    await w.get("[data-field=title]").setValue("Ma copie");
+    await openQuadru(w);
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/_nouvelle?depuis=renfo-base");
+    expect(inputValue(w.get("[data-field=title]"))).toBe("Ma copie");
+
+    // Second détour, puis « Nouvelle séance » : le brouillon de la copie n'y entre pas.
+    await openQuadru(w);
+    confirm.mockReturnValue(true);
+    await router.push("/studio/seances/_nouvelle");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/_nouvelle");
+    expect(inputValue(w.get("[data-field=title]"))).toBe("");
+    expect(w.findAll("[data-step-id]")).toHaveLength(0);
+  });
+
+  test("dose « 3x » : détour, retour → le champ affiche « 3x », « Enregistrer » bloqué", async () => {
+    const { w } = await mountDetour();
+    await w.get("[data-step-id=pont-1] [data-field=reps]").setValue("3x");
+    await openQuadru(w);
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+
+    const reps = w.get("[data-step-id=pont-1] [data-field=reps]");
+    expect(inputValue(reps)).toBe("3x");
+    expect(reps.attributes("aria-invalid")).toBe("true");
+    expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
+  });
+
+  test("séance nouvelle : slug tapé (même que le titre), détour, retour → il ne suit plus le titre", async () => {
+    const { w } = await mountDetour("/studio/seances/_nouvelle?depuis=renfo-base");
+    const auto = inputValue(w.get("[data-field=slug]"));
+    expect(auto).not.toBe("");
+    await w.get("[data-field=slug]").setValue(auto);
+    await openQuadru(w);
+    await button(w, "Revenir à la séance")!.trigger("click");
+    await flushPromises();
+
+    await w.get("[data-field=title]").setValue("Autre titre");
+    expect(inputValue(w.get("[data-field=slug]"))).toBe(auto);
   });
 
   test("note changée pendant le détour : la séance se recharge depuis la note", async () => {

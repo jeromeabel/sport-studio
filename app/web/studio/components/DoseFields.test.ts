@@ -120,4 +120,32 @@ describe("DoseFields — en ligne", () => {
     expect(w.find("[data-field=reps]").attributes("aria-invalid")).toBe("true");
     expect(w.find("[data-error=reps]").text()).toContain("croissant");
   });
+
+  test("erreur longue : le texte passe à la ligne dans la colonne (min-w-0, break-words)", async () => {
+    const w = mount(DoseFields, { props: { modelValue: undefined, inline: true } });
+    await w.find("[data-field=reps]").setValue("abc");
+    expect(w.get("fieldset").classes()).toContain("min-w-0");
+    const error = w.get("[data-error=reps]");
+    expect(error.element.tagName).toBe("P");
+    expect(error.classes()).toEqual(expect.arrayContaining(["min-w-0", "break-words"]));
+  });
+});
+
+describe("DoseFields — texte invalide gardé (rawText)", () => {
+  test("saisie invalide : update:rawText porte le texte du champ ; corrigée → vide", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { reps: 10 }, inline: true } });
+    await w.find("[data-field=reps]").setValue("3x");
+    expect(w.emitted("update:rawText")?.at(-1)).toEqual([{ reps: "3x" }]);
+    await w.find("[data-field=reps]").setValue("12");
+    expect(w.emitted("update:rawText")?.at(-1)).toEqual([{}]);
+  });
+
+  test("rawText reçu au montage : le champ affiche le texte, marqué invalide", () => {
+    const w = mount(DoseFields, {
+      props: { modelValue: { sets: 2, reps: 10 }, rawText: { reps: "3x" }, inline: true },
+    });
+    expect((w.find("[data-field=reps]").element as HTMLInputElement).value).toBe("3x");
+    expect((w.find("[data-field=sets]").element as HTMLInputElement).value).toBe("2");
+    expect(w.find("[data-field=reps]").attributes("aria-invalid")).toBe("true");
+  });
 });

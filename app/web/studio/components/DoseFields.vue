@@ -8,9 +8,20 @@ import type { Dose } from "../../../domain/schema";
  * Formulaire de dose partagé (exercice, étape, change) : texte `12` ou `8-12`, vide = absent.
  * `inline` : six champs courts sur une ligne, sans libellé visible (les en-têtes de colonnes
  * viennent de la phase) ; chaque champ garde son nom pour le lecteur d'écran.
+ * `rawText` : texte tapé des champs invalides (détour de la séance), repris au montage seulement ;
+ * `update:rawText` le réémet à chaque changement des champs invalides.
  */
-const props = defineProps<{ modelValue: Dose | undefined; resetKey?: number; inline?: boolean }>();
-const emit = defineEmits<{ "update:modelValue": [Dose | undefined]; valid: [boolean] }>();
+const props = defineProps<{
+  modelValue: Dose | undefined;
+  resetKey?: number;
+  inline?: boolean;
+  rawText?: Record<string, string>;
+}>();
+const emit = defineEmits<{
+  "update:modelValue": [Dose | undefined];
+  valid: [boolean];
+  "update:rawText": [Record<string, string>];
+}>();
 
 const RANGES = ["sets", "reps", "hold", "duration"] as const;
 type TextField = (typeof RANGES)[number] | "rest";
@@ -38,6 +49,10 @@ function fill(d: Dose | undefined): void {
   side.value = d?.side === true;
 }
 fill(props.modelValue);
+for (const f of FIELDS) {
+  const raw = props.rawText?.[f.key];
+  if (raw !== undefined) text[f.key] = raw;
+}
 
 type Parsed = { errors: Partial<Record<TextField, string>>; dose: Dose | undefined };
 
@@ -82,6 +97,17 @@ const valid = computed(() => Object.keys(parsed.value.errors).length === 0);
 // resterait sur une saisie invalide effacée.
 watch(valid, (v) => emit("valid", v));
 
+/** Champs dont le texte n'est pas une dose valide → texte tapé. */
+const invalidText = computed(() =>
+  Object.fromEntries(
+    FIELDS.filter((f) => parsed.value.errors[f.key]).map((f) => [f.key, text[f.key]]),
+  ),
+);
+watch(
+  () => JSON.stringify(invalidText.value),
+  () => emit("update:rawText", invalidText.value),
+);
+
 function changed(): void {
   emit("valid", valid.value);
   if (valid.value && !same(parsed.value.dose, props.modelValue)) {
@@ -91,7 +117,7 @@ function changed(): void {
 </script>
 
 <template>
-  <fieldset v-if="inline" class="flex flex-col gap-1">
+  <fieldset v-if="inline" class="flex min-w-0 flex-col gap-1">
     <legend class="sr-only">Dose</legend>
     <div class="grid grid-cols-[repeat(6,3.75rem)] items-center gap-1">
       <input
@@ -119,7 +145,7 @@ function changed(): void {
       v-for="f in FIELDS.filter((x) => parsed.errors[x.key])"
       :key="f.key"
       :data-error="f.key"
-      class="text-sm text-destructive"
+      class="min-w-0 text-sm break-words text-destructive"
     >
       {{ f.label }} : {{ parsed.errors[f.key] }}
     </p>
@@ -137,7 +163,11 @@ function changed(): void {
         class="rounded-md border border-border bg-background px-2 py-1"
         @input="changed"
       />
-      <p v-if="parsed.errors[f.key]" :data-error="f.key" class="text-sm text-destructive">
+      <p
+        v-if="parsed.errors[f.key]"
+        :data-error="f.key"
+        class="min-w-0 text-sm break-words text-destructive"
+      >
         {{ parsed.errors[f.key] }}
       </p>
     </div>

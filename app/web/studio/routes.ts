@@ -7,13 +7,22 @@ const queryString = (route: RouteLocationNormalized, key: string): string | unde
   return typeof v === "string" && v !== "" ? v : undefined;
 };
 
-/** Fiche d'un exercice ouverte depuis une étape : `from` mène le fil et « Revenir à la séance ». */
+/**
+ * Fiche d'un exercice ouverte depuis une étape : `from` mène le fil et « Revenir à la séance ».
+ * `?depuis=<slug>` : séance en création par copie, le retour la retrouve (et son brouillon).
+ */
 const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNormalized) => {
   const slug = String(route.params.slug);
   const q = (k: string) => (typeof route.query[k] === "string" ? route.query[k] : undefined);
   return {
     slug: String(route.params.exo),
-    from: { kind, slug, title: q("titre") ?? slug, phase: q("phase") ?? "" },
+    from: {
+      kind,
+      slug,
+      title: q("titre") ?? slug,
+      phase: q("phase") ?? "",
+      ...(q("depuis") ? { depuis: q("depuis") } : {}),
+    },
   };
 };
 

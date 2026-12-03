@@ -83,6 +83,8 @@ const snapshotSlug = ref(props.slug ?? "");
 const slugTouched = ref(false);
 /** Étapes dont la dose saisie est invalide (elle n'atteint pas `form`). */
 const invalidDoses = reactive(new Set<string>());
+/** Texte tapé des doses invalides, par étape puis champ : le détour le rend aux champs. */
+const invalidText = reactive<Record<string, Record<string, string>>>({});
 const picking = ref<number | null>(null);
 
 const seance = computed(() => store.state?.studio.seances.find((s) => s.slug === props.slug));
@@ -251,20 +253,33 @@ async function focusStep(id: string): Promise<void> {
 
 // --- Détour vers la fiche d'un exercice ----------------------------------------------------
 
-/** Note relue ici (séance, proposition ou séance en création, clé « _nouvelle »). */
+/**
+ * Note relue ici (séance, proposition ou séance en création, chemin « _nouvelle »). En création,
+ * la clé du brouillon dépend de la séance de départ (`depuis`) : une création vierge ne reprend
+ * pas celui d'une copie.
+ */
 const detour = computed(() =>
   proposing.value
     ? {
         name: "studio-proposition-exercise",
         slug: props.proposition!,
         key: `proposition:${props.proposition}`,
+        query: {},
       }
-    : // `_` n'entre jamais dans un slug : « _nouvelle » désigne la séance en création.
-      {
-        name: "studio-seance-exercise",
-        slug: props.slug ?? "_nouvelle",
-        key: `seance:${props.slug ?? "_nouvelle"}`,
-      },
+    : props.slug !== null
+      ? {
+          name: "studio-seance-exercise",
+          slug: props.slug,
+          key: `seance:${props.slug}`,
+          query: {},
+        }
+      : // `_` n'entre jamais dans un slug : « _nouvelle » désigne la séance en création.
+        {
+          name: "studio-seance-exercise",
+          slug: "_nouvelle",
+          key: props.from ? `seance:_nouvelle:${props.from}` : "seance:_nouvelle",
+          query: props.from ? { depuis: props.from } : {},
+        },
 );
 /** Le détour ne perd rien (brouillon gardé) : la garde de sortie le laisse passer. */
 const isDetour = (to: RouteLocationNormalized): boolean =>
@@ -279,12 +294,14 @@ function openExercise(exo: string, phase: string): Promise<unknown> {
       form: current(),
       base: base.value,
       slug: slug.value,
+      slugTouched: slugTouched.value,
       invalidDoses: [...invalidDoses],
+      invalidText: toRaw(invalidText),
     });
   return router.push({
     name: d.name,
     params: { slug: d.slug, exo },
-    query: { titre: title.value, phase },
+    query: { titre: title.value, phase, ...d.query },
   });
 }
 
@@ -294,10 +311,18 @@ function restoreDraft(): void {
   if (!draft) return;
   Object.assign(form, { ...draft.form, phases: withUids(draft.form.phases) });
   slug.value = draft.slug;
-  // Slug tapé à la main : le titre restauré ne doit pas le réécrire.
-  if (creating.value) slugTouched.value = draft.slug !== slugify(draft.form.title);
+  // Slug tapé à la main : le titre restauré ne doit pas le réécrire (ancien brouillon sans le
+  // champ : déduit du titre).
+  if (creating.value)
+    slugTouched.value = draft.slugTouched ?? draft.slug !== slugify(draft.form.title);
   invalidDoses.clear();
   for (const id of draft.invalidDoses) invalidDoses.add(id);
+  clearInvalidText();
+  Object.assign(invalidText, draft.invalidText);
+}
+
+function clearInvalidText(): void {
+  for (const id of Object.keys(invalidText)) delete invalidText[id];
 }
 
 /** Compteur de remise à zéro : « Annuler les modifications » remonte les lignes (saisies locales). */
@@ -310,6 +335,7 @@ function cancel(): void {
   slug.value = snapshotSlug.value;
   slugTouched.value = false;
   invalidDoses.clear();
+  clearInvalidText();
   resetErrors();
   resetCount.value++;
 }
@@ -410,7 +436,8 @@ watch(
   { immediate: true },
 );
 
-// Retour d'un détour pendant la création : le brouillon (clé « _nouvelle », sans base) revient.
+// Retour d'un détour pendant la création : le brouillon (clé « _nouvelle[:<depuis>] », sans base)
+// revient.
 if (creating.value) restoreDraft();
 
 onMounted(() => {
@@ -454,8 +481,15 @@ function dropPhase(pi: number): void {
 }
 
 function setValid(id: string, valid: boolean): void {
-  if (valid) invalidDoses.delete(id);
-  else invalidDoses.add(id);
+  if (valid) {
+    invalidDoses.delete(id);
+    delete invalidText[id];
+  } else invalidDoses.add(id);
+}
+
+function setInvalidText(id: string, text: Record<string, string>): void {
+  if (Object.keys(text).length > 0) invalidText[id] = text;
+  else delete invalidText[id];
 }
 
 // --- Enregistrement ------------------------------------------------------------------------
@@ -808,6 +842,7 @@ async function reload(): Promise<void> {
                 :open="openStep === step.id"
                 :errors="stepErrors(step.id)"
                 :image-missing="imageMissing(step.slug)"
+                :raw-text="invalidText[step.id]"
                 @update:step="replaceStep(pi, si, $event)"
                 @toggle="toggleStep(step.id)"
                 @up="edit((s) => moveStep(s, step.id, -1))"
@@ -815,6 +850,7 @@ async function reload(): Promise<void> {
                 @remove="edit((s) => removeStep(s, step.id))"
                 @open-exercise="openExercise($event, phase.title)"
                 @valid="setValid(step.id, $event)"
+                @update:raw-text="setInvalidText(step.id, $event)"
               >
                 <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
               </StepRow>

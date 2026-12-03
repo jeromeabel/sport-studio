@@ -42,11 +42,18 @@ import { exercisePath, TYPE_LABELS } from "../catalogue";
 
 /**
  * `slug` nul : création d'un exercice. `from` : fiche ouverte depuis une étape (détour), à la place
- * de l'éditeur de séance, dont le brouillon reste en mémoire (`draft.ts`).
+ * de l'éditeur de séance, dont le brouillon reste en mémoire (`draft.ts`) ; `depuis` : séance de
+ * départ d'une création par copie (« Dupliquer »).
  */
 const props = defineProps<{
   slug: string | null;
-  from?: { kind: "seance" | "proposition"; slug: string; title: string; phase: string };
+  from?: {
+    kind: "seance" | "proposition";
+    slug: string;
+    title: string;
+    phase: string;
+    depuis?: string;
+  };
 }>();
 
 const store = useStudioStore();
@@ -131,19 +138,31 @@ const dirty = computed(() => !doseValid.value || !deepEqual(payload(), snapshot.
 // --- Détour depuis une étape -----------------------------------------------------------------
 
 /** Séance (ou proposition) d'où l'on vient : « Revenir à la séance » et le fil y mènent. */
-const back = computed(() =>
-  props.from
-    ? props.from.kind === "seance" && props.from.slug === "_nouvelle"
-      ? { name: "studio-seance-new", params: {} as { slug?: string } }
-      : {
-          name: props.from.kind === "seance" ? "studio-seance" : "studio-proposition-seance",
-          params: { slug: props.from.slug } as { slug?: string },
-        }
-    : null,
-);
+const back = computed(() => {
+  const from = props.from;
+  if (!from) return null;
+  if (from.kind === "seance" && from.slug === "_nouvelle")
+    return {
+      name: "studio-seance-new",
+      params: {} as { slug?: string },
+      query: from.depuis ? { depuis: from.depuis } : {},
+    };
+  return {
+    name: from.kind === "seance" ? "studio-seance" : "studio-proposition-seance",
+    params: { slug: from.slug } as { slug?: string },
+    query: {},
+  };
+});
+/** Retour à la séance d'où l'on vient (en création, même séance de départ : `depuis`). */
 const isBack = (to: RouteLocationNormalized): boolean =>
-  !!back.value && to.name === back.value.name && to.params.slug === back.value.params.slug;
-const draftKey = props.from ? `${props.from.kind}:${props.from.slug}` : null;
+  !!back.value &&
+  to.name === back.value.name &&
+  to.params.slug === back.value.params.slug &&
+  (to.query.depuis ?? undefined) === (back.value.query.depuis ?? undefined);
+// Même clé que l'éditeur de séance : « seance:_nouvelle:<depuis> » pour une copie.
+const draftKey = props.from
+  ? `${props.from.kind}:${props.from.slug}${props.from.depuis ? `:${props.from.depuis}` : ""}`
+  : null;
 /** Brouillon de la séance gardé pendant le détour : le quitter ailleurs qu'à la séance le perd. */
 const draftHeld = draftKey !== null && hasSeanceDraft(draftKey);
 const leaveDirty = computed(() => dirty.value || draftHeld);

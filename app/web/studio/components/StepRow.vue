@@ -25,6 +25,8 @@ const props = defineProps<{
   errors: Record<string, string>;
   /** Une image de posture de l'exercice manque sur le disque (`missingImage`). */
   imageMissing?: boolean;
+  /** Texte tapé des champs de dose invalides (retour de détour), relayé à `DoseFields`. */
+  rawText?: Record<string, string>;
 }>();
 const emit = defineEmits<{
   "update:step": [StepForm];
@@ -35,6 +37,8 @@ const emit = defineEmits<{
   "open-exercise": [slug: string];
   /** Saisie de dose valide ou non (une dose invalide n'atteint pas l'étape). */
   valid: [boolean];
+  /** Texte des champs de dose invalides, relayé de `DoseFields`. */
+  "update:rawText": [Record<string, string>];
 }>();
 
 const id = useId();
@@ -129,8 +133,10 @@ const mark = "rounded-sm border border-border px-1.5 text-xs font-medium text-mu
         inline
         :class="DOSE_COL"
         :model-value="step.dose"
+        :raw-text="rawText"
         @update:model-value="patch({ dose: $event })"
         @valid="emit('valid', $event)"
+        @update:raw-text="emit('update:rawText', $event)"
       />
 
       <Button
