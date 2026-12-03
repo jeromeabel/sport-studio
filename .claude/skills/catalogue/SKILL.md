@@ -17,6 +17,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 2. Le catalogue (`catalogue/`, `data/catalogue/`) : éviter les doublons de slug ou de nom,
    reprendre le ton des consignes existantes.
 3. `docs/donnees.md` : format d'une note d'exercice.
+4. `data/sources/<id>/fiche.md` quand l'exercice vient d'une source (skill `sources`) : nom,
+   type, zones, matériel, dose, consignes et image proposés.
 
 ## Mode nouveau (« ajoute un exercice … »)
 
@@ -30,6 +32,15 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 4. Écrire `data/catalogue/<slug>.md` après accord : `private: true`, `postures[]` (`image`,
    `label`), consignes = liste en tête du corps.
 5. `pnpm compile` ; signaler toute erreur et la corriger.
+
+### Depuis une fiche (« ajoute <exercice> de la source <id> »)
+
+Même déroulé que ci-dessus, mais la fiche **pré-remplit** la proposition (slug dérivé du nom,
+`name`, `type`, `zones[]`, `equipment[]`, dose, consignes) ; l'utilisateur corrige. Dose
+générique, jamais celle de l'utilisateur. La note **ne cite pas la source** (ni nom, ni URL,
+ni id). Si la source montre la posture, utiliser le prompt « avec image modèle » (voir plus
+bas). Après l'écriture de la note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
+`image_a_faire: true` tant que le PNG manque (puis l'ôter), puis `pnpm source:index`.
 
 ## Mode reprise (« reprends <slug> »), un exercice à la fois
 
@@ -77,6 +88,18 @@ même style : aplat gris moyen-clair, pas plus clair que #A0A0A0, avec le même 
 épais.
 Posture : <description en une phrase>, vue de <profil|face|trois-quarts>
 ```
+
+### Variante avec image modèle
+
+Quand l'exercice vient d'une fiche dont une image montre la posture : l'utilisateur joint cette
+image source à Gemini, et on ajoute, **juste avant** la ligne `Posture :`, la ligne exacte :
+
+```text
+Reprendre uniquement la posture de l'image jointe ; ignorer ses couleurs, son style, son texte, ses flèches, son logo.
+```
+
+Le reste du prompt et `pnpm exo:image` sont inchangés. Posture absente de la source : prompt
+sans image modèle.
 
 Un exercice à plusieurs temps (départ / arrivée, gauche / droite) = plusieurs images, une par
 posture, chacune avec son `label` dans `postures[]`.
