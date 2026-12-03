@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { addSource, listSources, type Run, type SourceDeps } from "./source-add.ts";
 
@@ -8,10 +9,47 @@ let root: string;
 let src: string;
 let calls: { cmd: string; args: string[]; cwd?: string }[];
 let failOn: string | null;
+let failFfmpegOn: string | null;
+let subs: string[];
+let scenes: number[];
+let videoDirs: string[];
+let ytDlpTitle: string;
 
 const fakeRun: Run = async (cmd, args, opts) => {
   calls.push({ cmd, args, cwd: opts?.cwd });
   if (failOn === cmd) throw new Error(`${cmd} a échoué`);
+  if (cmd === "yt-dlp") {
+    if (args.includes("--dump-json")) {
+      return {
+        stdout: JSON.stringify({ title: ytDlpTitle, uploader: "Chaîne X", duration: 321 }),
+        stderr: "",
+      };
+    }
+    const out = args[args.indexOf("-o") + 1];
+    if (args.includes("--write-subs")) {
+      for (const name of subs)
+        await writeFile(
+          join(dirname(out), name),
+          `WEBVTT\n\n00:00:00.000 --> 00:00:02.000\ntexte ${name}\n`,
+        );
+    } else {
+      videoDirs.push(dirname(out));
+      if (failOn === "download") throw new Error("yt-dlp a échoué");
+      await writeFile(join(dirname(out), "v.mp4"), "video");
+    }
+    return { stdout: "", stderr: "" };
+  }
+  if (cmd === "ffmpeg" && args[args.length - 1].includes("%03d")) {
+    for (const [i] of scenes.entries()) {
+      await writeFile(args[args.length - 1].replace("%03d", String(i + 1).padStart(3, "0")), "jpg");
+    }
+    return {
+      stdout: "",
+      stderr: scenes.map((t) => `[Parsed_showinfo] pts_time:${t} pos:1`).join("\n"),
+    };
+  }
+  if (cmd === "ffmpeg" && failFfmpegOn && args[1].endsWith(failFfmpegOn))
+    throw new Error("ffmpeg a échoué");
   if (cmd === "ffmpeg") await writeFile(args[args.length - 1], "png");
   if (cmd === "pdftotext") await writeFile(join(opts!.cwd!, args[args.length - 1]), "texte");
   if (cmd === "pdftoppm") {
@@ -22,6 +60,12 @@ const fakeRun: Run = async (cmd, args, opts) => {
 };
 const fakeFetch = (async () =>
   new Response(new Uint8Array([37, 80, 68, 70]))) as unknown as typeof fetch;
+const htmlFetch = (pages: Record<string, Response | Error>): typeof fetch =>
+  (async (url: string) => {
+    const r = pages[url];
+    if (r instanceof Error) throw r;
+    return r ? r.clone() : new Response("", { status: 404 });
+  }) as unknown as typeof fetch;
 const deps = (): SourceDeps => ({ run: fakeRun, fetch: fakeFetch, today: () => "2026-12-03" });
 const sources = () => readdir(join(root, "data", "sources"));
 
@@ -30,6 +74,11 @@ beforeEach(async () => {
   src = await mkdtemp(join(tmpdir(), "src-in-"));
   calls = [];
   failOn = null;
+  failFfmpegOn = null;
+  subs = [];
+  scenes = [12, 75];
+  videoDirs = [];
+  ytDlpTitle = "Ma vidéo de test";
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
@@ -63,10 +112,10 @@ describe("addSource", () => {
     await writeFile(join(src, "a (1).jpg"), "same");
     await writeFile(join(src, "b.png"), "other");
     const r = await addSource(root, src, {}, deps());
-    expect(r.ecrites).toEqual(["a-1", "b"]);
-    expect(r.deja).toHaveLength(1);
-    expect(r.deja[0].id).toBe("a-1");
-    expect((await sources()).sort()).toEqual(["a-1", "b"]);
+    expect(r.ecrites).toEqual(["a", "b"]);
+    expect(r.deja).toEqual([{ arg: join(src, "a (1).jpg"), id: "a" }]);
+    expect((await sources()).sort()).toEqual(["a", "b"]);
+    expect((await listSources(root))[0].titre).toBe("a");
   });
 
   it("dossier --groupe : une source, doublon écarté", async () => {
@@ -122,8 +171,145 @@ describe("addSource", () => {
     expect(await sources()).toEqual([]);
   });
 
-  it("genre vidéo pas encore géré", async () => {
-    await expect(addSource(root, "https://youtu.be/abc", {}, deps())).rejects.toThrow(/pas encore/);
+  it("dossier : l'original gagne sur sa copie même si la copie trie avant", async () => {
+    await writeFile(join(src, "x (1).jpg"), "same");
+    await writeFile(join(src, "x.jpg"), "same");
+    const r = await addSource(root, src, {}, deps());
+    expect(r.ecrites).toEqual(["x"]);
+    expect(r.deja).toEqual([{ arg: join(src, "x (1).jpg"), id: "x" }]);
+  });
+
+  it("un dossier non-source existant n'est jamais écrasé par un id", async () => {
+    await mkdir(join(root, "data", "sources", "x"), { recursive: true });
+    await writeFile(join(root, "data", "sources", "x", "perso.txt"), "garde");
+    await writeFile(join(src, "x.png"), "aaa");
+    const r = await addSource(root, join(src, "x.png"), {}, deps());
+    expect(r.ecrites).toEqual(["x-2"]);
+    expect(await readFile(join(root, "data", "sources", "x", "perso.txt"), "utf8")).toBe("garde");
+  });
+
+  it("réseau en échec : message clair, rien d'écrit (PDF)", async () => {
+    const down = htmlFetch({ "https://exemple.org/x.pdf": new Error("ENOTFOUND") });
+    await expect(
+      addSource(root, "https://exemple.org/x.pdf", {}, { ...deps(), fetch: down }),
+    ).rejects.toThrow(/téléchargement impossible : https:\/\/exemple.org\/x.pdf \(ENOTFOUND\)/);
+    expect(await sources()).toEqual([]);
+  });
+
+  it("dossier : ffmpeg échoue sur la 2e image, tout est annulé", async () => {
+    await writeFile(join(src, "a.avif"), "1");
+    await writeFile(join(src, "b.avif"), "2");
+    failFfmpegOn = "b.avif";
+    await expect(addSource(root, src, {}, deps())).rejects.toThrow();
+    expect(await sources()).toEqual([]);
+  });
+});
+
+describe("addSource : vidéo", () => {
+  const url = "https://youtu.be/abc123";
+
+  it("sous-titres fr préférés à en, images clés datées, vidéo effacée", async () => {
+    subs = ["st.en-US.vtt", "st.fr-FR.vtt", "st.en.vtt"];
+    const r = await addSource(root, url, {}, deps());
+    expect(r.ecrites).toEqual(["ma-video-de-test"]);
+    const dir = join(root, "data", "sources", "ma-video-de-test");
+    const fm = (await listSources(root))[0];
+    expect(fm).toMatchObject({
+      genre: "video",
+      url,
+      cle: "youtube:abc123",
+      sous_titres: "fr",
+      chaine: "Chaîne X",
+      duree_s: 321,
+    });
+    expect(await readFile(join(dir, "sous-titres.md"), "utf8")).toContain("texte st.fr-FR.vtt");
+    expect((await readdir(dir)).sort()).toEqual(["images", "source.md", "sous-titres.md"]);
+    expect(await readdir(join(dir, "images"))).toEqual(["001-00-12.jpg", "002-01-15.jpg"]);
+    expect(videoDirs).toHaveLength(1);
+    expect(existsSync(videoDirs[0])).toBe(false);
+    const ff = calls.find((c) => c.cmd === "ffmpeg")!;
+    expect(ff.args.join(" ")).toContain("frames:v 60");
+  });
+
+  it("sans sous-titres : images clés seules, note, source écrite", async () => {
+    const r = await addSource(root, url, {}, deps());
+    expect(r.notes).toContain("pas de sous-titres : images clés seules");
+    expect((await listSources(root))[0].sous_titres).toBe("aucun");
+    expect(await readdir(join(root, "data", "sources", "ma-video-de-test"))).not.toContain(
+      "sous-titres.md",
+    );
+  });
+
+  it("--titre l'emporte sur le titre de la vidéo", async () => {
+    const r = await addSource(root, url, { titre: "Gainage" }, deps());
+    expect(r.ecrites).toEqual(["gainage"]);
+  });
+
+  it("yt-dlp échoue au téléchargement : rien d'écrit, vidéo effacée", async () => {
+    failOn = "download";
+    await expect(addSource(root, url, {}, deps())).rejects.toThrow();
+    expect(await sources()).toEqual([]);
+    expect(existsSync(videoDirs[0])).toBe(false);
+  });
+
+  it("même vidéo sous deux URL : la 2e est déjà là, sans appel réseau", async () => {
+    await addSource(root, "https://youtu.be/abc123", {}, deps());
+    const before = calls.length;
+    const r = await addSource(root, "https://www.youtube.com/watch?v=abc123&t=30s", {}, deps());
+    expect(r.ecrites).toEqual([]);
+    expect(r.deja).toEqual([
+      { arg: "https://www.youtube.com/watch?v=abc123&t=30s", id: "ma-video-de-test" },
+    ]);
+    expect(calls).toHaveLength(before);
+  });
+});
+
+describe("addSource : page web", () => {
+  const url = "https://exemple.org/p/article";
+  const html = `<html><title>T</title><body><article><h1>Gainage</h1><p>Texte</p>
+    <img src="/ok.png"><img src="/ko.jpg"></article></body></html>`;
+
+  it("404 : page inaccessible, rien d'écrit", async () => {
+    await expect(addSource(root, url, {}, { ...deps(), fetch: htmlFetch({}) })).rejects.toThrow(
+      "page inaccessible : 404",
+    );
+    expect(await sources()).toEqual([]);
+  });
+
+  it("réseau en échec : téléchargement impossible, rien d'écrit", async () => {
+    const down = htmlFetch({ [url]: new Error("délai dépassé") });
+    await expect(addSource(root, url, {}, { ...deps(), fetch: down })).rejects.toThrow(
+      /téléchargement impossible : .*\(délai dépassé\)/,
+    );
+    expect(await sources()).toEqual([]);
+  });
+
+  it("200 avec une image en 404 : source écrite, note sur l'image", async () => {
+    const f = htmlFetch({
+      [url]: new Response(html, { status: 200 }),
+      "https://exemple.org/ok.png": new Response("png", {
+        headers: { "content-type": "image/png" },
+      }),
+    });
+    const r = await addSource(root, url, {}, { ...deps(), fetch: f });
+    expect(r.ecrites).toEqual(["gainage"]);
+    expect(r.notes.some((n) => n.includes("https://exemple.org/ko.jpg"))).toBe(true);
+    const dir = join(root, "data", "sources", "gainage");
+    expect(await readdir(join(dir, "images"))).toEqual(["001.png"]);
+    const texte = await readFile(join(dir, "texte.md"), "utf8");
+    expect(texte.startsWith(`# Gainage\n\nSource : ${url}\n`)).toBe(true);
+    expect(texte).toContain("Texte");
+    expect((await listSources(root))[0]).toMatchObject({ genre: "page", url, cle: url });
+  });
+
+  it("image en échec réseau : note, pas d'échec", async () => {
+    const f = htmlFetch({
+      [url]: new Response(html, { status: 200 }),
+      "https://exemple.org/ok.png": new Error("coupé"),
+    });
+    const r = await addSource(root, url, {}, { ...deps(), fetch: f });
+    expect(r.ecrites).toEqual(["gainage"]);
+    expect(r.notes.some((n) => n.includes("coupé"))).toBe(true);
   });
 });
 

@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { htmlToText, parseSceneTimes, vttToMarkdown } from "../domain/source-convert.ts";
 import {
   detectGenre,
   parseSourceMd,
@@ -114,6 +116,18 @@ const finish = async (ctx: Ctx, p: Pending, fm: SourceFrontmatter): Promise<void
   ctx.report.ecrites.push(fm.id);
 };
 
+const FETCH_TIMEOUT_MS = 60_000;
+
+/** `fetch` avec délai ; un échec réseau devient une `SourceError` claire. */
+const fetchOrThrow = async (ctx: Ctx, url: string): Promise<Response> => {
+  try {
+    return await ctx.deps.fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  } catch (e) {
+    const cause = e instanceof Error ? e.message : String(e);
+    throw new SourceError(`téléchargement impossible : ${url} (${cause})`);
+  }
+};
+
 const pad3 = (n: number): string => String(n).padStart(3, "0");
 
 /** Copie une image dans `images/`, convertit l'avif en png. Renvoie le nom écrit. */
@@ -137,6 +151,24 @@ const putImage = async (
   return out;
 };
 
+type Hashed = { file: string; empreinte: string };
+
+/** Par empreinte, garde le fichier au nom le plus court (l'original, pas « x (1) »), à égalité l'ordre des octets. */
+const pickReps = (hashed: Hashed[]): { reps: Hashed[]; copies: Hashed[] } => {
+  const best = new Map<string, Hashed>();
+  const nameOf = (h: Hashed): string => basename(h.file);
+  const shorter = (a: Hashed, b: Hashed): boolean =>
+    nameOf(a).length !== nameOf(b).length
+      ? nameOf(a).length < nameOf(b).length
+      : Buffer.compare(Buffer.from(nameOf(a)), Buffer.from(nameOf(b))) < 0;
+  for (const h of hashed) {
+    const cur = best.get(h.empreinte);
+    if (!cur || shorter(h, cur)) best.set(h.empreinte, h);
+  }
+  const keep = new Set(best.values());
+  return { reps: hashed.filter((h) => keep.has(h)), copies: hashed.filter((h) => !keep.has(h)) };
+};
+
 const addImages = async (
   ctx: Ctx,
   arg: string,
@@ -149,16 +181,9 @@ const addImages = async (
     files.map(async (file) => ({ file, empreinte: sha256(await readFile(file)) })),
   );
   if (groupe) {
-    const kept: typeof hashed = [];
-    const seen = new Set<string>();
-    const dupes: string[] = [];
-    for (const h of hashed) {
-      if (seen.has(h.empreinte)) dupes.push(h.file);
-      else {
-        seen.add(h.empreinte);
-        kept.push(h);
-      }
-    }
+    const { reps: kept, copies } = pickReps(hashed);
+    const seen = new Set(kept.map((h) => h.empreinte));
+    const dupes = copies.map((h) => h.file);
     const cle = `sha256:${sha256([...seen].sort().join(""))}`;
     const known = ctx.keys.get(cle);
     if (known) {
@@ -185,7 +210,8 @@ const addImages = async (
     return;
   }
 
-  for (const h of hashed) {
+  const { reps, copies } = pickReps(hashed);
+  for (const h of reps) {
     const key = sourceKey(h.file, h.empreinte);
     const known = ctx.keys.get(key);
     if (known) {
@@ -209,6 +235,9 @@ const addImages = async (
       etat: "brute",
     });
   }
+  for (const h of copies) {
+    ctx.report.deja.push({ arg: h.file, id: ctx.keys.get(sourceKey(h.file, h.empreinte))! });
+  }
 };
 
 const addPdf = async (ctx: Ctx, arg: string, titre: string | undefined): Promise<void> => {
@@ -227,7 +256,7 @@ const addPdf = async (ctx: Ctx, arg: string, titre: string | undefined): Promise
     return;
   }
   if (remote) {
-    const res = await deps.fetch(arg);
+    const res = await fetchOrThrow(ctx, arg);
     if (!res.ok) throw new SourceError(`téléchargement refusé (${res.status}) : ${arg}`);
     bytes = new Uint8Array(await res.arrayBuffer());
   }
@@ -253,6 +282,174 @@ const addPdf = async (ctx: Ctx, arg: string, titre: string | undefined): Promise
   });
 };
 
+const IMAGE_MAX_PAGE = 40;
+const FRAMES_MAX = 60;
+
+const subtitleFile = (names: string[], lang: "fr" | "en"): string | undefined =>
+  names.filter((n) => n.startsWith(`st.${lang}`) && n.endsWith(".vtt")).sort()[0];
+
+/** Renomme `NNN.jpg` en `NNN-mm-ss.jpg` d'après les instants de ffmpeg. */
+const stampFrames = async (imagesDir: string, times: number[]): Promise<void> => {
+  const files = (await readdir(imagesDir)).filter((f) => /^\d{3}\.jpg$/.test(f)).sort();
+  for (const [i, f] of files.entries()) {
+    if (i >= times.length) break;
+    const s = Math.floor(times[i]);
+    const name = `${pad3(i + 1)}-${String(Math.floor(s / 60)).padStart(2, "0")}-${String(s % 60).padStart(2, "0")}.jpg`;
+    await rename(join(imagesDir, f), join(imagesDir, name));
+  }
+};
+
+const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promise<void> => {
+  const { deps } = ctx;
+  const key = sourceKey(arg);
+  const known = ctx.keys.get(key);
+  if (known) {
+    ctx.report.deja.push({ arg, id: known });
+    return;
+  }
+  let info: { title?: unknown; uploader?: unknown; duration?: unknown };
+  try {
+    info = JSON.parse((await deps.run("yt-dlp", ["--dump-json", "--skip-download", arg])).stdout);
+  } catch (e) {
+    if (e instanceof SyntaxError) throw new SourceError(`réponse de yt-dlp illisible : ${arg}`);
+    throw e;
+  }
+  const name = titre ?? (typeof info.title === "string" && info.title ? info.title : urlTitle(arg));
+  const work = await mkdtemp(join(tmpdir(), "source-video-"));
+  try {
+    await deps.run("yt-dlp", [
+      "--skip-download",
+      "--write-subs",
+      "--write-auto-subs",
+      "--sub-langs",
+      "fr.*,en.*",
+      "--sub-format",
+      "vtt",
+      "-o",
+      join(work, "st"),
+      arg,
+    ]);
+    const names = await readdir(work);
+    const fr = subtitleFile(names, "fr");
+    const en = fr ? undefined : subtitleFile(names, "en");
+    const subFile = fr ?? en;
+    const sousTitres = fr ? "fr" : en ? "en" : "aucun";
+    const md = subFile ? vttToMarkdown(await readFile(join(work, subFile), "utf8")) : "";
+
+    await deps.run("yt-dlp", [
+      "-f",
+      "worstvideo[height>=360]/worst",
+      "-o",
+      join(work, "v.%(ext)s"),
+      arg,
+    ]);
+    const video = (await readdir(work)).find((n) => n.startsWith("v."));
+    if (!video) throw new SourceError(`vidéo non téléchargée : ${arg}`);
+
+    const id = claim(ctx, name, key);
+    const p = await makeTmp(ctx, id);
+    const imagesDir = join(p.tmp, "images");
+    await mkdir(imagesDir);
+    const { stderr } = await deps.run("ffmpeg", [
+      "-i",
+      join(work, video),
+      "-vf",
+      "select='gt(scene,0.3)',showinfo,scale=640:-2",
+      "-vsync",
+      "vfr",
+      "-frames:v",
+      String(FRAMES_MAX),
+      join(imagesDir, "%03d.jpg"),
+    ]);
+    const times = parseSceneTimes(stderr);
+    const count = (await readdir(imagesDir)).length;
+    await stampFrames(imagesDir, times);
+    if (count === 0) ctx.report.notes.push(`aucune image clé détectée : ${id}`);
+    else if (times.length < count) {
+      ctx.report.notes.push(
+        `${id} : instants inconnus pour ${count - times.length} image(s) clé(s)`,
+      );
+    }
+    if (sousTitres === "aucun") ctx.report.notes.push("pas de sous-titres : images clés seules");
+    else await writeFile(join(p.tmp, "sous-titres.md"), `${md}\n`);
+
+    await finish(ctx, p, {
+      id,
+      genre: "video",
+      titre: name,
+      url: arg,
+      cle: key,
+      sous_titres: sousTitres,
+      ...(typeof info.uploader === "string" && info.uploader ? { chaine: info.uploader } : {}),
+      ...(typeof info.duration === "number" ? { duree_s: info.duration } : {}),
+      ajoutee: deps.today(),
+      etat: "brute",
+    });
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+};
+
+const IMAGE_TYPES: Record<string, string> = {
+  "image/png": ".png",
+  "image/jpeg": ".jpg",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "image/avif": ".avif",
+};
+
+const remoteImageExt = (url: string, contentType: string | null): string => {
+  const ext = extname(new URL(url).pathname).toLowerCase();
+  if ([".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"].includes(ext)) return ext;
+  return IMAGE_TYPES[(contentType ?? "").split(";")[0].trim().toLowerCase()] ?? ".jpg";
+};
+
+const addPage = async (ctx: Ctx, arg: string, titre: string | undefined): Promise<void> => {
+  const { deps } = ctx;
+  const key = sourceKey(arg);
+  const known = ctx.keys.get(key);
+  if (known) {
+    ctx.report.deja.push({ arg, id: known });
+    return;
+  }
+  const res = await fetchOrThrow(ctx, arg);
+  if (!res.ok) throw new SourceError(`page inaccessible : ${res.status}`);
+  const page = htmlToText(await res.text(), arg);
+  const name = titre ?? page.titre;
+  const id = claim(ctx, name, key);
+  const p = await makeTmp(ctx, id);
+  await writeFile(join(p.tmp, "texte.md"), `# ${name}\n\nSource : ${arg}\n\n${page.texte}\n`);
+  const imagesDir = join(p.tmp, "images");
+  await mkdir(imagesDir);
+  let n = 0;
+  for (const imgUrl of page.images.slice(0, IMAGE_MAX_PAGE)) {
+    try {
+      const r = await fetchOrThrow(ctx, imgUrl);
+      if (!r.ok) throw new SourceError(`${r.status}`);
+      n += 1;
+      await writeFile(
+        join(imagesDir, `${pad3(n)}${remoteImageExt(imgUrl, r.headers.get("content-type"))}`),
+        new Uint8Array(await r.arrayBuffer()),
+      );
+    } catch (e) {
+      const cause = e instanceof Error ? e.message : String(e);
+      ctx.report.notes.push(`image non téléchargée : ${imgUrl} (${cause})`);
+    }
+  }
+  if (page.images.length > IMAGE_MAX_PAGE) {
+    ctx.report.notes.push(`${id} : ${IMAGE_MAX_PAGE} images sur ${page.images.length} gardées`);
+  }
+  await finish(ctx, p, {
+    id,
+    genre: "page",
+    titre: name,
+    url: arg,
+    cle: key,
+    ajoutee: deps.today(),
+    etat: "brute",
+  });
+};
+
 export async function addSource(
   root: string,
   arg: string,
@@ -262,10 +459,11 @@ export async function addSource(
   const dir = sourcesDir(root);
   await mkdir(dir, { recursive: true });
   const existing = await listSources(root);
+  const entries = (await readdir(dir)).filter((n) => !n.startsWith(".tmp-"));
   const ctx: Ctx = {
     root,
     deps,
-    taken: new Set(existing.map((s) => s.id)),
+    taken: new Set([...entries, ...existing.map((s) => s.id)]),
     keys: new Map(existing.map((s) => [s.cle, s.id])),
     pending: [],
     report: { ecrites: [], deja: [], notes: [] },
@@ -292,7 +490,8 @@ export async function addSource(
       const genre = detectGenre(arg);
       if (genre === "image") await addImages(ctx, arg, [arg], opts.titre, false);
       else if (genre === "pdf") await addPdf(ctx, arg, opts.titre);
-      else throw new SourceError(`genre pas encore géré : ${genre}`);
+      else if (genre === "video") await addVideo(ctx, arg, opts.titre);
+      else await addPage(ctx, arg, opts.titre);
     }
     for (const p of ctx.pending) await rename(p.tmp, p.final);
     ctx.pending = [];
