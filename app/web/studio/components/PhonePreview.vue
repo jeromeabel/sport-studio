@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatClock } from "../../../domain/player-view";
 import { phoneHref, type PhoneTarget } from "../phone";
 import type { PreviewExercise, PreviewSeance } from "../preview";
-import { studioImageUrl, useStudioStore } from "../store";
+import { useStudioStore } from "../store";
 
 /**
  * Aperçu du téléphone : composants de la PWA nourris par le formulaire en cours. Il ne joue rien :
@@ -28,12 +28,17 @@ const href = computed(() => phoneHref(studio.value, props.target));
 const width = ref<360 | 412>(360);
 const view = ref<"liste" | "etape">("liste");
 
-/** Posture de la première image d'un exercice, par son URL de dev. */
-function postureOf(slug: string | undefined): string | undefined {
-  const exo = slug ? studio.value?.exercises.find((e) => e.slug === slug) : undefined;
-  const image = exo?.postures[0]?.image;
-  return exo && image ? studioImageUrl(exo, image) : undefined;
+/** Posture d'une étape, résolue par `previewSeance` (absente si l'image manque sur le disque). */
+function postureOf(id: string | undefined): string | undefined {
+  return props.seance?.phases.flatMap((p) => p.steps).find((s) => s.id === id)?.posture;
 }
+const pausedNote = computed(() => {
+  const n = props.seance?.paused ?? 0;
+  if (n === 0) return "";
+  return n > 1
+    ? `${n} étapes en pause, masquées au téléphone`
+    : "1 étape en pause, masquée au téléphone";
+});
 
 const stepIndex = computed(() => Math.min(1, Math.max(0, (props.seance?.plan.length ?? 0) - 1)));
 const current = computed(() => props.seance?.plan[stepIndex.value]);
@@ -109,8 +114,8 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
                   @click="emit('step', st.id)"
                 >
                   <img
-                    v-if="postureOf(st.exo)"
-                    :src="postureOf(st.exo)"
+                    v-if="st.posture"
+                    :src="st.posture"
                     alt=""
                     class="size-12 shrink-0 rounded-md bg-surface object-contain"
                   />
@@ -149,7 +154,7 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
             {{ stepIndex + 1 }}/{{ seance.plan.length }} · {{ current.step.label }}
           </p>
           <ul class="self-start">
-            <StepCard :item="current" :posture-url="postureOf(current.step.slug)" />
+            <StepCard :item="current" :posture-url="postureOf(current.step.id)" />
           </ul>
           <p v-if="work" class="text-sm font-semibold text-muted-foreground">
             Série {{ work.set }}/{{ work.sets }}
@@ -209,6 +214,13 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
       </p>
     </div>
 
+    <p
+      v-if="seance && view === 'liste' && pausedNote"
+      data-testid="paused-note"
+      class="text-sm text-muted-foreground"
+    >
+      {{ pausedNote }}
+    </p>
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
       <span class="text-muted-foreground">{{ footer }}</span>
       <a :href="href" target="_blank" rel="noopener" class="font-semibold underline">

@@ -51,6 +51,31 @@ describe("PhonePreview", () => {
     expect(w.emitted("step")![0]).toEqual([seance.phases[1]!.steps[0]!.id]);
   });
 
+  test("liste : posture de chaque étape ; image absente du disque → pas d'<img>", () => {
+    const rows = make({ seance }).findAll('[data-testid="phone-step"]');
+    const planche = rows.find((r) => r.text().includes("Planche"))!;
+    expect(planche.find("img").attributes("src")).toContain("planche.png");
+    const missing = ["catalogue/planche.md : postures.0.image : catalogue/planche.png introuvable"];
+    const sans = make({ seance: previewSeance(studio, renfo, "2026-12-15", missing) })
+      .findAll('[data-testid="phone-step"]')
+      .find((r) => r.text().includes("Planche"))!;
+    expect(sans.find("img").exists()).toBe(false);
+  });
+
+  test("étapes en pause : une ligne sous la liste, rien sans pause", async () => {
+    expect(make({ seance }).find('[data-testid="paused-note"]').exists()).toBe(false);
+    const one = make({ seance: { ...seance, paused: 1 } });
+    expect(one.get('[data-testid="paused-note"]').text()).toBe(
+      "1 étape en pause, masquée au téléphone",
+    );
+    const two = make({ seance: { ...seance, paused: 2 } });
+    expect(two.get('[data-testid="paused-note"]').text()).toBe(
+      "2 étapes en pause, masquées au téléphone",
+    );
+    await btn(two, "Étape").trigger("click");
+    expect(two.find('[data-testid="paused-note"]').exists()).toBe(false);
+  });
+
   test("pied : semaine ou base, lien Ouvrir dans l'appli", () => {
     const w = make({ seance });
     expect(w.text()).toContain("Thème du studio · données de la semaine 3");

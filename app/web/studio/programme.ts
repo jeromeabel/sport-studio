@@ -500,9 +500,6 @@ export function blockSummary(blocks: Block[], bi: number): string {
     .join(" · ");
 }
 
-/** Dose sur une ligne de changement : « 2 × 40 s, repos 60 s ». */
-export const doseLine = (d: Dose): string => formatDose(d).split(" · ").join(", ");
-
 // --- Divers ----------------------------------------------------------------------------------
 
 /** Lundis proposés : 12 semaines avant ce lundi, 52 après, plus la valeur actuelle. */

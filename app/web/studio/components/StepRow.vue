@@ -22,6 +22,8 @@ const props = defineProps<{
   open: boolean;
   /** Erreurs de l'API par champ (`label`, `dose.reps`, `""` pour l'étape). */
   errors: Record<string, string>;
+  /** Une image de posture de l'exercice manque sur le disque (`missingImage`). */
+  imageMissing?: boolean;
 }>();
 const emit = defineEmits<{
   "update:step": [StepForm];
@@ -44,7 +46,9 @@ const exercise = computed(() =>
 );
 const posture = computed(() => {
   const image = exercise.value?.postures[0]?.image;
-  return exercise.value && image ? studioImageUrl(exercise.value, image) : undefined;
+  return exercise.value && image && !props.imageMissing
+    ? studioImageUrl(exercise.value, image)
+    : undefined;
 });
 
 const marks = computed(() => [
@@ -230,5 +234,7 @@ const mark = "rounded-sm border border-border px-1.5 text-xs font-medium text-mu
     <ul v-if="errorLines.length" class="list-disc pl-18 text-sm text-destructive">
       <li v-for="e in errorLines" :key="e">{{ e }}</li>
     </ul>
+    <!-- Avertissements de règles de l'étape, dans son <li>. -->
+    <slot />
   </li>
 </template>

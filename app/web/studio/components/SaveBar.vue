@@ -9,10 +9,17 @@ withDefaults(
     busy?: boolean;
     cleanLabel?: string;
     dirtyLabel?: string;
+    cancelLabel?: string;
     /** Phrase sous l'état (ce que fait l'enregistrement). */
     hint?: string;
   }>(),
-  { busy: false, cleanLabel: "Aucune modification", dirtyLabel: "Modifié", hint: undefined },
+  {
+    busy: false,
+    cleanLabel: "Aucune modification",
+    dirtyLabel: "Modifié",
+    cancelLabel: "Annuler les modifications",
+    hint: undefined,
+  },
 );
 defineEmits<{ cancel: [] }>();
 </script>
@@ -39,7 +46,7 @@ defineEmits<{ cancel: [] }>();
     </div>
     <div class="ml-auto flex flex-wrap items-center gap-2">
       <Button v-if="dirty" type="button" variant="secondary" size="xl" @click="$emit('cancel')">
-        Annuler les modifications
+        {{ cancelLabel }}
       </Button>
       <slot name="actions" />
     </div>

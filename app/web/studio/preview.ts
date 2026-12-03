@@ -6,6 +6,7 @@ import { resolveSchedule } from "../../domain/programme";
 import type { Exercise, Seance } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 import { SEANCE_TYPE_LABEL } from "../lib/seance-icons";
+import { missingImage } from "./exercise";
 import { currentProgrammeSlug, currentWeek } from "./programme";
 import { studioImageUrl } from "./store";
 
@@ -16,9 +17,19 @@ export type PreviewSeance = {
   week: number | null;
   phases: {
     title: string;
-    steps: { id: string; label: string; dose: string; caution: boolean; exo?: string }[];
+    steps: {
+      id: string;
+      label: string;
+      dose: string;
+      caution: boolean;
+      exo?: string;
+      /** URL de la première posture ; absente si l'image manque sur le disque. */
+      posture?: string;
+    }[];
   }[];
   plan: PlanStep[];
+  /** Étapes `paused` retirées de l'aperçu (masquées au téléphone). */
+  paused: number;
 };
 
 export type PreviewExercise = {
@@ -35,11 +46,24 @@ const inProgramme = (p: Studio["programmes"][number], slug: string): boolean =>
     Object.values(b.days).some((d) => d?.items.some((i) => "seance" in i && i.seance === slug)),
   );
 
+/** URL de la première posture, sauf si une image de l'exercice manque sur le disque. */
+const postureUrl = (errors: readonly string[], e: Exercise): string | undefined => {
+  const first = e.postures[0];
+  return first && !missingImage(errors, e) ? studioImageUrl(e, first.image) : undefined;
+};
+
 /**
  * Séance du formulaire en cours ; doses de la semaine courante du programme en cours si la séance
- * y figure, sinon doses de base ; étapes `paused` retirées, comme au téléphone. Ne joue rien.
+ * y figure, sinon doses de base ; étapes `paused` retirées, comme au téléphone, et comptées.
+ * `errors` (de `checkStudio`) : un exercice dont une image manque est montré sans posture. Ne joue
+ * rien.
  */
-export function previewSeance(studio: Studio, seance: Seance, today: string): PreviewSeance {
+export function previewSeance(
+  studio: Studio,
+  seance: Seance,
+  today: string,
+  errors: readonly string[] = [],
+): PreviewSeance {
   const seances = studio.seances.some((s) => s.slug === seance.slug)
     ? studio.seances.map((s) => (s.slug === seance.slug ? seance : s))
     : [...studio.seances, seance];
@@ -59,10 +83,11 @@ export function previewSeance(studio: Studio, seance: Seance, today: string): Pr
       .map((step) => {
         const dose = resolved ? resolved.doses[seance.slug]?.[step.id] : step.dose;
         const exo = step.slug ? studio.exercises.find((e) => e.slug === step.slug) : undefined;
+        const posture = exo ? postureUrl(errors, exo) : undefined;
         plan.push({
           step,
           phase: phase.title,
-          ...(exo ? { exo: bundleExo(exo) } : {}),
+          ...(exo ? { exo: bundleExo(exo, posture !== undefined) } : {}),
           ...(dose ? { dose } : {}),
           adjusted: false,
           caution: step.status === "caution",
@@ -74,6 +99,7 @@ export function previewSeance(studio: Studio, seance: Seance, today: string): Pr
           dose: doseText({ detail: step.detail, dose, base: step.dose, adjusted: false }),
           caution: step.status === "caution",
           ...(step.slug ? { exo: step.slug } : {}),
+          ...(posture ? { posture } : {}),
         };
       }),
   }));
@@ -85,11 +111,18 @@ export function previewSeance(studio: Studio, seance: Seance, today: string): Pr
     week,
     phases,
     plan,
+    paused: seance.phases.reduce(
+      (n, ph) => n + ph.steps.filter((s) => s.status === "paused").length,
+      0,
+    ),
   };
 }
 
-/** Exercice au format du bundle ; `image` reste le nom de fichier de la note (URL du studio). */
-const bundleExo = (e: Exercise): NonNullable<PlanStep["exo"]> => ({
+/**
+ * Exercice au format du bundle ; `image` reste le nom de fichier de la note (URL du studio).
+ * Image absente du disque (`withPostures` faux) : aucune posture, `StepCard` ne dessine rien.
+ */
+const bundleExo = (e: Exercise, withPostures: boolean): NonNullable<PlanStep["exo"]> => ({
   slug: e.slug,
   name: e.name,
   type: e.type,
@@ -99,11 +132,15 @@ const bundleExo = (e: Exercise): NonNullable<PlanStep["exo"]> => ({
   ...(e.dose !== undefined && { dose: e.dose }),
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
   cues: e.cues,
-  postures: e.postures,
+  postures: withPostures ? e.postures : [],
 });
 
 /** Fiche d'un exercice comme au téléphone : posture, dose, matériel, consignes, conseils. */
-export function previewExercise(studio: Studio, exercise: Exercise): PreviewExercise {
+export function previewExercise(
+  studio: Studio,
+  exercise: Exercise,
+  errors: readonly string[] = [],
+): PreviewExercise {
   const lines = conseilLines(
     studio.conseils
       .filter((c) => c.active)
@@ -113,14 +150,13 @@ export function previewExercise(studio: Studio, exercise: Exercise): PreviewExer
     { max: 2 },
   );
   const first = exercise.postures[0];
+  const url = postureUrl(errors, exercise);
   return {
     name: exercise.name,
     dose: exercise.dose ? formatDose(exercise.dose) : "",
     kit: formatKit(exercise.equipment, exercise.place),
     cues: exercise.cues,
     conseils: lines.map((l) => `${l.prefix} ${l.text}`),
-    ...(first
-      ? { posture: { url: studioImageUrl(exercise, first.image), label: first.label } }
-      : {}),
+    ...(first && url ? { posture: { url, label: first.label } } : {}),
   };
 }

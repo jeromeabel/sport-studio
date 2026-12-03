@@ -8,7 +8,6 @@ import {
   changeTargets,
   currentProgrammeSlug,
   currentWeek,
-  doseLine,
   gridModel,
   mondayOptions,
   programmeFrontmatter,
@@ -380,10 +379,6 @@ describe("textes de la page Programme", () => {
     expect(blockLabel(blocks, 0)).toBe("Bloc 1 · semaines 1 et 2");
     expect(blockLabel(blocks, 1)).toBe("Bloc 2 · semaines 3 et 4 · 1 changement");
     expect(blockSummary(blocks, 1)).toBe("semaines 3 et 4 · semaine type : jeudi · 1 changement");
-  });
-
-  test("dose en une ligne, parties séparées par des virgules", () => {
-    expect(doseLine({ sets: 2, hold: 40, rest: 60 })).toBe("2 × 40 s, repos 60 s");
   });
 });
 

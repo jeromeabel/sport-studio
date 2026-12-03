@@ -214,6 +214,9 @@ describe("cascade", () => {
   it("« fait » par inversion : plus de --state-done", () => {
     expect(source).not.toMatch(/--(color-)?state-done/);
   });
+  it("cases à cocher natives à l'accent, jamais le bleu du navigateur", () => {
+    expect(css).toMatch(/input\[type="checkbox"\]\s*\{[^}]*accent-color:\s*var\(--accent\);/);
+  });
   it("palette Tailwind par défaut retirée", () => {
     expect(css).toMatch(/@theme\s*\{[^}]*--color-\*:\s*initial;/);
   });

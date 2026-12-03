@@ -185,12 +185,16 @@ watch(
 /** Fiche du téléphone d'après le formulaire en cours. */
 const preview = computed(() =>
   store.state
-    ? previewExercise(toRaw(store.state).studio, {
-        slug: form.slug,
-        ...payload().data,
-        cues: payload().cues,
-        notes: form.notes,
-      })
+    ? previewExercise(
+        toRaw(store.state).studio,
+        {
+          slug: form.slug,
+          ...payload().data,
+          cues: payload().cues,
+          notes: form.notes,
+        },
+        toRaw(store.state).errors,
+      )
     : undefined,
 );
 const title = computed(() => (creating.value ? "Nouvel exercice" : form.name || props.slug || ""));

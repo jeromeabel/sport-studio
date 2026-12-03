@@ -6,7 +6,7 @@ import { currentWeek, gridBlocks, type GridItem } from "../programme";
 
 /**
  * Grille du programme : semaines × jours, groupées par bloc. Chaque case est un bouton qui ouvre
- * le jour (`open`) ; marques « aujourd'hui », « changé » (dose changée par le bloc), jour ouvert.
+ * le jour (`open`), ou le ferme s'il est déjà ouvert (`open(null)`) ; marques « aujourd'hui », « changé » (dose changée par le bloc), jour ouvert.
  */
 const props = defineProps<{
   programme: Programme;
@@ -15,7 +15,7 @@ const props = defineProps<{
   /** Date du jour ouvert dans le panneau. */
   open?: string;
 }>();
-defineEmits<{ open: [date: string] }>();
+defineEmits<{ open: [date: string | null] }>();
 
 const DAY_HEADS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -89,7 +89,7 @@ const icon = (k: GridItem) => (k.activity ? activityIcon(k.activity) : seanceIco
                   d.key ? '' : 'border-dashed',
                   d.date === today ? 'bg-muted' : '',
                 ]"
-                @click="$emit('open', d.date)"
+                @click="$emit('open', d.date === open ? null : d.date)"
               >
                 <span v-if="d.key" class="flex items-start gap-1 font-semibold">
                   <component :is="icon(d.key)" aria-hidden="true" class="mt-0.5 size-4 shrink-0" />

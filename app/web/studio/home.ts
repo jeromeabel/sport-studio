@@ -5,7 +5,6 @@ import type { StudioState } from "./api";
 import { TYPE_LABELS } from "./catalogue";
 import { missingImage } from "./exercise";
 import { itemView } from "./propositions";
-import { doseLine } from "./usage";
 
 const MONTHS = [
   "janvier",
@@ -168,5 +167,3 @@ export function changedRows(
     return { path: c.path, kind: KIND_NAMES[c.kind], name: name ?? c.slug };
   });
 }
-
-export { doseLine };

@@ -57,8 +57,9 @@ const devStudio = import.meta.env.DEV;
         columnar && 'mx-auto w-full max-w-xl border-border bg-background sm:border-x',
       ]"
     >
+      <!-- Studio : sa propre navigation, pas d'en-tête de la PWA au-dessus. -->
       <header
-        v-if="!immersive"
+        v-if="!immersive && !route.path.startsWith('/studio')"
         class="flex items-center justify-between gap-4 border-b border-border px-4 py-2"
       >
         <p class="text-base font-semibold">Sport Studio</p>

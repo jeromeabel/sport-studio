@@ -68,6 +68,21 @@ describe("StepRow", () => {
     expect(paused.findAll("[data-mark]").map((m) => m.text())).toEqual(["en pause"]);
   });
 
+  test("image de posture absente du disque : pas d'<img>, « Sans image »", () => {
+    const w = make(planche, { imageMissing: true });
+    expect(w.find("img").exists()).toBe(false);
+    expect(w.findAll("[data-mark]").map((m) => m.text())).toEqual(["Sans image"]);
+    expect(make(planche).find("img").exists()).toBe(true);
+  });
+
+  test("avertissements glissés dans la ligne : dans le <li> de l'étape", () => {
+    const w = mount(StepRow, {
+      props: { step: planche, exercises, isNew: false, open: false, errors: {} },
+      slots: { default: '<p data-testid="rule-warning">Attention</p>' },
+    });
+    expect(w.get("li").find("[data-testid=rule-warning]").exists()).toBe(true);
+  });
+
   test("nom d'un exercice : émet open-exercise avec le slug", async () => {
     const w = make(planche);
     await w.find("[data-action=open-exercise]").trigger("click");

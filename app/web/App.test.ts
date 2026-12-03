@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
-import { createMemoryHistory } from "vue-router";
+import { createMemoryHistory, createRouter } from "vue-router";
 import { bundleFixture } from "../test/fixtures/bundle";
 import App from "./App.vue";
 import { makeDb } from "./db";
@@ -39,6 +39,24 @@ describe("App", () => {
     expect(link.exists()).toBe(true);
     expect(link.text()).toBe("Studio");
     expect(link.classes()).toEqual(expect.arrayContaining(["min-h-12", "min-w-12"]));
+  });
+
+  test("studio : pas d'en-tête de la PWA au-dessus de la navigation du studio", async () => {
+    appDeps.db = makeDb(crypto.randomUUID());
+    const stub = { template: "<div>vue</div>" };
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/", component: stub },
+        { path: "/studio/:p(.*)*", component: stub },
+      ],
+    });
+    router.push("/studio/seances");
+    await router.isReady();
+    const w = mount(App, { global: { plugins: [router, createPinia()] } });
+    await vi.waitFor(() => expect(w.text()).toContain("vue"));
+    expect(w.find("header").exists()).toBe(false);
+    w.unmount();
   });
 
   test("le lecteur est immersif : ni en-tête ni navigation basse", async () => {

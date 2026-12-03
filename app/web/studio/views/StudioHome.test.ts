@@ -257,7 +257,7 @@ describe("Panneau du jour, enregistrer", () => {
     expect(button(w, "Préparer pour le téléphone")!.classes()).toContain("bg-primary");
     await editNote(w, "Doucement");
     expect(w.text()).toContain("Jour modifié");
-    expect(button(w, "Annuler les modifications")).toBeDefined();
+    expect(button(w, "Annuler")).toBeDefined();
     expect(button(w, "Enregistrer")!.classes()).toContain("bg-primary");
     expect(button(w, "Préparer pour le téléphone")!.classes()).not.toContain("bg-primary");
     // Revenir à la note enregistrée efface la modification.
@@ -268,7 +268,7 @@ describe("Panneau du jour, enregistrer", () => {
   test("Annuler : retour à la note enregistrée", async () => {
     const w = await mountAt();
     await editNote(w, "Doucement");
-    await button(w, "Annuler les modifications")!.trigger("click");
+    await button(w, "Annuler")!.trigger("click");
     expect(w.text()).not.toContain("Jour modifié");
     const input = w.find('[data-testid="day-panel"] [data-field="note"]');
     expect((input.element as HTMLInputElement).value).toBe("");
@@ -400,6 +400,15 @@ describe("Téléphone", () => {
     expect(w.text()).toContain("erreur A");
     expect(button(w, "Charger dans l'appli de cet ordinateur")).toBeUndefined();
   });
+
+  test("compilation qui lève : message clair, bouton rendu", async () => {
+    api.compile.mockRejectedValue(new Error("serveur arrêté"));
+    const w = await mountAt();
+    await button(w, "Préparer pour le téléphone")!.trigger("click");
+    await flushPromises();
+    expect(w.text()).toContain("Préparation impossible : serveur arrêté");
+    expect(button(w, "Préparer pour le téléphone")!.attributes("disabled")).toBeUndefined();
+  });
 });
 
 describe("Charger dans l'appli de cet ordinateur", () => {
@@ -481,6 +490,20 @@ describe("Charger dans l'appli de cet ordinateur", () => {
     expect(w.find('[data-testid="load-result"]').attributes("role")).toBe("alert");
     expect(await appDeps.db.bundle.get("current")).toEqual(previous);
     expect(refreshImportedAt).not.toHaveBeenCalled();
+  });
+
+  test("import qui lève : message clair, rien d'écrasé", async () => {
+    await appDeps.db.bundle.put(previous);
+    api.getBundle.mockRejectedValue(new Error("réseau coupé"));
+    const w = await compiled();
+    await button(w, "Charger dans l'appli de cet ordinateur")!.trigger("click");
+    await vi.waitFor(() => expect(w.find('[data-testid="load-result"]').exists()).toBe(true));
+    expect(w.find('[data-testid="load-result"]').attributes("role")).toBe("alert");
+    expect(w.text()).toContain("Chargement impossible : réseau coupé");
+    expect(await appDeps.db.bundle.get("current")).toEqual(previous);
+    expect(
+      button(w, "Charger dans l'appli de cet ordinateur")!.attributes("disabled"),
+    ).toBeUndefined();
   });
 
   test("hors dev : jamais rendu", async () => {

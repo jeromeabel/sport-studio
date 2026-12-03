@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { PropositionNote } from "../../domain/proposition";
 import { checkStudio } from "../../domain/studio";
 import { loadStudioFiles } from "../../node/load";
-import { exerciseUsage, newExercises, seanceUsage } from "./usage";
+import { doseLine, exerciseUsage, newExercises, seanceUsage } from "./usage";
 
 const { studio } = checkStudio(await loadStudioFiles("app/demo/studio"));
 
@@ -79,4 +79,8 @@ test("seanceUsage : variantes, changement du bloc 2, conseils", () => {
   ]);
   expect(u.programme[0]?.text).toBe("lundi et jeudi, semaines 1 à 4");
   expect(u.conseils.map((c) => c.source)).toEqual(["coach"]);
+});
+
+test("doseLine : dose en une ligne, parties séparées par des virgules", () => {
+  expect(doseLine({ sets: 2, hold: 40, rest: 60 })).toBe("2 × 40 s, repos 60 s");
 });

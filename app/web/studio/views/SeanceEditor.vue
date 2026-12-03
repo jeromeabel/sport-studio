@@ -24,6 +24,7 @@ import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote, saveSeanceDraft, seanceFromProposition } from "../api";
 import { keepSeanceDraft, takeSeanceDraft } from "../draft";
+import { missingImage } from "../exercise";
 import { longDate } from "../home";
 import {
   programmesUsing,
@@ -102,6 +103,11 @@ const invalid = computed(() =>
   props.slug === null ? undefined : store.state?.invalid.find((i) => i.path === path.value),
 );
 const exercises = computed(() => store.state?.studio.exercises ?? []);
+/** Une image de posture de l'exercice de l'étape manque sur le disque. */
+function imageMissing(slug: string | undefined): boolean {
+  const e = slug ? exercises.value.find((x) => x.slug === slug) : undefined;
+  return !!e && missingImage(store.state?.errors ?? [], e);
+}
 const usedIn = computed(() =>
   store.state && props.slug ? programmesUsing(store.state.studio, props.slug) : [],
 );
@@ -219,6 +225,7 @@ const preview = computed(() =>
         toRaw(store.state).studio,
         { slug: slug.value, notes: form.body, ...seancePayload(form).data },
         studioClock.today(),
+        toRaw(store.state).errors,
       )
     : undefined,
 );
@@ -772,6 +779,7 @@ async function reload(): Promise<void> {
                 :is-new="!!step.slug && fresh.has(step.slug)"
                 :open="openStep === step.id"
                 :errors="stepErrors(step.id)"
+                :image-missing="imageMissing(step.slug)"
                 @update:step="replaceStep(pi, si, $event)"
                 @toggle="toggleStep(step.id)"
                 @up="edit((s) => moveStep(s, step.id, -1))"
@@ -779,8 +787,9 @@ async function reload(): Promise<void> {
                 @remove="edit((s) => removeStep(s, step.id))"
                 @open-exercise="openExercise($event, phase.title)"
                 @valid="setValid(step.id, $event)"
-              />
-              <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
+              >
+                <RuleWarnings :warnings="warnings" :path="`step:${step.id}`" />
+              </StepRow>
             </template>
           </ol>
 

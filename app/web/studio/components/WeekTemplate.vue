@@ -98,7 +98,7 @@ function add(day: Day): void {
           type="button"
           :aria-pressed="it.main === true"
           data-action="main"
-          class="self-start rounded-md border border-border px-1 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          class="self-start rounded-md border border-border px-1 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
           @click="emit('main', d, i)"
         >
           principal

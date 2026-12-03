@@ -205,6 +205,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Cases à cocher natives : l'accent du thème, jamais le bleu du navigateur. */
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
 ::selection {
   background: var(--accent);
   color: var(--accent-foreground);

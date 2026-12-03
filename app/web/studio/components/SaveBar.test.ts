@@ -27,6 +27,14 @@ describe("SaveBar", () => {
     expect(w.emitted("cancel")).toHaveLength(1);
   });
 
+  test("libellé d'annulation personnalisable", async () => {
+    const w = mount(SaveBar, { props: { dirty: true, changes: [], cancelLabel: "Annuler" } });
+    const b = w.findAll("button").find((x) => x.text() === "Annuler")!;
+    await b.trigger("click");
+    expect(w.emitted("cancel")).toHaveLength(1);
+    expect(w.text()).not.toContain("Annuler les modifications");
+  });
+
   test("libellés personnalisables", () => {
     const w = mount(SaveBar, {
       props: { dirty: false, changes: [], cleanLabel: "Rien à enregistrer" },

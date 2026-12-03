@@ -33,7 +33,7 @@ function toggle(d: Day): void {
       :aria-pressed="on(d)"
       :aria-label="d"
       :data-day="d"
-      class="size-8 rounded-md border border-border text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+      class="size-8 rounded-md border border-border text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
       @click="toggle(d)"
     >
       {{ LETTERS[d] }}

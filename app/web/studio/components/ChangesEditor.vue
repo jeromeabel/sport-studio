@@ -2,7 +2,8 @@
 import { computed, reactive, ref, useId, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import type { Change, Dose } from "../../../domain/schema";
-import { doseLine, type ChangeTarget } from "../programme";
+import type { ChangeTarget } from "../programme";
+import { doseLine } from "../usage";
 import DoseFields from "./DoseFields.vue";
 
 /**

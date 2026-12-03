@@ -70,6 +70,12 @@ test("légende et consigne ; clic sur une case → open(date)", async () => {
   expect(w.emitted("open")).toEqual([["2026-12-01"]]);
 });
 
+test("clic sur le jour ouvert → open(null) : il se ferme", async () => {
+  const w = grid({ open: "2026-12-01" });
+  await cell(w, "2026-12-01").trigger("click");
+  expect(w.emitted("open")).toEqual([[null]]);
+});
+
 test("erreurs de résolution affichées au-dessus de la grille", () => {
   const broken = structuredClone(demo);
   broken.blocks[1]!.changes.push({ seance: "renfo-demo", step: "absente", dose: { sets: 1 } });

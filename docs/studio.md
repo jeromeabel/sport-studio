@@ -45,8 +45,8 @@ téléphone, ou panneau d'un jour), et en bas une barre d'enregistrement qui dit
 Une liste à gauche (recherche, filtres), la fiche ou le détail au centre, l'aperçu téléphone à
 droite. La fiche montre où l'exercice ou la séance sert (« Utilisé dans », « Utilisée dans ») ;
 une séance montre aussi ses versions courtes. La liste des séances est une **bibliothèque** en
-groupes : légères (proposées par l'imprévu), dans un programme, hors programme ; « Accès rapide »
-reste à part.
+groupes : « Dans le programme », « Accès rapide », « Autres » ; les versions courtes sont rangées
+sous leur séance.
 
 ### Éditeur de séance
 

@@ -44,6 +44,30 @@ describe("previewSeance", () => {
     expect(p.plan.find((s) => s.step.id === "gainage")?.caution).toBe(true);
   });
 
+  test("étapes en pause comptées", () => {
+    expect(previewSeance(studio, seance("renfo-demo"), "2026-12-15").paused).toBe(0);
+    const base = seance("renfo-demo");
+    const form: Seance = {
+      ...base,
+      phases: base.phases.map((ph) => ({
+        ...ph,
+        steps: ph.steps.map((s) =>
+          s.id === "pont" || s.id === "planche" ? { ...s, status: "paused" as const } : s,
+        ),
+      })),
+    };
+    expect(previewSeance(studio, form, "2026-12-15").paused).toBe(2);
+  });
+
+  test("posture : URL du studio ; image absente du disque → ni URL ni posture au plan", () => {
+    const ok = previewSeance(studio, seance("renfo-demo"), "2026-12-15");
+    expect(stepOf(ok, "planche")?.posture).toContain("planche.png");
+    const missing = ["catalogue/planche.md : postures.0.image : catalogue/planche.png introuvable"];
+    const p = previewSeance(studio, seance("renfo-demo"), "2026-12-15", missing);
+    expect(stepOf(p, "planche")?.posture).toBeUndefined();
+    expect(p.plan.find((s) => s.step.id === "planche")?.exo?.postures).toEqual([]);
+  });
+
   test("titre, sous-titre, exo", () => {
     const p = previewSeance(studio, seance("renfo-demo"), "2026-12-15");
     expect(p.title).toBe("Renfo démo");
@@ -74,5 +98,11 @@ describe("previewExercise", () => {
     expect(p.conseils[0]).toContain("Garder le souffle calme");
     expect(p.posture?.label).toBe(e.postures[0]!.label);
     expect(p.posture?.url).toContain(e.postures[0]!.image);
+  });
+
+  test("image absente du disque : pas de posture", () => {
+    const e = studio.exercises.find((x) => x.slug === "planche")!;
+    const missing = ["catalogue/planche.md : postures.0.image : catalogue/planche.png introuvable"];
+    expect(previewExercise(studio, e, missing).posture).toBeUndefined();
   });
 });

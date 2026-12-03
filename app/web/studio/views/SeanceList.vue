@@ -96,7 +96,7 @@ watch(
 );
 const preview = computed(() =>
   studio.value && seance.value
-    ? previewSeance(studio.value, seance.value, studioClock.today())
+    ? previewSeance(studio.value, seance.value, studioClock.today(), store.state?.errors)
     : undefined,
 );
 

@@ -263,6 +263,9 @@ const changedLine = computed(() => {
   return `${what} depuis le dernier bundle, le ${longDateTime(b.builtAt)}.`;
 });
 
+/** Raison lisible d'une exception (réseau, serveur arrêté, base locale). */
+const reason = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
 const compiling = ref(false);
 const compiled = ref(false);
 const result = ref<{ ok: boolean; lines: string[] } | null>(null);
@@ -280,6 +283,9 @@ async function prepare(): Promise<void> {
       : { ok: false, lines: res.errors?.length ? res.errors : [res.error] };
     // L'état porte la date du bundle et les notes modifiées depuis.
     if (res.ok) await store.load();
+  } catch (e) {
+    compiled.value = false;
+    result.value = { ok: false, lines: [`Préparation impossible : ${reason(e)}`] };
   } finally {
     compiling.value = false;
   }
@@ -313,6 +319,8 @@ async function loadInApp(): Promise<void> {
       lines: [at ? `L'appli montre le bundle chargé le ${ddmmyyyy(at)}.` : imported.summary],
     };
     await refreshImportedAt();
+  } catch (e) {
+    loadResult.value = { ok: false, lines: [`Chargement impossible : ${reason(e)}`] };
   } finally {
     loading.value = false;
   }
@@ -537,6 +545,7 @@ async function loadInApp(): Promise<void> {
             :changes="[]"
             :busy="busy"
             dirty-label="Jour modifié"
+            cancel-label="Annuler"
             @cancel="cancel"
           >
             <template #actions>
