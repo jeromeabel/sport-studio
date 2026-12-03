@@ -46,6 +46,7 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 - [Guide d'utilisation](docs/guide.md) : ordinateur, build, téléphone, vérifier l'appli.
 - [Formats de données](docs/donnees.md) : exercice, dose, séance, programme, bundle, journal, commandes.
 - [Utiliser l'appli sur le téléphone](docs/telephone.md) : installer, importer, faire une séance, exporter.
+- [Sources d'exercices](docs/sources.md) : ajouter vidéos, pages, PDF et images, index, de la source au catalogue.
 - [Le studio](docs/studio.md) : éditeurs d'exercices, de séances et de programmes (dev seulement).
 
 ## État
