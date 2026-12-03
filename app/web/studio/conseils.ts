@@ -115,11 +115,12 @@ export const sameConseilForm = (a: ConseilForm, b: ConseilForm): boolean => deep
 /** La ligne telle que le téléphone l'affiche (préfixe de source compris) ; vide si inactive ou sans texte. */
 export function conseilPhoneLine(f: ConseilForm): string {
   if (!f.active || !f.text.trim() || !f.target) return "";
+  const anchor = formAnchor(f);
   const [line] = conseilLines(
-    [{ id: "form", source: f.source, date: f.date, anchor: formAnchor(f), text: f.text }],
-    formAnchor(f),
+    [{ id: "form", source: f.source, date: f.date, anchor, text: f.text }],
+    anchor,
     { all: true, moi: true, soignant: true, coach: true },
-    { max: maxShown(formAnchor(f)) },
+    { max: maxShown(anchor) },
   );
   return line ? `${line.prefix} ${line.text}` : "";
 }

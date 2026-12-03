@@ -345,6 +345,25 @@ describe("dayStatus avec imprévu", () => {
     expect(dayStatus({ ...base, entries: e })).toBe("done");
   });
 
+  test("séance arrêtée puis activité `replaces` : faite ; séance arrêtée à la place d'une activité : non", () => {
+    const activity: JournalEntry = {
+      kind: "activity",
+      id: "a",
+      date: "2026-11-23",
+      label: "Footing",
+      activity: "footing",
+      replaces: "renfo",
+    };
+    expect(isItemDone({ seance: "renfo" }, "2026-11-23", [stoppedEntry(), activity])).toBe(true);
+    expect(
+      isItemDone(
+        { activity: "marche", label: "Marche" },
+        "2026-11-23",
+        [stoppedEntry("renfo", "marche")],
+      ),
+    ).toBe(false);
+  });
+
   test("séance arrêtée à la place de la séance prévue : pas faite", () => {
     const e = [stoppedEntry("mixte", "renfo")];
     expect(isItemDone({ seance: "renfo" }, "2026-11-23", e)).toBe(false);

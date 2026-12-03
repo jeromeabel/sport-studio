@@ -149,16 +149,14 @@ export function sameActivity(
 export function isItemDone(item: DayItem, date: string, entries: JournalEntry[]): boolean {
   return entries.some((e) => {
     if (e.date !== date) return false;
+    // Une séance arrêtée ne fait ni ne remplace rien.
+    const seance = e.kind === "seance" && e.status !== "stopped";
+    const replacer = seance || e.kind === "activity";
     if ("seance" in item)
-      return (
-        (e.kind === "seance" && e.status !== "stopped" && e.seance === item.seance) ||
-        (((e.kind === "seance" && e.status !== "stopped") || e.kind === "activity") &&
-          e.replaces === item.seance)
-      );
+      return (seance && e.seance === item.seance) || (replacer && e.replaces === item.seance);
     return (
       (e.kind === "activity" && sameActivity(e, item)) ||
-      (e.kind === "seance" && e.status !== "stopped" && e.replaces === item.activity) ||
-      (e.kind === "activity" && e.replaces === item.activity)
+      (replacer && e.replaces === item.activity)
     );
   });
 }
