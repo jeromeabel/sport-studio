@@ -2,8 +2,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { ref } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { checkStudio } from "../../../domain/studio";
+import { loadStudioFiles } from "../../../node/load";
 import type { StudioState } from "../api";
+import type { PhoneTarget } from "../phone";
 import { useStudioStore } from "../store";
 import ExerciseEditor from "./ExerciseEditor.vue";
 
@@ -49,11 +53,16 @@ const state: StudioState = {
 };
 
 const Stub = { template: "<div />" };
+const demo = checkStudio(await loadStudioFiles("app/demo/studio")).studio;
 
 // Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null, initial: StudioState = state) {
+async function mountEditor(
+  slug: string | null,
+  initial: StudioState = state,
+  phoneTarget = ref<PhoneTarget>({ kind: "accueil" }),
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -66,7 +75,10 @@ async function mountEditor(slug: string | null, initial: StudioState = state) {
   await router.isReady();
   const store = useStudioStore();
   store.state = structuredClone(initial);
-  const w = mount(ExerciseEditor, { props: { slug }, global: { plugins: [router] } });
+  const w = mount(ExerciseEditor, {
+    props: { slug },
+    global: { plugins: [router], provide: { studioPhoneTarget: phoneTarget } },
+  });
   await flushPromises();
   return { w, router };
 }
@@ -163,6 +175,90 @@ describe("ExerciseEditor", () => {
     await flushPromises();
     expect(w.find("[data-testid=modified-banner]").exists()).toBe(true);
     expect((w.find("[data-field=reps]").element as HTMLInputElement).value).toBe("12-8");
+  });
+});
+
+describe("ExerciseEditor : fiche", () => {
+  const demoState: StudioState = {
+    ...state,
+    studio: demo,
+    versions: { "catalogue/planche.md": "v1" },
+    comments: {},
+  };
+  const button = (w: Awaited<ReturnType<typeof mountEditor>>["w"], label: string) =>
+    w.findAll("button").find((b) => b.text() === label)!;
+
+  test("fil « Exercices › Planche », partage et chemin, sections", async () => {
+    const { w } = await mountEditor("planche");
+    const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
+    expect(crumb.text()).toBe("Exercices›Planche");
+    expect(crumb.get("a").attributes("href")).toBe("/studio/exercices");
+    expect(w.get("h1").text()).toBe("Planche");
+    expect(w.text()).toContain("Public · catalogue/planche.md");
+    expect(w.text()).not.toContain("← Exercices");
+    expect(w.findAll("h2").map((h) => h.text())).toEqual([
+      "Identité",
+      "Corps",
+      "Dose par défaut",
+      "Postures",
+      "Consignes",
+      "Utilisé dans",
+      "Aperçu téléphone",
+    ]);
+    expect(w.text()).toContain("la séance peut la changer");
+    expect(w.text()).toContain("3 × 30 s");
+  });
+
+  test("ouverte : la cible du téléphone est l'exercice", async () => {
+    const target = ref<PhoneTarget>({ kind: "accueil" });
+    await mountEditor("planche", state, target);
+    expect(target.value).toEqual({ kind: "exercice", slug: "planche" });
+  });
+
+  test("sans image : « Aucune image. Déposer un PNG, ou pnpm exo:image. »", async () => {
+    const missing = structuredClone(state);
+    missing.errors = [
+      "catalogue/planche.md : postures.0.image : catalogue/planche.png introuvable",
+    ];
+    const { w } = await mountEditor("planche", missing);
+    expect(w.text()).toContain("Aucune image. Déposer un PNG, ou pnpm exo:image.");
+    const { w: ok } = await mountEditor("planche");
+    expect(ok.text()).not.toContain("Aucune image.");
+  });
+
+  test("« Utilisé dans » : séances, programme, conseil ; suppression refusée", async () => {
+    const { w } = await mountEditor("planche", demoState);
+    const used = w.get("[data-testid=usage]");
+    expect(used.text()).toContain("Renfo démo");
+    expect(used.text()).toContain("Corps");
+    expect(used.text()).toContain("2 × 30 s, repos 60 s");
+    expect(used.find('a[href="/studio/seances/renfo-demo"]').exists()).toBe(true);
+    expect(used.text()).toContain(
+      "Démo : lundi et jeudi, semaines 1 à 4 ; samedi, semaines 1 et 2",
+    );
+    expect(used.text()).toContain("Conseil");
+    expect(w.text()).toContain("Utilisé : la suppression est refusée.");
+    expect(button(w, "Supprimer").attributes("disabled")).toBeDefined();
+  });
+
+  test("inutilisé : « Utilisé nulle part. », « Supprimer » actif", async () => {
+    const { w } = await mountEditor("planche");
+    expect(w.get("[data-testid=usage]").text()).toContain("Utilisé nulle part.");
+    expect(w.text()).not.toContain("la suppression est refusée");
+    expect(button(w, "Supprimer").attributes("disabled")).toBeUndefined();
+  });
+
+  test("barre : « Aucune modification », puis « Modifié » et le résumé des changements", async () => {
+    const { w } = await mountEditor("planche");
+    expect(w.text()).toContain("Aucune modification");
+    expect(button(w, "Enregistrer").attributes("disabled")).toBeDefined();
+    await w.get("[data-field=name]").setValue("Planche haute");
+    const bar = w.get("[role=status]");
+    expect(bar.text()).toContain("Modifié");
+    expect(bar.text()).toContain("Nom : Planche → Planche haute");
+    expect(button(w, "Enregistrer").attributes("disabled")).toBeUndefined();
+    await button(w, "Annuler les modifications").trigger("click");
+    expect(w.text()).toContain("Aucune modification");
   });
 });
 
@@ -288,6 +384,19 @@ describe("ExerciseEditor : détour depuis une séance", () => {
       data: { name: "Planche haute" },
     });
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/gainage/exercice/planche");
+  });
+
+  test("barre du détour : « Exercice modifié » et le résumé des changements", async () => {
+    const { w } = await mountFrom("seance");
+    await w.get("[data-field=name]").setValue("Planche haute");
+    const bar = w.get("[role=status]");
+    expect(bar.text()).toContain("Exercice modifié");
+    expect(bar.text()).toContain("Nom : Planche → Planche haute");
+  });
+
+  test("détour : pas de liste des exercices", async () => {
+    const { w } = await mountFrom("seance");
+    expect(w.find("[data-testid=exercises]").exists()).toBe(false);
   });
 
   test("proposition : « Revenir à la séance » rouvre la proposition dans l'éditeur", async () => {

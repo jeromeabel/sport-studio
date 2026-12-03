@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
-
-export type PostureRow = { image: string; label: string; url: string; file?: File };
+import type { PostureRow } from "../exercise";
 
 /**
  * Postures d'un exercice : libellé, ordre, retrait (liste modifiée en place) ; les PNG déposés ou
@@ -25,7 +24,7 @@ function onPick(e: Event): void {
 
 <template>
   <fieldset class="flex flex-col gap-2">
-    <legend class="mb-1 text-sm text-muted-foreground">Postures</legend>
+    <legend class="sr-only">Postures</legend>
     <div
       v-for="(p, i) in postures"
       :key="`${i}-${p.url}`"

@@ -19,26 +19,19 @@ import {
 } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../../domain/kit";
-import {
-  EQUIPMENT,
-  EXERCISE_TYPES,
-  PLACES,
-  type Dose,
-  type Equipment,
-  type Exercise,
-  type Place,
-} from "../../../domain/schema";
+import { EQUIPMENT, EXERCISE_TYPES, PLACES, type Exercise } from "../../../domain/schema";
 import { nextImageName, slugify } from "../../../domain/studio-edit";
 import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
 import { dropSeanceDraft, hasSeanceDraft } from "../draft";
 import { deepEqual } from "../equal";
+import { exerciseChanges, missingImage, type ExerciseForm } from "../exercise";
 import type { PhoneTarget } from "../phone";
 import { previewExercise } from "../preview";
 import { useStudioStore } from "../store";
+import { doseLine, exerciseUsage } from "../usage";
 import { useNoteEditor } from "../useNoteEditor";
 import DoseFields from "../components/DoseFields.vue";
-import ExercisePreview from "../components/ExercisePreview.vue";
-import PostureList, { type PostureRow } from "../components/PostureList.vue";
+import PostureList from "../components/PostureList.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
@@ -59,24 +52,8 @@ const props = defineProps<{
 const store = useStudioStore();
 const router = useRouter();
 
-type Posture = PostureRow;
-type Form = {
-  name: string;
-  slug: string;
-  type: (typeof EXERCISE_TYPES)[number];
-  zones: string[];
-  equipment: Equipment[];
-  place: Place | "";
-  dose: Dose | undefined;
-  doseNote: string;
-  postures: Posture[];
-  cues: string[];
-  notes: string;
-  private: boolean;
-};
-
 const creating = computed(() => props.slug === null);
-const form = reactive<Form>({
+const form = reactive<ExerciseForm>({
   name: "",
   slug: "",
   type: "renfo",
@@ -93,6 +70,8 @@ const form = reactive<Form>({
 const loaded = ref(false);
 const base = ref<string | null>(null);
 const snapshot = ref<unknown>(null);
+/** Formulaire tel qu'enregistré : la barre résume ce qui a changé depuis. */
+const before = ref<ExerciseForm>(copyForm());
 const slugTouched = ref(false);
 const doseValid = ref(true);
 /** Incrémenté à chaque remplissage du formulaire : efface une saisie de dose invalide. */
@@ -132,6 +111,16 @@ function payload() {
     notes: form.notes,
   };
 }
+function copyForm(): ExerciseForm {
+  return JSON.parse(JSON.stringify(form)) as ExerciseForm;
+}
+/** Le formulaire devient la référence : plus rien de modifié. */
+function remember(): void {
+  snapshot.value = frozen();
+  before.value = copyForm();
+}
+const changes = computed(() => (creating.value ? [] : exerciseChanges(before.value, form)));
+
 /** Copie figée du payload (le formulaire est un proxy Vue, partagé avec `form.dose`). */
 const frozen = () => JSON.parse(JSON.stringify(payload())) as unknown;
 // Une dose invalide en saisie n'atteint pas `form.dose` : elle compte quand même comme modifiée.
@@ -189,7 +178,7 @@ const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "a
 watch(
   () => props.slug,
   (s) => {
-    if (props.from && s) phoneTarget.value = { kind: "exercice", slug: s };
+    if (s) phoneTarget.value = { kind: "exercice", slug: s };
   },
   { immediate: true },
 );
@@ -204,17 +193,32 @@ const preview = computed(() =>
       })
     : undefined,
 );
-const crumbs = computed(() =>
+const title = computed(() => (creating.value ? "Nouvel exercice" : form.name || props.slug || ""));
+const crumbs = computed(() => [
   props.from && back.value
-    ? [
-        {
-          label: props.from.title,
-          to: back.value,
-          ...(props.from.phase ? { note: `· étape ${props.from.phase}` } : {}),
-        },
-        { label: form.name || props.slug || "" },
-      ]
-    : [],
+    ? {
+        label: props.from.title,
+        to: back.value,
+        ...(props.from.phase ? { note: `· étape ${props.from.phase}` } : {}),
+      }
+    : { label: "Exercices", to: "/studio/exercices" },
+  { label: title.value },
+]);
+const summary = computed(() =>
+  !creating.value && loaded.value
+    ? `${form.private ? "Privé" : "Public"} · ${path.value}`
+    : undefined,
+);
+/** Séances, programme et conseils qui citent l'exercice ; utilisé par une séance = non supprimable. */
+const usage = computed(() =>
+  store.state && props.slug ? exerciseUsage(toRaw(store.state).studio, props.slug) : undefined,
+);
+const used = computed(() => (usage.value?.seances.length ?? 0) > 0);
+const noImage = computed(
+  () =>
+    form.postures.length === 0 ||
+    (!creating.value &&
+      missingImage(store.state?.errors ?? [], { slug: form.slug, private: form.private })),
 );
 /** « Annuler les modifications » de la barre : le formulaire reprend la note. */
 function cancel(): void {
@@ -239,7 +243,7 @@ function fill(e: Exercise): void {
     private: e.private,
   });
   base.value = store.version(exercisePath(e.slug, e.private));
-  snapshot.value = frozen();
+  remember();
   conflict.value = false;
   loaded.value = true;
 }
@@ -264,7 +268,7 @@ watch(
 
 onMounted(() => {
   if (!store.state) void store.load();
-  if (creating.value) snapshot.value = frozen();
+  if (creating.value) remember();
 });
 onBeforeUnmount(() => objectUrls.forEach((u) => URL.revokeObjectURL(u)));
 
@@ -355,7 +359,7 @@ async function save(): Promise<void> {
     if (!res.ok) return showFailure(res);
     store.apply(res.data);
     base.value = store.version(path.value);
-    snapshot.value = frozen();
+    remember();
   } finally {
     busy.value = false;
   }
@@ -391,19 +395,16 @@ async function reload(): Promise<void> {
   loaded.value = false;
   if (exercise.value) fill(exercise.value);
 }
+
+const h2 = "text-lg font-semibold";
+const lab = "text-sm text-muted-foreground";
+const field = "rounded-md border border-border bg-background px-2 py-1";
 </script>
 
 <template>
-  <!-- Détour : la fiche prend la place de l'éditeur de séance (fil, barre, aperçu à droite) ;
-       sinon l'éditeur seul. Un élément natif ne rend que le contenu par défaut. -->
-  <component
-    :is="from ? StudioPage : 'section'"
-    v-bind="from ? { crumbs, title: form.name || slug || '' } : { class: 'flex flex-col gap-4' }"
-  >
-    <RouterLink v-if="!from" to="/studio/exercices" class="text-sm underline underline-offset-4">
-      ← Exercices
-    </RouterLink>
-
+  <!-- Fiche d'un exercice : sous la liste (route enfant) ou en détour depuis une étape, à la place
+       de l'éditeur de séance (fil vers la séance). Aperçu du téléphone à droite. -->
+  <StudioPage :crumbs="crumbs" :title="title" :summary="summary">
     <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />
     <p v-else-if="!creating && store.state && !exercise">Exercice « {{ slug }} » introuvable.</p>
 
@@ -428,58 +429,36 @@ async function reload(): Promise<void> {
         </ul>
       </div>
 
-      <div :class="from ? 'contents' : 'grid grid-cols-[minmax(0,1fr)_20rem] gap-8'">
-        <form id="ex-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
-          <h1 v-if="!from" class="text-xl font-semibold">
-            {{ creating ? "Nouvel exercice" : form.name || slug }}
-          </h1>
-
-          <div class="flex flex-col gap-1">
-            <label for="ex-name" class="text-sm text-muted-foreground">Nom</label>
-            <input
-              id="ex-name"
-              v-model="form.name"
-              data-field="name"
-              class="rounded-md border border-border bg-background px-2 py-1"
-            />
-            <p v-if="fieldError('name')" data-error="name" class="text-sm text-destructive">
-              {{ fieldError("name") }}
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label for="ex-slug" class="text-sm text-muted-foreground">
-              Slug (nom du fichier{{ creating ? ", figé au premier enregistrement" : "" }})
-            </label>
-            <input
-              id="ex-slug"
-              v-model="form.slug"
-              data-field="slug"
-              :readonly="!creating"
-              class="rounded-md border border-border bg-background px-2 py-1 read-only:text-muted-foreground"
-              @input="slugTouched = true"
-            />
-            <p v-if="creating && form.slug && slugError" class="text-sm text-destructive">
-              {{ slugError }}
-            </p>
-          </div>
-
-          <label v-if="creating" class="flex items-center gap-2 text-sm">
-            <input v-model="form.private" type="checkbox" data-field="private" />
-            Privé (data/catalogue/) — à publier ensuite
-          </label>
-          <p v-else class="text-sm text-muted-foreground">
-            {{ form.private ? "Privé" : "Public" }} · {{ path }}
-          </p>
-
-          <div class="flex gap-4">
+      <form id="ex-form" class="flex flex-col gap-8" novalidate @submit.prevent="save">
+        <section class="flex flex-col gap-4" aria-labelledby="ex-identite">
+          <h2 id="ex-identite" :class="h2">Identité</h2>
+          <div class="grid grid-cols-2 gap-4">
             <div class="flex flex-col gap-1">
-              <label for="ex-type" class="text-sm text-muted-foreground">Type</label>
-              <select
-                id="ex-type"
-                v-model="form.type"
-                class="rounded-md border border-border bg-background px-2 py-1"
-              >
+              <label for="ex-name" :class="lab">Nom</label>
+              <input id="ex-name" v-model="form.name" data-field="name" :class="field" />
+              <p v-if="fieldError('name')" data-error="name" class="text-sm text-destructive">
+                {{ fieldError("name") }}
+              </p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="ex-slug" :class="lab">
+                Slug (nom du fichier{{ creating ? ", figé au premier enregistrement" : "" }})
+              </label>
+              <input
+                id="ex-slug"
+                v-model="form.slug"
+                data-field="slug"
+                :readonly="!creating"
+                :class="[field, 'read-only:text-muted-foreground']"
+                @input="slugTouched = true"
+              />
+              <p v-if="creating && form.slug && slugError" class="text-sm text-destructive">
+                {{ slugError }}
+              </p>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="ex-type" :class="lab">Type</label>
+              <select id="ex-type" v-model="form.type" :class="field">
                 <option v-for="t in EXERCISE_TYPES" :key="t" :value="t">
                   {{ TYPE_LABELS[t] }}
                 </option>
@@ -488,118 +467,147 @@ async function reload(): Promise<void> {
                 {{ fieldError("type") }}
               </p>
             </div>
-            <div class="flex flex-col gap-1">
-              <label for="ex-place" class="text-sm text-muted-foreground">Lieu</label>
-              <select
-                id="ex-place"
-                v-model="form.place"
-                class="rounded-md border border-border bg-background px-2 py-1"
-              >
-                <option value="">indifférent</option>
-                <option v-for="p in PLACES" :key="p" :value="p">{{ PLACE_LABELS[p] }}</option>
-              </select>
+            <div class="flex flex-col items-start gap-1">
+              <span :class="lab">Partage</span>
+              <label v-if="creating" class="flex min-h-9 items-center gap-2 text-sm">
+                <input v-model="form.private" type="checkbox" data-field="private" />
+                Privé (data/catalogue/) — à publier ensuite
+              </label>
+              <template v-else>
+                <span class="flex min-h-9 items-center">
+                  {{ form.private ? "Privé (data/catalogue/)" : "Public (catalogue/)" }}
+                </span>
+                <Button
+                  v-if="form.private"
+                  type="button"
+                  variant="outline"
+                  :disabled="busy || dirty"
+                  :title="dirty ? 'Enregistrer d\'abord' : undefined"
+                  data-testid="publish"
+                  @click="publishIt"
+                >
+                  Publier
+                </Button>
+              </template>
             </div>
           </div>
+        </section>
 
+        <section class="flex flex-col gap-4" aria-labelledby="ex-corps">
+          <h2 id="ex-corps" :class="h2">Corps</h2>
           <ListEditor v-model="form.zones" label="Zones" :suggestions="zoneSuggestions" />
-
           <fieldset class="flex flex-wrap gap-x-4 gap-y-1">
-            <legend class="mb-1 text-sm text-muted-foreground">Matériel</legend>
+            <legend :class="['mb-1', lab]">Matériel</legend>
             <label v-for="e in EQUIPMENT" :key="e" class="flex items-center gap-1 text-sm">
               <input v-model="form.equipment" type="checkbox" :value="e" />
               {{ EQUIPMENT_LABELS[e] }}
             </label>
           </fieldset>
-
-          <div class="flex flex-col gap-1">
-            <span class="text-sm text-muted-foreground">Dose par défaut</span>
-            <DoseFields v-model="form.dose" :reset-key="fillCount" @valid="doseValid = $event" />
-            <p v-if="fieldError('dose')" class="text-sm text-destructive">
-              {{ fieldError("dose") }}
-            </p>
+          <div class="flex flex-col items-start gap-1">
+            <label for="ex-place" :class="lab">Lieu</label>
+            <select id="ex-place" v-model="form.place" :class="field">
+              <option value="">indifférent</option>
+              <option v-for="p in PLACES" :key="p" :value="p">{{ PLACE_LABELS[p] }}</option>
+            </select>
           </div>
+        </section>
 
+        <section class="flex flex-col gap-4" aria-labelledby="ex-dose">
+          <h2 id="ex-dose" :class="h2">Dose par défaut</h2>
+          <p class="text-sm text-muted-foreground">
+            {{ form.dose ? doseLine(form.dose) : "Aucune dose" }} — la séance peut la changer.
+          </p>
+          <DoseFields v-model="form.dose" :reset-key="fillCount" @valid="doseValid = $event" />
+          <p v-if="fieldError('dose')" class="text-sm text-destructive">
+            {{ fieldError("dose") }}
+          </p>
           <div class="flex flex-col gap-1">
-            <label for="ex-dose-note" class="text-sm text-muted-foreground">
-              Note de dose (texte libre)
-            </label>
-            <input
-              id="ex-dose-note"
-              v-model="form.doseNote"
-              class="rounded-md border border-border bg-background px-2 py-1"
-            />
+            <label for="ex-dose-note" :class="lab">Note de dose (texte libre)</label>
+            <input id="ex-dose-note" v-model="form.doseNote" :class="field" />
           </div>
+        </section>
 
+        <section class="flex flex-col gap-4" aria-labelledby="ex-postures">
+          <h2 id="ex-postures" :class="h2">Postures</h2>
+          <p v-if="noImage" class="text-sm text-muted-foreground">
+            Aucune image. Déposer un PNG, ou <code>pnpm exo:image</code>.
+          </p>
           <PostureList
             v-model="form.postures"
             :creating="creating"
             :error="fieldError('postures')"
             @files="addFiles"
           />
+        </section>
 
+        <section class="flex flex-col gap-4" aria-labelledby="ex-consignes">
+          <h2 id="ex-consignes" :class="h2">Consignes</h2>
           <ListEditor v-model="form.cues" label="Consignes" />
-
           <div class="flex flex-col gap-1">
-            <label for="ex-notes" class="text-sm text-muted-foreground">Notes libres</label>
-            <textarea
-              id="ex-notes"
-              v-model="form.notes"
-              rows="5"
-              class="rounded-md border border-border bg-background px-2 py-1"
-            />
+            <label for="ex-notes" :class="lab">Notes libres</label>
+            <textarea id="ex-notes" v-model="form.notes" rows="5" :class="field" />
           </div>
+        </section>
+      </form>
 
-          <div v-if="!from" class="flex flex-wrap gap-3">
-            <Button type="submit" :disabled="!canSave" data-testid="save">
-              {{ creating ? "Créer" : "Enregistrer" }}
-            </Button>
-            <template v-if="!creating">
-              <Button
-                v-if="form.private"
-                type="button"
-                variant="outline"
-                :disabled="busy || dirty"
-                :title="dirty ? 'Enregistrer d\'abord' : undefined"
-                data-testid="publish"
-                @click="publishIt"
-              >
-                Publier
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                :disabled="busy"
-                data-testid="delete"
-                @click="remove"
-              >
-                Supprimer
-              </Button>
-            </template>
-          </div>
-        </form>
+      <section v-if="!creating" class="flex flex-col gap-3" aria-labelledby="ex-usage">
+        <h2 id="ex-usage" :class="h2">Utilisé dans</h2>
+        <div data-testid="usage" class="flex flex-col gap-3 text-sm">
+          <template
+            v-if="
+              usage && (usage.seances.length || usage.programme.length || usage.conseils.length)
+            "
+          >
+            <div v-if="usage.seances.length" class="flex flex-col gap-1">
+              <h3 :class="lab">Séances</h3>
+              <ul class="flex flex-col gap-1">
+                <li v-for="s in usage.seances" :key="`${s.slug}-${s.stepId}`">
+                  <RouterLink
+                    :to="`/studio/seances/${s.slug}`"
+                    class="font-semibold underline underline-offset-4"
+                  >
+                    {{ s.title }}
+                  </RouterLink>
+                  <span class="text-muted-foreground">
+                    › {{ s.phase }}{{ s.dose ? ` · ${s.dose}` : "" }}
+                  </span>
+                </li>
+              </ul>
+            </div>
+            <div v-if="usage.programme.length" class="flex flex-col gap-1">
+              <h3 :class="lab">Programme</h3>
+              <ul class="flex flex-col gap-1">
+                <li v-for="p in usage.programme" :key="`${p.slug}-${p.text}`">
+                  {{ p.name }} : {{ p.text }}
+                </li>
+              </ul>
+            </div>
+            <div v-if="usage.conseils.length" class="flex flex-col gap-1">
+              <h3 :class="lab">Conseil</h3>
+              <ul class="flex flex-col gap-1">
+                <li v-for="c in usage.conseils" :key="`${c.slug}-${c.text}`">
+                  {{ c.text }} <span class="text-muted-foreground">· {{ c.source }}</span>
+                </li>
+              </ul>
+            </div>
+          </template>
+          <p v-else class="text-muted-foreground">Utilisé nulle part.</p>
+        </div>
+        <p v-if="used" class="text-sm font-semibold">Utilisé : la suppression est refusée.</p>
+      </section>
+    </template>
 
-        <ExercisePreview
-          v-if="!from"
-          :name="form.name"
-          :dose="form.dose"
-          :dose-note="form.doseNote"
-          :equipment="form.equipment"
-          :place="form.place"
-          :cues="form.cues"
-          :posture="form.postures[0]"
-        />
+    <template #aside>
+      <div class="p-6">
+        <PhonePreview :exercise="preview" :target="phoneTarget" />
       </div>
     </template>
 
-    <template v-if="from" #aside>
-      <aside class="sticky top-0 p-6">
-        <PhonePreview :exercise="preview" :target="phoneTarget" />
-      </aside>
-    </template>
-    <template v-if="from && loaded" #bar>
+    <template v-if="creating || loaded" #bar>
       <SaveBar
+        v-if="from"
         :dirty="dirty"
-        :changes="[]"
+        :changes="changes"
         :busy="busy"
         dirty-label="Exercice modifié"
         hint="Écrit la note de l'exercice tout de suite ; la séance s'enregistre à part."
@@ -621,6 +629,32 @@ async function reload(): Promise<void> {
           </Button>
         </template>
       </SaveBar>
+      <SaveBar v-else :dirty="dirty" :changes="changes" :busy="busy" @cancel="cancel">
+        <template #actions>
+          <Button
+            v-if="!creating"
+            type="button"
+            variant="outline"
+            size="xl"
+            :disabled="busy || used"
+            :title="used ? 'Utilisé : la suppression est refusée.' : undefined"
+            data-testid="delete"
+            @click="remove"
+          >
+            Supprimer
+          </Button>
+          <Button
+            type="submit"
+            form="ex-form"
+            :variant="dirty ? 'default' : 'outline'"
+            size="xl"
+            :disabled="!canSave || !dirty"
+            data-testid="save"
+          >
+            {{ creating ? "Créer" : "Enregistrer" }}
+          </Button>
+        </template>
+      </SaveBar>
     </template>
-  </component>
+  </StudioPage>
 </template>

@@ -215,7 +215,7 @@ function arrow(a: string, b: string): string {
   return ua && ua === ub ? `${a.slice(0, -ua.length - 1)} → ${b}` : `${a} → ${b}`;
 }
 
-function doseChanges(label: string, a: Dose | undefined, b: Dose | undefined): string[] {
+export function doseChanges(label: string, a: Dose | undefined, b: Dose | undefined): string[] {
   if (deepEqualDose(a, b)) return [];
   return (Object.keys(FIELD_LABEL) as (keyof Dose)[]).flatMap((k) => {
     const x = a?.[k];

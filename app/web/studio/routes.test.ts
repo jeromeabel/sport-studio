@@ -20,6 +20,17 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");
   });
 
+  test("la fiche d'un exercice s'ouvre sous la liste, qui reste montée", () => {
+    const r = router.resolve("/studio/exercices/planche");
+    expect(r.matched.map((m) => m.name)).toEqual([
+      undefined,
+      "studio-exercises",
+      "studio-exercise",
+    ]);
+    expect(r.meta.layoutKey).toBe("exercices");
+    expect(router.resolve("/studio/exercices/_nouveau").meta.layoutKey).toBe("exercices");
+  });
+
   test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {
     const r = router.resolve("/studio/exercices/nouveau");
     expect(r.name).toBe("studio-exercise");

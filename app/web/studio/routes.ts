@@ -19,9 +19,27 @@ export const studioRoutes: RouteRecordRaw[] = [
     children: [
       { path: "", name: "studio", component: () => import("./views/StudioHome.vue") },
       {
+        // Liste à gauche, fiche ouverte à droite (enfant). La liste reste montée d'une fiche à
+        // l'autre (`layoutKey`) : recherche et filtres tiennent.
         path: "exercices",
         name: "studio-exercises",
         component: () => import("./views/ExerciseList.vue"),
+        meta: { layoutKey: "exercices" },
+        children: [
+          {
+            // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
+            path: "_nouveau",
+            name: "studio-exercise-new",
+            component: () => import("./views/ExerciseEditor.vue"),
+            props: { slug: null },
+          },
+          {
+            path: ":slug",
+            name: "studio-exercise",
+            component: () => import("./views/ExerciseEditor.vue"),
+            props: (route) => ({ slug: String(route.params.slug) }),
+          },
+        ],
       },
       {
         // Anciens liens et favoris (« Catalogue » avant le lot 11g) : même suite sous `exercices`.
@@ -35,19 +53,6 @@ export const studioRoutes: RouteRecordRaw[] = [
             hash: to.hash,
           };
         },
-      },
-      {
-        // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
-        path: "exercices/_nouveau",
-        name: "studio-exercise-new",
-        component: () => import("./views/ExerciseEditor.vue"),
-        props: { slug: null },
-      },
-      {
-        path: "exercices/:slug",
-        name: "studio-exercise",
-        component: () => import("./views/ExerciseEditor.vue"),
-        props: (route) => ({ slug: String(route.params.slug) }),
       },
       {
         path: "seances",

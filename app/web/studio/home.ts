@@ -2,9 +2,9 @@ import type { PropositionNote } from "../../domain/proposition";
 import type { Studio } from "../../domain/studio";
 import type { JournalRef } from "../../node/propositions";
 import type { StudioState } from "./api";
-import { exercisePath, TYPE_LABELS } from "./catalogue";
+import { TYPE_LABELS } from "./catalogue";
+import { missingImage } from "./exercise";
 import { itemView } from "./propositions";
-import { errorsFor } from "./text";
 import { doseLine } from "./usage";
 
 const MONTHS = [
@@ -124,9 +124,7 @@ export function newExerciseRows(
   return fresh.flatMap(({ slug, in: within }): NewExerciseRow[] => {
     const e = studio.exercises.find((x) => x.slug === slug);
     if (!e) return [];
-    const noImage = errorsFor(errors, exercisePath(e.slug, e.private)).some(
-      (m) => m.includes(" : postures.") && m.endsWith("introuvable"),
-    );
+    const noImage = missingImage(errors, e);
     const where = within.length ? `dans ${within.join(", ")}` : "dans aucune séance";
     return [
       {

@@ -75,6 +75,11 @@ const bundleLabel = computed(() =>
     ? `montre le bundle chargé le ${ddmmyyyy(importedAt.value)}`
     : "aucun bundle chargé",
 );
+// Une vue par note (clé = chemin complet) ; une liste + fiche (`meta.layoutKey`) reste montée et
+// clé sa fiche elle-même.
+const viewKey = computed(() =>
+  typeof route.meta.layoutKey === "string" ? route.meta.layoutKey : route.fullPath,
+);
 const linkClass = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold";
 </script>
 
@@ -119,6 +124,6 @@ const linkClass = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font
     </p>
     <!-- Une vue par note : changer de note (ou créer puis ouvrir) remonte le formulaire ; la
          query aussi (`?suite=`, `?exercice=` pré-remplissent la création). -->
-    <RouterView :key="$route.fullPath" />
+    <RouterView :key="viewKey" />
   </div>
 </template>
