@@ -201,6 +201,8 @@ seules.
 | Souplesse | `move-horizontal` |
 | Pause bureau | `armchair` |
 | Kiné | `hand-heart` |
+| Cardio | `heart-pulse` |
+| Équilibre | `person-standing` (`footprints` est déjà la marche) |
 | Sans type (groupe « Autres ») | `activity` (neutre) |
 
 | Activité libre | Icône |

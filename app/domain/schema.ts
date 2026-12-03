@@ -30,7 +30,15 @@ export const DAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const;
 export const Day = z.enum(DAYS);
 export type Day = z.infer<typeof Day>;
 
-export const EXERCISE_TYPES = ["renfo", "mobilite", "souplesse", "bureau", "kine"] as const;
+export const EXERCISE_TYPES = [
+  "renfo",
+  "mobilite",
+  "souplesse",
+  "bureau",
+  "kine",
+  "cardio",
+  "equilibre",
+] as const;
 
 /** Types de séance : les mêmes que ceux des exercices (liste provisoire). */
 export const SEANCE_TYPES = EXERCISE_TYPES;

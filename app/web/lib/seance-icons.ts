@@ -8,7 +8,9 @@ import {
   Footprints,
   HandFist,
   HandHeart,
+  HeartPulse,
   MoveHorizontal,
+  PersonStanding,
   Rotate3d,
   SportShoe,
 } from "@lucide/vue";
@@ -29,6 +31,8 @@ export const SEANCE_TYPE_LABEL: Record<SeanceType, string> = {
   souplesse: "Souplesse",
   bureau: "Pause bureau",
   kine: "Kiné",
+  cardio: "Cardio",
+  equilibre: "Équilibre",
 };
 
 const SEANCE_TYPE_ICON: Record<SeanceType, Component> = {
@@ -37,6 +41,8 @@ const SEANCE_TYPE_ICON: Record<SeanceType, Component> = {
   souplesse: MoveHorizontal,
   bureau: Armchair,
   kine: HandHeart,
+  cardio: HeartPulse,
+  equilibre: PersonStanding,
 };
 
 export { ACTIVITY_LABEL };

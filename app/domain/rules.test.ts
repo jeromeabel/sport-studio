@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkProgramme, checkSeance, phaseRole, type Warning } from "./rules.ts";
+import { checkProgramme, checkSeance, isHardLegStep, phaseRole, type Warning } from "./rules.ts";
 import type {
   Day,
   Exercise,
@@ -27,6 +27,9 @@ const exercises = [
   exo("pont", "renfo", ["Fessiers"]),
   exo("pompes", "renfo", ["pectoraux"]),
   exo("gainage", "renfo", []),
+  exo("course", "cardio", ["jambes"]),
+  exo("velo-sal", "cardio", ["épaules"]),
+  exo("unipodal", "equilibre", ["jambes"]),
 ];
 
 const seance = (phases: { title: string; steps?: Step[] }[]): SeanceFrontmatter => ({
@@ -146,6 +149,19 @@ describe("checkProgramme : 48 h jambes", () => {
       },
     ]);
   });
+  it("cardio jambes d'affilée : même avertissement que renfo", () => {
+    const run2: Seance = {
+      ...seance([{ title: "Corps", steps: [step({ id: "c-1", slug: "course" })] }]),
+      slug: "course",
+      notes: "",
+    };
+    expect(run(prog({ mar: "course", mer: "course" }), [run2])).toEqual([
+      {
+        path: "day:0:mer",
+        text: "Mardi et mercredi : deux charges dures jambes d'affilée ; viser 48 h entre les deux.",
+      },
+    ]);
+  });
   it("mar / jeu : rien", () => {
     expect(run(prog({ mar: "jambes", jeu: "jambes" }))).toEqual([]);
   });
@@ -181,4 +197,11 @@ describe("checkProgramme : 48 h jambes", () => {
     };
     expect(run(prog({ mar: "jambes", mer: "jambes" }), [s])).toEqual([]);
   });
+});
+
+describe("isHardLegStep : cardio et équilibre", () => {
+  const is = (slug: string) => isHardLegStep(step({ id: "x", slug }), "lun", exercises);
+  it("cardio jambes : charge dure", () => expect(is("course")).toBe(true));
+  it("équilibre jambes : non", () => expect(is("unipodal")).toBe(false));
+  it("cardio hors jambes : non", () => expect(is("velo-sal")).toBe(false));
 });

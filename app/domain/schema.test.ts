@@ -35,6 +35,11 @@ describe("ExerciseFrontmatter", () => {
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.zones).toEqual([]);
   });
+  it("accepte cardio et équilibre, refuse un type inconnu", () => {
+    for (const type of ["cardio", "equilibre"])
+      expect(ExerciseFrontmatter.safeParse({ ...exercise, type }).success).toBe(true);
+    expect(ExerciseFrontmatter.safeParse({ ...exercise, type: "agilite" }).success).toBe(false);
+  });
   it("refuse une clé inconnue", () => {
     expect(ExerciseFrontmatter.safeParse({ ...exercise, status: "paused" }).success).toBe(false);
   });
