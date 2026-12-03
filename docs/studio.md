@@ -15,41 +15,93 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-L'accueil du studio montre d'abord **cette semaine** : le programme en cours (semaine N/M, ou
-« commence le … » / « terminé »), son objectif, les 7 jours avec la **clé** de chacun (l'élément
-`main`, sinon le premier : même règle que le téléphone) et le nombre de propositions du coach à
-trancher. Erreurs des notes et « Compiler » viennent ensuite.
+En-tête, de gauche à droite : **Exercices · Séances · Programme**, puis **Conseils ·
+Propositions** (avec le nombre à trancher). À droite, « Ouvrir dans l'appli » ouvre la PWA de cet
+ordinateur et rappelle l'état du bundle qu'elle a chargé.
 
-| Écran      | Rôle                                                        | Création              |
-| ---------- | ----------------------------------------------------------- | --------------------- |
-| Exercices  | Liste des exercices, éditeur (PNG, postures, dose, repères) | `exercices/_nouveau`  |
-| Séances    | Phases et étapes, doses, jours, ordre                       | `seances/_nouvelle`   |
-| Programmes | Semaine type par bloc, changements, grille semaines × jours | `programmes/_nouveau` |
-| Conseils   | Conseils par ancre (exercice ou séance), éditeur            | `conseils/_nouveau`   |
-| Compiler   | Sur l'accueil du studio : valide les notes, écrit le bundle | -                     |
+Chaque écran a la même mise en page : le contenu à gauche, une colonne à droite (aperçu
+téléphone, ou panneau d'un jour), et en bas une barre d'enregistrement qui dit ce qui a changé
+(« Modifié · Marche sur place : durée 1 → 2 min ») avec « Annuler les modifications » et
+« Enregistrer ». Sans changement, « Enregistrer » reste grisé.
+
+### Accueil
+
+- **À relire** : les propositions du coach encore ouvertes, et les exercices nouveaux qu'elles
+  apportent (« Nouveau », « Sans image »). « Relire » ouvre chacune. Rien n'entre au téléphone
+  avant votre relecture.
+- **Cette semaine** : le programme en cours (semaine N sur M, objectif) et les 7 jours avec la
+  **clé** de chacun (l'élément `main`, sinon le premier : même règle que le téléphone).
+  Aujourd'hui s'ouvre d'office dans le panneau de droite ; cliquer un autre jour l'ouvre à sa
+  place. Le panneau montre la séance principale et sa dose de la semaine, les optionnels et la
+  note du jour ; « Changer la séance », « Ajouter un optionnel » et la note modifient le
+  programme. Un jour modifié affiche « Jour modifié » avec « Annuler » et « Enregistrer ».
+- **Téléphone** : « Préparer pour le téléphone » valide les notes et écrit le bundle, puis
+  `pnpm send` (USB) ou `pnpm share` (wifi) l'envoient. En dev seulement, « Charger dans l'appli de
+  cet ordinateur » importe ce bundle dans la PWA locale, pour vérifier avant l'envoi. Les erreurs
+  des notes s'affichent ici.
+
+### Exercices, Séances
+
+Une liste à gauche (recherche, filtres), la fiche ou le détail au centre, l'aperçu téléphone à
+droite. La fiche montre où l'exercice ou la séance sert (« Utilisé dans », « Utilisée dans ») ;
+une séance montre aussi ses versions courtes. La liste des séances est une **bibliothèque** en
+groupes : légères (proposées par l'imprévu), dans un programme, hors programme ; « Accès rapide »
+reste à part.
+
+### Éditeur de séance
+
+Les phases dans l'ordre (échauffement, corps, retour au calme), une ligne par étape, et les
+doses **dans la ligne** : séries, répétitions, tenue, repos, durée, côté. Le chevron d'une ligne
+déplie le reste (texte affiché, jours, statut). « Ajouter un exercice » et « Ajouter une étape
+texte » sous chaque phase.
+
+Deux listes de l'en-tête : **Type** (renfo, mobilité, souplesse, pause bureau, kiné ; donne l'icône
+au téléphone) et **Version courte de** (la séance de base, proposée par « Plus court » au
+téléphone). « — » laisse le champ absent. Une séance qui a déjà des versions courtes montre
+« Base de : … » et ne peut pas devenir elle-même version courte. Sous « Plus » : slug, accès
+rapide, et la case « Séance légère » (remplacement en cas d'imprévu, `light: true`, copié au
+bundle).
+
+Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
+
+**Ouvrir un exercice depuis son étape** (nom souligné) mène à sa fiche sans perdre la séance : les
+saisies non enregistrées sont gardées. Sur la fiche, « Enregistrer l'exercice » écrit la note de
+l'exercice tout de suite (la séance s'enregistre à part) ; « Revenir à la séance » retrouve la
+séance telle que vous l'aviez laissée.
+
+### Aperçu téléphone
+
+La colonne de droite montre la séance ou l'exercice comme le téléphone, avec le thème du studio
+et les doses de la semaine en cours. Deux largeurs (360, 412) ; pour une séance, deux vues :
+**Liste** (la page de la séance) ou **Étape** (l'écran d'une étape, minuteur compris). L'aperçu
+ne joue rien : ni minuteur, ni son, ni bouton actif. « Ouvrir dans l'appli » montre le vrai.
+
+### Programme
+
+« Programme » ouvre le programme en cours ; « Autres programmes » mène aux autres et à la
+création. La grille vient en tête : semaines × jours, groupées par bloc, avec la séance de chaque
+jour, « changé » quand un bloc modifie une dose, aujourd'hui surligné. Aujourd'hui s'ouvre d'office
+dans le panneau de droite (s'il tombe dans le programme) ; cliquer une case ouvre ce jour. Sous la
+grille, les blocs : semaine type, changements, nombre de semaines.
+
+### Conseils, Propositions
+
+Liste à gauche, éditeur ou détail à droite ; voir les sections plus bas. Les propositions à
+trancher viennent d'abord ; les traitées sont repliées sous « Traitées (n) ».
+
+### Adresses
+
+| Écran      | Création              |
+| ---------- | --------------------- |
+| Exercices  | `exercices/_nouveau`  |
+| Séances    | `seances/_nouvelle`   |
+| Programmes | `programmes/_nouveau` |
+| Conseils   | `conseils/_nouveau`   |
 
 Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : un exercice de slug
 `nouveau` s'ouvre normalement sur `exercices/nouveau`. L'écran « Exercices » s'appelait
 « Catalogue » : un ancien lien `/studio/catalogue/…` mène au même exercice. Les notes, elles,
 restent dans le dossier `catalogue/`.
-
-Dans l'éditeur de séance, la case « Séance légère (remplacement en cas d'imprévu) » marque une
-séance courte que le téléphone propose à la place d'une séance prévue (`light: true`, copié au
-bundle). La liste des séances est une **bibliothèque** en trois groupes : légères (proposées par
-l'imprévu), dans un programme, hors programme. « Accès rapide » reste à part.
-
-Deux listes de l'en-tête : **Type** (renfo, mobilité, souplesse, pause bureau, kiné ; donne l'icône
-au téléphone) et **Version courte de** (la séance de base, proposée par « Plus court » au
-téléphone). « — » laisse le champ absent. Une séance qui a déjà des versions courtes montre
-« Base de : … » et ne peut pas devenir elle-même version courte.
-
-Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
-
-La grille d'un programme est compacte : séances du jour, « clé », « changé » ; la semaine en cours
-est surlignée. « Afficher les doses » déplie les étapes, comme le téléphone : filtrées par jour,
-sans les étapes `paused`.
-
-Les propositions à trancher viennent d'abord ; les traitées sont repliées sous « Traitées (n) ».
 
 ## Règle d'écriture
 
@@ -164,8 +216,11 @@ Le coach est un skill Claude Code (`coach`), pas une fonction de l'appli : il li
 profil et le savoir, puis **propose**. Il n'écrit que dans `data/propositions/` ; vous décidez
 dans le studio, écran **Propositions**.
 
-- **Séance** : un brouillon, avec ses sources. « Ouvrir dans l'éditeur » crée la séance puis
-  l'ouvre ; « Refuser » ne crée rien.
+- **Séance** : un brouillon, avec ses sources. « Ouvrir dans l'éditeur » l'ouvre dans l'éditeur
+  de séance, aperçu compris, sans rien créer. Là, « Accepter » enregistre la séance, la range dans
+  Séances et marque la proposition acceptée ; « Enregistrer » garde vos changements dans la note
+  de la proposition, qui reste ouverte, à finir plus tard. Un exercice nouveau apporté par la
+  proposition s'ouvre depuis son étape, comme ailleurs. « Refuser » ne crée rien.
 - **Séance légère** : un brouillon `variantOf: <base>`, `light: true`, marqué « Variante légère
   de … ». `coach:check` refuse une variante plus dure que sa base (dose plus haute, repos plus
   court, pause ou prudence levée, ordre changé). Une fois compilée, l'imprévu du téléphone la propose.

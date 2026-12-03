@@ -55,7 +55,7 @@ function add(event: Event): void {
 </script>
 
 <template>
-  <aside class="flex flex-col gap-4" data-testid="day-panel" aria-label="Panneau du jour">
+  <aside class="flex flex-col gap-4 p-6" data-testid="day-panel" aria-label="Panneau du jour">
     <header class="flex items-start justify-between gap-2">
       <div>
         <h2 class="text-lg font-semibold">{{ model.title }}</h2>

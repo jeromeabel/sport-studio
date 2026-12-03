@@ -160,10 +160,20 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
         </div>
         <p v-else class="flex-1 p-4 text-sm text-muted-foreground">Aucune étape.</p>
         <div class="flex gap-2 p-4">
-          <Button variant="outline" size="primary-action" class="pointer-events-none" tabindex="-1">
+          <Button
+            variant="outline"
+            size="primary-action"
+            class="pointer-events-none shrink"
+            tabindex="-1"
+          >
             <SkipForward aria-hidden="true" />Passer
           </Button>
-          <Button variant="outline" size="primary-action" :class="phoneButton" tabindex="-1">
+          <Button
+            variant="outline"
+            size="primary-action"
+            :class="[phoneButton, 'shrink']"
+            tabindex="-1"
+          >
             <Pause aria-hidden="true" />Pause
           </Button>
         </div>

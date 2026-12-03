@@ -210,6 +210,22 @@ describe("Cette semaine", () => {
     expect(phone.value).toEqual({ kind: "jour", date: TODAY });
   });
 
+  test("adresse tapée : l'état arrive après le montage, aujourd'hui s'ouvre quand même", async () => {
+    vi.spyOn(studioClock, "today").mockReturnValue(TODAY);
+    const w = mount(StudioHome, {
+      attachTo: document.body,
+      global: {
+        plugins: [router()],
+        provide: { studioPhoneTarget: phone, studioRefreshImportedAt: refreshImportedAt },
+      },
+    });
+    await flushPromises();
+    useStudioStore().state = stateOf() as never;
+    await flushPromises();
+    expect(dayButton(w, TODAY).attributes("aria-pressed")).toBe("true");
+    expect(w.find('[data-testid="day-panel"]').text()).toContain("Jeudi 3 décembre");
+  });
+
   test("clic sur un jour : panneau de ce jour, cible du téléphone suivie", async () => {
     const w = await mountAt();
     await dayButton(w, "2026-11-30").trigger("click");

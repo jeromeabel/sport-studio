@@ -272,7 +272,7 @@ const row =
       </div>
 
       <template #aside>
-        <div class="p-4">
+        <div class="p-6">
           <PhonePreview :seance="preview" :target="phoneTarget" />
         </div>
       </template>

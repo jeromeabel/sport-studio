@@ -753,7 +753,10 @@ async function reload(): Promise<void> {
           >
             <span />
             <span />
-            <span data-testid="dose-columns" class="grid grid-cols-[repeat(6,3.75rem)] gap-1">
+            <span
+              data-testid="dose-columns"
+              class="grid grid-cols-[repeat(6,3.75rem)] gap-1 text-center"
+            >
               <span>Séries</span><span>Rép.</span><span>Tenue</span><span>Repos</span>
               <span>Durée</span><span>Côté</span>
             </span>

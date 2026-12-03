@@ -287,9 +287,20 @@ const main = (bi: number, day: Day, i: number) => edit((p) => setMain(p, bi, day
 
 // --- Panneau du jour -----------------------------------------------------------------------
 
-/** Aujourd'hui ouvert d'office s'il tombe dans le programme ; changer de jour garde les saisies. */
-const openDate = ref<string | null>(
-  dayPanelModel(preview.value, seances.value, today, today) ? today : null,
+/**
+ * Aujourd'hui ouvert d'office s'il tombe dans le programme, une fois le programme chargé (adresse
+ * tapée : l'état arrive après le montage) ; changer de jour garde les saisies.
+ */
+const openDate = ref<string | null>(null);
+let defaulted = false;
+watch(
+  () => (creating.value || loaded.value ? preview.value : null),
+  (p) => {
+    if (defaulted || !p) return;
+    defaulted = true;
+    if (dayPanelModel(p, seances.value, today, today)) openDate.value = today;
+  },
+  { immediate: true },
 );
 watch(
   openDate,

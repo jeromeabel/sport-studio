@@ -169,7 +169,18 @@ const strip = computed(() => {
   });
 });
 
-const openDate = ref<string | null>(week.value?.days.some((d) => d.date === today) ? today : null);
+// Aujourd'hui ouvert d'office, une fois la semaine connue (adresse tapée : l'état arrive après).
+const openDate = ref<string | null>(null);
+let defaulted = false;
+watch(
+  week,
+  (w) => {
+    if (defaulted || !w) return;
+    defaulted = true;
+    if (w.days.some((d) => d.date === today)) openDate.value = today;
+  },
+  { immediate: true },
+);
 watch(
   openDate,
   (date) => (phoneTarget.value = date ? { kind: "jour", date } : { kind: "accueil" }),

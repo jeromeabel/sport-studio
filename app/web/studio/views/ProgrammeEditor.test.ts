@@ -123,6 +123,26 @@ describe("ProgrammeEditor : page réordonnée", () => {
     );
   });
 
+  test("adresse tapée : l'état arrive après le montage, aujourd'hui s'ouvre quand même", async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/studio/programmes", name: "studio-programmes", component: Stub },
+        { path: "/studio/programmes/:slug", name: "studio-programme", component: Stub },
+      ],
+    });
+    await router.push("/studio/programmes/demo");
+    await router.isReady();
+    const w = mount(ProgrammeEditor, {
+      props: { slug: "demo" },
+      global: { plugins: [router], provide: { studioPhoneTarget: phone } },
+    });
+    await flushPromises();
+    useStudioStore().state = structuredClone(state);
+    await flushPromises();
+    expect(w.find("[data-testid=day-panel]").text()).toContain("Mardi 1 décembre");
+  });
+
   test("clic sur une case : panneau du jour à droite, cible du téléphone = ce jour", async () => {
     const { w } = await mountEditor("demo");
     await w.find('[data-testid="grid"] [data-date="2026-12-14"]').trigger("click");
