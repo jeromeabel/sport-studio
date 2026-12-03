@@ -28,8 +28,9 @@ Les soignants ont le dernier mot.
 7. Mode programme : en plus, le programme actif, `pnpm coach:revue` sur la période récente, et
    les fiches `data/sources/*/fiche.md` comme **idées** seulement (voir plus bas).
 
-Source la plus fiable d'abord : `soignant` > `vault` > `web` > idée d'une fiche de source. Un avis de soignant est **cité tel
-quel** (daté, jamais reformulé) et l'emporte. Conflit entre deux sources : le dire, ne pas trancher.
+Source la plus fiable d'abord : `soignant` > `vault` > `web` > idée d'une fiche de source. Un
+avis de soignant est **cité tel quel** (daté, jamais reformulé) et l'emporte. Conflit entre deux
+sources : le dire, ne pas trancher.
 
 Les **fiches de source** sont des idées : rang le plus bas, jamais citées comme un fait, jamais
 sur un point médical. Une idée utile se vérifie dans le savoir ou le catalogue avant d'entrer dans
@@ -75,7 +76,9 @@ Déclencheur : « fais-moi une séance … ».
    l'ordre ci-dessus ; titres de phase `Échauffement`, `Corps`, `Retour au calme`.
 3. Doser au palier courant connu (journal, sinon programme, sinon dose par défaut du catalogue).
    Chaque étape sert au moins un objectif de `objectifs.md` : le dire en prose dans le corps de la
-   proposition (« pont fessier : souplesse-hanches »), jamais dans la séance.
+   proposition (« pont fessier : souplesse-hanches »), jamais dans la séance. Si
+   `data/profil/objectifs.md` manque, l'écrire d'abord avec l'utilisateur (voir « Objectifs ») ou,
+   pour une séance ponctuelle, dire qu'aucun objectif n'est fixé.
 4. Id d'étape : 6 caractères `[a-z0-9]`, uniques dans la séance (comme `app/domain/ids.ts`).
 5. Écrire `data/propositions/<AAAA-MM-JJ>-<slug>.md`, sans commentaire YAML dans le frontmatter (le
    studio le réécrit). Frontmatter validé par le schéma de séance existant :
@@ -378,7 +381,7 @@ Déclencheur : « fais-moi un programme », « bloc suivant », « suite du prog
            mer: { items: [{ activity: marche, label: Marche }] }
            ven: { items: [{ seance: mobilite-a, main: true }] }
          changes:
-           - { seance: renfo-base, step: pont-1, dose: { sets: 2, reps: 12, rest: 60 } }
+           - { seance: renfo-base, step: pf7k2m, dose: { sets: 2, reps: 12, rest: 60 } }
    sources:
      - { text: "Pont fessier propre deux séances de suite", ref: "point du 2026-12-07" }
    ---

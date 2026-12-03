@@ -165,7 +165,7 @@ export), composants minces. UI en français.
 
 | Skill | Rôle |
 | ----- | ---- |
-| `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, séance légère, progression, conseils) ; revue semaine / mois |
+| `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, séance légère, progression, conseils) ; revue semaine / mois ; programme (objectifs → séances + programme complet ou bloc suivant) |
 | `catalogue` (existe) | PNG → note d'exercice ; porte le prompt Gemini de style |
 | `savoir` (existe) | recherche web sur liste blanche (`app/domain/savoir-sources.ts`) → notes sourcées |
 | `sources` (existe) | sources brutes (`data/sources/`) → fiches d'exercices → tri contre le catalogue ; passe la main à `catalogue` |
