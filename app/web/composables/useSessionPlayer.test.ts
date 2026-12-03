@@ -236,6 +236,44 @@ describe("useSessionPlayer", () => {
     expect(b.remaining.value).toBe(20);
   });
 
+  test("quitter l'écran sur un segment manuel : pause, la durée active ne compte pas l'absence", async () => {
+    const p = player();
+    await p.start(startArgs(planOf(undefined, { reps: 10 })));
+    clock = 30 * SEC;
+    await p.leave();
+    expect(p.session.value!.state.pausedAt).toBe(30 * SEC);
+    clock = 90 * SEC;
+    await p.send({ type: "resume" });
+    const s = p.session.value!.state;
+    expect(s.pausedAt).toBeNull();
+    expect(clock - s.startedAt - s.pausedMs).toBe(30 * SEC);
+  });
+
+  test("témoin : écran verrouillé (onHidden) puis retour sous 120 s, pas de pause", async () => {
+    const p = player();
+    await p.start(startArgs(planOf(undefined, { reps: 10 })));
+    clock = 30 * SEC;
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(async () => expect((await stored()).lastSeenAt).toBe(30 * SEC));
+    clock = 90 * SEC;
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(async () => expect((await stored()).lastSeenAt).toBe(90 * SEC));
+    const s = p.session.value!.state;
+    expect(s.pausedAt).toBeNull();
+    expect(clock - s.startedAt - s.pausedMs).toBe(90 * SEC);
+  });
+
+  test("quitter à la fin de la séance : pas de pause", async () => {
+    const p = player();
+    await p.start(startArgs(planOf(undefined)));
+    await p.send({ type: "primary" }); // étape faite, fin atteinte
+    clock = 10 * SEC;
+    await p.leave();
+    expect(p.session.value!.state.pausedAt).toBeNull();
+  });
+
   test("retour visible après une absence longue : pause datée de lastSeenAt", async () => {
     const p = player();
     await p.start(startArgs(planOf({ hold: 30 }, { reps: 10 })));
@@ -294,11 +332,12 @@ describe("useSessionPlayer", () => {
     expect(await db.session.get("current")).toBeUndefined();
   });
 
-  test("leave met en pause un minuteur qui tourne", async () => {
+  test("leave met en pause un minuteur qui tourne ou un segment manuel", async () => {
     const p = player();
     await p.start(startArgs(planOf({ hold: 30 })));
-    await p.leave(); // segment « Démarrer » : rien ne tourne
-    expect(p.session.value!.state.pausedAt).toBeNull();
+    await p.leave(); // segment « Démarrer » (manuel) : en pause aussi
+    expect(p.session.value!.state.pausedAt).toBe(0);
+    await p.send({ type: "resume" });
     await p.send({ type: "primary" });
     clock = 8 * SEC;
     await p.leave();

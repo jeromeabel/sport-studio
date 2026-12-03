@@ -203,12 +203,18 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     return true;
   }
 
-  /** Quitter l'écran : un minuteur qui tourne se met en pause ; sinon, on note l'heure. */
+  /**
+   * Quitter l'écran : un minuteur qui tourne ou un segment manuel (sans minuteur) se met en
+   * pause ; en pause déjà ou à la fin, on note l'heure. L'écran verrouillé (`onHidden`) ne
+   * met rien en pause.
+   */
   async function leave(): Promise<void> {
     const row = session.value;
     if (!row) return;
-    if (running(row.state)) await send({ type: "pause" });
-    else await commit(row.state, now());
+    const { state } = row;
+    const manual = state.timer === null && state.pausedAt === null && !isAtEnd(row.plan, state);
+    if (running(state) || manual) await send({ type: "pause" });
+    else await commit(state, now());
   }
 
   async function discard(): Promise<void> {
