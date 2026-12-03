@@ -11,8 +11,8 @@ import { isSessionActive } from "../../domain/home";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
-import { isActivityId, type Day, type Dose } from "../../domain/schema";
-import { dayOf, weekAt } from "../../domain/week";
+import type { Day, Dose } from "../../domain/schema";
+import { dayOf, effectiveItems, principalItem, programmeWeek, weekAt } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import ConseilList from "@/components/ConseilList.vue";
 import AdjustDialog from "@/components/AdjustDialog.vue";
@@ -75,10 +75,26 @@ const replaces = computed(() => {
   const q = route.query.replaces;
   return typeof q === "string" && q !== "" ? q : undefined;
 });
-/** Les gestes d'imprévu (« La prévoir ») ne valent que pour une séance, jamais une activité. */
-const replacesSeance = computed(
-  () => replaces.value !== undefined && !isActivityId(replaces.value),
-);
+/**
+ * Les gestes d'imprévu (« La prévoir ») ne valent que pour une séance, jamais une activité.
+ * Décidé par l'élément principal du jour vu (un slug de séance peut valoir un id d'activité) ;
+ * hors programme, par les séances du bundle.
+ */
+const replacesSeance = computed(() => {
+  const r = replaces.value;
+  const b = store.bundle;
+  if (r === undefined || !b) return false;
+  if (b.programme) {
+    const w = programmeWeek(b.programme, date.value);
+    if (w.phase === "during") {
+      const main = principalItem({
+        items: effectiveItems(w.plan.days[day.value], date.value, store.journal, b),
+      });
+      if (main) return "seance" in main && main.seance === r;
+    }
+  }
+  return b.seances.some((s) => s.slug === r);
+});
 /** `autre=1` : venue de « Autre chose » un jour passé sans séance à remplacer. */
 const fromOther = computed(() => route.query.autre === "1");
 /** Jour passé : « Je l'ai faite » seulement venu de « Autre chose » (la carte a son bouton). */

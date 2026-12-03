@@ -24,13 +24,14 @@ async function mountSeance(
   conseils: (typeof bundleFixture)["conseils"] = [],
   today = "2026-11-23", // lundi, semaine 4
   journal: JournalEntry[] = [],
+  bundle: typeof bundleFixture = bundleFixture,
 ) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => today;
   await db.bundle.put({
     id: "current",
-    bundle: { ...bundleFixture, conseils },
+    bundle: { ...bundle, conseils },
     importedAt: "2026-11-01T08:00:00.000Z",
   });
   if (journal.length) await db.journal.bulkPut(journal);
@@ -128,6 +129,24 @@ describe("SeanceView", () => {
     const w = await mountSeance("/seance/mixte?replaces=karate");
     expect(w.text()).not.toContain("La prévoir");
     expect(startButtons(w)[0]!.attributes("data-variant")).toBe("default");
+  });
+
+  test("replaces=marche, séance principale du jour nommée « marche » : « La prévoir aujourd'hui »", async () => {
+    const renfo = bundleFixture.seances.find((s) => s.slug === "renfo")!;
+    const programme = bundleFixture.programme!;
+    const bundle = {
+      ...bundleFixture,
+      seances: [...bundleFixture.seances, { ...renfo, slug: "marche", title: "Marche lente" }],
+      programme: {
+        ...programme,
+        schedule: programme.schedule.map((w) => ({
+          ...w,
+          days: { ...w.days, lun: { items: [{ seance: "marche", main: true }] } },
+        })),
+      },
+    };
+    const w = await mountSeance("/seance/mixte?replaces=marche", [], "2026-11-23", [], bundle);
+    expect(w.text()).toContain("La prévoir aujourd'hui");
   });
 
   test("sans replaces : pas de « La prévoir aujourd'hui »", async () => {
