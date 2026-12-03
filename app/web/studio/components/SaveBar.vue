@@ -12,6 +12,8 @@ withDefaults(
     cancelLabel?: string;
     /** Phrase sous l'état (ce que fait l'enregistrement). */
     hint?: string;
+    /** Barre d'une seule ligne (panneau étroit) : Annuler discret, pas de retour à la ligne. */
+    compact?: boolean;
   }>(),
   {
     busy: false,
@@ -19,6 +21,7 @@ withDefaults(
     dirtyLabel: "Modifié",
     cancelLabel: "Annuler les modifications",
     hint: undefined,
+    compact: false,
   },
 );
 defineEmits<{ cancel: [] }>();
@@ -26,7 +29,8 @@ defineEmits<{ cancel: [] }>();
 
 <template>
   <div
-    class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3"
+    class="sticky bottom-0 z-10 flex items-center gap-3 border-t border-border bg-background px-4 py-3"
+    :class="{ 'flex-wrap': !compact }"
     :aria-busy="busy"
   >
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1" role="status">
@@ -44,8 +48,14 @@ defineEmits<{ cancel: [] }>();
       </ul>
       <p v-if="hint" class="basis-full text-sm text-muted-foreground">{{ hint }}</p>
     </div>
-    <div class="ml-auto flex flex-wrap items-center gap-2">
-      <Button v-if="dirty" type="button" variant="secondary" size="xl" @click="$emit('cancel')">
+    <div class="ml-auto flex items-center gap-2" :class="{ 'flex-wrap': !compact }">
+      <Button
+        v-if="dirty"
+        type="button"
+        :variant="compact ? 'ghost' : 'secondary'"
+        :size="compact ? 'lg' : 'xl'"
+        @click="$emit('cancel')"
+      >
         {{ cancelLabel }}
       </Button>
       <slot name="actions" />

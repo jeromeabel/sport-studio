@@ -24,6 +24,7 @@ import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote, saveSeanceDraft, seanceFromProposition } from "../api";
 import { keepSeanceDraft, takeSeanceDraft } from "../draft";
+import { DOSE_COL } from "../layout";
 import { missingImage } from "../exercise";
 import { longDate } from "../home";
 import {
@@ -788,6 +789,7 @@ async function reload(): Promise<void> {
             <span
               data-testid="dose-columns"
               class="grid grid-cols-[repeat(6,3.75rem)] gap-1 text-center"
+              :class="DOSE_COL"
             >
               <span>Séries</span><span>Rép.</span><span>Tenue</span><span>Repos</span>
               <span>Durée</span><span>Côté</span>

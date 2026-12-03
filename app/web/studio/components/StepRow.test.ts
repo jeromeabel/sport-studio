@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { mount } from "@vue/test-utils";
 import type { Exercise, Step } from "../../../domain/schema";
+import { DOSE_COL } from "../layout";
 import StepRow from "./StepRow.vue";
 
 const exo = (slug: string, name: string, image = true): Exercise => ({
@@ -49,6 +50,11 @@ describe("StepRow", () => {
     expect(value(w, "rest")).toBe("60");
     expect(w.findAll("[data-field=sets],[data-field=reps],[data-field=hold]")).toHaveLength(3);
     expect(w.find("[data-field=side]").exists()).toBe(true);
+  });
+
+  test("colonne de dose : largeur fixe partagée avec l'en-tête", () => {
+    const w = make(planche);
+    expect(w.get("fieldset").classes()).toContain(DOSE_COL);
   });
 
   test("étape en texte seul : « Texte seul » sous le nom, pas de lien d'exercice", () => {

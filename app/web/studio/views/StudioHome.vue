@@ -544,12 +544,13 @@ async function loadInApp(): Promise<void> {
             :dirty="dirty"
             :changes="[]"
             :busy="busy"
+            compact
             dirty-label="Jour modifié"
             cancel-label="Annuler"
             @cancel="cancel"
           >
             <template #actions>
-              <Button type="button" size="xl" :disabled="busy" @click="save">Enregistrer</Button>
+              <Button type="button" size="lg" :disabled="busy" @click="save">Enregistrer</Button>
             </template>
           </SaveBar>
         </template>

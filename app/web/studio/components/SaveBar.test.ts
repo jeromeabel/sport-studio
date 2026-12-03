@@ -50,4 +50,20 @@ describe("SaveBar", () => {
     expect(cls).toContain("disabled:opacity-100");
     expect(cls).not.toContain("disabled:opacity-50");
   });
+
+  test("compact : Annuler discret, une seule ligne", () => {
+    const w = mount(SaveBar, { props: { dirty: true, changes: [], compact: true } });
+    const cancel = w.findAll("button").find((b) => b.text() === "Annuler les modifications")!;
+    expect(cancel.classes()).not.toContain("bg-secondary");
+    expect(cancel.classes()).not.toContain("bg-primary");
+    expect(w.classes()).not.toContain("flex-wrap");
+    expect(w.find(".ml-auto").classes()).not.toContain("flex-wrap");
+  });
+
+  test("non compact : Annuler secondaire, conteneur qui passe à la ligne", () => {
+    const w = mount(SaveBar, { props: { dirty: true, changes: [] } });
+    const cancel = w.findAll("button").find((b) => b.text() === "Annuler les modifications")!;
+    expect(cancel.classes()).toContain("bg-secondary");
+    expect(w.classes()).toContain("flex-wrap");
+  });
 });

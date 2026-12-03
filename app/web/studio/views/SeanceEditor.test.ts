@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter, RouterView, type RouteRecordRaw } fr
 import { checkStudio } from "../../../domain/studio";
 import { loadStudioFiles } from "../../../node/load";
 import type { StudioState } from "../api";
+import { DOSE_COL } from "../layout";
 import type { PhoneTarget } from "../phone";
 import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
@@ -601,6 +602,7 @@ describe("SeanceEditor : séance de démo en lignes", () => {
         .map((c) => c.text()),
     ).toEqual(["Séries", "Rép.", "Tenue", "Repos", "Durée", "Côté"]);
     expect(phases[1]!.findAll("[data-testid=step]")).toHaveLength(3);
+    expect(phases[1]!.get("[data-testid=dose-columns]").classes()).toContain(DOSE_COL);
     expect(row(w, "marche").text()).toContain("Texte seul");
     expect(
       row(w, "gainage")

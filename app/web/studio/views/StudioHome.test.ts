@@ -251,6 +251,14 @@ describe("Panneau du jour, enregistrer", () => {
     await input.trigger("change");
   }
 
+  test("barre du jour compacte : Annuler discret, pas de retour à la ligne", async () => {
+    const w = await mountAt();
+    await editNote(w, "Doucement");
+    const cancel = button(w, "Annuler")!;
+    expect(cancel.classes()).not.toContain("bg-secondary");
+    expect(cancel.element.closest(".sticky")!.classList.contains("flex-wrap")).toBe(false);
+  });
+
   test("note changée : « Jour modifié », Enregistrer plein, Préparer en contour", async () => {
     const w = await mountAt();
     expect(w.text()).not.toContain("Jour modifié");

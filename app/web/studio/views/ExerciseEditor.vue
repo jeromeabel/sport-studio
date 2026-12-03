@@ -438,7 +438,7 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
       <form id="ex-form" class="flex flex-col gap-8" novalidate @submit.prevent="save">
         <section class="flex flex-col gap-4" aria-labelledby="ex-identite">
           <h2 id="ex-identite" :class="h2">Identité</h2>
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4">
             <div class="flex flex-col gap-1">
               <label for="ex-name" :class="lab">Nom</label>
               <input id="ex-name" v-model="form.name" data-field="name" :class="field" />

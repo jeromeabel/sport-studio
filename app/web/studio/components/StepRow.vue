@@ -6,6 +6,7 @@ import { formatDose } from "../../../domain/dose-view";
 import type { Exercise, Step } from "../../../domain/schema";
 import type { StepForm } from "../seance";
 import { studioImageUrl } from "../store";
+import { DOSE_COL } from "../layout";
 import DayChips from "./DayChips.vue";
 import DoseFields from "./DoseFields.vue";
 
@@ -126,6 +127,7 @@ const mark = "rounded-sm border border-border px-1.5 text-xs font-medium text-mu
 
       <DoseFields
         inline
+        :class="DOSE_COL"
         :model-value="step.dose"
         @update:model-value="patch({ dose: $event })"
         @valid="emit('valid', $event)"
