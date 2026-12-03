@@ -18,7 +18,7 @@ defineProps<{
     class="grid items-start"
     :class="$slots.aside ? 'grid-cols-[minmax(0,1fr)_28rem]' : 'grid-cols-1'"
   >
-    <main class="flex min-w-0 scroll-pb-24 flex-col gap-6 px-6 pt-6">
+    <main class="flex min-w-0 flex-col gap-6 px-6 pt-6">
       <nav
         v-if="crumbs?.length"
         aria-label="Fil d'Ariane"
@@ -48,7 +48,7 @@ defineProps<{
     <aside
       v-if="$slots.aside"
       aria-label="Aperçu"
-      class="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-auto border-l border-border"
+      class="sticky top-14 h-[calc(100dvh-3.5rem)] scroll-pb-24 overflow-auto border-l border-border"
     >
       <slot name="aside" />
     </aside>

@@ -84,7 +84,7 @@ const linkClass = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font
 </script>
 
 <template>
-  <div class="min-h-dvh bg-background">
+  <div data-studio class="min-h-dvh bg-background">
     <header
       class="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border bg-background px-6"
     >

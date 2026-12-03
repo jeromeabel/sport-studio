@@ -379,12 +379,13 @@ describe("Téléphone", () => {
           },
           { kind: "programme", slug: "demo", path: PATH, change: "modified" },
           { kind: "exercise", slug: "planche", path: "catalogue/planche.md", change: "modified" },
+          { kind: "exercise", slug: "planche", path: "catalogue/planche.png", change: "modified" },
         ],
       },
     });
     const t = w.find('[data-testid="phone"]');
     expect(t.text()).toContain("Le téléphone ne voit rien avant le prochain bundle");
-    expect(t.text()).toMatch(/3 notes modifiées depuis le dernier bundle, le \d+(er)? décembre/);
+    expect(t.text()).toMatch(/3 éléments modifiés depuis le dernier bundle, le \d+(er)? décembre/);
     const items = t.findAll('[data-testid="changed"] li').map((li) => li.text());
     expect(items).toEqual(["Séance Renfo démo", "Programme Démo", "Exercice Planche"]);
     expect(t.text()).toContain("Aucune erreur dans les notes.");

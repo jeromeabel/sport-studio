@@ -37,6 +37,11 @@ vi.mock("./api", () => ({
 }));
 
 describe("StudioLayout", () => {
+  test("la racine porte data-studio (réserve du défilement sous la barre, style.css)", async () => {
+    const w = await mountAt("/studio");
+    expect(w.element.hasAttribute("data-studio")).toBe(true);
+  });
+
   test("la vue est remontée quand seule la query change (?suite=)", async () => {
     setActivePinia(createPinia());
     const mounted = vi.fn();

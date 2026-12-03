@@ -147,12 +147,28 @@ const KIND_NAMES = {
 
 const clip = (s: string, n = 40): string => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
 
-/** Note modifiée depuis le dernier bundle → nature + nom (le slug si la note est illisible). */
+/**
+ * Objets modifiés depuis le dernier bundle → nature + nom (le slug si la note est illisible).
+ * Une ligne par objet (nature + slug) : la note et ses PNG ne font qu'un ; « (supprimée) » seulement
+ * si la note `.md` a disparu (un PNG retiré d'un objet qui reste le compte comme modifié).
+ */
 export function changedRows(
   bundle: NonNullable<StudioState["bundle"]>,
   studio: Studio,
 ): { path: string; kind: string; name: string }[] {
-  return bundle.changed.map((c) => {
+  const groups = new Map<string, { c: (typeof bundle.changed)[number]; deleted: boolean }>();
+  for (const c of bundle.changed) {
+    const key = `${c.kind}/${c.slug}`;
+    const isNote = c.path.endsWith(".md");
+    const g = groups.get(key);
+    if (!g) {
+      groups.set(key, { c, deleted: isNote && c.change === "deleted" });
+    } else if (isNote) {
+      g.c = c;
+      g.deleted = c.change === "deleted";
+    }
+  }
+  return [...groups.values()].map(({ c, deleted }) => {
     const name =
       c.kind === "exercise"
         ? studio.exercises.find((x) => x.slug === c.slug)?.name
@@ -164,7 +180,7 @@ export function changedRows(
                 const text = studio.conseils.find((x) => x.slug === c.slug)?.text;
                 return text ? `« ${clip(text)} »` : undefined;
               })();
-    const shown = c.change === "deleted" ? `${c.slug} (supprimée)` : (name ?? c.slug);
+    const shown = deleted ? `${c.slug} (supprimée)` : (name ?? c.slug);
     return { path: c.path, kind: KIND_NAMES[c.kind], name: shown };
   });
 }

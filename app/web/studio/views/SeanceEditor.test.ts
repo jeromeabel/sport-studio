@@ -246,6 +246,18 @@ describe("SeanceEditor", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/renfo-base");
   });
 
+  test("création : après « Annuler les modifications », le slug suit de nouveau le titre", async () => {
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=slug]").setValue("mon-slug");
+    await w.find("[data-field=title]").setValue("Pause café");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Annuler les modifications")!
+      .trigger("click");
+    await w.find("[data-field=title]").setValue("Étirements");
+    expect(inputValue(w.find("[data-field=slug]"))).toBe("etirements");
+  });
+
   test("création : le slug suit le titre, enregistrement avec base nulle", async () => {
     vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
     const { w, router } = await mountEditor(null);

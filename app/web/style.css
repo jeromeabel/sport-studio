@@ -613,3 +613,8 @@ input[type="checkbox"] {
   font-size: 10pt;
   font-weight: 700;
 }
+
+/* Studio : le défilement est celui du document ; la barre d'enregistrement collante (≈ 6 rem) ne doit pas recouvrir un champ amené au focus. */
+:root:has([data-studio]) {
+  scroll-padding-bottom: 6rem;
+}

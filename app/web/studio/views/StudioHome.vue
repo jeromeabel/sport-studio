@@ -259,7 +259,7 @@ const changedLine = computed(() => {
   if (!b) return "Aucun bundle préparé.";
   const n = changed.value.length;
   const what =
-    n === 0 ? "Aucune note modifiée" : `${n} ${n > 1 ? "notes modifiées" : "note modifiée"}`;
+    n === 0 ? "Aucun changement" : `${n} ${n > 1 ? "éléments modifiés" : "élément modifié"}`;
   return `${what} depuis le dernier bundle, le ${longDateTime(b.builtAt)}.`;
 });
 

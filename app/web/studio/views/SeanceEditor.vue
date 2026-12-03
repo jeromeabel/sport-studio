@@ -308,6 +308,7 @@ function cancel(): void {
   const s = structuredClone(toRaw(snapshot.value));
   Object.assign(form, { ...s, phases: withUids(s.phases) });
   slug.value = snapshotSlug.value;
+  slugTouched.value = false;
   invalidDoses.clear();
   resetErrors();
   resetCount.value++;

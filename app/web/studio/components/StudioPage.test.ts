@@ -36,4 +36,14 @@ describe("StudioPage", () => {
     expect(w.find("aside").exists()).toBe(false);
     expect(w.find("nav").exists()).toBe(false);
   });
+
+  test("le défilement vers un champ réserve la hauteur de la barre : sur l'aside, pas sur main", () => {
+    const w = mount(StudioPage, {
+      props: { title: "Gainage" },
+      slots: { default: "<p>contenu</p>", aside: "<p>aperçu</p>" },
+      global: { plugins: [router] },
+    });
+    expect(w.find("aside").classes()).toContain("scroll-pb-24");
+    expect(w.find("main").classes()).not.toContain("scroll-pb-24");
+  });
 });
