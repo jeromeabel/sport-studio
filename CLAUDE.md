@@ -24,7 +24,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 - Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
 - Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
   le comportement du minuteur, le journal et le PDF).
-- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : douze livrés (le lot 7 en trois morceaux : 7a, 7b, 7c ; le lot 10 en six : 10a à 10f ; le lot 11 en sept : 11a à 11g ; le lot 12 : 12a).
+- Le travail est découpé en lots, un plan par lot (voir le design, § Lots) : onze livrés, plus 12a (le lot 12 est en cours) (le lot 7 en trois morceaux : 7a, 7b, 7c ; le lot 10 en six : 10a à 10f ; le lot 11 en sept : 11a à 11g).
 
 ## Commandes
 

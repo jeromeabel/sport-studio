@@ -32,14 +32,14 @@ pnpm source:add ~/Images/planches --groupe --titre "Planches"
 ```
 
 Le genre est reconnu d'après l'argument. Chaque source écrit un dossier `data/sources/<id>/`
-avec un `source.md` (frontmatter : genre, titre, origine, date d'ajout, `etat`) et :
+avec un `source.md` (frontmatter : `genre`, `titre`, `url` pour une source distante ou `origine_fichier` + `empreinte` pour un fichier local, `cle`, `ajoutee`, `etat`) et :
 
 | Genre | Écrit en plus |
 | ----- | ------------- |
 | vidéo (YouTube) | `sous-titres.md` (français, sinon anglais ; sinon « aucun » et la commande le signale) et `images/NNN-mm-ss.jpg` : au plus 60 images clés, nommées d'après leur instant. La vidéo n'est jamais gardée. |
 | page web | `texte.md` (texte de la page sans menu) et `images/` (au plus 40 images ; au-delà, une note le dit) |
 | PDF (URL ou fichier) | `source.pdf`, `texte.md` et `pages/001.png`, `002.png`… (une image par page) |
-| image | `images/<nom>.png` (ou `.jpg`, `.webp`) ; `avif` est converti en png |
+| image | `images/<nom>.png` (ou `.jpg`, `.webp`) ; `avif` est converti en png. Une image distante peut aussi être un `.gif` ; un dossier local ignore les gif |
 
 ### Dossier d'images
 
