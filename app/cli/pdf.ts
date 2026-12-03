@@ -124,10 +124,10 @@ try {
     const listed = (await page.getByTestId("print-root").getAttribute("data-days")) ?? "";
     days = DAYS.filter((d) => listed.split(",").includes(d));
   }
-  const names = pdfNames({ date, week, months, days });
+  const names = pdfNames({ date, week, months });
 
   const views: { path: string; file: string }[] = [
-    ...days.map((d) => ({ path: `/imprimer/jour/${d}?semaine=${week}`, file: names.days[d]! })),
+    ...days.map((d) => ({ path: `/imprimer/jour/${d}?semaine=${week}`, file: names.days[d] })),
     {
       path: `/imprimer/seances${week === null ? "" : `?semaine=${week}`}`,
       file: names.seances,

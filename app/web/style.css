@@ -554,6 +554,7 @@ input[type="checkbox"] {
   grid-template-columns: repeat(var(--cols, 3), 1fr);
   gap: 0.5rem 0.6rem;
 }
+/* --box (mm) = BOX_MM de app/domain/print.ts : à garder identiques (un test les compare). */
 .print-sheet-day {
   --cols: 3;
   --box: 40mm;

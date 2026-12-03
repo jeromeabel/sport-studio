@@ -154,8 +154,7 @@ export function daySheets(
         const sheet = buildSheet(bundle, s, week, adjustments, day);
         if (sheet.phases.length === 0) continue;
         const part: DaySheetPart = { kind: "seance", sheet, main: isMain };
-        if (isMain) seances.unshift(part);
-        else seances.push(part);
+        seances.push(part);
       } else {
         const part: DaySheetPart = {
           kind: "activity",
@@ -163,8 +162,7 @@ export function daySheets(
           label: item.label,
           main: isMain,
         };
-        if (isMain) activities.unshift(part);
-        else activities.push(part);
+        activities.push(part);
       }
     }
     // le principal passe en tête, quelle que soit sa nature
@@ -291,7 +289,12 @@ export const stripMarkdown = (s: string): string =>
 
 /** Hauteur utile d'une fiche du jour (mm) et hauteurs estimées de ses éléments. */
 const DAY_PAGE_MM = 235;
-const BOX_MM: Record<3 | 4 | 5, number> = { 3: 40, 4: 30, 5: 23 };
+/** Côté (mm) de la case posture par nombre de colonnes ; miroir de `--box` dans `app/web/style.css` (`.print-sheet-day`, `.print-cols-4`, `.print-cols-5`), un test les compare. */
+export const BOX_MM: Record<3 | 4 | 5, number> = { 3: 40, 4: 30, 5: 23 };
+/** Caractères d'une ligne de la note du jour (estimation du nombre de lignes). */
+export const NOTE_LINE_CHARS = 90;
+/** Un libellé plus long que 28 caractères passe à la ligne dans une carte de 23 mm. */
+export const TALL_LABEL_CHARS = 28;
 const ROW_EXTRA_MM = 13; // nom, dose, interstices
 const PHASE_HEAD_MM = 8;
 const SEANCE_HEAD_MM = 9;

@@ -2,8 +2,9 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import * as print from "../../domain/print";
+import { PRINT_CAUTION, PRINT_SAFETY } from "../../domain/print";
 import { createMemoryHistory } from "vue-router";
 import { printBundle } from "../../test/fixtures/print-bundle";
 import { makeDb } from "../db";
@@ -27,12 +28,20 @@ async function mountView(url: string, withBundle = true, bundle = printBundle) {
 }
 
 describe("PrintDay", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   test("passe sous-titre et lignes hautes à pickColumns", async () => {
     const spy = vi.spyOn(print, "pickColumns");
     await mountView("/imprimer/jour/lun");
     const [seances] = spy.mock.calls[0]!;
     expect(seances[0]![0]).toMatchObject({ subtitle: true, tallRows: 1 });
-    spy.mockRestore();
+  });
+
+  test("lundi : avertissement caution et pied de sécurité dans tfoot", async () => {
+    const { w } = await mountView("/imprimer/jour/lun");
+    expect(w.text()).toContain(PRINT_CAUTION);
+    const foot = w.get("tfoot").text();
+    for (const line of PRINT_SAFETY) expect(foot).toContain(line);
   });
 
   test("sans jour : une fiche par jour prévu", async () => {

@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import type { Adjustment } from "./dose-view.ts";
 import {
+  BOX_MM,
   MONTHS_FR,
   pickColumns,
   stripMarkdown,
@@ -158,14 +160,61 @@ describe("daySheets", () => {
         .find((s) => s.id === "pompes")!.text;
     expect(fromSheets(dated)).toBe("3 × 10 pompes");
     expect(fromDay(dated)).toBe("3 × 10 pompes");
-    expect(fromSheets(durable)).not.toBe("3 × 10 pompes");
-    expect(fromDay(durable)).toBe(fromSheets(durable));
+    expect(fromSheets(durable)).toBe("2 × 8 rép. · repos 60 s");
+    expect(fromDay(durable)).toBe("2 × 8 rép. · repos 60 s");
+  });
+  test("séance dont toutes les étapes excluent le jour : jour sans fiche", () => {
+    const noDay: Bundle = {
+      ...bundle,
+      seances: bundle.seances.map((s) =>
+        s.slug === "mobi"
+          ? {
+              ...s,
+              phases: [
+                {
+                  title: "Mouvements",
+                  steps: [{ id: "chat", label: "Chat", days: ["sam" as const] }],
+                },
+              ],
+            }
+          : s,
+      ),
+    };
+    // jeu : seule la séance mobi, dont l'unique étape est réservée au samedi
+    expect(daySheets(noDay, 1, []).map((d) => d.day)).not.toContain("jeu");
+  });
+  test("une autre partie garde le jour", () => {
+    const b: Bundle = {
+      ...bundle,
+      programme: {
+        ...programme,
+        schedule: programme.schedule.map((w) => ({
+          ...w,
+          days: {
+            jeu: { items: [{ seance: "mobi" as const }, { activity: "marche", label: "Marche" }] },
+          },
+        })),
+      },
+    };
+    const jeu = daySheets(b, 1, []).find((d) => d.day === "jeu")!;
+    expect(jeu.parts.map((p) => p.kind)).toEqual(["activity"]);
   });
   test("pied de sécurité exact", () => {
     expect(PRINT_SAFETY).toEqual([
       "Douleur > 3/10 : on arrête l'exercice, pas la séance.",
       "Consulter sans attendre : engourdissement, perte de force, douleur continue, réveils nocturnes.",
     ]);
+  });
+});
+
+describe("--box de style.css", () => {
+  test("3, 4, 5 colonnes = BOX_MM", () => {
+    const css = readFileSync(new URL("../web/style.css", import.meta.url), "utf8");
+    const box = (sel: string) =>
+      Number(new RegExp(`${sel}\\s*\\{[^}]*--box:\\s*(\\d+)mm`).exec(css)?.[1]);
+    expect(box("\\.print-sheet-day")).toBe(BOX_MM[3]);
+    expect(box("\\.print-cols-4")).toBe(BOX_MM[4]);
+    expect(box("\\.print-cols-5")).toBe(BOX_MM[5]);
   });
 });
 

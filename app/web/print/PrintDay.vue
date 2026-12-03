@@ -2,7 +2,9 @@
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
+  NOTE_LINE_CHARS,
   PRINT_CAUTION,
+  TALL_LABEL_CHARS,
   blockWeeks,
   daySheets,
   pickColumns,
@@ -54,8 +56,6 @@ const expected = computed(() =>
   ),
 );
 /** Colonnes de la grille, choisies sur les rangées réellement nécessaires. */
-const NOTE_LINE_CHARS = 90;
-const TALL_LABEL_CHARS = 28;
 const columns = (sheet: (typeof all.value)[number]) =>
   pickColumns(
     sheet.parts.flatMap((p) =>

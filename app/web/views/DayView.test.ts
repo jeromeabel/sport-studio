@@ -110,6 +110,13 @@ describe("DayView", () => {
     expect(link.attributes("href")).toBe("/imprimer/jour/lun?semaine=1");
   });
 
+  test("lundi de la semaine 2 : lien avec ?semaine=2", async () => {
+    const { w } = await mountDay("2026-12-07");
+    expect(w.get("[data-testid=print-day]").attributes("href")).toBe(
+      "/imprimer/jour/lun?semaine=2",
+    );
+  });
+
   test("jour sans fiche ou hors programme : pas de lien Imprimer", async () => {
     expect((await mountDay("2026-12-01")).w.find("[data-testid=print-day]").exists()).toBe(false); // mardi, rien de prévu
     expect((await mountDay("2026-11-23")).w.find("[data-testid=print-day]").exists()).toBe(false); // avant le programme
