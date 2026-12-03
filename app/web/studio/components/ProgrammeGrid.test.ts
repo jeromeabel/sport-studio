@@ -8,44 +8,71 @@ import ProgrammeGrid from "./ProgrammeGrid.vue";
 const { studio } = checkStudio(await loadStudioFiles("app/demo/studio"));
 const demo = studio.programmes.find((p) => p.slug === "demo")!;
 
-const cell = (w: ReturnType<typeof mount>, week: number, day: string) =>
-  w.find(`[data-week="${week}"] [data-day="${day}"]`);
-
-test("compacte par défaut : séances et clé, pas de doses ; « changé » sur la cellule touchée", () => {
-  const w = mount(ProgrammeGrid, { props: { programme: demo, seances: studio.seances } });
-  expect(w.find("[data-step]").exists()).toBe(false);
-  expect(cell(w, 3, "lun").find('[data-testid="changed"]').exists()).toBe(true);
-  expect(cell(w, 1, "lun").find('[data-testid="changed"]').exists()).toBe(false);
-  expect(cell(w, 1, "lun").find("[data-key]").text()).toContain("clé");
-});
-
-test("semaine en cours surlignée", () => {
-  const w = mount(ProgrammeGrid, {
-    props: { programme: demo, seances: studio.seances, current: 2 },
+const grid = (over: { open?: string; today?: string } = {}, programme = demo) =>
+  mount(ProgrammeGrid, {
+    props: { programme, seances: studio.seances, today: "2026-12-03", ...over },
   });
-  expect(w.find('[data-week="2"]').attributes("aria-current")).toBe("date");
-  expect(w.find('[data-week="1"]').attributes("aria-current")).toBeUndefined();
+const cell = (w: ReturnType<typeof grid>, date: string) => w.find(`[data-date="${date}"]`);
+
+test("colonnes Lun → Dim, une ligne par semaine avec ses dates, groupées par bloc", () => {
+  const w = grid();
+  expect(w.findAll("thead th").map((th) => th.text())).toEqual([
+    "",
+    "Lun",
+    "Mar",
+    "Mer",
+    "Jeu",
+    "Ven",
+    "Sam",
+    "Dim",
+  ]);
+  expect(w.findAll("[data-week]").map((r) => r.find("th").text())).toEqual([
+    "S1 30 nov. – 6 déc.",
+    "S2 7 – 13 déc.",
+    "S3 14 – 20 déc.",
+    "S4 21 – 27 déc.",
+  ]);
+  expect(w.findAll("[data-block]").map((b) => b.text())).toEqual([
+    "Bloc 1 · semaines 1 et 2",
+    "Bloc 2 · semaines 3 et 4 · 1 changement",
+  ]);
 });
 
-test("grille de la démo : semaine 3 lundi, planche « changé » à 2 × 40 s ; semaine 1 non", async () => {
-  const w = mount(ProgrammeGrid, { props: { programme: demo, seances: studio.seances } });
-  await w.find('[data-action="toggle-doses"]').trigger("click");
+test("case : titre de la clé et optionnels ; jour vide « Rien de prévu »", () => {
+  const w = grid();
+  expect(cell(w, "2026-12-03").text()).toContain("Renfo démo");
+  expect(cell(w, "2026-12-03").text()).toContain("+ Pause bureau");
+  expect(cell(w, "2026-12-02").text()).toContain("Marche 30 min");
+  expect(cell(w, "2026-12-01").attributes("aria-label")).toBe("Rien de prévu");
+});
 
-  const w3 = cell(w, 3, "lun");
-  expect(w3.classes()).toContain("changed");
-  const planche3 = w3.find('[data-step="planche"]');
-  expect(planche3.text()).toContain("changé");
-  expect(planche3.text()).toContain("2 × 40 s");
+test("marques : aujourd'hui, « changé » (dose changée par le bloc), jour ouvert", () => {
+  const w = grid({ open: "2026-12-14" });
+  expect(cell(w, "2026-12-03").attributes("aria-current")).toBe("date");
+  expect(cell(w, "2026-11-30").attributes("aria-current")).toBeUndefined();
+  expect(cell(w, "2026-12-14").text()).toContain("changé");
+  expect(cell(w, "2026-12-24").text()).toContain("changé");
+  expect(cell(w, "2026-11-30").text()).not.toContain("changé");
+  expect(cell(w, "2026-12-14").attributes("aria-pressed")).toBe("true");
+  expect(cell(w, "2026-11-30").attributes("aria-pressed")).toBe("false");
+  expect(w.find('[data-week="1"]').attributes("aria-current")).toBe("date");
+  expect(w.find('[data-week="2"]').attributes("aria-current")).toBeUndefined();
+});
 
-  const w1 = cell(w, 1, "lun");
-  expect(w1.classes()).not.toContain("changed");
-  expect(w1.text()).not.toContain("changé");
-  expect(w1.find('[data-step="planche"]').text()).toContain("2 × 30 s");
+test("légende et consigne ; clic sur une case → open(date)", async () => {
+  const w = grid();
+  const legend = w.find("[data-testid=legend]").text();
+  for (const t of ["aujourd'hui", "dose changée par le bloc", "jour ouvert"]) {
+    expect(legend).toContain(t);
+  }
+  expect(legend).toContain("Cliquer un jour pour l'ouvrir");
+  await cell(w, "2026-12-01").trigger("click");
+  expect(w.emitted("open")).toEqual([["2026-12-01"]]);
 });
 
 test("erreurs de résolution affichées au-dessus de la grille", () => {
   const broken = structuredClone(demo);
   broken.blocks[1]!.changes.push({ seance: "renfo-demo", step: "absente", dose: { sets: 1 } });
-  const w = mount(ProgrammeGrid, { props: { programme: broken, seances: studio.seances } });
+  const w = grid({}, broken);
   expect(w.find("[role=alert]").text()).toContain("étape renfo-demo/absente introuvable");
 });

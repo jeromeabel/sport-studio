@@ -2,7 +2,7 @@
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 /**
- * Coquille d'une vue du studio : fil, titre, résumé, contenu ; colonne de droite collante
+ * Coquille d'une vue du studio : fil, titre, résumé (liens à droite : `head`), contenu ; colonne de droite collante
  * (`aside`) et barre collante en bas du contenu (`bar`).
  */
 defineProps<{
@@ -35,9 +35,12 @@ defineProps<{
           <span v-else aria-current="page" class="text-muted-foreground">{{ c.label }}</span>
         </template>
       </nav>
-      <header class="flex flex-col gap-1">
-        <h1 class="text-xl font-semibold">{{ title }}</h1>
-        <p v-if="summary" class="max-w-[70ch] text-muted-foreground">{{ summary }}</p>
+      <header class="flex flex-wrap items-start gap-x-6 gap-y-2">
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 class="text-xl font-semibold">{{ title }}</h1>
+          <p v-if="summary" class="max-w-[70ch] text-muted-foreground">{{ summary }}</p>
+        </div>
+        <slot name="head" />
       </header>
       <div class="flex min-w-0 max-w-[110ch] flex-col gap-6 pb-6"><slot /></div>
       <slot name="bar" />

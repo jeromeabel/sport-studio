@@ -2,9 +2,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { ref } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { readState } from "../../../node/studio-state";
 import type { StudioState } from "../api";
+import type { PhoneTarget } from "../phone";
 import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
 import ProgrammeEditor from "./ProgrammeEditor.vue";
@@ -22,6 +24,7 @@ const PATH = "data/programmes/demo.md";
 const state: StudioState = await readState("app/demo/studio");
 
 const Stub = { template: "<div />" };
+const phone = ref<PhoneTarget>({ kind: "accueil" });
 
 // Démonter entre les tests : un éditeur resté monté garderait son écouteur beforeunload.
 enableAutoUnmount(afterEach);
@@ -39,7 +42,10 @@ async function mountEditor(slug: string | null, query = "") {
   await router.isReady();
   const store = useStudioStore();
   store.state = structuredClone(state);
-  const w = mount(ProgrammeEditor, { props: { slug }, global: { plugins: [router] } });
+  const w = mount(ProgrammeEditor, {
+    props: { slug },
+    global: { plugins: [router], provide: { studioPhoneTarget: phone } },
+  });
   await flushPromises();
   return { w, router };
 }
@@ -64,6 +70,95 @@ beforeEach(() => {
   vi.mocked(api.carryPlan).mockResolvedValue({
     ok: true,
     data: { allowed: false, reason: "programme en cours jusqu'au 27/12" },
+  });
+});
+
+describe("ProgrammeEditor : page réordonnée", () => {
+  test("titre = nom, résumé, lien « Autres programmes »", async () => {
+    const { w } = await mountEditor("demo");
+    expect(w.find("h1").text()).toBe("Démo");
+    expect(w.text()).toContain(
+      "4 semaines · du lundi 30 novembre au dimanche 27 décembre 2026 · objectif : régularité",
+    );
+    const other = w.findAll("a").find((a) => a.text() === "Autres programmes")!;
+    expect(other.attributes("href")).toBe("/studio/programmes");
+  });
+
+  test("grille en tête, puis blocs et changements, puis Identité, Règles, Niveaux repliés", async () => {
+    const { w } = await mountEditor("demo");
+    const html = w.html();
+    const at = (s: string) => html.indexOf(s);
+    expect(at('data-testid="grid"')).toBeGreaterThan(-1);
+    expect(at('data-testid="grid"')).toBeLessThan(at("Blocs et changements"));
+    const folded = w.findAll("details[data-fold]");
+    expect(folded.map((d) => d.find("summary").text().split(" ")[0])).toEqual([
+      "Identité",
+      "Règles",
+      "Niveaux",
+    ]);
+    for (const d of folded) expect(d.attributes("open")).toBeUndefined();
+    expect(folded[0]!.find("summary").text()).toContain(
+      "Démo · début lundi 30 novembre · 4 semaines · objectif : régularité",
+    );
+    expect(folded[1]!.find("summary").text()).toContain(
+      "1 règle · Séries : Finir avec 1 à 2 répétitions en réserve",
+    );
+    expect(folded[2]!.find("summary").text()).toContain(
+      "report des niveaux d'un programme à l'autre",
+    );
+  });
+
+  test("blocs et changements : phrase, semaine type, changement avec la dose d'avant", async () => {
+    const { w } = await mountEditor("demo");
+    const s = w.find("[data-testid=blocks]");
+    expect(s.text()).toContain("La séance est la base ; chaque bloc s'ajoute au précédent");
+    expect(block(w, 0).find("summary").text()).toContain(
+      "semaines 1 et 2 · semaine type : lundi, mercredi, jeudi, samedi",
+    );
+    expect(block(w, 1).find("summary").text()).toContain(
+      "semaines 3 et 4 · semaine type : lundi, jeudi · 1 changement",
+    );
+    expect(block(w, 1).find('[data-change="renfo-demo/planche"]').text()).toContain(
+      "Renfo démo › Planche 2 × 40 s, repos 60 s · avant : 2 × 30 s, repos 60 s",
+    );
+  });
+
+  test("clic sur une case : panneau du jour à droite, cible du téléphone = ce jour", async () => {
+    const { w } = await mountEditor("demo");
+    await w.find('[data-testid="grid"] [data-date="2026-12-14"]').trigger("click");
+    const panel = w.find("[data-testid=day-panel]");
+    expect(panel.text()).toContain("Lundi 14 décembre");
+    expect(panel.text()).toContain("Semaine 3 · bloc 2 (semaines 3 et 4)");
+    expect(w.find('[data-testid="grid"] [data-date="2026-12-14"]').attributes("aria-pressed")).toBe(
+      "true",
+    );
+    expect(phone.value).toEqual({ kind: "jour", date: "2026-12-14" });
+  });
+
+  test("jour modifié : barre de la page « Modifié », rien dans le panneau, « Enregistrer » plein", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    const { w } = await mountEditor("demo");
+    const save = () => w.find("[data-testid=save]");
+    expect(save().attributes("disabled")).toBeDefined();
+    expect(w.text()).toContain("Aucune modification");
+
+    // Aujourd'hui (mardi 1er décembre) est ouvert d'office.
+    const note = w.find("[data-testid=day-panel] [data-field=note]");
+    await note.setValue("tranquille");
+    await note.trigger("change");
+
+    expect(w.text()).toContain("Modifié");
+    expect(w.find("[data-testid=day-panel]").text()).not.toContain("Modifié");
+    expect(w.find("[data-testid=day-panel] [data-testid=save]").exists()).toBe(false);
+    expect(save().attributes("disabled")).toBeUndefined();
+    expect(save().classes()).toContain("bg-primary");
+
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    const req = vi.mocked(api.saveNote).mock.calls[0]![0];
+    const days = (req.data as { blocks: { days: Record<string, { note?: string }> }[] }).blocks[0]!
+      .days;
+    expect(days.mar).toMatchObject({ note: "tranquille" });
   });
 });
 

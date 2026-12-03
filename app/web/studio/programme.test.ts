@@ -2,18 +2,24 @@ import { describe, expect, test } from "vitest";
 import type { Block, Programme, Seance } from "../../domain/schema";
 import {
   addDayItem,
+  blockLabel,
   blockRemovalBlocker,
+  blockSummary,
   changeTargets,
   currentProgrammeSlug,
   currentWeek,
+  doseLine,
   gridModel,
   mondayOptions,
   programmeFrontmatter,
   programmePayload,
+  programmeSummary,
   removeDayItem,
   sameProgrammeForm,
+  setDayMain,
   setDayNote,
   splitProgrammeErrors,
+  weekRange,
   weekSummary,
   type ProgrammeForm,
 } from "./programme";
@@ -344,5 +350,54 @@ describe("currentProgrammeSlug", () => {
     expect(currentProgrammeSlug(ps, "2027-06-01")).toBe("p2");
     expect(currentProgrammeSlug([ps[1]!], "2027-06-01")).toBe("p1");
     expect(currentProgrammeSlug([], "2026-12-10")).toBeNull();
+  });
+});
+
+describe("textes de la page Programme", () => {
+  test("résumé : semaines, du … au …, objectif en minuscule", () => {
+    expect(programmeSummary({ start: "2026-11-30", weeks: 4, goal: "Régularité" })).toBe(
+      "4 semaines · du lundi 30 novembre au dimanche 27 décembre 2026 · objectif : régularité",
+    );
+    expect(programmeSummary({ start: "2026-12-28", weeks: 1 })).toBe(
+      "1 semaine · du lundi 28 décembre 2026 au dimanche 3 janvier 2027",
+    );
+  });
+
+  test("dates d'une semaine : mois répété seulement s'il change", () => {
+    expect(weekRange("2026-11-30")).toBe("30 nov. – 6 déc.");
+    expect(weekRange("2026-12-07")).toBe("7 – 13 déc.");
+  });
+
+  test("bloc : semaines et nombre de changements ; semaine type en jours longs", () => {
+    const blocks = [
+      block({ weeks: 2 }),
+      block({
+        weeks: 2,
+        days: { lun: { items: [] }, jeu: { items: [{ seance: "renfo", main: true }] } },
+        changes: [{ seance: "renfo", step: "planche", dose: { sets: 2 } }],
+      }),
+    ];
+    expect(blockLabel(blocks, 0)).toBe("Bloc 1 · semaines 1 et 2");
+    expect(blockLabel(blocks, 1)).toBe("Bloc 2 · semaines 3 et 4 · 1 changement");
+    expect(blockSummary(blocks, 1)).toBe("semaines 3 et 4 · semaine type : jeudi · 1 changement");
+  });
+
+  test("dose en une ligne, parties séparées par des virgules", () => {
+    expect(doseLine({ sets: 2, hold: 40, rest: 60 })).toBe("2 × 40 s, repos 60 s");
+  });
+});
+
+describe("setDayMain", () => {
+  test("remplace la clé à sa place ; jour vide → nouvelle clé", () => {
+    const days = {
+      jeu: { items: [{ seance: "pause" }, { seance: "renfo", main: true }] },
+    };
+    expect(setDayMain(days, "jeu", "circuit").jeu!.items).toEqual([
+      { seance: "pause" },
+      { seance: "circuit", main: true },
+    ]);
+    expect(setDayMain(days, "mar", "circuit").mar!.items).toEqual([
+      { seance: "circuit", main: true },
+    ]);
   });
 });

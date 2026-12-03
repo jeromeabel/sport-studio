@@ -1,17 +1,27 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { Button } from "@/components/ui/button";
-import { DAYS, type Programme, type Seance } from "../../../domain/schema";
-import { gridModel } from "../programme";
+import { computed } from "vue";
+import type { Programme, Seance } from "../../../domain/schema";
+import { activityIcon, seanceIcon } from "../../lib/seance-icons";
+import { currentWeek, gridBlocks, type GridItem } from "../programme";
 
 /**
- * Grille en lecture : semaines × jours. Compacte par défaut (séances du jour, clé, « changé ») ;
- * « Afficher les doses » déplie les étapes. `current` : semaine en cours, surlignée.
+ * Grille du programme : semaines × jours, groupées par bloc. Chaque case est un bouton qui ouvre
+ * le jour (`open`) ; marques « aujourd'hui », « changé » (dose changée par le bloc), jour ouvert.
  */
-const props = defineProps<{ programme: Programme; seances: Seance[]; current?: number | null }>();
+const props = defineProps<{
+  programme: Programme;
+  seances: Seance[];
+  today: string;
+  /** Date du jour ouvert dans le panneau. */
+  open?: string;
+}>();
+defineEmits<{ open: [date: string] }>();
 
-const grid = computed(() => gridModel(props.programme, props.seances));
-const doses = ref(false);
+const DAY_HEADS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+const grid = computed(() => gridBlocks(props.programme, props.seances));
+const current = computed(() => currentWeek(props.programme, props.today));
+const icon = (k: GridItem) => (k.activity ? activityIcon(k.activity) : seanceIcon(k.type));
 </script>
 
 <template>
@@ -22,70 +32,98 @@ const doses = ref(false);
         <li v-for="e in grid.errors" :key="e">{{ e }}</li>
       </ul>
     </div>
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      class="self-start"
-      :aria-pressed="doses"
-      data-action="toggle-doses"
-      @click="doses = !doses"
-    >
-      {{ doses ? "Masquer les doses" : "Afficher les doses" }}
-    </Button>
     <div class="overflow-x-auto">
-      <table class="w-full table-fixed border-collapse text-sm" data-testid="grid">
+      <table
+        class="w-full min-w-[44rem] table-fixed border-separate border-spacing-1 text-sm"
+        data-testid="grid"
+        :aria-label="`Programme ${programme.name}, semaines × jours`"
+      >
         <thead>
           <tr>
-            <th class="w-20 border border-border p-1 text-left">Semaine</th>
-            <th v-for="d in DAYS" :key="d" class="border border-border p-1 text-left">{{ d }}</th>
+            <th class="w-24" />
+            <th
+              v-for="d in DAY_HEADS"
+              :key="d"
+              scope="col"
+              class="px-1 text-left font-semibold text-muted-foreground"
+            >
+              {{ d }}
+            </th>
           </tr>
         </thead>
-        <tbody>
-          <tr
-            v-for="w in grid.weeks"
-            :key="w.week"
-            :data-week="w.week"
-            :aria-current="w.week === current ? 'date' : undefined"
-            :class="{ 'outline-2 -outline-offset-2 outline-primary': w.week === current }"
-          >
-            <th class="border border-border p-1 text-left align-top font-normal">
-              {{ w.week }}
-              <span class="block text-muted-foreground">bloc {{ w.block }}</span>
-              <span v-if="w.week === current" class="block font-semibold">en cours</span>
-            </th>
-            <td
-              v-for="c in w.cells"
-              :key="c.day"
-              :data-day="c.day"
-              :class="[
-                'border border-border p-1 align-top',
-                { 'changed bg-state-prep': c.changed },
-              ]"
+        <tbody v-for="b in grid.blocks" :key="b.label">
+          <tr>
+            <th
+              colspan="8"
+              scope="rowgroup"
+              data-block
+              class="px-1 pt-3 text-left font-semibold text-muted-foreground"
             >
-              <p v-if="c.note" class="italic text-muted-foreground">{{ c.note }}</p>
-              <div v-for="(it, i) in c.items" :key="i" class="mb-1">
-                <p :class="{ 'font-semibold': it.main }" :data-key="it.main ? '' : undefined">
-                  {{ it.label }}<span v-if="it.main" class="text-muted-foreground"> · clé</span>
-                </p>
-                <ul v-if="doses">
-                  <li v-for="s in it.steps" :key="s.id" :data-step="s.id">
-                    {{ s.label }} : {{ s.dose }}
-                    <strong v-if="s.changed">· changé</strong>
-                  </li>
-                </ul>
-                <p
-                  v-else-if="it.steps.some((s) => s.changed)"
-                  class="font-semibold"
-                  data-testid="changed"
+              {{ b.label }}
+            </th>
+          </tr>
+          <tr
+            v-for="r in b.rows"
+            :key="r.week"
+            :data-week="r.week"
+            :aria-current="r.week === current ? 'date' : undefined"
+          >
+            <th
+              scope="row"
+              class="rounded-md px-1 text-left align-top font-normal"
+              :class="{ 'bg-muted': r.week === current }"
+            >
+              <span class="block font-semibold">S{{ r.week }}</span
+              >{{ " " }}<span class="block text-muted-foreground">{{ r.range }}</span>
+            </th>
+            <td v-for="d in r.days" :key="d.date" class="h-full align-top">
+              <button
+                type="button"
+                :data-date="d.date"
+                :aria-pressed="d.date === open"
+                :aria-current="d.date === today ? 'date' : undefined"
+                :aria-label="d.key ? undefined : 'Rien de prévu'"
+                class="flex h-full min-h-16 w-full flex-col items-start gap-0.5 rounded-md border p-1.5 text-left hover:bg-muted"
+                :class="[
+                  d.date === open ? 'border-2 border-foreground' : 'border-border',
+                  d.key ? '' : 'border-dashed',
+                  d.date === today ? 'bg-muted' : '',
+                ]"
+                @click="$emit('open', d.date)"
+              >
+                <span v-if="d.key" class="flex items-start gap-1 font-semibold">
+                  <component :is="icon(d.key)" aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
+                  {{ d.key.label }}
+                </span>
+                <span v-if="d.optionals.length" class="text-muted-foreground">
+                  + {{ d.optionals.join(", ") }}
+                </span>
+                <span
+                  v-if="d.changed"
+                  class="rounded-sm border border-accent px-1 text-xs font-semibold"
+                  >changé</span
                 >
-                  changé
-                </p>
-              </div>
+              </button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <p
+      data-testid="legend"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground"
+    >
+      <span class="flex items-center gap-1.5">
+        <i aria-hidden="true" class="size-3 rounded-sm bg-muted ring-1 ring-border" />aujourd'hui
+      </span>
+      <span class="flex items-center gap-1.5">
+        <i aria-hidden="true" class="size-3 rounded-sm border border-accent" />dose changée par le
+        bloc
+      </span>
+      <span class="flex items-center gap-1.5">
+        <i aria-hidden="true" class="size-3 rounded-sm border-2 border-foreground" />jour ouvert
+      </span>
+      <span class="ml-auto">Cliquer un jour pour l'ouvrir</span>
+    </p>
   </div>
 </template>

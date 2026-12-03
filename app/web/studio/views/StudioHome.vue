@@ -23,6 +23,7 @@ import {
   programmePayload,
   removeDayItem,
   sameProgrammeForm,
+  setDayMain,
   setDayNote,
   studioClock,
   weekSummary,
@@ -205,19 +206,7 @@ function editDay(
   block.days = f(block.days, dayOf(openDate.value));
 }
 
-function setMain(seance: string): void {
-  editDay((days, day) => {
-    const items = days[day]?.items ?? [];
-    const key = principalItem({ items });
-    const item: DayItem = { seance, main: true };
-    if (!key) return addDayItem(days, day, item);
-    const at = items.indexOf(key);
-    return {
-      ...days,
-      [day]: { ...days[day], items: items.map((it, i) => (i === at ? item : it)) },
-    };
-  });
-}
+const setMain = (seance: string) => editDay((days, day) => setDayMain(days, day, seance));
 const addOptional = (item: DayItem) => editDay((days, day) => addDayItem(days, day, item));
 const removeOptional = (index: number) => editDay((days, day) => removeDayItem(days, day, index));
 const setNote = (note: string) => editDay((days, day) => setDayNote(days, day, note));

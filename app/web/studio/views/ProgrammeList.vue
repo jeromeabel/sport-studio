@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { pickActiveProgramme } from "../../../domain/programme";
 import CarryDialog from "../components/CarryDialog.vue";
 import InvalidNote from "../components/InvalidNote.vue";
+import StudioPage from "../components/StudioPage.vue";
 import { programmePath, studioClock } from "../programme";
 import { useStudioStore } from "../store";
 import { ddmmyyyy, errorsFor } from "../text";
@@ -30,13 +31,12 @@ const invalid = computed(() =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <div class="flex items-center justify-between">
-      <h1 class="text-xl font-semibold">Programmes</h1>
+  <StudioPage title="Programmes" summary="Le plus récent en tête ; le programme actif est marqué.">
+    <template #head>
       <Button as-child>
         <RouterLink to="/studio/programmes/_nouveau">Nouveau programme</RouterLink>
       </Button>
-    </div>
+    </template>
 
     <p v-if="!store.state" class="text-sm text-muted-foreground">Chargement…</p>
     <p v-else-if="programmes.length === 0" class="text-sm text-muted-foreground">
@@ -79,5 +79,5 @@ const invalid = computed(() =>
       <h2 class="font-semibold">Notes invalides</h2>
       <InvalidNote v-for="n in invalid" :key="n.path" :note="n" :root="store.state.root" />
     </template>
-  </section>
+  </StudioPage>
 </template>

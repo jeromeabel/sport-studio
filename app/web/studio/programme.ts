@@ -14,6 +14,7 @@ import {
   type Programme,
   type ProgrammeFrontmatter,
   type Seance,
+  type SeanceType,
 } from "../../domain/schema";
 import { mondayOf, principalItem } from "../../domain/week";
 import { ddmmyyyy } from "./text";
@@ -182,6 +183,16 @@ export const removeDayItem = (days: Days, day: Day, index: number): Days =>
 export const setDayNote = (days: Days, day: Day, note: string): Days =>
   withPlan(days, day, (p) => ({ ...p, note }));
 
+/** Clé du jour = `seance` : remplace la clé à sa place, ou l'ajoute à un jour sans clé. */
+export function setDayMain(days: Days, day: Day, seance: string): Days {
+  const item: DayItem = { seance, main: true };
+  return withPlan(days, day, (p) => {
+    const key = principalItem(p);
+    if (!key) return { ...p, items: [...p.items, item] };
+    return { ...p, items: p.items.map((it) => (it === key ? item : it)) };
+  });
+}
+
 /** Libellé français d'une activité, repris comme libellé par défaut d'un nouvel élément. */
 export const ACTIVITY_LABELS: Record<Activity, string> = ACTIVITY_LABEL;
 
@@ -213,7 +224,14 @@ export function changeTargets(seances: Seance[]): ChangeTarget[] {
 
 export type GridStep = { id: string; label: string; dose: string; changed: boolean };
 /** `main` : la clé du jour (`principalItem`, comme au téléphone). */
-export type GridItem = { label: string; main: boolean; steps: GridStep[] };
+export type GridItem = {
+  label: string;
+  main: boolean;
+  steps: GridStep[];
+  /** Type de la séance ou activité : l'icône de la case. */
+  type?: SeanceType;
+  activity?: Activity;
+};
 export type GridCell = { day: Day; note?: string; items: GridItem[]; changed: boolean };
 export type GridWeek = { week: number; block: number; cells: GridCell[] };
 
@@ -228,7 +246,9 @@ export function gridModel(
   const { weeks, errors } = resolveSchedule(p, seances);
   const bySlug = new Map(seances.map((s) => [s.slug, s]));
   const item = (it: DayItem, day: Day, w: (typeof weeks)[number], key: boolean): GridItem => {
-    if (!("seance" in it)) return { label: it.label, main: key, steps: [] };
+    if (!("seance" in it)) {
+      return { label: it.label, main: key, steps: [], activity: it.activity };
+    }
     const s = bySlug.get(it.seance);
     const doses = w.doses[it.seance] ?? {};
     const steps = (s?.phases.flatMap((ph) => ph.steps) ?? [])
@@ -239,7 +259,7 @@ export function gridModel(
         const changed = w.changed.some((c) => c.seance === it.seance && c.step === st.id);
         return [{ id: st.id, label: st.label, dose: formatDose(dose), changed }];
       });
-    return { label: s?.title ?? it.seance, main: key, steps };
+    return { label: s?.title ?? it.seance, main: key, steps, ...(s?.type ? { type: s.type } : {}) };
   };
   return {
     errors,
@@ -259,6 +279,45 @@ export function gridModel(
       }),
     })),
   };
+}
+
+export type GridDay = {
+  date: string;
+  /** Clé du jour (titre, type ou activité) ; absente = « Rien de prévu ». */
+  key?: GridItem;
+  optionals: string[];
+  changed: boolean;
+};
+export type GridRow = { week: number; range: string; days: GridDay[] };
+export type GridBlock = { label: string; rows: GridRow[] };
+
+/** Grille de la page Programme : semaines datées, groupées par bloc, une case par jour. */
+export function gridBlocks(
+  p: Programme,
+  seances: Seance[],
+): { blocks: GridBlock[]; errors: string[] } {
+  const { weeks, errors } = gridModel(p, seances);
+  const blocks: GridBlock[] = p.blocks.map((_, bi) => ({
+    label: blockLabel(p.blocks, bi),
+    rows: [],
+  }));
+  for (const w of weeks) {
+    const monday = addWeeks(p.start, w.week - 1);
+    blocks[w.block - 1]?.rows.push({
+      week: w.week,
+      range: weekRange(monday),
+      days: w.cells.map((c, i) => {
+        const key = c.items.find((it) => it.main);
+        return {
+          date: addDays(monday, i),
+          ...(key ? { key } : {}),
+          optionals: c.items.filter((it) => it !== key).map((it) => it.label),
+          changed: c.changed,
+        };
+      }),
+    });
+  }
+  return { blocks, errors };
 }
 
 /** Semaine du programme qui contient `today` (1..weeks), `null` avant le début ou après la fin. */
@@ -322,6 +381,127 @@ const addDays = (iso: string, n: number): string => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+
+// --- Textes de la page Programme -------------------------------------------------------------
+
+/** « semaine 3 », « semaines 3 et 4 », « semaines 1 à 3 ». */
+export const weeksLabel = (from: number, to: number): string =>
+  from === to
+    ? `semaine ${from}`
+    : to === from + 1
+      ? `semaines ${from} et ${to}`
+      : `semaines ${from} à ${to}`;
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`;
+
+const fmt = (opts: Intl.DateTimeFormatOptions) => (iso: string) =>
+  new Intl.DateTimeFormat("fr-FR", { ...opts, timeZone: "UTC" }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
+const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
+const longDayYear = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const shortDayMonth = fmt({ day: "numeric", month: "short" });
+
+/** Première lettre en minuscule, sauf sigle (« Régularité » → « régularité », « PPG » reste). */
+const lowerFirst = (s: string): string =>
+  /^\p{Lu}\p{Lu}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase("fr") + s.slice(1);
+
+/** Dernier jour du programme (dimanche de sa dernière semaine). */
+const lastDay = (p: { start: string; weeks: number }): string => addDays(programmeEnd(p), -1);
+
+/** « 4 semaines · du lundi 30 novembre au dimanche 27 décembre 2026 · objectif : régularité » */
+export function programmeSummary(p: { start: string; weeks: number; goal?: string }): string {
+  const end = lastDay(p);
+  const from = p.start.slice(0, 4) === end.slice(0, 4) ? longDay(p.start) : longDayYear(p.start);
+  return [
+    plural(p.weeks, "semaine", "semaines"),
+    `du ${from} au ${longDayYear(end)}`,
+    p.goal ? `objectif : ${lowerFirst(p.goal)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Identité repliée : « Démo · début lundi 30 novembre · 4 semaines · objectif : régularité ». */
+export const identityLine = (p: {
+  name: string;
+  start: string;
+  weeks: number;
+  goal?: string;
+}): string =>
+  [
+    p.name,
+    `début ${longDay(p.start)}`,
+    plural(p.weeks, "semaine", "semaines"),
+    p.goal ? `objectif : ${lowerFirst(p.goal)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Règles repliées : « 1 règle · Séries : Finir avec… » (la première, en aperçu). */
+export function rulesLine(rules: ProgrammeFrontmatter["rules"]): string {
+  const first = rules[0];
+  if (!first) return "aucune règle";
+  const head = [first.title, first.items[0]].filter(Boolean).join(" : ");
+  return [plural(rules.length, "règle", "règles"), head].filter(Boolean).join(" · ");
+}
+
+/** Dates d'une semaine qui commence le lundi `monday` : « 30 nov. – 6 déc. », « 7 – 13 déc. ». */
+export function weekRange(monday: string): string {
+  const sunday = addDays(monday, 6);
+  const from =
+    monday.slice(0, 7) === sunday.slice(0, 7)
+      ? String(Number(monday.slice(8, 10)))
+      : shortDayMonth(monday);
+  return `${from} – ${shortDayMonth(sunday)}`;
+}
+
+/** Semaines (1-based) couvertes par chaque bloc. */
+export const blockWeeks = (blocks: { weeks: number }[]): { first: number; last: number }[] => {
+  let next = 1;
+  return blocks.map((b) => {
+    const first = next;
+    next += b.weeks;
+    return { first, last: next - 1 };
+  });
+};
+
+const changesCount = (n: number): string => (n === 0 ? "" : plural(n, "changement", "changements"));
+
+/** En-tête de bloc dans la grille : « Bloc 2 · semaines 3 et 4 · 1 changement ». */
+export function blockLabel(blocks: Block[], bi: number): string {
+  const { first, last } = blockWeeks(blocks)[bi]!;
+  return [`Bloc ${bi + 1}`, weeksLabel(first, last), changesCount(blocks[bi]!.changes.length)]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+const DAY_NAME: Record<Day, string> = {
+  lun: "lundi",
+  mar: "mardi",
+  mer: "mercredi",
+  jeu: "jeudi",
+  ven: "vendredi",
+  sam: "samedi",
+  dim: "dimanche",
+};
+
+/** Bloc replié : « semaines 3 et 4 · semaine type : lundi, jeudi · 1 changement ». */
+export function blockSummary(blocks: Block[], bi: number): string {
+  const { first, last } = blockWeeks(blocks)[bi]!;
+  const b = blocks[bi]!;
+  const days = DAYS.filter((d) => (b.days[d]?.items.length ?? 0) > 0).map((d) => DAY_NAME[d]);
+  return [
+    weeksLabel(first, last),
+    `semaine type : ${days.length ? days.join(", ") : "vide"}`,
+    changesCount(b.changes.length),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Dose sur une ligne de changement : « 2 × 40 s, repos 60 s ». */
+export const doseLine = (d: Dose): string => formatDose(d).split(" · ").join(", ");
 
 // --- Divers ----------------------------------------------------------------------------------
 

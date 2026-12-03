@@ -2,7 +2,7 @@ import { formatDose } from "../../domain/dose-view";
 import { resolveSchedule } from "../../domain/programme";
 import type { Programme, Seance } from "../../domain/schema";
 import { dayOf, principalItem } from "../../domain/week";
-import { currentWeek } from "./programme";
+import { currentWeek, weeksLabel } from "./programme";
 
 export type DayPanelDose = {
   label: string;
@@ -45,13 +45,6 @@ const dateLabel = (iso: string): string =>
       timeZone: "UTC",
     }).format(new Date(`${iso}T00:00:00Z`)),
   );
-
-const weeksLabel = (from: number, to: number): string =>
-  from === to
-    ? `semaine ${from}`
-    : to === from + 1
-      ? `semaines ${from} et ${to}`
-      : `semaines ${from} à ${to}`;
 
 /**
  * Jour `date` d'un programme : clé, doses de la semaine résolues, optionnels, note. `null` hors
