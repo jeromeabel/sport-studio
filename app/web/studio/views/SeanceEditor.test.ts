@@ -11,7 +11,7 @@ import { DOSE_COL } from "../layout";
 import type { PhoneTarget } from "../phone";
 import { studioClock } from "../programme";
 import { useStudioStore } from "../store";
-import { dropSeanceDraft } from "../draft";
+import { dropSeanceDraft, hasSeanceDraft } from "../draft";
 import { studioRoutes } from "../routes";
 import { LEAVE_MESSAGE } from "../useNoteEditor";
 import ExerciseEditor from "./ExerciseEditor.vue";
@@ -1116,6 +1116,8 @@ describe("SeanceEditor : détour vers un exercice", () => {
     await router.push("/studio/seances/_nouvelle");
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/_nouvelle");
+    expect(confirm).toHaveBeenCalled();
+    expect(hasSeanceDraft("seance:_nouvelle:renfo-base")).toBe(false);
     expect(inputValue(w.get("[data-field=title]"))).toBe("");
     expect(w.findAll("[data-step-id]")).toHaveLength(0);
   });
