@@ -15,7 +15,14 @@ import {
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import type { Day } from "../../domain/schema";
-import { dayOf, effectiveItems, isItemDone, principalItem, programmeWeek } from "../../domain/week";
+import {
+  dayOf,
+  effectiveItems,
+  isItemDone,
+  principalItem,
+  programmeWeek,
+  sameActivity,
+} from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import DayCard from "@/components/DayCard.vue";
@@ -197,12 +204,14 @@ const secondary = computed<Mini[]>(() => {
           ...(declaredEntry && !real && { declaredId: declaredEntry.id }),
         };
       }
-      const entry = store.journal.findLast(
-        (e) => e.kind === "activity" && e.date === date && e.activity === item.activity,
+      const mine = store.journal.filter(
+        (e): e is ActivityEntry =>
+          e.kind === "activity" && e.date === date && sameActivity(e, item),
       );
-      // Une entrée qui porte une note ou une durée ne s'efface pas d'un tap.
-      const removable =
-        entry?.kind === "activity" && !entry.note && entry.durationMin === undefined;
+      const entry = mine.at(-1);
+      // Une entrée qui porte une note ou une durée ne s'efface pas d'un tap : « Fait » vise la
+      // dernière entrée simple, même si une entrée avec note est plus récente.
+      const removable = mine.findLast((e) => !e.note && e.durationMin === undefined);
       return {
         key: `${i}-${item.activity}`,
         title: item.label,
@@ -212,7 +221,7 @@ const secondary = computed<Mini[]>(() => {
         activity: {
           activity: item.activity,
           label: item.label,
-          ...(entry && removable && { entryId: entry.id }),
+          ...(removable && { entryId: removable.id }),
         },
       };
     });

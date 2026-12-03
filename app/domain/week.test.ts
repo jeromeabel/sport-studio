@@ -12,6 +12,7 @@ import {
   mondayOf,
   principalItem,
   programmeWeek,
+  sameActivity,
   weekDates,
   weekKeys,
 } from "./week.ts";
@@ -507,5 +508,24 @@ describe("isItemDone : activité principale remplacée", () => {
       status: "stopped",
     } as JournalEntry;
     expect(isItemDone(item, "2026-12-01", [e])).toBe(false);
+  });
+});
+
+describe("sameActivity", () => {
+  test("élément avec activité : même activité seulement", () => {
+    const item = { activity: "marche", label: "Marche" } as const;
+    expect(sameActivity({ activity: "marche", label: "Balade" }, item)).toBe(true);
+    expect(sameActivity({ activity: "velo", label: "Marche" }, item)).toBe(false);
+    expect(sameActivity({ label: "Marche" }, item)).toBe(false);
+  });
+  test("sans activité : même libellé seulement (Yoga ≠ Natation)", () => {
+    expect(sameActivity({ label: "Yoga" }, { label: "Yoga" })).toBe(true);
+    expect(sameActivity({ label: "Natation" }, { label: "Yoga" })).toBe(false);
+  });
+  test("isItemDone : deux entrées libres le même jour ne cochent pas une activité prévue", () => {
+    const free = (label: string): JournalEntry =>
+      ({ kind: "activity", id: `a-${label}`, date: "2026-12-01", label }) as JournalEntry;
+    const item = { activity: "marche", label: "Marche" } as const;
+    expect(isItemDone(item, "2026-12-01", [free("Yoga"), free("Natation")])).toBe(false);
   });
 });

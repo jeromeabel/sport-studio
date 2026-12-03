@@ -471,6 +471,38 @@ describe("HomeView", () => {
     expect(store.journal).toHaveLength(1);
   });
 
+  test("activité secondaire : « Fait » efface l'entrée simple, pas celle avec note plus récente", async () => {
+    const days: Days = {
+      lun: {
+        items: [
+          { seance: "renfo", main: true },
+          { activity: "marche", label: "Marche" },
+        ],
+      },
+    };
+    const plain = {
+      kind: "activity",
+      id: "a-1",
+      date: "2026-11-23",
+      label: "Marche",
+      activity: "marche",
+      updatedAt: "2026-11-23T08:00:00.000Z",
+    } as JournalEntry;
+    const noted = {
+      ...plain,
+      id: "a-2",
+      note: "x",
+      updatedAt: "2026-11-23T18:00:00.000Z",
+    } as JournalEntry;
+    const { w, store } = await mountHome({
+      today: "2026-11-23",
+      bundle: bundleWith(days),
+      journal: [plain, noted],
+    });
+    await miniDone(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal.map((e) => e.id)).toEqual(["a-2"]));
+  });
+
   test("activité secondaire avec note : « Fait » ne l'efface pas", async () => {
     const days: Days = {
       lun: {

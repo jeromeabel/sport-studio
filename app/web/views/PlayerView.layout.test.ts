@@ -261,6 +261,29 @@ describe("PlayerView : disposition", () => {
     expect(await db.journal.count()).toBe(0);
   });
 
+  test("« Passer » pendant le dernier repos de la séance : bandeau « Annuler », rien d'écrit", async () => {
+    const step = bundle.seances[0]!.phases[0]!.steps[0]!;
+    const { router } = await mountPlayer({
+      ...bundle,
+      seances: [
+        {
+          slug: "s",
+          title: "Essai",
+          phases: [{ title: "Corps", steps: [{ ...step, dose: { sets: 2, hold: 20, rest: 30 } }] }],
+        },
+      ],
+    });
+    await primary().trigger("click"); // Démarrer
+    await advance(5 * SEC);
+    await advance(20 * SEC); // première tenue finie : repos
+    expect(w.text()).toContain("Passer le repos");
+    await skipFirst();
+    expect(w.get("[data-testid=skip-banner]").exists()).toBe(true);
+    expect(w.find("[data-testid=skip-undo]").exists()).toBe(true);
+    expect(router.currentRoute.value.name).toBe("player");
+    expect(await db.journal.count()).toBe(0);
+  });
+
   test("« Passer » le dernier exercice sans annuler : la séance finit après le bandeau", async () => {
     const { router } = await mountPlayer();
     await skipFirst();

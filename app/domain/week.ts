@@ -134,6 +134,17 @@ export function isPrincipalSeance(
   return !!main && "seance" in main && main.seance === seance;
 }
 
+/**
+ * L'entrée vise l'activité de l'élément : même `activity` si l'élément en a une, sinon même
+ * libellé (activité libre, sans `activity`).
+ */
+export function sameActivity(
+  e: { activity?: string; label?: string },
+  item: { activity?: string; label: string },
+): boolean {
+  return item.activity !== undefined ? e.activity === item.activity : e.label === item.label;
+}
+
 /** Élément : fait ce jour-là, ou remplacé par une séance ou une activité faite (`replaces` = slug de séance ou identifiant d'activité). */
 export function isItemDone(item: DayItem, date: string, entries: JournalEntry[]): boolean {
   return entries.some((e) => {
@@ -144,7 +155,7 @@ export function isItemDone(item: DayItem, date: string, entries: JournalEntry[])
         ((e.kind === "seance" || e.kind === "activity") && e.replaces === item.seance)
       );
     return (
-      (e.kind === "activity" && e.activity === item.activity) ||
+      (e.kind === "activity" && sameActivity(e, item)) ||
       (e.kind === "seance" && e.status !== "stopped" && e.replaces === item.activity) ||
       (e.kind === "activity" && e.replaces === item.activity)
     );
