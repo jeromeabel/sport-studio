@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { ACTIVITIES, type Activity, type DayItem, type Seance } from "../../../domain/schema";
 import { SEANCE_TYPE_LABEL } from "../../lib/seance-icons";
@@ -26,6 +26,10 @@ const note = ref(props.model.note);
 watch(
   () => props.model.note,
   (n) => (note.value = n),
+);
+
+const sortedSeances = computed(() =>
+  [...props.seances].sort((a, b) => a.title.localeCompare(b.title, "fr")),
 );
 
 const typeLabel = (t?: string): string | undefined =>
@@ -91,6 +95,7 @@ function add(event: Event): void {
           </li>
         </ul>
       </template>
+      <p v-else-if="model.mainActivity" class="font-semibold">{{ model.mainActivity.label }}</p>
       <p v-else class="text-sm text-muted-foreground">Rien de prévu</p>
       <div class="flex flex-wrap gap-2">
         <Button
@@ -100,7 +105,7 @@ function add(event: Event): void {
           data-action="change-main"
           @click="picking = !picking"
         >
-          {{ model.main ? "Changer la séance" : "Choisir une séance" }}
+          {{ model.main || model.mainActivity ? "Changer la séance" : "Choisir une séance" }}
         </Button>
         <Button
           v-if="model.main"
@@ -114,10 +119,7 @@ function add(event: Event): void {
         </Button>
       </div>
       <ul v-if="picking" class="flex max-h-48 flex-col overflow-y-auto border border-border p-1">
-        <li
-          v-for="s in [...seances].sort((a, b) => a.title.localeCompare(b.title, 'fr'))"
-          :key="s.slug"
-        >
+        <li v-for="s in sortedSeances" :key="s.slug">
           <button
             type="button"
             :data-pick="s.slug"

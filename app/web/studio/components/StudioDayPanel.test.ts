@@ -94,4 +94,18 @@ describe("StudioDayPanel", () => {
     expect(w.text()).not.toContain("Changer la séance");
     expect(w.find('[data-pick="renfo"]').exists()).toBe(true);
   });
+
+  test("clé = activité : son nom sous la clé, sans dose ni « Ouvrir la séance »", () => {
+    const w = mountPanel({
+      ...model,
+      main: undefined,
+      mainActivity: { label: "Marche 30 min" },
+      optionals: [],
+    });
+    expect(w.text()).toContain("Marche 30 min");
+    expect(w.text()).not.toContain("Rien de prévu");
+    expect(w.text()).toContain("Changer la séance");
+    expect(w.find("[data-action=open-seance]").exists()).toBe(false);
+    expect(w.find("[data-testid=doses]").exists()).toBe(false);
+  });
 });

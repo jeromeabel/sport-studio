@@ -27,6 +27,8 @@ export type DayPanelModel = {
     count: number;
     doses: DayPanelDose[];
   };
+  /** Clé du jour quand c'est une activité (pas de dose) ; exclusive avec `main`. */
+  mainActivity?: { label: string };
   /** Éléments hors clé ; `index` = position dans `items` du jour. */
   optionals: { index: number; label: string }[];
   note: string;
@@ -107,6 +109,7 @@ export function dayPanelModel(
     title: dateLabel(date),
     subtitle: date === today ? `Aujourd'hui · ${where}` : capitalize(where),
     blockIndex,
+    ...(key && "activity" in key ? { mainActivity: { label: key.label } } : {}),
     ...(keySeance
       ? {
           main: {
@@ -119,7 +122,7 @@ export function dayPanelModel(
         }
       : {}),
     optionals: plan.items.flatMap((it, index) =>
-      it === keySeance
+      it === key
         ? []
         : [
             {

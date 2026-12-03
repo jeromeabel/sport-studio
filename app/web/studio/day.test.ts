@@ -86,4 +86,28 @@ describe("dayPanelModel", () => {
     expect(dayPanelModel(programme, seances, "2027-03-01", "2026-12-01")).toBeNull();
     expect(dayPanelModel(programme, seances, "2026-11-23", "2026-12-01")).toBeNull();
   });
+
+  test("clé = activité : mainActivity, pas de main, hors optionnels", () => {
+    const p2: Programme = {
+      ...programme,
+      blocks: [
+        {
+          weeks: 4,
+          days: {
+            mer: {
+              items: [
+                { activity: "marche", label: "Marche 30 min", main: true },
+                { seance: "bureau" },
+              ],
+            },
+          },
+          changes: [],
+        },
+      ],
+    };
+    const m = dayPanelModel(p2, seances, "2026-12-02", "2026-12-02")!;
+    expect(m.main).toBeUndefined();
+    expect(m.mainActivity).toEqual({ label: "Marche 30 min" });
+    expect(m.optionals).toEqual([{ index: 1, label: "Pause bureau" }]);
+  });
 });
