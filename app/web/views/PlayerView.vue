@@ -36,6 +36,7 @@ import PlayerMenu from "@/components/PlayerMenu.vue";
 import SkipBanner from "@/components/SkipBanner.vue";
 import TimerRing from "@/components/TimerRing.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
+import { leavePlayer } from "../composables/useBack";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { SKIP_END_GRACE_MS, useSessionPlayer } from "../composables/useSessionPlayer";
 import { useSignals } from "../composables/useSignals";
@@ -263,8 +264,8 @@ async function finish(): Promise<void> {
     await store.saveSessionEntry(finishedEntry(row, Date.now()));
     signals.signal();
     await player.discard();
-    // replace : le retour arrière ne rouvre pas le lecteur d'une séance close.
-    await router.replace({ name: "home" });
+    // leavePlayer : le retour arrière ne rouvre pas le lecteur d'une séance close.
+    await leavePlayer(router);
   } catch {
     failed.value = "finish";
   } finally {
@@ -289,7 +290,7 @@ async function stop(): Promise<void> {
     } else {
       await player.discard();
     }
-    await router.replace({ name: "home" });
+    await leavePlayer(router);
   } catch {
     failed.value = "stop";
   } finally {

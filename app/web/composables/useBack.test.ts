@@ -10,7 +10,7 @@ import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import ViewHeader from "../components/ViewHeader.vue";
-import { backLabel, parentOf, returnTo } from "./useBack";
+import { backLabel, leavePlayer, parentOf, returnTo } from "./useBack";
 
 const TODAY = "2026-11-30";
 let router: Router;
@@ -144,5 +144,38 @@ describe("returnTo", () => {
 
   test("libellé d'une entrée : « Entrée »", () => {
     expect(backLabel(router, "/jour/2026-11-24/entree/abc")).toBe("Entrée");
+  });
+});
+
+describe("leavePlayer", () => {
+  test("accueil → séance → lecteur → fin : accueil, rien derrière", async () => {
+    await router.push("/");
+    await router.push("/seance/x");
+    await router.push("/seance/x/go");
+    await leavePlayer(router);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    expect(router.options.history.state.back).toBeNull();
+  });
+
+  test("accueil → jour → séance → lecteur → fin : accueil, le retour mène au jour", async () => {
+    await router.push("/");
+    await router.push("/jour/2026-11-24");
+    await router.push("/seance/x?date=2026-11-24");
+    await router.push("/seance/x/go");
+    await leavePlayer(router);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/jour/2026-11-24");
+  });
+
+  test("lecteur ouvert à froid : replace vers l'accueil", async () => {
+    await router.push("/seance/x/go");
+    await leavePlayer(router);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    expect(router.options.history.state.back).toBeNull();
   });
 });

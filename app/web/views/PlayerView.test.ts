@@ -14,6 +14,7 @@ import { makeDb, type SportDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import { seedSession } from "../../test/session";
+import { createTrackedHistory } from "../../test/memory-history";
 
 const bundle: Bundle = {
   ...bundleFixture,
@@ -124,6 +125,8 @@ async function mountAt(
     today?: string;
     journal?: JournalEntry[];
     replaces?: string;
+    /** Pages ouvertes avant le lecteur (historique suivi, `state.back`). */
+    before?: string[];
   } = {},
 ) {
   const b = o.bundle ?? bundle;
@@ -141,7 +144,8 @@ async function mountAt(
       ...(o.replaces !== undefined && { replaces: o.replaces }),
     });
   }
-  router = makeRouter(createMemoryHistory());
+  router = makeRouter(o.before ? createTrackedHistory() : createMemoryHistory());
+  for (const p of o.before ?? []) await router.push(p);
   void router.push(path);
   await router.isReady();
   w = mount(App, { global: { plugins: [router, createPinia()] }, attachTo: document.body });
@@ -284,6 +288,16 @@ describe("fin sans écran", () => {
     expect(vibrate).toHaveBeenCalled();
   });
 
+  test("accueil → séance → lecteur → fin : accueil, le retour ne rouvre ni lecteur ni séance", async () => {
+    await mountAt("/seance/leger/go", "[data-testid=where]", { before: ["/", "/seance/leger"] });
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=primary]");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    expect(router.options.history.state.back).toBeNull();
+  });
+
   test("écriture refusée : reste sur le lecteur, « Enregistrement impossible. », « Réessayer »", async () => {
     await mountAt("/seance/leger/go", "[data-testid=where]");
     const spy = vi.spyOn(db.journal, "put").mockRejectedValueOnce(new Error("quota"));
@@ -323,6 +337,19 @@ describe("arrêter", () => {
     expect(e).toMatchObject({ kind: "seance", status: "stopped", plannedSteps: 3 });
     const row = await db.session.get("current");
     expect(row?.state.stepIndex).toBe(1);
+  });
+
+  test("jour → séance → lecteur → arrêter : accueil, le retour mène au jour", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]", {
+      before: ["/", "/jour/2026-11-22", "/seance/s?date=2026-11-22"],
+    });
+    await skip();
+    await menu("Arrêter la séance");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    await flushPromises();
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/jour/2026-11-22");
   });
 
   test("arrêter à 1/3 sans rien fait : aucune entrée, séance jetée", async () => {
