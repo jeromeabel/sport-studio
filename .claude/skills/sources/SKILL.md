@@ -66,7 +66,7 @@ pnpm source:add <url|fichier|dossier> [--titre "…"] [--groupe]
    - consignes :
      - <consigne réécrite>
      - <consigne réécrite>
-   - image : images/<fichier>.png (posture visible)
+   - image : images/<fichier> (posture visible)
 
    ## Savoir repéré
 

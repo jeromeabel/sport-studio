@@ -48,6 +48,11 @@ export type IndexRow = {
   ficheErreur?: string;
 };
 
+/** Une source dont le `source.md` est illisible : seule sa ligne d'erreur est montrée. */
+export type InvalidSourceRow = { id: string; erreur: string };
+
+const cell = (text: string): string => text.replace(/\s+/g, " ").replace(/\|/g, "\\|");
+
 const ETAT_LABEL = { brute: "brute", lue: "lue", triee: "triée" } as const;
 
 const plural = (n: number, singulier: string, pluriel: string): string =>
@@ -59,7 +64,7 @@ const countStatut = (f: FicheFrontmatter, s: string): number =>
 function renderRow({ source, fiche, ficheErreur }: IndexRow): string {
   const head = `| [[${source.id}/source]] | ${source.genre} | ${ETAT_LABEL[source.etat]} |`;
   if (ficheErreur !== undefined) {
-    return `${head} — | — | — | — | fiche invalide : ${ficheErreur} |`;
+    return `${head} — | — | — | — | fiche invalide : ${cell(ficheErreur)} |`;
   }
   if (!fiche) return `${head} — | — | — | — | — |`;
   const cells = [
@@ -73,7 +78,7 @@ function renderRow({ source, fiche, ficheErreur }: IndexRow): string {
 }
 
 /** Tableau Markdown des sources, trié par date d'ajout puis id, avec les totaux en tête. */
-export function renderIndex(rows: IndexRow[]): string {
+export function renderIndex(rows: IndexRow[], invalides: InvalidSourceRow[] = []): string {
   const sorted = [...rows].sort(
     (a, b) =>
       a.source.ajoutee.localeCompare(b.source.ajoutee) || a.source.id.localeCompare(b.source.id),
@@ -100,6 +105,9 @@ export function renderIndex(rows: IndexRow[]): string {
     "| source | genre | état | repérés | nouveaux | doublons | ajoutés | images à faire |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...sorted.map(renderRow),
+    ...invalides.map(
+      (i) => `| [[${i.id}/source]] | — | — | — | — | — | — | source invalide : ${cell(i.erreur)} |`,
+    ),
     "",
   ].join("\n");
 }

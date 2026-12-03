@@ -14,9 +14,12 @@ let subs: string[];
 let scenes: number[];
 let videoDirs: string[];
 let ytDlpTitle: string;
+let timesOverride: number[] | null;
+let enoent: string | null;
 
 const fakeRun: Run = async (cmd, args, opts) => {
   calls.push({ cmd, args, cwd: opts?.cwd });
+  if (enoent === cmd) throw Object.assign(new Error(`spawn ${cmd} ENOENT`), { code: "ENOENT" });
   if (failOn === cmd) throw new Error(`${cmd} a échoué`);
   if (cmd === "yt-dlp") {
     if (args.includes("--dump-json")) {
@@ -49,7 +52,9 @@ const fakeRun: Run = async (cmd, args, opts) => {
     }
     return {
       stdout: "",
-      stderr: scenes.map((t) => `[Parsed_showinfo] pts_time:${t} pos:1`).join("\n"),
+      stderr: (timesOverride ?? scenes)
+        .map((t) => `[Parsed_showinfo] pts_time:${t} pos:1`)
+        .join("\n"),
     };
   }
   if (cmd === "ffmpeg" && failFfmpegOn && args[1].endsWith(failFfmpegOn))
@@ -83,6 +88,8 @@ beforeEach(async () => {
   scenes = [12, 75];
   videoDirs = [];
   ytDlpTitle = "Ma vidéo de test";
+  timesOverride = null;
+  enoent = null;
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
@@ -254,9 +261,58 @@ describe("addSource : vidéo", () => {
     failOn = "subs";
     const r = await addSource(root, url, {}, deps());
     expect(r.ecrites).toHaveLength(1);
-    expect(r.notes.join("\n")).toContain("sous-titres indisponibles");
-    expect(r.notes.join("\n")).toContain("HTTP Error 429");
+    const note = r.notes.find((n) => n.startsWith("ma-video-de-test : sous-titres indisponibles"))!;
+    expect(note).toContain("HTTP Error 429");
+    expect(note).toContain(
+      " — pour réessayer : supprimer data/sources/ma-video-de-test puis relancer",
+    );
     expect((await listSources(root))[0].sous_titres).toBe("aucun");
+  });
+
+  it("sous-titres en échec mais un fichier arrivé : « incomplets », sans conseil de réessai", async () => {
+    failOn = "subs";
+    subs = [];
+    const run: Run = async (cmd, args, opts) => {
+      if (cmd === "yt-dlp" && args.includes("--write-subs")) {
+        await writeFile(join(dirname(args[args.indexOf("-o") + 1]), "st.en.vtt"), "WEBVTT\n");
+      }
+      return fakeRun(cmd, args, opts);
+    };
+    const r = await addSource(root, url, {}, { ...deps(), run });
+    const note = r.notes.find((n) => n.includes("sous-titres incomplets"))!;
+    expect(note).toContain("ma-video-de-test : sous-titres incomplets (");
+    expect(note).not.toContain("pour réessayer");
+  });
+
+  it("limite atteinte : l'instant est celui de la dernière image écrite, et l'autre note reste", async () => {
+    scenes = Array.from({ length: 60 }, (_, i) => 5 + i * 5);
+    timesOverride = scenes.slice(0, 58);
+    const r = await addSource(root, url, {}, deps());
+    expect(r.notes).toContain("ma-video-de-test : limite de 60 images clés atteinte à 04:50");
+    expect(r.notes).toContain("ma-video-de-test : instants inconnus pour 2 image(s) clé(s)");
+  });
+
+  it("limite atteinte avec trop d'instants : on s'arrête à la 60e", async () => {
+    scenes = Array.from({ length: 60 }, (_, i) => 5 + i * 5);
+    timesOverride = [...scenes, 400, 500];
+    const r = await addSource(root, url, {}, deps());
+    expect(r.notes).toContain("ma-video-de-test : limite de 60 images clés atteinte à 05:00");
+  });
+
+  it("yt-dlp en échec : message clair, sans sortie brute", async () => {
+    failOn = "yt-dlp";
+    await expect(addSource(root, url, {}, deps())).rejects.toThrow("yt-dlp : yt-dlp a échoué");
+    failOn = "download";
+    await expect(addSource(root, url, {}, deps())).rejects.toThrow("yt-dlp : yt-dlp a échoué");
+  });
+
+  it("outil absent (ENOENT) : « outil manquant »", async () => {
+    for (const cmd of ["yt-dlp", "ffmpeg"]) {
+      enoent = cmd;
+      await expect(addSource(root, url, {}, deps())).rejects.toThrow(
+        `outil manquant : ${cmd} (voir docs/sources.md)`,
+      );
+    }
   });
 
   it("--no-playlist sur les trois appels yt-dlp", async () => {
@@ -378,6 +434,48 @@ describe("listSources", () => {
     await writeFile(join(dir, ".tmp-x", "source.md"), "pas du yaml");
     await writeFile(join(dir, "INDEX.md"), "index");
     expect(await listSources(root)).toEqual([]);
+  });
+});
+
+describe("source.md invalide", () => {
+  const bad = async () => {
+    const dir = join(root, "data", "sources", "cassee");
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "source.md"), "pas du yaml");
+  };
+
+  it("listSources nomme le dossier", async () => {
+    await bad();
+    await expect(listSources(root)).rejects.toThrow("cassee/source.md : ");
+  });
+
+  it("addSource refuse en nommant le fichier", async () => {
+    await bad();
+    await writeFile(join(src, "x.png"), "aaa");
+    await expect(addSource(root, join(src, "x.png"), {}, deps())).rejects.toThrow(
+      "cassee/source.md : ",
+    );
+  });
+
+  it("writeIndex montre la source sur sa ligne, sans `|` brut dans l'erreur", async () => {
+    await bad();
+    const r = await writeIndex(root);
+    expect(r.erreurs).toBe(1);
+    const row = (await readFile(r.path, "utf8")).split("\n").find((l) => l.includes("cassee"))!;
+    expect(row).toContain("source invalide :");
+    expect(row.replace(/\\\|/g, "").split("|").length).toBe(10);
+  });
+});
+
+describe("index non écrit", () => {
+  it("note `index non écrit` ; la source reste", async () => {
+    const idx = join(root, "data", "sources", "INDEX.md");
+    await mkdir(join(idx, "occupe"), { recursive: true });
+    await writeFile(join(src, "x.png"), "aaa");
+    const r = await addSource(root, join(src, "x.png"), {}, deps());
+    expect(r.ecrites).toEqual(["x"]);
+    expect(r.notes.some((n) => n.startsWith("index non écrit : "))).toBe(true);
+    expect(existsSync(join(root, "data", "sources", "x", "source.md"))).toBe(true);
   });
 });
 

@@ -15,7 +15,12 @@ import {
   sourceKey,
   type SourceFrontmatter,
 } from "../domain/source.ts";
-import { parseFiche, renderIndex, type IndexRow } from "../domain/source-fiche.ts";
+import {
+  parseFiche,
+  renderIndex,
+  type IndexRow,
+  type InvalidSourceRow,
+} from "../domain/source-fiche.ts";
 
 export type Run = (
   cmd: string,
@@ -46,18 +51,37 @@ const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif"]);
 const sha256 = (data: Uint8Array | string): string =>
   createHash("sha256").update(data).digest("hex");
 
+/** Une commande absente devient un message clair, en un seul endroit. */
+const withMissingTool =
+  (run: Run): Run =>
+  async (cmd, args, opts) => {
+    try {
+      return await run(cmd, args, opts);
+    } catch (e) {
+      if ((e as { code?: unknown } | null)?.code === "ENOENT") {
+        throw new SourceError(`outil manquant : ${cmd} (voir docs/sources.md)`);
+      }
+      throw e;
+    }
+  };
+
 export const sourcesDir = (root: string): string => join(root, "data", "sources");
 
+const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
 /** Lit les `source.md` de `data/sources` (ignore `.tmp-*`, `INDEX.md` et tout ce qui n'est pas un dossier). */
-export async function listSources(root: string): Promise<SourceFrontmatter[]> {
+async function readSources(
+  root: string,
+): Promise<{ sources: SourceFrontmatter[]; invalides: InvalidSourceRow[] }> {
   const dir = sourcesDir(root);
   let names: string[];
   try {
     names = await readdir(dir);
   } catch {
-    return [];
+    return { sources: [], invalides: [] };
   }
-  const out: SourceFrontmatter[] = [];
+  const sources: SourceFrontmatter[] = [];
+  const invalides: InvalidSourceRow[] = [];
   for (const name of names.sort()) {
     if (name.startsWith(".tmp-") || name === "INDEX.md") continue;
     let text: string;
@@ -66,9 +90,20 @@ export async function listSources(root: string): Promise<SourceFrontmatter[]> {
     } catch {
       continue;
     }
-    out.push(parseSourceMd(text));
+    try {
+      sources.push(parseSourceMd(text));
+    } catch (e) {
+      invalides.push({ id: name, erreur: `${name}/source.md : ${errMsg(e)}` });
+    }
   }
-  return out;
+  return { sources, invalides };
+}
+
+/** Comme `readSources`, mais refuse en nommant le premier `source.md` invalide. */
+export async function listSources(root: string): Promise<SourceFrontmatter[]> {
+  const { sources, invalides } = await readSources(root);
+  if (invalides.length > 0) throw new SourceError(invalides[0].erreur);
+  return sources;
 }
 
 /** Écrit `data/sources/INDEX.md` ; une fiche illisible ou d'un autre id est signalée sur sa ligne. */
@@ -76,7 +111,9 @@ export async function writeIndex(root: string): Promise<{ path: string; erreurs:
   const dir = sourcesDir(root);
   let erreurs = 0;
   const rows: IndexRow[] = [];
-  for (const source of await listSources(root)) {
+  const { sources, invalides } = await readSources(root);
+  erreurs += invalides.length;
+  for (const source of sources) {
     let text: string;
     try {
       text = await readFile(join(dir, source.id, "fiche.md"), "utf8");
@@ -92,16 +129,17 @@ export async function writeIndex(root: string): Promise<{ path: string; erreurs:
       rows.push({ source, fiche });
     } catch (e) {
       erreurs++;
-      const msg = e instanceof Error ? e.message : String(e);
       rows.push({
         source,
-        ficheErreur: msg.replace(/^fiche invalide : /, "").replace(/\s+/g, " "),
+        ficheErreur: errMsg(e)
+          .replace(/^fiche invalide : /, "")
+          .replace(/\s+/g, " "),
       });
     }
   }
   const path = join(dir, "INDEX.md");
   const tmp = join(dir, `.tmp-index-${randomBytes(4).toString("hex")}`);
-  await writeFile(tmp, renderIndex(rows));
+  await writeFile(tmp, renderIndex(rows, invalides));
   await rename(tmp, path);
   return { path, erreurs };
 }
@@ -340,13 +378,13 @@ const FRAMES_MAX = 60;
 const subtitleFile = (names: string[], lang: "fr" | "en"): string | undefined =>
   names.filter((n) => n.startsWith(`st.${lang}`) && n.endsWith(".vtt")).sort()[0];
 
-/** Renomme `NNN.jpg` en `NNN-mm-ss.jpg` d'après les instants de ffmpeg. */
 /** Secondes → [mm, ss] sur deux chiffres. */
 const mmss = (t: number): [string, string] => {
   const s = Math.floor(t);
   return [String(Math.floor(s / 60)).padStart(2, "0"), String(s % 60).padStart(2, "0")];
 };
 
+/** Renomme `NNN.jpg` en `NNN-mm-ss.jpg` d'après les instants de ffmpeg. */
 const stampFrames = async (imagesDir: string, times: number[]): Promise<void> => {
   const files = (await readdir(imagesDir)).filter((f) => /^\d{3}\.jpg$/.test(f)).sort();
   for (const [i, f] of files.entries()) {
@@ -382,7 +420,8 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
     );
   } catch (e) {
     if (e instanceof SyntaxError) throw new SourceError(`réponse de yt-dlp illisible : ${arg}`);
-    throw e;
+    if (e instanceof SourceError) throw e;
+    throw new SourceError(`yt-dlp : ${firstError(e)}`);
   }
   const name = titre ?? (typeof info.title === "string" && info.title ? info.title : urlTitle(arg));
   const work = await mkdtemp(join(tmpdir(), "source-video-"));
@@ -412,14 +451,19 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
     const sousTitres = fr ? "fr" : en ? "en" : "aucun";
     const md = subFile ? vttToMarkdown(await readFile(join(work, subFile), "utf8")) : "";
 
-    await deps.run("yt-dlp", [
-      "--no-playlist",
-      "-f",
-      "worstvideo[height>=360]/worst",
-      "-o",
-      join(work, "v.%(ext)s"),
-      arg,
-    ]);
+    try {
+      await deps.run("yt-dlp", [
+        "--no-playlist",
+        "-f",
+        "worstvideo[height>=360]/worst",
+        "-o",
+        join(work, "v.%(ext)s"),
+        arg,
+      ]);
+    } catch (e) {
+      if (e instanceof SourceError) throw e;
+      throw new SourceError(`yt-dlp : ${firstError(e)}`);
+    }
     const video = (await readdir(work)).find((n) => n.startsWith("v."));
     if (!video) throw new SourceError(`vidéo non téléchargée : ${arg}`);
 
@@ -443,15 +487,24 @@ const addVideo = async (ctx: Ctx, arg: string, titre: string | undefined): Promi
     await stampFrames(imagesDir, times);
     if (count === 0) ctx.report.notes.push(`aucune image clé détectée : ${id}`);
     if (count >= FRAMES_MAX && times.length > 0) {
+      const last = times[Math.min(count, times.length) - 1];
       ctx.report.notes.push(
-        `${id} : limite de ${FRAMES_MAX} images clés atteinte à ${mmss(times[times.length - 1]).join(":")}`,
+        `${id} : limite de ${FRAMES_MAX} images clés atteinte à ${mmss(last).join(":")}`,
       );
-    } else if (times.length < count) {
+    }
+    if (times.length < count) {
       ctx.report.notes.push(
         `${id} : instants inconnus pour ${count - times.length} image(s) clé(s)`,
       );
     }
-    if (subsError) ctx.report.notes.push(`sous-titres indisponibles (${subsError})`);
+    if (subsError) {
+      const retry =
+        sousTitres === "aucun"
+          ? ` — pour réessayer : supprimer data/sources/${id} puis relancer`
+          : "";
+      const label = sousTitres === "aucun" ? "indisponibles" : "incomplets";
+      ctx.report.notes.push(`${id} : sous-titres ${label} (${subsError})${retry}`);
+    }
     if (sousTitres === "aucun") ctx.report.notes.push("pas de sous-titres : images clés seules");
     else await writeFile(join(p.tmp, "sous-titres.md"), `${md}\n`);
 
@@ -541,7 +594,7 @@ export async function addSource(
   const entries = (await readdir(dir)).filter((n) => !n.startsWith(".tmp-"));
   const ctx: Ctx = {
     root,
-    deps,
+    deps: { ...deps, run: withMissingTool(deps.run) },
     taken: new Set([...entries, ...existing.map((s) => s.id)]),
     keys: new Map(existing.map((s) => [s.cle, s.id])),
     pending: [],
@@ -576,7 +629,9 @@ export async function addSource(
     ctx.pending = [];
     if (ctx.report.ecrites.length > 0) {
       // Un index en échec ne défait jamais les sources déjà écrites.
-      await writeIndex(root).catch(() => undefined);
+      await writeIndex(root).catch((e: unknown) => {
+        ctx.report.notes.push(`index non écrit : ${errMsg(e)}`);
+      });
     }
     return ctx.report;
   } catch (e) {
