@@ -58,7 +58,7 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 
 Il n'y a plus de ligne de jours tenus à l'accueil ni de semaine « 2/4 ». Un jour est **tenu**
 quand son élément principal est fait (séance, séance légère ou activité choisie à sa place) ; un
-repos pour raison de santé ne compte pas. Pas de série, pas de badge, pas de comparaison.
+repos pour raison de santé ne compte pas. Une séance arrêtée ne tient pas le jour : on peut alors la marquer « Je l'ai faite ». Pas de série, pas de badge, pas de comparaison.
 
 ## Autre chose
 
