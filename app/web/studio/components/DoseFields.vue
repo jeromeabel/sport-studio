@@ -97,11 +97,12 @@ const valid = computed(() => Object.keys(parsed.value.errors).length === 0);
 // resterait sur une saisie invalide effacée.
 watch(valid, (v) => emit("valid", v));
 
-/** Champs dont le texte n'est pas une dose valide → texte tapé. */
-const invalidText = computed(() =>
-  Object.fromEntries(
-    FIELDS.filter((f) => parsed.value.errors[f.key]).map((f) => [f.key, text[f.key]]),
-  ),
+/**
+ * Saisie invalide → texte tapé de tous les champs (les valides tapés à côté ne sont pas encore
+ * émis en dose, un détour les perdrait) ; saisie valide → rien.
+ */
+const invalidText = computed<Record<string, string>>(() =>
+  valid.value ? {} : Object.fromEntries(FIELDS.map((f) => [f.key, text[f.key]])),
 );
 watch(
   () => JSON.stringify(invalidText.value),

@@ -135,9 +135,21 @@ describe("DoseFields — texte invalide gardé (rawText)", () => {
   test("saisie invalide : update:rawText porte le texte du champ ; corrigée → vide", async () => {
     const w = mount(DoseFields, { props: { modelValue: { reps: 10 }, inline: true } });
     await w.find("[data-field=reps]").setValue("3x");
-    expect(w.emitted("update:rawText")?.at(-1)).toEqual([{ reps: "3x" }]);
+    expect(w.emitted("update:rawText")?.at(-1)).toEqual([
+      { sets: "", reps: "3x", hold: "", rest: "", duration: "" },
+    ]);
     await w.find("[data-field=reps]").setValue("12");
     expect(w.emitted("update:rawText")?.at(-1)).toEqual([{}]);
+  });
+
+  test("saisie invalide : un champ valide tapé à côté est gardé dans rawText (détour)", async () => {
+    const w = mount(DoseFields, { props: { modelValue: { reps: 10 }, inline: true } });
+    await w.find("[data-field=sets]").setValue("4");
+    await w.find("[data-field=reps]").setValue("3x");
+    const raw = w.emitted("update:rawText")?.at(-1)?.[0] as Record<string, string>;
+    expect(raw).toMatchObject({ sets: "4", reps: "3x" });
+    const back = mount(DoseFields, { props: { modelValue: { reps: 10 }, rawText: raw, inline: true } });
+    expect((back.find("[data-field=sets]").element as HTMLInputElement).value).toBe("4");
   });
 
   test("rawText reçu au montage : le champ affiche le texte, marqué invalide", () => {
