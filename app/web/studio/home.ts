@@ -164,6 +164,7 @@ export function changedRows(
                 const text = studio.conseils.find((x) => x.slug === c.slug)?.text;
                 return text ? `« ${clip(text)} »` : undefined;
               })();
-    return { path: c.path, kind: KIND_NAMES[c.kind], name: name ?? c.slug };
+    const shown = c.change === "deleted" ? `${c.slug} (supprimée)` : (name ?? c.slug);
+    return { path: c.path, kind: KIND_NAMES[c.kind], name: shown };
   });
 }

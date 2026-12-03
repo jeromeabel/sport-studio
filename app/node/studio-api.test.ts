@@ -738,8 +738,54 @@ describe("état du bundle", () => {
     );
     await stamp("data/seances/renfo-base.md", "2100-01-02T10:00:00.000Z");
     expect((await state()).bundle?.changed).toEqual([
-      { kind: "seance", slug: "renfo-base", path: "data/seances/renfo-base.md" },
+      {
+        kind: "seance",
+        slug: "renfo-base",
+        path: "data/seances/renfo-base.md",
+        change: "modified",
+      },
     ]);
+  });
+
+  it("PNG d'exercice plus récent que le zip : ligne exercice modifié", async () => {
+    await call(req("POST", "/api/studio/compile"));
+    await stamp(ZIP, "2100-01-01T10:00:00.000Z");
+    await stamp("catalogue/planche.png", "2100-01-02T10:00:00.000Z");
+    expect((await state()).bundle?.changed).toEqual([
+      { kind: "exercise", slug: "planche", path: "catalogue/planche.png", change: "modified" },
+    ]);
+  });
+
+  it("note listée dans bundle-sources.json puis supprimée : ligne deleted", async () => {
+    await call(req("POST", "/api/studio/compile"));
+    await stamp(ZIP, "2100-01-01T10:00:00.000Z");
+    await rm(join(root, "data/seances/renfo-base.md"));
+    expect((await state()).bundle?.changed).toContainEqual({
+      kind: "seance",
+      slug: "renfo-base",
+      path: "data/seances/renfo-base.md",
+      change: "deleted",
+    });
+  });
+
+  it("sans bundle-sources.json : comportement d'avant, aucune deleted", async () => {
+    await call(req("POST", "/api/studio/compile"));
+    await stamp(ZIP, "2100-01-01T10:00:00.000Z");
+    await rm(join(root, "data/build/bundle-sources.json"));
+    await rm(join(root, "data/seances/renfo-base.md"));
+    expect((await state()).bundle?.changed).toEqual([]);
+    await writeFile(join(root, "data/build/bundle-sources.json"), "{pas du json");
+    expect((await state()).bundle?.changed).toEqual([]);
+  });
+
+  it("compileToDisk écrit bundle-sources.json (notes et PNG lus)", async () => {
+    await call(req("POST", "/api/studio/compile"));
+    const { paths } = JSON.parse(await read("data/build/bundle-sources.json")) as {
+      paths: string[];
+    };
+    expect(paths).toContain("catalogue/planche.md");
+    expect(paths).toContain("catalogue/planche.png");
+    expect(paths).toEqual([...paths].sort());
   });
 
   it("GET bundle : zip servi ; absent → 404", async () => {

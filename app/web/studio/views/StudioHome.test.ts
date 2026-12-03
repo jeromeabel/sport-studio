@@ -363,9 +363,14 @@ describe("Téléphone", () => {
       bundle: {
         builtAt: "2026-12-01T20:40:00.000Z",
         changed: [
-          { kind: "seance", slug: "renfo-demo", path: "data/seances/renfo-demo.md" },
-          { kind: "programme", slug: "demo", path: PATH },
-          { kind: "exercise", slug: "planche", path: "catalogue/planche.md" },
+          {
+            kind: "seance",
+            slug: "renfo-demo",
+            path: "data/seances/renfo-demo.md",
+            change: "modified",
+          },
+          { kind: "programme", slug: "demo", path: PATH, change: "modified" },
+          { kind: "exercise", slug: "planche", path: "catalogue/planche.md", change: "modified" },
         ],
       },
     });

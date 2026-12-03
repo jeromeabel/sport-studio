@@ -6,7 +6,8 @@ import { checkStudio } from "../domain/studio.ts";
 import { loadStudioFiles } from "./load.ts";
 
 /** Résultat de compilation : le zip prêt à écrire, ou les erreurs (alors aucun zip). */
-export type ZipResult = { zip: Uint8Array; count: number; errors: [] } | { errors: string[] };
+export type ZipResult =
+  { zip: Uint8Array; count: number; sources: string[]; errors: [] } | { errors: string[] };
 
 /** Compile le studio situé sous `root` (notes + PNG) en `bundle.zip`, en mémoire. */
 export async function compileBundleZip(
@@ -14,7 +15,8 @@ export async function compileBundleZip(
   today: string,
   nowIso: string,
 ): Promise<ZipResult> {
-  const { studio, errors } = checkStudio(await loadStudioFiles(root));
+  const loaded = await loadStudioFiles(root);
+  const { studio, errors } = checkStudio(loaded);
   if (errors.length > 0) return { errors };
 
   const bundle = buildBundle(studio, today, nowIso);
@@ -29,5 +31,6 @@ export async function compileBundleZip(
       return { errors: [`${source} : PNG introuvable`] };
     }
   }
-  return { zip: zipSync(files), count: Object.keys(files).length, errors: [] };
+  const sources = [...loaded.notes.map((n) => n.path), ...loaded.images].sort();
+  return { zip: zipSync(files), count: Object.keys(files).length, sources, errors: [] };
 }

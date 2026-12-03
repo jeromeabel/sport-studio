@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
 import { hasFrontmatterComments } from "../domain/note.ts";
@@ -14,7 +14,7 @@ export type Kind = "exercise" | "seance" | "programme" | "conseil";
 
 export type BundleState = {
   builtAt: string;
-  changed: { kind: Kind; slug: string; path: string }[];
+  changed: { kind: Kind; slug: string; path: string; change: "modified" | "deleted" }[];
 };
 
 export type StudioState = {
@@ -55,6 +55,7 @@ function allErrors(files: StudioFiles): { studio: Studio; errors: string[] } {
 }
 
 const BUNDLE_PATH = "data/build/bundle.zip";
+const SOURCES_PATH = "data/build/bundle-sources.json";
 
 const kindOfPath = (path: string): Kind =>
   path.startsWith("data/seances/")
@@ -74,15 +75,38 @@ const mtimeOf = (file: string) =>
     },
   );
 
-/** Notes plus récentes que `data/build/bundle.zip` (comparaison de dates de modification). */
+/** Nom d'une note ou d'un PNG sans extension ni suffixe de posture (règle de `load.ts`). */
+const slugOfPath = (path: string): string => {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return path.endsWith(".png") ? base.replace(/(-\d+)?\.png$/, "") : base.slice(0, -3);
+};
+
+/** Chemins lus pour le dernier bundle ; `null` si la liste est absente ou illisible. */
+async function bundleSources(root: string): Promise<string[] | null> {
+  try {
+    const data = JSON.parse(await readFile(join(root, SOURCES_PATH), "utf8")) as {
+      paths?: unknown;
+    };
+    return Array.isArray(data.paths) ? data.paths.filter((p) => typeof p === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Notes et PNG plus récents que `data/build/bundle.zip`, ou lus pour ce bundle et disparus. */
 async function bundleState(root: string, files: StudioFiles): Promise<BundleState | null> {
   const built = await mtimeOf(join(root, BUNDLE_PATH));
   if (built === null) return null;
   const changed: BundleState["changed"] = [];
-  for (const { path } of files.notes) {
+  for (const path of [...files.notes.map((n) => n.path), ...files.images]) {
     const m = await mtimeOf(join(root, path));
     if (m === null || m <= built) continue;
-    changed.push({ kind: kindOfPath(path), slug: path.slice(path.lastIndexOf("/") + 1, -3), path });
+    changed.push({ kind: kindOfPath(path), slug: slugOfPath(path), path, change: "modified" });
+  }
+  const present = new Set([...files.notes.map((n) => n.path), ...files.images]);
+  for (const path of (await bundleSources(root)) ?? []) {
+    if (present.has(path) || (await mtimeOf(join(root, path))) !== null) continue;
+    changed.push({ kind: kindOfPath(path), slug: slugOfPath(path), path, change: "deleted" });
   }
   return { builtAt: new Date(built).toISOString(), changed };
 }

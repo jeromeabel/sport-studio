@@ -25,5 +25,7 @@ export async function compileToDisk(root: string, now: Date): Promise<CompileRes
     return writeFile(ignore, "build/\n");
   });
   await writeFileAtomic(join(buildDir, "bundle.zip"), result.zip);
+  const sources = JSON.stringify({ paths: result.sources }, null, 2);
+  await writeFileAtomic(join(buildDir, "bundle-sources.json"), new TextEncoder().encode(sources));
   return { ok: true, path: "data/build/bundle.zip", bytes: result.zip.length, count: result.count };
 }
