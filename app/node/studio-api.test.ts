@@ -1712,6 +1712,91 @@ describe("proposition de programme", () => {
     expect((parseNote(await read(P)).data as { status: string }).status).toBe("done");
   });
 
+  const day = (items: object[]) => ({ lun: { items } });
+  const RENFO = { seance: "renfo-base", main: true };
+  const VELO = { activity: "velo", label: "Vélo", main: true };
+
+  it("suite avec blocs modifiés : écrit les blocs modifiés", async () => {
+    await put(SUITE);
+    const v = await versions();
+    const r = await call(
+      req("POST", url("programme"), {
+        base: v[P],
+        programmeBase: v[AUTOMNE],
+        blocks: [{ weeks: 3, days: { ...day([RENFO]), mer: { items: [VELO] } } }],
+      }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const data = parseNote(await read(AUTOMNE)).data as {
+      weeks: number;
+      blocks: { weeks: number }[];
+    };
+    expect(data.blocks.map((b) => b.weeks)).toEqual([1, 3]);
+    expect(data.weeks).toBe(4);
+  });
+
+  it("complet modifié : écrit la version modifiée", async () => {
+    await put(COMPLET("2026-12-07"));
+    const r = await call(
+      req("POST", url("programme"), {
+        base: (await versions())[P],
+        complet: {
+          name: "Hiver modifié",
+          start: "2026-12-14",
+          weeks: 4,
+          goal: "Souplesse",
+          blocks: [{ weeks: 4, days: { ...day([RENFO]), mer: { items: [VELO] } } }],
+        },
+      }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const data = parseNote(await read("data/programmes/hiver.md")).data as {
+      name: string;
+      start: string;
+    };
+    expect(data.name).toBe("Hiver modifié");
+    expect(data.start).toBe("2026-12-14");
+  });
+
+  it("blocs modifiés qui oublient un objectif : 422, rien écrit", async () => {
+    await put(SUITE);
+    const v = await versions();
+    const automne = await read(AUTOMNE);
+    const r = await call(
+      req("POST", url("programme"), {
+        base: v[P],
+        programmeBase: v[AUTOMNE],
+        blocks: [{ weeks: 2, days: day([RENFO]) }],
+      }),
+      now,
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain("non travaillé");
+    expect(await read(AUTOMNE)).toBe(automne);
+    expect(await read(P)).toBe(SUITE);
+  });
+
+  it("complet sur une suite et blocs sur un complet : 422", async () => {
+    await put(SUITE);
+    const v = await versions();
+    const a = await call(
+      req("POST", url("programme"), { base: v[P], programmeBase: v[AUTOMNE], complet: {} }),
+      now,
+    );
+    expect(a.status).toBe(422);
+    await put(COMPLET("2026-12-07"));
+    const b = await call(
+      req("POST", url("programme"), {
+        base: (await versions())[P],
+        blocks: [{ weeks: 1, days: day([RENFO]) }],
+      }),
+      now,
+    );
+    expect(b.status).toBe(422);
+  });
+
   it("proposition done : 422", async () => {
     await put(COMPLET("2026-12-07").replace("status: open", "status: done"));
     const base = (await versions())[P];

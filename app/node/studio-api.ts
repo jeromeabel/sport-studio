@@ -7,7 +7,11 @@ import { ConseilFrontmatter } from "../domain/conseil.ts";
 import { findLeaks } from "../domain/leaks.ts";
 import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note.ts";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit.ts";
-import { pendingSeances, proposedProgramme } from "../domain/programme-proposition.ts";
+import {
+  crossCheckProgrammes,
+  pendingSeances,
+  proposedProgramme,
+} from "../domain/programme-proposition.ts";
 import {
   DECISIONS,
   conseilProgress,
@@ -32,7 +36,7 @@ import { nextImageName } from "../domain/studio-edit.ts";
 import { checkStudio, usedBy, type StudioFiles } from "../domain/studio.ts";
 import { compileToDisk, localDate } from "./compile-disk.ts";
 import { loadStudioFiles } from "./load.ts";
-import { loadPropositions } from "./propositions.ts";
+import { loadObjectifs, loadParsedPropositions, loadPropositions } from "./propositions.ts";
 import { PublishError, publishExercise } from "./publish.ts";
 import {
   checkFuture,
@@ -797,7 +801,16 @@ async function programmeFromProposition(root: string, slug: string, input: Json,
     if (before !== undefined) throw new HttpError(409, `${path} : existe déjà`);
     if (p.complet.start < today) throw unprocessable("début passé : choisir un lundi à venir");
   }
-  if (note.blocking.length > 0) throw unprocessable(note.blocking.join("\n"));
+  // Contrôles croisés refaits sur le brouillon (pas sur la note enregistrée).
+  const parsed = await loadParsedPropositions(root, studio);
+  const { objectifs } = await loadObjectifs(root);
+  const draftNotes = parsed.map((n) =>
+    n.slug === note.slug ? { ...n, proposition: { ...p, status: "open" as const } } : n,
+  );
+  const checked = crossCheckProgrammes(draftNotes, studio, objectifs, today).find(
+    (n) => n.slug === note.slug,
+  );
+  if (checked && checked.blocking.length > 0) throw unprocessable(checked.blocking.join("\n"));
   const pending = pendingSeances(p, notes, studio);
   if (pending.length > 0) {
     const ids = pending.map((x) => x.proposition).join(", ");

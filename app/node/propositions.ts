@@ -28,17 +28,26 @@ async function noteNames(dir: string): Promise<string[]> {
     .sort();
 }
 
-/** Notes de proposition ; les propositions de programme ouvertes reçoivent leurs contrôles croisés. */
-export async function loadPropositions(
+/** Notes de proposition lues, sans contrôles croisés de programme. */
+export async function loadParsedPropositions(
   root: string,
   studio: Studio,
-  today: string = localDate(new Date()),
 ): Promise<PropositionNote[]> {
   const notes: PropositionNote[] = [];
   for (const name of await noteNames(join(root, PROPOSITIONS_DIR))) {
     const text = await readFile(join(root, PROPOSITIONS_DIR, name), "utf8");
     notes.push(parsePropositionNote(`${PROPOSITIONS_DIR}/${name}`, text, studio));
   }
+  return notes;
+}
+
+/** Notes de proposition ; les propositions de programme ouvertes reçoivent leurs contrôles croisés. */
+export async function loadPropositions(
+  root: string,
+  studio: Studio,
+  today: string = localDate(new Date()),
+): Promise<PropositionNote[]> {
+  const notes = await loadParsedPropositions(root, studio);
   const { objectifs } = await loadObjectifs(root);
   return crossCheckProgrammes(notes, studio, objectifs, today);
 }
