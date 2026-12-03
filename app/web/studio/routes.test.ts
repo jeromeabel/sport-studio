@@ -35,6 +35,17 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
   });
 
+  test("une proposition de séance se relit dans l'éditeur de séance", async () => {
+    const r = router.resolve("/studio/propositions/2026-12-02-gainage/seance");
+    expect(r.name).toBe("studio-proposition-seance");
+    const record = r.matched.at(-1)!;
+    const props = record.props.default as (route: typeof r) => Record<string, unknown>;
+    expect(props(r)).toEqual({ slug: null, proposition: "2026-12-02-gainage" });
+    expect(router.resolve("/studio/propositions/2026-12-02-gainage").name).toBe(
+      "studio-proposition",
+    );
+  });
+
   describe("/studio/programme", () => {
     beforeEach(() => {
       setActivePinia(createPinia());

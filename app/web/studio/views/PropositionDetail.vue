@@ -13,7 +13,7 @@ import {
 } from "../../../domain/proposition";
 import { checkSeance } from "../../../domain/rules";
 import type { Dose } from "../../../domain/schema";
-import { applyProposition, closeProposition, decideItem, seanceFromProposition } from "../api";
+import { applyProposition, closeProposition, decideItem } from "../api";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import ConseilItemRow from "../components/ConseilItemRow.vue";
 import PointItemRow from "../components/PointItemRow.vue";
@@ -21,7 +21,6 @@ import SeancePreview from "../components/SeancePreview.vue";
 import { studioClock } from "../programme";
 import { anchorLabel, conseilPath } from "../conseils";
 import { itemErrorsFor, itemView, KIND_LABELS, refText, shortDate } from "../propositions";
-import { seanceSlugError } from "../seance";
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 
@@ -152,31 +151,9 @@ const warnings = computed(() =>
   seance.value && store.state ? checkSeance(seance.value.seance, store.state.studio.exercises) : [],
 );
 
-const slugField = ref<string | null>(null);
-const slugTaken = ref<string | null>(null);
-const slugError = computed(() =>
-  slugField.value === null
-    ? null
-    : seanceSlugError(
-        slugField.value,
-        (store.state?.studio.seances ?? []).map((s) => s.slug),
-      ),
-);
-
-const openInEditor = (name: string) =>
-  write(
-    (b) => seanceFromProposition(props.slug, { base: b, slug: name }),
-    async (data) => {
-      store.apply(data.state);
-      await router.push({ name: "studio-seance", params: { slug: data.slug } });
-    },
-    (res) => {
-      if (res.status !== 409 || !res.error.endsWith("existe déjà")) return false;
-      slugField.value ??= name;
-      slugTaken.value = res.error;
-      return true;
-    },
-  );
+/** La relecture fine se fait dans l'éditeur de séance ; l'ouvrir n'écrit rien. */
+const openInEditor = () =>
+  router.push({ name: "studio-proposition-seance", params: { slug: props.slug } });
 
 // --- Conseil ----------------------------------------------------------------------------------
 
@@ -287,47 +264,19 @@ const asSeance = (): SeanceProposition => seance.value!;
           :journal="store.state.journal"
           :seances="store.state.studio.seances"
         />
-        <div v-if="!done" class="flex flex-col gap-3">
-          <div v-if="slugField !== null" class="flex flex-col gap-1" data-testid="slug-field">
-            <p v-if="slugTaken" class="text-sm text-destructive">{{ slugTaken }}</p>
-            <label for="seance-slug" class="text-sm text-muted-foreground">Autre slug</label>
-            <input
-              id="seance-slug"
-              v-model="slugField"
-              data-field="slug"
-              class="max-w-sm rounded-md border border-border bg-background px-2 py-1"
-            />
-            <p v-if="slugError" class="text-sm text-destructive">{{ slugError }}</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <Button
-              v-if="slugField === null"
-              type="button"
-              :disabled="busy"
-              data-action="open-editor"
-              @click="openInEditor(asSeance().slug)"
-            >
-              Ouvrir dans l'éditeur
-            </Button>
-            <Button
-              v-else
-              type="button"
-              :disabled="busy || slugError !== null"
-              data-action="create"
-              @click="openInEditor(slugField!)"
-            >
-              Créer
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              :disabled="busy"
-              data-action="refuse"
-              @click="close"
-            >
-              Refuser
-            </Button>
-          </div>
+        <div v-if="!done" class="flex flex-wrap gap-2">
+          <Button type="button" :disabled="busy" data-action="open-editor" @click="openInEditor">
+            Ouvrir dans l'éditeur
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            :disabled="busy"
+            data-action="refuse"
+            @click="close"
+          >
+            Refuser
+          </Button>
         </div>
       </template>
 

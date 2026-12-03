@@ -162,7 +162,7 @@ describe("À relire", () => {
     expect(row.text()).toContain("Gainage débutant");
     expect(row.text()).toContain("Séance proposée · 2 décembre · 6 exercices, dont 2 nouveaux");
     expect(row.find("[data-mark]").text()).toBe("2 nouveaux");
-    expect(row.attributes("href")).toBe("/studio/propositions/2026-12-02-gainage");
+    expect(row.attributes("href")).toBe("/studio/propositions/2026-12-02-gainage/seance");
     expect(row.text()).toContain("Relire");
   });
 

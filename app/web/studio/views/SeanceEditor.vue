@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   SEANCE_TYPES,
   type Exercise,
-  type Seance,
   type SeanceFrontmatter,
   type SeanceType,
 } from "../../../domain/schema";
@@ -23,7 +22,8 @@ import {
 } from "../../../domain/seance-edit";
 import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
-import { deleteNote, saveNote } from "../api";
+import { deleteNote, saveNote, saveSeanceDraft, seanceFromProposition } from "../api";
+import { longDate } from "../home";
 import {
   programmesUsing,
   sameSeanceForm,
@@ -65,7 +65,9 @@ const withUids = (phases: SeanceForm["phases"]): SeanceForm["phases"] =>
   phases.map((p) => (p.uid ? p : { ...p, uid: `phase-${++uidCounter}` }));
 
 const empty = (): SeanceForm => ({ title: "", quick: false, light: false, phases: [], body: "" });
-const creating = computed(() => props.slug === null);
+/** Proposition de séance relue ici : « Enregistrer » garde le brouillon, « Accepter » la range. */
+const proposing = computed(() => props.proposition !== undefined);
+const creating = computed(() => props.slug === null && !proposing.value);
 const form = reactive<SeanceForm>(empty());
 const snapshot = ref<SeanceForm>(empty());
 const loaded = ref(false);
@@ -77,7 +79,21 @@ const invalidDoses = reactive(new Set<string>());
 const picking = ref<number | null>(null);
 
 const seance = computed(() => store.state?.studio.seances.find((s) => s.slug === props.slug));
-const path = computed(() => seancePath(slug.value));
+const propositionNote = computed(() =>
+  proposing.value ? store.state?.propositions.find((n) => n.slug === props.proposition) : undefined,
+);
+/** Proposition lisible et de séance ; sinon rien à relire ici. */
+const proposed = computed(() => {
+  const p = propositionNote.value?.blocking.length ? null : propositionNote.value?.proposition;
+  return p?.kind === "seance" ? p : null;
+});
+const proposedDone = computed(() => proposed.value?.status === "done");
+/** Note suivie (version, bandeau) : la proposition en relecture, sinon la séance. */
+const path = computed(() =>
+  proposing.value
+    ? (propositionNote.value?.path ?? `data/propositions/${props.proposition}.md`)
+    : seancePath(slug.value),
+);
 const invalid = computed(() =>
   props.slug === null ? undefined : store.state?.invalid.find((i) => i.path === path.value),
 );
@@ -100,7 +116,15 @@ const fresh = computed(
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 const stepCount = computed(() => form.phases.reduce((n, p) => n + p.steps.length, 0));
+/** « Séance proposée par le coach le 2 décembre · 6 exercices, dont 2 nouveaux » (formulaire courant). */
+const proposedSummary = (date: string): string => {
+  const slugs = form.phases.flatMap((p) => p.steps.flatMap((s) => (s.slug ? [s.slug] : [])));
+  const count = new Set(slugs.filter((s) => fresh.value.has(s))).size;
+  const dont = count > 0 ? `, dont ${count} ${count > 1 ? "nouveaux" : "nouveau"}` : "";
+  return `Séance proposée par le coach le ${longDate(date)} · ${plural(stepCount.value, "exercice")}${dont}`;
+};
 const summary = computed(() => {
+  if (proposed.value) return proposedSummary(proposed.value.date);
   const programmes =
     store.state && props.slug
       ? seanceUsage(toRaw(store.state).studio, props.slug).programme.map((p) => p.name)
@@ -120,7 +144,9 @@ const summary = computed(() => {
 });
 const title = computed(() => (creating.value ? "Nouvelle séance" : form.title || slug.value));
 const crumbs = computed(() => [
-  { label: "Séances", to: "/studio/seances" },
+  proposing.value
+    ? { label: "Propositions", to: "/studio/propositions" }
+    : { label: "Séances", to: "/studio/seances" },
   { label: title.value },
 ]);
 
@@ -175,7 +201,7 @@ const changes = computed(() =>
 
 const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
 watch(
-  () => props.slug,
+  () => props.slug ?? (proposing.value ? slug.value : null),
   (s) => {
     if (s) phoneTarget.value = { kind: "seance", slug: s };
   },
@@ -236,7 +262,7 @@ const {
       : res.error,
 });
 
-function fill(s: Seance): void {
+function fill(s: SeanceFrontmatter, body: string): void {
   Object.assign(form, {
     title: s.title,
     quick: s.quick === true,
@@ -244,7 +270,7 @@ function fill(s: Seance): void {
     type: s.type,
     variantOf: s.variantOf,
     phases: withUids(structuredClone(toRaw(s).phases)),
-    body: s.notes,
+    body,
   });
   snapshot.value = current();
   base.value = store.version(path.value);
@@ -252,12 +278,27 @@ function fill(s: Seance): void {
   loaded.value = true;
 }
 
+/** Remplit le formulaire depuis la note suivie (proposition en relecture, sinon séance). */
+function fillFromNote(): void {
+  if (proposing.value) {
+    const p = proposed.value ? toRaw(proposed.value) : null;
+    if (!p) return;
+    // `variantOf` de la proposition (hors séance) : celui que le studio écrit.
+    fill({ ...p.seance, variantOf: p.variantOf ?? p.seance.variantOf }, "");
+    slug.value = p.slug;
+  } else if (seance.value) {
+    fill(seance.value, seance.value.notes);
+  }
+}
+
 // Même règle que le catalogue : un formulaire intact suit la note ; modifié, le bandeau décide.
 watch(
-  () => [seance.value, store.version(path.value)] as const,
+  () => [proposing.value ? proposed.value : seance.value, store.version(path.value)] as const,
   ([s, version]) => {
     if (!s || creating.value) return;
-    if (!loaded.value || (version !== base.value && !dirty.value && !conflict.value)) fill(s);
+    if (!loaded.value || (version !== base.value && !dirty.value && !conflict.value)) {
+      fillFromNote();
+    }
   },
   { immediate: true },
 );
@@ -331,6 +372,66 @@ const canSave = computed(
     form.phases.length > 0 &&
     (!creating.value || slugError.value === null),
 );
+/** « Accepter » écrit `data/seances/<slug>.md` : le slug doit être libre. */
+const canAccept = computed(() => canSave.value && !proposedDone.value && slugError.value === null);
+/** 409 « existe déjà » à l'acceptation (note illisible au même chemin) : montré sous le slug. */
+const slugTaken = ref<string | null>(null);
+const plusOpen = ref(false);
+
+const submit = (): Promise<void> => (proposing.value ? saveDraft() : save());
+
+/** Séance du formulaire pour la proposition ; `variantOf` à part, comme dans la note. */
+function proposedPayload(): { seance: SeanceFrontmatter; variantOf?: string } {
+  const { variantOf, ...seance } = seancePayload(current()).data;
+  return variantOf ? { seance, variantOf } : { seance };
+}
+
+/** « Enregistrer » d'une proposition : brouillon dans sa note, sans la trancher. */
+async function saveDraft(): Promise<void> {
+  if (!canSave.value || !dirty.value || proposedDone.value || !props.proposition) return;
+  resetErrors();
+  busy.value = true;
+  try {
+    const res = await saveSeanceDraft(props.proposition, {
+      base: base.value ?? "",
+      ...proposedPayload(),
+    });
+    if (!res.ok) return showFailure(res);
+    store.apply(res.data);
+    base.value = store.version(path.value);
+    snapshot.value = current();
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** « Accepter » : la séance du formulaire entre dans Séances, la proposition est tranchée. */
+async function accept(): Promise<void> {
+  if (!canAccept.value || !props.proposition) return;
+  resetErrors();
+  slugTaken.value = null;
+  busy.value = true;
+  try {
+    const res = await seanceFromProposition(props.proposition, {
+      base: base.value ?? "",
+      slug: slug.value,
+      ...proposedPayload(),
+    });
+    if (!res.ok) {
+      if (res.status === 409 && res.error.endsWith("existe déjà")) {
+        slugTaken.value = res.error;
+        plusOpen.value = true;
+        return;
+      }
+      return showFailure(res);
+    }
+    store.apply(res.data.state);
+    const created = res.data.slug;
+    await leave(() => router.push({ name: "studio-seance", params: { slug: created } }));
+  } finally {
+    busy.value = false;
+  }
+}
 
 async function save(): Promise<void> {
   if (!canSave.value) return;
@@ -375,14 +476,22 @@ async function remove(): Promise<void> {
 async function reload(): Promise<void> {
   await store.load();
   loaded.value = false;
-  if (seance.value) fill(seance.value);
+  fillFromNote();
 }
 </script>
 
 <template>
-  <form id="se-form" ref="root" novalidate @submit.prevent="save">
+  <form id="se-form" ref="root" novalidate @submit.prevent="submit">
     <StudioPage :crumbs="crumbs" :title="title" :summary="creating ? undefined : summary">
       <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />
+      <template v-else-if="proposing">
+        <p v-if="store.state && !proposed">Proposition « {{ proposition }} » introuvable.</p>
+        <p v-else-if="proposedDone">Proposition déjà traitée.</p>
+        <p v-else-if="proposed" data-testid="proposition-help">
+          « Accepter » enregistre la séance et la range dans Séances ; « Enregistrer » la garde en
+          proposition, à finir plus tard.
+        </p>
+      </template>
       <p v-else-if="!creating && store.state && !seance">Séance « {{ slug }} » introuvable.</p>
 
       <template v-if="creating || loaded">
@@ -437,13 +546,13 @@ async function reload(): Promise<void> {
             Base de : {{ baseOf.join(", ") }}
           </p>
         </div>
-        <p v-if="creating && slug && slugError" class="text-sm text-destructive">
+        <p v-if="(creating || proposing) && slug && slugError" class="text-sm text-destructive">
           {{ slugError }}
         </p>
 
         <details
           data-testid="plus"
-          :open="creating"
+          :open="creating || plusOpen"
           class="group rounded-md border border-border px-3 py-2"
         >
           <summary
@@ -456,16 +565,21 @@ async function reload(): Promise<void> {
             <div class="flex flex-wrap items-end gap-4">
               <div class="flex min-w-64 flex-col gap-1">
                 <label for="se-slug" class="text-sm text-muted-foreground">
-                  Slug (nom du fichier{{ creating ? ", figé à la création" : "" }})
+                  Slug (nom du fichier{{
+                    creating ? ", figé à la création" : proposing ? ", figé à l'acceptation" : ""
+                  }})
                 </label>
                 <input
                   id="se-slug"
                   v-model="slug"
                   data-field="slug"
-                  :readonly="!creating"
+                  :readonly="!creating && !proposing"
                   class="rounded-md border border-border bg-background px-2 py-1 read-only:text-muted-foreground"
                   @input="slugTouched = true"
                 />
+                <p v-if="slugTaken" data-testid="slug-taken" class="text-sm text-destructive">
+                  {{ slugTaken }}
+                </p>
               </div>
               <label class="flex items-center gap-2 pb-1 text-sm">
                 <input v-model="form.quick" type="checkbox" data-field="quick" />
@@ -476,13 +590,13 @@ async function reload(): Promise<void> {
                 Séance légère (remplacement en cas d'imprévu)
               </label>
             </div>
-            <p v-if="!creating" class="text-sm text-muted-foreground">
+            <p v-if="!creating && !proposing" class="text-sm text-muted-foreground">
               {{ path }} ·
               {{
                 usedIn.length ? `placée dans : ${usedIn.join(", ")}` : "placée dans aucun programme"
               }}
             </p>
-            <div class="flex flex-col gap-1">
+            <div v-if="!proposing" class="flex flex-col gap-1">
               <label for="se-body" class="text-sm text-muted-foreground">
                 Corps de la note (intention, remarques)
               </label>
@@ -494,7 +608,7 @@ async function reload(): Promise<void> {
               />
             </div>
             <Button
-              v-if="!creating"
+              v-if="!creating && !proposing"
               type="button"
               variant="outline"
               class="self-start"
@@ -639,7 +753,7 @@ async function reload(): Promise<void> {
         </aside>
       </template>
 
-      <template v-if="creating || loaded" #bar>
+      <template v-if="(creating || loaded) && !proposedDone" #bar>
         <div
           v-if="message || errors.length || split.other.length"
           role="alert"
@@ -652,7 +766,29 @@ async function reload(): Promise<void> {
           </ul>
         </div>
         <SaveBar :dirty="dirty" :changes="changes" :busy="busy" @cancel="cancel">
-          <template #actions>
+          <template v-if="proposing" #actions>
+            <Button
+              type="submit"
+              form="se-form"
+              variant="outline"
+              size="xl"
+              :disabled="!canSave || !dirty"
+              data-testid="save"
+            >
+              Enregistrer
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="xl"
+              :disabled="!canAccept"
+              data-testid="accept"
+              @click="accept"
+            >
+              Accepter
+            </Button>
+          </template>
+          <template v-else #actions>
             <Button
               type="submit"
               form="se-form"

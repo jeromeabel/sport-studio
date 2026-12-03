@@ -16,6 +16,8 @@ vi.mock("../api", () => ({
   getState: vi.fn(),
   saveNote: vi.fn(),
   deleteNote: vi.fn(),
+  saveSeanceDraft: vi.fn(),
+  seanceFromProposition: vi.fn(),
 }));
 const api = await import("../api");
 
@@ -623,5 +625,248 @@ describe("SeanceEditor : séance de démo en lignes", () => {
     await row(w, "planche").get("[data-action=open-exercise]").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
+  });
+});
+
+describe("SeanceEditor : proposition de séance", () => {
+  const PROP = "data/propositions/2026-12-02-gainage.md";
+  const exo = (slug: string, name: string) => ({
+    slug,
+    name,
+    type: "renfo" as const,
+    zones: [],
+    equipment: [],
+    postures: [{ image: `${slug}.png`, label: "Départ" }],
+    private: true,
+    cues: [],
+    notes: "",
+  });
+  const step = (id: string, slug?: string) => ({ id, label: id, ...(slug ? { slug } : {}) });
+  const propositionSeance = {
+    title: "Gainage débutant",
+    phases: [
+      { title: "Échauffement", steps: [step("marche")] },
+      {
+        title: "Corps",
+        steps: [
+          step("a", "planche-genoux"),
+          step("b", "quadrupedie"),
+          step("c"),
+          step("d", "pont-fessier"),
+        ],
+      },
+      { title: "Retour au calme", steps: [step("e")] },
+    ],
+  };
+  const note = (status: "open" | "done" = "open") => ({
+    path: PROP,
+    slug: "2026-12-02-gainage",
+    text: "",
+    body: "",
+    errors: [],
+    blocking: [],
+    proposition: {
+      kind: "seance" as const,
+      date: "2026-12-02",
+      status,
+      summary: "Une séance de gainage pour débuter",
+      slug: "gainage-debutant",
+      variantOf: undefined as string | undefined,
+      sources: [],
+      seance: structuredClone(propositionSeance),
+    },
+  });
+  const propState = (n = note()): StudioState => {
+    const s = structuredClone(state);
+    s.studio.exercises.push(exo("planche-genoux", "Planche sur les genoux"));
+    s.studio.exercises.push(exo("quadrupedie", "Quadrupédie croisée"));
+    s.propositions = [n as never];
+    s.versions = { ...s.versions, [PROP]: "p1" };
+    return s;
+  };
+
+  async function mountProposition(initial = propState()) {
+    vi.spyOn(studioClock, "today").mockReturnValue("2026-12-03");
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/studio/propositions", name: "studio-propositions", component: Stub },
+        {
+          path: "/studio/propositions/:slug/seance",
+          name: "studio-proposition-seance",
+          component: SeanceEditor,
+          props: (r) => ({ slug: null, proposition: String(r.params.slug) }),
+        },
+        { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
+        { path: "/studio/exercices/:slug", name: "studio-exercise", component: Stub },
+      ],
+    });
+    await router.push("/studio/propositions/2026-12-02-gainage/seance");
+    await router.isReady();
+    useStudioStore().state = structuredClone(initial);
+    const target = ref<PhoneTarget>({ kind: "accueil" });
+    const w = mount(RouterView, {
+      attachTo: document.body,
+      global: { plugins: [router], provide: { studioPhoneTarget: target } },
+    });
+    await flushPromises();
+    return { w, router, target };
+  }
+  beforeEach(() => {
+    vi.mocked(api.saveSeanceDraft).mockReset();
+    vi.mocked(api.seanceFromProposition).mockReset();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  type W = Awaited<ReturnType<typeof mountProposition>>["w"];
+  const button = (w: W, label: string) => w.findAll("button").find((b) => b.text() === label);
+
+  test("en-tête : fil Propositions, résumé, phrase des deux boutons ; formulaire = séance proposée", async () => {
+    const { w, target } = await mountProposition();
+    const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
+    expect(crumb.findAll("a, [aria-current]").map((c) => c.text())).toEqual([
+      "Propositions",
+      "Gainage débutant",
+    ]);
+    expect(crumb.get("a").attributes("href")).toBe("/studio/propositions");
+    expect(w.get("h1").text()).toBe("Gainage débutant");
+    expect(w.text()).toContain(
+      "Séance proposée par le coach le 2 décembre · 6 exercices, dont 2 nouveaux",
+    );
+    expect(w.text()).toContain(
+      "« Accepter » enregistre la séance et la range dans Séances ; « Enregistrer » la garde en proposition, à finir plus tard.",
+    );
+    expect(inputValue(w.get("[data-field=title]"))).toBe("Gainage débutant");
+    expect(w.findAll("[data-testid=step]")).toHaveLength(6);
+    expect(inputValue(w.get("[data-field=slug]"))).toBe("gainage-debutant");
+    expect(target.value).toEqual({ kind: "seance", slug: "gainage-debutant" });
+    expect(w.get("[data-testid=phone-frame]").text()).toContain("Gainage débutant");
+  });
+
+  test("barre : « Enregistrer » toujours en contour, « Accepter » plein", async () => {
+    const { w } = await mountProposition();
+    const save = button(w, "Enregistrer")!;
+    const accept = button(w, "Accepter")!;
+    expect(save.attributes("data-variant")).toBe("outline");
+    expect(save.attributes("disabled")).toBeDefined();
+    expect(accept.attributes("data-variant")).toBe("default");
+    expect(accept.attributes("disabled")).toBeUndefined();
+    await w.get("[data-field=title]").setValue("Gainage du matin");
+    expect(button(w, "Enregistrer")!.attributes("data-variant")).toBe("outline");
+    expect(button(w, "Enregistrer")!.attributes("disabled")).toBeUndefined();
+  });
+
+  test("« Enregistrer » : brouillon dans la proposition, reste sur la page", async () => {
+    const n = note();
+    n.proposition.seance.title = "Gainage du matin";
+    const saved = propState(n);
+    saved.versions[PROP] = "p2";
+    vi.mocked(api.saveSeanceDraft).mockResolvedValue({ ok: true, data: saved });
+    const { w, router } = await mountProposition();
+    await w.get("[data-field=title]").setValue("Gainage du matin");
+    await button(w, "Enregistrer")!.trigger("click");
+    await flushPromises();
+    expect(api.saveSeanceDraft).toHaveBeenCalledWith("2026-12-02-gainage", {
+      base: "p1",
+      seance: { ...propositionSeance, title: "Gainage du matin" },
+    });
+    expect(api.seanceFromProposition).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe("studio-proposition-seance");
+    expect(w.text()).toContain("Aucune modification");
+  });
+
+  test("« Accepter » : séance du formulaire, puis la séance enregistrée s'ouvre", async () => {
+    vi.mocked(api.seanceFromProposition).mockResolvedValue({
+      ok: true,
+      data: { state: propState(note("done")), slug: "gainage-debutant" },
+    });
+    const confirm = vi.spyOn(window, "confirm");
+    const { w, router } = await mountProposition();
+    await w.get("[data-field=title]").setValue("Gainage du matin");
+    await button(w, "Accepter")!.trigger("click");
+    await flushPromises();
+    expect(api.seanceFromProposition).toHaveBeenCalledWith("2026-12-02-gainage", {
+      base: "p1",
+      slug: "gainage-debutant",
+      seance: { ...propositionSeance, title: "Gainage du matin" },
+    });
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/gainage-debutant");
+  });
+
+  test("« Accepter » d'une variante légère : variantOf envoyé à part", async () => {
+    vi.mocked(api.seanceFromProposition).mockResolvedValue({
+      ok: true,
+      data: { state: propState(), slug: "gainage-debutant" },
+    });
+    const n = note();
+    n.proposition.variantOf = "renfo-base";
+    const { w } = await mountProposition(propState(n));
+    expect(inputValue(w.get("[data-field=variantOf]"))).toBe("renfo-base");
+    await button(w, "Accepter")!.trigger("click");
+    await flushPromises();
+    expect(api.seanceFromProposition).toHaveBeenCalledWith("2026-12-02-gainage", {
+      base: "p1",
+      slug: "gainage-debutant",
+      seance: propositionSeance,
+      variantOf: "renfo-base",
+    });
+  });
+
+  test("slug déjà pris (409 « existe déjà ») : champ slug, puis Accepter avec l'autre slug", async () => {
+    vi.mocked(api.seanceFromProposition).mockResolvedValue({
+      ok: false,
+      status: 409,
+      error: "data/seances/gainage-debutant.md : existe déjà",
+    });
+    const { w } = await mountProposition();
+    await button(w, "Accepter")!.trigger("click");
+    await flushPromises();
+    expect(w.find("[data-testid=modified-banner]").exists()).toBe(false);
+    expect(w.get("details[data-testid=plus]").attributes("open")).toBeDefined();
+    expect(w.get("[data-testid=slug-taken]").text()).toBe(
+      "data/seances/gainage-debutant.md : existe déjà",
+    );
+    await w.get("[data-field=slug]").setValue("gainage-debutant-2");
+    vi.mocked(api.seanceFromProposition).mockResolvedValue({
+      ok: true,
+      data: { state: propState(), slug: "gainage-debutant-2" },
+    });
+    await button(w, "Accepter")!.trigger("click");
+    await flushPromises();
+    expect(api.seanceFromProposition).toHaveBeenLastCalledWith(
+      "2026-12-02-gainage",
+      expect.objectContaining({ slug: "gainage-debutant-2" }),
+    );
+  });
+
+  test("slug d'une séance existante : Accepter désactivé, message sous le slug", async () => {
+    const { w } = await mountProposition();
+    await w.get("[data-field=slug]").setValue("renfo-base");
+    expect(w.text()).toContain("Une séance « renfo-base » existe déjà.");
+    expect(button(w, "Accepter")!.attributes("disabled")).toBeDefined();
+  });
+
+  test("409 de version : message de conflit, formulaire gardé", async () => {
+    vi.mocked(api.saveSeanceDraft).mockResolvedValue({
+      ok: false,
+      status: 409,
+      error: "note modifiée ailleurs, recharger",
+    });
+    vi.mocked(api.getState).mockResolvedValue({ ok: true, data: propState() });
+    const { w } = await mountProposition();
+    await w.get("[data-field=title]").setValue("Gainage du matin");
+    await button(w, "Enregistrer")!.trigger("click");
+    await flushPromises();
+    expect(w.find("[data-testid=modified-banner]").exists()).toBe(true);
+    expect(inputValue(w.get("[data-field=title]"))).toBe("Gainage du matin");
+    expect(w.text()).toContain("Modifié");
+  });
+
+  test("proposition déjà traitée : ni Enregistrer ni Accepter", async () => {
+    const { w } = await mountProposition(propState(note("done")));
+    expect(w.text()).toContain("Proposition déjà traitée.");
+    expect(button(w, "Enregistrer")).toBeUndefined();
+    expect(button(w, "Accepter")).toBeUndefined();
   });
 });

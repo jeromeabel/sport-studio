@@ -121,6 +121,13 @@ export const studioRoutes: RouteRecordRaw[] = [
         component: () => import("./views/PropositionDetail.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),
       },
+      {
+        // Relecture fine d'une proposition de séance : l'éditeur de séance, rien d'écrit à l'ouverture.
+        path: "propositions/:slug/seance",
+        name: "studio-proposition-seance",
+        component: () => import("./views/SeanceEditor.vue"),
+        props: (route) => ({ slug: null, proposition: String(route.params.slug) }),
+      },
     ],
   },
 ];

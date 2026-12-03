@@ -339,7 +339,7 @@ async function loadInApp(): Promise<void> {
         <ul v-else class="flex flex-col divide-y divide-border border-y border-border">
           <li v-for="r in reviews" :key="r.slug">
             <RouterLink
-              :to="`/studio/propositions/${r.slug}`"
+              :to="r.to"
               :data-proposition="r.slug"
               class="flex min-h-12 items-center gap-3 py-2 hover:bg-muted"
             >

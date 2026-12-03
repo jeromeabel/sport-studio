@@ -148,6 +148,11 @@ async function mountDetail(notes: PropositionNote[], slug = notes[0]!.slug) {
         component: { template: "<div />" },
       },
       { path: "/studio/seances/:slug", name: "studio-seance", component: { template: "<div />" } },
+      {
+        path: "/studio/propositions/:slug/seance",
+        name: "studio-proposition-seance",
+        component: { template: "<div />" },
+      },
     ],
   });
   await router.push("/studio/propositions");
@@ -317,22 +322,15 @@ describe("PropositionDetail", () => {
     expect(w.find("[data-action=close]").exists()).toBe(false);
   });
 
-  test("séance : aperçu avec sources, ouverture dans l'éditeur", async () => {
-    vi.mocked(api.seanceFromProposition).mockResolvedValue({
-      ok: true,
-      data: { state: stateWith([seanceNote()]), slug: "mobilite" },
-    });
+  test("séance : aperçu avec sources, « Ouvrir dans l'éditeur » sans rien écrire", async () => {
     const { w, router } = await mountDetail([seanceNote()]);
     expect(w.text()).toContain("Source globale");
     expect(w.find("[data-testid=step-source]").text()).toBe("Source de l'étape");
     await w.find("[data-action=open-editor]").trigger("click");
     await flushPromises();
-    expect(api.seanceFromProposition).toHaveBeenCalledWith("2026-11-10-mobilite", {
-      base: "v1",
-      slug: "mobilite",
-    });
-    expect(router.currentRoute.value.name).toBe("studio-seance");
-    expect(router.currentRoute.value.params.slug).toBe("mobilite");
+    expect(api.seanceFromProposition).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe("studio-proposition-seance");
+    expect(router.currentRoute.value.params.slug).toBe("2026-11-10-mobilite");
   });
 
   test("séance : variante légère → base nommée", async () => {
@@ -345,31 +343,6 @@ describe("PropositionDetail", () => {
     expect(w.find("[data-testid=variant-of]").text()).toBe("Variante légère de Renfo démo");
     const { w: plain } = await mountDetail([seanceNote()]);
     expect(plain.find("[data-testid=variant-of]").exists()).toBe(false);
-  });
-
-  test("PropositionDetail : slug pris → champ slug", async () => {
-    vi.mocked(api.seanceFromProposition).mockResolvedValue({
-      ok: false,
-      status: 409,
-      error: "data/seances/mobilite.md : existe déjà",
-    });
-    const { w } = await mountDetail([seanceNote()]);
-    await w.find("[data-action=open-editor]").trigger("click");
-    await flushPromises();
-    expect(w.find("[data-testid=slug-field]").exists()).toBe(true);
-    expect(w.find("[data-testid=modified-banner]").exists()).toBe(false);
-    expect(w.find("[data-action=create]").exists()).toBe(true);
-    await w.find("[data-field=slug]").setValue("mobilite-2");
-    vi.mocked(api.seanceFromProposition).mockResolvedValue({
-      ok: true,
-      data: { state: stateWith([seanceNote()]), slug: "mobilite-2" },
-    });
-    await w.find("[data-action=create]").trigger("click");
-    await flushPromises();
-    expect(api.seanceFromProposition).toHaveBeenLastCalledWith("2026-11-10-mobilite", {
-      base: "v1",
-      slug: "mobilite-2",
-    });
   });
 
   test("séance : Refuser appelle close", async () => {

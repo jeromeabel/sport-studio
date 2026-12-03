@@ -38,7 +38,8 @@ export function longDateTime(iso: string): string {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`;
 
-export type ReviewRow = { slug: string; title: string; line: string; newCount: number };
+/** `to` : séance → l'éditeur de séance (relecture fine), sinon la fiche de la proposition. */
+export type ReviewRow = { slug: string; title: string; line: string; newCount: number; to: string };
 
 /** Une ligne par proposition ouverte et lisible (même règle que le compte de la nav). */
 export function reviewRows(
@@ -62,6 +63,7 @@ export function reviewRows(
           title: p.seance.title,
           line: `Séance proposée · ${date} · ${plural(steps.length, "exercice", "exercices")}${dont}`,
           newCount,
+          to: `/studio/propositions/${n.slug}/seance`,
         },
       ];
     }
@@ -76,6 +78,7 @@ export function reviewRows(
             title: `${v.seanceTitle} › ${v.stepLabel}`,
             line: `Palier proposé · ${date} · ${[what, only.why].filter(Boolean).join(", ")}`,
             newCount: 0,
+            to: `/studio/propositions/${n.slug}`,
           },
         ];
       }
@@ -85,6 +88,7 @@ export function reviewRows(
           title: p.summary,
           line: `Paliers proposés · ${date} · ${plural(p.items.length, "étape", "étapes")}`,
           newCount: 0,
+          to: `/studio/propositions/${n.slug}`,
         },
       ];
     }
@@ -94,6 +98,7 @@ export function reviewRows(
         title: p.summary,
         line: `${p.items.length > 1 ? "Conseils proposés" : "Conseil proposé"} · ${date} · ${plural(p.items.length, "conseil", "conseils")}`,
         newCount: 0,
+        to: `/studio/propositions/${n.slug}`,
       },
     ];
   });
