@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ConseilAnchor, ConseilText, flaggedStep, slug } from "./conseil.ts";
 import { deepEqualDose } from "./dose-view.ts";
 import { NoteError, parseNote } from "./note.ts";
-import { Dose, SeanceFrontmatter, formatZodError } from "./schema.ts";
+import { Block, Dose, ProgrammeFrontmatter, SeanceFrontmatter, formatZodError } from "./schema.ts";
 import type { Studio } from "./studio.ts";
 import { variantIssues } from "./variant.ts";
 
@@ -198,10 +198,62 @@ export const ConseilProposition = z
   .superRefine((p, ctx) => checkItemLifecycle(p, ctx));
 export type ConseilProposition = z.infer<typeof ConseilProposition>;
 
+export const Repartition = z
+  .object({ objectif: slug, ou: z.array(z.string().min(1)).min(1) })
+  .strict();
+export type Repartition = z.infer<typeof Repartition>;
+
+/** Proposition de programme : un programme complet, ou la suite (blocs) d'un programme existant. */
+export const ProgrammeProposition = z
+  .object({
+    kind: z.literal("programme"),
+    date: ISO_DATE,
+    status: STATUS,
+    summary: z.string(),
+    /** Complet : slug du programme écrit à l'acceptation. Suite : slug du programme visé. */
+    programme: z.string().regex(SLUG, "slug invalide (a-z, 0-9, -)"),
+    complet: ProgrammeFrontmatter.optional(),
+    suite: z
+      .object({ blocks: z.array(Block).min(1) })
+      .strict()
+      .optional(),
+    /** Slugs des notes de proposition de séance citées (pas les slugs de séance). */
+    seances: z.array(z.string().regex(SLUG)).default([]),
+    repartition: z.array(Repartition).min(1),
+    sources: z
+      .array(z.object({ text: z.string(), ref: z.string().optional() }).strict())
+      .default([]),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.complet === undefined && p.suite === undefined) {
+      ctx.addIssue({ code: "custom", message: "complet ou suite requis", path: ["complet"] });
+    } else if (p.complet !== undefined && p.suite !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: "complet ou suite, pas les deux",
+        path: ["complet"],
+      });
+    }
+    const seen = new Set<string>();
+    p.repartition.forEach((r, i) => {
+      if (seen.has(r.objectif)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `objectif en double dans la répartition : ${r.objectif}`,
+          path: ["repartition", i, "objectif"],
+        });
+      }
+      seen.add(r.objectif);
+    });
+  });
+export type ProgrammeProposition = z.infer<typeof ProgrammeProposition>;
+
 export const Proposition = z.discriminatedUnion("kind", [
   SeanceProposition,
   PointProposition,
   ConseilProposition,
+  ProgrammeProposition,
 ]);
 export type Proposition = z.infer<typeof Proposition>;
 
@@ -244,6 +296,7 @@ export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
     return errors;
   }
   if (p.kind === "conseil") return conseilRefIssues(p, studio);
+  if (p.kind === "programme") return [];
   if (!studio.programmes.some((g) => g.slug === p.programme)) {
     errors.push({ message: `programme « ${p.programme} » introuvable` });
   }

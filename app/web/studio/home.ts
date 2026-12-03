@@ -91,6 +91,18 @@ export function reviewRows(
         },
       ];
     }
+    if (p.kind === "programme") {
+      // Ligne provisoire : la tâche 5 la remplace.
+      return [
+        {
+          slug: n.slug,
+          title: p.summary,
+          line: `Programme proposé · ${date}`,
+          newCount: 0,
+          to: `/studio/propositions/${n.slug}`,
+        },
+      ];
+    }
     return [
       {
         slug: n.slug,

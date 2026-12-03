@@ -515,6 +515,9 @@ function itemsOf(note: PropositionNote): PointProposition | ConseilProposition {
   if (note.proposition.kind === "seance") {
     throw unprocessable("proposition de séance : pas de point");
   }
+  if (note.proposition.kind === "programme") {
+    throw unprocessable("proposition de programme : pas de point");
+  }
   return note.proposition;
 }
 

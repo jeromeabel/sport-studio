@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ConseilProposition,
   PointProposition,
+  ProgrammeProposition,
   Proposition,
   SeanceProposition,
   checkRefIssues,
@@ -16,6 +17,7 @@ import {
   type PointProposition as Point,
 } from "./proposition.ts";
 import type { Studio } from "./studio.ts";
+import { KIND_LABELS } from "../web/studio/propositions.ts";
 
 const item = (o: Partial<PointItem> = {}) => ({
   id: "p1",
@@ -466,5 +468,78 @@ describe("conseilProgress", () => {
   it("done", () => {
     const r = conseilProgress(C([cItem({ decision: "accepted" })], "done"));
     expect(r).toMatchObject({ canApply: false, canClose: false });
+  });
+});
+
+describe("proposition de programme", () => {
+  const complet = {
+    name: "Entretien",
+    start: "2026-12-07",
+    weeks: 2,
+    goal: "entretien",
+    rules: [],
+    blocks: [
+      {
+        weeks: 2,
+        days: { lun: { items: [{ seance: "souplesse-hanches", main: true }] } },
+        changes: [],
+      },
+    ],
+  };
+  const suite = { blocks: [{ weeks: 2, days: {}, changes: [] }] };
+  const base = {
+    kind: "programme",
+    date: "2026-12-03",
+    status: "open",
+    summary: "Programme",
+    programme: "entretien-cardio",
+    repartition: [{ objectif: "mobilite-a", ou: ["souplesse-hanches", "marche"] }],
+  };
+  const parse = (o: object) => ProgrammeProposition.safeParse({ ...base, ...o });
+  const messages = (o: object) => {
+    const r = parse(o);
+    return r.success ? [] : r.error.issues.map((i) => i.message);
+  };
+
+  it("complet valide, seances par défaut []", () => {
+    const r = parse({ complet });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.seances).toEqual([]);
+  });
+  it("suite valide", () => {
+    expect(parse({ suite }).success).toBe(true);
+  });
+  it("les deux", () => {
+    const r = parse({ complet, suite });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(r.error.issues[0]).toMatchObject({
+        message: "complet ou suite, pas les deux",
+        path: ["complet"],
+      });
+    }
+  });
+  it("aucun", () => {
+    expect(messages({})).toContain("complet ou suite requis");
+  });
+  it("ou vide", () => {
+    expect(parse({ complet, repartition: [{ objectif: "mobilite-a", ou: [] }] }).success).toBe(
+      false,
+    );
+  });
+  it("objectif en double", () => {
+    const rep = [
+      { objectif: "mobilite-a", ou: ["marche"] },
+      { objectif: "mobilite-a", ou: ["velo"] },
+    ];
+    expect(messages({ complet, repartition: rep })).toContain(
+      "objectif en double dans la répartition : mobilite-a",
+    );
+  });
+  it("entre dans l'union Proposition", () => {
+    expect(Proposition.safeParse({ ...base, suite }).success).toBe(true);
+  });
+  it("étiquette", () => {
+    expect(KIND_LABELS.programme).toBe("programme");
   });
 });

@@ -11,7 +11,12 @@ export const ACTION_LABELS: Record<Action, string> = {
   soignant: "Voir avec le soignant",
 };
 
-export const KIND_LABELS = { seance: "séance", point: "point", conseil: "conseil" } as const;
+export const KIND_LABELS = {
+  seance: "séance",
+  point: "point",
+  conseil: "conseil",
+  programme: "programme",
+} as const;
 
 export const OUTCOME_LABELS: Record<Outcome, string> = {
   applied: "appliqué",
