@@ -219,6 +219,42 @@ describe("Cette semaine", () => {
       vi.advanceTimersByTime(60_000);
       await flushPromises();
       expect(w.find('[data-testid="week-status"]').text()).toContain("semaine 2 sur 4");
+      // Le panneau ouvert d'office sur dimanche suit sur lundi.
+      expect(dayButton(w, "2026-12-07").attributes("aria-pressed")).toBe("true");
+      expect(w.find('[data-testid="day-panel"]').text()).toContain("Lundi 7 décembre");
+      expect(phone.value).toEqual({ kind: "jour", date: "2026-12-07" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("minuit passé : un jour ouvert à la main reste ouvert", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const w = await mountAt({}, "2026-12-03");
+      await dayButton(w, "2026-12-02").trigger("click");
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-04");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(dayButton(w, "2026-12-02").attributes("aria-pressed")).toBe("true");
+      expect(phone.value).toEqual({ kind: "jour", date: "2026-12-02" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("minuit passé : un jour modifié n'est pas quitté", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const w = await mountAt({}, "2026-12-03");
+      const input = w.find('[data-testid="day-panel"] [data-field="note"]');
+      await input.setValue("Doucement");
+      await input.trigger("change");
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-04");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(dayButton(w, "2026-12-03").attributes("aria-pressed")).toBe("true");
+      expect(w.text()).toContain("Jour modifié");
     } finally {
       vi.useRealTimers();
     }

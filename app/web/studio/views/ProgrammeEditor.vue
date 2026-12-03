@@ -302,6 +302,11 @@ watch(
   },
   { immediate: true },
 );
+// Minuit passé : le jour ouvert d'office suit, s'il n'est ni changé à la main ni le programme modifié.
+watch(today, (t, old) => {
+  if (openDate.value !== old || dirty.value) return;
+  openDate.value = dayPanelModel(preview.value, seances.value, t, t) ? t : null;
+});
 watch(
   openDate,
   (date) => (phoneTarget.value = date ? { kind: "jour", date } : { kind: "accueil" }),

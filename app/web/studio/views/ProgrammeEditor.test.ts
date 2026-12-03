@@ -143,6 +143,44 @@ describe("ProgrammeEditor : page réordonnée", () => {
     expect(w.find("[data-testid=day-panel]").text()).toContain("Mardi 1 décembre");
   });
 
+  test("minuit passé : le jour ouvert d'office suit, fermé après la fin du programme", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const { w } = await mountEditor("demo");
+      expect(w.find("[data-testid=day-panel]").text()).toContain("Mardi 1 décembre");
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-02");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(w.find("[data-testid=day-panel]").text()).toContain("Mercredi 2 décembre");
+      expect(phone.value).toEqual({ kind: "jour", date: "2026-12-02" });
+
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-27");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-28");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(w.find("[data-testid=day-panel]").exists()).toBe(false);
+      expect(phone.value).toEqual({ kind: "accueil" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("minuit passé : un jour ouvert à la main reste ouvert", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const { w } = await mountEditor("demo");
+      await w.find('[data-testid="grid"] [data-date="2026-12-14"]').trigger("click");
+      vi.mocked(studioClock.today).mockReturnValue("2026-12-02");
+      vi.advanceTimersByTime(60_000);
+      await flushPromises();
+      expect(w.find("[data-testid=day-panel]").text()).toContain("Lundi 14 décembre");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("clic sur une case : panneau du jour à droite, cible du téléphone = ce jour", async () => {
     const { w } = await mountEditor("demo");
     await w.find('[data-testid="grid"] [data-date="2026-12-14"]').trigger("click");
