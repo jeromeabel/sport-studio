@@ -171,6 +171,15 @@ describe("leavePlayer", () => {
     expect(router.currentRoute.value.fullPath).toBe("/jour/2026-11-24");
   });
 
+  test("accueil → lecteur (Commencer) → fin : accueil, rien derrière", async () => {
+    await router.push("/");
+    await router.push("/seance/x/go");
+    await leavePlayer(router);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("home");
+    expect(router.options.history.state.back).toBeNull();
+  });
+
   test("lecteur ouvert à froid : replace vers l'accueil", async () => {
     await router.push("/seance/x/go");
     await leavePlayer(router);

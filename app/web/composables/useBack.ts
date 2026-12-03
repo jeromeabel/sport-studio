@@ -101,7 +101,7 @@ export async function returnTo(router: Router, target: RouteLocationRaw): Promis
 /**
  * Sortie du lecteur (fin ou arrêt) : la fiche séance d'où il a été lancé est retirée de
  * l'historique, puis retour à l'accueil sans empiler. Le retour arrière ne rouvre ni le
- * lecteur ni la fiche séance close ; ouvert à froid, simple replace.
+ * lecteur ni la fiche séance close ; lancé de l'accueil, retour arrière ; ouvert à froid, replace.
  */
 export async function leavePlayer(router: Router): Promise<unknown> {
   const prev = previous(router);
@@ -109,7 +109,6 @@ export async function leavePlayer(router: Router): Promise<unknown> {
     const done = nextNavigation(router);
     router.back();
     await done;
-    return returnTo(router, { name: "home" });
   }
-  return router.replace({ name: "home" });
+  return returnTo(router, { name: "home" });
 }
