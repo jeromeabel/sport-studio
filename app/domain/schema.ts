@@ -80,7 +80,7 @@ export const ExerciseFrontmatter = z
     place: z.enum(PLACES).optional(),
     dose: Dose.optional(),
     doseNote: z.string().optional(),
-    postures: z.array(z.object({ image: z.string(), label: z.string() })).min(1),
+    postures: z.array(z.object({ image: z.string(), label: z.string() })).default([]),
     private: z.boolean(),
   })
   .strict();

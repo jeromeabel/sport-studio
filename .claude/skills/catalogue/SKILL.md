@@ -39,7 +39,10 @@ Même déroulé que ci-dessus, mais la fiche **pré-remplit** la proposition (sl
 `name`, `type`, `zones[]`, `equipment[]`, dose, consignes) ; l'utilisateur corrige. Dose
 générique, jamais celle de l'utilisateur. La note **ne cite pas la source** (ni nom, ni URL,
 ni id). Si la source montre la posture, utiliser le prompt « avec image modèle » (voir plus
-bas). Après l'écriture de la note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
+bas). PNG pas encore fait : la note s'écrit avec `postures: []` (valide, l'exercice s'affiche
+sans posture) ; le `label` prévu et le prompt vont dans `data/travail/postures-a-generer.md`, et
+la posture entre dans `postures[]` quand `pnpm exo:image` a écrit le PNG. Après l'écriture de la
+note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
 `image_a_faire: true` tant que le PNG manque (puis l'ôter), puis `pnpm source:index`.
 
 ## Mode reprise (« reprends <slug> »), un exercice à la fois

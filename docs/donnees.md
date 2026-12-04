@@ -22,8 +22,8 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
 Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `bureau` |
-`kine` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `postures[]` (au moins un
-`{image, label}`), `private`. Le corps commence par la liste des repères (cues), puis des notes.
+`kine` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `postures[]` (`{image, label}`,
+vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des repères (cues), puis des notes.
 
 **Matériel et lieu.** `equipment[]` liste le matériel à prévoir, sans doublon ; `place` indique où
 faire l'exercice (absent = partout). Le matériel décrit l'exercice pour n'importe qui ; ce que

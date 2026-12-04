@@ -43,8 +43,12 @@ describe("ExerciseFrontmatter", () => {
   it("refuse une clé inconnue", () => {
     expect(ExerciseFrontmatter.safeParse({ ...exercise, status: "paused" }).success).toBe(false);
   });
-  it("refuse postures vide", () => {
-    expect(ExerciseFrontmatter.safeParse({ ...exercise, postures: [] }).success).toBe(false);
+  it("accepte postures vide ou absent (image à faire)", () => {
+    expect(ExerciseFrontmatter.safeParse({ ...exercise, postures: [] }).success).toBe(true);
+    const rest: Record<string, unknown> = { ...exercise };
+    delete rest.postures;
+    const r = ExerciseFrontmatter.safeParse(rest);
+    expect(r.success && r.data.postures).toEqual([]);
   });
   it("exige private", () => {
     const rest: Record<string, unknown> = { ...exercise };

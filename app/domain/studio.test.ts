@@ -97,6 +97,13 @@ describe("checkStudio", () => {
     ]);
   });
 
+  it("exercice sans posture (image à faire) : valide", () => {
+    const text = `---\nname: Y\ntype: renfo\npostures: []\nprivate: true\n---\n- un repère\n`;
+    const { errors, studio } = checkStudio(withNote(base(), "data/catalogue/y.md", text));
+    expect(errors).toEqual([]);
+    expect(studio.exercises.find((e) => e.slug === "y")?.postures).toEqual([]);
+  });
+
   it("étape avec slug inconnu : erreur avec fichier et id", () => {
     const { errors } = checkStudio(withNote(base(), "data/seances/s.md", seance("inconnu")));
     expect(errors).toEqual([
