@@ -27,7 +27,7 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
    consignes courtes, et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
 2. Donner le prompt Gemini ci-dessous : une copie par posture, seule la dernière ligne change.
 3. L'utilisateur dépose le PNG (chemin donné dans la conversation) : lancer
-   `pnpm exo:image <png> <slug>` (`--posture <n>` pour la 2e image et suivantes, n ≥ 2). En cas
+   `pnpm exo:image <png> <slug> --couleur` (`--posture <n>` pour la 2e image et suivantes, n ≥ 2). En cas
    de refus, expliquer (table ci-dessous) et redonner le prompt avec la correction utile.
 4. Écrire `data/catalogue/<slug>.md` après accord : `private: true`, `postures[]` (`image`,
    `label`), consignes = liste en tête du corps.
@@ -78,27 +78,33 @@ Pas de « fond transparent » dans le prompt : Gemini dessine alors un faux dami
 demande un fond blanc pur uni, `exo:image` fait la transparence. Copier le bloc, remplacer la
 dernière ligne.
 
+Style : couleur, le même personnage que les postures déjà au catalogue. Joindre toujours à
+Gemini, en **1re image**, une posture existante comme référence de style (au choix de
+l'utilisateur, par défaut une vue de profil en corps entier, ex. `renfo-pompe.png`). Lancer
+`pnpm exo:image` avec `--couleur`. Rien de blanc sur le personnage : `--couleur` rend
+transparentes les zones blanches enclavées.
+
 ```text
-Illustration d'une seule personne réalisant un exercice au poids du corps. Une seule posture
-dans l'image. Silhouette simple et neutre : pas de visage détaillé, pas de genre marqué, pas de
-tenue de marque. Corps entier visible dans le cadre.
-Style : aplat gris moyen uniforme pour le corps, contour gris foncé net et épais. Pas de
-dégradé, pas d'ombre portée, pas de sol dessiné.
-Fond : blanc pur uni (#FFFFFF), rien d'autre dans l'image.
+Illustration d'exercice au poids du corps, dans le même style et avec le même personnage que la
+1re image jointe : homme adulte, cheveux châtains courts, t-shirt bleu, short gris foncé, baskets
+bleues ; dessin vectoriel propre, contour sombre fin, aplats de couleur avec ombrage doux. Aucun
+blanc sur le personnage ni sur le matériel. Une seule personne, une seule posture, corps entier
+dans le cadre.
+Fond : blanc pur uni (#FFFFFF), pas de sol, pas d'ombre portée, pas de décor.
 Jamais de texte, de lettres, de chiffres, de flèches, de logo ni de filigrane.
-Si l'exercice utilise du matériel, le dessiner : matériel (chaise, élastique, mur…) dessiné au
-même style : aplat gris moyen-clair, pas plus clair que #A0A0A0, avec le même contour gris foncé
-épais.
-Posture : <description en une phrase>, vue de <profil|face|trois-quarts>
+Matériel éventuel (chaise, élastique, mur…) dessiné dans le même style, en gris clair.
+Respecter exactement les angles et positions décrits à la ligne « Posture ».
+Posture : <angles et appuis précis, ex. « buste à l'horizontale »>, vue de <profil|face|trois-quarts>
 ```
 
 ### Variante avec image modèle
 
 Quand l'exercice vient d'une fiche dont une image montre la posture : l'utilisateur joint cette
-image source à Gemini, et on ajoute, **juste avant** la ligne `Posture :`, la ligne exacte :
+image source à Gemini en **2e image** (après la référence de style), et on ajoute, **juste
+avant** la ligne `Posture :`, la ligne exacte :
 
 ```text
-Reprendre uniquement la posture de l'image jointe ; ignorer ses couleurs, son style, son texte, ses flèches, son logo.
+Reprendre uniquement la posture de la 2e image jointe ; ignorer ses couleurs, son style, son texte, ses flèches, son logo.
 ```
 
 Le reste du prompt et `pnpm exo:image` sont inchangés. Posture absente de la source : prompt
@@ -116,9 +122,9 @@ affiche `<chemin> écrite (<l>×<h>, <n> Ko)`, suivi de ` — remplacée` si une
 | Message | À dire / corriger dans le prompt |
 | --- | --- |
 | `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Le fond n'est pas un blanc uni : dégradé, ombre, sol, ou figure trop coupée au bord. Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre, corps entier dans le cadre » |
-| `couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)` | Gemini a ajouté de la couleur : regénérer en insistant « uniquement gris, aucune couleur ». Ancienne image migrée en couleur (pas une neuve) : `--couleur` l'accepte telle quelle |
+| `couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)` | `--couleur` oublié : relancer avec `--couleur` (les postures sont en couleur) |
 | `faux damier : regénérer sur fond blanc uni` | Ne pas demander de transparence ; redemander « fond blanc pur uni » |
-| `image vide après détourage` | L'image est toute blanche ou toute de la couleur du fond : regénérer avec une figure grise à contour foncé |
+| `image vide après détourage` | L'image est toute blanche ou toute de la couleur du fond : regénérer avec un personnage en couleur à contour sombre |
 | `pas un PNG` | Exporter ou enregistrer au format PNG |
 | `slug invalide (a-z, 0-9, -)` | Corriger le slug (minuscules, chiffres, tirets) |
 | `--posture : entier ≥ 2` | `--posture` prend un entier de 2 ou plus (la 1re image n'en a pas) |
