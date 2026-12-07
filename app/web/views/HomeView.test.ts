@@ -692,10 +692,19 @@ describe("HomeView", () => {
       appDeps.today = () => "2026-11-23";
       await store.refreshToday();
       await flushPromises();
-      expect(w.get("[data-testid=day-lun]").attributes("aria-current")).toBe("date");
+      expect(w.get("[data-testid=day-lun]").attributes("aria-current")).toBe("page");
       expect(card(w).attributes("data-state")).toBe("planned");
       expect(buttons(w, "Commencer")).toHaveLength(1);
       expect(w.text()).toContain("Lundi 23 novembre");
+    });
+
+    test("le jour choisi de la bande est aujourd'hui", async () => {
+      const { w } = await mountHome({ today: "2026-11-04" });
+      const cur = w.findAll("[data-testid=week-strip] [aria-current]");
+      expect(cur).toHaveLength(1);
+      expect(cur[0]!.attributes("aria-current")).toBe("page");
+      expect(cur[0]!.attributes("data-testid")).toBe("day-mer");
+      expect(cur[0]!.classes()).toContain("border-2");
     });
 
     test("plus de sélection : aucun jour pressé", async () => {

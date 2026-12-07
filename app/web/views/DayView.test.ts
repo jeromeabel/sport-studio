@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createMemoryHistory } from "vue-router";
+import { createMemoryHistory, RouterView } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
@@ -71,7 +71,13 @@ const withDailyCited = (b: Bundle, main = false): Bundle => {
   };
 };
 
-async function mountDay(date: string, journal: JournalEntry[] = [], b: Bundle = bundle) {
+async function mountDay(
+  date: string,
+  journal: JournalEntry[] = [],
+  b: Bundle = bundle,
+  from?: string,
+  routerView = false,
+) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
@@ -81,9 +87,11 @@ async function mountDay(date: string, journal: JournalEntry[] = [], b: Bundle = 
   const store = useAppStore();
   await store.load();
   const router = makeRouter(createMemoryHistory());
+  if (from) await router.push(from);
   await router.push(`/jour/${date}`);
   await router.isReady();
-  const w = mount(DayView, { global: { plugins: [router] } });
+  // Dans un `RouterView` quand la page doit pouvoir être quittée (le retour change de vue).
+  const w = mount(routerView ? RouterView : DayView, { global: { plugins: [router] } });
   await flushPromises();
   return { w, store, router };
 }
@@ -565,5 +573,62 @@ describe("DayView", () => {
       seanceEntry("2026-11-30", "materiel", { status: "stopped", plannedSteps: 4 }),
     ]);
     expect(fait(stopped.w).attributes("aria-pressed")).toBe("false");
+  });
+
+  describe("bande de la semaine", () => {
+    const strip = (w: VueWrapper) => w.get("[data-testid=week-strip]");
+    const path = (r: { currentRoute: { value: { fullPath: string } } }) =>
+      r.currentRoute.value.fullPath;
+
+    test("la bande montre la semaine du jour vu", async () => {
+      const { w } = await mountDay("2026-12-03");
+      const nums = strip(w)
+        .findAll("button")
+        .map((b) => b.find("span.text-base").text());
+      expect(nums).toEqual(["30", "1", "2", "3", "4", "5", "6"]);
+      expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-jeu");
+      expect(strip(w).get("[aria-current=date]").attributes("data-testid")).toBe("day-mer");
+    });
+
+    test("jour hors programme, avant le premier jour du journal : bande présente, marques vides", async () => {
+      const { w } = await mountDay("2026-06-10");
+      expect(strip(w).findAll("button")).toHaveLength(7);
+      expect(w.findAll("[data-testid=week-strip] [data-mark=done]")).toHaveLength(0);
+      expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-mer");
+    });
+
+    test("toucher un autre jour : router.replace vers ce jour", async () => {
+      const { w, router } = await mountDay("2026-12-03");
+      const replace = vi.spyOn(router, "replace");
+      const push = vi.spyOn(router, "push");
+      await strip(w).get("[data-testid=day-lun]").trigger("click");
+      await flushPromises();
+      expect(replace).toHaveBeenCalledWith({ name: "day", params: { date: "2026-11-30" } });
+      expect(push).not.toHaveBeenCalled();
+      expect(path(router)).toBe("/jour/2026-11-30");
+    });
+
+    test("toucher aujourd'hui : router.replace vers l'accueil", async () => {
+      const { w, router } = await mountDay("2026-12-03");
+      const replace = vi.spyOn(router, "replace");
+      const push = vi.spyOn(router, "push");
+      await strip(w).get("[data-testid=day-mer]").trigger("click");
+      await flushPromises();
+      expect(replace).toHaveBeenCalledWith({ name: "home" });
+      expect(push).not.toHaveBeenCalled();
+      expect(path(router)).toBe("/");
+    });
+
+    test("trois jours parcourus par la bande : un seul retour ramène à l'origine", async () => {
+      const { w, router } = await mountDay("2026-12-03", [], bundle, "/calendrier", true);
+      for (const k of ["lun", "ven", "sam"]) {
+        await strip(w).get(`[data-testid=day-${k}]`).trigger("click");
+        await flushPromises();
+      }
+      expect(path(router)).toBe("/jour/2026-12-05");
+      router.back();
+      await flushPromises();
+      expect(path(router)).toBe("/calendrier");
+    });
   });
 });

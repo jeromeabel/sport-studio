@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { dayCell, type MarkSubject } from "../../domain/calendar";
-import { cardSession } from "../../domain/day-card";
 import { DAY_NAMES } from "../../domain/home";
 import { ChevronRight } from "@lucide/vue";
 import { MONTHS_FR } from "../../domain/print";
-import { dayOf, weekDates } from "../../domain/week";
+import { dayOf } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import DayPanel from "@/components/DayPanel.vue";
-import WeekStrip, { type StripDay } from "@/components/WeekStrip.vue";
-import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
+import WeekStrip from "@/components/WeekStrip.vue";
+import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -28,34 +26,7 @@ const dateLink = computed(
     }`,
 );
 
-const iconOf = (s: MarkSubject | null) =>
-  !s ? null : s.kind === "seance" ? seanceDotIcon(s.type) : activityIcon(s.activity);
-
-/** Bande de la semaine : marque et icône de chaque jour, mêmes règles que le calendrier. */
-const stripDays = computed<StripDay[]>(() => {
-  const b = bundle.value;
-  if (!b) return [];
-  const input = {
-    bundle: b,
-    entries: store.journal,
-    adjustments: store.adjustments,
-    today: today.value,
-    session: cardSession(store.session),
-  };
-  return weekDates(today.value).map((date) => {
-    const key = dayOf(date);
-    const { mark, subject } = dayCell(input, date);
-    return {
-      key,
-      date,
-      letter: key.slice(0, 1),
-      num: Number(date.slice(8, 10)),
-      isToday: date === today.value,
-      icon: iconOf(subject),
-      mark,
-    };
-  });
-});
+const stripDays = useWeekStrip(today);
 
 /** Aujourd'hui : rien (c'est l'accueil) ; un autre jour : sa page. */
 function onSelect(date: string): void {
@@ -95,7 +66,7 @@ function onSelect(date: string): void {
         >{{ dateLink }}<ChevronRight class="size-5" aria-hidden="true"
       /></RouterLink>
 
-      <WeekStrip :days="stripDays" @select="onSelect" />
+      <WeekStrip :days="stripDays" :selected="today" @select="onSelect" />
 
       <DayPanel :date="today" />
 

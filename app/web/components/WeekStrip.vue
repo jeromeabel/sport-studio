@@ -12,7 +12,7 @@ export type StripDay = {
   mark: "done" | "planned" | "dropped" | "none";
 };
 
-defineProps<{ days: StripDay[] }>();
+defineProps<{ days: StripDay[]; selected: string }>();
 const emit = defineEmits<{ select: [date: string] }>();
 
 const textOf = (d: StripDay): string =>
@@ -29,9 +29,15 @@ const textOf = (d: StripDay): string =>
       <button
         type="button"
         :data-testid="`day-${d.key}`"
-        :aria-current="d.isToday ? 'date' : undefined"
+        :aria-current="d.date === selected ? 'page' : d.isToday ? 'date' : undefined"
         class="hover-tint cursor-pointer flex min-h-16 w-full transition-colors duration-250 flex-col items-center justify-center gap-0.5 rounded-lg border px-0 py-1 text-sm text-foreground"
-        :class="d.isToday ? 'border-2 border-foreground font-semibold' : 'border-border'"
+        :class="
+          d.date === selected
+            ? 'border-2 border-foreground'
+            : d.isToday
+              ? 'border border-border-strong font-semibold'
+              : 'border-border'
+        "
         @click="emit('select', d.date)"
       >
         <span class="text-xs uppercase">{{ d.letter }}</span>
