@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
+import { ChevronDown } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import ViewHeader from "@/components/ViewHeader.vue";
@@ -104,8 +104,8 @@ const lineIcon = (l: WeeklyLine) =>
             <summary
               class="flex min-h-12 cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center gap-3 font-semibold"
             >
-              <ChevronRight
-                class="size-5 shrink-0 transition-transform group-open:rotate-90"
+              <ChevronDown
+                class="size-5 shrink-0 transition-transform group-open:rotate-180"
                 aria-hidden="true"
               />
               {{ frenchSpacing(r.title) }} ({{ r.items.length }})

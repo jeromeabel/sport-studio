@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
+import Segmented from "@/components/Segmented.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import {
   calendarList,
@@ -138,23 +139,15 @@ watch(view, (v) => {
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
     <ViewHeader title="Calendrier">
-      <div
-        class="flex self-start rounded-lg border border-border p-0.5"
-        role="group"
+      <Segmented
         aria-label="Vue"
-      >
-        <button
-          v-for="v in ['mois', 'liste'] as const"
-          :key="v"
-          type="button"
-          :aria-pressed="view === v"
-          class="min-h-12 min-w-20 rounded-md px-3 text-base transition-colors duration-250"
-          :class="view === v ? 'bg-foreground text-background font-semibold' : 'text-foreground'"
-          @click="setView(v)"
-        >
-          {{ v === "mois" ? "Mois" : "Liste" }}
-        </button>
-      </div>
+        :options="[
+          { id: 'mois', label: 'Mois' },
+          { id: 'liste', label: 'Liste' },
+        ]"
+        :model-value="view"
+        @update:model-value="(v) => setView(v as 'mois' | 'liste')"
+      />
     </ViewHeader>
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>

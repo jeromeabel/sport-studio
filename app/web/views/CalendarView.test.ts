@@ -85,12 +85,9 @@ async function mountCal(opts: { b?: Bundle; journal?: JournalEntry[]; path?: str
 }
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
-const byText = (w: VueWrapper, label: string) =>
-  w.findAll("button, a").filter((b) => norm(b.text()) === label);
-const tap = async (w: VueWrapper, label: string) => {
-  const b = byText(w, label)[0];
-  if (!b) throw new Error(`bouton absent : ${label}`);
-  await b.trigger("click");
+const seg = (w: VueWrapper, id: "mois" | "liste") => w.get(`[data-testid=seg-${id}]`);
+const tapSeg = async (w: VueWrapper, id: "mois" | "liste") => {
+  await seg(w, id).trigger("click");
   await flushPromises();
 };
 const cell = (w: VueWrapper, date: string) => w.get(`[data-testid="cal-${date}"]`);
@@ -281,26 +278,26 @@ describe("CalendarView", () => {
 
   test("choisir Liste puis rouvrir : Liste", async () => {
     const first = await mountCal();
-    await tap(first.w, "Liste");
+    await tapSeg(first.w, "liste");
     expect(localStorage.getItem("calendrier-vue")).toBe("liste");
     first.w.unmount();
     const { w } = await mountCal();
-    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(seg(w, "liste").attributes("aria-pressed")).toBe("true");
     expect(w.find("[data-testid=cal-week]").exists()).toBe(false);
   });
 
   test("préférence Liste + ?mois : le mois demandé s'ouvre en Mois", async () => {
     localStorage.setItem("calendrier-vue", "liste");
     const { w } = await mountCal({ path: "/calendrier?mois=2026-10" });
-    expect(byText(w, "Mois")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(seg(w, "mois").attributes("aria-pressed")).toBe("true");
     expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
   });
 
   test("choisir Mois après Liste : rouvrir en Mois", async () => {
     localStorage.setItem("calendrier-vue", "liste");
     const { w } = await mountCal();
-    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
-    await tap(w, "Mois");
+    expect(seg(w, "liste").attributes("aria-pressed")).toBe("true");
+    await tapSeg(w, "mois");
     expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
     expect(localStorage.getItem("calendrier-vue")).toBe("mois");
   });
@@ -309,44 +306,44 @@ describe("CalendarView", () => {
     localStorage.setItem("calendrier-vue", "x");
     const { w, router } = await mountCal();
     expect(router.currentRoute.value.query.vue).toBeUndefined();
-    expect(byText(w, "Mois")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(seg(w, "mois").attributes("aria-pressed")).toBe("true");
   });
 
   test("bascule Mois / Liste : aria-pressed, état en ?vue=liste", async () => {
     const { w, router } = await mountCal();
-    const mois = () => byText(w, "Mois")[0]!;
-    const liste = () => byText(w, "Liste")[0]!;
+    const mois = () => seg(w, "mois");
+    const liste = () => seg(w, "liste");
     expect(mois().attributes("aria-pressed")).toBe("true");
     expect(liste().attributes("aria-pressed")).toBe("false");
-    await tap(w, "Liste");
+    await tapSeg(w, "liste");
     await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
     expect(liste().attributes("aria-pressed")).toBe("true");
     expect(mois().attributes("aria-pressed")).toBe("false");
     expect(w.find("[data-testid=cal-week]").exists()).toBe(false);
-    await tap(w, "Mois");
+    await tapSeg(w, "mois");
     await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBeUndefined());
     expect(w.find("[data-testid=cal-week]").exists()).toBe(true);
   });
 
   test("bascule de vue : ?mois est gardé", async () => {
     const { w, router } = await mountCal({ path: "/calendrier?mois=2026-12" });
-    await tap(w, "Liste");
+    await tapSeg(w, "liste");
     await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
     expect(router.currentRoute.value.query.mois).toBe("2026-12");
-    await tap(w, "Mois");
+    await tapSeg(w, "mois");
     await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBeUndefined());
     expect(router.currentRoute.value.query.mois).toBe("2026-12");
   });
 
   test("retour arrière depuis un jour garde la vue Liste", async () => {
     const { w, router } = await mountCal({ path: "/calendrier?vue=liste" });
-    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(seg(w, "liste").attributes("aria-pressed")).toBe("true");
     await w.get('[data-testid="row-2026-11-30"]').trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-11-30"));
     router.back();
     await vi.waitFor(() => expect(router.currentRoute.value.query.vue).toBe("liste"));
     await flushPromises();
-    expect(byText(w, "Liste")[0]!.attributes("aria-pressed")).toBe("true");
+    expect(seg(w, "liste").attributes("aria-pressed")).toBe("true");
   });
 
   test("bascule Liste : sections À venir, Aujourd'hui, Fait ; jamais « manqué »", async () => {
