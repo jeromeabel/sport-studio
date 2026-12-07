@@ -23,22 +23,15 @@ async function mountAt(path: string) {
 }
 
 describe("App", () => {
-  test("l'accueil s'affiche sur /", async () => {
+  test("pas de texte Sport Studio à l'accueil", async () => {
     const w = await mountAt("/");
-    expect(w.text()).toContain("Sport Studio");
+    expect(w.text()).not.toContain("Sport Studio");
+    expect(w.find("header").exists()).toBe(false);
   });
 
   test("plus de barre du bas", async () => {
     const w = await mountAt("/donnees");
     expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
-  });
-
-  test("en dev : lien « Studio » dans l'en-tête", async () => {
-    const w = await mountAt("/");
-    const link = w.get("header").find('a[href="/studio"]');
-    expect(link.exists()).toBe(true);
-    expect(link.text()).toBe("Studio");
-    expect(link.classes()).toEqual(expect.arrayContaining(["min-h-12", "min-w-12"]));
   });
 
   test("studio : pas d'en-tête de la PWA au-dessus de la navigation du studio", async () => {

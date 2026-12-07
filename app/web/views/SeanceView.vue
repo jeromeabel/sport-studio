@@ -237,7 +237,7 @@ async function resetAdjust(): Promise<void> {
     <ViewHeader
       v-if="!seance"
       title="Séance introuvable."
-      sub="Elle n'est pas dans le bundle importé."
+      sub="Elle n'est pas dans les séances importées."
     />
 
     <template v-else>

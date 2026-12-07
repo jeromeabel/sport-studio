@@ -129,21 +129,28 @@ beforeEach(() => {
 });
 
 describe("HomeView", () => {
-  test("version du build minuscule, sans le mot « Version », avec ou sans bundle", async () => {
+  test("pas de version à l'accueil", async () => {
     for (const bundle of [undefined, null]) {
       const { w } = await mountHome({ today: "2026-11-23", bundle });
-      const v = w.get("[data-testid=version]");
-      expect(v.text()).toMatch(/^\d{2}\/\d{2}\/\d{2} - \d{2}:\d{2}$/);
-      expect(v.classes()).toContain("text-[10px]");
+      expect(w.find("[data-testid=version]").exists()).toBe(false);
       expect(w.text()).not.toContain("Version");
       w.unmount();
     }
   });
 
+  test("un seul lien de date : « Lundi 23 novembre », vers le calendrier, avec chevron", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-23" });
+    const link = w.get("[data-testid=month]");
+    expect(link.text().replace(/\s+/g, " ").trim()).toBe("Lundi 23 novembre");
+    expect(link.classes()).toContain("min-h-12");
+    expect(link.find("svg").exists()).toBe(true);
+    expect(w.text()).not.toContain("lundi 23");
+    await link.trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("calendar"));
+  });
+
   test("accueil du jour : mois, date, une carte, un seul bouton plein, gestes et pied", async () => {
     const { w } = await mountHome({ today: "2026-11-23" });
-    expect(w.text()).toContain("Novembre");
-    expect(w.text()).toContain("lundi 23");
     expect(card(w).attributes("data-state")).toBe("planned");
     expect(card(w).text()).toContain("Renfo");
     expect(full(w)).toHaveLength(1);
@@ -154,7 +161,7 @@ describe("HomeView", () => {
       expect(w.text()).not.toContain(t);
   });
 
-  test("pied : Programme et Séances mènent à leurs vues", async () => {
+  test("pied : Programme, Séances, Paramètres", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23" });
     await tap(w, "Programme");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("programme"));
@@ -162,6 +169,10 @@ describe("HomeView", () => {
     await flushPromises();
     await tap(w, "Séances");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seances"));
+    await router.push("/");
+    await flushPromises();
+    await tap(w, "Paramètres");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
   });
 
   test("Voir et Autre chose", async () => {
@@ -201,10 +212,12 @@ describe("HomeView", () => {
     expect(buttons(w, "Séances")).toHaveLength(1);
   });
 
-  test("sans bundle : invitation à importer", async () => {
+  test("accueil vide : bouton « Importer les séances » vers la route data", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23", bundle: null });
     expect(w.text()).toContain("Aucune séance pour l'instant.");
     expect(full(w)).toHaveLength(1);
+    expect(full(w)[0]!.text()).toBe("Importer les séances");
+    expect(w.text()).not.toMatch(/bundle(?!\.zip)/);
     await full(w)[0]!.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("data"));
   });
@@ -636,7 +649,7 @@ describe("HomeView", () => {
       expect(w.get("[data-testid=day-lun]").attributes("aria-current")).toBe("date");
       expect(card(w).attributes("data-state")).toBe("planned");
       expect(buttons(w, "Commencer")).toHaveLength(1);
-      expect(w.text()).toContain("lundi 23");
+      expect(w.text()).toContain("Lundi 23 novembre");
     });
 
     test("plus de sélection : aucun jour pressé", async () => {

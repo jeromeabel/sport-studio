@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useEventListener, useMediaQuery } from "@vueuse/core";
-import { RouterLink, RouterView, useRoute } from "vue-router";
+import { RouterView, useRoute } from "vue-router";
 import { msToNextMidnight } from "../domain/home";
 import { useAppStore } from "./stores/app";
 import { useThemePrefs } from "./composables/useThemePrefs";
@@ -44,9 +44,6 @@ const columnar = computed(
   () =>
     !immersive.value && !route.path.startsWith("/studio") && !route.path.startsWith("/imprimer"),
 );
-
-// Studio : dev seulement (la route n'existe pas dans le build).
-const devStudio = import.meta.env.DEV;
 </script>
 
 <template>
@@ -57,19 +54,6 @@ const devStudio = import.meta.env.DEV;
         columnar && 'mx-auto w-full max-w-xl border-border bg-background sm:border-x',
       ]"
     >
-      <!-- Studio : sa propre navigation, pas d'en-tête de la PWA au-dessus. -->
-      <header
-        v-if="!immersive && !route.path.startsWith('/studio')"
-        class="flex items-center justify-between gap-4 border-b border-border px-4 py-2"
-      >
-        <p class="text-base font-semibold">Sport Studio</p>
-        <RouterLink
-          v-if="devStudio"
-          to="/studio"
-          class="flex min-h-12 min-w-12 items-center justify-center text-sm text-muted-foreground underline underline-offset-4"
-          >Studio</RouterLink
-        >
-      </header>
       <main class="flex-1 pb-[env(safe-area-inset-bottom)]">
         <p v-if="store.status === 'loading'" role="status" class="p-4">Chargement…</p>
         <p v-else-if="store.status === 'error'" role="alert" class="p-4">

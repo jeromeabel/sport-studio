@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from "vue-router";
 import { dayCell, type MarkSubject } from "../../domain/calendar";
 import { cardSession } from "../../domain/day-card";
 import { DAY_NAMES } from "../../domain/home";
+import { ChevronRight } from "@lucide/vue";
 import { MONTHS_FR } from "../../domain/print";
 import { dayOf, weekDates } from "../../domain/week";
 import { Button } from "@/components/ui/button";
@@ -13,17 +14,18 @@ import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
-const appBuild = __APP_BUILD__;
 const router = useRouter();
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
 const programme = computed(() => bundle.value?.programme ?? null);
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const month = computed(() => capitalize(MONTHS_FR[Number(today.value.slice(5, 7)) - 1] ?? ""));
-const dateLine = computed(
-  () => `${DAY_NAMES[dayOf(today.value)].toLowerCase()} ${Number(today.value.slice(8, 10))}`,
+/** « Lundi 7 décembre » : une seule ligne de date, lien vers le calendrier. */
+const dateLink = computed(
+  () =>
+    `${DAY_NAMES[dayOf(today.value)]} ${Number(today.value.slice(8, 10))} ${
+      MONTHS_FR[Number(today.value.slice(5, 7)) - 1] ?? ""
+    }`,
 );
 
 const iconOf = (s: MarkSubject | null) =>
@@ -62,7 +64,7 @@ function onSelect(date: string): void {
 </script>
 
 <template>
-  <section class="relative mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
+  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
     <h1 class="sr-only">Accueil</h1>
 
     <div v-if="!bundle" class="flex flex-col gap-3">
@@ -71,20 +73,17 @@ function onSelect(date: string): void {
         Les séances viennent de l'ordinateur, dans un fichier <code>bundle.zip</code>.
       </p>
       <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
-        >Importer un bundle</Button
+        >Importer les séances</Button
       >
     </div>
 
     <template v-else>
-      <div class="flex items-center justify-between gap-2">
-        <RouterLink
-          data-testid="month"
-          :to="{ name: 'calendar', query: { mois: today.slice(0, 7) } }"
-          class="flex min-h-12 items-center text-xl font-semibold"
-          >{{ month }} ›</RouterLink
-        >
-        <p class="text-muted-foreground">{{ dateLine }}</p>
-      </div>
+      <RouterLink
+        data-testid="month"
+        :to="{ name: 'calendar', query: { mois: today.slice(0, 7) } }"
+        class="flex min-h-12 items-center gap-1 self-start text-xl font-semibold underline underline-offset-4"
+        >{{ dateLink }}<ChevronRight class="size-5" aria-hidden="true"
+      /></RouterLink>
 
       <WeekStrip :days="stripDays" @select="onSelect" />
 
@@ -102,11 +101,12 @@ function onSelect(date: string): void {
           class="flex min-h-12 items-center underline underline-offset-4"
           >Séances</RouterLink
         >
+        <RouterLink
+          :to="{ name: 'settings' }"
+          class="flex min-h-12 items-center underline underline-offset-4"
+          >Paramètres</RouterLink
+        >
       </nav>
     </template>
-
-    <p data-testid="version" class="absolute right-2 bottom-1 text-[10px] text-muted-foreground">
-      {{ appBuild }}
-    </p>
   </section>
 </template>
