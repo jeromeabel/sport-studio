@@ -263,18 +263,18 @@ describe("DayView", () => {
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
   });
 
-  test("Voir d'un jour à venir : la séance avec la date", async () => {
+  test("titre d'un jour à venir : la séance avec la date", async () => {
     const { w, router } = await mountDay("2026-12-03");
-    await tap(w, "Voir");
+    await w.get("[data-testid=card-title]").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("renfo");
     expect(router.currentRoute.value.query).toEqual({ date: "2026-12-03" });
   });
 
-  test("jour passé fait au lecteur : Voir ouvre le détail de l'entrée", async () => {
+  test("jour passé fait au lecteur : le titre ouvre le détail de l'entrée", async () => {
     const { w, router } = await mountDay("2026-11-30", [seanceEntry("2026-11-30", "renfo")]);
     expect(card(w).attributes("data-state")).toBe("done");
-    await tap(w, "Voir");
+    await w.get("[data-testid=card-title]").trigger("click");
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
     );
@@ -301,12 +301,12 @@ describe("DayView", () => {
     );
   });
 
-  test("jour passé arrêté : Voir ouvre le détail de l'entrée arrêtée", async () => {
+  test("jour passé arrêté : le titre ouvre le détail de l'entrée arrêtée", async () => {
     const { w, router } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
     ]);
     expect(card(w).attributes("data-state")).toBe("stopped");
-    await tap(w, "Voir");
+    await w.get("[data-testid=card-title]").trigger("click");
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
     );

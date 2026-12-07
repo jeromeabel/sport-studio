@@ -155,7 +155,7 @@ describe("HomeView", () => {
     expect(card(w).text()).toContain("Renfo");
     expect(full(w)).toHaveLength(1);
     expect(full(w)[0]!.text()).toBe("Commencer");
-    for (const t of ["Pas aujourd'hui", "Voir", "Autre chose", "Programme", "Séances"])
+    for (const t of ["Pas aujourd'hui", "Autre chose", "Programme", "Séances"])
       expect(w.text()).toContain(t);
     for (const t of ["semaine", "Plus", "jours tenus", "manqué", "Imprévu"])
       expect(w.text()).not.toContain(t);
@@ -175,9 +175,9 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
   });
 
-  test("Voir et Autre chose", async () => {
+  test("titre et Autre chose", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23" });
-    await tap(w, "Voir");
+    await w.get("[data-testid=card-title]").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("renfo");
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23" });
@@ -561,7 +561,7 @@ describe("HomeView", () => {
     expect(await db.session.get("current")).toMatchObject({ seance: "mixte", replaces: "renfo" });
   });
 
-  test("séance prévue à la place : « Voir » ouvre la remplaçante avec ?replaces=<slug>", async () => {
+  test("séance prévue à la place : le titre ouvre la remplaçante avec ?replaces=<slug>", async () => {
     const replaced: JournalEntry = {
       kind: "imprevu",
       id: imprevuId("2026-11-23", "renfo"),
@@ -571,7 +571,7 @@ describe("HomeView", () => {
       replacement: "mixte",
     };
     const { w, router } = await mountHome({ today: "2026-11-23", journal: [replaced] });
-    await tap(w, "Voir");
+    await w.get("[data-testid=card-title]").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("mixte");
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23", replaces: "renfo" });

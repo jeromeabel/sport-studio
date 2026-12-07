@@ -45,13 +45,45 @@ describe("DayCard", () => {
     }
   });
 
-  test("prévue : Commencer plein et trois gestes", () => {
+  test("prévue : Commencer plein, « Pas aujourd'hui » à bord, « Autre chose » lien", () => {
     const w = show({ state: "planned", subject: seance });
     expect(full(w).map((b) => b.text())).toEqual(["Commencer"]);
-    const l = labels(w);
-    expect(l).toContain("Pas aujourd'hui");
-    expect(l).toContain("Voir");
-    expect(l).toContain("Autre chose");
+    expect(labels(w)).toEqual(["Renfo A", "Commencer", "Pas aujourd'hui", "Autre chose"]);
+    const drop = w.findAll("button").find((b) => b.text() === "Pas aujourd'hui")!;
+    expect(drop.classes()).toContain("border-border-strong");
+    expect(drop.find("svg").exists()).toBe(false);
+    const other = w.findAll("button").find((b) => b.text() === "Autre chose")!;
+    expect(other.find("span").classes()).toContain("underline");
+    expect(other.find("svg").exists()).toBe(true);
+  });
+
+  test("prévue : le titre émet view, aucun bouton Voir", async () => {
+    for (const m of ["today", "past", "future"] as const) {
+      const w = show({ state: "planned", subject: seance }, m);
+      expect(labels(w)).not.toContain("Voir");
+      const t = w.find('[data-testid="card-title"]');
+      expect(t.text()).toBe("Renfo A");
+      expect(t.find("svg").exists()).toBe(true);
+      await t.trigger("click");
+      expect(w.emitted("view")).toHaveLength(1);
+    }
+  });
+
+  test("faite au lecteur, jour passé : le titre émet view", async () => {
+    const w = show(done, "past", { viewable: true });
+    await w.find('[data-testid="card-title"]').trigger("click");
+    expect(w.emitted("view")).toHaveLength(1);
+    expect(show(done, "past").find('[data-testid="card-title"]').exists()).toBe(false);
+  });
+
+  test("déclarée : titre non tapable", () => {
+    const w = show({ ...done, declared: true } as Card, "past", { declared: true });
+    expect(w.find('[data-testid="card-title"]').exists()).toBe(false);
+  });
+
+  test("activité : titre non tapable", () => {
+    const w = show({ state: "planned", subject: activity });
+    expect(w.find('[data-testid="card-title"]').exists()).toBe(false);
   });
 
   test("prévue sans exercice : pas de Commencer", () => {
@@ -63,6 +95,7 @@ describe("DayCard", () => {
     const w = show({ state: "empty" });
     expect(w.text()).toContain("Rien de prévu");
     expect(labels(w)).toEqual(["Autre chose"]);
+    expect(full(w)).toHaveLength(0);
   });
 
   test("faite : inversée, note, aucun bouton plein", () => {
@@ -91,20 +124,20 @@ describe("DayCard", () => {
     expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
   });
 
-  test("past planned : Je l'ai faite plein, Pas faite, Voir, Autre chose", async () => {
+  test("past planned : Je l'ai faite plein, Pas faite, Autre chose", async () => {
     const w = show({ state: "planned", subject: seance }, "past");
     expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
-    expect(labels(w)).toEqual(["Je l'ai faite", "Pas faite", "Voir", "Autre chose"]);
+    expect(labels(w)).toEqual(["Renfo A", "Je l'ai faite", "Pas faite", "Autre chose"]);
     await full(w)[0]!.trigger("click");
     expect(w.emitted("declare")).toHaveLength(1);
   });
 
-  test("future planned : aucun bouton plein, Pas ce jour-là, Voir, Autre chose, aide", async () => {
+  test("future planned : aucun bouton plein, Pas ce jour-là, Autre chose, aide", async () => {
     const w = show({ state: "planned", subject: seance }, "future");
     expect(full(w)).toHaveLength(0);
-    expect(labels(w)).toEqual(["Pas ce jour-là", "Voir", "Autre chose"]);
+    expect(labels(w)).toEqual(["Renfo A", "Pas ce jour-là", "Autre chose"]);
     expect(w.text()).toContain("Ne change que ce jour.");
-    await w.findAll("button")[0]!.trigger("click");
+    await w.findAll("button")[1]!.trigger("click");
     expect(w.emitted("drop")).toHaveLength(1);
   });
 
@@ -137,15 +170,13 @@ describe("DayCard", () => {
     expect(w.emitted("undeclare")).toHaveLength(1);
   });
 
-  test("past done viewable : Voir émet view", async () => {
+  test("past done viewable : titre à chevron, pas de Voir", () => {
     const w = show(done, "past", { viewable: true });
-    expect(labels(w)).toEqual(["Voir", "Ajouter une note"]);
-    await w.findAll("button")[0]!.trigger("click");
-    expect(w.emitted("view")).toHaveLength(1);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
     expect(labels(show(done, "past"))).toEqual(["Ajouter une note"]);
   });
 
-  test("past stopped viewable : Je l'ai faite plein, Voir émet view", async () => {
+  test("past stopped viewable : Je l'ai faite plein, le titre émet view", async () => {
     const stopped: Card = {
       state: "stopped",
       subject: seance,
@@ -155,8 +186,8 @@ describe("DayCard", () => {
       of: 6,
     };
     const w = show(stopped, "past", { viewable: true });
-    expect(labels(w)).toEqual(["Je l'ai faite", "Voir", "Ajouter une note"]);
-    await w.findAll("button")[1]!.trigger("click");
+    expect(labels(w)).toEqual(["Renfo A", "Je l'ai faite", "Ajouter une note"]);
+    await w.find('[data-testid="card-title"]').trigger("click");
     expect(w.emitted("view")).toHaveLength(1);
     expect(labels(show(stopped, "past"))).toEqual(["Je l'ai faite", "Ajouter une note"]);
   });

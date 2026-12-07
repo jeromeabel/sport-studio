@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Ban, Plus, Eye, NotebookPen } from "@lucide/vue";
+import { ChevronRight, NotebookPen } from "@lucide/vue";
 import { cardSummary, DROP_LABEL, type DayCard, type DayMode } from "../../domain/day-card";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
-import GestureButton from "./GestureButton.vue";
 import { Button } from "@/components/ui/button";
 
 /** `secondary` : une autre séance tourne, son « Reprendre » garde le seul bouton plein. */
@@ -54,6 +53,12 @@ const resumeLabel = computed(() =>
       ? `Reprendre à l'exercice ${props.card.resumeAt}`
       : null,
 );
+/** Le titre ouvre la fiche (prévue) ou le détail de l'entrée (faite, arrêtée). */
+const titleTappable = computed(() => {
+  const { state } = props.card;
+  if (state === "planned") return subject.value?.kind === "seance";
+  return (state === "done" || state === "stopped") && !!props.viewable && !props.declared;
+});
 const noteClass = computed(() =>
   inverted.value
     ? "border-background/60 bg-transparent text-background hover:bg-transparent hover:text-background"
@@ -70,13 +75,33 @@ const noteClass = computed(() =>
   >
     <template v-if="card.state === 'empty'">
       <p class="text-xl font-semibold">{{ summary }}</p>
-      <GestureButton v-if="!isFuture" :icon="Plus" label="Autre chose" @click="emit('other')" />
+      <button
+        v-if="!isFuture"
+        type="button"
+        class="flex min-h-12 items-center gap-1 self-start text-lg"
+        @click="emit('other')"
+      >
+        <span class="underline underline-offset-4">Autre chose</span>
+        <ChevronRight class="size-5" aria-hidden="true" />
+      </button>
     </template>
     <template v-else>
       <div class="flex items-start gap-3">
         <component :is="icon" v-if="icon" class="size-6 shrink-0" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <p class="text-xl font-semibold" :class="struck ? 'line-through' : ''">{{ title }}</p>
+          <button
+            v-if="titleTappable"
+            type="button"
+            data-testid="card-title"
+            class="flex min-h-12 w-full items-center gap-1 border-0 bg-transparent p-0 text-left text-xl font-semibold"
+            @click="emit('view')"
+          >
+            <span class="min-w-0 flex-1">{{ title }}</span>
+            <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+          </button>
+          <p v-else class="text-xl font-semibold" :class="struck ? 'line-through' : ''">
+            {{ title }}
+          </p>
           <p class="text-base" :class="inverted ? '' : 'text-muted-foreground'">{{ summary }}</p>
         </div>
       </div>
@@ -131,13 +156,25 @@ const noteClass = computed(() =>
         >Je l'ai faite</Button
       >
 
-      <!-- Activité : ni « Pas aujourd'hui » ni « Voir » (R9), « Autre chose » seulement. -->
-      <div v-if="card.state === 'planned'" class="flex gap-2">
-        <template v-if="!isActivity">
-          <GestureButton :icon="Ban" :label="dropLabel" @click="emit('drop')" />
-          <GestureButton :icon="Eye" label="Voir" @click="emit('view')" />
-        </template>
-        <GestureButton :icon="Plus" label="Autre chose" @click="emit('other')" />
+      <!-- Activité : « Autre chose » seulement. Le titre à chevron remplace « Voir ». -->
+      <div v-if="card.state === 'planned'" class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Button
+          v-if="!isActivity"
+          type="button"
+          variant="outline"
+          size="xl"
+          class="border-border-strong bg-transparent"
+          @click="emit('drop')"
+          >{{ dropLabel }}</Button
+        >
+        <button
+          type="button"
+          class="flex min-h-12 items-center gap-1 text-lg"
+          @click="emit('other')"
+        >
+          <span class="underline underline-offset-4">Autre chose</span>
+          <ChevronRight class="size-5" aria-hidden="true" />
+        </button>
       </div>
       <Button
         v-else-if="card.state === 'dropped' || card.state === 'moved'"
@@ -156,16 +193,6 @@ const noteClass = computed(() =>
           :class="noteClass"
           @click="emit('undeclare')"
           >Pas faite finalement</Button
-        >
-        <!-- Jour passé, faite ou arrêtée au lecteur : le détail de ses exercices. -->
-        <Button
-          v-else-if="isPast && viewable"
-          type="button"
-          variant="outline"
-          size="xl"
-          :class="noteClass"
-          @click="emit('view')"
-          >Voir</Button
         >
         <Button type="button" variant="outline" size="xl" :class="noteClass" @click="emit('note')">
           <NotebookPen class="size-5" aria-hidden="true" />
