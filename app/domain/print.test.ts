@@ -199,6 +199,67 @@ describe("daySheets", () => {
     const jeu = daySheets(b, 1, []).find((d) => d.day === "jeu")!;
     expect(jeu.parts.map((p) => p.kind)).toEqual(["activity"]);
   });
+  describe("séance daily", () => {
+    const withDaily = (items: Record<string, unknown>): Bundle => ({
+      ...bundle,
+      seances: [
+        ...bundle.seances,
+        {
+          slug: "quotidien",
+          title: "Quotidien",
+          daily: true,
+          phases: [{ title: "Gestes", steps: [{ id: "g1", label: "Geste", detail: "1 min" }] }],
+        },
+      ],
+      programme: {
+        ...programme,
+        schedule: programme.schedule.map((w) => ({
+          ...w,
+          days: items as typeof w.days,
+        })),
+      },
+    });
+    const dailyParts = (b: Bundle, day: string) =>
+      daySheets(b, 1, [])
+        .find((d) => d.day === day)
+        ?.parts.filter((p) => p.kind === "quick" && p.slug === "quotidien");
+    test("une séance daily figure en ligne simple (kind quick) chaque jour qui a une fiche", () => {
+      const b = withDaily({
+        lun: { items: [{ seance: "renfo", main: true }] },
+        mer: { items: [{ activity: "marche", label: "Marche" }] },
+      });
+      for (const day of ["lun", "mer"]) {
+        expect(dailyParts(b, day)).toEqual([
+          { kind: "quick", slug: "quotidien", title: "Quotidien" },
+        ]);
+      }
+    });
+    test("pas en double si le programme la cite ce jour-là en secondaire", () => {
+      const b = withDaily({
+        lun: { items: [{ seance: "renfo", main: true }, { seance: "quotidien" }] },
+      });
+      const lun = daySheets(b, 1, []).find((d) => d.day === "lun")!;
+      expect(lun.parts.filter((p) => p.kind === "seance" && p.sheet.slug === "quotidien")).toEqual(
+        [],
+      );
+      expect(dailyParts(b, "lun")).toHaveLength(1);
+    });
+    test("si elle est l'élément principal, elle garde sa fiche entière et pas de ligne", () => {
+      const b = withDaily({ lun: { items: [{ seance: "quotidien", main: true }] } });
+      const lun = daySheets(b, 1, []).find((d) => d.day === "lun")!;
+      expect(lun.parts.map((p) => p.kind)).toEqual(["seance"]);
+      expect(dailyParts(b, "lun")).toEqual([]);
+    });
+    test("un jour sans autre partie ne gagne pas de fiche pour autant", () => {
+      const b = withDaily({
+        lun: { items: [{ seance: "renfo", main: true }] },
+        jeu: { items: [{ seance: "bureau" }] },
+      });
+      expect(daySheets(b, 1, []).map((d) => d.day)).toEqual(["lun"]);
+      const c = withDaily({ lun: { items: [{ seance: "renfo", main: true }] } });
+      expect(daySheets(c, 1, []).map((d) => d.day)).toEqual(["lun"]);
+    });
+  });
   test("pied de sécurité exact", () => {
     expect(PRINT_SAFETY).toEqual([
       "Douleur > 3/10 : on arrête l'exercice, pas la séance.",

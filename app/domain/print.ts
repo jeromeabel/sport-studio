@@ -137,11 +137,20 @@ export function daySheets(
     const seances: DaySheetPart[] = [];
     const activities: DaySheetPart[] = [];
     const quicks: DaySheetPart[] = [];
+    const dailies: DaySheetPart[] = [];
+    const lineOf = (s: Bundle["seances"][number]): DaySheetPart => ({
+      kind: "quick",
+      slug: s.slug,
+      title: s.title,
+      ...(s.type !== undefined && { type: s.type }),
+    });
     for (const item of dayPlan.items) {
       const isMain = item === main;
       if ("seance" in item) {
         const s = bundle.seances.find((x) => x.slug === item.seance);
         if (!s) continue;
+        // « chaque jour » : une ligne simple, sauf si elle est l'élément principal
+        if (s.daily && !isMain) continue;
         if (s.quick) {
           quicks.push({
             kind: "quick",
@@ -169,8 +178,14 @@ export function daySheets(
     const ordered = [...seances, ...activities];
     const mainIndex = ordered.findIndex((x) => x.kind !== "quick" && x.main);
     if (mainIndex > 0) ordered.unshift(...ordered.splice(mainIndex, 1));
-    const parts = [...ordered, ...quicks];
-    if (!parts.some((x) => x.kind !== "quick")) return [];
+    if (!ordered.length) return [];
+    // séances `daily` : une ligne par jour qui a une fiche, sauf celle qui est l'élément principal
+    for (const s of bundle.seances) {
+      if (s.daily && !ordered.some((x) => x.kind === "seance" && x.sheet.slug === s.slug)) {
+        dailies.push(lineOf(s));
+      }
+    }
+    const parts = [...ordered, ...dailies, ...quicks];
     return [
       {
         day,
