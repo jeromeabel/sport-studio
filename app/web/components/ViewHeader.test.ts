@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { expect, test } from "vitest";
@@ -28,4 +29,19 @@ test("lien nommé, titre, sous-titre, contenu ; fallback sans historique", async
   expect(w.get("h1").text()).toBe("Données");
   expect(w.get("p").text()).toBe("Sous-titre");
   expect(w.find("[data-testid=slot]").exists()).toBe(true);
+});
+
+test("ViewHeader : h1 au palier Headline (font-bold, 1.75rem, leading 1.2)", async () => {
+  const router = makeRouter(createTrackedHistory());
+  await router.push("/donnees");
+  const w = mount(ViewHeader, { props: { title: "Données" }, global: { plugins: [router] } });
+  await flushPromises();
+  const cls = w.get("h1").classes();
+  expect(cls).toContain("text-xl");
+  expect(cls).toContain("font-bold");
+  expect(cls).not.toContain("font-semibold");
+  // `text-xl` est le jeton 1.75rem / 1.2 du thème.
+  const css = readFileSync("app/web/style.css", "utf8");
+  expect(css).toMatch(/--text-xl:\s*1\.75rem/);
+  expect(css).toMatch(/--text-xl--line-height:\s*1\.2/);
 });

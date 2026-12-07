@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { dayDone } from "../../domain/calendar";
-import { Button } from "@/components/ui/button";
+import { ChevronRight } from "@lucide/vue";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
@@ -35,19 +35,22 @@ const lines = computed(() => {
       class="flex items-center gap-2 rounded-2xl bg-foreground p-3 text-background"
     >
       <component :is="l.icon" class="size-6 shrink-0" aria-hidden="true" />
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-lg font-semibold">{{ l.title }}</p>
-        <p class="truncate text-sm">{{ l.sub }}</p>
-      </div>
-      <Button
+      <button
         v-if="l.detail"
         type="button"
-        variant="outline"
-        size="xl"
-        class="min-w-12 border-background/60 bg-transparent px-3 text-base text-background hover:bg-transparent hover:text-background"
+        class="flex min-h-12 min-w-0 flex-1 items-center gap-1 border-0 bg-transparent p-0 text-left"
         @click="router.push({ name: 'entry', params: { date, id: l.id } })"
-        >Voir</Button
       >
+        <span class="min-w-0 flex-1">
+          <span class="line-clamp-2 block text-lg font-semibold">{{ l.title }}</span>
+          <span class="line-clamp-2 block text-sm">{{ l.sub }}</span>
+        </span>
+        <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+      </button>
+      <div v-else class="min-w-0 flex-1">
+        <p class="line-clamp-2 text-lg font-semibold">{{ l.title }}</p>
+        <p class="line-clamp-2 text-sm">{{ l.sub }}</p>
+      </div>
     </div>
   </div>
 </template>

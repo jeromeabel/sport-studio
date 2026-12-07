@@ -346,6 +346,13 @@ describe("CalendarView", () => {
     expect(seg(w, "liste").attributes("aria-pressed")).toBe("true");
   });
 
+  test("lignes de la liste : line-clamp-2 sans block", async () => {
+    const { w } = await mountCal({ path: "/calendrier?vue=liste" });
+    const spans = w.findAll("[data-testid^=list-] span.line-clamp-2");
+    expect(spans.length).toBeGreaterThan(0);
+    for (const s of spans) expect(s.classes()).not.toContain("block");
+  });
+
   test("bascule Liste : sections Aujourd'hui, À venir, Fait ; jamais « manqué »", async () => {
     const { w, router } = await mountCal({ path: "/calendrier?vue=liste" });
     expect(w.findAll("h2").map((h) => h.text())).toEqual(["Aujourd'hui", "À venir", "Fait"]);

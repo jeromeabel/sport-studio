@@ -42,10 +42,10 @@ describe("SaveBar", () => {
     expect(w.text()).toContain("Rien à enregistrer");
   });
 
-  test("bouton plein désactivé : contour estompé, sans fond ni opacité", () => {
+  test("bouton plein désactivé : contour fort, sans fond ni opacité", () => {
     const w = mount(Button, { attrs: { disabled: true }, slots: { default: "Enregistrer" } });
     const cls = w.classes();
-    expect(cls).toContain("disabled:border-outline-dim");
+    expect(cls).toContain("disabled:border-border-strong");
     expect(cls).toContain("disabled:bg-transparent");
     expect(cls).toContain("disabled:opacity-100");
     expect(cls).not.toContain("disabled:opacity-50");

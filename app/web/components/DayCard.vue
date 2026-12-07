@@ -39,7 +39,8 @@ const icon = computed(() => {
 });
 const summary = computed(() => cardSummary(props.card, props.mode));
 const inverted = computed(() => props.card.state === "done");
-const struck = computed(() => props.card.state === "dropped" || props.card.state === "moved");
+/** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
+const muted = computed(() => props.card.state === "dropped" || props.card.state === "moved");
 const canStart = computed(() => subject.value?.kind === "seance" && subject.value.exercises > 0);
 const isActivity = computed(() => subject.value?.kind === "activity");
 const isToday = computed(() => props.mode === "today");
@@ -99,7 +100,7 @@ const noteClass = computed(() =>
             <span class="min-w-0 flex-1">{{ title }}</span>
             <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
           </button>
-          <p v-else class="text-xl font-semibold" :class="struck ? 'line-through' : ''">
+          <p v-else class="text-xl font-semibold" :class="muted ? 'text-muted-foreground' : ''">
             {{ title }}
           </p>
           <p class="text-base" :class="inverted ? '' : 'text-muted-foreground'">{{ summary }}</p>

@@ -237,6 +237,15 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("data"));
   });
 
+  test("accueil vide : le pied est enfant direct de la section", async () => {
+    const { w } = await mountHome({ today: "2026-11-23", bundle: null });
+    const nav = w.get("nav[aria-label=Pied]");
+    expect(nav.element.parentElement).toBe(w.get("section").element);
+    expect(nav.classes()).toContain("mt-auto");
+    expect(nav.classes()).toContain("sticky");
+    expect(full(w)).toHaveLength(1);
+  });
+
   test("accueil vide : pied avec Paramètres seulement (Réglages reste joignable)", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23", bundle: null });
     const links = w.findAll("nav[aria-label=Pied] a").map((a) => a.text());
@@ -263,7 +272,7 @@ describe("HomeView", () => {
       expect(e).not.toHaveProperty("reason");
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("dropped");
-      expect(card(w).find(".line-through").text()).toBe("Renfo");
+      expect(card(w).find(".line-through").exists()).toBe(false);
       expect(document.querySelector("[role=dialog]")).toBeNull();
       expect(full(w)).toHaveLength(0);
 

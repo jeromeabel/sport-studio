@@ -38,14 +38,17 @@ function onSelect(date: string): void {
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
     <h1 class="sr-only">Accueil</h1>
 
-    <div v-if="!bundle" class="flex flex-col gap-3">
-      <p class="text-xl font-semibold">Aucune séance pour l'instant.</p>
-      <p class="text-muted-foreground">
-        Les séances viennent de l'ordinateur, dans un fichier <code>bundle.zip</code>.
-      </p>
-      <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
-        >Importer les séances</Button
-      >
+    <template v-if="!bundle">
+      <div class="flex flex-col gap-3">
+        <p class="text-xl font-semibold">Aucune séance pour l'instant.</p>
+        <p class="text-muted-foreground">
+          Les séances viennent de l'ordinateur, dans un fichier <code>bundle.zip</code>.
+        </p>
+        <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
+          >Importer les séances</Button
+        >
+      </div>
+
       <nav
         aria-label="Pied"
         class="sticky bottom-0 mt-auto flex gap-6 border-t border-border bg-background pt-1"
@@ -56,7 +59,7 @@ function onSelect(date: string): void {
           >Paramètres</RouterLink
         >
       </nav>
-    </div>
+    </template>
 
     <template v-else>
       <RouterLink

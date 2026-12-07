@@ -339,10 +339,10 @@ describe("DayView", () => {
     expect(also.text()).toContain("Mixte");
     // La séance de la carte n'y est pas répétée.
     expect(also.text()).not.toContain("Renfo");
-    // « Voir » seulement pour la séance avec étapes.
-    const views = also.findAll("a, button").filter((b) => b.text().trim() === "Voir");
-    expect(views).toHaveLength(1);
-    await views[0]!.trigger("click");
+    // Pas de « Voir » ; le titre ouvre l'entrée, seulement pour la séance avec étapes.
+    expect(also.findAll("a, button").filter((b) => b.text().trim() === "Voir")).toHaveLength(0);
+    expect(also.findAll("button")).toHaveLength(1);
+    await also.get("button").trigger("click");
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-mixte"),
     );
@@ -422,6 +422,34 @@ describe("DayView", () => {
     expect(w.text()).not.toContain("Mixte");
     expect(w.find("[data-testid=secondary]").exists()).toBe(false);
     expect(w.get("[data-testid=also]").text()).toContain("Vélo");
+  });
+
+  test("AlsoDone : pas de bouton « Voir », le titre ouvre l'entrée", async () => {
+    const { w, router } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo"),
+      seanceEntry("2026-11-30", "mixte"),
+    ]);
+    const also = w.get("[data-testid=also]");
+    expect(also.text()).not.toContain("Voir");
+    const btn = also.get("button");
+    expect(btn.text()).toContain("Mixte");
+    expect(btn.classes()).toContain("min-h-12");
+    expect(btn.find("svg").exists()).toBe(true);
+    expect(also.find("p.truncate").exists()).toBe(false);
+    await btn.trigger("click");
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-mixte"),
+    );
+  });
+
+  test("AlsoDone sans détail : titre en texte, pas de contrôle", async () => {
+    const { w } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo"),
+      velo("2026-11-30"),
+    ]);
+    const also = w.get("[data-testid=also]");
+    expect(also.text()).toContain("Vélo");
+    expect(also.findAll("button, a")).toHaveLength(0);
   });
 
   test("jour sans entrée : pas de section Aussi ce jour-là", async () => {

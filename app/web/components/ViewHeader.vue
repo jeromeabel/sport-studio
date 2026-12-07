@@ -19,7 +19,7 @@ const { label, to, go } = useBack(props.fallback);
       <ChevronLeft class="size-5" aria-hidden="true" />
       {{ label }}
     </RouterLink>
-    <h1 class="text-xl font-semibold">{{ title }}</h1>
+    <h1 class="text-xl font-bold">{{ title }}</h1>
     <p v-if="sub" data-testid="sub" class="text-muted-foreground">{{ sub }}</p>
     <slot />
   </header>

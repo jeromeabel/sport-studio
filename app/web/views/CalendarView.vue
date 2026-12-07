@@ -261,11 +261,11 @@ watch(view, (v) => {
                 <span class="min-w-0 flex-1">
                   <span
                     data-testid="row-title"
-                    class="block line-clamp-2"
+                    class="line-clamp-2"
                     :class="{ 'font-semibold': s.key !== 'upcoming' }"
                     >{{ rowTitle(r) }}</span
                   >
-                  <span v-if="r.sub" class="block line-clamp-2 text-sm text-muted-foreground">{{
+                  <span v-if="r.sub" class="line-clamp-2 text-sm text-muted-foreground">{{
                     r.sub
                   }}</span>
                 </span>

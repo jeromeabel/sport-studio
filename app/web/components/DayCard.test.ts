@@ -111,9 +111,17 @@ describe("DayCard", () => {
     expect(full(w).map((b) => b.text())).toEqual(["Reprendre à l'exercice 5"]);
   });
 
-  test("laissée tomber : titre barré et retour", () => {
+  test("carte retirée ou décalée : titre en text-muted-foreground, pas de line-through", () => {
+    for (const c of [CARDS[6]!, CARDS[7]!]) {
+      const w = show(c);
+      expect(w.find(".line-through").exists()).toBe(false);
+      const title = w.findAll("p").find((p) => p.text() === "Renfo A")!;
+      expect(title.classes()).toContain("text-muted-foreground");
+    }
+  });
+
+  test("laissée tomber : retour", () => {
     const w = show(CARDS[6]!);
-    expect(w.find(".line-through").text()).toBe("Renfo A");
     expect(labels(w)).toEqual(["Finalement, je la fais"]);
     expect(full(w)).toHaveLength(0);
   });
