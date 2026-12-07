@@ -27,9 +27,9 @@ const emit = defineEmits<{ toggle: [] }>();
     <RouterLink
       v-if="to"
       :to="to"
-      class="line-clamp-2 flex min-h-12 min-w-[12ch] flex-1 items-center gap-1 text-lg font-semibold"
+      class="flex min-h-12 min-w-[12ch] flex-1 items-center gap-1 text-lg font-semibold"
     >
-      <span class="min-w-0">{{ title }}</span>
+      <span class="line-clamp-2 min-w-0">{{ title }}</span>
       <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
     </RouterLink>
     <p v-else class="line-clamp-2 min-w-[12ch] flex-1 text-lg font-semibold">{{ title }}</p>

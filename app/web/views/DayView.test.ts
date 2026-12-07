@@ -541,4 +541,26 @@ describe("DayView", () => {
     expect(b.attributes("data-variant")).toBe("outline");
     expect(b.classes()).toContain("min-h-12");
   });
+
+  test("séance secondaire remplacée (`replaces`) : rangée faite ; arrêtée : pas faite", async () => {
+    const light = seanceEntry("2026-11-30", "mixte", {
+      replaces: "materiel",
+    } as Partial<JournalEntry>);
+    const replaced = await mountDay("2026-11-30", [light]);
+    const fait = (w: VueWrapper) =>
+      w
+        .get("[data-testid=secondary]")
+        .findAll("button")
+        .find((b) => b.text() === "Fait")!;
+    expect(fait(replaced.w).attributes("aria-pressed")).toBe("true");
+    const stopped = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "mixte", {
+        status: "stopped",
+        plannedSteps: 4,
+        replaces: "materiel",
+      } as Partial<JournalEntry>),
+      seanceEntry("2026-11-30", "materiel", { status: "stopped", plannedSteps: 4 }),
+    ]);
+    expect(fait(stopped.w).attributes("aria-pressed")).toBe("false");
+  });
 });

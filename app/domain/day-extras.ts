@@ -2,6 +2,7 @@ import type { Bundle } from "./bundle.ts";
 import { pauseCount } from "./gestures.ts";
 import type { JournalEntry, SeanceEntry } from "./journal.ts";
 import type { SeanceType } from "./schema.ts";
+import { isItemDone } from "./week.ts";
 
 export type DailyRow = {
   slug: string;
@@ -65,6 +66,8 @@ export function dailyRows(a: {
       title: s.title,
       ...(s.type && { type: s.type }),
       ...seanceDayState(a.entries, a.date, s.slug),
+      // Comme un élément du programme : une entrée qui la remplace (`replaces`) la tient aussi.
+      done: isItemDone({ seance: s.slug }, a.date, a.entries),
       canToggle: a.date <= a.today,
     }));
 }

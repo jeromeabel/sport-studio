@@ -70,6 +70,12 @@ describe("dailyRows", () => {
     expect(r!.done).toBe(false);
     expect(r!.declaredId).toBeUndefined();
   });
+  test("remplacée (`replaces`) : done, sans déclaration annulable, comme un élément du programme", () => {
+    const light: SeanceEntry = { ...real(DAY, "renfo-x", "l1"), replaces: "etirement" };
+    const [r] = dailyRows({ ...base, entries: [light] });
+    expect(r).toMatchObject({ slug: "etirement", done: true });
+    expect(r!.declaredId).toBeUndefined();
+  });
   test("jour à venir : canToggle false", () => {
     expect(dailyRows({ ...base, date: NEXT }).every((r) => !r.canToggle)).toBe(true);
   });

@@ -24,6 +24,9 @@ const mountRow = (props: Record<string, unknown>) =>
 test("le titre n'est jamais coupé (pas de truncate)", () => {
   const w = mountRow({ to: { name: "s" } });
   expect(w.html()).not.toContain("truncate");
+  // La coupe à deux lignes est sur le texte, pas sur le lien en flex.
+  expect(w.get("a").classes()).not.toContain("line-clamp-2");
+  expect(w.get("a span").classes()).toContain("line-clamp-2");
 });
 
 test("lien seulement avec `to`", () => {

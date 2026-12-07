@@ -203,6 +203,8 @@ const secondary = computed<Mini[]>(() => {
           to: seanceRoute(item.seance),
           seance: item.seance,
           ...seanceDayState(store.journal, date, item.seance),
+          // `replaces` compte (séance légère, activité à la place) ; une séance arrêtée non.
+          done: isItemDone(item, date, store.journal),
         };
       }
       const mine = store.journal.filter(
