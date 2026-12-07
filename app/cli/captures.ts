@@ -196,6 +196,15 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     });
   }
 
+  // Impression d'une seule séance, atteinte par le contrôle « Imprimer » de sa fiche.
+  await step("impression d'une séance", async () => {
+    if (!seances[0]) throw new Error("aucune séance dans le bundle");
+    await go(`/seance/${seances[0]}`);
+    await page.getByTestId("print-seance").click();
+    await page.waitForURL(/imprimer\/seances/, { timeout: 5000 });
+    await shot("impression-seance");
+  });
+
   await step("lecteur", async () => {
     await go("/");
     let start = page.getByRole("button", { name: "Commencer", exact: true }).first();
@@ -321,6 +330,11 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await shot("calendrier");
     await go("/calendrier?vue=liste");
     await shot("calendrier-liste");
+    const more = page.getByTestId("list-more");
+    if (await more.isVisible()) {
+      await more.click();
+      await shot("calendrier-liste-suite");
+    }
   });
 
   await step("données après séance", async () => {

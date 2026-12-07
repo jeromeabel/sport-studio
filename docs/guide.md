@@ -85,6 +85,14 @@ y touche.
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
 
+## Calendrier et page d'un jour
+
+Le calendrier se lit en **Mois** ou en **Liste**. La liste suit l'ordre « Aujourd'hui », « À venir »
+(sept lignes ; « Voir la suite » montre le reste), puis « Fait ». La page d'un jour porte en tête
+la bande de la semaine : le jour affiché a un contour épais, aujourd'hui un contour franc. Toucher
+un autre jour remplace la page (un seul « retour » ramène d'où l'on vient) ; toucher aujourd'hui
+ramène à l'accueil.
+
 ## Imprimer
 
 Trois vues d'impression, fond blanc, lisibles en noir et blanc : la **fiche du jour** (une page A4
@@ -94,7 +102,7 @@ les **fiches séance** (A4 paysage, une page par séance, doses de la semaine) e
 mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes de sécurité.
 Dans l'appli : `#/imprimer/jour/lun?semaine=N` (bouton « Imprimer » en bas de la page d'un
 jour, ou « Jours » dans Paramètres → Impression), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
-(bouton Imprimer, ou `Ctrl+P`). Les étapes en pause ne sont jamais imprimées ; seuls les
+(bouton Imprimer, ou `Ctrl+P`). Une seule séance : « Imprimer » en haut de sa fiche ouvre `#/imprimer/seances?seance=<séance>` ; sans étape à imprimer, la vue dit « Rien à imprimer pour cette séance. ». Les étapes en pause ne sont jamais imprimées ; seuls les
 ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Mise en
 page : une page par jour, postures de même taille, accent rouille
 seulement sur le filet d'en-tête.
@@ -125,7 +133,7 @@ pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm
 Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque mode (sombre, clair) et chaque format, dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
 feuille Passer, échelle de douleur, menu), l'accueil une fois la séance faite, la page d'un jour
-passé et d'un jour à venir, le calendrier (Mois et Liste), Paramètres (Données, Réglages, Impression).
+passé et d'un jour à venir, l'impression d'une séance, le calendrier (Mois et Liste, et la suite de la liste si elle est proposée), Paramètres (Données, Réglages, Impression).
 
 Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :
 

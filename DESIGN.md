@@ -151,7 +151,7 @@ pour le minuteur lu à distance.
 
 ### Hierarchy
 - **Minuteur** (700, 6rem, 1) : compte à rebours du lecteur.
-- **Headline** (700, 1,75rem / 28 px, 1,2) : titre d'écran, nom de l'exercice au lecteur.
+- **Headline** (700, 1,75rem / 28 px, 1,2) : titre d'écran (`ViewHeader`), nom de l'exercice au lecteur.
 - **Title** (600, 1,25rem / 20 px, 1,4) : titre de section, nom de séance.
 - **Body** (400, 1rem / 16 px, 1,5) : texte courant, boutons.
 - **Label** (400, 0,875rem / 14 px, 1,375) : légendes, compteurs, version.
@@ -197,7 +197,7 @@ chevron droit.
 ## Components
 
 ### Buttons
-- **Plein** : fond accent, texte `--accent-foreground`, hauteur ≥ 48 px. **Un seul par écran.**
+- **Plein** : fond accent, texte `--accent-foreground`, hauteur ≥ 48 px. **Un seul par écran.** Désactivé : fond transparent, contour `--border-strong`, texte `--muted-foreground`.
 - **Contour** : fond transparent, contour `--border-strong` (variante `outline`, un seul rendu partout, lecteur et studio compris), texte `--foreground`.
 - **Discret** : surface pressée, sans contour (Fermer, Annuler dans une feuille).
 - **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
@@ -206,6 +206,8 @@ chevron droit.
 - Carte : `--surface`, rayon 16 px, sans ombre.
 - Carte faite : variante plate inversée (fond `--foreground`, texte `--background`).
 - Case du jour (accueil) : contour ; aujourd'hui en contour épais.
+- Bande de la semaine à la page d'un jour (`WeekStrip`) : jour affiché en contour épais (`border-2`, `--foreground`), aujourd'hui en contour `--border-strong` et en gras, les autres en filet `--border` ; la hauteur ne bouge pas d'un état à l'autre. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
+- Carte retirée ou décalée : titre en `--muted-foreground`, sans barre.
 - Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». « Pas aujourd'hui » : bouton à contour ; « Autre chose » : lien souligné.
 - Rangée (`DayRow`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : titre entier sur deux lignes au plus, bascule « Fait » (`DoneToggle`), défaite en retapant « Fait ». Pause : une ligne sans fond (`PauseLine`), titre de la séance `quick`, compte en texte (« 2 aujourd'hui »), bandeau « Annuler » (`UndoBanner`, 6 s) après « Fait ».
 - Pied collant : Programme / Séances / Paramètres. Paramètres : menu de lignes `ListLink`.
