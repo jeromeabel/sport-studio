@@ -152,12 +152,7 @@ export function daySheets(
         // « chaque jour » : une ligne simple, sauf si elle est l'élément principal
         if (s.daily && !isMain) continue;
         if (s.quick) {
-          quicks.push({
-            kind: "quick",
-            slug: s.slug,
-            title: s.title,
-            ...(s.type !== undefined && { type: s.type }),
-          });
+          quicks.push(lineOf(s));
           continue;
         }
         const sheet = buildSheet(bundle, s, week, adjustments, day);

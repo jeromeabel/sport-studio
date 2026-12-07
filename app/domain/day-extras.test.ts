@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import { dailyRows, pauseRows } from "./day-extras.ts";
+import { principalItem } from "./week.ts";
 import { declaredSeanceEntry } from "./gestures.ts";
 import type { JournalEntry, SeanceEntry } from "./journal.ts";
 import { bundleFixture } from "../test/fixtures/bundle.ts";
@@ -55,6 +56,14 @@ describe("dailyRows", () => {
   });
   test("pas de rangée si elle est l'élément principal (mainSlug)", () => {
     expect(dailyRows({ ...base, mainSlug: "matin" }).map((r) => r.slug)).toEqual(["etirement"]);
+  });
+  test("sans drapeau main, la daily citée en premier est le principal (repli) : pas de rangée", () => {
+    const main = principalItem({ items: [{ seance: "matin" }, { seance: "renfo-x" }] });
+    const mainSlug = main && "seance" in main ? main.seance : undefined;
+    expect(mainSlug).toBe("matin");
+    expect(dailyRows({ ...base, ...(mainSlug && { mainSlug }) }).map((r) => r.slug)).toEqual([
+      "etirement",
+    ]);
   });
   test("faite au lecteur : done, pas de declaredId", () => {
     const [r] = dailyRows({ ...base, entries: [real(DAY, "etirement", "r1")] });

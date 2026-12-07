@@ -250,6 +250,25 @@ describe("daySheets", () => {
       expect(lun.parts.map((p) => p.kind)).toEqual(["seance"]);
       expect(dailyParts(b, "lun")).toEqual([]);
     });
+    test("[daily] seule, sans main : fiche entière (repli de principalItem), pas de ligne", () => {
+      const b = withDaily({ lun: { items: [{ seance: "quotidien" }] } });
+      const lun = daySheets(b, 1, []).find((d) => d.day === "lun")!;
+      expect(lun.parts).toHaveLength(1);
+      expect(lun.parts[0]).toMatchObject({ kind: "seance", main: true });
+      expect(lun.parts[0]).toMatchObject({ sheet: { slug: "quotidien" } });
+      expect(dailyParts(b, "lun")).toEqual([]);
+    });
+    test("[daily, renfo] sans main : daily principale en tête (fiche), renfo ensuite, pas de ligne", () => {
+      const b = withDaily({ lun: { items: [{ seance: "quotidien" }, { seance: "renfo" }] } });
+      const lun = daySheets(b, 1, []).find((d) => d.day === "lun")!;
+      expect(lun.parts.map((p) => p.kind)).toEqual(["seance", "seance"]);
+      expect(lun.parts.map((p) => (p.kind === "seance" ? p.sheet.slug : ""))).toEqual([
+        "quotidien",
+        "renfo",
+      ]);
+      expect(lun.parts.map((p) => (p.kind === "seance" ? p.main : null))).toEqual([true, false]);
+      expect(dailyParts(b, "lun")).toEqual([]);
+    });
     test("un jour sans autre partie ne gagne pas de fiche pour autant", () => {
       const b = withDaily({
         lun: { items: [{ seance: "renfo", main: true }] },
