@@ -137,18 +137,27 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
   await step("données", async () => {
     await go("/parametres/donnees");
-    await shot("donnees-vide");
+    await shot("parametres-donnees-vide");
     const input = page.getByTestId("file-input");
     await input.setInputFiles({
       name: "faux.zip",
       mimeType: "application/zip",
       buffer: Buffer.from("pas un zip"),
     });
-    await shot("donnees-invalide");
+    await shot("parametres-donnees-invalide");
     const cancel = page.getByTestId("cancel-import");
     if (await cancel.isVisible()) await cancel.click();
-    await importInPage(page, url, zip, () => shot("donnees-recu"));
-    await shot("donnees-importe");
+    await importInPage(page, url, zip, () => shot("parametres-donnees-recu"));
+    await shot("parametres-donnees-importe");
+  });
+
+  await step("paramètres", async () => {
+    await go("/parametres");
+    await shot("parametres");
+    await go("/parametres/reglages");
+    await shot("parametres-reglages");
+    await go("/parametres/impression");
+    await shot("parametres-impression");
   });
 
   await step("accueil, avant", async () => {
@@ -316,7 +325,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
   await step("données après séance", async () => {
     await go("/parametres/donnees");
-    await shot("donnees-apres");
+    await shot("parametres-donnees-apres");
   });
 
   await browser.close();

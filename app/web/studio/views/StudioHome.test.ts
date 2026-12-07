@@ -203,7 +203,7 @@ describe("Cette semaine", () => {
     expect(today.attributes("aria-pressed")).toBe("true");
     expect(today.attributes("aria-current")).toBe("date");
     expect(today.text()).toContain("Renfo démo");
-    expect(today.text()).toContain("+ Pause bureau");
+    expect(today.text()).toContain("+ Pause");
     expect(dayButton(w, "2026-12-01").text()).toContain("Rien de prévu");
     expect(dayButton(w, "2026-12-02").text()).toContain("Marche 30 min");
     expect(w.find('[data-testid="day-panel"]').text()).toContain("Jeudi 3 décembre");

@@ -57,7 +57,7 @@ describe("liste", () => {
     const list = w.get("nav[aria-label='Séances']");
     expect(list.find("input[type='search']").attributes("placeholder")).toBe("Chercher une séance");
     const groups = list.findAll("[data-testid='group']").map((g) => g.find("h2").text());
-    expect(groups).toEqual(["Dans le programme", "Accès rapide"]);
+    expect(groups).toEqual(["Dans le programme", "Accès rapide", "Autres"]);
 
     const items = list.findAll("[data-testid='item']");
     const renfo = items.find((i) => i.get("a").text().startsWith("Renfo démo"))!;
@@ -68,7 +68,8 @@ describe("liste", () => {
     expect(variant.text()).toContain("Version courte · 2 exercices");
     // Une seule fois : sous sa base, pas à sa place propre.
     expect(list.text().split("Renfo démo léger").length - 1).toBe(1);
-    expect(list.get("[data-group='Accès rapide']").text()).toContain("Pause bureau");
+    expect(list.get("[data-group='Accès rapide']").text()).toContain("Pause");
+    expect(list.get("[data-group='Autres']").text()).toContain("Mobilité du matin");
 
     const add = list.findAll("a").find((a) => a.text() === "Nouvelle séance")!;
     expect(add.attributes("href")).toBe("/studio/seances/_nouvelle");
@@ -79,7 +80,7 @@ describe("liste", () => {
     await w.get("input[type='search']").setValue("léger");
     const list = w.get("nav[aria-label='Séances']");
     expect(list.text()).toContain("Renfo démo léger");
-    expect(list.text()).not.toContain("Pause bureau");
+    expect(list.text()).not.toContain("Pause");
     expect(list.text()).not.toContain("Circuit démo long");
   });
 
@@ -90,7 +91,7 @@ describe("liste", () => {
     await link.trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.query.s).toBe("pause-bureau");
-    expect(w.get("[aria-current='true']").text()).toContain("Pause bureau");
+    expect(w.get("[aria-current='true']").text()).toContain("Pause");
     expect(target.value).toEqual({ kind: "seance", slug: "pause-bureau" });
   });
 });

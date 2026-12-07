@@ -175,6 +175,12 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
   });
 
+  test("le pied reste visible : collé en bas, sur fond d'écran", async () => {
+    const { w } = await mountHome({ today: "2026-11-23" });
+    const pied = w.get("nav[aria-label='Pied']");
+    expect(pied.classes()).toEqual(expect.arrayContaining(["sticky", "bottom-0", "bg-background"]));
+  });
+
   test("titre et Autre chose", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23" });
     await w.get("[data-testid=card-title]").trigger("click");

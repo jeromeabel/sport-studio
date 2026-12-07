@@ -41,7 +41,7 @@ test("colonnes Lun → Dim, une ligne par semaine avec ses dates, groupées par 
 test("case : titre de la clé et optionnels ; jour vide « Rien de prévu »", () => {
   const w = grid();
   expect(cell(w, "2026-12-03").text()).toContain("Renfo démo");
-  expect(cell(w, "2026-12-03").text()).toContain("+ Pause bureau");
+  expect(cell(w, "2026-12-03").text()).toContain("+ Pause");
   expect(cell(w, "2026-12-02").text()).toContain("Marche 30 min");
   expect(cell(w, "2026-12-01").attributes("aria-label")).toBe("Rien de prévu");
 });

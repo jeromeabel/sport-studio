@@ -1,5 +1,5 @@
 ---
-title: Pause bureau
+title: Pause
 type: bureau
 quick: true
 phases:
