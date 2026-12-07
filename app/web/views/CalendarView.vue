@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
+import { Button } from "@/components/ui/button";
 import Segmented from "@/components/Segmented.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import {
@@ -71,6 +72,14 @@ const banner = computed(() => {
 
 const weeks = computed(() => (input.value ? calendarWeeks(input.value) : []));
 const list = computed(() => (input.value ? calendarList(input.value) : null));
+/** « À venir » : 7 lignes, la suite (les 13 jours de la liste) sur demande. */
+const UPCOMING_SHOWN = 7;
+const more = ref(false);
+const upcomingRows = computed(() => {
+  const rows = list.value?.upcoming ?? [];
+  return more.value ? rows : rows.slice(0, UPCOMING_SHOWN);
+});
+const hasMore = computed(() => !more.value && (list.value?.upcoming.length ?? 0) > UPCOMING_SHOWN);
 const todayMark = computed(() => (input.value ? dayCell(input.value, today.value).mark : "none"));
 
 const LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
@@ -159,7 +168,7 @@ watch(view, (v) => {
         :to="{ name: 'programme' }"
         class="hover-tint cursor-pointer flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-border px-3 py-2"
       >
-        <span class="min-w-0 truncate"
+        <span class="min-w-0"
           ><b>{{ banner.goal }}</b
           ><span class="text-muted-foreground">
             · semaine {{ banner.current }} sur {{ banner.weeks }}</span
@@ -228,8 +237,8 @@ watch(view, (v) => {
       <template v-else-if="list">
         <section
           v-for="s in [
-            { key: 'upcoming', title: 'À venir', rows: list.upcoming },
             { key: 'today', title: 'Aujourd\'hui', rows: list.today ? [list.today] : [] },
+            { key: 'upcoming', title: 'À venir', rows: upcomingRows },
             { key: 'done', title: 'Fait', rows: list.done },
           ].filter((x) => x.rows.length)"
           :key="s.key"
@@ -252,17 +261,28 @@ watch(view, (v) => {
                 <span class="min-w-0 flex-1">
                   <span
                     data-testid="row-title"
-                    class="block truncate"
+                    class="block line-clamp-2"
                     :class="{ 'font-semibold': s.key !== 'upcoming' }"
                     >{{ rowTitle(r) }}</span
                   >
-                  <span v-if="r.sub" class="block truncate text-sm text-muted-foreground">{{
+                  <span v-if="r.sub" class="block line-clamp-2 text-sm text-muted-foreground">{{
                     r.sub
                   }}</span>
                 </span>
               </button>
             </li>
           </ul>
+          <Button
+            v-if="s.key === 'upcoming' && hasMore"
+            type="button"
+            variant="outline"
+            size="xl"
+            data-testid="list-more"
+            class="self-start"
+            @click="more = true"
+          >
+            Voir la suite
+          </Button>
         </section>
         <p
           v-if="!list.upcoming.length && !list.today && !list.done.length"

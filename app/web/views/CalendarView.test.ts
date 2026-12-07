@@ -346,9 +346,9 @@ describe("CalendarView", () => {
     expect(seg(w, "liste").attributes("aria-pressed")).toBe("true");
   });
 
-  test("bascule Liste : sections À venir, Aujourd'hui, Fait ; jamais « manqué »", async () => {
+  test("bascule Liste : sections Aujourd'hui, À venir, Fait ; jamais « manqué »", async () => {
     const { w, router } = await mountCal({ path: "/calendrier?vue=liste" });
-    expect(w.findAll("h2").map((h) => h.text())).toEqual(["À venir", "Aujourd'hui", "Fait"]);
+    expect(w.findAll("h2").map((h) => h.text())).toEqual(["Aujourd'hui", "À venir", "Fait"]);
     const rows = (section: string) =>
       w
         .get(`[data-testid=list-${section}]`)
@@ -362,5 +362,60 @@ describe("CalendarView", () => {
     expect(w.text()).not.toContain("manqué");
     await w.get(`[data-testid="row-${TODAY}"]`).trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  });
+
+  /** Renfo les jours donnés, chaque semaine : sur les 13 jours de la liste, de quoi remplir « À venir ». */
+  const joursBundle = (days: ("lun" | "mar" | "mer" | "jeu" | "ven" | "sam")[]): Bundle => ({
+    ...bundle,
+    programme: {
+      ...programmeFixture,
+      start: "2026-11-30",
+      schedule: programmeFixture.schedule.map((w) => ({
+        ...w,
+        days: Object.fromEntries(
+          days.map((d) => [d, { items: [{ seance: "renfo", main: true }] }]),
+        ),
+      })),
+    },
+  });
+  const upcomingRows = (w: VueWrapper) =>
+    w.get("[data-testid=list-upcoming]").findAll("[data-testid=row-title]");
+  const more = (w: VueWrapper) => w.find("[data-testid=list-more]");
+
+  test("ordre des sections : Aujourd'hui, À venir, Fait", async () => {
+    const { w } = await mountCal({ path: "/calendrier?vue=liste" });
+    const keys = w.findAll("section[data-testid^=list-]").map((s) => s.attributes("data-testid"));
+    expect(keys).toEqual(["list-today", "list-upcoming", "list-done"]);
+  });
+
+  test("À venir : 7 lignes puis « Voir la suite » ; au clic, toutes", async () => {
+    const b = joursBundle(["lun", "mer", "jeu", "ven", "sam"]);
+    const { w } = await mountCal({ b, path: "/calendrier?vue=liste" });
+    expect(upcomingRows(w)).toHaveLength(7);
+    const btn = more(w);
+    expect(btn.text()).toBe("Voir la suite");
+    // Bouton à contour : jamais un second bouton plein.
+    expect(btn.classes()).not.toContain("bg-primary");
+    await btn.trigger("click");
+    expect(upcomingRows(w).length).toBeGreaterThan(7);
+    expect(more(w).exists()).toBe(false);
+  });
+
+  test("7 lignes exactement : pas de « Voir la suite »", async () => {
+    const b = joursBundle(["lun", "mer", "jeu", "ven"]);
+    const { w } = await mountCal({ b, path: "/calendrier?vue=liste" });
+    expect(upcomingRows(w)).toHaveLength(7);
+    expect(more(w).exists()).toBe(false);
+  });
+
+  test("titre de ligne et bandeau sans truncate", async () => {
+    const { w } = await mountCal({ path: "/calendrier?vue=liste" });
+    const titles = w.findAll("[data-testid=row-title]");
+    expect(titles.length).toBeGreaterThan(0);
+    for (const t of titles) {
+      expect(t.classes()).not.toContain("truncate");
+      expect(t.classes()).toContain("line-clamp-2");
+    }
+    expect(w.get("[data-testid=programme-banner]").html()).not.toContain("truncate");
   });
 });
