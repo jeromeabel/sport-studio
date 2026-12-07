@@ -174,11 +174,31 @@ derrière les dialogues.
 Un rayon, `--radius` = 1rem (16 px), pour boutons, cartes, cases du jour et feuilles. Contours de
 1 px en `--border-strong` sur les contrôles, `--border` pour les séparateurs.
 
+## Rôles
+
+Chaque contrôle a un seul rôle, donc un seul traitement.
+
+| Rôle | Traitement | Emplois |
+|---|---|---|
+| Lien en ligne | Texte souligné (décalage 4 px), zone ≥ 48 px, jamais de bord | Retour, pied, séance citée dans Programme |
+| Lien de liste | Rangée `bg-surface`, rayon 16 px, chevron `›` à droite, toute la rangée tapable | Séances, menu Paramètres, rangée « Chaque jour », choix d'« Autre chose » qui naviguent |
+| Action principale | Bouton plein accent, un par écran | Commencer, Reprendre, C'est fait, Importer |
+| Action secondaire | Bord 1 px `--border-strong`, fond transparent, verbe, jamais souligné, jamais de chevron | Pas aujourd'hui, Ajouter une note, Exporter, Décaler, Imprimer |
+| Bascule | Inversion (`bg-foreground text-background`) + `aria-pressed` | Fait, Favori, Mois / Liste, thème |
+| Information | Texte seul ; secondaire en `--muted-foreground` ; groupes par intertitre (14 px, semi-gras) et filet `--border` ; aucun bord, aucun fond | Fichier actuel, compteurs, version |
+| Conteneur | `bg-surface` sans bord ni chevron, seulement s'il porte une action | Carte du jour |
+
+**Règle : chevron = on change d'écran, bord = on agit ici, ni l'un ni l'autre = on lit.**
+
+Le composant `ListLink` porte le lien de liste. Les cases à cocher des réglages sont neutres
+(`accent-color: var(--foreground)`). Déplier (règles du Programme) : `ChevronDown`, jamais le
+chevron droit.
+
 ## Components
 
 ### Buttons
 - **Plein** : fond accent, texte `--accent-foreground`, hauteur ≥ 48 px. **Un seul par écran.**
-- **Contour** : fond transparent, contour `--border-strong`, texte `--foreground`.
+- **Contour** : fond transparent, contour `--border-strong` (variante `outline`, un seul rendu partout, lecteur et studio compris), texte `--foreground`.
 - **Discret** : surface pressée, sans contour (Fermer, Annuler dans une feuille).
 - **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
 
