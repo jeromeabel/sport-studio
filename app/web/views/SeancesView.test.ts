@@ -64,3 +64,12 @@ describe("SeancesView", () => {
     expect(w.find("nav").exists()).toBe(false);
   });
 });
+
+test("le filtre se lit « Favoris », sans ★ dans le texte, bord franc", async () => {
+  const w = await mountView();
+  const chip = w.get("[data-testid=chip-favoris]");
+  expect(chip.text()).toBe("Favoris");
+  expect(chip.text()).not.toContain("★");
+  expect(chip.classes()).toContain("border-border-strong");
+  expect(chip.find("svg").exists()).toBe(true);
+});

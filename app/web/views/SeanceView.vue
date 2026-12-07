@@ -113,6 +113,8 @@ const plannedThere = computed(() =>
   ),
 );
 const { isFavorite, toggle } = useFavorites();
+/** Une posture au moins dans la séance : toutes les rangées gardent la place de la vignette. */
+const reserveImage = computed(() => plan.value.some((p) => p.exo?.postures[0] !== undefined));
 
 const gestureCtx = () => ({
   date: date.value,
@@ -246,7 +248,7 @@ async function resetAdjust(): Promise<void> {
           type="button"
           data-testid="favorite"
           :aria-pressed="isFavorite(slug)"
-          class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+          class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border-strong px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
           @click="toggle(slug)"
         >
           <Star class="size-5" aria-hidden="true" />
@@ -274,6 +276,7 @@ async function resetAdjust(): Promise<void> {
             :key="p.step.id"
             :item="p"
             :adjustable="canAdjust(p)"
+            :reserve-image="reserveImage"
             @adjust="adjusting = p"
           />
         </ul>

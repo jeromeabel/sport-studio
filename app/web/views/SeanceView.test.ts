@@ -460,3 +460,40 @@ describe("SeanceView, « Cette fois »", () => {
     document.body.innerHTML = "";
   });
 });
+
+describe("SeanceView, vignettes et Favori", () => {
+  const withPosture = {
+    ...bundleFixture,
+    exos: bundleFixture.exos.map((e) =>
+      e.slug === "pompe"
+        ? { ...e, postures: [{ image: "postures/pompe.png", label: "Départ" }] }
+        : e,
+    ),
+  };
+
+  test("séance sans aucune posture : aucun emplacement", async () => {
+    const w = await mountSeance("/seance/mixte");
+    expect(w.findAll("[data-testid=step]").length).toBeGreaterThan(0);
+    expect(w.findAll("[data-testid=posture-slot]")).toHaveLength(0);
+  });
+
+  test("une posture dans la séance : les rangées sans image gardent la place", async () => {
+    const w = await mountSeance("/seance/mixte", [], "2026-11-23", [], withPosture);
+    const steps = w.findAll("[data-testid=step]");
+    const echauffe = steps.find((s) => s.text().includes("Marche sur place"))!;
+    expect(echauffe.find("[data-testid=posture-slot]").exists()).toBe(true);
+  });
+
+  test("Favori : bord border-border-strong, aria-pressed, inversion", async () => {
+    localStorage.clear();
+    const w = await mountSeance("/seance/renfo");
+    const star = w.get("[data-testid=favorite]");
+    expect(star.classes()).toContain("border-border-strong");
+    expect(star.classes()).not.toContain("border-border");
+    expect(star.classes()).toContain("aria-pressed:bg-foreground");
+    expect(star.classes()).toContain("aria-pressed:text-background");
+    expect(star.attributes("aria-pressed")).toBe("false");
+    expect(star.text()).toBe("Favori");
+    expect(star.find("svg").exists()).toBe(true);
+  });
+});

@@ -8,8 +8,14 @@ import DoseText from "./DoseText.vue";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { appDeps } from "../stores/app";
 
-/** `postureUrl` : URL déjà résolue (aperçu du studio) ; sans elle, la posture est lue en IndexedDB. */
-const props = defineProps<{ item: PlanStep; adjustable?: boolean; postureUrl?: string }>();
+/** `postureUrl` : URL déjà résolue (aperçu du studio) ; sans elle, la posture est lue en IndexedDB.
+ * `reserveImage` : garde la place de la vignette quand l'exercice n'a pas d'image (rangées alignées). */
+const props = defineProps<{
+  item: PlanStep;
+  adjustable?: boolean;
+  postureUrl?: string;
+  reserveImage?: boolean;
+}>();
 const emit = defineEmits<{ adjust: [] }>();
 
 const posture = computed(() => props.item.exo?.postures[0]);
@@ -30,7 +36,8 @@ const kit = computed(() =>
       :alt="posture?.label ?? ''"
       class="size-16 shrink-0 rounded-md bg-surface object-contain"
     />
-    <div class="flex min-w-0 flex-col gap-0.5">
+    <div v-else-if="reserveImage" class="size-16 shrink-0" data-testid="posture-slot" />
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
       <p class="text-lg font-medium">{{ item.step.label }}</p>
       <p class="text-muted-foreground">
         <DoseText
@@ -49,17 +56,16 @@ const kit = computed(() =>
         <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />
         <span>Passer à la moindre douleur</span>
       </p>
-      <Button
-        v-if="adjustable && !item.caution && item.dose"
-        variant="outline"
-        size="xl"
-        class="mt-1 self-start"
-        :aria-label="`Ajuster : ${item.step.label}`"
-        data-testid="adjust"
-        @click="emit('adjust')"
-      >
-        Ajuster
-      </Button>
     </div>
+    <Button
+      v-if="adjustable && !item.caution && item.dose"
+      variant="outline"
+      class="h-12 min-h-12 shrink-0 px-4 text-base"
+      :aria-label="`Ajuster : ${item.step.label}`"
+      data-testid="adjust"
+      @click="emit('adjust')"
+    >
+      Ajuster
+    </Button>
   </li>
 </template>

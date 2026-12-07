@@ -30,7 +30,7 @@ const groups = computed(() => {
       type="button"
       data-testid="chip-favoris"
       :aria-pressed="onlyFavorites"
-      class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+      class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border-strong px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
       @click="onlyFavorites = !onlyFavorites"
     >
       <Star class="size-5" aria-hidden="true" />
