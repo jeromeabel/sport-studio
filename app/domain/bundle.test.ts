@@ -46,6 +46,49 @@ describe("buildBundle", () => {
     );
   });
 
+  it("daily passe de la note au bundle", async () => {
+    const base = await load();
+    const studio = {
+      ...base,
+      seances: base.seances.map((s, i) => (i === 0 ? { ...s, daily: true } : s)),
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    const seances = parse(r.files, "seances.json") as { daily?: boolean }[];
+    expect(seances[0]?.daily).toBe(true);
+    expect(seances.slice(1).every((s) => !("daily" in s))).toBe(true);
+    const plain = buildBundle(base, "2026-11-26", NOW);
+    const others = parse(plain.files, "seances.json") as object[];
+    expect(others.every((s) => !("daily" in s))).toBe(true);
+  });
+
+  it("daily et quick ensemble : compilation refusée", async () => {
+    const base = await load();
+    const first = base.seances[0]!;
+    const studio = {
+      ...base,
+      seances: [{ ...first, daily: true, quick: true }, ...base.seances.slice(1)],
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([
+      `data/seances/${first.slug}.md : « daily » et « quick » ne vont pas ensemble (chaque jour, ou à la demande)`,
+    ]);
+    expect(r.files).toEqual({});
+  });
+
+  it("séance sans type : avertissement, pas une erreur", async () => {
+    const base = await load();
+    const first = base.seances[0]!;
+    const untyped = { ...first, type: undefined };
+    const r = buildBundle(
+      { ...base, seances: [untyped, ...base.seances.slice(1)] },
+      "2026-11-26",
+      NOW,
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toContain(`data/seances/${first.slug}.md : pas de « type » (icône absente)`);
+  });
+
   it("light traverse la compilation et le schéma du bundle", async () => {
     const base = await load();
     const studio = {

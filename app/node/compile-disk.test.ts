@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,5 +28,14 @@ describe("compileToDisk", () => {
   it("une erreur disque autre que ENOENT remonte telle quelle", async () => {
     hooks.accessError = Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
     await expect(compileToDisk(root, new Date())).rejects.toThrow(/EACCES/);
+  });
+
+  it("rend les avertissements", async () => {
+    await cp("app/test/fixtures/studio", root, { recursive: true });
+    const r = await compileToDisk(root, new Date("2026-11-26T10:00:00Z"));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.warnings).toContain("data/seances/renfo-base.md : pas de « type » (icône absente)");
+    }
   });
 });

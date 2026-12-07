@@ -8,4 +8,5 @@ if (!result.ok) {
   process.exit(1);
 }
 console.log(`${result.path} : ${result.count} fichiers`);
+for (const w of result.warnings) console.error(`avertissement : ${w}`);
 for (const e of await loadSavoirErrors(process.cwd())) console.error(`avertissement : ${e}`);

@@ -57,6 +57,7 @@ const BundleSeance = z.object({
   slug: z.string(),
   title: z.string(),
   quick: z.boolean().optional(),
+  daily: z.boolean().optional(),
   light: z.boolean().optional(),
   type: z.enum(SEANCE_TYPES).optional(),
   variantOf: z.string().optional(),
@@ -124,6 +125,7 @@ const toSeance = (s: Seance): Bundle["seances"][number] => ({
   slug: s.slug,
   title: s.title,
   ...(s.quick !== undefined && { quick: s.quick }),
+  ...(s.daily !== undefined && { daily: s.daily }),
   ...(s.light !== undefined && { light: s.light }),
   ...(s.type !== undefined && { type: s.type }),
   ...(s.variantOf !== undefined && { variantOf: s.variantOf }),
@@ -150,10 +152,16 @@ export function buildBundle(
   studio: Studio,
   today: string,
   now: string,
-): { files: Record<string, Uint8Array>; postures: Record<string, string>; errors: string[] } {
+): {
+  files: Record<string, Uint8Array>;
+  postures: Record<string, string>;
+  errors: string[];
+  warnings: string[];
+} {
   const all = studio.programmes.map((p) => ({ p, r: resolveSchedule(p, studio.seances) }));
   const scheduleErrors = all.flatMap(({ r }) => r.errors);
-  if (scheduleErrors.length > 0) return { files: {}, postures: {}, errors: scheduleErrors };
+  if (scheduleErrors.length > 0)
+    return { files: {}, postures: {}, errors: scheduleErrors, warnings: [] };
   const active = pickActiveProgramme(studio.programmes, today);
   const resolved = all.find(({ p }) => p === active)?.r ?? null;
   const programme =
@@ -183,7 +191,17 @@ export function buildBundle(
     }
     postures[target] ??= source;
   }
-  if (errors.length > 0) return { files: {}, postures: {}, errors };
+  for (const s of studio.seances) {
+    if (s.daily && s.quick) {
+      errors.push(
+        `data/seances/${s.slug}.md : « daily » et « quick » ne vont pas ensemble (chaque jour, ou à la demande)`,
+      );
+    }
+  }
+  if (errors.length > 0) return { files: {}, postures: {}, errors, warnings: [] };
+  const warnings = studio.seances
+    .filter((s) => s.type === undefined)
+    .map((s) => `data/seances/${s.slug}.md : pas de « type » (icône absente)`);
   const files = {
     [BUNDLE_FILES.manifest]: encode({ format: BUNDLE_FORMAT, compiledAt: now }),
     [BUNDLE_FILES.exos]: encode(studio.exercises.map(toExercise)),
@@ -191,5 +209,5 @@ export function buildBundle(
     [BUNDLE_FILES.programme]: encode(programme),
     [BUNDLE_FILES.conseils]: encode(studio.conseils.filter((c) => c.active).map(toConseil)),
   };
-  return { files, postures, errors: [] };
+  return { files, postures, errors: [], warnings };
 }

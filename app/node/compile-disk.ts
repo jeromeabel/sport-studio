@@ -10,7 +10,8 @@ export const localDate = (d: Date): string =>
     .join("-");
 
 export type CompileResult =
-  { ok: true; path: string; bytes: number; count: number } | { ok: false; errors: string[] };
+  | { ok: true; path: string; bytes: number; count: number; warnings: string[] }
+  | { ok: false; errors: string[] };
 
 /** Compile le studio de `root` et écrit `data/build/bundle.zip` (rien d'écrit si erreur). */
 export async function compileToDisk(root: string, now: Date): Promise<CompileResult> {
@@ -27,5 +28,11 @@ export async function compileToDisk(root: string, now: Date): Promise<CompileRes
   await writeFileAtomic(join(buildDir, "bundle.zip"), result.zip);
   const sources = JSON.stringify({ paths: result.sources }, null, 2);
   await writeFileAtomic(join(buildDir, "bundle-sources.json"), new TextEncoder().encode(sources));
-  return { ok: true, path: "data/build/bundle.zip", bytes: result.zip.length, count: result.count };
+  return {
+    ok: true,
+    path: "data/build/bundle.zip",
+    bytes: result.zip.length,
+    count: result.count,
+    warnings: result.warnings,
+  };
 }

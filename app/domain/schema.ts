@@ -106,6 +106,8 @@ export const SeanceFrontmatter = z
   .object({
     title: z.string(),
     quick: z.boolean().optional(),
+    /** Séance « chaque jour » (lot 13a) ; incompatible avec `quick`. */
+    daily: z.boolean().optional(),
     light: z.boolean().optional(),
     type: z.enum(SEANCE_TYPES).optional(),
     /** Variante d'une séance de base (slug) ; contrôlée par `checkStudio`. */

@@ -7,7 +7,8 @@ import { loadStudioFiles } from "./load.ts";
 
 /** Résultat de compilation : le zip prêt à écrire, ou les erreurs (alors aucun zip). */
 export type ZipResult =
-  { zip: Uint8Array; count: number; sources: string[]; errors: [] } | { errors: string[] };
+  | { zip: Uint8Array; count: number; sources: string[]; errors: []; warnings: string[] }
+  | { errors: string[] };
 
 /** Compile le studio situé sous `root` (notes + PNG) en `bundle.zip`, en mémoire. */
 export async function compileBundleZip(
@@ -32,5 +33,11 @@ export async function compileBundleZip(
     }
   }
   const sources = [...loaded.notes.map((n) => n.path), ...loaded.images].sort();
-  return { zip: zipSync(files), count: Object.keys(files).length, sources, errors: [] };
+  return {
+    zip: zipSync(files),
+    count: Object.keys(files).length,
+    sources,
+    errors: [],
+    warnings: bundle.warnings,
+  };
 }
