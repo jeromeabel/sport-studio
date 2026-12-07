@@ -89,7 +89,10 @@ function onSelect(date: string): void {
 
       <DayPanel :date="today" />
 
-      <nav aria-label="Pied" class="sticky bottom-0 mt-auto flex gap-6 bg-background pt-4">
+      <nav
+        aria-label="Pied"
+        class="sticky bottom-0 mt-auto flex gap-6 border-t border-border bg-background pt-1"
+      >
         <RouterLink
           v-if="programme"
           :to="{ name: 'programme' }"

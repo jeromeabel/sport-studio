@@ -178,7 +178,16 @@ describe("HomeView", () => {
   test("le pied reste visible : collé en bas, sur fond d'écran", async () => {
     const { w } = await mountHome({ today: "2026-11-23" });
     const pied = w.get("nav[aria-label='Pied']");
-    expect(pied.classes()).toEqual(expect.arrayContaining(["sticky", "bottom-0", "bg-background"]));
+    expect(pied.classes()).toEqual(
+      expect.arrayContaining([
+        "sticky",
+        "bottom-0",
+        "bg-background",
+        "border-t",
+        "border-border",
+        "pt-1",
+      ]),
+    );
   });
 
   test("titre et Autre chose", async () => {

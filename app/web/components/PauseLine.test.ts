@@ -32,3 +32,7 @@ test("titre-lien, compte en texte, « Fait » émet done", async () => {
 test("non interactive : aucun bouton", () => {
   expect(mountLine(false).find("button").exists()).toBe(false);
 });
+
+test("le titre-lien a une zone de toucher de 48 px de haut", () => {
+  expect(mountLine(false).get("a").classes()).toContain("min-h-12");
+});

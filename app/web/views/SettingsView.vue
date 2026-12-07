@@ -28,7 +28,7 @@ const dev = import.meta.env.DEV;
       <RouterLink
         v-if="dev"
         to="/studio"
-        class="flex min-h-12 items-center self-start underline underline-offset-4"
+        class="flex min-h-12 min-w-12 items-center self-start underline underline-offset-4"
         >Studio</RouterLink
       >
     </div>
