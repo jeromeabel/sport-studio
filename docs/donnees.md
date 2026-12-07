@@ -80,7 +80,7 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 
 ## Séance (`data/seances/<slug>.md`)
 
-Frontmatter : `title`, `quick` (facultatif), `light` (facultatif : séance légère, proposée en
+Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : « Chaque jour », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
 remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `kine` | `cardio` | `equilibre`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
 compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Au
@@ -140,7 +140,7 @@ blocks:
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
 | `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
-| `seances.json`   | séances : `slug`, `title`, `quick?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
+| `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `postures/`      | les PNG des exercices                                                      |

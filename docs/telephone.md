@@ -17,7 +17,7 @@ Sur l'ordinateur, `pnpm send` (câble USB, téléphone déverrouillé en « tran
 copie dans `Download/SportStudio/`. Sans câble, `pnpm share` affiche un QR : l'ouvrir sur le
 téléphone (même wifi), « Télécharger le bundle ». Puis :
 
-- écran Données (accueil → « Séances » → « Données »), « Importer un bundle », choisir le fichier ; ou
+- Paramètres → Données (pied de l'accueil), « Importer les séances », choisir le fichier ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Importer » le valide.
 
@@ -44,15 +44,17 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 - **Pas aujourd'hui** : un tap, aucune question. La carte reste, barrée ; « Finalement, je la fais »
   efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
   la semaine, une ligne propose « La mettre <jour> » ; « <Jour> est libre » dit pourquoi.
-- **Voir** : la séance du jour, d'où l'on commence.
+- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. « Pas aujourd'hui » est un bouton à contour, « Autre chose » un lien souligné. La date en tête de l'accueil ouvre le calendrier.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
-- Sous la carte : les éléments secondaires du jour (« Voir », « Fait »), et une petite carte par
-  séance rapide, **Pause bureau** : deux points (l'idéal du jour), « Voir », « Fait ». Pas de
+- Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Chaque jour » (séances
+  marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
+  titre entier sur deux lignes au plus, bascule « Fait » (bandeau « Annuler » pendant 6 s). Puis la
+  **Pause** (séance rapide) sur une ligne : deux points (l'idéal du jour), « Fait ». Pas de
   minuteur ; c'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour.
-- Pied : **Programme** et **Séances**. Dans Séances : le **Calendrier** et les **Données** (import,
-  export, réglages). La version de l'appli est en minuscule dans un coin. Plus de barre en bas ni
+- Pied collant : **Programme**, **Séances** et **Paramètres** (**Données** : import, export ;
+  **Réglages** ; **Impression**). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
   de repli « Plus » ; chaque écran a un lien de retour en tête (« Accueil », ou « Retour » vers
   la page du jour quand une séance ou « Autre chose » est ouverte pour un autre jour).
 
@@ -75,7 +77,7 @@ activité**. La puce **★ Favoris** filtre.
 ## Les séances
 
 « Séances » (pied de l'accueil) : la bibliothèque, par groupes de type, avec les favoris. Un tap
-ouvre la séance. En bas : Calendrier et Données.
+ouvre la séance. Le calendrier s'ouvre par la date de l'accueil, les données sont sous Paramètres.
 
 ## Le calendrier
 
@@ -160,13 +162,12 @@ séance décalée dont la séance a disparu du bundle ne s'affiche simplement pl
 
 Les conseils s'affichent sur une ligne, à leur ancre : dans l'écran de l'exercice pour un conseil
 d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup pendant un
-minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Écran
-Données : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
+minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres → Réglages : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
 restent toujours affichés.
 
 ## Exporter le journal
 
-Écran Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
+Paramètres → Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
 téléchargé. L'écran indique le nombre d'entrées et la date du dernier export. Le journal ne vit
 que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier en lignes »,
 au même endroit, copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
