@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { expect, test } from "vitest";
@@ -41,7 +43,10 @@ test("ViewHeader : h1 au palier Headline (font-bold, 1.75rem, leading 1.2)", asy
   expect(cls).toContain("font-bold");
   expect(cls).not.toContain("font-semibold");
   // `text-xl` est le jeton 1.75rem / 1.2 du thème.
-  const css = readFileSync("app/web/style.css", "utf8");
+  const css = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), "../style.css"),
+    "utf8",
+  );
   expect(css).toMatch(/--text-xl:\s*1\.75rem/);
   expect(css).toMatch(/--text-xl--line-height:\s*1\.2/);
 });

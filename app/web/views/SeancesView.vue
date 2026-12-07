@@ -5,6 +5,7 @@ import { RouterLink } from "vue-router";
 import { Star } from "@lucide/vue";
 import type { SeanceType } from "../../domain/schema";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, seanceIcon } from "../lib/seance-icons";
+import { Button } from "@/components/ui/button";
 import { useFavorites } from "../composables/useFavorites";
 import { useAppStore } from "../stores/app";
 
@@ -26,16 +27,18 @@ const groups = computed(() => {
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
     <ViewHeader title="Séances" />
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="xl"
       data-testid="chip-favoris"
       :aria-pressed="onlyFavorites"
-      class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border-strong px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+      class="self-start aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
       @click="onlyFavorites = !onlyFavorites"
     >
-      <Star class="size-5" aria-hidden="true" />
+      <Star aria-hidden="true" />
       Favoris
-    </button>
+    </Button>
 
     <section v-for="g in groups" :key="g.label" data-testid="group" class="flex flex-col gap-2">
       <h2 class="text-base font-semibold text-muted-foreground">{{ g.label }}</h2>

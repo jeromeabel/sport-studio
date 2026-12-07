@@ -352,6 +352,17 @@ describe("SeanceView", () => {
     expect(star.attributes("aria-pressed")).toBe("true");
     expect(JSON.parse(localStorage.getItem("favoris")!)).toEqual(["renfo"]);
   });
+
+  test("Favori a la forme d'Imprimer (même bouton à contour, rayon et taille)", async () => {
+    const w = await mountSeance("/seance/renfo");
+    const fav = w.get("[data-testid=favorite]").classes();
+    const print = w.get("[data-testid=print-seance]").classes();
+    for (const c of ["rounded-lg", "min-h-12", "text-lg", "border-border-strong"]) {
+      expect(fav).toContain(c);
+      expect(print).toContain(c);
+    }
+    expect(fav).not.toContain("rounded-full");
+  });
 });
 
 describe("SeanceView, imprimer", () => {

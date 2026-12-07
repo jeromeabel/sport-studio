@@ -446,6 +446,10 @@ describe("OtherView", () => {
     const { w } = await mountView();
     const chip = w.get("[data-testid=chip-favoris]");
     expect(chip.attributes("aria-pressed")).toBe("false");
+    for (const c of ["rounded-lg", "min-h-12", "border-border-strong"]) {
+      expect(chip.classes()).toContain(c);
+    }
+    expect(chip.classes()).not.toContain("rounded-full");
     await chip.trigger("click");
     expect(chip.attributes("aria-pressed")).toBe("true");
     const names = w.findAll("[data-testid=choice]").map((c) => c.text());

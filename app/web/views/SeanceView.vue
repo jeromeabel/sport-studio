@@ -257,16 +257,18 @@ async function resetAdjust(): Promise<void> {
               Imprimer
             </RouterLink>
           </Button>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="xl"
             data-testid="favorite"
             :aria-pressed="isFavorite(slug)"
-            class="flex min-h-12 items-center gap-2 rounded-full border border-border-strong px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+            class="aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
             @click="toggle(slug)"
           >
-            <Star class="size-5" aria-hidden="true" />
+            <Star aria-hidden="true" />
             Favori
-          </button>
+          </Button>
         </div>
       </ViewHeader>
       <div class="flex flex-col gap-2">

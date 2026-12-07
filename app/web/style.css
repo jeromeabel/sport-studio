@@ -39,7 +39,6 @@
   --page: oklch(0.13 0.006 70); /* fond hors colonne */
   --border: oklch(0.38 0.014 70); /* #47413a */
   --border-strong: oklch(0.58 0.016 70); /* #817970 */
-  --outline-dim: oklch(0.52 0.014 70); /* contour d'un bouton désactivé */
   --select: oklch(0.96 0.01 80); /* = foreground : sélection inversée */
   --select-foreground: oklch(0.17 0.008 70); /* = background */
   --foreground: oklch(0.96 0.01 80); /* #f5f1ea */
@@ -73,7 +72,6 @@
     --page: oklch(0.93 0.008 80); /* fond hors colonne */
     --border: oklch(0.86 0.01 75); /* #d5d0ca */
     --border-strong: oklch(0.58 0.014 70); /* #807972 */
-    --outline-dim: oklch(0.62 0.014 70); /* contour d'un bouton désactivé */
     --select: oklch(0.2 0.01 70); /* = foreground : sélection inversée */
     --select-foreground: oklch(0.975 0.006 80); /* = background */
     --foreground: oklch(0.2 0.01 70); /* #191511 */
@@ -100,7 +98,6 @@
   --page: oklch(0.93 0.008 80); /* fond hors colonne */
   --border: oklch(0.86 0.01 75); /* #d5d0ca */
   --border-strong: oklch(0.58 0.014 70); /* #807972 */
-  --outline-dim: oklch(0.62 0.014 70); /* contour d'un bouton désactivé */
   --select: oklch(0.2 0.01 70); /* = foreground : sélection inversée */
   --select-foreground: oklch(0.975 0.006 80); /* = background */
   --foreground: oklch(0.2 0.01 70); /* #191511 */
@@ -145,7 +142,6 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
-  --color-outline-dim: var(--outline-dim);
   --color-select: var(--select);
   --color-select-foreground: var(--select-foreground);
   --color-input: var(--border-strong);

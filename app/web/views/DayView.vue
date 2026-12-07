@@ -28,9 +28,14 @@ const stripDays = useWeekStrip(date);
 
 /** Remplace la page (jamais d'empilement : un seul retour ramène d'où l'on vient). */
 function onSelect(target: string): void {
-  void router.replace(
-    target === store.today ? { name: "home" } : { name: "day", params: { date: target } },
-  );
+  const to = target === store.today ? { name: "home" } : { name: "day", params: { date: target } };
+  // Venu de l'accueil : un retour arrière, sinon l'historique garderait deux accueils.
+  const back = router.options.history.state.back;
+  if (to.name === "home" && typeof back === "string" && router.resolve(back).name === "home") {
+    router.back();
+    return;
+  }
+  void router.replace(to);
 }
 
 const day = computed(() => dayOf(date.value));

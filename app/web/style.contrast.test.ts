@@ -156,8 +156,7 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     }
     expect(t["--timer-ring-track"]).toBeTruthy();
   });
-  it(`${label} : contour de bouton désactivé ≥ 3:1 sur surface, sélection de liste ≥ 4,5:1`, () => {
-    expect(ratio(t["--outline-dim"]!, t["--surface"]!)).toBeGreaterThanOrEqual(3);
+  it(`${label} : sélection de liste ≥ 4,5:1`, () => {
     expect(ratio(t["--select-foreground"]!, t["--select"]!)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(t["--select"]!, t["--surface"]!)).toBeGreaterThanOrEqual(3);
   });

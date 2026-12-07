@@ -404,8 +404,21 @@ describe("CalendarView", () => {
     // Bouton à contour : jamais un second bouton plein.
     expect(btn.classes()).not.toContain("bg-primary");
     await btn.trigger("click");
-    expect(upcomingRows(w).length).toBeGreaterThan(7);
+    await vi.waitFor(() => expect(upcomingRows(w).length).toBeGreaterThan(7));
     expect(more(w).exists()).toBe(false);
+  });
+
+  test("« Voir la suite » s'écrit dans l'URL (?suite=1, replace) et se relit", async () => {
+    const b = joursBundle(["lun", "mer", "jeu", "ven", "sam"]);
+    const { w, router } = await mountCal({ b, path: "/calendrier?vue=liste" });
+    const replace = vi.spyOn(router, "replace");
+    await more(w).trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.query.suite).toBe("1"));
+    expect(router.currentRoute.value.query.vue).toBe("liste");
+    expect(replace).toHaveBeenCalled();
+    const again = await mountCal({ b, path: "/calendrier?vue=liste&suite=1" });
+    expect(upcomingRows(again.w).length).toBeGreaterThan(7);
+    expect(more(again.w).exists()).toBe(false);
   });
 
   test("7 lignes exactement : pas de « Voir la suite »", async () => {

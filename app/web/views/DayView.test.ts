@@ -3,10 +3,11 @@ import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createMemoryHistory, RouterView } from "vue-router";
+import { RouterView } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
+import { createTrackedHistory } from "../../test/memory-history";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
@@ -86,7 +87,7 @@ async function mountDay(
   setActivePinia(createPinia());
   const store = useAppStore();
   await store.load();
-  const router = makeRouter(createMemoryHistory());
+  const router = makeRouter(createTrackedHistory());
   if (from) await router.push(from);
   await router.push(`/jour/${date}`);
   await router.isReady();
@@ -658,6 +659,15 @@ describe("DayView", () => {
       expect(replace).toHaveBeenCalledWith({ name: "home" });
       expect(push).not.toHaveBeenCalled();
       expect(path(router)).toBe("/");
+    });
+
+    test("toucher aujourd'hui depuis l'accueil : retour arrière, pas de second accueil", async () => {
+      const { w, router } = await mountDay("2026-12-03", [], bundle, "/", true);
+      const replace = vi.spyOn(router, "replace");
+      await strip(w).get("[data-testid=day-mer]").trigger("click");
+      await vi.waitFor(() => expect(path(router)).toBe("/"));
+      expect(replace).not.toHaveBeenCalled();
+      expect(router.options.history.state.back).toBeNull();
     });
 
     test("trois jours parcourus par la bande : un seul retour ramène à l'origine", async () => {

@@ -53,4 +53,12 @@ describe("WeekStrip", () => {
     expect(other!.classes()).not.toContain("font-semibold");
     expect(other!.attributes("aria-current")).toBeUndefined();
   });
+
+  test("aujourd'hui reste en gras quand il est le jour choisi", () => {
+    const days = [{ ...day("done", 0), isToday: true }, day("none", 1)];
+    const v = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
+    const [chosen, other] = v.findAll("button");
+    expect(chosen!.classes()).toContain("font-semibold");
+    expect(other!.classes()).not.toContain("font-semibold");
+  });
 });

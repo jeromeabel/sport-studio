@@ -258,16 +258,18 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
     </p>
 
     <template v-else>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="xl"
         data-testid="chip-favoris"
         :aria-pressed="onlyFavorites"
-        class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+        class="self-start aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
         @click="onlyFavorites = !onlyFavorites"
       >
-        <Star class="size-5" aria-hidden="true" />
+        <Star aria-hidden="true" />
         Favoris
-      </button>
+      </Button>
 
       <component
         :is="group.title === null ? 'div' : 'section'"

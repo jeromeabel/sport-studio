@@ -71,5 +71,8 @@ test("le filtre se lit « Favoris », sans ★ dans le texte, bord franc", async
   expect(chip.text()).toBe("Favoris");
   expect(chip.text()).not.toContain("★");
   expect(chip.classes()).toContain("border-border-strong");
+  expect(chip.classes()).toContain("rounded-lg");
+  expect(chip.classes()).toContain("min-h-12");
+  expect(chip.classes()).not.toContain("rounded-full");
   expect(chip.find("svg").exists()).toBe(true);
 });

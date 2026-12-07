@@ -74,7 +74,10 @@ const weeks = computed(() => (input.value ? calendarWeeks(input.value) : []));
 const list = computed(() => (input.value ? calendarList(input.value) : null));
 /** « À venir » : 7 lignes, la suite (les 13 jours de la liste) sur demande. */
 const UPCOMING_SHOWN = 7;
-const more = ref(false);
+const more = computed(() => route.query.suite === "1");
+function showMore(): void {
+  void router.replace({ query: { ...route.query, suite: "1" } });
+}
 const upcomingRows = computed(() => {
   const rows = list.value?.upcoming ?? [];
   return more.value ? rows : rows.slice(0, UPCOMING_SHOWN);
@@ -279,7 +282,7 @@ watch(view, (v) => {
             size="xl"
             data-testid="list-more"
             class="self-start"
-            @click="more = true"
+            @click="showMore"
           >
             Voir la suite
           </Button>
