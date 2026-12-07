@@ -196,8 +196,8 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   un seul bouton plein (« Commencer », « C'est fait », « Reprendre »), « Pas aujourd'hui » en contour
   sans question, « Autre chose » en lien → `/autre`, carte inversée une fois faite, « Ajouter une
   note ». Sous la carte : « Aussi aujourd'hui » et « Chaque jour » en rangées (`DayRow`, titre sur deux
-  lignes au plus, bascule « Fait » avec bandeau « Annuler » 6 s), pause bureau en une ligne (`PauseLine`,
-  « Pause », « Fait » sans minuteur). Pied collant : Programme / Séances / Paramètres (`/parametres` →
+  lignes au plus, bascule « Fait », retap pour défaire), pause bureau en une ligne (`PauseLine`,
+  titre de la séance `quick`, compte en texte, « Fait » sans minuteur, bandeau « Annuler » 6 s). Pied collant : Programme / Séances / Paramètres (`/parametres` →
   Données, Réglages, Impression ; `/seances` ne porte plus Calendrier ni Données) ; plus de « Plus »
   ni de barre du bas. Pas d'en-tête d'appli ; la version se lit dans Paramètres.
 - **Studio** : mise en page commune (liste à gauche, fiche ou détail au centre, aperçu téléphone à

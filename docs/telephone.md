@@ -19,19 +19,19 @@ téléphone (même wifi), « Télécharger le bundle ». Puis :
 
 - Paramètres → Données (pied de l'accueil), « Importer les séances », choisir le fichier ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
-  sur « Importer » le valide.
+  sur « Confirmer » le valide.
 
 Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journal est conservé.
 
 ## L'accueil : une carte pour le jour
 
-En haut, le mois et la date, puis la bande de la semaine (une icône de type par jour, le jour
-choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; le mois en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
+En haut, la date en un seul lien (« Lundi 7 décembre › »), puis la bande de la semaine (une icône de type par jour, le jour
+choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; la date en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
 du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un bouton plein.
 
 | État de la carte | Bouton plein | Gestes dessous |
 | --- | --- | --- |
-| Prévue | « Commencer » (activité : « C'est fait ») | « Pas aujourd'hui », « Voir », « Autre chose » |
+| Prévue | « Commencer » (activité : « C'est fait ») | « Pas aujourd'hui », « Autre chose » (le titre de la carte, avec un chevron, ouvre la séance) |
 | En cours | « Reprendre » | |
 | Faite (carte inversée) : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
 | Arrêtée : « Arrêtée · 12 min · 4 exercices sur 9 » | « Reprendre à l'exercice 5 » | « Ajouter une note » |
@@ -49,8 +49,8 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
 - Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Chaque jour » (séances
   marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
-  titre entier sur deux lignes au plus, bascule « Fait » (bandeau « Annuler » pendant 6 s). Puis la
-  **Pause** (séance rapide) sur une ligne : deux points (l'idéal du jour), « Fait ». Pas de
+  titre entier sur deux lignes au plus, bascule « Fait » (retap sur « Fait » pour défaire). Puis la
+  **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), « Fait » (bandeau « Annuler » pendant 6 s). Pas de
   minuteur ; c'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour.
 - Pied collant : **Programme**, **Séances** et **Paramètres** (**Données** : import, export ;
@@ -68,7 +68,7 @@ repos pour raison de santé ne compte pas. Une séance arrêtée ne tient pas le
 existe), **Récents et favoris**, **Tout** (séances et activités mêlées), et **Ajouter une
 activité**. La puce **★ Favoris** filtre.
 
-- Une séance choisie ouvre « Voir » ; on la commence de là. Faite à la place de la séance prévue,
+- Une séance choisie ouvre la séance ; on la commence de là. Faite à la place de la séance prévue,
   elle s'inscrit « à la place de <titre> ».
 - Une activité ouvre une feuille : durée (pré-remplie avec la dernière valeur), un mot
   facultatif, « C'est fait ». Pour une activité inconnue : « Ajouter une activité », son nom, puis
@@ -81,7 +81,7 @@ ouvre la séance. Le calendrier s'ouvre par la date de l'accueil, les données s
 
 ## Le calendrier
 
-« Séances » → « Calendrier » (ou le mois en tête de l'accueil). Deux vues, **Mois** et **Liste**
+« Séances » → « Calendrier » (ou la date en tête de l'accueil). Deux vues, **Mois** et **Liste**
 (choisies par les deux boutons du haut) :
 
 - **Mois** : les semaines en lignes, du début du programme à sa fin (douze semaines de marge au
@@ -101,15 +101,15 @@ l'accueil, avec les gestes qui ont du sens pour ce jour.
 
 | Jour | Gestes |
 | --- | --- |
-| Passé, prévu | « Je l'ai faite » (déclarée à cette date), « Pas faite », « Voir », « Autre chose » |
-| À venir, prévu | « Pas ce jour-là » (« Ne change que ce jour. »), « Voir », « Autre chose » |
-| Fait | « Ajouter une note » ; « Voir » ouvre le détail de l'entrée ; « Pas faite finalement » pour une séance déclarée |
+| Passé, prévu | « Je l'ai faite » (déclarée à cette date), « Pas faite », « Autre chose » (le titre de la carte ouvre la séance) |
+| À venir, prévu | « Pas ce jour-là » (« Ne change que ce jour. »), « Autre chose » |
+| Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; « Pas faite finalement » pour une séance déclarée |
 | Pas ce jour-là | « Finalement, je la fais » |
 
 Sous la carte, « Aussi ce jour-là » : les autres séances et activités faites ce jour. Hors
 programme (avant le début, après la fin), la page ne montre que ce qui a été fait.
 
-**Détail d'une entrée** : « Voir » sur un jour fait ouvre le titre, « 40 min · douleur 2/10 · 7
+**Détail d'une entrée** : Le titre de la carte d'un jour fait ouvre le titre, « 40 min · douleur 2/10 · 7
 faites, 1 passée », la note, puis les exercices et ce qui a été fait, avec, sous un exercice, sa
 douleur (« douleur 3/10 ») et sa note s'il y en a. Un exercice passé sans raison dit seulement
 « passée ». C'est l'ancien Journal, rangé par jour.
@@ -169,7 +169,7 @@ restent toujours affichés.
 
 Paramètres → Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
 téléchargé. L'écran indique le nombre d'entrées et la date du dernier export. Le journal ne vit
-que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier en lignes »,
+que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier pour le tableau »,
 au même endroit, copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
 les coller dans un carnet. Sur l'ordinateur,
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir

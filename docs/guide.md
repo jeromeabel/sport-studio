@@ -92,7 +92,7 @@ portrait par jour de la semaine, sans date : une grille de cartes avec nom, post
 les postures à la même taille ; élément principal, autres séances, activités, puis pause bureau),
 les **fiches séance** (A4 paysage, une page par séance, doses de la semaine) et le **calendrier du
 mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes de sécurité.
-Dans l'appli : `#/imprimer/jour/lun?semaine=N` (lien « Imprimer la fiche » en bas de la page d'un
+Dans l'appli : `#/imprimer/jour/lun?semaine=N` (bouton « Imprimer » en bas de la page d'un
 jour, ou « Jours » dans Paramètres → Impression), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
 (bouton Imprimer, ou `Ctrl+P`). Les étapes en pause ne sont jamais imprimées ; seuls les
 ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Mise en
@@ -149,7 +149,7 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Point | Comment le tester | Attendu |
 | --- | --- | --- |
 | Installation | Menu Chrome → *Installer l'application* | Icône sur l'écran d'accueil, ouverture sans barre d'adresse |
-| Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Paramètres → Données s'ouvre, fichier reçu affiché, « Importer » le valide |
+| Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Paramètres → Données s'ouvre, fichier reçu affiché, « Confirmer » le valide |
 | Hors ligne | Ouvrir une fois, mode avion, fermer l'appli (balayer), rouvrir | Accueil, séance et minuteur fonctionnent |
 | Wake Lock | Mise en veille réglée à 15–30 s, lancer une étape plus longue | L'écran reste allumé pendant la séance, s'éteint à nouveau ensuite |
 | Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Paramètres → Réglages | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |

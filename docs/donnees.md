@@ -347,9 +347,9 @@ signalée), `note?`.
 séance absente ou de 3 ou moins. Une séance déclarée ne compte pas (elle n'a pas d'étapes) ; une
 séance arrêtée compte seulement pour les étapes faites avant l'arrêt.
 
-**Ligne vault** : « Copier en lignes » (écran Données) copie une ligne par séance (pas les
+**Ligne vault** : « Copier pour le tableau » (Paramètres → Données) copie une ligne par séance (pas les
 activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
-sont aplatis. « Copier en lignes » ignore les imprévus (et les activités) ; ils apparaissent dans le calendrier (page du jour)
+sont aplatis. « Copier pour le tableau » ignore les imprévus (et les activités) ; ils apparaissent dans le calendrier (page du jour)
 et dans la note Markdown de `data/journal/`.
 
 ## Journal (ordinateur, `data/journal/`)

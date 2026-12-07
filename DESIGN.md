@@ -207,7 +207,7 @@ chevron droit.
 - Carte faite : variante plate inversée (fond `--foreground`, texte `--background`).
 - Case du jour (accueil) : contour ; aujourd'hui en contour épais.
 - Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». « Pas aujourd'hui » : bouton à contour ; « Autre chose » : lien souligné.
-- Rangée (`DayRow`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : titre entier sur deux lignes au plus, bascule « Fait » (`DoneToggle`) avec bandeau « Annuler » (`UndoBanner`, 6 s). Pause : une ligne sans fond (`PauseLine`), libellé « Pause ».
+- Rangée (`DayRow`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : titre entier sur deux lignes au plus, bascule « Fait » (`DoneToggle`), défaite en retapant « Fait ». Pause : une ligne sans fond (`PauseLine`), titre de la séance `quick`, compte en texte (« 2 aujourd'hui »), bandeau « Annuler » (`UndoBanner`, 6 s) après « Fait ».
 - Pied collant : Programme / Séances / Paramètres. Paramètres : menu de lignes `ListLink`.
 - Type `bureau` libellé « Pause » ; mobilité = icône `Rotate3d` ; séance sans type = point vide.
 
