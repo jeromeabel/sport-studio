@@ -18,6 +18,7 @@ import {
 const form = (): SeanceForm => ({
   title: "Renfo",
   quick: false,
+  daily: false,
   light: false,
   body: "Intention.",
   phases: [
@@ -94,7 +95,21 @@ describe("seancePayload", () => {
   });
 });
 
+test("seancePayload garde daily", () => {
+  const f = form();
+  f.daily = true;
+  expect(seancePayload(f).data.daily).toBe(true);
+});
+
+test("daily absent quand faux", () => {
+  expect("daily" in seancePayload(form()).data).toBe(false);
+});
+
 describe("sameSeanceForm", () => {
+  test("deux formulaires qui ne diffèrent que par daily ne sont pas égaux", () => {
+    expect(sameSeanceForm(form(), { ...form(), daily: true })).toBe(false);
+  });
+
   test("dose comparée champ par champ, pas par ordre des clés", () => {
     const a = form();
     const b = form();
@@ -328,6 +343,12 @@ describe("variantBases / variantsOf", () => {
 });
 
 describe("seanceChanges", () => {
+  test("un changement de daily est listé", () => {
+    expect(seanceChanges(form(), { ...form(), daily: true }, studio)).toEqual([
+      "Chaque jour : non → oui",
+    ]);
+  });
+
   const withMarche = (duration: number): SeanceForm => ({
     ...form(),
     phases: [

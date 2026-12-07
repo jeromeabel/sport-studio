@@ -70,7 +70,14 @@ let uidCounter = 0;
 const withUids = (phases: SeanceForm["phases"]): SeanceForm["phases"] =>
   phases.map((p) => (p.uid ? p : { ...p, uid: `phase-${++uidCounter}` }));
 
-const empty = (): SeanceForm => ({ title: "", quick: false, light: false, phases: [], body: "" });
+const empty = (): SeanceForm => ({
+  title: "",
+  quick: false,
+  daily: false,
+  light: false,
+  phases: [],
+  body: "",
+});
 /** Proposition de séance relue ici : « Enregistrer » garde le brouillon, « Accepter » la range. */
 const proposing = computed(() => props.proposition !== undefined);
 const creating = computed(() => props.slug === null && !proposing.value);
@@ -182,6 +189,7 @@ const plusLine = computed(() =>
   [
     `slug ${slug.value || "—"}`,
     `accès rapide : ${form.quick ? "oui" : "non"}`,
+    `chaque jour : ${form.daily ? "oui" : "non"}`,
     `séance légère : ${form.light ? "oui" : "non"}`,
     ...(baseOf.value.length
       ? [
@@ -364,6 +372,7 @@ function fill(s: SeanceFrontmatter, body: string): void {
   Object.assign(form, {
     title: s.title,
     quick: s.quick === true,
+    daily: s.daily === true,
     light: s.light === true,
     type: s.type,
     variantOf: s.variantOf,
@@ -426,6 +435,7 @@ watch(
     Object.assign(form, {
       title: `${c.title} (copie)`,
       quick: c.quick === true,
+      daily: c.daily === true,
       light: c.light === true,
       type: c.type,
       variantOf: c.variantOf,
@@ -719,8 +729,22 @@ async function reload(): Promise<void> {
                 </p>
               </div>
               <label class="flex items-center gap-2 pb-1 text-sm">
-                <input v-model="form.quick" type="checkbox" data-field="quick" />
+                <input
+                  v-model="form.quick"
+                  type="checkbox"
+                  data-field="quick"
+                  @change="form.quick && (form.daily = false)"
+                />
                 Accès rapide
+              </label>
+              <label class="flex items-center gap-2 pb-1 text-sm">
+                <input
+                  v-model="form.daily"
+                  type="checkbox"
+                  data-field="daily"
+                  @change="form.daily && (form.quick = false)"
+                />
+                Chaque jour
               </label>
               <label class="flex items-center gap-2 pb-1 text-sm">
                 <input v-model="form.light" type="checkbox" data-field="light" />

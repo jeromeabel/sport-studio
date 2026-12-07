@@ -15,10 +15,11 @@ import { SEANCE_TYPE_LABEL } from "../lib/seance-icons";
 /** Même règle que `notePath("seance", …)` côté serveur (app/node/studio-state.ts). */
 export const seancePath = (slug: string): string => `data/seances/${slug}.md`;
 
-/** Formulaire d'une séance : le frontmatter, `quick` et `light` en booléens, le corps tel quel. */
+/** Formulaire d'une séance : le frontmatter, `quick`, `daily` et `light` en booléens, le corps tel quel. */
 export type SeanceForm = {
   title: string;
   quick: boolean;
+  daily: boolean;
   light: boolean;
   /** Vide au formulaire = absent de la note. */
   type?: SeanceType;
@@ -53,6 +54,7 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
     data: {
       title: f.title,
       ...(f.quick ? { quick: true } : {}),
+      ...(f.daily ? { daily: true } : {}),
       ...(f.light ? { light: true } : {}),
       ...(f.type ? { type: f.type } : {}),
       ...(f.variantOf ? { variantOf: f.variantOf } : {}),
@@ -88,6 +90,7 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
   return (
     a.title === b.title &&
     a.quick === b.quick &&
+    a.daily === b.daily &&
     a.light === b.light &&
     (a.type ?? "") === (b.type ?? "") &&
     (a.variantOf ?? "") === (b.variantOf ?? "") &&
@@ -286,6 +289,8 @@ export function seanceChanges(before: SeanceForm, after: SeanceForm, studio: Stu
   flag("Version courte de", before.variantOf, after.variantOf);
   if (before.quick !== after.quick)
     out.push(`Accès rapide : ${yesNo(before.quick)} → ${yesNo(after.quick)}`);
+  if (before.daily !== after.daily)
+    out.push(`Chaque jour : ${yesNo(before.daily)} → ${yesNo(after.daily)}`);
   if (before.light !== after.light)
     out.push(`Légère : ${yesNo(before.light)} → ${yesNo(after.light)}`);
   if (before.body !== after.body) out.push("Note modifiée");

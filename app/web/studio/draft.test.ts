@@ -6,6 +6,7 @@ import type { SeanceForm } from "./seance";
 const form = (): SeanceForm => ({
   title: "Renfo modifié",
   quick: false,
+  daily: false,
   light: false,
   phases: [
     {
