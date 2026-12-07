@@ -1,0 +1,90 @@
+import type { Bundle } from "./bundle.ts";
+import { pauseCount } from "./gestures.ts";
+import type { JournalEntry, SeanceEntry } from "./journal.ts";
+import type { SeanceType } from "./schema.ts";
+
+export type DailyRow = {
+  slug: string;
+  title: string;
+  type?: SeanceType;
+  /** Une entrée séance non arrêtée ce jour-là. */
+  done: boolean;
+  /** Entrée montrée (la dernière), pour ne pas la répéter dans « Aussi ». */
+  entryId?: string;
+  /** Dernière déclaration, seule annulable ; absente si faite au lecteur. */
+  declaredId?: string;
+  canToggle: boolean;
+};
+
+export type PauseRow = {
+  slug: string;
+  title: string;
+  type?: SeanceType;
+  count: number;
+  /** « 2 aujourd'hui » (aujourd'hui) ou « 2 » (jour passé). */
+  label: string;
+  interactive: boolean;
+  lastDeclaredId?: string;
+};
+
+const seanceEntries = (entries: JournalEntry[], date: string, slug: string): SeanceEntry[] =>
+  entries.filter(
+    (e): e is SeanceEntry => e.kind === "seance" && e.date === date && e.seance === slug,
+  );
+
+/** Séances « chaque jour » du bundle (dans son ordre), sauf l'élément principal du jour. */
+export function dailyRows(a: {
+  bundle: Bundle;
+  entries: JournalEntry[];
+  date: string;
+  today: string;
+  mainSlug?: string;
+}): DailyRow[] {
+  return a.bundle.seances
+    .filter((s) => s.daily && s.slug !== a.mainSlug)
+    .map((s) => {
+      const mine = seanceEntries(a.entries, a.date, s.slug);
+      const declared = mine.findLast((e) => e.status === "declared");
+      const real = mine.findLast((e) => e.status !== "declared" && e.status !== "stopped");
+      const stopped = mine.findLast((e) => e.status === "stopped");
+      const shown = real ?? declared ?? stopped;
+      return {
+        slug: s.slug,
+        title: s.title,
+        ...(s.type && { type: s.type }),
+        done: Boolean(real ?? declared),
+        ...(shown && { entryId: shown.id }),
+        ...(declared && !real && { declaredId: declared.id }),
+        canToggle: a.date <= a.today,
+      };
+    });
+}
+
+/** Pauses (séances `quick`) : toutes aujourd'hui, seulement les faites un jour passé. */
+export function pauseRows(a: {
+  bundle: Bundle;
+  entries: JournalEntry[];
+  date: string;
+  today: string;
+}): PauseRow[] {
+  if (a.date > a.today) return [];
+  const isToday = a.date === a.today;
+  return a.bundle.seances
+    .filter((s) => s.quick)
+    .map((s) => {
+      const count = pauseCount(a.entries, a.date, s.slug);
+      const last = seanceEntries(a.entries, a.date, s.slug).findLast(
+        (e) => e.status === "declared",
+      );
+      return {
+        slug: s.slug,
+        title: s.title,
+        ...(s.type && { type: s.type }),
+        count,
+        label: isToday ? `${count} aujourd'hui` : String(count),
+        interactive: isToday,
+        ...(last && { lastDeclaredId: last.id }),
+      };
+    })
+    .filter((r) => isToday || r.count > 0);
+}
