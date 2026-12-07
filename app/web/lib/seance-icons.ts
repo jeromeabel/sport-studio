@@ -29,7 +29,7 @@ export const SEANCE_TYPE_LABEL: Record<SeanceType, string> = {
   renfo: "Renfo",
   mobilite: "Mobilité",
   souplesse: "Souplesse",
-  bureau: "Pause bureau",
+  bureau: "Pause",
   kine: "Kiné",
   cardio: "Cardio",
   equilibre: "Équilibre",
@@ -56,6 +56,10 @@ const ACTIVITY_ICON: Record<Activity, Component> = {
 
 export const seanceIcon = (type: SeanceType | undefined): Component =>
   type ? SEANCE_TYPE_ICON[type] : NEUTRAL_ICON;
+
+/** Rond de jour (bande, calendrier) : sans type, rond vide plutôt qu'une icône neutre. */
+export const seanceDotIcon = (type: SeanceType | undefined): Component | null =>
+  type ? SEANCE_TYPE_ICON[type] : null;
 
 export const activityIcon = (activity: Activity | undefined): Component =>
   activity ? ACTIVITY_ICON[activity] : NEUTRAL_ICON;

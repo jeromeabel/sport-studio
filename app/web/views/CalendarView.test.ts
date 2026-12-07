@@ -156,9 +156,12 @@ describe("CalendarView", () => {
     const done = cell(w, "2026-11-30").get("[data-mark]");
     expect(done.attributes("data-mark")).toBe("done");
     expect(done.classes()).toContain("bg-foreground");
-    expect(done.find("svg").exists()).toBe(true);
+    // Séance sans type : rond vide, pas d'icône neutre.
+    expect(done.find("svg").exists()).toBe(false);
     // Vélo hors programme : jour tenu → fait.
-    expect(cell(w, "2026-11-20").get("[data-mark]").attributes("data-mark")).toBe("done");
+    const velo = cell(w, "2026-11-20").get("[data-mark]");
+    expect(velo.attributes("data-mark")).toBe("done");
+    expect(velo.find("svg").exists()).toBe(true);
     const planned = cell(w, "2026-12-03").get("[data-mark]");
     expect(planned.attributes("data-mark")).toBe("planned");
     expect(planned.classes()).not.toContain("bg-foreground");

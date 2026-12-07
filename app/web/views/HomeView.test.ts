@@ -583,7 +583,8 @@ describe("HomeView", () => {
       expect(mark("lun")).toBe("done");
       expect(mark("mer")).toBe("planned");
       expect(mark("mar")).toBe("none");
-      expect(w.get("[data-testid=day-lun]").find("svg").exists()).toBe(true);
+      // Séance sans type : rond vide, pas d'icône neutre.
+      expect(w.get("[data-testid=day-lun]").find("svg").exists()).toBe(false);
       expect(w.get("[data-testid=day-mar]").find("svg").exists()).toBe(false);
       expect(w.text()).not.toContain("pas fait");
     });

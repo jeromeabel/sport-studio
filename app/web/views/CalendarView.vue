@@ -17,7 +17,7 @@ import { MONTHS_FR } from "../../domain/print";
 import { programmeSummary } from "../../domain/programme-view";
 import { dayOf } from "../../domain/week";
 import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
-import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
 import { useCalendarView } from "../composables/useCalendarView";
 import { useAppStore } from "../stores/app";
 
@@ -75,7 +75,7 @@ const todayMark = computed(() => (input.value ? dayCell(input.value, today.value
 const LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
 const iconOf = (s: MarkSubject | null) =>
-  !s ? null : s.kind === "seance" ? seanceIcon(s.type) : activityIcon(s.activity);
+  !s ? null : s.kind === "seance" ? seanceDotIcon(s.type) : activityIcon(s.activity);
 
 const monthOf = (date: string) => MONTHS_FR[Number(date.slice(5, 7)) - 1] ?? "";
 

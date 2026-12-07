@@ -246,7 +246,7 @@ describe("libraryGroups", () => {
       ),
     );
     expect(groups.map((g) => g.title)).toEqual(["Accès rapide", "Autres"]);
-    expect(groups[0]!.items[0]).toMatchObject({ slug: "bureau", sub: "Pause bureau · 1 exercice" });
+    expect(groups[0]!.items[0]).toMatchObject({ slug: "bureau", sub: "Pause · 1 exercice" });
     expect(groups[1]!.items[0]).toMatchObject({ slug: "libre", sub: "1 exercice" });
   });
 

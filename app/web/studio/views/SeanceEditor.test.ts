@@ -330,7 +330,7 @@ describe("SeanceEditor : type et version courte", () => {
       "Renfo",
       "Mobilité",
       "Souplesse",
-      "Pause bureau",
+      "Pause",
       "Kiné",
       "Cardio",
       "Équilibre",

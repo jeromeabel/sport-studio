@@ -9,7 +9,7 @@ import { dayOf, weekDates } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip, { type StripDay } from "@/components/WeekStrip.vue";
-import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -27,7 +27,7 @@ const dateLine = computed(
 );
 
 const iconOf = (s: MarkSubject | null) =>
-  !s ? null : s.kind === "seance" ? seanceIcon(s.type) : activityIcon(s.activity);
+  !s ? null : s.kind === "seance" ? seanceDotIcon(s.type) : activityIcon(s.activity);
 
 /** Bande de la semaine : marque et icône de chaque jour, mêmes règles que le calendrier. */
 const stripDays = computed<StripDay[]>(() => {
