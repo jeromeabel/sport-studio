@@ -138,10 +138,13 @@ describe("DayView", () => {
     expect(w.get("h1").text()).toBe("Lundi 30 novembre");
   });
 
-  test("jour avec fiche : lien Imprimer la fiche vers le jour et la semaine", async () => {
+  test("jour avec fiche : bouton à bord Imprimer (icône + libellé) vers le jour et la semaine", async () => {
     const { w } = await mountDay("2026-11-30"); // lundi, semaine 1 du bloc
     const link = w.get("[data-testid=print-day]");
-    expect(link.text()).toBe("Imprimer la fiche");
+    expect(link.text()).toBe("Imprimer");
+    expect(link.find("svg").exists()).toBe(true);
+    expect(link.classes()).toContain("border-border-strong");
+    expect(link.classes()).toContain("min-h-12");
     expect(link.attributes("href")).toBe("/imprimer/jour/lun?semaine=1");
   });
 

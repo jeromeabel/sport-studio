@@ -4,6 +4,8 @@ import { useRoute } from "vue-router";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR, daySheets } from "../../domain/print";
 import { dayOf, weekAt } from "../../domain/week";
+import { Printer } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
 import ViewHeader from "@/components/ViewHeader.vue";
 import AlsoDone from "@/components/AlsoDone.vue";
 import DayPanel from "@/components/DayPanel.vue";
@@ -37,13 +39,14 @@ const hasSheet = computed(
       <AlsoDone :date="date" :shown-ids="shownIds" />
     </DayPanel>
 
-    <RouterLink
-      v-if="hasSheet"
-      :to="{ name: 'print-day', params: { jour: day }, query: { semaine: String(printWeek) } }"
-      class="inline-flex min-h-12 items-center self-start text-sm underline"
-      data-testid="print-day"
-    >
-      Imprimer la fiche
-    </RouterLink>
+    <Button v-if="hasSheet" as-child variant="outline" size="xl" class="self-start">
+      <RouterLink
+        :to="{ name: 'print-day', params: { jour: day }, query: { semaine: String(printWeek) } }"
+        data-testid="print-day"
+      >
+        <Printer aria-hidden="true" />
+        Imprimer
+      </RouterLink>
+    </Button>
   </section>
 </template>
