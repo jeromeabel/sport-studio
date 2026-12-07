@@ -136,7 +136,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   });
 
   await step("données", async () => {
-    await go("/donnees");
+    await go("/parametres/donnees");
     await shot("donnees-vide");
     const input = page.getByTestId("file-input");
     await input.setInputFiles({
@@ -315,7 +315,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   });
 
   await step("données après séance", async () => {
-    await go("/donnees");
+    await go("/parametres/donnees");
     await shot("donnees-apres");
   });
 

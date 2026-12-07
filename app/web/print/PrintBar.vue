@@ -7,7 +7,7 @@ defineProps<{
 }>();
 defineEmits<{ select: [value: string] }>();
 const print = () => window.print();
-const { label: backLabel, to: backTo, go } = useBack({ name: "data" });
+const { label: backLabel, to: backTo, go } = useBack({ name: "settings-print" });
 </script>
 
 <template>

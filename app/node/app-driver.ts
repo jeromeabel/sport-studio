@@ -56,7 +56,7 @@ export async function importInPage(
   zip: Uint8Array,
   onReceived?: () => Promise<void>,
 ): Promise<void> {
-  await page.goto(url("/donnees"));
+  await page.goto(url("/parametres/donnees"));
   await page.getByTestId("file-input").setInputFiles({
     name: "bundle.zip",
     mimeType: "application/zip",

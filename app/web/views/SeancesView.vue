@@ -55,18 +55,5 @@ const groups = computed(() => {
         </li>
       </ul>
     </section>
-
-    <nav class="flex gap-4 border-t border-border pt-4">
-      <RouterLink
-        :to="{ name: 'calendar' }"
-        class="flex min-h-12 items-center underline underline-offset-4"
-        >Calendrier</RouterLink
-      >
-      <RouterLink
-        :to="{ name: 'data' }"
-        class="flex min-h-12 items-center underline underline-offset-4"
-        >Données</RouterLink
-      >
-    </nav>
   </section>
 </template>

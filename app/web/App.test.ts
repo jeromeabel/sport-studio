@@ -119,8 +119,8 @@ describe("App : lecture d'IndexedDB", () => {
     await router.isReady();
     const w = mount(App, { global: { plugins: [router, createPinia()] } });
     expect(w.text()).toContain("Chargement");
-    expect(w.text()).not.toContain("Aucun bundle");
-    await vi.waitFor(() => expect(w.text()).toContain("Aucun bundle"));
+    expect(w.text()).not.toContain("Aucune séance pour l'instant.");
+    await vi.waitFor(() => expect(w.text()).toContain("Aucune séance pour l'instant."));
   });
 });
 

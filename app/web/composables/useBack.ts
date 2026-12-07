@@ -27,6 +27,10 @@ export function parentOf(
       const date = isoDate(route.query.date);
       return date && date !== today ? { name: "day", params: { date } } : { name: "home" };
     }
+    case "data":
+    case "settings-prefs":
+    case "settings-print":
+      return { name: "settings" };
     default:
       return { name: "home" };
   }
@@ -37,7 +41,10 @@ const LABELS: Record<string, string> = {
   calendar: "Calendrier",
   seances: "Séances",
   programme: "Programme",
+  settings: "Paramètres",
   data: "Données",
+  "settings-prefs": "Réglages",
+  "settings-print": "Impression",
   seance: "Séance",
   entry: "Entrée",
   autre: "Autre chose",

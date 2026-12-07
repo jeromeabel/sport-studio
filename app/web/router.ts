@@ -7,7 +7,10 @@ import OtherView from "@/views/OtherView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
-import DataView from "@/views/DataView.vue";
+import SettingsView from "@/views/SettingsView.vue";
+import SettingsDataView from "@/views/SettingsDataView.vue";
+import SettingsPrefsView from "@/views/SettingsPrefsView.vue";
+import SettingsPrintView from "@/views/SettingsPrintView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintDay from "./print/PrintDay.vue";
@@ -41,7 +44,12 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/seances", name: "seances", component: SeancesView },
       { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", redirect: { name: "calendar" } },
-      { path: "/donnees", name: "data", component: DataView },
+      { path: "/parametres", name: "settings", component: SettingsView },
+      { path: "/parametres/donnees", name: "data", component: SettingsDataView },
+      { path: "/parametres/reglages", name: "settings-prefs", component: SettingsPrefsView },
+      { path: "/parametres/impression", name: "settings-print", component: SettingsPrintView },
+      // Le partage Android arrive ici avec `?shared=…` : la requête suit.
+      { path: "/donnees", redirect: (to) => ({ name: "data", query: to.query }) },
       {
         path: "/imprimer/seances",
         name: "print-seances",

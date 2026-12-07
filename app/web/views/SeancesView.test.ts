@@ -59,10 +59,8 @@ describe("SeancesView", () => {
     expect(w.findAll("[data-testid=seance-link]").map((l) => l.text())).toEqual(["Bureau"]);
   });
 
-  test("pied : Calendrier et Données, plus de Journal", async () => {
+  test("plus de pied : pas de navigation sous la liste", async () => {
     const w = await mountView();
-    const links = w.findAll("nav a");
-    expect(links.map((l) => l.text())).toEqual(["Calendrier", "Données"]);
-    expect(links.map((l) => l.attributes("href"))).toEqual(["/calendrier", "/donnees"]);
+    expect(w.find("nav").exists()).toBe(false);
   });
 });

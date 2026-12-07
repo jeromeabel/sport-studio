@@ -11,7 +11,7 @@ import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { SHARE_CACHE, SHARED_KEY, shareDeps } from "../share-target";
 import { appDeps, useAppStore } from "../stores/app";
-import DataView from "./DataView.vue";
+import SettingsDataView from "./SettingsDataView.vue";
 
 const json = (v: unknown) => strToU8(JSON.stringify(v));
 const b = bundleFixture;
@@ -35,7 +35,7 @@ async function mountView(url = "/") {
   const router = makeRouter(createMemoryHistory());
   await router.push(url);
   await router.isReady();
-  const w = mount(DataView, { global: { plugins: [router] } });
+  const w = mount(SettingsDataView, { global: { plugins: [router] } });
   await flushPromises();
   return { w, store, router };
 }
@@ -48,23 +48,18 @@ async function pick(w: Awaited<ReturnType<typeof mountView>>["w"], file: File, e
   await flushPromises();
 }
 
-describe("DataView", () => {
+describe("SettingsDataView", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
   });
 
-  test("affiche la version du build, pour vérifier la mise à jour du téléphone", async () => {
-    const { w } = await mountView();
-    expect(w.text()).toMatch(/Version \S+ · \d{4}-\d{2}-\d{2}/);
-  });
-
-  test("premier lancement : trois étapes pour obtenir un bundle", async () => {
+  test("premier lancement : trois étapes pour obtenir des séances", async () => {
     const { w } = await mountView();
     expect(w.get("[data-testid=empty]").findAll("li")).toHaveLength(3);
     expect(w.text()).toContain("pnpm compile");
   });
 
-  test("import valide : journal conservé, bundle affiché", async () => {
+  test("import valide : journal conservé, séances affichées", async () => {
     const { w } = await mountView();
     await pick(w, fileOf(validZip()), "[role=status]");
     expect(w.get("[role=status]").text()).toContain("Journal conservé.");
@@ -72,17 +67,7 @@ describe("DataView", () => {
     expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
   });
 
-  test("liens Imprimer : présents avec un bundle, absents sans", async () => {
-    const { w } = await mountView();
-    expect(w.find("[data-testid=print-links]").exists()).toBe(false);
-    await pick(w, fileOf(validZip()), "[role=status]");
-    expect(w.get("[data-testid=print-links]").findAll("a")).toHaveLength(3);
-    const jours = w.get("[data-testid=print-links]").findAll("a")[2]!;
-    expect(jours.text()).toBe("Jours");
-    expect(jours.attributes("href")).toBe("/imprimer/jour");
-  });
-
-  test("import invalide : titre d'échec et bundle précédent toujours affiché", async () => {
+  test("import invalide : titre d'échec et fichier précédent toujours affiché", async () => {
     const { w } = await mountView();
     await pick(w, fileOf(validZip()), "[role=status]");
     await pick(w, fileOf(strToU8("x")), "[role=alert]");
@@ -95,7 +80,7 @@ describe("DataView", () => {
   test("chargement : message de lecture, pas d'écran vide", async () => {
     appDeps.db = makeDb(crypto.randomUUID());
     setActivePinia(createPinia());
-    const w = mount(DataView, { global: { plugins: [makeRouter(createMemoryHistory())] } });
+    const w = mount(SettingsDataView, { global: { plugins: [makeRouter(createMemoryHistory())] } });
     expect(w.text()).toContain("Lecture des données");
     expect(w.find("[data-testid=empty]").exists()).toBe(false);
   });
@@ -132,7 +117,7 @@ describe("DataView", () => {
 
     test("shared=1 valide : rien d'écrit avant « Importer », puis importé", async () => {
       const store = fakeCaches(new Blob([validZip() as BlobPart]));
-      const { w, router } = await mountView("/donnees?shared=1");
+      const { w, router } = await mountView("/parametres/donnees?shared=1");
       await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
       expect(w.get("[data-testid=received]").text()).toContain("Fichier reçu");
       expect(w.get("[data-testid=received]").text()).toContain("semaine 2/4");
@@ -142,29 +127,28 @@ describe("DataView", () => {
       expect(w.find("[data-testid=current-bundle]").exists()).toBe(false);
 
       await w.get("[data-testid=confirm-import]").trigger("click");
-      await vi.waitFor(() => expect(w.text()).toContain("Bundle importé."));
+      await vi.waitFor(() => expect(w.text()).toContain("Séances importées."));
       expect(await appDeps.db.bundle.count()).toBe(1);
       expect(w.find("[data-testid=received]").exists()).toBe(false);
     });
 
-    test("fichier reçu : carte en tête, une seule action principale, celle d'Importer", async () => {
+    test("fichier reçu : en tête, une seule action pleine, « Confirmer »", async () => {
       fakeCaches(new Blob([validZip() as BlobPart]));
-      const { w } = await mountView("/donnees?shared=1");
+      const { w } = await mountView("/parametres/donnees?shared=1");
       await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
       const primaries = w.findAll("[data-size=primary-action]");
       expect(primaries).toHaveLength(1);
       expect(primaries[0]!.attributes("data-testid")).toBe("confirm-import");
-      const importBtn = () => w.findAll("button").filter((b) => b.text() === "Importer un bundle");
-      expect(importBtn()).toHaveLength(0);
+      expect(primaries[0]!.text()).toBe("Confirmer");
       const cards = w.findAll("section > div");
       expect(cards[0]!.attributes("data-testid")).toBe("received");
       await w.get("[data-testid=cancel-import]").trigger("click");
-      expect(importBtn()).toHaveLength(1);
+      expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
     });
 
     test("shared=1 puis « Annuler » : rien d'écrit", async () => {
       fakeCaches(new Blob([validZip() as BlobPart]));
-      const { w } = await mountView("/donnees?shared=1");
+      const { w } = await mountView("/parametres/donnees?shared=1");
       await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
       await w.get("[data-testid=cancel-import]").trigger("click");
       expect(w.get("[data-testid=notice]").text()).toBe("Import annulé.");
@@ -174,7 +158,7 @@ describe("DataView", () => {
 
     test("shared=1 invalide : erreurs affichées, pas de bouton Importer", async () => {
       fakeCaches(new Blob([strToU8("x") as BlobPart]));
-      const { w } = await mountView("/donnees?shared=1");
+      const { w } = await mountView("/parametres/donnees?shared=1");
       await vi.waitFor(() => expect(w.find("[role=alert]").exists()).toBe(true));
       expect(w.get("[role=alert]").text()).toContain("ce n'est pas un zip");
       expect(w.find("[data-testid=confirm-import]").exists()).toBe(false);
@@ -183,13 +167,13 @@ describe("DataView", () => {
 
     test("shared=1 sans entrée en cache : Aucun fichier reçu.", async () => {
       fakeCaches();
-      const { w } = await mountView("/donnees?shared=1");
+      const { w } = await mountView("/parametres/donnees?shared=1");
       expect(w.get("[data-testid=notice]").text()).toBe("Aucun fichier reçu.");
     });
 
     test("shared=0 : Aucun fichier reçu.", async () => {
       fakeCaches(new Blob([validZip() as BlobPart]));
-      const { w, router } = await mountView("/donnees?shared=0");
+      const { w, router } = await mountView("/parametres/donnees?shared=0");
       expect(w.get("[data-testid=notice]").text()).toBe("Aucun fichier reçu.");
       expect(router.currentRoute.value.query.shared).toBeUndefined();
     });
@@ -197,39 +181,9 @@ describe("DataView", () => {
     test("fichier partagé illisible : message en français", async () => {
       const store = fakeCaches();
       store.set(SHARED_KEY, { blob: () => Promise.reject(new Error("x")) } as unknown as Response);
-      const { w } = await mountView("/donnees?shared=1");
+      const { w } = await mountView("/parametres/donnees?shared=1");
       expect(w.get("[role=alert]").text()).toContain("Le fichier reçu n'a pas pu être lu.");
     });
-  });
-
-  test("réglages des conseils : quatre cases, sources grisées quand Conseils est décoché", async () => {
-    localStorage.clear();
-    const { w } = await mountView();
-    const box = (id: string) => w.get(`[data-testid=conseil-${id}]`);
-    expect(
-      ["all", "moi", "soignant", "coach"].map((id) =>
-        w.find(`[data-testid=conseil-${id}]`).exists(),
-      ),
-    ).toEqual([true, true, true, true]);
-    expect(box("moi").attributes("disabled")).toBeUndefined();
-    await box("all").setValue(false);
-    for (const id of ["moi", "soignant", "coach"]) {
-      expect(box(id).attributes("disabled")).toBeDefined();
-    }
-    expect(JSON.parse(localStorage.getItem("conseils")!).all).toBe(false);
-    localStorage.clear();
-  });
-  test("Réglages : un seul thème, choisir Sombre écrit localStorage.theme", async () => {
-    localStorage.clear();
-    const { w } = await mountView();
-    expect(w.find("[role=radiogroup][aria-label=Thème]").exists()).toBe(false);
-    expect(w.find("[role=radiogroup][aria-label=Affichage]").exists()).toBe(true);
-    await w.get("[data-testid=mode-dark]").trigger("click");
-    await flushPromises();
-    expect(JSON.parse(localStorage.getItem("theme")!)).toEqual({ mode: "dark" });
-    expect(w.get("[data-testid=mode-dark]").attributes("aria-checked")).toBe("true");
-    expect(w.get("[data-testid=mode-system]").attributes("aria-checked")).toBe("false");
-    localStorage.clear();
   });
 });
 
@@ -268,7 +222,7 @@ async function setup(entries: JournalEntry[]) {
   const router = makeRouter(createMemoryHistory());
   await router.push("/");
   await router.isReady();
-  const w = mount(DataView, { global: { plugins: [router] } });
+  const w = mount(SettingsDataView, { global: { plugins: [router] } });
   await flushPromises();
   return w;
 }
@@ -278,7 +232,7 @@ describe("Données : journal", () => {
     localStorage.clear();
   });
 
-  test("Copier en lignes copie les séances en lignes de vault", async () => {
+  test("Copier pour le tableau copie les séances en lignes de vault", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const w = await setup([seance("s1", "2026-11-24"), activity]);
@@ -321,10 +275,21 @@ describe("Données : journal", () => {
     expect(w.get("[data-testid=export-fact]").text()).toContain("dernier export le 26/11");
   });
 
-  test("un seul bouton principal : l'import", async () => {
+  test("un seul bouton plein dans chaque état (vide, fichier reçu, fichier présent → zéro)", async () => {
     const w = await setup([]);
-    expect(w.findAll("button.min-h-16")).toHaveLength(1);
-    expect(w.get("[data-testid=export]").classes()).not.toContain("min-h-16");
+    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
+    expect(w.get("[data-testid=import]").attributes("data-size")).toBe("primary-action");
+    expect(w.get("[data-testid=export]").attributes("data-size")).not.toBe("primary-action");
+    await pick(w, fileOf(validZip()), "[data-testid=current-bundle]");
+    expect(w.findAll("[data-size=primary-action]")).toHaveLength(0);
+    expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
+  });
+
+  test("le mot bundle n'apparaît que dans bundle.zip", async () => {
+    const w = await setup([]);
+    expect(w.text().replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);
+    await pick(w, fileOf(validZip()), "[data-testid=current-bundle]");
+    expect(w.text().replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);
   });
 
   test("partage en échec (hors annulation) : repli téléchargement", async () => {
