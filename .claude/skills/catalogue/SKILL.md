@@ -89,7 +89,8 @@ Illustration d'exercice au poids du corps, dans le même style et avec le même 
 1re image jointe : homme adulte, cheveux châtains courts, t-shirt bleu, short gris foncé, baskets
 bleues ; dessin vectoriel propre, contour sombre fin, aplats de couleur avec ombrage doux. Aucun
 blanc sur le personnage ni sur le matériel. Une seule personne, une seule posture, corps entier
-dans le cadre.
+dans le cadre. Une seule illustration : jamais d'affiche, de planche, de grille, de carte ni de
+titre. Une marge blanche tout autour : rien ne touche le bord, même en gros plan.
 Fond : blanc pur uni (#FFFFFF), pas de sol, pas d'ombre portée, pas de décor.
 Jamais de texte, de lettres, de chiffres, de flèches, de logo ni de filigrane.
 Matériel éventuel (chaise, élastique, mur…) dessiné dans le même style, en gris clair.
@@ -110,6 +111,10 @@ Reprendre uniquement la posture de la 2e image jointe ; ignorer ses couleurs, so
 Le reste du prompt et `pnpm exo:image` sont inchangés. Posture absente de la source : prompt
 sans image modèle.
 
+Image rendue en affiche ou avec un titre : redemander « une seule illustration, sans texte ni
+cadre » ; à défaut, recadrer la figure à la main avant `exo:image`. Deux temps dans une même
+image : la couper en deux.
+
 Un exercice à plusieurs temps (départ / arrivée, gauche / droite) = plusieurs images, une par
 posture, chacune avec son `label` dans `postures[]`.
 
@@ -121,11 +126,11 @@ affiche `<chemin> écrite (<l>×<h>, <n> Ko)`, suivi de ` — remplacée` si une
 
 | Message | À dire / corriger dans le prompt |
 | --- | --- |
-| `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Le fond n'est pas un blanc uni : dégradé, ombre, sol, ou figure trop coupée au bord. Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre, corps entier dans le cadre » |
+| `fond pas uni : regénérer avec le prompt du skill catalogue (fond blanc pur uni)` | Le fond n'est pas un blanc uni : dégradé, ombre, sol, ou figure trop coupée au bord. Insister sur « fond blanc pur uni #FFFFFF, aucun décor, aucun dégradé, aucune ombre, corps entier dans le cadre ». Gros plan coupé au bord (bras, table) : ajouter une marge blanche (`magick … -bordercolor white -border 60`) puis relancer |
 | `couleurs : regénérer avec le prompt du skill catalogue (gris uniquement)` | `--couleur` oublié : relancer avec `--couleur` (les postures sont en couleur) |
 | `faux damier : regénérer sur fond blanc uni` | Ne pas demander de transparence ; redemander « fond blanc pur uni » |
 | `image vide après détourage` | L'image est toute blanche ou toute de la couleur du fond : regénérer avec un personnage en couleur à contour sombre |
-| `pas un PNG` | Exporter ou enregistrer au format PNG |
+| `pas un PNG` | Gemini enregistre souvent en JPEG : convertir (`magick image.jpeg image.png`) |
 | `slug invalide (a-z, 0-9, -)` | Corriger le slug (minuscules, chiffres, tirets) |
 | `--posture : entier ≥ 2` | `--posture` prend un entier de 2 ou plus (la 1re image n'en a pas) |
 
