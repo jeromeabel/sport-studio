@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { useBack } from "../composables/useBack";
-defineProps<{
-  label: string;
-  options: { value: string; text: string }[];
-  selected: string | null;
-}>();
+withDefaults(
+  defineProps<{
+    label: string;
+    options: { value: string; text: string }[];
+    selected: string | null;
+    /** Faux : rien à envoyer à l'imprimante, le bouton disparaît. */
+    printable?: boolean;
+  }>(),
+  { printable: true },
+);
 defineEmits<{ select: [value: string] }>();
 const print = () => window.print();
 const { label: backLabel, to: backTo, go } = useBack({ name: "settings-print" });
@@ -33,6 +38,7 @@ const { label: backLabel, to: backTo, go } = useBack({ name: "settings-print" })
     </label>
     <slot />
     <button
+      v-if="printable"
       type="button"
       class="min-h-12 rounded-md bg-primary px-4 font-semibold text-primary-foreground"
       data-testid="print-button"

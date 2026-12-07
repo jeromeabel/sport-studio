@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseDay, parseMonth, parseWeek } from "./print-params";
+import { parseDay, parseMonth, parseSeance, parseWeek } from "./print-params";
 
 describe("parseWeek", () => {
   test("entier dans 1..weeks sinon repli", () => {
@@ -36,5 +36,14 @@ describe("parseDay", () => {
     expect(parseDay("lun", ["lun"])).toBe("lun");
     expect(parseDay("dim", ["lun"])).toBeNull();
     expect(parseDay(undefined, ["lun"])).toBeNull();
+  });
+});
+
+describe("parseSeance", () => {
+  test("chaîne non vide, sinon null", () => {
+    expect(parseSeance("renfo")).toBe("renfo");
+    expect(parseSeance("")).toBeNull();
+    expect(parseSeance(undefined)).toBeNull();
+    expect(parseSeance(["a", "b"])).toBeNull();
   });
 });

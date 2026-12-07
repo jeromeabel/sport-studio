@@ -354,6 +354,29 @@ describe("SeanceView", () => {
   });
 });
 
+describe("SeanceView, imprimer", () => {
+  test("Imprimer : bouton à bord, icône imprimante + libellé, vers print-seances avec seance et semaine", async () => {
+    const w = await mountSeance("/seance/renfo");
+    const link = w.get("[data-testid=print-seance]");
+    expect(link.text()).toBe("Imprimer");
+    expect(link.find("svg").exists()).toBe(true);
+    expect(link.classes()).toContain("border-border-strong");
+    expect(link.classes()).toContain("min-h-12");
+    expect(link.classes()).not.toContain("bg-primary");
+    expect(link.attributes("href")).toBe("/imprimer/seances?seance=renfo&semaine=4");
+  });
+
+  test("hors programme : seance seulement", async () => {
+    const w = await mountSeance("/seance/renfo", [], "2026-11-23", [], {
+      ...bundleFixture,
+      programme: null,
+    });
+    expect(w.get("[data-testid=print-seance]").attributes("href")).toBe(
+      "/imprimer/seances?seance=renfo",
+    );
+  });
+});
+
 describe("SeanceView, « Cette fois »", () => {
   const click = async (el: Element | null | undefined) => {
     (el as HTMLElement).click();

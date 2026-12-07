@@ -3,7 +3,7 @@ import ViewHeader from "@/components/ViewHeader.vue";
 import { returnTo } from "../composables/useBack";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Backpack, Star } from "@lucide/vue";
+import { Backpack, Printer, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
 import { pickAdjustment, plannedDose } from "../../domain/dose-view";
@@ -244,16 +244,30 @@ async function resetAdjust(): Promise<void> {
 
     <template v-else>
       <ViewHeader :title="seance.title">
-        <button
-          type="button"
-          data-testid="favorite"
-          :aria-pressed="isFavorite(slug)"
-          class="flex min-h-12 items-center gap-2 self-start rounded-full border border-border-strong px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
-          @click="toggle(slug)"
-        >
-          <Star class="size-5" aria-hidden="true" />
-          Favori
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button as-child variant="outline" size="xl">
+            <RouterLink
+              :to="{
+                name: 'print-seances',
+                query: { seance: slug, ...(week !== null && { semaine: String(week) }) },
+              }"
+              data-testid="print-seance"
+            >
+              <Printer aria-hidden="true" />
+              Imprimer
+            </RouterLink>
+          </Button>
+          <button
+            type="button"
+            data-testid="favorite"
+            :aria-pressed="isFavorite(slug)"
+            class="flex min-h-12 items-center gap-2 rounded-full border border-border-strong px-4 text-base aria-pressed:bg-foreground aria-pressed:text-background"
+            @click="toggle(slug)"
+          >
+            <Star class="size-5" aria-hidden="true" />
+            Favori
+          </button>
+        </div>
       </ViewHeader>
       <div class="flex flex-col gap-2">
         <p v-if="kit" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">

@@ -8,7 +8,7 @@ import { useAppStore } from "../stores/app";
 import PostureImg from "./PostureImg.vue";
 import PrintBar from "./PrintBar.vue";
 import PrintFoot from "./PrintFoot.vue";
-import { parseWeek } from "./print-params";
+import { parseSeance, parseWeek } from "./print-params";
 
 const DAY_ABBR: Record<Day, string> = {
   lun: "Lun",
@@ -28,8 +28,16 @@ const programme = computed(() => store.bundle?.programme ?? null);
 const week = computed(() =>
   parseWeek(route.query.semaine, programme.value?.weeks ?? null, store.currentWeek ?? 1),
 );
-const sheets = computed(() =>
-  store.bundle ? seanceSheets(store.bundle, week.value, store.adjustments) : [],
+/** `?seance=<slug>` : une seule fiche ; une séance inconnue ou sans étape cette semaine : aucune. */
+const only = computed(() => parseSeance(route.query.seance));
+const sheets = computed(() => {
+  if (!store.bundle) return [];
+  const all = seanceSheets(store.bundle, week.value, store.adjustments);
+  if (only.value === null) return all;
+  return all.filter((s) => s.slug === only.value && s.phases.length > 0);
+});
+const nothing = computed(
+  () => store.bundle !== null && only.value !== null && !sheets.value.length,
 );
 const range = computed(() =>
   programme.value && week.value !== null ? weeksLabel(blockWeeks(programme.value, week.value)) : "",
@@ -47,7 +55,10 @@ const options = computed(() =>
     text: `S${i + 1}`,
   })),
 );
-const select = (v: string) => void router.replace({ query: { semaine: v } });
+const select = (v: string) =>
+  void router.replace({
+    query: { ...(only.value !== null && { seance: only.value }), semaine: v },
+  });
 </script>
 
 <template>
@@ -56,11 +67,15 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
       label="Semaine"
       :options="options"
       :selected="week === null ? null : String(week)"
+      :printable="!nothing"
       @select="select"
     />
     <p v-if="!store.bundle" class="p-4">
       Importer d'abord les séances.
       <RouterLink :to="{ name: 'data' }" class="underline">Paramètres, Données</RouterLink>
+    </p>
+    <p v-else-if="nothing" class="p-4" data-testid="print-nothing">
+      Rien à imprimer pour cette séance.
     </p>
     <template v-else>
       <article v-for="sheet in sheets" :key="sheet.slug" class="print-sheet">

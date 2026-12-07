@@ -22,3 +22,8 @@ export function parseMonth(raw: unknown, months: string[], today: string): strin
 export function parseDay(raw: unknown, days: Day[]): Day | null {
   return typeof raw === "string" && (days as string[]).includes(raw) ? (raw as Day) : null;
 }
+
+/** Séance demandée (`?seance=`) : chaîne non vide, sinon `null` (= toutes les fiches). */
+export function parseSeance(raw: unknown): string | null {
+  return typeof raw === "string" && raw !== "" ? raw : null;
+}

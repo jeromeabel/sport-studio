@@ -125,4 +125,55 @@ describe("PrintSeances", () => {
     expect(w.text()).toContain("Zéro");
     expect(w.text()).toContain("Rien à faire cette semaine.");
   });
+
+  test("?seance=<slug> : une seule fiche", async () => {
+    const { w } = await mountView("/imprimer/seances?seance=renfo");
+    const sheets = w.findAll(".print-sheet");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]!.text()).toContain("Renfo");
+    expect(w.text()).not.toContain("Mobilité");
+  });
+
+  test("changer de semaine garde ?seance", async () => {
+    const { w, router } = await mountView("/imprimer/seances?seance=renfo&semaine=1");
+    await w.get("[data-testid=print-select]").setValue("2");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ seance: "renfo", semaine: "2" });
+    expect(w.findAll(".print-sheet")).toHaveLength(1);
+  });
+
+  test("slug inconnu : « Rien à imprimer pour cette séance. », data-images-expected=0", async () => {
+    const { w } = await mountView("/imprimer/seances?seance=nexistepas");
+    expect(w.text()).toContain("Rien à imprimer pour cette séance.");
+    expect(w.find(".print-sheet").exists()).toBe(false);
+    expect(w.find("[data-testid=back]").exists()).toBe(true);
+    expect(w.find("[data-testid=print-button]").exists()).toBe(false);
+    expect(w.get("[data-testid=print-root]").attributes("data-images-expected")).toBe("0");
+  });
+
+  test("séance connue sans étape cette semaine : même message", async () => {
+    appDeps.db = makeDb(crypto.randomUUID());
+    appDeps.today = () => "2026-11-25";
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    store.bundle = {
+      ...printBundle,
+      seances: [
+        {
+          slug: "z",
+          title: "Zéro",
+          phases: [{ title: "P", steps: [{ id: "a", label: "A", status: "paused" }] }],
+        },
+      ],
+    };
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/imprimer/seances?seance=z");
+    await router.isReady();
+    const w = mount(PrintSeances, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(w.text()).toContain("Rien à imprimer pour cette séance.");
+    expect(w.find(".print-sheet").exists()).toBe(false);
+    expect(w.get("[data-testid=print-root]").attributes("data-images-expected")).toBe("0");
+  });
 });
