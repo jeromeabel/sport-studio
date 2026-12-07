@@ -59,8 +59,8 @@ const select = (v: string) => void router.replace({ query: { semaine: v } });
       @select="select"
     />
     <p v-if="!store.bundle" class="p-4">
-      Importer d'abord un bundle (écran Données).
-      <RouterLink to="/donnees" class="underline">Données</RouterLink>
+      Importer d'abord les séances.
+      <RouterLink :to="{ name: 'data' }" class="underline">Paramètres, Données</RouterLink>
     </p>
     <template v-else>
       <article v-for="sheet in sheets" :key="sheet.slug" class="print-sheet">

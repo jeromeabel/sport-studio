@@ -59,11 +59,11 @@ describe("PrintMonth", () => {
 
   test("sans programme", async () => {
     const w = await mountView("/imprimer/mois", { ...printBundle, programme: null });
-    expect(w.text()).toContain("Aucun programme dans le bundle.");
+    expect(w.text()).toContain("Aucun programme dans les séances importées.");
   });
 
   test("sans bundle", async () => {
     const w = await mountView("/imprimer/mois", null);
-    expect(w.text()).toContain("Importer d'abord un bundle (écran Données).");
+    expect(w.text()).toContain("Importer d'abord les séances.");
   });
 });

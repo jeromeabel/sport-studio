@@ -81,7 +81,7 @@ describe("PrintSeances", () => {
 
   test("sans bundle : message d'import", async () => {
     const { w } = await mountView("/imprimer/seances", false);
-    expect(w.text()).toContain("Importer d'abord un bundle (écran Données).");
+    expect(w.text()).toContain("Importer d'abord les séances.");
     expect(w.find(".print-sheet").exists()).toBe(false);
   });
 

@@ -96,13 +96,13 @@ describe("PrintDay", () => {
 
   test("sans bundle : lien vers Données", async () => {
     const { w } = await mountView("/imprimer/jour", false);
-    expect(w.text()).toContain("Importer d'abord un bundle (écran Données).");
+    expect(w.text()).toContain("Importer d'abord les séances.");
     expect(w.find(".print-sheet").exists()).toBe(false);
   });
 
   test("bundle sans programme : message", async () => {
     const { w } = await mountView("/imprimer/jour", true, { ...printBundle, programme: null });
-    expect(w.text()).toContain("Aucun programme dans le bundle.");
+    expect(w.text()).toContain("Aucun programme dans les séances importées.");
     expect(w.find(".print-sheet").exists()).toBe(false);
   });
 });

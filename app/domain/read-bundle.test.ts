@@ -57,17 +57,17 @@ describe("readBundle", () => {
     [
       "fichier manquant",
       zipOf(omit(validFiles, "seances.json")),
-      "seances.json : absent du bundle",
+      "seances.json : absent du fichier",
     ],
     [
       "format inconnu",
       zipOf({ ...validFiles, "manifest.json": json({ ...bundleFixture.manifest, format: 3 }) }),
-      "format de bundle 3 non pris en charge (attendu : 2)",
+      "format de fichier 3 non pris en charge (attendu : 2)",
     ],
     [
       "posture manquante",
       zipOf(omit(validFiles, "postures/pompe.png")),
-      "postures/pompe.png : image absente du bundle",
+      "postures/pompe.png : image absente du fichier",
     ],
     [
       "JSON mal formé",

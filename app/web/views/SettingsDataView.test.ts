@@ -285,6 +285,15 @@ describe("Données : journal", () => {
     expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
   });
 
+  test("import invalide : aucun « bundle » hors de bundle.zip", async () => {
+    const w = await setup([]);
+    const bad = zipSync({ "manifest.json": json({ format: 3 }) });
+    await pick(w, fileOf(bad), "[role=alert]");
+    const text = w.get("[role=alert]").text();
+    expect(text).toContain("Import refusé");
+    expect(text.replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);
+  });
+
   test("le mot bundle n'apparaît que dans bundle.zip", async () => {
     const w = await setup([]);
     expect(w.text().replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);

@@ -116,10 +116,10 @@ const selectDay = (e: Event) => {
       </label>
     </PrintBar>
     <p v-if="!store.bundle" class="p-4">
-      Importer d'abord un bundle (écran Données).
-      <RouterLink to="/donnees" class="underline">Données</RouterLink>
+      Importer d'abord les séances.
+      <RouterLink :to="{ name: 'data' }" class="underline">Paramètres, Données</RouterLink>
     </p>
-    <p v-else-if="!programme" class="p-4">Aucun programme dans le bundle.</p>
+    <p v-else-if="!programme" class="p-4">Aucun programme dans les séances importées.</p>
     <p v-else-if="sheets.length === 0" class="p-4">Rien de prévu cette semaine.</p>
     <template v-else>
       <article

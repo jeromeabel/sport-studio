@@ -24,7 +24,7 @@ export function readBundle(zip: Uint8Array): ReadResult {
     const name = BUNDLE_FILES[field];
     const bytes = files[name];
     if (!bytes) {
-      errors.push(`${name} : absent du bundle`);
+      errors.push(`${name} : absent du fichier`);
       continue;
     }
     try {
@@ -40,7 +40,7 @@ export function readBundle(zip: Uint8Array): ReadResult {
     return {
       ok: false,
       errors: [
-        `format de bundle ${String(format)} non pris en charge (attendu : ${BUNDLE_FORMAT})`,
+        `format de fichier ${String(format)} non pris en charge (attendu : ${BUNDLE_FORMAT})`,
       ],
     };
   }
@@ -60,7 +60,7 @@ export function readBundle(zip: Uint8Array): ReadResult {
   const postures: Record<string, Uint8Array> = {};
   for (const path of new Set(bundle.exos.flatMap((e) => e.postures.map((p) => p.image)))) {
     const bytes = files[path];
-    if (!bytes) errors.push(`${path} : image absente du bundle`);
+    if (!bytes) errors.push(`${path} : image absente du fichier`);
     else postures[path] = bytes;
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, bundle, postures };
@@ -76,7 +76,7 @@ export type BundleSummary = {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 
-/** Ce que l'écran Données affiche d'un bundle ; `today` situe la semaine du programme. */
+/** Ce que l'écran Données affiche d'un fichier de séances ; `today` situe la semaine du programme. */
 export function summarize(bundle: Bundle, today: string): BundleSummary {
   const p = bundle.programme;
   const programme = p
