@@ -69,6 +69,23 @@ describe("isHeldDay", () => {
     expect(heldCounts({ bundle: b, entries: [stopped], today: "2026-11-25" }).week).toBe(0);
   });
 
+  test("séance `daily` seule un jour sans élément principal → tenu ; `quick` seule → non", () => {
+    const withDaily: Bundle = {
+      ...b,
+      seances: [
+        ...b.seances,
+        {
+          slug: "matin",
+          title: "Matin",
+          daily: true,
+          phases: b.seances.find((s) => s.slug === "bureau")!.phases,
+        },
+      ],
+    };
+    expect(isHeldDay("2026-11-24", [seance("2026-11-24", "matin")], withDaily)).toBe(true);
+    expect(isHeldDay("2026-11-24", [seance("2026-11-24", "bureau")], withDaily)).toBe(false);
+  });
+
   test("activité principale cochée « Fait » → tenu", () => {
     expect(isHeldDay("2026-11-25", [marche("2026-11-25")], b)).toBe(true);
     expect(isHeldDay("2026-11-25", [], b)).toBe(false);

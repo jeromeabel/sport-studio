@@ -237,6 +237,14 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("data"));
   });
 
+  test("accueil vide : pied avec Paramètres seulement (Réglages reste joignable)", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-23", bundle: null });
+    const links = w.findAll("nav[aria-label=Pied] a").map((a) => a.text());
+    expect(links).toEqual(["Paramètres"]);
+    await w.findAll("nav[aria-label=Pied] a")[0]!.trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
+  });
+
   describe("Pas aujourd'hui", () => {
     test("un tap : imprévu `dropped` sans raison, carte barrée, « Finalement, je la fais » efface", async () => {
       const { w, store } = await mountHome({ today: "2026-11-23" });

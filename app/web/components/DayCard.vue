@@ -163,7 +163,6 @@ const noteClass = computed(() =>
           type="button"
           variant="outline"
           size="xl"
-          class="border-border-strong bg-transparent"
           @click="emit('drop')"
           >{{ dropLabel }}</Button
         >

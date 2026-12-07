@@ -8,7 +8,7 @@ export type DailyRow = {
   slug: string;
   title: string;
   type?: SeanceType;
-  /** Une entrée séance non arrêtée ce jour-là. */
+  /** Suit `isItemDone` : une entrée séance non arrêtée (ou une activité `replaces` la séance) ce jour-là. */
   done: boolean;
   /** Entrée montrée (la dernière), pour ne pas la répéter dans « Aussi ». */
   entryId?: string;

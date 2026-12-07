@@ -498,7 +498,7 @@ describe("DayView", () => {
     expect(dailyFait(real.w).attributes("aria-pressed")).toBe("true");
   });
 
-  test("séance daily faite au lecteur puis déclarée le même jour : une rangée, seule la déclaration s'annule", async () => {
+  test("séance daily faite au lecteur puis déclarée le même jour : faite au lecteur : la bascule n'efface rien, la déclaration reste sous Aussi", async () => {
     const { w, store } = await mountDay(
       "2026-11-30",
       [

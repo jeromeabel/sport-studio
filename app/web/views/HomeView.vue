@@ -75,6 +75,16 @@ function onSelect(date: string): void {
       <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
         >Importer les séances</Button
       >
+      <nav
+        aria-label="Pied"
+        class="sticky bottom-0 mt-auto flex gap-6 border-t border-border bg-background pt-1"
+      >
+        <RouterLink
+          :to="{ name: 'settings' }"
+          class="flex min-h-12 items-center underline underline-offset-4"
+          >Paramètres</RouterLink
+        >
+      </nav>
     </div>
 
     <template v-else>
