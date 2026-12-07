@@ -442,6 +442,17 @@ describe("DayView", () => {
     );
   });
 
+  test("AlsoDone : line-clamp-2 sans block", async () => {
+    const { w } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo"),
+      seanceEntry("2026-11-30", "mixte"),
+      velo("2026-11-30"),
+    ]);
+    const spans = w.findAll("[data-testid=also] .line-clamp-2");
+    expect(spans.length).toBeGreaterThanOrEqual(4);
+    for (const s of spans) expect(s.classes()).not.toContain("block");
+  });
+
   test("AlsoDone sans détail : titre en texte, pas de contrôle", async () => {
     const { w } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo"),
@@ -621,7 +632,9 @@ describe("DayView", () => {
     test("jour hors programme, avant le premier jour du journal : bande présente, marques vides", async () => {
       const { w } = await mountDay("2026-06-10");
       expect(strip(w).findAll("button")).toHaveLength(7);
-      expect(w.findAll("[data-testid=week-strip] [data-mark=done]")).toHaveLength(0);
+      const marks = w.findAll("[data-testid=week-strip] [data-mark]");
+      expect(marks).toHaveLength(7);
+      for (const m of marks) expect(m.attributes("data-mark")).toBe("none");
       expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-mer");
     });
 

@@ -42,8 +42,8 @@ const lines = computed(() => {
         @click="router.push({ name: 'entry', params: { date, id: l.id } })"
       >
         <span class="min-w-0 flex-1">
-          <span class="line-clamp-2 block text-lg font-semibold">{{ l.title }}</span>
-          <span class="line-clamp-2 block text-sm">{{ l.sub }}</span>
+          <span class="line-clamp-2 text-lg font-semibold">{{ l.title }}</span>
+          <span class="line-clamp-2 text-sm">{{ l.sub }}</span>
         </span>
         <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
       </button>
