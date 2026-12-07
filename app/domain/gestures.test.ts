@@ -7,7 +7,6 @@ import {
   moveEntry,
   moveSuggestion,
   pauseCount,
-  pauseDots,
   planReplacementEntry,
   withNote,
 } from "./gestures.ts";
@@ -218,8 +217,5 @@ describe("pauses", () => {
       activityEntry({ date: LUN, label: "pause", now: NOW }),
     ];
     expect(pauseCount(entries, LUN, "pause")).toBe(2);
-  });
-  test("pauseDots", () => {
-    expect([0, 1, 2, 3, 5].map(pauseDots)).toEqual(["○ ○", "● ○", "● ●", "3", "5"]);
   });
 });

@@ -121,8 +121,3 @@ export function withNote(
 export function pauseCount(entries: JournalEntry[], date: string, slug: string): number {
   return entries.filter((e) => e.kind === "seance" && e.date === date && e.seance === slug).length;
 }
-
-export const pauseDots = (count: number): string =>
-  count >= 3
-    ? String(count)
-    : Array.from({ length: 2 }, (_, i) => (i < count ? "●" : "○")).join(" ");

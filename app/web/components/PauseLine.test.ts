@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { expect, test } from "vitest";
+import { Armchair } from "@lucide/vue";
+import { createMemoryHistory, createRouter } from "vue-router";
+import PauseLine from "./PauseLine.vue";
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: "/s", name: "s", component: { template: "<i/>" } }],
+});
+const mountLine = (interactive: boolean) =>
+  mount(PauseLine, {
+    props: {
+      title: "Bureau",
+      icon: Armchair,
+      label: "1 aujourd'hui",
+      interactive,
+      to: { name: "s" },
+    },
+    global: { plugins: [router] },
+  });
+
+test("titre-lien, compte en texte, « Fait » émet done", async () => {
+  const w = mountLine(true);
+  expect(w.get("a").text()).toBe("Bureau");
+  expect(w.text()).toContain("1 aujourd'hui");
+  await w.get("button").trigger("click");
+  expect(w.emitted("done")).toHaveLength(1);
+});
+
+test("non interactive : aucun bouton", () => {
+  expect(mountLine(false).find("button").exists()).toBe(false);
+});

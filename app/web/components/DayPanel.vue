@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, type Component } from "vue";
-import { useRouter } from "vue-router";
+import { computed, onUnmounted, ref, toRaw, type Component } from "vue";
+import { useRouter, type RouteLocationRaw } from "vue-router";
 import { cardSession, dayCard, type DayCard as Card } from "../../domain/day-card";
 import {
   activityEntry,
@@ -8,10 +8,9 @@ import {
   dropEntry,
   moveEntry,
   moveSuggestion,
-  pauseCount,
-  pauseDots,
   withNote,
 } from "../../domain/gestures";
+import { dailyRows, pauseRows, seanceDayState } from "../../domain/day-extras";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import type { Day } from "../../domain/schema";
@@ -26,9 +25,11 @@ import {
 import { Button } from "@/components/ui/button";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import DayCard from "@/components/DayCard.vue";
-import MiniCard from "@/components/MiniCard.vue";
+import DayRow from "@/components/DayRow.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
+import PauseLine from "@/components/PauseLine.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
+import UndoBanner from "@/components/UndoBanner.vue";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
@@ -164,49 +165,44 @@ type Mini = {
   title: string;
   icon: Component;
   done: boolean;
+  to?: RouteLocationRaw;
   seance?: string;
-  /** Entrée du jour que la mini-carte montre (la dernière) ; les autres restent à « Aussi ». */
+  /** Entrée du jour que la rangée montre (la dernière) ; les autres restent à « Aussi ». */
   entryId?: string;
   /** Dernière déclaration (« Fait ») de cette séance ce jour-là : seule annulable. */
   declaredId?: string;
   activity?: { activity: ActivityEntry["activity"]; label: string; entryId?: string };
 };
 
-/** Éléments secondaires : aujourd'hui et jours passés (les séances `quick` ont leur pause). */
+const seanceRoute = (slug: string): RouteLocationRaw => ({
+  name: "seance",
+  params: { slug },
+  query: { date: props.date },
+});
+
+/** Éléments secondaires du programme (jours à venir compris) ; `quick` et `daily` ont leur place. */
 const secondary = computed<Mini[]>(() => {
   const b = bundle.value;
-  if (!b || mode.value === "future") return [];
+  if (!b) return [];
   const main = mainItem.value;
   const date = props.date;
   return items.value
     .filter((item) => item !== main)
-    .filter((item) => !("seance" in item) || !b.seances.find((s) => s.slug === item.seance)?.quick)
+    .filter((item) => {
+      if (!("seance" in item)) return true;
+      const s = b.seances.find((x) => x.slug === item.seance);
+      return !s?.quick && !s?.daily;
+    })
     .map((item, i) => {
-      const done = isItemDone(item, date, store.journal);
       if ("seance" in item) {
         const s = b.seances.find((x) => x.slug === item.seance);
-        const same = (e: (typeof store.journal)[number]) =>
-          e.kind === "seance" && e.date === date && e.seance === item.seance;
-        const declaredEntry = store.journal.findLast(
-          (e) => same(e) && e.kind === "seance" && e.status === "declared",
-        );
-        // Arrêtée : ne tient pas la mini-carte, sa déclaration (« Fait ») reste annulable.
-        const real = store.journal.findLast(
-          (e) =>
-            same(e) && e.kind === "seance" && e.status !== "declared" && e.status !== "stopped",
-        );
-        const stopped = store.journal.findLast(
-          (e) => same(e) && e.kind === "seance" && e.status === "stopped",
-        );
-        const shown = real ?? declaredEntry ?? stopped;
         return {
           key: `${i}-${item.seance}`,
           title: titleOf(item.seance),
           icon: seanceIcon(s?.type),
-          done,
+          to: seanceRoute(item.seance),
           seance: item.seance,
-          ...(shown && { entryId: shown.id }),
-          ...(declaredEntry && !real && { declaredId: declaredEntry.id }),
+          ...seanceDayState(store.journal, date, item.seance),
         };
       }
       const mine = store.journal.filter(
@@ -221,7 +217,7 @@ const secondary = computed<Mini[]>(() => {
         key: `${i}-${item.activity}`,
         title: item.label,
         icon: activityIcon(item.activity),
-        done,
+        done: isItemDone(item, date, store.journal),
         ...(entry && { entryId: entry.id }),
         activity: {
           activity: item.activity,
@@ -232,25 +228,34 @@ const secondary = computed<Mini[]>(() => {
     });
 });
 
-/** Entrées déjà montrées par la carte ou une mini-carte : la page du jour ne les répète pas. */
-const shownIds = computed<string[]>(() => {
-  const ids = cardEntry.value ? [cardEntry.value.id] : [];
-  for (const m of secondary.value) if (m.entryId !== undefined) ids.push(m.entryId);
-  return ids;
+/** « Chaque jour » : séances `daily` (hors élément principal) puis pauses. */
+const daily = computed(() => {
+  const b = bundle.value;
+  if (!b) return [];
+  return dailyRows({
+    bundle: b,
+    entries: store.journal,
+    date: props.date,
+    today: today.value,
+    ...(mainSlug.value !== undefined && { mainSlug: mainSlug.value }),
+  });
+});
+const pauses = computed(() => {
+  const b = bundle.value;
+  if (!b) return [];
+  return pauseRows({ bundle: b, entries: store.journal, date: props.date, today: today.value });
 });
 
-const pauses = computed(() =>
-  isToday.value
-    ? (bundle.value?.seances ?? [])
-        .filter((s) => s.quick)
-        .map((s) => ({
-          slug: s.slug,
-          title: s.title,
-          icon: seanceIcon(s.type ?? "bureau"),
-          dots: pauseDots(pauseCount(store.journal, today.value, s.slug)),
-        }))
-    : [],
-);
+const canToggle = computed(() => mode.value !== "future");
+const secondaryTitle = computed(() => (isToday.value ? "Aussi aujourd'hui" : "Aussi prévu"));
+
+/** Entrées déjà montrées par la carte ou une rangée : la page du jour ne les répète pas. */
+const shownIds = computed<string[]>(() => {
+  const ids = cardEntry.value ? [cardEntry.value.id] : [];
+  for (const m of [...secondary.value, ...daily.value])
+    if (m.entryId !== undefined) ids.push(m.entryId);
+  return ids;
+});
 
 const busy = ref(false);
 async function once(fn: () => Promise<unknown>): Promise<void> {
@@ -404,14 +409,23 @@ function saveActivityNote(n: { durationMin?: number; note?: string }): void {
   );
 }
 
+/** Bascule « Fait » d'une séance : déclare, ou efface la dernière déclaration (jamais une séance faite au lecteur). */
+function toggleSeance(r: { slug: string; done: boolean; declaredId?: string }): void {
+  const date = props.date;
+  const id = r.declaredId;
+  if (r.done && id !== undefined) void once(() => store.removeEntry(id));
+  else if (!r.done)
+    void once(() => store.addEntry(declaredSeanceEntry({ date, seance: r.slug, now: now() })));
+}
+
 function onMiniDone(m: Mini): void {
   const date = props.date;
   if (m.seance !== undefined) {
-    const seance = m.seance;
-    const id = m.declaredId;
-    if (m.done && id !== undefined) void once(() => store.removeEntry(id));
-    else if (!m.done)
-      void once(() => store.addEntry(declaredSeanceEntry({ date, seance, now: now() })));
+    toggleSeance({
+      slug: m.seance,
+      done: m.done,
+      ...(m.declaredId && { declaredId: m.declaredId }),
+    });
     return;
   }
   const a = m.activity;
@@ -430,10 +444,30 @@ function onMiniDone(m: Mini): void {
   );
 }
 
+/** Bandeau « Annuler » de la dernière pause notée : 6 s, remises à zéro à chaque « Fait ». */
+const UNDO_MS = 6000;
+const undoId = ref<string | null>(null);
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
+const clearUndo = () => {
+  clearTimeout(undoTimer);
+  undoId.value = null;
+};
+onUnmounted(() => clearTimeout(undoTimer));
+
 function onPauseDone(slug: string): void {
-  void once(() =>
-    store.addEntry(declaredSeanceEntry({ date: today.value, seance: slug, now: now() })),
-  );
+  const entry = declaredSeanceEntry({ date: today.value, seance: slug, now: now() });
+  void once(async () => {
+    await store.addEntry(entry);
+    undoId.value = entry.id;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(clearUndo, UNDO_MS);
+  });
+}
+
+function onPauseUndo(): void {
+  const id = undoId.value;
+  clearUndo();
+  if (id !== null) void once(() => store.removeEntry(id));
 }
 </script>
 
@@ -473,43 +507,52 @@ function onPauseDone(slug: string): void {
       @undeclare="onUndeclare"
     />
 
-    <p
-      v-if="suggestion"
-      data-testid="suggestion"
-      class="flex flex-wrap items-center gap-x-2 text-muted-foreground"
-    >
-      <span>{{ suggestion.text }} ·</span>
-      <Button
-        type="button"
-        variant="link"
-        class="min-h-12 px-0 text-base text-foreground underline underline-offset-4"
-        @click="onMove"
-        >{{ suggestion.action }}</Button
-      >
-    </p>
+    <div v-if="suggestion" data-testid="suggestion" class="flex flex-col items-start gap-1">
+      <p class="text-muted-foreground">{{ suggestion.text }}</p>
+      <Button type="button" variant="outline" size="xl" @click="onMove">{{
+        suggestion.action
+      }}</Button>
+    </div>
 
-    <div v-if="secondary.length" data-testid="secondary" class="flex flex-col gap-2">
-      <MiniCard
+    <section v-if="secondary.length" data-testid="secondary" class="flex flex-col gap-2">
+      <h2 class="text-base font-semibold text-muted-foreground">{{ secondaryTitle }}</h2>
+      <DayRow
         v-for="m in secondary"
         :key="m.key"
         :title="m.title"
         :icon="m.icon"
         :done="m.done"
-        :hide-view="m.seance === undefined"
-        @view="m.seance !== undefined && goSeance(m.seance)"
-        @done="onMiniDone(m)"
+        :can-toggle="canToggle"
+        v-bind="m.to ? { to: m.to } : {}"
+        @toggle="onMiniDone(m)"
       />
-    </div>
+    </section>
 
-    <div v-for="p in pauses" :key="p.slug" data-testid="pause-bureau">
-      <MiniCard
+    <section v-if="daily.length || pauses.length" data-testid="daily" class="flex flex-col gap-2">
+      <h2 class="text-base font-semibold text-muted-foreground">Chaque jour</h2>
+      <DayRow
+        v-for="r in daily"
+        :key="r.slug"
+        :title="r.title"
+        :icon="seanceIcon(r.type)"
+        :done="r.done"
+        :to="seanceRoute(r.slug)"
+        :can-toggle="r.canToggle"
+        @toggle="toggleSeance(r)"
+      />
+      <PauseLine
+        v-for="p in pauses"
+        :key="p.slug"
+        data-testid="pause"
         :title="p.title"
-        :sub="p.dots"
-        :icon="p.icon"
-        @view="goSeance(p.slug)"
+        :icon="seanceIcon(p.type)"
+        :label="p.label"
+        :interactive="p.interactive"
+        :to="seanceRoute(p.slug)"
         @done="onPauseDone(p.slug)"
       />
-    </div>
+      <UndoBanner v-if="undoId !== null" text="Pause notée" @undo="onPauseUndo" />
+    </section>
 
     <slot :shown-ids="shownIds" />
 

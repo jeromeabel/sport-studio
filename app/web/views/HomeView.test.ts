@@ -330,35 +330,62 @@ describe("HomeView", () => {
     });
   });
 
-  test("pause bureau : « Fait » deux fois → ● ●, trois fois → 3, rien d'autre", async () => {
+  const pauseLine = (w: VueWrapper) => w.get("[data-testid=pause]");
+  const pauseFait = (w: VueWrapper) =>
+    pauseLine(w)
+      .findAll("button")
+      .find((b) => b.text() === "Fait")!;
+
+  test("pause : « Fait » ajoute une déclaration, le texte passe à « 1 aujourd'hui », un bandeau « Annuler » paraît", async () => {
     const { w, store } = await mountHome({ today: "2026-11-23" });
-    const pause = () => w.get("[data-testid=pause-bureau]");
-    expect(pause().text()).toContain("Bureau");
-    expect(pause().text()).toContain("○ ○");
-    const outside = () => w.text().replace(pause().text(), "");
-    const before = outside();
-    for (const n of [1, 2, 3]) {
-      await pause()
-        .findAll("button")
-        .find((b) => b.text() === "Fait")!
-        .trigger("click");
-      await vi.waitFor(() => expect(store.journal).toHaveLength(n));
-      await flushPromises();
-      if (n === 2) expect(pause().text()).toContain("● ●");
-    }
-    expect(pause().text()).toContain("3");
-    expect(store.journal.every((e) => e.kind === "seance" && e.status === "declared")).toBe(true);
-    expect(outside()).toBe(before);
+    expect(pauseLine(w).text()).toContain("Bureau · 0 aujourd'hui");
+    expect(w.find("[role=status]").exists()).toBe(false);
+    await pauseFait(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    expect(store.journal[0]).toMatchObject({ seance: "bureau", status: "declared" });
+    expect(pauseLine(w).text()).toContain("1 aujourd'hui");
+    expect(w.get("[role=status]").text()).toContain("Pause notée");
     expect(card(w).attributes("data-state")).toBe("planned");
   });
 
-  test("pause bureau « Voir » ouvre la séance de la pause", async () => {
+  test("deux « Fait » puis « Annuler » : « 1 aujourd'hui »", async () => {
+    const { w, store } = await mountHome({ today: "2026-11-23" });
+    for (const n of [1, 2]) {
+      await pauseFait(w).trigger("click");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(n));
+      await flushPromises();
+    }
+    expect(pauseLine(w).text()).toContain("2 aujourd'hui");
+    await w.get("[data-testid=undo]").trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    expect(pauseLine(w).text()).toContain("1 aujourd'hui");
+    expect(w.find("[role=status]").exists()).toBe(false);
+  });
+
+  test("le bandeau disparaît après 6 s", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { w, store } = await mountHome({ today: "2026-11-23" });
+      await pauseFait(w).trigger("click");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      await flushPromises();
+      expect(w.find("[role=status]").exists()).toBe(true);
+      vi.advanceTimersByTime(5900);
+      await flushPromises();
+      expect(w.find("[role=status]").exists()).toBe(true);
+      vi.advanceTimersByTime(200);
+      await flushPromises();
+      expect(w.find("[role=status]").exists()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("pause : le titre ouvre la séance de la pause", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23" });
-    await w
-      .get("[data-testid=pause-bureau]")
-      .findAll("button")
-      .find((b) => b.text() === "Voir")!
-      .trigger("click");
+    await pauseLine(w).get("a").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
     expect(router.currentRoute.value.params.slug).toBe("bureau");
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23" });
@@ -430,7 +457,7 @@ describe("HomeView", () => {
     });
   });
 
-  test("élément secondaire : mini-carte, « Fait » déclare la séance", async () => {
+  test("élément secondaire : rangée, « Fait » déclare la séance", async () => {
     const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
     const { w, store } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
     const mini = w.get("[data-testid=secondary]");
@@ -460,15 +487,11 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
   });
 
-  test("« Fait » : bascule (aria-pressed) sur une mini-carte, simple bouton sur la pause", async () => {
+  test("« Fait » : bascule (aria-pressed) sur une rangée, simple bouton sur la pause", async () => {
     const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
     const { w } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
     expect(miniDone(w).attributes("aria-pressed")).toBe("false");
-    const pause = w
-      .get("[data-testid=pause-bureau]")
-      .findAll("button")
-      .find((b) => b.text() === "Fait")!;
-    expect(pause.attributes("aria-pressed")).toBeUndefined();
+    expect(pauseFait(w).attributes("aria-pressed")).toBeUndefined();
   });
 
   test("élément secondaire fait au lecteur : « Fait » ne l'efface pas", async () => {

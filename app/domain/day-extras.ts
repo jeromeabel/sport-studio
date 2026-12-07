@@ -32,6 +32,24 @@ const seanceEntries = (entries: JournalEntry[], date: string, slug: string): Sea
     (e): e is SeanceEntry => e.kind === "seance" && e.date === date && e.seance === slug,
   );
 
+/** État d'une séance un jour donné : faite (réelle ou déclarée), entrée montrée, déclaration annulable. */
+export function seanceDayState(
+  entries: JournalEntry[],
+  date: string,
+  slug: string,
+): Pick<DailyRow, "done" | "entryId" | "declaredId"> {
+  const mine = seanceEntries(entries, date, slug);
+  const declared = mine.findLast((e) => e.status === "declared");
+  const real = mine.findLast((e) => e.status !== "declared" && e.status !== "stopped");
+  const stopped = mine.findLast((e) => e.status === "stopped");
+  const shown = real ?? declared ?? stopped;
+  return {
+    done: Boolean(real ?? declared),
+    ...(shown && { entryId: shown.id }),
+    ...(declared && !real && { declaredId: declared.id }),
+  };
+}
+
 /** Séances « chaque jour » du bundle (dans son ordre), sauf l'élément principal du jour. */
 export function dailyRows(a: {
   bundle: Bundle;
@@ -42,22 +60,13 @@ export function dailyRows(a: {
 }): DailyRow[] {
   return a.bundle.seances
     .filter((s) => s.daily && s.slug !== a.mainSlug)
-    .map((s) => {
-      const mine = seanceEntries(a.entries, a.date, s.slug);
-      const declared = mine.findLast((e) => e.status === "declared");
-      const real = mine.findLast((e) => e.status !== "declared" && e.status !== "stopped");
-      const stopped = mine.findLast((e) => e.status === "stopped");
-      const shown = real ?? declared ?? stopped;
-      return {
-        slug: s.slug,
-        title: s.title,
-        ...(s.type && { type: s.type }),
-        done: Boolean(real ?? declared),
-        ...(shown && { entryId: shown.id }),
-        ...(declared && !real && { declaredId: declared.id }),
-        canToggle: a.date <= a.today,
-      };
-    });
+    .map((s) => ({
+      slug: s.slug,
+      title: s.title,
+      ...(s.type && { type: s.type }),
+      ...seanceDayState(a.entries, a.date, s.slug),
+      canToggle: a.date <= a.today,
+    }));
 }
 
 /** Pauses (séances `quick`) : toutes aujourd'hui, seulement les faites un jour passé. */

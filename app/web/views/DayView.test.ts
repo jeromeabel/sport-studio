@@ -36,11 +36,46 @@ const bundle: Bundle = {
 
 const TODAY = "2026-12-02"; // mercredi
 
-async function mountDay(date: string, journal: JournalEntry[] = []) {
+/** Séance « chaque jour » du bundle de test (le studio fictif n'en porte pas). */
+const withDaily = (b: Bundle): Bundle => ({
+  ...b,
+  seances: [
+    ...b.seances,
+    {
+      slug: "matin",
+      title: "Mobilité du matin",
+      type: "mobilite",
+      daily: true,
+      phases: [{ title: "Corps", steps: [{ id: "cou", label: "Cou" }] }],
+    },
+  ],
+});
+/** Idem, et la semaine type cite « matin » en secondaire le lundi, en principal le mardi. */
+const withDailyCited = (b: Bundle, main = false): Bundle => {
+  const d = withDaily(b);
+  return {
+    ...d,
+    programme: {
+      ...d.programme!,
+      schedule: d.programme!.schedule.map((w) => ({
+        ...w,
+        days: {
+          ...w.days,
+          lun: {
+            items: [{ seance: "renfo", main: true }, { seance: "materiel" }, { seance: "matin" }],
+          },
+          ...(main && { mar: { items: [{ seance: "matin", main: true }] } }),
+        },
+      })),
+    },
+  };
+};
+
+async function mountDay(date: string, journal: JournalEntry[] = [], b: Bundle = bundle) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
-  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
   if (journal.length) await db.journal.bulkPut(journal);
   setActivePinia(createPinia());
   const store = useAppStore();
@@ -151,7 +186,7 @@ describe("DayView", () => {
     expect(card(w).text()).toContain("Renfo");
     expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
     expect(buttons(w, "Commencer")).toHaveLength(0);
-    expect(w.find("[data-testid=pause-bureau]").exists()).toBe(false);
+    expect(w.find("[data-testid=pause]").exists()).toBe(false);
     await tap(w, "Je l'ai faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({
@@ -220,26 +255,27 @@ describe("DayView", () => {
       seanceEntry("2026-11-30", "materiel"),
       velo("2026-11-30"),
     ]);
-    const secondary = w.get("[data-testid=secondary]");
+    const secondary = w.get("[data-testid=secondary]"); // rangée, titre « Aussi prévu »
     expect(secondary.text()).toContain("Matériel");
     expect(w.get("[data-testid=also]").text()).not.toContain("Matériel");
     expect(w.get("[data-testid=also]").text()).toContain("Vélo");
     expect(w.text().split("Matériel")).toHaveLength(2);
   });
 
-  test("jour à venir : Pas ce jour-là puis ligne « Vendredi est libre · La mettre vendredi »", async () => {
+  test("jour à venir : Pas ce jour-là puis texte « Vendredi est libre » et bouton « La mettre vendredi »", async () => {
     const { w, store } = await mountDay("2026-12-03");
     expect(full(w)).toHaveLength(0);
     expect(w.text()).toContain("Ne change que ce jour.");
-    // Jour à venir : ni éléments secondaires ni pauses.
-    expect(w.find("[data-testid=secondary]").exists()).toBe(false);
-    expect(w.find("[data-testid=pause-bureau]").exists()).toBe(false);
+    // Jour à venir : les secondaires se voient, sans « Fait » ; pas de pause.
+    expect(w.get("[data-testid=secondary]").text()).toContain("Mixte");
+    expect(w.findAll("button").filter((b) => b.text() === "Fait")).toHaveLength(0);
+    expect(w.find("[data-testid=pause]").exists()).toBe(false);
     await tap(w, "Pas ce jour-là");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ date: "2026-12-03", choice: "dropped" });
     await flushPromises();
     const line = w.get("[data-testid=suggestion]");
-    expect(line.text()).toMatch(/^Vendredi est libre ·\s*La mettre vendredi$/);
+    expect(line.text()).toMatch(/^Vendredi est libre\s*La mettre vendredi$/);
     await tap(w, "La mettre vendredi");
     await vi.waitFor(() =>
       expect(store.journal[0]).toMatchObject({ choice: "moved", to: "2026-12-04" }),
@@ -380,5 +416,129 @@ describe("DayView", () => {
   test("jour sans entrée : pas de section Aussi ce jour-là", async () => {
     const { w } = await mountDay("2026-11-30");
     expect(w.find("[data-testid=also]").exists()).toBe(false);
+  });
+
+  const dailyFait = (w: VueWrapper) =>
+    w
+      .get("[data-testid=daily]")
+      .findAll("button")
+      .find((b) => b.text() === "Fait")!;
+
+  test("intertitre « Aussi prévu » un autre jour, « Aussi aujourd'hui » seulement s'il y a un élément secondaire", async () => {
+    const past = (await mountDay("2026-11-30")).w; // lundi : renfo + matériel
+    expect(past.get("[data-testid=secondary]").get("h2").text()).toBe("Aussi prévu");
+    const none = (await mountDay("2026-12-01")).w; // mardi : rien
+    expect(none.text()).not.toContain("Aussi prévu");
+    expect(none.text()).not.toContain("Aussi aujourd'hui");
+  });
+
+  test("« Chaque jour » : la séance daily y est, avec lien et bascule", async () => {
+    const { w } = await mountDay("2026-11-30", [], withDaily(bundle));
+    const section = w.get("[data-testid=daily]");
+    expect(section.get("h2").text()).toBe("Chaque jour");
+    expect(section.text()).toContain("Mobilité du matin");
+    expect(section.get("a").attributes("href")).toBe("/seance/matin?date=2026-11-30");
+    expect(dailyFait(w).attributes("aria-pressed")).toBe("false");
+  });
+
+  test("séance daily citée en secondaire par le programme : une seule rangée, sous « Chaque jour »", async () => {
+    const { w } = await mountDay("2026-11-30", [], withDailyCited(bundle));
+    expect(w.text().split("Mobilité du matin")).toHaveLength(2);
+    expect(w.get("[data-testid=daily]").text()).toContain("Mobilité du matin");
+    expect(w.get("[data-testid=secondary]").text()).not.toContain("Mobilité du matin");
+  });
+
+  test("séance daily élément principal : grande carte, rien sous « Chaque jour »", async () => {
+    const { w } = await mountDay("2026-12-01", [], withDailyCited(bundle, true));
+    expect(card(w).text()).toContain("Mobilité du matin");
+    expect(w.find("[data-testid=daily]").exists()).toBe(false);
+  });
+
+  test("bundle sans séance daily ni quick : pas d'intertitre « Chaque jour »", async () => {
+    const b: Bundle = { ...bundle, seances: bundle.seances.filter((s) => !s.quick) };
+    const { w } = await mountDay("2026-11-30", [], b);
+    expect(w.text()).not.toContain("Chaque jour");
+  });
+
+  test("jour passé : bascule de la séance daily → entrée déclarée datée de ce jour", async () => {
+    const { w, store } = await mountDay("2026-11-30", [], withDaily(bundle));
+    await dailyFait(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "seance",
+      date: "2026-11-30",
+      seance: "matin",
+      status: "declared",
+    });
+    await flushPromises();
+    expect(dailyFait(w).attributes("aria-pressed")).toBe("true");
+  });
+
+  test("retaper la bascule efface la déclaration ; faite au lecteur : la bascule ne fait rien et reste pressée", async () => {
+    const { w, store } = await mountDay("2026-11-30", [], withDaily(bundle));
+    await dailyFait(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    await flushPromises();
+    await dailyFait(w).trigger("click");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+
+    const real = await mountDay(
+      "2026-11-30",
+      [seanceEntry("2026-11-30", "matin")],
+      withDaily(bundle),
+    );
+    expect(dailyFait(real.w).attributes("aria-pressed")).toBe("true");
+    await dailyFait(real.w).trigger("click");
+    await new Promise((r) => setTimeout(r, 100));
+    await flushPromises();
+    expect(real.store.journal).toHaveLength(1);
+    expect(dailyFait(real.w).attributes("aria-pressed")).toBe("true");
+  });
+
+  test("séance daily faite au lecteur puis déclarée le même jour : une rangée, seule la déclaration s'annule", async () => {
+    const { w, store } = await mountDay(
+      "2026-11-30",
+      [
+        seanceEntry("2026-11-30", "matin", { id: "r-1" }),
+        seanceEntry("2026-11-30", "matin", { id: "d-1", status: "declared", steps: [] }),
+      ],
+      withDaily(bundle),
+    );
+    expect(w.get("[data-testid=daily]").text().split("Mobilité du matin")).toHaveLength(2);
+    expect(dailyFait(w).attributes("aria-pressed")).toBe("true");
+    await dailyFait(w).trigger("click");
+    await new Promise((r) => setTimeout(r, 100));
+    await flushPromises();
+    expect(store.journal).toHaveLength(2); // faite au lecteur : rien ne s'efface
+    // La déclaration, elle, reste listée sous « Aussi ce jour-là ».
+    expect(w.get("[data-testid=also]").text()).toContain("Mobilité du matin");
+  });
+
+  test("jour à venir : secondaires et daily visibles, aucune bascule", async () => {
+    const { w } = await mountDay("2026-12-07", [], withDailyCited(bundle)); // lundi suivant
+    expect(w.get("[data-testid=secondary]").text()).toContain("Matériel");
+    expect(w.get("[data-testid=daily]").text()).toContain("Mobilité du matin");
+    expect(w.findAll("button").filter((b) => b.text() === "Fait")).toHaveLength(0);
+  });
+
+  test("jour passé avec deux pauses : texte « Bureau · 2 », aucun bouton ; sans pause : rien", async () => {
+    const two = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "bureau", { id: "b-1", status: "declared", steps: [] }),
+      seanceEntry("2026-11-30", "bureau", { id: "b-2", status: "declared", steps: [] }),
+    ]);
+    const line = two.w.get("[data-testid=pause]");
+    expect(line.text()).toContain("Bureau · 2");
+    expect(line.findAll("button")).toHaveLength(0);
+    const none = await mountDay("2026-11-30");
+    expect(none.w.find("[data-testid=pause]").exists()).toBe(false);
+  });
+
+  test("« Décaler » est un bouton à bord", async () => {
+    const { w } = await mountDay("2026-12-03");
+    await tap(w, "Pas ce jour-là");
+    await vi.waitFor(() => expect(w.find("[data-testid=suggestion]").exists()).toBe(true));
+    const b = w.get("[data-testid=suggestion] button");
+    expect(b.attributes("data-variant")).toBe("outline");
+    expect(b.classes()).toContain("min-h-12");
   });
 });
