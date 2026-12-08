@@ -6,6 +6,7 @@ import {
   parsePending,
   postureNumber,
   promptParts,
+  syncWithSuivi,
 } from "./posture-gen.ts";
 import { parseNote } from "./note.ts";
 
@@ -125,4 +126,37 @@ test("coût estimé : lot moitié prix", () => {
   expect(estimate("lite", 10, false)).toBeCloseTo(0.336);
   expect(estimate("lite", 10, true)).toBeCloseTo(0.168);
   expect(estimate("flash", 2, false)).toBeCloseTo(0.134);
+});
+
+test("une case retirée (- [-]) n'est plus une posture du suivi", () => {
+  const md = SUIVI.replace("- [ ] 1. `Danseur`", "- [-] 1. `Danseur`");
+  expect(parsePending(md).map((i) => i.key)).toEqual([
+    "equilibre-demi-lune-1",
+    "equilibre-demi-lune-2",
+  ]);
+});
+
+test("lot resynchronisé sur le suivi : texte, label et modèle à jour ; retirée ou cochée → à part", () => {
+  const [danseur, demiLune1, demiLune2] = parsePending(SUIVI);
+  const old = (i: typeof danseur) => ({
+    ...i!,
+    posture: "ancien texte",
+    model: null,
+    etat: "rejetee",
+  });
+  const edited = parsePending(
+    SUIVI.replace(
+      "debout sur une jambe, vue de profil.",
+      "debout sur une jambe, vue de trois quarts.",
+    ).replace("- [ ] 1. `Main sur une chaise`", "- [-] 1. `Main sur une chaise`"),
+  );
+  const { keep, retired } = syncWithSuivi([old(danseur), old(demiLune1), old(demiLune2)], edited);
+  expect(keep).toEqual([
+    {
+      ...danseur,
+      posture: "debout sur une jambe, vue de trois quarts.",
+      etat: "rejetee",
+    },
+  ]);
+  expect(retired.map((i) => i.key)).toEqual(["equilibre-demi-lune-1", "equilibre-demi-lune-2"]);
 });

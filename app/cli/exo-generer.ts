@@ -17,6 +17,7 @@ import {
   MODELS,
   parsePending,
   promptParts,
+  syncWithSuivi,
   type ModelChoice,
   type PostureItem,
 } from "../domain/posture-gen.ts";
@@ -38,7 +39,7 @@ const DEPENSES = join(LOTS, "depenses.tsv");
 const STYLE = "data/catalogue/renfo-pompe.png";
 const MAX = 200;
 
-type Etat = "attente" | "generee" | "posee" | "rejetee" | "refusee" | "erreur";
+type Etat = "attente" | "generee" | "posee" | "rejetee" | "refusee" | "erreur" | "retiree";
 type LotItem = PostureItem & { etat: Etat; raison?: string };
 type Lot = { id: string; modele: ModelChoice; style: string; batch?: string; items: LotItem[] };
 
@@ -49,7 +50,8 @@ const USAGE = `usage : pnpm exo:generer <commande>
   suivre [lot]                            état d'un lot ; terminé → images + planche
   poser <lot> [--sauf 2,5]                pose les images gardées (exo:image, note, case cochée)
   refaire <lot> [2,5] [--modele flash] [--oui]
-                                          regénère en direct les rejetées / refusées (ou les numéros donnés)
+                                          regénère en direct les rejetées / refusées (ou les numéros donnés),
+                                          texte et modèle relus dans le suivi ; case retirée (- [-]) → sautée
   planche <lot>                           refait les planches (modèle | générée), sans appel
   depenses                                total estimé des appels payés`;
 
@@ -260,8 +262,18 @@ async function main() {
   if (cmd === "poser") {
     const sauf = new Set((flag(args, "--sauf") ?? "").split(",").filter(Boolean).map(Number));
     const lot = readLot(args[0] ?? "");
+    const open = new Set(
+      parsePending(readFileSync(SUIVI, "utf8"))
+        .filter((p) => !p.done)
+        .map((p) => p.key),
+    );
     for (const [idx, item] of lot.items.entries()) {
       if (item.etat !== "generee") continue;
+      if (!open.has(item.key)) {
+        item.etat = "retiree";
+        console.log(`${idx + 1} ${item.key} : retirée du suivi, pas posée`);
+        continue;
+      }
       if (sauf.has(idx + 1)) {
         item.etat = "rejetee";
         continue;
@@ -314,9 +326,17 @@ async function main() {
     const oui = bool(args, "--oui");
     const lot = readLot(args[0] ?? "");
     const nums = (args[1] ?? "").split(",").filter(Boolean).map(Number);
-    const items = nums.length
+    let items = nums.length
       ? nums.map((n) => lot.items[n - 1]).filter((i): i is LotItem => !!i && i.etat !== "posee")
       : lot.items.filter((i) => ["rejetee", "refusee", "erreur"].includes(i.etat));
+    const { keep, retired } = syncWithSuivi(items, parsePending(readFileSync(SUIVI, "utf8")));
+    for (const i of retired) {
+      i.etat = "retiree";
+      console.log(`  ${lot.items.indexOf(i) + 1} ${i.key} — retirée du suivi, sautée`);
+    }
+    for (const k of keep) lot.items[lot.items.findIndex((i) => i.key === k.key)] = k;
+    if (retired.length) writeLot(lot);
+    items = keep;
     if (!items.length) return console.log("rien à refaire");
     for (const i of items)
       console.log(`  ${lot.items.indexOf(i) + 1} ${i.key}${i.raison ? ` — ${i.raison}` : ""}`);

@@ -53,6 +53,25 @@ export function parsePending(md: string): PostureItem[] {
   return out;
 }
 
+/**
+ * Postures d'un lot relues dans le suivi : label, modèle, texte et ligne à jour (`keep`) ;
+ * absente du suivi (case retirée `- [-]`) ou déjà cochée → `retired`.
+ */
+export function syncWithSuivi<T extends PostureItem>(
+  items: T[],
+  pending: PostureItem[],
+): { keep: T[]; retired: T[] } {
+  const open = new Map(pending.filter((p) => !p.done).map((p) => [p.key, p]));
+  const keep: T[] = [];
+  const retired: T[] = [];
+  for (const item of items) {
+    const p = open.get(item.key);
+    if (!p) retired.push(item);
+    else keep.push({ ...item, line: p.line, label: p.label, model: p.model, posture: p.posture });
+  }
+  return { keep, retired };
+}
+
 /** Coche la case de la ligne `line` ; refuse si ce n'est pas une case non cochée. */
 export function checkItem(md: string, line: number): string {
   const lines = md.split("\n");
