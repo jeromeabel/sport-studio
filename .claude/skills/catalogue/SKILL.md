@@ -6,8 +6,9 @@ description: Catalogue d'exercices du studio. Mode nouveau (« ajoute un exercic
 # catalogue
 
 Le skill **propose**, l'utilisateur **décide**. Il décrit une méthode : aucun fait du profil ne
-s'y écrit. Il n'écrit que dans `catalogue/` et `data/catalogue/` (note et PNG). Il n'appelle pas
-Gemini : l'utilisateur génère l'image lui-même et donne le chemin du PNG.
+s'y écrit. Il n'écrit que dans `catalogue/` et `data/catalogue/` (note et PNG). À la main,
+l'utilisateur génère l'image lui-même et donne le chemin du PNG ; en série, `pnpm exo:generer`
+appelle l'API Gemini (voir « Génération en série »), jamais sans `--oui` de l'utilisateur.
 
 Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conseil de traitement.
 
@@ -117,6 +118,28 @@ image : la couper en deux.
 
 Un exercice à plusieurs temps (départ / arrivée, gauche / droite) = plusieurs images, une par
 posture, chacune avec son `label` dans `postures[]`.
+
+## Génération en série (`pnpm exo:generer`)
+
+Pour les postures du suivi `data/travail/postures-a-generer.md` (cases `- [ ]`). Clé
+`GOOGLE_API_KEY` dans `.env.local` (ignoré par git), facturation active. Le prompt est celui
+ci-dessus (règles + 1re image de style + 2e image modèle s'il y en a une + ligne « Posture »),
+écrit dans `app/domain/posture-gen.ts`.
+
+1. `pnpm exo:generer envoyer --max 50` : liste et coût estimé, **rien envoyé**. Montrer le
+   coût ; lancer avec `--oui` seulement quand l'utilisateur l'a accepté. Par défaut modèle
+   `lite` en mode lot (le moins cher, moitié prix, rendu en quelques minutes à 24 h) ;
+   `--direct` pour tout de suite au plein tarif.
+2. `pnpm exo:generer suivre` : une fois terminé, images et planche numérotée
+   `data/travail/generees/<lot>/planche.png`. La relire (posture juste, un seul personnage, pas de
+   texte) et la montrer.
+3. `pnpm exo:generer poser <lot> --sauf 2,5` : les numéros rejetés par l'utilisateur restent à
+   refaire ; les autres passent par `exo:image --couleur`, entrent dans `postures[]` de la note
+   et sont cochés au suivi.
+4. `pnpm exo:generer refaire <lot>` : les rejetées, refusées ou en erreur, en direct avec le
+   modèle `flash` (meilleur sur les postures complexes, deux fois plus cher) ; `--oui` encore.
+5. `pnpm exo:generer depenses` : total estimé (le vrai montant est dans la console Google
+   Cloud).
 
 ## Refus de `pnpm exo:image`
 

@@ -10,3 +10,5 @@ dist/
 studio.config.json
 .superpowers/
 /.impeccable/
+.env
+.env.*
