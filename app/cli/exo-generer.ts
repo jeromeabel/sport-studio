@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
   appendFileSync,
 } from "node:fs";
@@ -113,6 +114,7 @@ function save(lot: Lot, item: LotItem, out: ImageOut) {
   const raw = join(dir, `${item.key}.recu`);
   writeFileSync(raw, out.bytes);
   execFileSync("magick", [raw, join(dir, `${item.key}.png`)]);
+  rmSync(raw);
   item.etat = "generee";
   delete item.raison;
 }
