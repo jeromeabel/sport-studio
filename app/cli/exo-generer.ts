@@ -50,6 +50,7 @@ const USAGE = `usage : pnpm exo:generer <commande>
   poser <lot> [--sauf 2,5]                pose les images gardées (exo:image, note, case cochée)
   refaire <lot> [2,5] [--modele flash] [--oui]
                                           regénère en direct les rejetées / refusées (ou les numéros donnés)
+  planche <lot>                           refait les planches (modèle | générée), sans appel
   depenses                                total estimé des appels payés`;
 
 function flag(args: string[], name: string): string | undefined {
@@ -119,33 +120,43 @@ function save(lot: Lot, item: LotItem, out: ImageOut) {
   delete item.raison;
 }
 
-/** Planche numérotée des images générées, pour la relecture. */
+/**
+ * Planches numérotées pour la relecture : par posture, l'image modèle (ou une case vide « sans
+ * modèle ») puis l'image générée ; 12 postures par planche (`planche-1.png`, …).
+ */
 function planche(lot: Lot) {
   const dir = lotDir(lot.id);
+  for (const f of readdirSync(dir)) if (/^planche(-\d+)?\.png$/.test(f)) rmSync(join(dir, f));
   const shown = lot.items
     .map((it, i) => ({ it, n: i + 1 }))
     .filter(({ it }) => existsSync(join(dir, `${it.key}.png`)) && it.etat !== "posee");
-  if (!shown.length) return;
-  const args = shown.flatMap(({ it, n }) => [
-    "-label",
-    `${n} · ${it.key} · ${it.label}`,
-    join(dir, `${it.key}.png`),
-  ]);
-  const out = join(dir, "planche.png");
-  execFileSync("magick", [
-    "montage",
-    ...args,
-    "-resize",
-    "300x300",
-    "-geometry",
-    "+6+6",
-    "-tile",
-    "5x",
-    "-pointsize",
-    "14",
-    out,
-  ]);
-  console.log(`planche : ${out}`);
+  for (let page = 0; page * 12 < shown.length; page++) {
+    const args = shown
+      .slice(page * 12, page * 12 + 12)
+      .flatMap(({ it, n }) => [
+        "-label",
+        it.model ? `${n} · modèle` : `${n} · sans modèle`,
+        it.model ? join(ROOT, it.model) : "xc:#eeeeee",
+        "-label",
+        `${n} · ${it.key}`,
+        join(dir, `${it.key}.png`),
+      ]);
+    const out = join(dir, `planche-${page + 1}.png`);
+    execFileSync("magick", [
+      "montage",
+      ...args,
+      "-resize",
+      "260x260",
+      "-geometry",
+      "260x260+6+6",
+      "-tile",
+      "6x",
+      "-pointsize",
+      "13",
+      out,
+    ]);
+    console.log(`planche : ${out}`);
+  }
 }
 
 async function direct(lot: Lot, items: LotItem[], modele: ModelChoice) {
@@ -315,6 +326,11 @@ async function main() {
     if (!oui) return console.log("rien envoyé : ajouter --oui pour lancer");
     await direct(lot, items, modele);
     planche(lot);
+    return;
+  }
+
+  if (cmd === "planche") {
+    planche(readLot(args[0] ?? ""));
     return;
   }
 

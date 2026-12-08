@@ -130,9 +130,10 @@ ci-dessus (règles + 1re image de style + 2e image modèle s'il y en a une + lig
    coût ; lancer avec `--oui` seulement quand l'utilisateur l'a accepté. Par défaut modèle
    `lite` en mode lot (le moins cher, moitié prix, rendu en quelques minutes à 24 h) ;
    `--direct` pour tout de suite au plein tarif.
-2. `pnpm exo:generer suivre` : une fois terminé, images et planche numérotée
-   `data/travail/generees/<lot>/planche.png`. La relire (posture juste, un seul personnage, pas de
-   texte) et la montrer.
+2. `pnpm exo:generer suivre` : une fois terminé, images et planches numérotées
+   `data/travail/generees/<lot>/planche-<n>.png` (12 postures par planche, image modèle ou case
+   « sans modèle » à gauche, image générée à droite ; `planche <lot>` les refait sans appel).
+   Relire contre la ligne « Posture » du suivi, qui l'emporte sur l'image modèle (vue, côté).
 3. `pnpm exo:generer poser <lot> --sauf 2,5` : les numéros rejetés par l'utilisateur restent à
    refaire ; les autres passent par `exo:image --couleur`, entrent dans `postures[]` de la note
    et sont cochés au suivi.
