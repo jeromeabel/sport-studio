@@ -7,7 +7,6 @@ import {
   Dumbbell,
   Footprints,
   HandFist,
-  HandHeart,
   HeartPulse,
   MoveHorizontal,
   PersonStanding,
@@ -30,7 +29,6 @@ export const SEANCE_TYPE_LABEL: Record<SeanceType, string> = {
   mobilite: "Mobilité",
   souplesse: "Souplesse",
   bureau: "Pause",
-  kine: "Kiné",
   cardio: "Cardio",
   equilibre: "Équilibre",
 };
@@ -40,7 +38,6 @@ const SEANCE_TYPE_ICON: Record<SeanceType, Component> = {
   mobilite: Rotate3d,
   souplesse: MoveHorizontal,
   bureau: Armchair,
-  kine: HandHeart,
   cardio: HeartPulse,
   equilibre: PersonStanding,
 };

@@ -93,7 +93,7 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 ## Séance (`data/seances/<slug>.md`)
 
 Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : « Chaque jour », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
-remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `kine` | `cardio` | `equilibre`),
+remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `cardio` | `equilibre`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
 compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Au
 studio, l'éditeur de séance les règle par deux listes : « Type » et « Version courte de » (vide =

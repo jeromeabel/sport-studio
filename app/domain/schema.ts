@@ -37,13 +37,16 @@ export type Day = z.infer<typeof Day>;
 export const EXERCISE_TYPES = ["renfo", "mobilite", "souplesse", "cardio", "equilibre"] as const;
 export type ExerciseType = (typeof EXERCISE_TYPES)[number];
 
-/** Types de séance : ceux des exercices, plus `bureau` (pause) et `kine`. */
+/**
+ * Types de séance : ceux des exercices, plus `bureau` (pause). Pas de `kine` : une séance donnée par
+ * le kiné se type par sa nature (mobilité, souplesse, renfo) ; la zone vient de ses exercices, la
+ * provenance d'un conseil `source: soignant`.
+ */
 export const SEANCE_TYPES = [
   "renfo",
   "mobilite",
   "souplesse",
   "bureau",
-  "kine",
   "cardio",
   "equilibre",
 ] as const;

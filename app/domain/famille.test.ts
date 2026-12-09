@@ -39,6 +39,10 @@ describe("types d'exercice", () => {
     expect(ExerciseFrontmatter.safeParse({ ...exo, type: "kine" }).success).toBe(false);
   });
 
+  test("kine n'est pas non plus un type de séance", () => {
+    expect((SEANCE_TYPES as readonly string[]).includes("kine")).toBe(false);
+  });
+
   test("bureau reste un type de séance", () => {
     expect(SEANCE_TYPES).toContain("bureau");
   });

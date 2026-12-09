@@ -132,7 +132,9 @@ describe("sameSeanceForm", () => {
   test("type et variantOf comparés", () => {
     expect(sameSeanceForm(form(), { ...form(), type: "renfo" })).toBe(false);
     expect(sameSeanceForm(form(), { ...form(), variantOf: "x" })).toBe(false);
-    expect(sameSeanceForm({ ...form(), type: "kine" }, { ...form(), type: "kine" })).toBe(true);
+    expect(sameSeanceForm({ ...form(), type: "souplesse" }, { ...form(), type: "souplesse" })).toBe(
+      true,
+    );
   });
 
   test("vides équivalents à absents", () => {

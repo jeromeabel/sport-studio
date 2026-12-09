@@ -323,7 +323,7 @@ describe("SeanceEditor : type et version courte", () => {
     return vi.mocked(api.saveNote).mock.calls.at(-1)![0].data as Record<string, unknown>;
   };
 
-  test("type : « — » puis les sept types ; choisir puis revenir à « — »", async () => {
+  test("type : « — » puis les six types ; choisir puis revenir à « — »", async () => {
     const { w } = await mountEditor("renfo-base");
     expect(options(w, "type")).toEqual([
       "—",
@@ -331,7 +331,6 @@ describe("SeanceEditor : type et version courte", () => {
       "Mobilité",
       "Souplesse",
       "Pause",
-      "Kiné",
       "Cardio",
       "Équilibre",
     ]);
