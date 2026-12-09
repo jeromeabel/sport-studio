@@ -8,8 +8,6 @@ export const TYPE_LABELS: Record<(typeof EXERCISE_TYPES)[number], string> = {
   renfo: "Renfo",
   mobilite: "Mobilité",
   souplesse: "Souplesse",
-  bureau: "Bureau",
-  kine: "Kiné",
   cardio: "Cardio",
   equilibre: "Équilibre",
 };

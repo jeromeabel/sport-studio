@@ -83,7 +83,7 @@ et affiche `fiches invalides : N` si une fiche est illisible ; la ligne concern�
 3. **Tri** (skill `sources`) : chaque exercice repéré est comparé au catalogue (`nouveau`,
    `doublon`, `enrichit`, `ajoute`, `refuse`) ; l'état passe à `triee` quand tout est tranché.
 4. **Skill `catalogue`** : crée ou enrichit la note d'exercice depuis la fiche (type parmi
-   `renfo`, `mobilite`, `souplesse`, `bureau`, `kine`, `cardio`, `equilibre`), avec sa posture.
+   `renfo`, `mobilite`, `souplesse`, `cardio`, `equilibre`), avec sa posture.
 
 États d'une source : `brute` (ajoutée) → `lue` (fiche écrite) → `triee` (exercices tranchés).
 

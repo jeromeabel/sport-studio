@@ -21,9 +21,21 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
-Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `bureau` |
-`kine` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `postures[]` (`{image, label}`,
+Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `postures[]` (`{image, label}`,
 vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des repères (cues), puis des notes.
+
+**Type et famille.** Le type dit la nature de l'exercice ; il range l'exercice dans une des quatre
+familles d'activité des repères de santé publique (OMS, Santé publique France, NHS). La famille se
+déduit du type, elle ne s'écrit pas dans la note. Un contexte (pause au bureau) ou une provenance
+(exercice montré par un kiné) n'est pas un type.
+
+| `type`      | Famille       |
+| ----------- | ------------- |
+| `cardio`    | endurance     |
+| `renfo`     | renforcement  |
+| `mobilite`  | souplesse (active, en mouvement) |
+| `souplesse` | souplesse (passive, tenue)       |
+| `equilibre` | équilibre     |
 
 **Matériel et lieu.** `equipment[]` liste le matériel à prévoir, sans doublon ; `place` indique où
 faire l'exercice (absent = partout). Le matériel décrit l'exercice pour n'importe qui ; ce que

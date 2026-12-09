@@ -30,7 +30,15 @@ export const DAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const;
 export const Day = z.enum(DAYS);
 export type Day = z.infer<typeof Day>;
 
-export const EXERCISE_TYPES = [
+/**
+ * Types d'exercice. Chacun relève d'une famille d'activité (voir `famille.ts`). `bureau` (un
+ * contexte) et `kine` (une provenance) n'en sont pas : ce ne sont pas des natures d'exercice.
+ */
+export const EXERCISE_TYPES = ["renfo", "mobilite", "souplesse", "cardio", "equilibre"] as const;
+export type ExerciseType = (typeof EXERCISE_TYPES)[number];
+
+/** Types de séance : ceux des exercices, plus `bureau` (pause) et `kine`. */
+export const SEANCE_TYPES = [
   "renfo",
   "mobilite",
   "souplesse",
@@ -39,9 +47,6 @@ export const EXERCISE_TYPES = [
   "cardio",
   "equilibre",
 ] as const;
-
-/** Types de séance : les mêmes que ceux des exercices (liste provisoire). */
-export const SEANCE_TYPES = EXERCISE_TYPES;
 export type SeanceType = (typeof SEANCE_TYPES)[number];
 
 export const EQUIPMENT = [
