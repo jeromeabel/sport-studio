@@ -20,6 +20,7 @@
     "exo:image": "tsx app/cli/exo-image.ts",
     "exo:generer": "tsx app/cli/exo-generer.ts",
     "postures:reprise": "tsx app/cli/postures-reprise.ts",
+    "covers:detour": "uv run -q tools/covers-detour.py",
     "captures": "tsx app/cli/captures.ts",
     "pdf": "tsx app/cli/pdf.ts",
     "send": "tsx app/cli/send.ts",

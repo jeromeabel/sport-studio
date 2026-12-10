@@ -32,7 +32,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:image`, `exo:generer`, `postures:reprise`, `leak-guard`, `captures`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:image`, `exo:generer`, `postures:reprise`, `covers:detour`, `leak-guard`, `captures`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -46,6 +46,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm exo:image <png> <slug> [--posture <n>] [--couleur]` | Posture sur fond transparent, recadrée, 768 px → `catalogue/` ou `data/catalogue/` |
 | `pnpm exo:generer <liste\|envoyer\|suivre\|poser\|refaire\|depenses>` | Postures du suivi générées par l'API Gemini (lot ou direct, `--oui` pour payer), planche, pose |
 | `pnpm postures:reprise [--ecrire]` | Détoure toutes les postures existantes (mode couleur), à sec par défaut |
+| `pnpm covers:detour <dossier> [--gap 6]` | Couvertures en trait → PNG transparents (`transparent/` aplats gardés, `transparent-traits/` traits seuls), via `uv` (`tools/covers-detour.py`) |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]` | Captures sombre/clair × 360×640 / 412×915 / 1440×900 → `data/captures/` (skill `captures`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
