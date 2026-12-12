@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { ChevronRight, NotebookPen } from "@lucide/vue";
+import { ArrowLeftRight, ChevronRight, NotebookPen, Play } from "@lucide/vue";
 import { cardSummary, DROP_LABEL, type DayCard, type DayMode } from "../../domain/day-card";
-import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { seanceCover } from "../lib/covers";
+import { activityIcon, iconOfSeance } from "../lib/seance-icons";
 import { Button } from "@/components/ui/button";
 
 /** `secondary` : une autre séance tourne, son « Reprendre » garde le seul bouton plein. */
@@ -35,9 +36,16 @@ const title = computed(() =>
 const icon = computed(() => {
   const s = subject.value;
   if (!s) return null;
-  return s.kind === "seance" ? seanceIcon(s.type) : activityIcon(s.activity);
+  return s.kind === "seance" ? iconOfSeance(s) : activityIcon(s.activity);
 });
-const summary = computed(() => cardSummary(props.card, props.mode));
+/** Couverture de la séance (lavis à l'encre) ; sans elle, la carte reste en texte, avec son icône. */
+const cover = computed(() =>
+  subject.value?.kind === "seance" ? seanceCover(subject.value) : null,
+);
+const overline = computed(() =>
+  subject.value?.kind === "activity" ? "Activité du jour" : "Séance du jour",
+);
+const summary = computed(() => cardSummary(props.card, props.mode, true));
 const inverted = computed(() => props.card.state === "done");
 /** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
 const muted = computed(() => props.card.state === "dropped" || props.card.state === "moved");
@@ -60,6 +68,37 @@ const titleTappable = computed(() => {
   if (state === "planned") return subject.value?.kind === "seance";
   return (state === "done" || state === "stopped") && !!props.viewable && !props.declared;
 });
+/** Le bouton principal : plein, sauf si une autre séance tourne déjà (`secondary`). */
+type Main = {
+  label: string;
+  event: "start" | "resume" | "declare" | "doneActivity";
+  plain?: boolean;
+  play?: boolean;
+};
+const main = computed<Main | null>(() => {
+  const { state } = props.card;
+  if (state === "planned" && isActivity.value && !isFuture.value)
+    return { label: "C'est fait", event: "doneActivity" };
+  if (state === "planned" && canStart.value && isToday.value)
+    return { label: "Commencer", event: "start", play: true };
+  if (state === "planned" && canStart.value && isPast.value)
+    return { label: "Je l'ai faite", event: "declare" };
+  if (state === "running" && isToday.value)
+    return { label: "Reprendre", event: "resume", plain: true, play: true };
+  if (resumeLabel.value)
+    return { label: resumeLabel.value, event: "resume", plain: true, play: true };
+  // Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue.
+  if (state === "stopped" && !isFuture.value) return { label: "Je l'ai faite", event: "declare" };
+  return null;
+});
+function onMain(): void {
+  const m = main.value;
+  if (!m) return;
+  if (m.event === "start") emit("start");
+  else if (m.event === "resume") emit("resume");
+  else if (m.event === "declare") emit("declare");
+  else emit("doneActivity");
+}
 const noteClass = computed(() =>
   inverted.value
     ? "border-background/60 bg-transparent text-background hover:bg-transparent hover:text-background"
@@ -71,8 +110,11 @@ const noteClass = computed(() =>
   <section
     data-testid="day-card"
     :data-state="card.state"
-    class="flex flex-col gap-3 rounded-2xl p-4"
-    :class="inverted ? 'bg-foreground text-background' : 'hover-tint bg-surface'"
+    class="relative flex flex-col gap-3 overflow-hidden rounded-2xl p-4"
+    :class="[
+      inverted ? 'bg-foreground text-background' : cover ? 'plate' : 'hover-tint bg-surface',
+      cover && 'min-h-46',
+    ]"
   >
     <template v-if="card.state === 'empty'">
       <p class="text-xl font-semibold">{{ summary }}</p>
@@ -87,93 +129,97 @@ const noteClass = computed(() =>
       </button>
     </template>
     <template v-else>
-      <div class="flex items-start gap-3">
-        <component :is="icon" v-if="icon" class="size-6 shrink-0" aria-hidden="true" />
+      <!-- Couverture : encre sur papier, à droite, coupée en bas ; décorative. -->
+      <div
+        v-if="cover"
+        data-testid="card-cover"
+        class="pointer-events-none absolute inset-y-0 right-0 w-[46%] bg-plate"
+        aria-hidden="true"
+      >
+        <img
+          :src="cover"
+          alt=""
+          class="size-full object-cover object-top pt-2"
+          :class="muted ? 'opacity-40' : ''"
+        />
+      </div>
+
+      <div class="relative flex items-start gap-3" :class="cover ? 'w-[58%]' : ''">
+        <component :is="icon" v-if="icon && !cover" class="size-6 shrink-0" aria-hidden="true" />
         <div class="min-w-0 flex-1">
+          <p
+            data-testid="card-overline"
+            class="text-sm font-semibold"
+            :class="inverted ? '' : 'text-muted-foreground'"
+          >
+            {{ overline }}
+          </p>
           <button
             v-if="titleTappable"
             type="button"
             data-testid="card-title"
-            class="flex min-h-12 w-full items-center gap-1 border-0 bg-transparent p-0 text-left text-xl font-semibold"
+            class="flex min-h-12 w-full items-center gap-1 border-0 bg-transparent p-0 text-left text-xl leading-tight font-bold"
             @click="emit('view')"
           >
-            <span class="min-w-0 flex-1">{{ title }}</span>
+            <span class="min-w-0">{{ title }}</span>
             <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
           </button>
-          <p v-else class="text-xl font-semibold" :class="muted ? 'text-muted-foreground' : ''">
+          <p v-else class="text-xl font-bold" :class="muted ? 'text-muted-foreground' : ''">
             {{ title }}
           </p>
-          <p class="text-base" :class="inverted ? '' : 'text-muted-foreground'">{{ summary }}</p>
+          <p v-if="summary" class="text-sm" :class="inverted ? '' : 'text-muted-foreground'">
+            {{ summary }}
+          </p>
         </div>
       </div>
 
-      <Button
-        v-if="card.state === 'planned' && isActivity && !isFuture"
-        type="button"
-        :variant="secondary ? 'outline' : 'default'"
-        size="primary-action"
-        @click="emit('doneActivity')"
-        >C'est fait</Button
-      >
-      <Button
-        v-else-if="card.state === 'planned' && canStart && isToday"
-        type="button"
-        :variant="secondary ? 'outline' : 'default'"
-        size="primary-action"
-        @click="emit('start')"
-        >Commencer</Button
-      >
-      <Button
-        v-else-if="card.state === 'planned' && canStart && isPast"
-        type="button"
-        :variant="secondary ? 'outline' : 'default'"
-        size="primary-action"
-        @click="emit('declare')"
-        >Je l'ai faite</Button
-      >
-      <Button
-        v-else-if="card.state === 'running' && isToday"
-        type="button"
-        variant="default"
-        size="primary-action"
-        @click="emit('resume')"
-        >Reprendre</Button
-      >
-      <Button
-        v-else-if="resumeLabel"
-        type="button"
-        variant="default"
-        size="primary-action"
-        @click="emit('resume')"
-        >{{ resumeLabel }}</Button
-      >
-      <!-- Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue. -->
-      <Button
-        v-else-if="card.state === 'stopped' && !isFuture"
-        type="button"
-        :variant="secondary ? 'outline' : 'default'"
-        size="primary-action"
-        @click="emit('declare')"
-        >Je l'ai faite</Button
-      >
+      <!-- Le bouton principal et « Autre chose » (⇄) sur une ligne, comme sur la maquette. -->
+      <div v-if="main" class="relative mt-auto flex items-center gap-2">
+        <Button
+          type="button"
+          :variant="secondary && !main.plain ? 'outline' : 'default'"
+          :size="cover ? 'xl' : 'primary-action'"
+          :class="cover ? 'px-3 text-base font-semibold' : 'flex-1'"
+          @click="onMain"
+        >
+          <Play v-if="main.play" class="size-5" aria-hidden="true" />
+          {{ main.label }}
+        </Button>
+        <button
+          v-if="card.state === 'planned'"
+          type="button"
+          data-testid="card-other"
+          class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
+          @click="emit('other')"
+        >
+          <ArrowLeftRight class="size-5" aria-hidden="true" />
+          <span class="sr-only">Autre chose</span>
+        </button>
+      </div>
 
       <!-- Activité : « Autre chose » seulement. Le titre à chevron remplace « Voir ». -->
-      <div v-if="card.state === 'planned'" class="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div
+        v-if="card.state === 'planned' && (!isActivity || !main)"
+        class="relative flex flex-wrap items-center gap-2"
+      >
         <Button
           v-if="!isActivity"
           type="button"
           variant="outline"
           size="xl"
+          class="px-3 text-base"
           @click="emit('drop')"
           >{{ dropLabel }}</Button
         >
         <button
+          v-if="!main"
           type="button"
-          class="flex min-h-12 items-center gap-1 text-lg"
+          data-testid="card-other"
+          class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
           @click="emit('other')"
         >
-          <span class="underline underline-offset-4">Autre chose</span>
-          <ChevronRight class="size-5" aria-hidden="true" />
+          <ArrowLeftRight class="size-5" aria-hidden="true" />
+          <span class="sr-only">Autre chose</span>
         </button>
       </div>
       <Button
@@ -181,28 +227,42 @@ const noteClass = computed(() =>
         type="button"
         variant="outline"
         size="xl"
+        class="relative mt-auto self-start px-3 text-base"
         @click="emit('undo')"
         >Finalement, je la fais</Button
       >
-      <template v-else-if="card.state === 'done' || card.state === 'stopped'">
+      <div
+        v-else-if="card.state === 'done' || card.state === 'stopped'"
+        class="relative flex flex-wrap items-center gap-2"
+        :class="main ? '' : 'mt-auto'"
+      >
         <Button
           v-if="card.state === 'done' && !isToday && declared"
           type="button"
           variant="outline"
           size="xl"
+          class="px-3 text-base"
           :class="noteClass"
           @click="emit('undeclare')"
           >Pas faite finalement</Button
         >
-        <Button type="button" variant="outline" size="xl" :class="noteClass" @click="emit('note')">
+        <Button
+          type="button"
+          variant="outline"
+          size="xl"
+          class="px-3 text-base"
+          :class="noteClass"
+          @click="emit('note')"
+        >
           <NotebookPen class="size-5" aria-hidden="true" />
           Ajouter une note
         </Button>
-      </template>
+      </div>
       <!-- Hors de la chaîne : l'aide ne dépend pas de l'ordre des branches. -->
       <p
         v-if="card.state === 'planned' && isFuture && !isActivity"
-        class="text-sm text-muted-foreground"
+        class="relative text-sm text-muted-foreground"
+        :class="cover ? 'w-[58%]' : ''"
       >
         Ne change que ce jour.
       </p>

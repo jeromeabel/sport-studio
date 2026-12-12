@@ -20,6 +20,8 @@ export type CardSubject =
       slug: string;
       title: string;
       type?: SeanceType;
+      /** Séance « chaque jour » : choisit la couverture (mobilité quotidienne). */
+      daily?: boolean;
       minutes?: number;
       exercises: number;
       kit: string;
@@ -112,6 +114,7 @@ export function dayCard(a: {
       slug,
       title: seance?.title ?? slug,
       ...(seance?.type !== undefined && { type: seance.type }),
+      ...(seance?.daily && { daily: true }),
       ...(seance?.minutes !== undefined && { minutes: seance.minutes }),
       exercises: steps.length,
       kit: formatKit(planEquipment(steps), planPlace(steps)),
@@ -271,7 +274,11 @@ export const DROP_LABEL: Record<DayMode, string> = {
 };
 
 /** Ligne sous le titre de la carte. */
-export function cardSummary(card: DayCard, mode: DayMode = "today"): string {
+/**
+ * Ligne de résumé. `short` (carte illustrée du jour, lot 14a) : « durée · matériel », sans le
+ * nombre d'exercices, que la fiche donne déjà.
+ */
+export function cardSummary(card: DayCard, mode: DayMode = "today", short = false): string {
   switch (card.state) {
     case "empty":
       return "Rien de prévu";
@@ -285,7 +292,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today"): string {
       const s = card.subject;
       return join([
         s.kind === "seance" && s.minutes !== undefined && `${s.minutes} min`,
-        s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
+        !short && s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
         card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);

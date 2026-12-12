@@ -44,3 +44,10 @@ test("bascule absente sans canToggle, émet toggle sinon", async () => {
   await w.get("button").trigger("click");
   expect(w.emitted("toggle")).toHaveLength(1);
 });
+
+test("ligne de détail (`sub`) sous le titre, seulement si elle est donnée", () => {
+  expect(mountRow({}).find("[data-testid=row-sub]").exists()).toBe(false);
+  const w = mountRow({ sub: "15 min" });
+  expect(w.get("[data-testid=row-sub]").text()).toBe("15 min");
+  expect(w.html()).not.toContain("truncate");
+});

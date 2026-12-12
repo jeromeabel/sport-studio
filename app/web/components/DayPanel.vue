@@ -30,7 +30,7 @@ import NoteSheet from "@/components/NoteSheet.vue";
 import PauseLine from "@/components/PauseLine.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import UndoBanner from "@/components/UndoBanner.vue";
-import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { activityIcon, dailyIcon, seanceIcon } from "../lib/seance-icons";
 import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
@@ -165,6 +165,7 @@ type Mini = {
   title: string;
   icon: Component;
   done: boolean;
+  sub?: string;
   to?: RouteLocationRaw;
   seance?: string;
   /** Entrée du jour que la rangée montre (la dernière) ; les autres restent à « Aussi ». */
@@ -200,6 +201,7 @@ const secondary = computed<Mini[]>(() => {
           key: `${i}-${item.seance}`,
           title: titleOf(item.seance),
           icon: seanceIcon(s?.type),
+          ...(s?.minutes !== undefined && { sub: `${s.minutes} min` }),
           to: seanceRoute(item.seance),
           seance: item.seance,
           ...seanceDayState(store.journal, date, item.seance),
@@ -525,7 +527,7 @@ function onPauseUndo(): void {
         :icon="m.icon"
         :done="m.done"
         :can-toggle="canToggle"
-        v-bind="m.to ? { to: m.to } : {}"
+        v-bind="{ ...(m.to && { to: m.to }), ...(m.sub && { sub: m.sub }) }"
         @toggle="onMiniDone(m)"
       />
     </section>
@@ -536,8 +538,9 @@ function onPauseUndo(): void {
         v-for="r in daily"
         :key="r.slug"
         :title="r.title"
-        :icon="seanceIcon(r.type)"
+        :icon="dailyIcon(r.type)"
         :done="r.done"
+        v-bind="r.minutes !== undefined ? { sub: `${r.minutes} min` } : {}"
         :to="seanceRoute(r.slug)"
         :can-toggle="r.canToggle"
         @toggle="toggleSeance(r)"

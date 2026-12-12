@@ -8,6 +8,7 @@ export type DailyRow = {
   slug: string;
   title: string;
   type?: SeanceType;
+  minutes?: number;
   /** Suit `isItemDone` : une entrée séance non arrêtée (ou une activité `replaces` la séance) ce jour-là. */
   done: boolean;
   /** Entrée montrée (la dernière), pour ne pas la répéter dans « Aussi ». */
@@ -21,8 +22,9 @@ export type PauseRow = {
   slug: string;
   title: string;
   type?: SeanceType;
+  minutes?: number;
   count: number;
-  /** « 2 aujourd'hui » (aujourd'hui) ou « 2 » (jour passé). */
+  /** « 2 aujourd'hui » (aujourd'hui) ou « 2 » (jour passé) ; la durée devant si la séance en a une (« 5 min · 2 aujourd'hui »). */
   label: string;
   interactive: boolean;
   lastDeclaredId?: string;
@@ -65,6 +67,7 @@ export function dailyRows(a: {
       slug: s.slug,
       title: s.title,
       ...(s.type && { type: s.type }),
+      ...(s.minutes !== undefined && { minutes: s.minutes }),
       ...seanceDayState(a.entries, a.date, s.slug),
       // Comme un élément du programme : une entrée qui la remplace (`replaces`) la tient aussi.
       done: isItemDone({ seance: s.slug }, a.date, a.entries),
@@ -92,8 +95,14 @@ export function pauseRows(a: {
         slug: s.slug,
         title: s.title,
         ...(s.type && { type: s.type }),
+        ...(s.minutes !== undefined && { minutes: s.minutes }),
         count,
-        label: isToday ? `${count} aujourd'hui` : String(count),
+        label: [
+          s.minutes !== undefined && `${s.minutes} min`,
+          isToday ? `${count} aujourd'hui` : String(count),
+        ]
+          .filter(Boolean)
+          .join(" · "),
         interactive: isToday,
         ...(last && { lastDeclaredId: last.id }),
       };

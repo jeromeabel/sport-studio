@@ -104,6 +104,8 @@ describe("dayCard", () => {
     expect(c.subject.minutes).toBe(35);
     expect(c.subject.title).toBe("Renfo");
     expect(cardSummary(c)).toBe("35 min · 9 exercices · matelas");
+    // Carte illustrée (lot 14a) : « durée · matériel ».
+    expect(cardSummary(c, "today", true)).toBe("35 min · matelas");
   });
 
   test("singulier et segments vides omis", () => {

@@ -138,15 +138,41 @@ describe("HomeView", () => {
     }
   });
 
-  test("un seul lien de date : « Lundi 23 novembre », vers le calendrier, avec chevron", async () => {
+  // Lot 14a : la date n'est plus un lien souligné à chevron ; « Aujourd'hui » en surtitre, la date
+  // au palier Headline, et un bouton d'icône de 48 px (« Calendrier ») ouvre le calendrier.
+  test("en-tête : « Aujourd'hui », « Lundi 23 novembre » en titre, bouton d'icône Calendrier", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23" });
+    const head = w.get("[data-testid=home-head]");
+    expect(head.text()).toContain("Aujourd'hui");
+    const date = w.get("[data-testid=today-date]");
+    expect(date.text()).toBe("Lundi 23 novembre");
+    expect(date.classes()).toEqual(expect.arrayContaining(["text-xl", "font-bold"]));
+    expect(date.classes()).not.toContain("underline");
+    expect(date.find("svg").exists()).toBe(false);
     const link = w.get("[data-testid=month]");
-    expect(link.text().replace(/\s+/g, " ").trim()).toBe("Lundi 23 novembre");
-    expect(link.classes()).toContain("min-h-12");
+    expect(link.attributes("aria-label")).toBe("Calendrier");
+    expect(link.text()).toBe("");
+    expect(link.classes()).toEqual(
+      expect.arrayContaining(["size-12", "border", "border-border-strong"]),
+    );
     expect(link.find("svg").exists()).toBe(true);
     expect(w.text()).not.toContain("lundi 23");
     await link.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("calendar"));
+  });
+
+  test("date longue (« Mercredi 30 septembre ») : entière, sur deux lignes au besoin, bouton fixe en haut", async () => {
+    const { w } = await mountHome({ today: "2026-09-30" });
+    const date = w.get("[data-testid=today-date]");
+    expect(date.text()).toBe("Mercredi 30 septembre");
+    // Ni coupe ni points de suspension : le texte passe à la ligne dans sa colonne.
+    for (const c of ["truncate", "line-clamp-1", "whitespace-nowrap", "overflow-hidden"])
+      expect(date.classes()).not.toContain(c);
+    expect(date.element.parentElement!.classList.contains("min-w-0")).toBe(true);
+    expect(w.get("[data-testid=home-head]").classes()).toContain("items-start");
+    const link = w.get("[data-testid=month]");
+    expect(link.classes()).toEqual(expect.arrayContaining(["size-12", "shrink-0"]));
+    expect(link.attributes("aria-label")).toBe("Calendrier");
   });
 
   test("accueil du jour : mois, date, une carte, un seul bouton plein, gestes et pied", async () => {
@@ -155,39 +181,11 @@ describe("HomeView", () => {
     expect(card(w).text()).toContain("Renfo");
     expect(full(w)).toHaveLength(1);
     expect(full(w)[0]!.text()).toBe("Commencer");
-    for (const t of ["Pas aujourd'hui", "Autre chose", "Programme", "Séances"])
-      expect(w.text()).toContain(t);
+    for (const t of ["Pas aujourd'hui", "Autre chose"]) expect(w.text()).toContain(t);
+    // Lot 14a : plus de pied de liens ; la navigation du bas vit dans App.vue (BottomNav).
+    expect(w.find("nav").exists()).toBe(false);
     for (const t of ["semaine", "Plus", "jours tenus", "manqué", "Imprévu"])
       expect(w.text()).not.toContain(t);
-  });
-
-  test("pied : Programme, Séances, Paramètres", async () => {
-    const { w, router } = await mountHome({ today: "2026-11-23" });
-    await tap(w, "Programme");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("programme"));
-    await router.push("/");
-    await flushPromises();
-    await tap(w, "Séances");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seances"));
-    await router.push("/");
-    await flushPromises();
-    await tap(w, "Paramètres");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
-  });
-
-  test("le pied reste visible : collé en bas, sur fond d'écran", async () => {
-    const { w } = await mountHome({ today: "2026-11-23" });
-    const pied = w.get("nav[aria-label='Pied']");
-    expect(pied.classes()).toEqual(
-      expect.arrayContaining([
-        "sticky",
-        "bottom-0",
-        "bg-background",
-        "border-t",
-        "border-border",
-        "pt-1",
-      ]),
-    );
   });
 
   test("titre et Autre chose", async () => {
@@ -224,7 +222,6 @@ describe("HomeView", () => {
     const { w } = await mountHome({ today: "2026-11-23", bundle: noProg });
     expect(card(w).text()).toContain("Rien de prévu");
     expect(buttons(w, "Programme")).toHaveLength(0);
-    expect(buttons(w, "Séances")).toHaveLength(1);
   });
 
   test("accueil vide : bouton « Importer les séances » vers la route data", async () => {
@@ -237,21 +234,10 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("data"));
   });
 
-  test("accueil vide : le pied est enfant direct de la section", async () => {
+  test("accueil vide : plus de pied, un seul bouton plein", async () => {
     const { w } = await mountHome({ today: "2026-11-23", bundle: null });
-    const nav = w.get("nav[aria-label=Pied]");
-    expect(nav.element.parentElement).toBe(w.get("section").element);
-    expect(nav.classes()).toContain("mt-auto");
-    expect(nav.classes()).toContain("sticky");
+    expect(w.find("nav").exists()).toBe(false);
     expect(full(w)).toHaveLength(1);
-  });
-
-  test("accueil vide : pied avec Paramètres seulement (Réglages reste joignable)", async () => {
-    const { w, router } = await mountHome({ today: "2026-11-23", bundle: null });
-    const links = w.findAll("nav[aria-label=Pied] a").map((a) => a.text());
-    expect(links).toEqual(["Paramètres"]);
-    await w.findAll("nav[aria-label=Pied] a")[0]!.trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
   });
 
   describe("Pas aujourd'hui", () => {
@@ -370,7 +356,9 @@ describe("HomeView", () => {
 
   test("pause : « Fait » ajoute une déclaration, le texte passe à « 1 aujourd'hui », un bandeau « Annuler » paraît", async () => {
     const { w, store } = await mountHome({ today: "2026-11-23" });
-    expect(pauseLine(w).text()).toContain("Bureau · 0 aujourd'hui");
+    // Lot 14a : titre et compte sur deux lignes (plus de « · » entre les deux).
+    expect(pauseLine(w).get("a span").text()).toBe("Bureau");
+    expect(pauseLine(w).get("[data-testid=row-sub]").text()).toBe("0 aujourd'hui");
     expect(w.find("[role=status]").exists()).toBe(false);
     await pauseFait(w).trigger("click");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -713,7 +701,7 @@ describe("HomeView", () => {
       expect(cur).toHaveLength(1);
       expect(cur[0]!.attributes("aria-current")).toBe("page");
       expect(cur[0]!.attributes("data-testid")).toBe("day-mer");
-      expect(cur[0]!.classes()).toContain("border-2");
+      expect(cur[0]!.classes()).toContain("bg-select"); // lot 14a : tuile inversée, plus de contour épais
     });
 
     test("plus de sélection : aucun jour pressé", async () => {

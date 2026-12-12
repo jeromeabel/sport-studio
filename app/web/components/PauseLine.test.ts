@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { expect, test } from "vitest";
-import { Armchair } from "@lucide/vue";
+import { Coffee } from "@lucide/vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import PauseLine from "./PauseLine.vue";
 
@@ -13,7 +13,7 @@ const mountLine = (interactive: boolean) =>
   mount(PauseLine, {
     props: {
       title: "Bureau",
-      icon: Armchair,
+      icon: Coffee,
       label: "1 aujourd'hui",
       interactive,
       to: { name: "s" },
@@ -23,7 +23,9 @@ const mountLine = (interactive: boolean) =>
 
 test("titre-lien, compte en texte, « Fait » émet done", async () => {
   const w = mountLine(true);
-  expect(w.get("a").text()).toBe("Bureau");
+  // Lot 14a : le lien porte le titre et la ligne de détail (rangée à contour).
+  expect(w.get("a span").text()).toBe("Bureau");
+  expect(w.get("[data-testid=row-sub]").text()).toBe("1 aujourd'hui");
   expect(w.text()).toContain("1 aujourd'hui");
   await w.get("button").trigger("click");
   expect(w.emitted("done")).toHaveLength(1);
