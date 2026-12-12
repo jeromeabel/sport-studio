@@ -11,7 +11,7 @@ const emit = defineEmits<{ "update:modelValue": [id: string] }>();
       type="button"
       :data-testid="`seg-${o.id}`"
       :aria-pressed="modelValue === o.id"
-      class="min-h-12 min-w-20 rounded-md px-3 text-base transition-colors duration-250"
+      class="min-h-12 min-w-20 rounded-md px-3 text-base transition-colors duration-(--duration-state)"
       :class="
         modelValue === o.id ? 'bg-foreground text-background font-semibold' : 'text-foreground'
       "

@@ -7,7 +7,6 @@ import {
   headDate,
   isSessionActive,
   msToNextMidnight,
-  sessionProgress,
   startedLabel,
 } from "./home.ts";
 
@@ -33,12 +32,6 @@ describe("home", () => {
 
   test("dateOfMs : date locale", () => {
     expect(dateOfMs(new Date(2026, 10, 9, 23, 30).getTime())).toBe("2026-11-09");
-  });
-
-  test("sessionProgress : étape courante bornée au plan", () => {
-    expect(sessionProgress(3, 12)).toBe("étape 4/12");
-    expect(sessionProgress(12, 12)).toBe("étape 12/12");
-    expect(sessionProgress(0, 0)).toBe("étape 0/0");
   });
 
   test("startedLabel : hier si la date est antérieure", () => {

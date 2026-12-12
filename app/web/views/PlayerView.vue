@@ -445,7 +445,7 @@ onMounted(async () => {
         @undo="player.undoSkip()"
         @note="openNote(player.lastSkip.value.step, false)"
       />
-      <p v-else class="m-auto text-lg text-player-muted">Enregistrement…</p>
+      <p v-else class="m-auto text-lg text-muted-foreground">Enregistrement…</p>
     </section>
 
     <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
@@ -462,7 +462,7 @@ onMounted(async () => {
             <Info class="size-6" aria-hidden="true" />
           </Button>
           <p
-            class="min-w-0 flex-1 truncate text-center text-base text-player-muted tabular-nums"
+            class="min-w-0 flex-1 truncate text-center text-base text-muted-foreground tabular-nums"
             data-testid="where"
           >
             {{ where }}
@@ -545,7 +545,7 @@ onMounted(async () => {
             {{ item?.step.label }}
           </h1>
           <p
-            class="text-player-muted"
+            class="text-muted-foreground"
             :class="showPlate || showHints ? 'text-base' : 'text-xl'"
             data-testid="dose"
           >
@@ -560,12 +560,16 @@ onMounted(async () => {
           <template v-if="!showHints && !next && cues.length">
             <p
               v-if="showPlate"
-              class="w-full truncate text-base text-player-muted"
+              class="w-full truncate text-base text-muted-foreground"
               data-testid="cue"
             >
               {{ cues[0] }}
             </p>
-            <ul v-else class="mt-1 flex flex-col text-lg text-player-muted" data-testid="cue-lines">
+            <ul
+              v-else
+              class="mt-1 flex flex-col text-lg text-muted-foreground"
+              data-testid="cue-lines"
+            >
               <li v-for="c in cues.slice(0, 3)" :key="c">{{ c }}</li>
             </ul>
           </template>
@@ -616,7 +620,7 @@ onMounted(async () => {
           <p class="player-timer" :class="{ 'opacity-40': paused }" data-testid="reps">
             {{ reps.big }}
           </p>
-          <p v-if="reps.range" class="text-lg text-player-muted">{{ reps.range }}</p>
+          <p v-if="reps.range" class="text-lg text-muted-foreground">{{ reps.range }}</p>
         </div>
         <p
           v-if="paused && !timed"
@@ -635,10 +639,12 @@ onMounted(async () => {
           </p>
           <p v-if="side" class="text-xl font-bold" data-testid="side">
             {{ side.now
-            }}<span v-if="side.then" class="font-normal text-player-muted"> · {{ side.then }}</span>
+            }}<span v-if="side.then" class="font-normal text-muted-foreground">
+              · {{ side.then }}</span
+            >
           </p>
           <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
-          <p v-if="next && !resting" class="text-lg text-player-muted" data-testid="upcoming">
+          <p v-if="next && !resting" class="text-lg text-muted-foreground" data-testid="upcoming">
             <span class="font-semibold">Ensuite : </span>
             <template v-if="next.kind === 'set'">{{ next.text }}</template>
             <template v-else>{{ next.step.step.label }}</template>
@@ -678,20 +684,21 @@ onMounted(async () => {
               <img :src="nextUrl" alt="" class="min-h-0 w-full flex-1 object-contain" />
             </div>
             <p class="min-w-0 flex-1" :class="{ 'pl-1': !nextUrl }">
-              <span class="block text-sm font-semibold tracking-widest text-player-muted uppercase"
+              <span
+                class="block text-sm font-semibold tracking-widest text-muted-foreground uppercase"
                 >Ensuite</span
               >
               <span class="block truncate text-lg font-semibold">{{ nextStep.step.label }}</span>
               <span
                 v-if="next.kind === 'set' || nextDose"
-                class="block truncate text-base text-player-muted"
+                class="block truncate text-base text-muted-foreground"
                 data-testid="upcoming-dose"
               >
                 {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
               </span>
               <span
                 v-if="next.kind === 'step' && kitOf(next.step)"
-                class="block truncate text-base text-player-muted"
+                class="block truncate text-base text-muted-foreground"
               >
                 À prévoir : {{ kitOf(next.step) }}
               </span>

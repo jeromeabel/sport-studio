@@ -8,14 +8,12 @@ import {
   type JournalEntry,
   type Pain,
 } from "./journal.ts";
-import { isStepPlayable } from "./player.ts";
 import { isHardLegStep } from "./rules.ts";
 import type { Day } from "./schema.ts";
 import {
   dayOf,
   effectiveItems,
   imprevuFor,
-  isItemDone,
   principalItem,
   programmeWeek,
   weekDates,
@@ -37,8 +35,6 @@ export type ImprevuOption =
   | { choice: "replaced"; replacement: string; label: string }
   | { choice: "rest"; label: "Repos" }
   | { choice: "dropped"; label: "Laisser tomber" };
-
-const MAX_LIGHT = 3;
 
 const dayName = (date: string): string => DAY_NAMES[dayOf(date)].toLowerCase();
 
@@ -88,45 +84,6 @@ export function moveTargets(a: {
     if (effectiveItems(planOf(d), d, entries, a.bundle).some((i) => "seance" in i)) return false;
     return !legs || (!hardOn(shiftDate(d, -1)) && !hardOn(shiftDate(d, 1)));
   });
-}
-
-/**
- * Choix proposés, dans l'ordre : décaler, séance légère (avec au moins une étape jouée ce jour-là),
- * repos (santé) ou laisser tomber. Séance légère seulement pour une séance d'aujourd'hui.
- * Hors programme (accès rapide, « Toutes les séances ») : seulement repos ou laisser tomber.
- */
-export function imprevuOptions(a: {
-  bundle: Bundle;
-  date: string;
-  today: string;
-  seance: string;
-  reason: ImprevuReason;
-  inProgramme: boolean;
-  entries: JournalEntry[];
-  painOver3: boolean;
-}): ImprevuOption[] {
-  const health = a.reason === "health";
-  const day = dayOf(a.date);
-  const moved: ImprevuOption[] = a.inProgramme
-    ? moveTargets(a).map((to) => ({ choice: "moved", to, label: `Décaler à ${dayName(to)}` }))
-    : [];
-  const replaced: ImprevuOption[] =
-    // Jour passé (clé manquée) : la séance légère serait faite aujourd'hui, pas ce jour-là.
-    health || a.painOver3 || !a.inProgramme || a.date !== a.today
-      ? []
-      : a.bundle.seances
-          .filter((s) => s.light && s.slug !== a.seance)
-          .filter((s) => s.phases.some((ph) => ph.steps.some((st) => isStepPlayable(st, day))))
-          .slice(0, MAX_LIGHT)
-          .map((s) => ({
-            choice: "replaced",
-            replacement: s.slug,
-            label: `Séance légère : ${s.title}`,
-          }));
-  const last: ImprevuOption = health
-    ? { choice: "rest", label: "Repos" }
-    : { choice: "dropped", label: "Laisser tomber" };
-  return [...moved, ...replaced, last];
 }
 
 /** Issue affichée : « Décalée à jeudi », « Remplacée par … », « Repos noté », « Laissée ». */
@@ -182,15 +139,4 @@ export function buildImprevuEntry(a: {
     ...(a.pain !== undefined && { pain: a.pain }),
     updatedAt: a.now ?? new Date().toISOString(),
   };
-}
-
-/**
- * « Annuler » un imprévu : aujourd'hui ou un jour passé de la semaine en cours (même fenêtre
- * que le bouton Imprévu d'un jour clé passé). Pas une séance décalée déjà faite à son jour
- * cible : l'imprévu a servi, l'effacer laisserait la séance faite hors de son jour.
- */
-export function canUndoImprevu(e: ImprevuEntry, today: string, entries: JournalEntry[]): boolean {
-  if (e.date > today || !weekDates(today).includes(e.date)) return false;
-  if (e.choice === "moved" && e.to && isItemDone({ seance: e.seance }, e.to, entries)) return false;
-  return true;
 }

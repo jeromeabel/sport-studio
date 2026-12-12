@@ -55,24 +55,6 @@ export function removeStep(s: SeanceFrontmatter, id: string): SeanceFrontmatter 
   return next;
 }
 
-export function updateStep(
-  s: SeanceFrontmatter,
-  id: string,
-  patch: Partial<Omit<Step, "id">>,
-): SeanceFrontmatter {
-  const next = structuredClone(s);
-  for (const p of next.phases) {
-    const st = p.steps.find((x) => x.id === id);
-    if (!st) continue;
-    const rec = st as Record<string, unknown>;
-    for (const [k, v] of Object.entries(structuredClone(patch))) {
-      if (v === undefined) delete rec[k];
-      else rec[k] = v;
-    }
-  }
-  return next;
-}
-
 export function moveStep(s: SeanceFrontmatter, id: string, dir: -1 | 1): SeanceFrontmatter {
   const next = structuredClone(s);
   const pi = next.phases.findIndex((p) => p.steps.some((st) => st.id === id));

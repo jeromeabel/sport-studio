@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSavoirNote, extractUrls, sourcesSection } from "./savoir.ts";
+import { checkSavoirNote, extractUrls } from "./savoir.ts";
 
 const URL_A = "https://www.has-sante.fr/a";
 const fmOf = (o: { origine?: string; source?: string } = {}) =>
@@ -129,13 +129,4 @@ describe("extractUrls", () => {
       "https://b.org/y",
     ]);
   });
-});
-
-describe("sourcesSection", () => {
-  it("jusqu'au titre ## suivant", () => {
-    const s = sourcesSection("a\n## Sources\nx\n## Autre\ny");
-    expect(s).toContain("x");
-    expect(s).not.toContain("y");
-  });
-  it("absente → null", () => expect(sourcesSection("a\n## Autre\nb")).toBeNull());
 });

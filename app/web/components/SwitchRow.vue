@@ -22,14 +22,14 @@ const emit = defineEmits<{ "update:modelValue": [on: boolean] }>();
       modelValue ? "Oui" : "Non"
     }}</span>
     <span
-      class="flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-250"
+      class="flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-(--duration-state)"
       :class="
         modelValue ? 'border-foreground bg-foreground' : 'border-border-strong bg-transparent'
       "
       aria-hidden="true"
     >
       <span
-        class="size-5 rounded-full transition-transform duration-250"
+        class="size-5 rounded-full transition-transform duration-(--duration-state)"
         :class="modelValue ? 'translate-x-5 bg-background' : 'bg-muted-foreground'"
       />
     </span>

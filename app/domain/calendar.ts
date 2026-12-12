@@ -116,13 +116,6 @@ export type CalDay = {
   mark: Mark;
   subject: MarkSubject | null;
 };
-export type CalWeek = {
-  monday: string;
-  month: string;
-  monthLabel: string | null;
-  days: CalDay[];
-};
-
 export type CalInput = {
   bundle: Bundle;
   entries: JournalEntry[];
@@ -164,36 +157,6 @@ export function dayCell(a: CalInput, date: string) {
   });
   const held = isHeldDay(date, a.entries, a.bundle);
   return { card, held, ...dayMark({ card, held, date, entries: a.entries, bundle: a.bundle }) };
-}
-
-export function calendarWeeks(a: CalInput): CalWeek[] {
-  const { from, to } = calendarRange(a);
-  const weeks: CalWeek[] = [];
-  for (let monday = from; monday <= to; monday = addDays(monday, 7)) {
-    const days: CalDay[] = [];
-    for (let i = 0; i < 7; i++) {
-      const date = addDays(monday, i);
-      const { mark, subject } = dayCell(a, date);
-      days.push({
-        date,
-        num: Number(date.slice(8)),
-        isToday: date === a.today,
-        past: date < a.today,
-        mark,
-        subject,
-      });
-    }
-    const month = monday.slice(0, 7);
-    const monthNum = Number(monday.slice(5, 7));
-    const label = monday === from || Number(monday.slice(8)) <= 7;
-    weeks.push({
-      monday,
-      month,
-      monthLabel: label ? capitalize(MONTHS_FR[monthNum - 1]!) : null,
-      days,
-    });
-  }
-  return weeks;
 }
 
 export type CalMonthDay = CalDay & { outside: boolean };

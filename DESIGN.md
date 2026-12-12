@@ -298,8 +298,8 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
   « Passer » (icône + libellé, jamais de bouton rond à icône seule).
 
 ### Mouvement
-- Durées : `--duration-fast` 100 ms (pression), `--duration-state` 200 ms (changement d'état),
-  `--duration-slow` 300 ms (entrée de feuille).
+- Durée : `--duration-state` 200 ms (pression, changement d'état) ; les feuilles gardent la durée
+  de leur composant.
 - Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; la barre (ou l'anneau) du minuteur avance en
   linéaire.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.

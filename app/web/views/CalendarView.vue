@@ -189,7 +189,7 @@ function open(date: string): void {
                 :data-outside="d.outside || undefined"
                 :aria-current="d.isToday ? 'date' : undefined"
                 :aria-label="cellLabel(d)"
-                class="flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-base leading-6 font-semibold transition-colors duration-250"
+                class="flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-base leading-6 font-semibold transition-colors duration-(--duration-state)"
                 :class="
                   d.isToday
                     ? 'bg-select text-select-foreground'

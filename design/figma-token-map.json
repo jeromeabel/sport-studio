@@ -13,7 +13,7 @@
     { "figma": "Couleur/border/default", "css": ["--border", "--timer-ring-track"] },
     { "figma": "Couleur/border/strong", "css": "--border-strong" },
     { "figma": "Couleur/text/foreground", "css": ["--foreground", "--select"] },
-    { "figma": "Couleur/text/muted", "css": ["--muted-foreground", "--player-muted"] },
+    { "figma": "Couleur/text/muted", "css": "--muted-foreground" },
     { "figma": "Couleur/accent/default", "css": ["--accent", "--ring", "--timer-ring"] },
     { "figma": "Couleur/accent/foreground", "css": "--accent-foreground" },
     { "figma": "Couleur/state/destructive", "css": "--destructive" },
@@ -63,9 +63,7 @@
   ],
   "ignore": {
     "code": {
-      "--duration-fast": "mouvement, pas de variable Figma",
       "--duration-state": "mouvement, pas de variable Figma",
-      "--duration-slow": "mouvement, pas de variable Figma",
       "--ease-state": "mouvement, pas de variable Figma"
     },
     "figma": {

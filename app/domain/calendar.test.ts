@@ -4,11 +4,9 @@ import {
   calendarList,
   calendarMonth,
   calendarRange,
-  calendarWeeks,
   dayDone,
   dayMark,
   weekCap,
-  type CalDay,
 } from "./calendar.ts";
 import type { DayCard } from "./day-card.ts";
 import { imprevuId, type JournalEntry } from "./journal.ts";
@@ -143,64 +141,10 @@ describe("calendarRange", () => {
   });
 });
 
-describe("calendarWeeks", () => {
-  const weeks = calendarWeeks(input(withProgramme("2026-11-02")));
-
-  test("mois en tête de la 1re semaine et de celle qui contient un 1er", () => {
-    expect(weeks.map((w) => w.monday)).toEqual([
-      "2026-11-02",
-      "2026-11-09",
-      "2026-11-16",
-      "2026-11-23",
-      "2026-11-30",
-      "2026-12-07",
-      "2026-12-14",
-    ]);
-    expect(weeks.map((w) => w.monthLabel)).toEqual([
-      "Novembre",
-      null,
-      null,
-      null,
-      null,
-      "Décembre",
-      null,
-    ]);
-  });
-
-  test("lundi 30 novembre : semaine sous Novembre, pas de titre Décembre", () => {
-    const nov30 = weeks.find((x) => x.monday === "2026-11-30")!;
-    expect(nov30.month).toBe("2026-11");
-    expect(nov30.monthLabel).toBeNull();
-    const dec7 = weeks.find((x) => x.monday === "2026-12-07")!;
-    expect(dec7.month).toBe("2026-12");
-    expect(dec7.monthLabel).toBe("Décembre");
-  });
-
-  test("semaine à cheval : titre du mois du lundi, suivante sous le nouveau mois", () => {
-    const w = calendarWeeks(input(withProgramme("2026-10-26"), [], "2026-11-02"));
-    expect(w[0]).toMatchObject({ monday: "2026-10-26", month: "2026-10", monthLabel: "Octobre" });
-    expect(w[0]!.days[6]!.date).toBe("2026-11-01");
-    expect(w.find((x) => x.monday === "2026-11-02")!.monthLabel).toBe("Novembre");
-    const autre = calendarWeeks(input(withProgramme("2026-10-12"), [], "2026-11-02"));
-    expect(autre.find((x) => x.monday === "2026-10-26")!.monthLabel).toBeNull();
-  });
-
-  test("1er du mois un lundi : titre sur cette semaine", () => {
-    const w = calendarWeeks(input(noProgramme, [], "2027-03-01"));
-    expect(w.find((x) => x.monday === "2027-03-01")).toMatchObject({
-      month: "2027-03",
-      monthLabel: "Mars",
-    });
-  });
-
-  test("première semaine affichée : toujours un titre", () => {
-    const w = calendarWeeks(input(noProgramme)); // lundi 30 novembre, pas un premier lundi
-    expect(w[0]!.monday).toBe("2026-11-30");
-    expect(w[0]!.monthLabel).toBe("Novembre");
-  });
-
+describe("calendarMonth : marques des jours", () => {
   test("une seule cellule aujourd'hui, jours passés marqués", () => {
-    const days = weeks.flatMap((w) => w.days);
+    const a = input(withProgramme("2026-11-02"));
+    const days = calendarMonth(a).weeks.flatMap((w) => w.days);
     expect(days.filter((d) => d.isToday).map((d) => d.date)).toEqual([TODAY]);
     expect(days.find((d) => d.date === "2026-11-02")?.past).toBe(true);
     expect(days.find((d) => d.date === "2026-12-01")?.mark).toBe("none"); // après la fin
@@ -216,8 +160,9 @@ describe("calendarWeeks", () => {
         choice: "dropped",
       },
     ];
-    const w = calendarWeeks(input(withProgramme("2026-11-02"), entries));
-    const day = w.flatMap((x) => x.days).find((d: CalDay) => d.date === "2026-11-09");
+    const a = input(withProgramme("2026-11-02"), entries);
+    const days = calendarMonth(a, "2026-11").weeks.flatMap((w) => w.days);
+    const day = days.find((d) => d.date === "2026-11-09");
     expect(day?.mark).toBe("dropped");
   });
 });

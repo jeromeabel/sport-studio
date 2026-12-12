@@ -35,7 +35,7 @@ const textOf = (d: StripDay): string =>
         type="button"
         :data-testid="`day-${d.key}`"
         :aria-current="d.date === selected ? 'page' : d.isToday ? 'date' : undefined"
-        class="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-250"
+        class="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-(--duration-state)"
         :class="[
           bare ? 'min-h-14' : 'min-h-20',
           d.date === selected

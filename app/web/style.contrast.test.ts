@@ -139,7 +139,6 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     for (const s of ["--state-work", "--state-rest", "--state-prep"]) {
       expect(ratio(t["--foreground"]!, t[s]!), `foreground sur ${s}`).toBeGreaterThanOrEqual(12);
       expect(ratio(t["--muted-foreground"]!, t[s]!), `muted sur ${s}`).toBeGreaterThanOrEqual(7);
-      expect(ratio(t["--player-muted"]!, t[s]!), `player-muted sur ${s}`).toBeGreaterThanOrEqual(7);
     }
   });
   it(`${label} : contours de contrôle ≥ 3:1 (contour fort, bouton plein, anneaux)`, () => {
@@ -235,9 +234,7 @@ describe("cascade", () => {
       "--ease-state",
     ])
       expect(dark[k], k).toBeTruthy();
-    expect(dark["--duration-fast"]).toBe("100ms");
     expect(dark["--duration-state"]).toBe("200ms");
-    expect(dark["--duration-slow"]).toBe("300ms");
   });
   it("« fait » par inversion : plus de --state-done", () => {
     expect(source).not.toMatch(/--(color-)?state-done/);

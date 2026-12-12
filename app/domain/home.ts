@@ -61,11 +61,6 @@ export function msToNextMidnight(ms: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - ms;
 }
 
-/** « étape 4/12 » : `stepIndex` part de 0 ; borné à la longueur du plan. */
-export function sessionProgress(stepIndex: number, length: number): string {
-  return `étape ${Math.min(stepIndex + 1, length)}/${length}`;
-}
-
 const dayNumber = (date: string): number => {
   const [y, m, d] = date.split("-").map(Number);
   return Math.round(Date.UTC(y!, m! - 1, d!) / 86_400_000);

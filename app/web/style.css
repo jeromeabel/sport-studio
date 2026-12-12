@@ -6,7 +6,7 @@
  * « Fait » = inversion (fond `--foreground`, texte `--background`), jamais de vert de réussite ni de
  * rouge d'échec ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
  * `--border` est décoratif ; tout contour de contrôle prend `--border-strong`.
- * `--state-work/rest/prep` et `--player-muted` servent le lecteur actuel (retirés en 11c).
+ * `--state-work/rest/prep` : fond du lecteur, lus par `PlayerView` selon l'état.
  * Une seule famille : Atkinson Hyperlegible Next (variable, latin, auto-hébergée).
  * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts), fond / surface / surface-2 :
  *  sombre : texte 17,0 / 15,6 / 13,4, atténué 10,2 / 9,4 / 8,1, texte sur accent 9,3,
@@ -51,7 +51,6 @@
   --state-work: oklch(0.17 0.008 70); /* = background */
   --state-rest: oklch(0.25 0.03 200); /* #0e2627 */
   --state-prep: oklch(0.27 0.012 70); /* = surface-2 */
-  --player-muted: oklch(0.8 0.016 75); /* = muted-foreground */
   --timer-ring: oklch(0.78 0.13 60); /* = accent */
   --timer-ring-track: oklch(0.38 0.014 70); /* = border */
   --scrim: oklch(0 0 0 / 0.6);
@@ -67,9 +66,7 @@
   --plate-action: oklch(0.63 0.16 50); /* #d36614 */
   --plate-action-foreground: oklch(0.17 0.02 60); /* #160d07 */
   --radius: 1rem;
-  --duration-fast: 100ms;
   --duration-state: 200ms;
-  --duration-slow: 300ms;
   --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -95,7 +92,6 @@
     --state-work: oklch(0.975 0.006 80); /* = background */
     --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
     --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
-    --player-muted: oklch(0.4 0.014 70); /* = muted-foreground */
     --timer-ring: oklch(0.45 0.115 45); /* = accent */
     --timer-ring-track: oklch(0.86 0.01 75); /* = border */
     --scrim: oklch(0 0 0 / 0.5);
@@ -121,7 +117,6 @@
   --state-work: oklch(0.975 0.006 80); /* = background */
   --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
   --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
-  --player-muted: oklch(0.4 0.014 70); /* = muted-foreground */
   --timer-ring: oklch(0.45 0.115 45); /* = accent */
   --timer-ring-track: oklch(0.86 0.01 75); /* = border */
   --scrim: oklch(0 0 0 / 0.5);
@@ -158,22 +153,16 @@
   --color-input: var(--border-strong);
   --color-ring: var(--ring);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-primary: var(--accent);
   --color-primary-foreground: var(--accent-foreground);
   --color-secondary: var(--surface-2);
   --color-secondary-foreground: var(--foreground);
   --color-destructive: var(--destructive);
-  --color-state-work: var(--state-work);
-  --color-state-rest: var(--state-rest);
-  --color-state-prep: var(--state-prep);
   --color-state-caution: var(--state-caution);
-  --color-player-muted: var(--player-muted);
   --color-timer-ring: var(--timer-ring);
   --color-timer-ring-track: var(--timer-ring-track);
   --color-scrim: var(--scrim);
   --color-plate: var(--plate);
-  --color-plate-raised: var(--plate-raised);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --font-sans:
