@@ -49,6 +49,16 @@ function save(): void {
       <Button type="button" variant="default" size="primary-action" @click="save"
         >C'est fait</Button
       >
+      <Button
+        type="button"
+        variant="ghost"
+        size="xl"
+        class="self-center"
+        data-testid="sheet-cancel"
+        @click="open = false"
+      >
+        Annuler
+      </Button>
     </DialogContent>
   </Dialog>
 </template>

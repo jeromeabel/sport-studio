@@ -74,4 +74,12 @@ describe("NoteSheet, passer cet exercice", () => {
     await click(document.querySelector('[data-testid="pain-6"]'));
     expect(byText("Passer cet exercice")).toBeUndefined();
   });
+
+  test("poignée en tête, comme les autres feuilles", async () => {
+    mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
+    await flushPromises();
+    expect(document.querySelector("[data-testid=note-sheet] [data-testid=sheet-handle]")).not.toBe(
+      null,
+    );
+  });
 });

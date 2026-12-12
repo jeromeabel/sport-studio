@@ -45,4 +45,14 @@ describe("ActivitySheet", () => {
     await click(byText("C'est fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, note: "bien" }]);
   });
+
+  test("poignée et « Annuler » : ferme sans rien enregistrer, un seul bouton plein", async () => {
+    const w = sheet();
+    await flushPromises();
+    expect(document.querySelector("[data-testid=sheet-handle]")).not.toBeNull();
+    expect(document.querySelectorAll("[data-size=primary-action]")).toHaveLength(1);
+    await click(byText("Annuler"));
+    expect(w.emitted("save")).toBeUndefined();
+    expect(w.emitted("update:open")?.[0]).toEqual([false]);
+  });
 });

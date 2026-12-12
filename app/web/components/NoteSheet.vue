@@ -4,6 +4,7 @@ import { HEALTH_LINE } from "../../domain/imprevu";
 import PainScale from "./PainScale.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import SheetHandle from "./SheetHandle.vue";
 
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{
@@ -42,6 +43,7 @@ function saveAndSkip(): void {
       data-testid="note-sheet"
       class="top-auto bottom-0 left-0 max-h-[90dvh] max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
+      <SheetHandle />
       <DialogTitle>Ajouter une note</DialogTitle>
       <DialogDescription class="sr-only">Un mot et, si besoin, la douleur.</DialogDescription>
       <label class="flex flex-col gap-1">

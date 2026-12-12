@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import SheetHandle from "./SheetHandle.vue";
 
 const open = defineModel<boolean>("open", { required: true });
 /** `adjustable` : réglage « Ajuster les doses sur le téléphone » (coupé par défaut). */
@@ -26,6 +27,7 @@ function pick(e: "stop" | "adjust"): void {
       data-testid="player-menu"
       class="top-auto bottom-0 left-0 max-h-[90dvh] max-w-none translate-x-0 translate-y-0 gap-3 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
+      <SheetHandle />
       <DialogTitle>Séance</DialogTitle>
       <DialogDescription class="sr-only">Arrêter la séance, son et vibration.</DialogDescription>
       <div class="flex flex-col gap-3">
