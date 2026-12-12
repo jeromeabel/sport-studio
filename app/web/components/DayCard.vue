@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { ArrowLeftRight, Check, ChevronRight, NotebookPen, Play } from "@lucide/vue";
-import { cardSummary, cardTitleTier, type DayCard, type DayMode } from "../../domain/day-card";
+import {
+  cardReplaces,
+  cardSummary,
+  cardTitleTier,
+  type DayCard,
+  type DayMode,
+} from "../../domain/day-card";
 import { seanceCover } from "../lib/covers";
 import { activityIcon, iconOfSeance } from "../lib/seance-icons";
 import { Button } from "@/components/ui/button";
@@ -47,6 +53,8 @@ const overline = computed(() =>
   subject.value?.kind === "activity" ? "Activité du jour" : "Séance du jour",
 );
 const summary = computed(() => cardSummary(props.card, props.mode, true));
+/** « à la place de … » : sur sa propre ligne, sous le résumé. */
+const replacesLine = computed(() => cardReplaces(props.card));
 const inverted = computed(() => props.card.state === "done");
 /** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
 const muted = computed(() => props.card.state === "dropped" || props.card.state === "moved");
@@ -55,12 +63,11 @@ const isActivity = computed(() => subject.value?.kind === "activity");
 const isToday = computed(() => props.mode === "today");
 const isPast = computed(() => props.mode === "past");
 const isFuture = computed(() => props.mode === "future");
+/** Libellé court : l'exercice de reprise est dans le résumé (« Arrêtée · exercice 2 sur 5 »). */
 const resumeLabel = computed(() =>
-  !isToday.value
-    ? null
-    : props.card.state === "stopped" && props.card.resumeAt !== undefined
-      ? `Reprendre à l'exercice ${props.card.resumeAt}`
-      : null,
+  isToday.value && props.card.state === "stopped" && props.card.resumeAt !== undefined
+    ? "Reprendre"
+    : null,
 );
 /** Le titre ouvre la fiche (prévue) ou le détail de l'entrée (faite, arrêtée). */
 const titleTappable = computed(() => {
@@ -119,40 +126,47 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
     data-testid="day-card"
     :data-state="card.state"
     class="relative flex flex-col gap-3 overflow-hidden rounded-2xl p-4"
-    :class="[
-      quiet
-        ? 'border border-border bg-surface'
-        : bigCover
-          ? 'plate min-h-46'
-          : 'hover-tint bg-surface',
-    ]"
+    :class="[bigCover ? 'plate min-h-46 border border-border' : 'border border-border bg-surface']"
   >
     <template v-if="card.state === 'empty'">
       <p class="text-xl font-semibold">{{ summary }}</p>
-      <button
+      <!-- Pas de bouton plein sur un jour vide : « Autre chose » est une action secondaire. -->
+      <Button
         v-if="!isFuture"
         type="button"
-        class="flex min-h-12 items-center gap-1 self-start text-lg"
+        variant="outline"
+        size="xl"
+        class="self-start"
         @click="emit('other')"
       >
-        <span class="underline underline-offset-4">Autre chose</span>
-        <ChevronRight class="size-5" aria-hidden="true" />
-      </button>
+        <ArrowLeftRight class="size-5" aria-hidden="true" />
+        Autre chose
+      </Button>
     </template>
     <template v-else>
-      <!-- Couverture : encre sur papier, à droite, coupée en bas ; décorative. Elle prend le
-           tiers droit : le texte et les boutons ne passent jamais sur le corps de la figure. -->
+      <!-- Couverture : encre sur papier, ancrée en bas à droite ; décorative. Hauteur fixe et
+           figure entière (`object-contain`) : elle ne grossit ni ne se recadre quand la carte
+           grandit. Elle prend le tiers droit : le texte et les boutons ne passent jamais dessus. -->
       <div
         v-if="bigCover && cover"
         data-testid="card-cover"
-        class="pointer-events-none absolute inset-y-0 right-0 w-[36%] bg-plate"
+        class="pointer-events-none absolute right-0 bottom-0 h-46 w-[36%] pt-2 pr-2"
         aria-hidden="true"
       >
-        <img :src="cover" alt="" class="size-full object-cover object-top pt-2" />
+        <img :src="cover" alt="" class="size-full object-contain object-bottom" />
       </div>
 
       <div class="relative flex items-start gap-3" :class="bigCover ? 'w-[64%]' : ''">
-        <component :is="icon" v-if="icon && !cover" class="size-6 shrink-0" aria-hidden="true" />
+        <!-- Sans couverture (activité, séance sans type) : l'icône dans une tuile, comme une vignette. -->
+        <span
+          v-if="icon && !cover"
+          data-testid="card-icon"
+          class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface-2"
+          :class="muted ? 'text-muted-foreground' : ''"
+          aria-hidden="true"
+        >
+          <component :is="icon" class="size-6" />
+        </span>
         <div class="min-w-0 flex-1">
           <p data-testid="card-overline" class="text-sm font-semibold text-muted-foreground">
             {{ overline }}
@@ -193,6 +207,14 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             </span>
             <span class="min-w-0">{{ summary }}</span>
           </p>
+          <p
+            v-if="replacesLine"
+            data-testid="card-replaces"
+            class="text-sm"
+            :class="inverted ? '' : 'text-muted-foreground'"
+          >
+            {{ replacesLine }}
+          </p>
         </div>
         <!-- Carte calme : la couverture sur une petite plaque papier arrondie, à droite. -->
         <div
@@ -205,7 +227,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             :src="cover"
             alt=""
             class="size-full object-cover object-top pt-1"
-            :class="muted ? 'opacity-40' : ''"
+            :class="muted ? 'opacity-60' : ''"
           />
         </div>
       </div>
@@ -221,7 +243,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
           type="button"
           :variant="secondary && !main.plain ? 'outline' : 'default'"
           :size="bigCover ? 'xl' : 'primary-action'"
-          :class="bigCover ? 'min-w-0 shrink px-3 text-base font-semibold' : 'flex-1'"
+          :class="bigCover ? 'min-h-14 min-w-0 shrink' : 'flex-1'"
           @click="onMain"
         >
           <Play v-if="main.play" class="size-5" aria-hidden="true" />
@@ -233,7 +255,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             v-if="isActivity"
             type="button"
             data-testid="card-other"
-            class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
+            class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-surface-2"
             @click="emit('other')"
           >
             <ArrowLeftRight class="size-5" aria-hidden="true" />
@@ -243,7 +265,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             v-else-if="main"
             type="button"
             data-testid="card-modify"
-            class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
+            class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-surface-2"
             @click="emit('modify')"
           >
             <ArrowLeftRight class="size-5" aria-hidden="true" />
@@ -257,7 +279,6 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             size="xl"
             data-testid="card-modify"
             aria-label="Modifier la séance"
-            class="px-3 text-base"
             @click="emit('modify')"
           >
             <ArrowLeftRight class="size-5" aria-hidden="true" />
@@ -271,7 +292,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
         type="button"
         variant="outline"
         size="xl"
-        class="relative mt-auto self-start px-3 text-base"
+        class="relative mt-auto self-start"
         @click="emit('undo')"
         >Finalement, je la fais</Button
       >
@@ -285,17 +306,10 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
           type="button"
           variant="outline"
           size="xl"
-          class="px-3 text-base"
           @click="emit('undeclare')"
           >Pas faite finalement</Button
         >
-        <Button
-          type="button"
-          variant="outline"
-          size="xl"
-          class="px-3 text-base"
-          @click="emit('note')"
-        >
+        <Button type="button" variant="outline" size="xl" @click="emit('note')">
           <NotebookPen class="size-5" aria-hidden="true" />
           Ajouter une note
         </Button>

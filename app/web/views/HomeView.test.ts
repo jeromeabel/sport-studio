@@ -384,7 +384,9 @@ describe("HomeView", () => {
         replaces: "renfo",
       };
       const { w, store } = await mountHome({ today: "2026-11-23", journal: [activity] });
-      expect(card(w).text()).toContain("Fait · 40 min · à la place de Renfo");
+      // Lot 14d : « à la place de … » sur sa propre ligne, sous le résumé.
+      expect(card(w).get("[data-testid=card-summary]").text()).toBe("Fait · 40 min");
+      expect(card(w).get("[data-testid=card-replaces]").text()).toBe("à la place de Renfo");
       await tap(w, "La mettre mardi");
       await vi.waitFor(() => expect(store.journal).toHaveLength(2));
       expect(store.journal.find((e) => e.kind === "imprevu")).toMatchObject({
@@ -419,6 +421,10 @@ describe("HomeView", () => {
     expect(store.journal[0]).toMatchObject({ seance: "bureau", status: "declared" });
     expect(pauseLine(w).text()).toContain("1 aujourd'hui");
     expect(w.get("[role=status]").text()).toContain("Pause notée");
+    // Lot 14d : collé au-dessus de la navigation du bas (il passait dessous à 360 px).
+    expect(w.get("[role=status]").classes()).toEqual(
+      expect.arrayContaining(["sticky", "bottom-24"]),
+    );
     expect(card(w).attributes("data-state")).toBe("planned");
   });
 
@@ -498,7 +504,7 @@ describe("HomeView", () => {
     expect(store.journal[0]).toHaveProperty("updatedAt");
   });
 
-  test("séance arrêtée avec la séance encore là : « Reprendre à l'exercice N » seul plein", async () => {
+  test("séance arrêtée avec la séance encore là : « Reprendre » seul plein, l'exercice dans le résumé", async () => {
     const { w, router } = await mountHome({
       today: "2026-11-23",
       journal: [seanceEntry("2026-11-23", "renfo", { status: "stopped", plannedSteps: 2 })],
@@ -506,7 +512,8 @@ describe("HomeView", () => {
     });
     expect(card(w).attributes("data-state")).toBe("stopped");
     expect(full(w)).toHaveLength(1);
-    expect(full(w)[0]!.text()).toBe("Reprendre à l'exercice 2");
+    expect(full(w)[0]!.text()).toBe("Reprendre");
+    expect(card(w).get("[data-testid=card-summary]").text()).toBe("Arrêtée · exercice 2 sur 2");
     expect(w.find("[data-testid=session]").exists()).toBe(false);
     await full(w)[0]!.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));

@@ -349,7 +349,7 @@ async function resetAdjust(): Promise<void> {
       </p>
 
       <section v-for="(phase, i) in phases" :key="`${i}-${phase.title}`" class="flex flex-col">
-        <h2 class="text-base font-semibold text-muted-foreground">{{ phase.title }}</h2>
+        <h2 class="section-label">{{ phase.title }}</h2>
         <ul class="flex flex-col divide-y divide-border">
           <StepCard
             v-for="p in phase.steps"
@@ -364,11 +364,26 @@ async function resetAdjust(): Promise<void> {
 
       <div
         v-if="plan.length > 0 && (isToday || inProgress)"
-        class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
+        data-testid="seance-foot"
+        class="sticky bottom-0 -mx-4 flex flex-wrap gap-2 bg-background px-4 pt-2 pb-4"
       >
+        <!-- Une seule rangée : « Déjà fait » en contour à gauche, le bouton plein prend le reste. -->
+        <Button
+          v-if="canDeclare && !inProgress"
+          type="button"
+          variant="outline"
+          size="xl"
+          class="shrink-0 self-stretch"
+          data-testid="already-done"
+          @click="declare"
+        >
+          Déjà fait
+        </Button>
         <Button
           variant="default"
           size="primary-action"
+          class="w-auto min-w-0 flex-1"
+          data-testid="seance-start"
           @click="
             inProgress
               ? router.push({ name: 'player', params: { slug } })
@@ -379,20 +394,11 @@ async function resetAdjust(): Promise<void> {
           {{ inProgress ? "Reprendre" : "Commencer" }}
         </Button>
         <Button
-          v-if="canDeclare && !inProgress"
-          type="button"
-          variant="outline"
-          size="xl"
-          data-testid="already-done"
-          @click="declare"
-        >
-          Déjà fait
-        </Button>
-        <Button
           v-if="replacesSeance && !inProgress"
           type="button"
           variant="outline"
           size="xl"
+          class="w-full"
           @click="planInstead"
         >
           La prévoir aujourd'hui

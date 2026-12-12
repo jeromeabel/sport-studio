@@ -4,12 +4,12 @@ import { useRoute, useRouter } from "vue-router";
 import { DAY_NAMES, dayRelation } from "../../domain/home";
 import { MONTHS_FR, daySheets } from "../../domain/print";
 import { dayOf, weekAt } from "../../domain/week";
-import { ChevronLeft, Printer } from "@lucide/vue";
+import { Printer } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import AlsoDone from "@/components/AlsoDone.vue";
+import BackButton from "@/components/BackButton.vue";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
-import { useBack } from "../composables/useBack";
 import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
@@ -28,7 +28,6 @@ const title = computed(
 );
 
 const relation = computed(() => dayRelation(date.value, store.today));
-const back = useBack();
 
 const stripDays = useWeekStrip(date);
 
@@ -57,15 +56,7 @@ const hasSheet = computed(
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
     <!-- Même tête que l'accueil : surtitre + date ; le retour (48 px) remplace le bouton calendrier. -->
     <header data-testid="day-head" class="flex items-start gap-3">
-      <RouterLink
-        :to="back.to.value"
-        data-testid="back"
-        class="hover-tint flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong"
-        @click.prevent="back.go"
-      >
-        <ChevronLeft class="size-6" aria-hidden="true" />
-        <span class="sr-only">{{ back.label.value }}</span>
-      </RouterLink>
+      <BackButton />
       <div class="min-w-0 flex-1">
         <p data-testid="day-relation" class="text-sm font-semibold text-muted-foreground">
           {{ relation }}

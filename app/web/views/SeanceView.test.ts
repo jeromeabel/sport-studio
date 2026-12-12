@@ -55,7 +55,7 @@ describe("SeanceView", () => {
     const back = w.get("[data-testid=back]");
     expect(back.text()).toContain("Accueil");
     expect(back.attributes("href")).toBe("/");
-    expect(back.classes()).toContain("min-h-12");
+    expect(back.classes()).toContain("size-12"); // lot 14d : bouton d'icône de 48 px, libellé en sr-only
   });
 
   test("autre jour : retour nommé vers la page du jour", async () => {
@@ -64,7 +64,7 @@ describe("SeanceView", () => {
     expect(back.text()).toContain("Mercredi 25");
     expect(back.text()).not.toContain("Accueil");
     expect(back.attributes("href")).toBe("/jour/2026-11-25");
-    expect(back.classes()).toContain("min-h-12");
+    expect(back.classes()).toContain("size-12"); // lot 14d : bouton d'icône de 48 px, libellé en sr-only
   });
 
   test("jour affiché = aujourd'hui : Commencer", async () => {
@@ -190,6 +190,15 @@ describe("SeanceView", () => {
       id: useAppStore().journal[0]!.id,
       text: "Pause notée",
     });
+  });
+
+  test("pied : « Déjà fait » en contour à gauche du bouton plein, une seule rangée", async () => {
+    const w = await mountSeance("/seance/bureau");
+    const foot = w.get("[data-testid=seance-foot]");
+    const ids = foot.findAll("button").map((b) => b.attributes("data-testid"));
+    expect(ids).toEqual(["already-done", "seance-start"]);
+    expect(foot.get("[data-testid=seance-start]").classes()).toContain("flex-1");
+    expect(foot.findAll('[data-variant="default"]')).toHaveLength(1);
   });
 
   test("séance quick : « Déjà fait » touché deux fois n'écrit qu'une entrée", async () => {
@@ -508,7 +517,7 @@ describe("SeanceView", () => {
     const w = await mountSeance("/seance/renfo");
     const fav = w.get("[data-testid=favorite]").classes();
     const print = w.get("[data-testid=print-seance]").classes();
-    for (const c of ["rounded-lg", "min-h-12", "text-lg", "border-border-strong"]) {
+    for (const c of ["rounded-lg", "min-h-12", "text-base", "border-border-strong"]) {
       expect(fav).toContain(c);
       expect(print).toContain(c);
     }

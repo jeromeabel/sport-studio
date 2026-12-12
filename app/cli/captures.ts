@@ -320,7 +320,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           await card.waitFor({ timeout: 5000 });
           await settle();
           await shot("accueil-arretee");
-          await page.getByRole("button", { name: /^Reprendre à l'exercice/ }).click();
+          await page.getByRole("button", { name: "Reprendre", exact: true }).click();
           await player.waitFor({ timeout: 5000 });
           continue;
         } else if (stopped && !ringShown && text === "Pause") {

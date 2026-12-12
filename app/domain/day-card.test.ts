@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
-import { cardSession, dayCard, cardSummary } from "./day-card.ts";
+import { cardReplaces, cardSession, dayCard, cardSummary, type DayCard } from "./day-card.ts";
 import { buildPlan } from "./player.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
@@ -169,6 +169,48 @@ describe("dayCard", () => {
       { state: { stepIndex: 3, finished: true } },
     ])
       expect(card([e], { session: sess(over) })).not.toHaveProperty("resumeAt");
+  });
+
+  // Lot 14d : la carte illustrée (`short`) dit l'exercice de reprise et « 4 / 9 exercices ».
+  test("résumé court : reprise dans le résumé, « n / N exercices », « à la place de » à part", () => {
+    const stopped = seanceEntry({
+      status: "stopped",
+      plannedSteps: 9,
+      durationSec: 12 * 60,
+      steps: steps(4).map((s) => ({ id: s.id, label: s.label, state: "done" })),
+    });
+    const session = {
+      seance: "renfo",
+      date: LUN,
+      plan: [],
+      state: { stepIndex: 3, finished: false },
+    };
+    expect(cardSummary(card([stopped], { session }), "today", true)).toBe(
+      "Arrêtée · exercice 4 sur 9",
+    );
+    expect(cardSummary(card([stopped]), "today", true)).toBe(
+      "Arrêtée · 12 min · 4 exercices sur 9",
+    );
+    const done = seanceEntry({
+      steps: steps(9).map((s, i) => ({
+        id: s.id,
+        label: s.label,
+        state: i < 4 ? "done" : "skipped",
+      })),
+    });
+    expect(cardSummary(card([done]), "today", true)).toBe("Faite · 32 min · 4 / 9 exercices");
+    const replaced: DayCard = {
+      state: "done",
+      subject: { kind: "activity", label: "Vélo" },
+      entryId: "e",
+      minutes: 40,
+      declared: false,
+      replaces: { slug: "renfo", title: "Renfo" },
+    };
+    expect(cardSummary(replaced, "today", true)).toBe("Fait · 40 min");
+    expect(cardSummary(replaced)).toBe("Fait · 40 min · à la place de Renfo");
+    expect(cardReplaces(replaced)).toBe("à la place de Renfo");
+    expect(cardReplaces({ state: "empty" })).toBeNull();
   });
 
   test("aucun exercice fait : « 9 exercices », jamais « 0 exercice sur 9 »", () => {

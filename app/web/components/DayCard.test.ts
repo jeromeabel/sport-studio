@@ -157,9 +157,72 @@ describe("DayCard", () => {
     expect(full(w)).toHaveLength(0);
   });
 
-  test("arrêtée avec reprise", () => {
+  // Lot 14d (revue n° 1) : libellé court, l'exercice de reprise passe dans le résumé.
+  test("arrêtée avec reprise : « Reprendre » court, l'exercice dans le résumé", () => {
     const w = show(CARDS[5]!);
-    expect(full(w).map((b) => b.text())).toEqual(["Reprendre à l'exercice 5"]);
+    expect(full(w).map((b) => b.text())).toEqual(["Reprendre"]);
+    expect(w.find('[data-testid="card-summary"]').text()).toBe("Arrêtée · exercice 5 sur 6");
+  });
+
+  // Lot 14d (revue n° 2) : hauteur fixe, figure entière, ancrée en bas à droite.
+  test("grande couverture : hauteur fixe, object-contain en bas, jamais recadrée", () => {
+    const cover = show({ state: "planned", subject: seance }).find('[data-testid="card-cover"]');
+    expect(cover.classes()).toEqual(expect.arrayContaining(["h-46", "bottom-0", "right-0"]));
+    expect(cover.classes()).not.toContain("inset-y-0");
+    expect(cover.find("img").classes()).toEqual(
+      expect.arrayContaining(["object-contain", "object-bottom"]),
+    );
+  });
+
+  // Lot 14d (revue n° 5) : une action secondaire se lit par son contour.
+  test("⇄ : contour franc, pour la séance comme pour l'activité", () => {
+    for (const [subject, id] of [
+      [seance, "card-modify"],
+      [activity, "card-other"],
+    ] as const) {
+      const b = show({ state: "planned", subject }).find(`[data-testid="${id}"]`);
+      expect(b.classes()).toEqual(expect.arrayContaining(["border", "border-border-strong"]));
+    }
+  });
+
+  // Lot 14d (revue n° 7) : 56 px sur la plaque, 64 px en pleine largeur.
+  test("bouton plein : min-h-14 sur la plaque, primary-action ailleurs", () => {
+    expect(full(show({ state: "planned", subject: seance }))[0]!.classes()).toContain("min-h-14");
+    expect(full(show({ state: "planned", subject: activity }))[0]!.classes()).toContain("min-h-16");
+  });
+
+  // Lot 14d (revue n° 9) : icône en tuile, même contour avant et après, « à la place de » à part.
+  test("carte d'activité : icône en tuile, contour avant et après, « à la place de » sur sa ligne", () => {
+    const before = show({ state: "planned", subject: activity });
+    expect(before.find('[data-testid="card-icon"]').classes()).toEqual(
+      expect.arrayContaining(["size-12", "rounded-xl", "bg-surface-2"]),
+    );
+    const after = show({
+      state: "done",
+      subject: activity,
+      entryId: "e",
+      minutes: 30,
+      declared: false,
+      replaces: { slug: "a", title: "Renfo A" },
+    });
+    for (const w of [before, after])
+      expect(w.classes()).toEqual(expect.arrayContaining(["border", "border-border"]));
+    expect(after.find('[data-testid="card-summary"]').text()).toBe("Fait · 30 min");
+    expect(after.find('[data-testid="card-replaces"]').text()).toBe("à la place de Renfo A");
+    expect(before.find('[data-testid="card-replaces"]').exists()).toBe(false);
+  });
+
+  // Lot 14d (revue n° 8) : sur un jour vide, « Autre chose » est un bouton à contour.
+  test("rien de prévu : « Autre chose » en bouton à contour, émet other", async () => {
+    const b = show({ state: "empty" }).find("button");
+    expect(b.classes()).toContain("border-border-strong");
+    expect(b.find(".underline").exists()).toBe(false);
+  });
+
+  // Lot 14d (revue n° 18) : la vignette atténuée reste lisible en clair.
+  test("retirée : vignette à opacity-60", () => {
+    const img = show(CARDS[6]!).find('[data-testid="card-cover"] img');
+    expect(img.classes()).toContain("opacity-60");
   });
 
   test("carte retirée ou décalée : titre en text-muted-foreground, pas de line-through", () => {
@@ -275,12 +338,12 @@ describe("DayCard", () => {
 
   test("stopped avec reprise : Reprendre seul plein, pas de Je l'ai faite", () => {
     const w = show(CARDS[5]!, "today");
-    expect(full(w).map((b) => b.text())).toEqual(["Reprendre à l'exercice 5"]);
+    expect(full(w).map((b) => b.text())).toEqual(["Reprendre"]);
     expect(labels(w)).not.toContain("Je l'ai faite");
   });
 
   test("dropped : la ligne suit le mode (Pas aujourd'hui, Pas faite, Pas ce jour-là)", () => {
-    const line = (m: Mode) => show(CARDS[6]!, m).findAll("p")[2]!.text(); // après le surtitre et le titre
+    const line = (m: Mode) => show(CARDS[6]!, m).find('[data-testid="card-summary"]').text();
     expect(line("today")).toBe("Pas aujourd'hui");
     expect(line("past")).toBe("Pas faite");
     expect(line("future")).toBe("Pas ce jour-là");

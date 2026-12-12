@@ -546,7 +546,7 @@ function onUndoDeclared(): void {
     </div>
 
     <section v-if="secondary.length" data-testid="secondary" class="flex flex-col gap-2">
-      <h2 class="text-base font-semibold text-muted-foreground">{{ secondaryTitle }}</h2>
+      <h2 class="section-label">{{ secondaryTitle }}</h2>
       <DayRow
         v-for="m in secondary"
         :key="m.key"
@@ -561,7 +561,7 @@ function onUndoDeclared(): void {
     </section>
 
     <section v-if="daily.length || pauses.length" data-testid="daily" class="flex flex-col gap-2">
-      <h2 class="text-base font-semibold text-muted-foreground">Chaque jour</h2>
+      <h2 class="section-label">Chaque jour</h2>
       <DayRow
         v-for="r in daily"
         :key="r.slug"
@@ -589,7 +589,13 @@ function onUndoDeclared(): void {
     </section>
 
     <!-- Dernière déclaration (« Déjà fait » de la fiche, « Fait » d'une pause) : annulable 6 s. -->
-    <UndoBanner v-if="isToday && undo.current" :text="undo.current.text" @undo="onUndoDeclared" />
+    <!-- Collé au-dessus de la navigation du bas : sur un petit écran, il ne passe plus dessous. -->
+    <UndoBanner
+      v-if="isToday && undo.current"
+      class="sticky bottom-24 z-10"
+      :text="undo.current.text"
+      @undo="onUndoDeclared"
+    />
 
     <slot :shown-ids="shownIds" />
 

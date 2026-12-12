@@ -37,7 +37,7 @@ const emit = defineEmits<{ done: [] }>();
       type="button"
       variant="outline"
       size="xl"
-      class="min-w-16 px-3 text-base"
+      class="min-w-16"
       @click="emit('done')"
       >Fait</Button
     >
