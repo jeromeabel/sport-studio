@@ -19,6 +19,14 @@
     { "figma": "Couleur/state/destructive", "css": "--destructive" },
     { "figma": "Couleur/state/caution", "css": "--state-caution" },
     { "figma": "Couleur/state/rest", "css": "--state-rest" },
+    { "figma": "Couleur/plate/background", "css": "--plate" },
+    { "figma": "Couleur/plate/foreground", "css": "--plate-foreground" },
+    { "figma": "Couleur/plate/muted", "css": "--plate-muted-foreground" },
+    { "figma": "Couleur/plate/border-strong", "css": "--plate-border-strong" },
+    { "figma": "Couleur/plate/raised", "css": "--plate-raised" },
+    { "figma": "Couleur/plate/ring", "css": "--plate-ring" },
+    { "figma": "Couleur/plate/accent", "css": "--plate-accent" },
+    { "figma": "Couleur/plate/accent-foreground", "css": "--plate-accent-foreground" },
     { "figma": "Dimension/radius/md", "css": "--radius" },
     { "figma": "Dimension/space/0-5", "value": 2, "note": "pas Tailwind 0.5 (--spacing 0,25rem)" },
     { "figma": "Dimension/space/1", "value": 4, "note": "pas Tailwind 1" },
@@ -58,15 +66,7 @@
       "--duration-fast": "mouvement, pas de variable Figma",
       "--duration-state": "mouvement, pas de variable Figma",
       "--duration-slow": "mouvement, pas de variable Figma",
-      "--ease-state": "mouvement, pas de variable Figma",
-      "--plate": "plaque papier des couvertures, même valeur dans les deux thèmes ; primitive papier/surface-pressee dans Figma, pas encore de variable",
-      "--plate-foreground": "plaque papier ; primitive encre/100, pas encore de variable",
-      "--plate-muted-foreground": "plaque papier ; primitive encre/attenuee, pas encore de variable",
-      "--plate-border-strong": "plaque papier ; primitive papier/contour, pas encore de variable",
-      "--plate-raised": "plaque papier ; primitive papier/bordure, pas encore de variable",
-      "--plate-ring": "plaque papier ; primitive rouille/500, pas encore de variable",
-      "--plate-accent": "bouton plein sur la plaque : accent du thème clair (rouille/500), pas encore de variable",
-      "--plate-accent-foreground": "bouton plein sur la plaque : texte de l'accent du thème clair, pas encore de variable"
+      "--ease-state": "mouvement, pas de variable Figma"
     },
     "figma": {
       "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code"
