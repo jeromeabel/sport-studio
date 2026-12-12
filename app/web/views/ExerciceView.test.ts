@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import { bundleFixture } from "../../test/fixtures/bundle";
@@ -16,12 +16,14 @@ const bundle: Bundle = {
   exos: bundleFixture.exos.map((e) =>
     e.slug === "etirement"
       ? { ...e, doseNote: "30 s par côté", cues: [], zones: ["jambes", "dos"] }
-      : e,
+      : { ...e },
   ),
 };
 
-async function mountAt(slug: string) {
+async function mountAt(slug: string, postures: string[] = []) {
   const db = makeDb(crypto.randomUUID());
+  for (const path of postures)
+    await db.postures.put({ path, bytes: new Uint8Array([1]), mime: "image/png" });
   appDeps.db = db;
   appDeps.today = () => "2026-11-23";
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
@@ -63,5 +65,19 @@ describe("ExerciceView", () => {
     const w = await mountAt("inconnu");
     expect(w.get("h1").text()).toBe("Exercice introuvable.");
     expect(w.find("[data-testid=exo-dose]").exists()).toBe(false);
+  });
+
+  test("posture sur la plaque papier : lisible en sombre comme en clair", async () => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL: () => "blob:posture", revokeObjectURL: () => {} }),
+    );
+    const image = "postures/pompe.png";
+    const pompe = bundle.exos.find((e) => e.slug === "pompe")!;
+    pompe.postures = [{ image, label: "Position basse" }];
+    const w = await mountAt("pompe", [image]);
+    await vi.waitFor(() => expect(w.find("[data-testid=posture] img").exists()).toBe(true));
+    expect(w.get("[data-testid=posture] img").element.parentElement?.classList).toContain("plate");
+    pompe.postures = [];
   });
 });
