@@ -31,29 +31,33 @@ du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un 
 
 | État de la carte | Bouton plein | Gestes dessous |
 | --- | --- | --- |
-| Prévue | « Commencer » (activité : « C'est fait ») | « Pas aujourd'hui », « Autre chose » (le titre de la carte, avec un chevron, ouvre la séance) |
+| Prévue | « Commencer » : ouvre la fiche de la séance, d'où on la lance (activité : « C'est fait ») | ⇄ « Modifier » (le titre de la carte, avec un chevron, ouvre aussi la séance) |
 | En cours | « Reprendre » | |
-| Faite (carte inversée) : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
+| Faite : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
 | Arrêtée : « Arrêtée · 12 min · 4 exercices sur 9 » | « Reprendre à l'exercice 5 » | « Ajouter une note » |
 | Pas aujourd'hui (barrée) | | « Finalement, je la fais » |
 | Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
 | Rien de prévu | | « Autre chose » |
 
+**Modifier** (⇄) ouvre une feuille de trois choix : « Reporter à demain » (ou « Reporter à <jour> » : le premier jour libre de la semaine ; absent s'il n'y en a pas), « Changer de séance » (la liste « Autre chose ») et « Pas aujourd'hui ».
+
 Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 
-- **Pas aujourd'hui** : un tap, aucune question. La carte reste, barrée ; « Finalement, je la fais »
+- **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, barrée ; « Finalement, je la fais »
   efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
   la semaine, une ligne propose « La mettre <jour> » ; « <Jour> est libre » dit pourquoi.
-- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. « Pas aujourd'hui » est un bouton à contour, « Autre chose » un lien souligné. La date en tête de l'accueil ouvre le calendrier.
+- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. La date en tête de l'accueil ouvre le calendrier.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
 - Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Chaque jour » (séances
   marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
-  titre entier sur deux lignes au plus, bascule « Fait » (retap sur « Fait » pour défaire). Puis la
-  **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), « Fait » (bandeau « Annuler » pendant 6 s). Pas de
-  minuteur ; c'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
+  une séance avec des étapes porte un ▶ : la rangée ouvre sa fiche, avec « Commencer » et « Déjà
+  fait » (noté sans la dérouler ; bandeau « Annuler » pendant 6 s à l'accueil). Une fois faite, la
+  rangée montre « Fait » ; un tap dessus défait. Une activité non guidée garde la bascule « Fait ».
+  Puis la **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), ▶ vers
+  sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour.
-- Pied collant : **Programme**, **Séances** et **Paramètres** (**Données** : import, export ;
+- Navigation du bas : **Accueil**, **Exercices** et **Paramètres** (**Données** : import, export ;
   **Réglages** ; **Impression**). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
   de repli « Plus » ; chaque écran a un lien de retour en tête (« Accueil », ou « Retour » vers
   la page du jour quand une séance ou « Autre chose » est ouverte pour un autre jour).
@@ -76,8 +80,14 @@ activité**. La puce **★ Favoris** filtre.
 
 ## Les séances
 
-« Séances » (pied de l'accueil) : la bibliothèque, par groupes de type, avec les favoris. Un tap
-ouvre la séance. Le calendrier s'ouvre par la date de l'accueil, les données sont sous Paramètres.
+Onglet « Exercices » : la carte **Programme** (s'il y en a un), puis les **Séances** en grille
+illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
+viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
+par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ), en lecture seule.
+
+La fiche d'une séance montre sa couverture, trois repères (durée, exercices, matériel), les étapes
+par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle se lit sans
+« Commencer ». Le calendrier s'ouvre par la date de l'accueil, les données sont sous Paramètres.
 
 ## Le calendrier
 
@@ -101,8 +111,8 @@ l'accueil, avec les gestes qui ont du sens pour ce jour.
 
 | Jour | Gestes |
 | --- | --- |
-| Passé, prévu | « Je l'ai faite » (déclarée à cette date), « Pas faite », « Autre chose » (le titre de la carte ouvre la séance) |
-| À venir, prévu | « Pas ce jour-là » (« Ne change que ce jour. »), « Autre chose » |
+| Passé, prévu | « Je l'ai faite » (déclarée à cette date), ⇄ « Modifier » : « Changer de séance », « Pas faite » (le titre de la carte ouvre la séance) |
+| À venir, prévu | « Modifier » : « Reporter… », « Changer de séance », « Pas ce jour-là » (« Ne change que ce jour. ») ; pas de « Commencer » |
 | Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; « Pas faite finalement » pour une séance déclarée |
 | Pas ce jour-là | « Finalement, je la fais » |
 
@@ -142,7 +152,7 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 7. Fin de séance : pas d'écran de fin ; la séance s'écrit au journal et l'accueil montre la carte
    faite (« Ajouter une note » pour la douleur ou un mot).
 
-**Ajuster la dose** (☰ pendant la séance, ou « Ajuster » sur la vue de la séance) : « Cette fois »
+**Ajuster la dose** (☰ pendant la séance ; « Ajuster » sur la fiche de la séance seulement si « Ajuster les doses sur le téléphone » est coché dans Paramètres → Réglages, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
 (par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
 tant que le programme ne change pas cette dose). « Rétablir la dose prévue » efface l'ajustement
 qui s'applique.
@@ -153,8 +163,8 @@ laissée ouverte (appli fermée) est retrouvée en cours le jour même, écrite 
 
 ## Un imprévu
 
-Pas le temps, fatigue, douleur : à l'accueil, « Pas aujourd'hui » (un tap, sans raison) ou « Autre
-chose » ; voir plus haut. Pendant une séance : « Arrêter la séance » dans ☰. Le programme et le
+Pas le temps, fatigue, douleur : à l'accueil, ⇄ « Modifier » : « Reporter », « Changer de
+séance » ou « Pas aujourd'hui » (sans raison) ; voir plus haut. Pendant une séance : « Arrêter la séance » dans ☰. Le programme et le
 bundle ne changent jamais ; seul le journal garde la trace, sans culpabilité.
 
 Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une
