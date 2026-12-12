@@ -558,6 +558,22 @@ input[type="checkbox"] {
   font-weight: 400;
 }
 
+/* À l'écran : la feuille telle qu'elle sortira, blanche dans les deux thèmes (les postures sont à
+   l'encre) ; plus large que le téléphone, elle défile dans son cadre, jamais la page. */
+@media screen {
+  .print-sheet {
+    margin: 0.75rem;
+    border-radius: var(--radius);
+    background: #fff;
+    color: #000;
+    color-scheme: light;
+    overflow-x: auto;
+  }
+  .print-sheet > * {
+    min-width: 44rem;
+  }
+}
+
 @media print {
   html,
   body {

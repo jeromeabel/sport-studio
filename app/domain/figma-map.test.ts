@@ -71,6 +71,7 @@ describe("design/figma-map.json", () => {
   it("ne cite que des captures que `pnpm captures --demo` écrit", () => {
     const known = (name: string) => {
       if (captures.includes(`shot("${name}"`)) return true;
+      if (captures.includes(`withTimer("anneau", "${name}"`)) return true;
       const seance = /^seance-(.+)$/.exec(name);
       if (seance) return existsSync(resolve(root, `app/demo/studio/data/seances/${seance[1]}.md`));
       return /^lecteur-\d+$/.test(name);

@@ -60,12 +60,12 @@
       "note": "séance de démonstration à confirmer à la première vérification"
     },
     {
-      "name": "Lecteur",
+      "name": "Lecteur — anneau",
       "route": "/seance/:slug/go",
-      "capture": "lecteur-debut",
+      "capture": "lecteur-anneau",
       "figma": { "sombre": "13:564", "clair": "13:1235" },
       "status": "livré",
-      "note": "lot 14c : compromis entre ces cadres et les essais E6 (108:2221), E10a (108:2262), E10b (108:2303) — plaque arrondie, grands chiffres + barre, un bouton plein et trois actions de texte ; les cadres 13:564 / 13:1235 montrent encore l'anneau (réglage « Anneau », capture lecteur-anneau)"
+      "note": "lot 14c : compromis entre ces cadres et les essais E6 (108:2221), E10a (108:2262), E10b (108:2303) — plaque arrondie, grands chiffres + barre, un bouton plein et trois actions de texte ; les cadres 13:564 / 13:1235 montrent le réglage « Minuteur : Anneau » ; les grands chiffres (défaut) sont dans les cadres « tel que codé »"
     },
     {
       "name": "Calendrier",
