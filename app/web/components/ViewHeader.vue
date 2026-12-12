@@ -4,13 +4,20 @@ import { ChevronLeft } from "@lucide/vue";
 import { useBack } from "../composables/useBack";
 
 /** En-tête commun : retour nommé à gauche, titre, sous-titre, puis le contenu propre à la vue. */
-const props = defineProps<{ title: string; sub?: string; fallback?: RouteLocationRaw }>();
+/** `root` : page de premier niveau (onglet de la navigation du bas), sans lien de retour. */
+const props = defineProps<{
+  title: string;
+  sub?: string;
+  fallback?: RouteLocationRaw;
+  root?: boolean;
+}>();
 const { label, to, go } = useBack(props.fallback);
 </script>
 
 <template>
   <header class="flex flex-col gap-1">
     <RouterLink
+      v-if="!root"
       :to="to"
       data-testid="back"
       class="flex min-h-12 items-center gap-1 self-start underline underline-offset-4"

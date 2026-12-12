@@ -30,7 +30,7 @@ async function mountView() {
   setActivePinia(createPinia());
   await useAppStore().load();
   const router = makeRouter(createMemoryHistory());
-  await router.push("/seances");
+  await router.push("/exercices");
   await router.isReady();
   const w = mount(SeancesView, { global: { plugins: [router] } });
   await flushPromises();
@@ -48,6 +48,12 @@ describe("SeancesView", () => {
     expect(groups[0]!.text()).toContain("30 min");
     expect(groups[0]!.text()).toContain("Mixte");
     expect(groups[1]!.text()).toContain("Bureau");
+  });
+
+  test("premier niveau : pas de retour ; « Programme » en tête quand il y en a un", async () => {
+    const w = await mountView();
+    expect(w.find("[data-testid=back]").exists()).toBe(false);
+    expect(w.get("[data-testid=programme-link]").attributes("href")).toBe("/programme");
   });
 
   test("puce Favoris filtre", async () => {

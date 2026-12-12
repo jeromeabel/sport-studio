@@ -39,7 +39,7 @@ export function parentOf(
 const LABELS: Record<string, string> = {
   home: "Accueil",
   calendar: "Calendrier",
-  seances: "Séances",
+  seances: "Exercices",
   programme: "Programme",
   settings: "Paramètres",
   data: "Données",

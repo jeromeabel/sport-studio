@@ -9,7 +9,7 @@ const dev = import.meta.env.DEV;
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Paramètres" />
+    <ViewHeader title="Paramètres" root />
     <div class="flex flex-col gap-2">
       <ListLink
         :to="{ name: 'data' }"

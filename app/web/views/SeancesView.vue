@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import ListLink from "@/components/ListLink.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { Star } from "@lucide/vue";
 import type { SeanceType } from "../../domain/schema";
-import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, seanceIcon } from "../lib/seance-icons";
+import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
 import { Button } from "@/components/ui/button";
 import { useFavorites } from "../composables/useFavorites";
 import { useAppStore } from "../stores/app";
@@ -12,6 +13,8 @@ import { useAppStore } from "../stores/app";
 const store = useAppStore();
 const { isFavorite } = useFavorites();
 const onlyFavorites = ref(false);
+/** Le pied de l'accueil portait « Programme » ; il vit ici en attendant le hub (lot 14b). */
+const programme = computed(() => store.bundle?.programme ?? null);
 
 const groups = computed(() => {
   const by = new Map<string, NonNullable<typeof store.bundle>["seances"]>();
@@ -26,7 +29,14 @@ const groups = computed(() => {
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Séances" />
+    <ViewHeader title="Séances" root />
+    <ListLink
+      v-if="programme"
+      :to="{ name: 'programme' }"
+      data-testid="programme-link"
+      title="Programme"
+      sub="Les semaines à venir"
+    />
     <Button
       type="button"
       variant="outline"
@@ -49,7 +59,7 @@ const groups = computed(() => {
             data-testid="seance-link"
             class="hover-tint cursor-pointer flex min-h-12 items-center gap-3 rounded-2xl bg-surface p-3"
           >
-            <component :is="seanceIcon(s.type)" class="size-6 shrink-0" aria-hidden="true" />
+            <component :is="iconOfSeance(s)" class="size-6 shrink-0" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate text-lg font-semibold">{{ s.title }}</span>
             <span v-if="s.minutes !== undefined" class="text-sm text-muted-foreground"
               >{{ s.minutes }} min</span

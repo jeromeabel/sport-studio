@@ -25,7 +25,8 @@ export function makeRouter(history: RouterHistory): Router {
   const router = createRouter({
     history,
     routes: [
-      { path: "/", name: "home", component: HomeView },
+      // `meta.nav` : page de premier niveau, avec la navigation du bas.
+      { path: "/", name: "home", component: HomeView, meta: { nav: true } },
       { path: "/seance/:slug", name: "seance", component: SeanceView },
       {
         path: "/seance/:slug/go",
@@ -41,10 +42,11 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
       { path: "/calendrier", name: "calendar", component: CalendarView },
       { path: "/autre", name: "autre", component: OtherView },
-      { path: "/seances", name: "seances", component: SeancesView },
+      { path: "/exercices", name: "seances", component: SeancesView, meta: { nav: true } },
+      { path: "/seances", redirect: { name: "seances" } },
       { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", redirect: { name: "calendar" } },
-      { path: "/parametres", name: "settings", component: SettingsView },
+      { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
       { path: "/parametres/donnees", name: "data", component: SettingsDataView },
       { path: "/parametres/reglages", name: "settings-prefs", component: SettingsPrefsView },
       { path: "/parametres/impression", name: "settings-print", component: SettingsPrintView },

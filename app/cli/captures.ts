@@ -180,7 +180,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   });
 
   await step("séances", async () => {
-    await go("/seances");
+    await go("/exercices");
     await shot("seances");
   });
 
@@ -341,6 +341,15 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await go("/parametres/donnees");
     await shot("parametres-donnees-apres");
   });
+
+  // En dernier (l'horloge recule) : la date la plus longue de l'année, en-tête de l'accueil à 360 px.
+  if (args.demo) {
+    await step("accueil, date longue", async () => {
+      await go("/");
+      await atDay("2026-09-30T09:00:00"); // « Mercredi 30 septembre »
+      await shot("accueil-date-longue");
+    });
+  }
 
   await browser.close();
   console.log(`${combo} : ${n} captures`);

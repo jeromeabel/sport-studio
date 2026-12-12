@@ -26,7 +26,7 @@ test("lien nommé, titre, sous-titre, contenu ; fallback sans historique", async
   });
   await flushPromises();
   const back = w.get("[data-testid=back]");
-  expect(back.text()).toBe("Séances");
+  expect(back.text()).toBe("Exercices"); // lot 14a : la page des séances est l'onglet « Exercices »
   expect(back.classes()).toContain("min-h-12");
   expect(w.get("h1").text()).toBe("Données");
   expect(w.get("p").text()).toBe("Sous-titre");
@@ -49,4 +49,16 @@ test("ViewHeader : h1 au palier Headline (font-bold, 1.75rem, leading 1.2)", asy
   );
   expect(css).toMatch(/--text-xl:\s*1\.75rem/);
   expect(css).toMatch(/--text-xl--line-height:\s*1\.2/);
+});
+
+test("page de premier niveau (`root`) : pas de lien de retour", async () => {
+  const router = makeRouter(createTrackedHistory());
+  await router.push("/parametres");
+  const w = mount(ViewHeader, {
+    props: { title: "Paramètres", root: true },
+    global: { plugins: [router] },
+  });
+  await flushPromises();
+  expect(w.find("[data-testid=back]").exists()).toBe(false);
+  expect(w.get("h1").text()).toBe("Paramètres");
 });
