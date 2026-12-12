@@ -669,6 +669,45 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     expect(s.pausedMs).toBe(20 * SEC);
   });
 
+  test("restart : l'étape en cours repart de son début, les autres ne bougent pas, la note reste", () => {
+    const plan = planOf({ reps: 10 }, { sets: 3, reps: 10 }, { reps: 10 });
+    let s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 1 },
+      { type: "primary", now: 2 },
+      { type: "primary", now: 3 },
+      { type: "note", now: 4, step: 1, note: { note: "n" } },
+    ]);
+    expect(s.stepIndex).toBe(1);
+    expect(s.setsDone).toEqual([1, 2, 0]);
+    s = reducePlayer(plan, s, { type: "restart", now: 5 });
+    expect(s.stepIndex).toBe(1);
+    expect(s.segmentIndex).toBe(0);
+    expect(s.setsDone).toEqual([1, 0, 0]);
+    expect(s.notes?.[1]).toEqual({ note: "n" });
+  });
+
+  test("restart sur un tenu : retour à « Démarrer », minuteur éteint ; en pause : la pause est close", () => {
+    const plan = planOf({ hold: 30 });
+    let s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 0 },
+      { type: "tick", now: 6 * SEC },
+    ]);
+    expect(currentSegment(plan, s)).toMatchObject({ kind: "work" });
+    s = reducePlayer(plan, s, { type: "pause", now: 10 * SEC });
+    s = reducePlayer(plan, s, { type: "restart", now: 30 * SEC });
+    expect(currentSegment(plan, s)).toEqual({ kind: "start" });
+    expect(s.timer).toBeNull();
+    expect(s.pausedAt).toBeNull();
+    expect(s.pausedMs).toBe(20 * SEC);
+  });
+
+  test("restart au bout du plan : même référence", () => {
+    const plan = planOf({ reps: 10 });
+    const end = reducePlayer(plan, createPlayer(plan, 0), { type: "skip", now: 1 });
+    expect(isAtEnd(plan, end)).toBe(true);
+    expect(reducePlayer(plan, end, { type: "restart", now: 2 })).toBe(end);
+  });
+
   test("restDelta : +15 allonge le repos, −15 sous le reste termine le repos", () => {
     const plan = planOf({ sets: 2, reps: 10, rest: 60 });
     const r = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 });

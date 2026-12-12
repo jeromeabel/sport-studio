@@ -7,6 +7,9 @@ import {
   segmentLabel,
   stepTrack,
   toneOf,
+  middleAction,
+  positionText,
+  setText,
   upcoming,
 } from "./player-view.ts";
 import { buildSegments, createPlayer, reducePlayer, type PlanStep } from "./player.ts";
@@ -74,14 +77,20 @@ describe("vue du lecteur", () => {
   test("Ensuite : série suivante, puis étape suivante ; rien au premier prep", () => {
     const plan = planOf({ sets: 2, hold: 30, side: true, rest: 30 }, { reps: 10 });
     expect(upcoming(plan, at(plan, 1))).toBeNull();
-    expect(upcoming(plan, at(plan, 3))).toEqual({ kind: "set", text: "série 1/2 · côté droit" });
-    expect(upcoming(plan, at(plan, 5))).toEqual({ kind: "set", text: "série 2/2 · côté gauche" });
+    expect(upcoming(plan, at(plan, 3))).toEqual({
+      kind: "set",
+      text: "Série 1 sur 2 · côté droit",
+    });
+    expect(upcoming(plan, at(plan, 5))).toEqual({
+      kind: "set",
+      text: "Série 2 sur 2 · côté gauche",
+    });
     const reps = planOf({ sets: 2, reps: 10, rest: 60 }, { hold: 20 });
     const s = reducePlayer(reps, createPlayer(reps, 0), { type: "primary", now: 0 });
-    expect(upcoming(reps, s)).toEqual({ kind: "set", text: "série 2/2" });
+    expect(upcoming(reps, s)).toEqual({ kind: "set", text: "Série 2 sur 2" });
     const last = planOf({ sets: 2, hold: 20 }, { reps: 5 });
     // prep d'entre deux séries (index 3) : série suivante
-    expect(upcoming(last, at(last, 3))).toEqual({ kind: "set", text: "série 2/2" });
+    expect(upcoming(last, at(last, 3))).toEqual({ kind: "set", text: "Série 2 sur 2" });
   });
 
   test("Ensuite : étape suivante quand l'étape en cours n'a plus de série", () => {
@@ -93,6 +102,38 @@ describe("vue du lecteur", () => {
     ];
     const u = upcoming(tail, at(tail, tail[0]!.segments.length - 1));
     expect(u).toMatchObject({ kind: "step", step: { step: { label: "Étape 2" } } });
+  });
+
+  test("Ensuite : un côté seul prend la capitale", () => {
+    const plan = planOf({ hold: 20, side: true });
+    expect(upcoming(plan, at(plan, 3))).toEqual({ kind: "set", text: "Côté droit" });
+  });
+
+  test("série : « Série 2 sur 3 », bornée, rien pour une seule", () => {
+    expect(setText(2, 3)).toBe("Série 2 sur 3");
+    expect(setText(4, 3)).toBe("Série 3 sur 3");
+    expect(setText(1, 1)).toBeNull();
+  });
+
+  test("en-tête : phase · n / N, sans phase n / N", () => {
+    expect(positionText("Corps", 1, 5)).toBe("Corps · 2 / 5");
+    expect(positionText("", 0, 3)).toBe("1 / 3");
+    expect(positionText(undefined, 0, 3)).toBe("1 / 3");
+  });
+
+  test("action du milieu : Refaire quand le bouton plein tient la pause, Pause sinon", () => {
+    expect(middleAction({ kind: "start" }, false)).toBe("pause");
+    expect(middleAction({ kind: "rest", seconds: 30 }, false)).toBe("pause");
+    expect(
+      middleAction({ kind: "work", mode: "manual", label: "Série faite", set: 1, sets: 2 }, false),
+    ).toBe("pause");
+    expect(middleAction({ kind: "prep", seconds: 5 }, false)).toBe("redo");
+    expect(middleAction({ kind: "switch", seconds: 5 }, false)).toBe("redo");
+    expect(middleAction({ kind: "work", mode: "timer", seconds: 20, set: 1, sets: 1 }, false)).toBe(
+      "redo",
+    );
+    expect(middleAction({ kind: "rest", seconds: 30 }, true)).toBe("redo");
+    expect(middleAction(undefined, false)).toBe("redo");
   });
 
   test("annonces aria-live", () => {

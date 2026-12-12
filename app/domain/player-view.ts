@@ -68,6 +68,28 @@ export function repsView(reps: Range | undefined): { big: string; range: string 
   };
 }
 
+/** « Série 2 sur 3 » ; rien pour une seule série. */
+export function setText(set: number, sets: number): string | null {
+  return sets < 2 ? null : `Série ${Math.min(set, sets)} sur ${sets}`;
+}
+
+/** En-tête du lecteur : « Corps · 2 / 5 » ; sans titre de phase, « 2 / 5 ». */
+export function positionText(phase: string | undefined, stepIndex: number, length: number): string {
+  const at = `${stepIndex + 1} / ${length}`;
+  return phase ? `${phase} · ${at}` : at;
+}
+
+/**
+ * Action du milieu de la rangée « Retour · … · Passer » : « Refaire » quand le bouton plein porte
+ * déjà la pause (« Pause », « Reprendre »), « Pause » sinon (« Démarrer », série à la main, repos).
+ */
+export function middleAction(seg: Segment | undefined, paused: boolean): "pause" | "redo" {
+  if (paused || !seg) return "redo";
+  if (seg.kind === "start" || seg.kind === "rest") return "pause";
+  if (seg.kind === "work" && seg.mode === "manual") return "pause";
+  return "redo";
+}
+
 /** Prochain segment de travail de l'étape en cours, à partir de l'index donné. */
 function nextWork(segments: Segment[], from: number) {
   for (let i = from; i < segments.length; i++) {
@@ -95,10 +117,11 @@ export function upcoming(plan: PlanStep[], s: PlayerState): Upcoming {
   const work = nextWork(p.segments, s.segmentIndex + 1);
   if (work) {
     const parts = [
-      ...(work.sets > 1 ? [`série ${work.set}/${work.sets}`] : []),
+      ...(work.sets > 1 ? [setText(work.set, work.sets)!] : []),
       ...(work.side ? [sideLabel(work.side)] : []),
     ];
-    return { kind: "set", text: parts.join(" · ") };
+    const text = parts.join(" · ");
+    return { kind: "set", text: text.charAt(0).toUpperCase() + text.slice(1) };
   }
   const next = plan[s.stepIndex + 1];
   return next ? { kind: "step", step: next } : null;

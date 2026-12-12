@@ -168,7 +168,16 @@ export type PlayerState = {
 
 export type PlayerEvent =
   | {
-      type: "tick" | "primary" | "pause" | "resume" | "skipRest" | "finish" | "previous";
+      type:
+        | "tick"
+        | "primary"
+        | "pause"
+        | "resume"
+        | "skipRest"
+        | "finish"
+        | "previous"
+        /** « Refaire » : l'étape en cours repart de son début (lot 14c). */
+        | "restart";
       now: number;
     }
   /** `reason` / `pain` : lecteur d'avant 11c ; « Passer » n'en envoie plus. */
@@ -296,9 +305,9 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
       const remainingMs = Math.max(0, s.timer.remainingMs + e.seconds * 1000);
       return { ...s, timer: { remainingMs } };
     }
-    // « Passer » et « Exercice précédent » restent possibles : la pause est close, puis
+    // « Passer », « Retour » et « Refaire » restent possibles : la pause est close, puis
     // l'événement s'applique normalement.
-    if ((e.type === "skip" && !isAtEnd(plan, s)) || e.type === "previous") {
+    if ((e.type === "skip" && !isAtEnd(plan, s)) || e.type === "previous" || e.type === "restart") {
       const unpaused = { ...s, pausedAt: null, pausedMs: s.pausedMs + (e.now - s.pausedAt) };
       return reducePlayer(plan, unpaused, e);
     }
@@ -340,6 +349,20 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
           setsDone: s.setsDone.map((n, i) => (clear(i) ? 0 : n)),
           skipped: s.skipped.map((x, i) => (clear(i) ? null : x)),
           endedAt: null,
+        },
+        e.now,
+      );
+    }
+    case "restart": {
+      if (atEnd) return s;
+      const i = s.stepIndex;
+      return enter(
+        plan,
+        {
+          ...s,
+          segmentIndex: 0,
+          setsDone: s.setsDone.map((n, k) => (k === i ? 0 : n)),
+          skipped: s.skipped.map((x, k) => (k === i ? null : x)),
         },
         e.now,
       );
