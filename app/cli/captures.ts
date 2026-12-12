@@ -166,7 +166,11 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   });
 
   await step("accueil, pas aujourd'hui", async () => {
-    await page.getByRole("button", { name: "Pas aujourd'hui", exact: true }).click();
+    // Lot 14b : un seul contrôle « Modifier » (⇄), les choix en feuille.
+    await page.getByTestId("card-modify").click();
+    await page.getByTestId("modify-sheet").waitFor({ timeout: 5000 });
+    await shot("accueil-modifier", false);
+    await page.getByTestId("modify-drop").click();
     await shot("accueil-pas-aujourdhui");
     // Défait : les passes suivantes repartent d'un jour prévu.
     await page.getByRole("button", { name: "Finalement, je la fais", exact: true }).click();
@@ -174,14 +178,24 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   });
 
   await step("autre chose", async () => {
-    await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+    await page.getByTestId("card-modify").click();
+    await page.getByTestId("modify-change").click();
     await page.getByTestId("choice").first().waitFor({ timeout: 5000 });
     await shot("autre-chose");
   });
 
   await step("séances", async () => {
     await go("/exercices");
-    await shot("seances");
+    await shot("exercices");
+    // Fiche d'un exercice du catalogue : premier groupe déplié, premier exercice.
+    const group = page.getByTestId("exo-group").first();
+    if (await group.isVisible()) {
+      await group.locator("summary").click();
+      await shot("exercices-catalogue");
+      await group.getByTestId("exo-link").first().click();
+      await page.waitForURL(/exercice\//, { timeout: 5000 });
+      await shot("exercice");
+    }
   });
 
   await step("programme", async () => {
@@ -216,6 +230,12 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       if (!(await start.isVisible())) throw new Error("pas de « Commencer » sur la séance");
     }
     await start.click();
+    await settle();
+    // Lot 14b : « Commencer » de l'accueil ouvre la fiche ; la séance part de la fiche.
+    if (!(await page.getByTestId("player").isVisible())) {
+      await shot("seance-du-jour");
+      await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
+    }
     await page.getByTestId("player").waitFor({ timeout: 5000 });
     await shot("lecteur-debut", false);
 
@@ -303,7 +323,8 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
     await step("accueil, activité à la place", async () => {
       await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
-      await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+      await page.getByTestId("card-modify").click();
+      await page.getByTestId("modify-change").click();
       await page.getByRole("button", { name: "Ajouter une activité" }).click();
       await page.getByLabel("Nom de l'activité").fill("Footing");
       await page.getByRole("button", { name: "Continuer", exact: true }).click();
@@ -322,6 +343,18 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await step("jour à venir", async () => {
       await go("/jour/2026-12-05");
       await shot("jour-futur");
+      await page.getByTestId("card-modify").click();
+      await page.getByTestId("modify-sheet").waitFor({ timeout: 5000 });
+      await shot("jour-futur-modifier", false);
+      await page.keyboard.press("Escape");
+    });
+
+    // Pause et séance « chaque jour » déclarées depuis leur fiche : rangées faites à l'accueil.
+    await step("déjà fait", async () => {
+      await go("/seance/pause-bureau");
+      await page.getByTestId("already-done").click();
+      await page.getByTestId("day-card").waitFor({ timeout: 5000 });
+      await shot("accueil-pause-notee");
     });
   }
 

@@ -108,6 +108,10 @@ const titleSize = computed(() =>
 );
 /** « Modifier » : la feuille des choix pour une séance ; une activité n'a que « Autre chose ». */
 const canModify = computed(() => props.card.state === "planned");
+/** Dernier mot du titre, tenu avec le chevron (insécable) ; le début garde ses coupures. */
+const titleCut = computed(() => title.value.lastIndexOf(" ") + 1);
+const titleHead = computed(() => title.value.slice(0, titleCut.value));
+const titleLast = computed(() => title.value.slice(titleCut.value));
 </script>
 
 <template>
@@ -162,10 +166,12 @@ const canModify = computed(() => props.card.state === "planned");
             :class="titleSize"
             @click="emit('view')"
           >
-            {{ title }}&nbsp;<ChevronRight
-              class="inline size-5 align-[-0.125em]"
-              aria-hidden="true"
-            />
+            {{ titleHead
+            }}<span data-testid="card-title-last" class="whitespace-nowrap"
+              >{{ titleLast }}&nbsp;<ChevronRight
+                class="inline size-5 align-[-0.125em]"
+                aria-hidden="true"
+            /></span>
           </button>
           <p v-else class="font-bold" :class="[titleSize, muted ? 'text-muted-foreground' : '']">
             {{ title }}

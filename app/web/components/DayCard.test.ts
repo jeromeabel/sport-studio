@@ -302,3 +302,16 @@ describe("DayCard", () => {
     expect(w.emitted("start")).toHaveLength(1);
   });
 });
+
+test("le chevron du titre tient au dernier mot : jamais seul sur sa ligne", () => {
+  const w = show({
+    state: "planned",
+    subject: { ...seance, title: "Circuit démo long" } as CardSubject,
+  });
+  const title = w.get("[data-testid=card-title]");
+  expect(title.text().replace(/\s+/g, " ").trim()).toBe("Circuit démo long");
+  const last = title.get("[data-testid=card-title-last]");
+  expect(last.text().trim()).toBe("long");
+  expect(last.classes()).toContain("whitespace-nowrap");
+  expect(last.find("svg").exists()).toBe(true);
+});

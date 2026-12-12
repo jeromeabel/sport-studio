@@ -29,11 +29,12 @@
       "status": "livré"
     },
     {
-      "name": "Séances",
-      "route": "/seances",
-      "capture": "seances",
+      "name": "Exercices",
+      "route": "/exercices",
+      "capture": "exercices",
       "figma": { "sombre": "12:533", "clair": "13:1162" },
-      "status": "livré"
+      "status": "livré",
+      "note": "lot 14b : page « Exercices » (programme, grille des séances, catalogue) ; les cadres Figma montrent encore l'ancienne liste « Séances », l'essai E4 (29:719) porte la grille"
     },
     {
       "name": "Programme",
@@ -203,9 +204,21 @@
     },
     {
       "figma": { "name": "Carte du jour / Illustrée", "node": "85:1177", "page": "essais" },
-      "vue": null,
+      "vue": "app/web/components/DayCard.vue",
       "status": "essai",
-      "note": "à coder après validation du dessin (suite de DayCard)"
+      "note": "codée aux lots 14a et 14b (couverture, ⇄ « Modifier ») ; le dessin reste à valider"
+    },
+    {
+      "figma": { "name": "Carte de séance / Illustrée", "node": "86:1105", "page": "essais" },
+      "vue": "app/web/components/SeanceTile.vue",
+      "status": "essai",
+      "note": "lot 14b : carte de la grille « Exercices » (essai E4, 29:719)"
+    },
+    {
+      "figma": { "name": "Fiche séance / Couverture", "node": "29:593", "page": "essais" },
+      "vue": "app/web/components/SeanceCover.vue",
+      "status": "essai",
+      "note": "lot 14b : en-tête de l'essai E5 (couverture, contrôles ronds) ; tuiles dans FactTiles.vue, feuille « Modifier » dans ModifySheet.vue (pas de composant Figma)"
     }
   ]
 }
