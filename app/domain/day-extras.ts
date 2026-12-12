@@ -16,6 +16,8 @@ export type DailyRow = {
   /** Dernière déclaration, seule annulable ; absente si faite au lecteur. */
   declaredId?: string;
   canToggle: boolean;
+  /** Séance à étapes : aujourd'hui, la rangée ouvre la fiche (▶) au lieu de basculer « Fait ». */
+  startable: boolean;
 };
 
 export type PauseRow = {
@@ -27,8 +29,14 @@ export type PauseRow = {
   /** « 2 aujourd'hui » (aujourd'hui) ou « 2 » (jour passé) ; la durée devant si la séance en a une (« 5 min · 2 aujourd'hui »). */
   label: string;
   interactive: boolean;
+  /** Pause à étapes : aujourd'hui, la rangée ouvre la fiche (▶) au lieu de « Fait ». */
+  startable: boolean;
   lastDeclaredId?: string;
 };
+
+/** Une séance « à étapes » se lance au lecteur ; sans étape, elle ne peut qu'être cochée. */
+export const hasSteps = (s: { phases: { steps: unknown[] }[] }): boolean =>
+  s.phases.some((p) => p.steps.length > 0);
 
 const seanceEntries = (entries: JournalEntry[], date: string, slug: string): SeanceEntry[] =>
   entries.filter(
@@ -72,6 +80,7 @@ export function dailyRows(a: {
       // Comme un élément du programme : une entrée qui la remplace (`replaces`) la tient aussi.
       done: isItemDone({ seance: s.slug }, a.date, a.entries),
       canToggle: a.date <= a.today,
+      startable: hasSteps(s),
     }));
 }
 
@@ -104,6 +113,7 @@ export function pauseRows(a: {
           .filter(Boolean)
           .join(" · "),
         interactive: isToday,
+        startable: hasSteps(s),
         ...(last && { lastDeclaredId: last.id }),
       };
     })

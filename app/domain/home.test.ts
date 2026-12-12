@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   dateOfMs,
   dayHeading,
+  dayRelation,
   ddmm,
   isSessionActive,
   msToNextMidnight,
@@ -43,5 +44,15 @@ describe("home", () => {
     expect(startedLabel("2026-11-09", "2026-11-10")).toBe("commencée hier");
     expect(startedLabel("2026-11-05", "2026-11-10")).toBe("commencée le 05/11");
     expect(startedLabel("2026-11-10", "2026-11-10")).toBeNull();
+  });
+});
+
+describe("dayRelation", () => {
+  test("hier, demain, sinon passé ou à venir", () => {
+    expect(dayRelation("2026-12-02", "2026-12-02")).toBe("Aujourd'hui");
+    expect(dayRelation("2026-12-01", "2026-12-02")).toBe("Hier");
+    expect(dayRelation("2026-12-03", "2026-12-02")).toBe("Demain");
+    expect(dayRelation("2026-11-20", "2026-12-02")).toBe("Jour passé");
+    expect(dayRelation("2027-01-04", "2026-12-02")).toBe("Jour à venir");
   });
 });

@@ -59,3 +59,14 @@ const isDone = (row: SessionLike): boolean =>
 /** Séance « en cours » : il y en a une et elle n'est pas finie (une séance finie va au journal). */
 export const isSessionActive = (row: SessionLike | null | undefined): boolean =>
   !!row && !isDone(row);
+
+/** Surtitre de la page d'un jour : « Hier », « Demain », sinon « Jour passé » / « Jour à venir ». */
+export function dayRelation(date: string, today: string): string {
+  const days = Math.round(
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 864e5,
+  );
+  if (days === 0) return "Aujourd'hui";
+  if (days === -1) return "Hier";
+  if (days === 1) return "Demain";
+  return days < 0 ? "Jour passé" : "Jour à venir";
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, toRaw, type Component } from "vue";
+import { computed, ref, toRaw, type Component } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
 import { cardSession, dayCard, type DayCard as Card } from "../../domain/day-card";
 import {
@@ -10,7 +10,8 @@ import {
   moveSuggestion,
   withNote,
 } from "../../domain/gestures";
-import { dailyRows, pauseRows, seanceDayState } from "../../domain/day-extras";
+import { dailyRows, hasSteps, pauseRows, seanceDayState } from "../../domain/day-extras";
+import { modifyChoices, type ModifyChoice } from "../../domain/modify";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import type { Day } from "../../domain/schema";
@@ -26,20 +27,20 @@ import { Button } from "@/components/ui/button";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import DayCard from "@/components/DayCard.vue";
 import DayRow from "@/components/DayRow.vue";
+import ModifySheet from "@/components/ModifySheet.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import PauseLine from "@/components/PauseLine.vue";
-import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import UndoBanner from "@/components/UndoBanner.vue";
 import { activityIcon, dailyIcon, seanceIcon } from "../lib/seance-icons";
-import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
+import { useUndoStore } from "../stores/undo";
 
 /** Un jour : sa carte, ses gestes selon le mode (aujourd'hui, passé, à venir) et ses à-côtés. */
 const props = defineProps<{ date: string }>();
 
 const store = useAppStore();
 const router = useRouter();
-const starter = useStartSession();
+const undo = useUndoStore();
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
@@ -168,6 +169,8 @@ type Mini = {
   sub?: string;
   to?: RouteLocationRaw;
   seance?: string;
+  /** Séance à étapes, aujourd'hui : ▶ ouvre la fiche au lieu de basculer « Fait ». */
+  play?: boolean;
   /** Entrée du jour que la rangée montre (la dernière) ; les autres restent à « Aussi ». */
   entryId?: string;
   /** Dernière déclaration (« Fait ») de cette séance ce jour-là : seule annulable. */
@@ -204,6 +207,7 @@ const secondary = computed<Mini[]>(() => {
           ...(s?.minutes !== undefined && { sub: `${s.minutes} min` }),
           to: seanceRoute(item.seance),
           seance: item.seance,
+          play: isToday.value && !!s && hasSteps(s),
           ...seanceDayState(store.journal, date, item.seance),
           // `replaces` compte (séance légère, activité à la place) ; une séance arrêtée non.
           done: isItemDone(item, date, store.journal),
@@ -287,12 +291,11 @@ function onOther(): void {
   );
 }
 
+/** « Commencer » ouvre la fiche (lot 14b) : la séance se lance de là, jamais de la carte. */
 function onStart(): void {
   const c = card.value;
   if (c.state !== "planned" || c.subject.kind !== "seance") return;
-  void starter.request(c.subject.slug, dayKey.value, {
-    ...(c.replaces !== undefined && { replaces: c.replaces.slug }),
-  });
+  void goSeance(c.subject.slug, c.replaces?.slug);
 }
 
 function onResume(): void {
@@ -312,12 +315,6 @@ function onView(): void {
   void goSeance(c.subject.slug, replaces);
 }
 
-/** Activités : pas de « Pas aujourd'hui » (R9) ; sans séance principale, rien n'est écrit. */
-function onDrop(): void {
-  const slug = mainSlug.value;
-  if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));
-}
-
 function onUndo(): void {
   const c = card.value;
   if (c.state === "dropped" || c.state === "moved") void once(() => store.removeEntry(c.imprevuId));
@@ -326,6 +323,47 @@ function onUndo(): void {
 function onMove(): void {
   const s = suggestion.value;
   if (s) void once(() => store.addEntry(moveEntry({ ...ctx(s.seance), to: s.to })));
+}
+
+/** Feuille « Modifier » : premier jour libre où reporter la séance principale prévue. */
+const modifyOpen = ref(false);
+const moveTo = computed(() => {
+  const b = bundle.value;
+  const slug = mainSlug.value;
+  if (!b || slug === undefined || card.value.state !== "planned") return undefined;
+  return moveSuggestion({
+    bundle: b,
+    date: props.date,
+    today: today.value,
+    seance: slug,
+    entries: store.journal,
+  })?.to;
+});
+const choices = computed<ModifyChoice[]>(() => {
+  const to = moveTo.value;
+  return modifyChoices({
+    mode: mode.value,
+    today: today.value,
+    seance: mainSlug.value !== undefined,
+    ...(to !== undefined && { moveTo: to }),
+  });
+});
+const modifyTitle = computed(() => {
+  const c = card.value;
+  if (c.state === "empty") return "";
+  return c.subject.kind === "seance" ? c.subject.title : c.subject.label;
+});
+/** Sans séance principale à reporter ou retirer, il ne reste que « Changer » : pas de feuille. */
+function onModify(): void {
+  if (choices.value.length === 1) onOther();
+  else modifyOpen.value = true;
+}
+function onPick(c: ModifyChoice): void {
+  const slug = mainSlug.value;
+  if (c.id === "change") onOther();
+  else if (slug === undefined) return;
+  else if (c.id === "drop") void once(() => store.addEntry(dropEntry(ctx(slug))));
+  else void once(() => store.addEntry(moveEntry({ ...ctx(slug), to: c.to })));
 }
 
 /** « Je l'ai faite » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
@@ -448,30 +486,19 @@ function onMiniDone(m: Mini): void {
   );
 }
 
-/** Bandeau « Annuler » de la dernière pause notée : 6 s, remises à zéro à chaque « Fait ». */
-const UNDO_MS = 6000;
-const undoId = ref<string | null>(null);
-let undoTimer: ReturnType<typeof setTimeout> | undefined;
-const clearUndo = () => {
-  clearTimeout(undoTimer);
-  undoId.value = null;
-};
-onUnmounted(() => clearTimeout(undoTimer));
-
+/** « Fait » d'une pause sans étape : notée, bandeau « Annuler » 6 s (magasin `undo`). */
 function onPauseDone(slug: string): void {
   const entry = declaredSeanceEntry({ date: today.value, seance: slug, now: now() });
   void once(async () => {
     await store.addEntry(entry);
-    undoId.value = entry.id;
-    clearTimeout(undoTimer);
-    undoTimer = setTimeout(clearUndo, UNDO_MS);
+    undo.show(entry.id, "Pause notée");
   });
 }
 
-function onPauseUndo(): void {
-  const id = undoId.value;
-  clearUndo();
-  if (id !== null) void once(() => store.removeEntry(id));
+function onUndoDeclared(): void {
+  const id = undo.current?.id;
+  undo.clear();
+  if (id !== undefined) void once(() => store.removeEntry(id));
 }
 </script>
 
@@ -501,7 +528,7 @@ function onPauseUndo(): void {
       :viewable="viewable"
       @start="onStart"
       @resume="onResume"
-      @drop="onDrop"
+      @modify="onModify"
       @undo="onUndo"
       @view="onView"
       @other="onOther"
@@ -527,6 +554,7 @@ function onPauseUndo(): void {
         :icon="m.icon"
         :done="m.done"
         :can-toggle="canToggle"
+        :play="m.play === true"
         v-bind="{ ...(m.to && { to: m.to }), ...(m.sub && { sub: m.sub }) }"
         @toggle="onMiniDone(m)"
       />
@@ -543,6 +571,7 @@ function onPauseUndo(): void {
         v-bind="r.minutes !== undefined ? { sub: `${r.minutes} min` } : {}"
         :to="seanceRoute(r.slug)"
         :can-toggle="r.canToggle"
+        :play="isToday && r.startable"
         @toggle="toggleSeance(r)"
       />
       <PauseLine
@@ -554,10 +583,13 @@ function onPauseUndo(): void {
         :label="p.label"
         :interactive="p.interactive"
         :to="seanceRoute(p.slug)"
+        :play="p.interactive && p.startable"
         @done="onPauseDone(p.slug)"
       />
-      <UndoBanner v-if="undoId !== null" text="Pause notée" @undo="onPauseUndo" />
     </section>
+
+    <!-- Dernière déclaration (« Déjà fait » de la fiche, « Fait » d'une pause) : annulable 6 s. -->
+    <UndoBanner v-if="isToday && undo.current" :text="undo.current.text" @undo="onUndoDeclared" />
 
     <slot :shown-ids="shownIds" />
 
@@ -575,10 +607,12 @@ function onPauseUndo(): void {
       :note="activityNote?.note"
       @save="saveActivityNote"
     />
-    <ReplaceSessionDialog
-      :title="starter.pending.value?.title ?? null"
-      @confirm="starter.confirm"
-      @cancel="starter.cancel"
+    <ModifySheet
+      v-model:open="modifyOpen"
+      :title="modifyTitle"
+      :choices="choices"
+      v-bind="mode === 'future' ? { help: 'Ne change que ce jour.' } : {}"
+      @pick="onPick"
     />
   </div>
 </template>

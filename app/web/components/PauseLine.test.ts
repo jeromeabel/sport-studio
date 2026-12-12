@@ -9,7 +9,7 @@ const router = createRouter({
   history: createMemoryHistory(),
   routes: [{ path: "/s", name: "s", component: { template: "<i/>" } }],
 });
-const mountLine = (interactive: boolean) =>
+const mountLine = (interactive: boolean, play = false) =>
   mount(PauseLine, {
     props: {
       title: "Bureau",
@@ -17,6 +17,7 @@ const mountLine = (interactive: boolean) =>
       label: "1 aujourd'hui",
       interactive,
       to: { name: "s" },
+      play,
     },
     global: { plugins: [router] },
   });
@@ -37,4 +38,11 @@ test("non interactive : aucun bouton", () => {
 
 test("le titre-lien a une zone de toucher de 48 px de haut", () => {
   expect(mountLine(false).get("a").classes()).toContain("min-h-12");
+});
+
+// Lot 14b : pause à étapes — ▶ ouvre la fiche (« Commencer » / « Déjà fait »), plus de « Fait ».
+test("`play` : ▶ dans le lien, aucun bouton « Fait »", () => {
+  const w = mountLine(true, true);
+  expect(w.get("a").find("[data-testid=row-play]").exists()).toBe(true);
+  expect(w.find("button").exists()).toBe(false);
 });

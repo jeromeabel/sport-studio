@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { ArrowLeftRight, ChevronRight, NotebookPen, Play } from "@lucide/vue";
-import { cardSummary, DROP_LABEL, type DayCard, type DayMode } from "../../domain/day-card";
+import { ArrowLeftRight, Check, ChevronRight, NotebookPen, Play } from "@lucide/vue";
+import { cardSummary, cardTitleTier, type DayCard, type DayMode } from "../../domain/day-card";
 import { seanceCover } from "../lib/covers";
 import { activityIcon, iconOfSeance } from "../lib/seance-icons";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   start: [];
   resume: [];
-  drop: [];
   undo: [];
+  /** « Modifier la séance » : ouvre la feuille des choix (reporter, changer, retirer). */
+  modify: [];
   view: [];
   other: [];
   note: [];
@@ -54,7 +55,6 @@ const isActivity = computed(() => subject.value?.kind === "activity");
 const isToday = computed(() => props.mode === "today");
 const isPast = computed(() => props.mode === "past");
 const isFuture = computed(() => props.mode === "future");
-const dropLabel = computed(() => DROP_LABEL[props.mode]);
 const resumeLabel = computed(() =>
   !isToday.value
     ? null
@@ -99,11 +99,15 @@ function onMain(): void {
   else if (m.event === "declare") emit("declare");
   else emit("doneActivity");
 }
-const noteClass = computed(() =>
-  inverted.value
-    ? "border-background/60 bg-transparent text-background hover:bg-transparent hover:text-background"
-    : "",
+/** Faite, retirée ou décalée : carte calme (surface + contour), couverture en petite plaque. */
+const quiet = computed(() => inverted.value || muted.value);
+/** Grande couverture à droite : seulement sur la carte active (prévue, en cours, arrêtée). */
+const bigCover = computed(() => cover.value !== null && !quiet.value);
+const titleSize = computed(() =>
+  bigCover.value && cardTitleTier(title.value) === "title" ? "text-lg" : "text-xl",
 );
+/** « Modifier » : la feuille des choix pour une séance ; une activité n'a que « Autre chose ». */
+const canModify = computed(() => props.card.state === "planned");
 </script>
 
 <template>
@@ -112,8 +116,11 @@ const noteClass = computed(() =>
     :data-state="card.state"
     class="relative flex flex-col gap-3 overflow-hidden rounded-2xl p-4"
     :class="[
-      inverted ? 'bg-foreground text-background' : cover ? 'plate' : 'hover-tint bg-surface',
-      cover && 'min-h-46',
+      quiet
+        ? 'border border-border bg-surface'
+        : bigCover
+          ? 'plate min-h-46'
+          : 'hover-tint bg-surface',
     ]"
   >
     <template v-if="card.state === 'empty'">
@@ -129,101 +136,132 @@ const noteClass = computed(() =>
       </button>
     </template>
     <template v-else>
-      <!-- Couverture : encre sur papier, à droite, coupée en bas ; décorative. -->
+      <!-- Couverture : encre sur papier, à droite, coupée en bas ; décorative. Elle prend le
+           tiers droit : le texte et les boutons ne passent jamais sur le corps de la figure. -->
       <div
-        v-if="cover"
+        v-if="bigCover && cover"
         data-testid="card-cover"
-        class="pointer-events-none absolute inset-y-0 right-0 w-[46%] bg-plate"
+        class="pointer-events-none absolute inset-y-0 right-0 w-[36%] bg-plate"
         aria-hidden="true"
       >
-        <img
-          :src="cover"
-          alt=""
-          class="size-full object-cover object-top pt-2"
-          :class="muted ? 'opacity-40' : ''"
-        />
+        <img :src="cover" alt="" class="size-full object-cover object-top pt-2" />
       </div>
 
-      <div class="relative flex items-start gap-3" :class="cover ? 'w-[58%]' : ''">
+      <div class="relative flex items-start gap-3" :class="bigCover ? 'w-[64%]' : ''">
         <component :is="icon" v-if="icon && !cover" class="size-6 shrink-0" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <p
-            data-testid="card-overline"
-            class="text-sm font-semibold"
-            :class="inverted ? '' : 'text-muted-foreground'"
-          >
+          <p data-testid="card-overline" class="text-sm font-semibold text-muted-foreground">
             {{ overline }}
           </p>
+          <!-- Le chevron suit le dernier mot (insécable) : jamais seul au bout d'une ligne. -->
           <button
             v-if="titleTappable"
             type="button"
             data-testid="card-title"
-            class="flex min-h-12 w-full items-center gap-1 border-0 bg-transparent p-0 text-left text-xl leading-tight font-bold"
+            class="block min-h-12 w-full border-0 bg-transparent p-0 text-left leading-tight font-bold"
+            :class="titleSize"
             @click="emit('view')"
           >
-            <span class="min-w-0">{{ title }}</span>
-            <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+            {{ title }}&nbsp;<ChevronRight
+              class="inline size-5 align-[-0.125em]"
+              aria-hidden="true"
+            />
           </button>
-          <p v-else class="text-xl font-bold" :class="muted ? 'text-muted-foreground' : ''">
+          <p v-else class="font-bold" :class="[titleSize, muted ? 'text-muted-foreground' : '']">
             {{ title }}
           </p>
-          <p v-if="summary" class="text-sm" :class="inverted ? '' : 'text-muted-foreground'">
-            {{ summary }}
+          <p
+            v-if="summary"
+            data-testid="card-summary"
+            class="flex items-center gap-2 text-sm"
+            :class="inverted ? '' : 'text-muted-foreground'"
+          >
+            <!-- « Fait » par inversion : la pastille pleine, comme dans la bande de la semaine. -->
+            <span
+              v-if="inverted"
+              data-testid="card-done-mark"
+              class="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-background"
+              aria-hidden="true"
+            >
+              <Check class="size-3.5" />
+            </span>
+            <span class="min-w-0">{{ summary }}</span>
           </p>
+        </div>
+        <!-- Carte calme : la couverture sur une petite plaque papier arrondie, à droite. -->
+        <div
+          v-if="quiet && cover"
+          data-testid="card-cover"
+          class="pointer-events-none size-20 shrink-0 overflow-hidden rounded-xl bg-plate"
+          aria-hidden="true"
+        >
+          <img
+            :src="cover"
+            alt=""
+            class="size-full object-cover object-top pt-1"
+            :class="muted ? 'opacity-40' : ''"
+          />
         </div>
       </div>
 
-      <!-- Le bouton principal et « Autre chose » (⇄) sur une ligne, comme sur la maquette. -->
-      <div v-if="main" class="relative mt-auto flex items-center gap-2">
+      <!-- Le bouton principal et « Modifier » (⇄) sur une ligne, comme sur la maquette. -->
+      <div
+        v-if="main || canModify"
+        class="relative mt-auto flex items-center gap-2"
+        :class="bigCover ? 'w-[64%]' : ''"
+      >
         <Button
+          v-if="main"
           type="button"
           :variant="secondary && !main.plain ? 'outline' : 'default'"
-          :size="cover ? 'xl' : 'primary-action'"
-          :class="cover ? 'px-3 text-base font-semibold' : 'flex-1'"
+          :size="bigCover ? 'xl' : 'primary-action'"
+          :class="bigCover ? 'min-w-0 shrink px-3 text-base font-semibold' : 'flex-1'"
           @click="onMain"
         >
           <Play v-if="main.play" class="size-5" aria-hidden="true" />
           {{ main.label }}
         </Button>
-        <button
-          v-if="card.state === 'planned'"
-          type="button"
-          data-testid="card-other"
-          class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
-          @click="emit('other')"
-        >
-          <ArrowLeftRight class="size-5" aria-hidden="true" />
-          <span class="sr-only">Autre chose</span>
-        </button>
+        <template v-if="canModify">
+          <!-- Activité : rien à reporter ni à retirer (R9), « Autre chose » en un tap. -->
+          <button
+            v-if="isActivity"
+            type="button"
+            data-testid="card-other"
+            class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
+            @click="emit('other')"
+          >
+            <ArrowLeftRight class="size-5" aria-hidden="true" />
+            <span class="sr-only">Autre chose</span>
+          </button>
+          <button
+            v-else-if="main"
+            type="button"
+            data-testid="card-modify"
+            class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
+            @click="emit('modify')"
+          >
+            <ArrowLeftRight class="size-5" aria-hidden="true" />
+            <span class="sr-only">Modifier la séance</span>
+          </button>
+          <!-- Sans bouton principal (jour à venir) : le geste porte son nom. -->
+          <Button
+            v-else
+            type="button"
+            variant="outline"
+            size="xl"
+            data-testid="card-modify"
+            aria-label="Modifier la séance"
+            class="px-3 text-base"
+            @click="emit('modify')"
+          >
+            <ArrowLeftRight class="size-5" aria-hidden="true" />
+            Modifier
+          </Button>
+        </template>
       </div>
 
-      <!-- Activité : « Autre chose » seulement. Le titre à chevron remplace « Voir ». -->
-      <div
-        v-if="card.state === 'planned' && (!isActivity || !main)"
-        class="relative flex flex-wrap items-center gap-2"
-      >
-        <Button
-          v-if="!isActivity"
-          type="button"
-          variant="outline"
-          size="xl"
-          class="px-3 text-base"
-          @click="emit('drop')"
-          >{{ dropLabel }}</Button
-        >
-        <button
-          v-if="!main"
-          type="button"
-          data-testid="card-other"
-          class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-2"
-          @click="emit('other')"
-        >
-          <ArrowLeftRight class="size-5" aria-hidden="true" />
-          <span class="sr-only">Autre chose</span>
-        </button>
-      </div>
       <Button
-        v-else-if="card.state === 'dropped' || card.state === 'moved'"
+        v-if="card.state === 'dropped' || card.state === 'moved'"
         type="button"
         variant="outline"
         size="xl"
@@ -234,7 +272,7 @@ const noteClass = computed(() =>
       <div
         v-else-if="card.state === 'done' || card.state === 'stopped'"
         class="relative flex flex-wrap items-center gap-2"
-        :class="main ? '' : 'mt-auto'"
+        :class="[main ? '' : 'mt-auto', bigCover ? 'w-[64%]' : '']"
       >
         <Button
           v-if="card.state === 'done' && !isToday && declared"
@@ -242,7 +280,6 @@ const noteClass = computed(() =>
           variant="outline"
           size="xl"
           class="px-3 text-base"
-          :class="noteClass"
           @click="emit('undeclare')"
           >Pas faite finalement</Button
         >
@@ -251,21 +288,12 @@ const noteClass = computed(() =>
           variant="outline"
           size="xl"
           class="px-3 text-base"
-          :class="noteClass"
           @click="emit('note')"
         >
           <NotebookPen class="size-5" aria-hidden="true" />
           Ajouter une note
         </Button>
       </div>
-      <!-- Hors de la chaîne : l'aide ne dépend pas de l'ordre des branches. -->
-      <p
-        v-if="card.state === 'planned' && isFuture && !isActivity"
-        class="relative text-sm text-muted-foreground"
-        :class="cover ? 'w-[58%]' : ''"
-      >
-        Ne change que ce jour.
-      </p>
     </template>
   </section>
 </template>

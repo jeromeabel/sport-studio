@@ -3,12 +3,15 @@ import { useRoute } from "vue-router";
 import { isDate } from "../../domain/week";
 import { useAppStore } from "../stores/app";
 
-/** Jour vu par `?date=AAAA-MM-JJ` (défaut, ou date invalide : aujourd'hui) et son mode. */
+/**
+ * Jour vu par `?date=AAAA-MM-JJ` (défaut, ou date invalide : aujourd'hui) et son mode.
+ * `?jour=` est accepté comme alias (lot 14b) ; l'appli n'écrit que `?date=`.
+ */
 export function useViewedDate() {
   const route = useRoute();
   const store = useAppStore();
   const date = computed(() => {
-    const q = route.query.date;
+    const q = route.query.date ?? route.query.jour;
     return typeof q === "string" && isDate(q) ? q : store.today;
   });
   const mode = computed<"today" | "past" | "future">(() =>
