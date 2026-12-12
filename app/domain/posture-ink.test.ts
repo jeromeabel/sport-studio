@@ -73,3 +73,50 @@ describe("isInked", () => {
 it("isDoubtful : peu de rouge, ou beaucoup", () => {
   expect([0, 0.002, 0.006, 0.03, 0.2].map(isDoubtful)).toEqual([false, false, true, false, true]);
 });
+
+describe("inkPosture, corrections à la main", () => {
+  const drawing = () =>
+    image(
+      [0, 0, 20, 30, BLUE],
+      [4, 4, 12, 8, CORAL], // rouge sur la figure
+      [26, 5, 6, 12, BLUE], // flèche bleue, détachée
+      [26, 30, 6, 5, CORAL], // texte
+    );
+
+  it("flèche désignée → rouille ; le rouge de la figure reste à l'encre", () => {
+    const { image: out, arrowShare } = inkPosture(drawing(), {
+      arrows: [{ x: 24, y: 2, width: 12, height: 20 }],
+    });
+    expect(at(out, 29, 10)).toEqual([...ARROW, 255]);
+    const [r, , b] = at(out, 10, 8);
+    expect(r! - b!).toBeLessThanOrEqual(8);
+    expect(arrowShare).toBeGreaterThan(0);
+    expect(isInked(out)).toBe(true);
+  });
+
+  it("un tracé qui sort du rectangle n'est pas touché", () => {
+    const { image: out, arrowShare } = inkPosture(drawing(), {
+      arrows: [{ x: 0, y: 0, width: 20, height: 20 }],
+    });
+    const [r, , b] = at(out, 10, 8);
+    expect(r! - b!).toBeLessThanOrEqual(8);
+    expect(arrowShare).toBe(0);
+  });
+
+  it("texte effacé ; l'image de départ ne change pas, le rouge reste cherché", () => {
+    const source = drawing();
+    const { image: out } = inkPosture(source, {
+      erase: [{ x: 24, y: 28, width: 12, height: 10 }],
+    });
+    expect(at(out, 29, 32)[3]).toBe(0);
+    expect(at(source, 29, 32)[3]).toBe(255);
+    expect(at(out, 10, 8).slice(0, 3)).toEqual(ARROW);
+  });
+
+  it("ombre sur la peau, dans le rectangle : tient à la figure, pas une flèche", () => {
+    const { arrowShare } = inkPosture(image([0, 0, 30, 30, SKIN], [10, 10, 4, 4, [200, 130, 95]]), {
+      arrows: [{ x: 8, y: 8, width: 8, height: 8 }],
+    });
+    expect(arrowShare).toBe(0);
+  });
+});

@@ -179,6 +179,11 @@ telle quelle : relancer la commande après chaque image ajoutée. Elle liste les
 (rouge trop rare pour une flèche sûre, ou si étendu que c'est peut-être un vêtement). Pour revenir
 en arrière : recopier l'original dans le dossier du catalogue.
 
+Corriger une image : `--fleche x,y,l,h` (rectangle en pixels autour d'une flèche bleue, ou rouge quand
+le rouge a débordé sur la figure) et `--efface x,y,l,h` (texte incrusté), répétables, une seule image
+à la fois. L'image est refaite depuis son original en couleur, qui n'est pas modifié. Un rectangle
+n'agit que sur les tracés entièrement contenus en lui : il peut mordre sur la figure sans l'abîmer.
+
 ## Supprimer
 
 Un exercice ou une séance **utilisé** ne peut pas être supprimé : le studio affiche la liste de

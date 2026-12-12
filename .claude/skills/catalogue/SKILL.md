@@ -150,7 +150,10 @@ L'image est **générée en couleur**, puis convertie : figure en encre, flèche
 ou orange en rouille. `--ecrire` garde l'original dans `data/archives/postures-couleur/` et ne
 touche pas aux images déjà converties : la commande se relance sans risque après chaque ajout.
 Regarder les images listées « À regarder ». Une flèche bleue ou noire devient de l'encre : la
-demander rouge dans le prompt si elle doit ressortir.
+demander rouge dans le prompt, ou la désigner après coup, sans regénérer :
+`pnpm postures:encre <image.png> --fleche x,y,l,h [--efface x,y,l,h] [--ecrire]` (rectangle en pixels
+autour de la flèche ; `--efface` ôte un texte incrusté). Même remède quand le rouge déborde sur la
+figure : l'image est refaite depuis l'original en couleur.
 
 ## Refus de `pnpm exo:image`
 

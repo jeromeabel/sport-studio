@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { inkPosture, isDoubtful, isInked } from "../domain/posture-ink.ts";
+import { inkPosture, isDoubtful, isInked, type Marks } from "../domain/posture-ink.ts";
 import { decodeToRgba, toPng } from "./exo-image.ts";
 import { DIRS, message, pngs } from "./postures-reprise.ts";
 import { writeFileAtomic } from "./write.ts";
@@ -19,12 +20,14 @@ export type EncreRow = {
 /**
  * Passe à l'encre les postures de `catalogue/` et `data/catalogue/` (toutes, ou celles de `only`,
  * noms de PNG). `write` : l'original est d'abord copié sous `ORIGINALS`. Une image déjà à l'encre
- * est laissée telle quelle ; une image illisible n'arrête pas les autres.
+ * est laissée telle quelle ; une image illisible n'arrête pas les autres. Avec `marks` (flèches
+ * désignées, texte à effacer), l'image est refaite depuis son original en couleur.
  */
 export async function encre(
   root: string,
   write: boolean,
   only: string[] = [],
+  marks?: Marks,
 ): Promise<EncreRow[]> {
   const rows: EncreRow[] = [];
   for (const dir of DIRS) {
@@ -32,16 +35,20 @@ export async function encre(
       const name = basename(path);
       if (only.length && !only.includes(name)) continue;
       try {
-        const input = new Uint8Array(await readFile(join(root, path)));
+        const original = join(root, ORIGINALS, name);
+        const redo = marks !== undefined && existsSync(original);
+        const input = new Uint8Array(await readFile(redo ? original : join(root, path)));
         const img = decodeToRgba(input);
         if (isInked(img)) {
           rows.push({ path, state: "already" });
           continue;
         }
-        const { image, arrowShare } = inkPosture(img);
+        const { image, arrowShare } = inkPosture(img, marks);
         if (write) {
-          await mkdir(join(root, ORIGINALS), { recursive: true });
-          await writeFileAtomic(join(root, ORIGINALS, name), input);
+          if (!redo) {
+            await mkdir(join(root, ORIGINALS), { recursive: true });
+            await writeFileAtomic(original, input);
+          }
           await writeFileAtomic(join(root, path), toPng(image));
         }
         rows.push({ path, state: "converted", arrowShare, doubtful: isDoubtful(arrowShare) });

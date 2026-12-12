@@ -57,4 +57,15 @@ describe("encre", () => {
       "converted",
     ]);
   });
+
+  it("corrections : refaite depuis l'original, qui reste intact", async () => {
+    const before = await readFile(pont());
+    await encre(root, true);
+    const after = await readFile(pont());
+    const marks = { arrows: [{ x: 0, y: 0, width: 20, height: 20 }] };
+    const rows = await encre(root, true, ["pont.png"], marks);
+    expect(rows.map((r) => r.state)).toEqual(["converted"]);
+    expect(await readFile(pont())).not.toEqual(after);
+    expect(await readFile(join(root, ORIGINALS, "pont.png"))).toEqual(before);
+  });
 });
