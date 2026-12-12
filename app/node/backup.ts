@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { access, chmod, realpath, rename, rm, stat } from "node:fs/promises";
+import { access, chmod, mkdir, realpath, rename, rm, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 
@@ -20,7 +20,27 @@ const exists = (p: string) =>
     () => false,
   );
 
-/** Archive `data/` (sans `data/build/`) vers `backupDir` ; jamais d'écrasement. */
+/** Dossiers refaits par une commande (`compile`, `captures`, `pdf`) : hors de l'archive. */
+const REGENERATED = ["data/build", "data/captures", "data/pdf"];
+
+/** Dossier par défaut quand `backupDir` n'est pas réglé : hors du dépôt, sur le même disque. */
+export const defaultBackupDir = (home: string) => join(home, "Sauvegardes", "sport-studio");
+
+/**
+ * Sauvegarde vers `backupDir`, ou vers le dossier par défaut (créé au besoin) s'il n'est pas réglé.
+ * Un `backupDir` réglé mais absent est refusé : c'est un disque non monté, pas un dossier à créer.
+ */
+export async function runBackup(
+  root: string,
+  { backupDir, home, now }: { backupDir?: string | undefined; home: string; now: Date },
+): Promise<{ path: string; byDefault: boolean }> {
+  if (backupDir) return { path: await backupData(root, backupDir, now), byDefault: false };
+  const dir = defaultBackupDir(home);
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  return { path: await backupData(root, dir, now), byDefault: true };
+}
+
+/** Archive `data/` (sans les dossiers refaits par une commande) vers `backupDir` ; jamais d'écrasement. */
 export async function backupData(root: string, backupDir: string, now: Date): Promise<string> {
   if (!(await exists(join(root, "data")))) throw new Error("pas de dossier data/ à sauvegarder");
   if (!isAbsolute(backupDir))
@@ -41,7 +61,8 @@ export async function backupData(root: string, backupDir: string, now: Date): Pr
   if (await exists(dest)) throw new Error(`${dest} existe déjà`);
   const tmp = `${dest}.part`;
   try {
-    await run("tar", ["-czf", tmp, "--exclude=data/build", "-C", root, "data"]);
+    const excludes = REGENERATED.map((d) => `--exclude=${d}`);
+    await run("tar", ["-czf", tmp, "--anchored", ...excludes, "-C", root, "data"]);
     await chmod(tmp, 0o600);
     await rename(tmp, dest);
   } catch (e) {

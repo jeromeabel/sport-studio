@@ -60,7 +60,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
 | `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |
-| `pnpm backup`               | Archive datée de `data/` vers `backupDir` (`studio.config.json`) |
+| `pnpm backup`               | Archive datée de `data/` (sans `build/`, `captures/`, `pdf/`) vers `backupDir` (`studio.config.json`), sinon `~/Sauvegardes/sport-studio` |
 | `pnpm pdf [--demo]`         | Fiches du jour (A4 portrait), fiches séance et calendrier par mois (A4 paysage) → `data/pdf/` |
 | `pnpm test`                 | Vitest                                                              |
 | `pnpm typecheck`            | `vue-tsc --noEmit`                                                  |
