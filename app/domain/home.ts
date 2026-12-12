@@ -19,6 +19,35 @@ export function dayHeading(date: string, today: string): string {
   return `${DAY_NAMES[dayOf(date)]} ${Number(date.slice(8, 10))}`;
 }
 
+const MONTHS = [
+  ["janvier", "janv."],
+  ["février", "févr."],
+  ["mars", "mars"],
+  ["avril", "avr."],
+  ["mai", "mai"],
+  ["juin", "juin"],
+  ["juillet", "juil."],
+  ["août", "août"],
+  ["septembre", "sept."],
+  ["octobre", "oct."],
+  ["novembre", "nov."],
+  ["décembre", "déc."],
+] as const;
+
+/** Au-delà, la date ne tient plus sur une ligne au palier Headline à 360 px (mesuré : 268 px). */
+const HEAD_DATE_MAX = 17;
+
+/**
+ * Date en titre de l'accueil et de la page d'un jour, toujours sur une ligne : « Lundi 7 décembre » ;
+ * trop longue, le mois s'abrège (« Mercredi 30 sept. »).
+ */
+export function headDate(date: string): string {
+  const day = `${DAY_NAMES[dayOf(date)]} ${Number(date.slice(8, 10))}`;
+  const [full, short] = MONTHS[Number(date.slice(5, 7)) - 1] ?? ["", ""];
+  const long = `${day} ${full}`;
+  return long.length <= HEAD_DATE_MAX ? long : `${day} ${short}`;
+}
+
 /** Date locale d'un horodatage (ms). */
 export function dateOfMs(ms: number): string {
   const d = new Date(ms);

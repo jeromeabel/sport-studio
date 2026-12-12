@@ -181,12 +181,13 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("calendar"));
   });
 
-  test("date longue (« Mercredi 30 septembre ») : entière, sur deux lignes au besoin, bouton fixe en haut", async () => {
+  test("date longue (« Mercredi 30 septembre ») : une seule ligne, mois abrégé, bouton fixe en haut", async () => {
     const { w } = await mountHome({ today: "2026-09-30" });
     const date = w.get("[data-testid=today-date]");
-    expect(date.text()).toBe("Mercredi 30 septembre");
-    // Ni coupe ni points de suspension : le texte passe à la ligne dans sa colonne.
-    for (const c of ["truncate", "line-clamp-1", "whitespace-nowrap", "overflow-hidden"])
+    expect(date.text()).toBe("Mercredi 30 sept.");
+    // Jamais deux lignes (pas de décalage d'un jour à l'autre), jamais de points de suspension.
+    expect(date.classes()).toContain("whitespace-nowrap");
+    for (const c of ["truncate", "line-clamp-1", "overflow-hidden"])
       expect(date.classes()).not.toContain(c);
     expect(date.element.parentElement!.classList.contains("min-w-0")).toBe(true);
     expect(w.get("[data-testid=home-head]").classes()).toContain("items-start");

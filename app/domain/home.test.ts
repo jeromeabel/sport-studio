@@ -4,6 +4,7 @@ import {
   dayHeading,
   dayRelation,
   ddmm,
+  headDate,
   isSessionActive,
   msToNextMidnight,
   sessionProgress,
@@ -54,5 +55,15 @@ describe("dayRelation", () => {
     expect(dayRelation("2026-12-03", "2026-12-02")).toBe("Demain");
     expect(dayRelation("2026-11-20", "2026-12-02")).toBe("Jour passé");
     expect(dayRelation("2027-01-04", "2026-12-02")).toBe("Jour à venir");
+  });
+});
+
+describe("headDate", () => {
+  test("date entière si elle tient sur une ligne, mois abrégé sinon", () => {
+    expect(headDate("2026-12-07")).toBe("Lundi 7 décembre");
+    expect(headDate("2026-11-23")).toBe("Lundi 23 novembre");
+    expect(headDate("2026-09-30")).toBe("Mercredi 30 sept.");
+    expect(headDate("2026-12-12")).toBe("Samedi 12 déc.");
+    expect(headDate("2026-05-31")).toBe("Dimanche 31 mai");
   });
 });

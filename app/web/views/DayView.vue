@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { DAY_NAMES, dayRelation } from "../../domain/home";
-import { MONTHS_FR, daySheets } from "../../domain/print";
+import { dayRelation, headDate } from "../../domain/home";
+import { daySheets } from "../../domain/print";
 import { dayOf, weekAt } from "../../domain/week";
 import { Printer } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,8 @@ const route = useRoute();
 const router = useRouter();
 
 const date = computed(() => String(route.params.date));
-const title = computed(
-  () =>
-    `${DAY_NAMES[dayOf(date.value)]} ${Number(date.value.slice(8, 10))} ${MONTHS_FR[Number(date.value.slice(5, 7)) - 1] ?? ""}`,
-);
+/** Sur une ligne, comme à l'accueil (mois abrégé si la date est longue). */
+const title = computed(() => headDate(date.value));
 
 const relation = computed(() => dayRelation(date.value, store.today));
 
@@ -61,7 +59,7 @@ const hasSheet = computed(
         <p data-testid="day-relation" class="text-sm font-semibold text-muted-foreground">
           {{ relation }}
         </p>
-        <h1 class="text-xl font-bold text-balance">{{ title }}</h1>
+        <h1 class="text-xl font-bold whitespace-nowrap">{{ title }}</h1>
       </div>
     </header>
     <WeekStrip v-if="store.bundle" :days="stripDays" :selected="date" @select="onSelect" />
