@@ -267,6 +267,8 @@ input[type="checkbox"] {
   font-weight: 700;
   letter-spacing: -0.02em;
   transition: none;
+  /* Interligne 1 : la boîte de la police dépasse la ligne et ferait défiler le milieu. */
+  overflow: clip;
 }
 .player-timer[data-long] {
   font-size: max(4.5rem, min(26vw, 14dvh));

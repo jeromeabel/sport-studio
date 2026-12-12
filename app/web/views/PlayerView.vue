@@ -503,7 +503,7 @@ onMounted(async () => {
         </div>
         <!-- Posture sur la plaque papier : hauteur souple, elle cède la place la première. -->
         <div v-else-if="showPlate" class="player-plate-box" data-testid="posture">
-          <div class="plate player-plate flex size-full rounded-lg p-2">
+          <div class="plate player-plate flex size-full rounded-lg border border-border p-2">
             <img
               :src="postureUrl ?? undefined"
               :alt="posture?.label ?? ''"
