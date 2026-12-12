@@ -578,7 +578,9 @@ describe("DayView", () => {
       seanceEntry("2026-11-30", "bureau", { id: "b-2", status: "declared", steps: [] }),
     ]);
     const line = two.w.get("[data-testid=pause]");
-    expect(line.text()).toContain("Bureau · 2");
+    // Lot 14a : titre et compte sur deux lignes (plus de « · » entre les deux).
+    expect(line.get("a span").text()).toBe("Bureau");
+    expect(line.get("[data-testid=row-sub]").text()).toBe("2");
     expect(line.findAll("button")).toHaveLength(0);
     const none = await mountDay("2026-11-30");
     expect(none.w.find("[data-testid=pause]").exists()).toBe(false);
@@ -625,7 +627,7 @@ describe("DayView", () => {
       const nums = strip(w)
         .findAll("button")
         .map((b) => b.find("span.text-base").text());
-      expect(nums).toEqual(["30", "1", "2", "3", "4", "5", "6"]);
+      expect(nums).toEqual(["30", "01", "02", "03", "04", "05", "06"]); // lot 14a : deux chiffres
       expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-jeu");
       expect(strip(w).get("[aria-current=date]").attributes("data-testid")).toBe("day-mer");
     });
