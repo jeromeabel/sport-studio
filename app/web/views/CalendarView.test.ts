@@ -152,11 +152,35 @@ describe("CalendarView", () => {
   test("régularité : jours tenus en texte, sans série ni badge ; absente à zéro", async () => {
     const { w } = await mountCal();
     // Lundi 30 novembre (Renfo) : 1 cette semaine, 0 depuis le 1er décembre.
-    expect(w.get("[data-testid=held-line]").text()).toBe("1 jour tenu cette semaine, 0 ce mois");
+    expect(w.get("[data-testid=held-line]").text()).toBe(
+      "1 jour tenu cette semaine · 0 en décembre",
+    );
     expect(w.get("[data-testid=held-line]").element.tagName).toBe("P");
     w.unmount();
     const vide = await mountCal({ journal: [] });
     expect(vide.w.find("[data-testid=held-line]").exists()).toBe(false);
+  });
+
+  test("autre mois : « À venir », « Fait » et la régularité suivent le mois affiché", async () => {
+    const { w } = await mountCal({ path: "/calendrier?mois=2026-11" });
+    expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
+    const done = w.get("[data-testid=list-done]");
+    expect(done.findAll("[data-testid^=row-2026-11]").length).toBeGreaterThan(0);
+    expect(done.findAll("[data-testid^=row-2026-12]")).toHaveLength(0);
+    expect(w.get("[data-testid=held-line]").text()).toMatch(/^\d+ jours? tenus? en novembre$/);
+  });
+
+  test("titre du mois à gauche, ‹ › groupés à droite ; même graisse pour « À venir » et « Fait »", async () => {
+    const { w } = await mountCal();
+    const head = w.get("[data-testid=cal-month]").element.parentElement!;
+    expect([...head.children].map((c) => c.getAttribute("data-testid"))).toEqual([
+      "cal-month",
+      "month-prev",
+      "month-next",
+    ]);
+    expect(w.get("[data-testid=cal-month]").classes()).not.toContain("text-center");
+    for (const t of w.findAll("[data-testid=row-title]"))
+      expect(t.classes()).toContain("font-semibold");
   });
 
   test("grille du mois courant : une ligne par semaine, un seul titre, aujourd'hui aria-current=date", async () => {

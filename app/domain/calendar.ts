@@ -258,7 +258,15 @@ export function calendarMonth(a: CalInput, asked?: string): CalMonth {
 
 export type ListRow = { date: string; title: string; sub: string; subject: MarkSubject | null };
 
-export function calendarList(a: CalInput): {
+/**
+ * Listes du calendrier. Sans `month` (ou au mois courant) : « À venir » = les 13 jours après
+ * aujourd'hui, « Fait » = tout le passé de la plage. Mois passé : rien à venir, « Fait » de ce mois
+ * seul. Mois à venir : rien de fait, les jours prévus de ce mois.
+ */
+export function calendarList(
+  a: CalInput,
+  month?: string,
+): {
   upcoming: ListRow[];
   today: ListRow | null;
   done: ListRow[];
@@ -275,16 +283,21 @@ export function calendarList(a: CalInput): {
     const title = !s ? "" : s.kind === "seance" ? s.title : s.label;
     return { date, title, sub: cardSummary(c.card), subject: c.subject };
   };
-  const upcoming: ListRow[] = [];
-  for (let i = 1; i <= 13; i++) {
-    const r = row(addDays(a.today, i), "planned");
-    if (r) upcoming.push(r);
+  const rows = (dates: string[], want: Mark): ListRow[] =>
+    dates.map((d) => row(d, want)).filter((r): r is ListRow => r !== null);
+  const current = a.today.slice(0, 7);
+  if (month !== undefined && month !== current) {
+    const days: string[] = [];
+    const end = addDays(`${shiftMonth(month, 1)}-01`, -1);
+    for (let d = `${month}-01`; d <= end; d = addDays(d, 1)) days.push(d);
+    return month < current
+      ? { upcoming: [], today: null, done: rows(days.reverse(), "done") }
+      : { upcoming: rows(days, "planned"), today: null, done: [] };
   }
+  const upcoming: string[] = [];
+  for (let i = 1; i <= 13; i++) upcoming.push(addDays(a.today, i));
   const { from } = calendarRange(a);
-  const done: ListRow[] = [];
-  for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) {
-    const r = row(date, "done");
-    if (r) done.push(r);
-  }
-  return { upcoming, today: row(a.today), done };
+  const done: string[] = [];
+  for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) done.push(date);
+  return { upcoming: rows(upcoming, "planned"), today: row(a.today), done: rows(done, "done") };
 }

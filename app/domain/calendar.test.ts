@@ -281,6 +281,23 @@ describe("calendarList", () => {
     expect(all.done).toEqual([]);
     expect(all.today?.title).toBe("Karaté");
   });
+  test("mois passé : rien à venir, « Fait » de ce mois seul", () => {
+    const entries = [seance("2026-10-27", { id: "o" }), seance("2026-11-03", { id: "x" })];
+    const l = calendarList(
+      input(b, [...entries, seance("2026-12-01", { id: "d" })], "2026-12-08"),
+      "2026-11",
+    );
+    expect(l.upcoming).toEqual([]);
+    expect(l.today).toBeNull();
+    expect(l.done.map((r) => r.date)).toEqual(["2026-11-03"]);
+  });
+  test("mois à venir : rien de fait, les jours prévus de ce mois", () => {
+    const l = calendarList(input(b, [seance("2026-11-20")], "2026-11-30"), "2026-12");
+    expect(l.done).toEqual([]);
+    expect(l.upcoming.length).toBeGreaterThan(3);
+    expect(l.upcoming.every((r) => r.date.startsWith("2026-12"))).toBe(true);
+    expect(calendarList(input(b), "2026-11")).toEqual(calendarList(input(b)));
+  });
   test("aujourd'hui sans élément principal : ligne de l'entrée si tenu, sinon rien", () => {
     const WED = "2026-12-02";
     expect(calendarList(input(b, [], WED)).today).toBeNull();

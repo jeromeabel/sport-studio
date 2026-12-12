@@ -14,7 +14,7 @@ import {
   type MarkSubject,
 } from "../../domain/calendar";
 import { cardSession } from "../../domain/day-card";
-import { heldCounts, heldLine } from "../../domain/held";
+import { heldLineFor } from "../../domain/held";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
@@ -68,10 +68,16 @@ const programme = computed(() => {
 
 /** Régularité : un fait, en texte ; jamais de série ni de badge. */
 const held = computed(() =>
-  heldLine(heldCounts({ bundle: store.bundle, entries: store.journal, today: today.value })),
+  heldLineFor({
+    bundle: store.bundle,
+    entries: store.journal,
+    today: today.value,
+    month: month.value?.month,
+  }),
 );
 
-const list = computed(() => (input.value ? calendarList(input.value) : null));
+/** « À venir » et « Fait » suivent le mois affiché. */
+const list = computed(() => (input.value ? calendarList(input.value, month.value?.month) : null));
 /** « À venir » : 7 lignes, la suite (les 13 jours de la liste) sur demande. */
 const UPCOMING_SHOWN = 7;
 const more = computed(() => route.query.suite === "1");
@@ -115,10 +121,19 @@ function open(date: string): void {
 
     <template v-else-if="month && list">
       <div class="flex flex-col gap-3">
-        <div class="flex items-center gap-2">
+        <!-- Titre du mois à gauche, ‹ › groupés à droite en icônes discrètes (48 px). -->
+        <div class="flex items-center gap-1">
+          <h2
+            data-testid="cal-month"
+            :data-month="month.month"
+            class="min-w-0 flex-1 text-xl font-semibold"
+            aria-live="polite"
+          >
+            {{ month.label }}
+          </h2>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             class="size-12 shrink-0"
             data-testid="month-prev"
@@ -128,17 +143,9 @@ function open(date: string): void {
           >
             <ChevronLeft class="size-6" aria-hidden="true" />
           </Button>
-          <h2
-            data-testid="cal-month"
-            :data-month="month.month"
-            class="min-w-0 flex-1 text-center text-lg font-semibold"
-            aria-live="polite"
-          >
-            {{ month.label }}
-          </h2>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             class="size-12 shrink-0"
             data-testid="month-next"
@@ -226,12 +233,9 @@ function open(date: string): void {
             >
               <DayDot :mark="s.key === 'upcoming' ? 'planned' : 'done'" :icon="iconOf(r.subject)" />
               <span class="min-w-0 flex-1">
-                <span
-                  data-testid="row-title"
-                  class="line-clamp-2"
-                  :class="{ 'font-semibold': s.key !== 'upcoming' }"
-                  >{{ rowTitle(r) }}</span
-                >
+                <span data-testid="row-title" class="line-clamp-2 font-semibold">{{
+                  rowTitle(r)
+                }}</span>
                 <span v-if="r.sub" class="line-clamp-2 text-sm text-muted-foreground">{{
                   r.sub
                 }}</span>
