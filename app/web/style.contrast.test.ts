@@ -173,6 +173,24 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
   });
 });
 
+describe("plaque papier (couvertures)", () => {
+  const t = resolve("dark");
+  it("la plaque ne change pas avec le mode", () => {
+    const light = resolve("light");
+    for (const k of Object.keys(t).filter((k) => k.startsWith("--plate")))
+      expect(light[k], k).toBe(t[k]);
+  });
+  it("encre et encre atténuée ≥ 7:1 sur la plaque, encre ≥ 7:1 sur son fond pressé", () => {
+    for (const fg of ["--plate-foreground", "--plate-muted-foreground"])
+      expect(ratio(t[fg]!, t["--plate"]!), `${fg} sur la plaque`).toBeGreaterThanOrEqual(7);
+    expect(ratio(t["--plate-foreground"]!, t["--plate-raised"]!)).toBeGreaterThanOrEqual(7);
+  });
+  it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
+    expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--plate-ring"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("cascade", () => {
   it("sombre et clair définissent les mêmes jetons", () => {
     expect(Object.keys(resolve("light")).sort()).toEqual(Object.keys(resolve("dark")).sort());

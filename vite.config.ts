@@ -41,7 +41,7 @@ export default defineConfig(({ command }) => ({
       srcDir: "app/web",
       filename: "sw.ts",
       registerType: "autoUpdate",
-      injectManifest: { globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
+      injectManifest: { globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"] },
       manifest: {
         name: "Sport Studio",
         short_name: "Sport",

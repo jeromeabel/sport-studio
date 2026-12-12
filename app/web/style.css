@@ -55,6 +55,14 @@
   --timer-ring: oklch(0.78 0.13 60); /* = accent */
   --timer-ring-track: oklch(0.38 0.014 70); /* = border */
   --scrim: oklch(0 0 0 / 0.6);
+  /* Plaque papier (lot 14) : les couvertures au lavis sont à l'encre, toujours sur papier, en
+     sombre comme en clair. Ces jetons ne changent pas avec le mode. */
+  --plate: oklch(0.94 0.008 80); /* #eeebe5 */
+  --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
+  --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
+  --plate-border-strong: oklch(0.58 0.014 70); /* #807972 */
+  --plate-raised: oklch(0.86 0.01 75); /* #d5d0ca : fond d'un bouton d'icône posé sur la plaque */
+  --plate-ring: oklch(0.45 0.115 45); /* #873c14 */
   --radius: 1rem;
   --duration-fast: 100ms;
   --duration-state: 200ms;
@@ -161,6 +169,8 @@
   --color-timer-ring: var(--timer-ring);
   --color-timer-ring-track: var(--timer-ring-track);
   --color-scrim: var(--scrim);
+  --color-plate: var(--plate);
+  --color-plate-raised: var(--plate-raised);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --font-sans:
@@ -194,6 +204,17 @@ body {
   .hover-tint:hover {
     background: var(--surface-2);
   }
+}
+
+/* Plaque papier : l'encre, le contour et l'anneau du papier, quel que soit le mode. */
+.plate {
+  --foreground: var(--plate-foreground);
+  --muted-foreground: var(--plate-muted-foreground);
+  --border-strong: var(--plate-border-strong);
+  --surface-2: var(--plate-raised);
+  --ring: var(--plate-ring);
+  background: var(--plate);
+  color: var(--plate-foreground);
 }
 
 :focus-visible {
