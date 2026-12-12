@@ -32,7 +32,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:image`, `exo:generer`, `postures:reprise`, `covers:detour`, `covers:lavis`, `leak-guard`, `captures`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:image`, `exo:generer`, `postures:reprise`, `covers:detour`, `covers:lavis`, `leak-guard`, `captures`, `figma:tokens`, `figma:diff`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -50,6 +50,8 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm covers:lavis <dossier> [nom …]` | Couvertures au lavis → PNG transparents teintés `-creme` (fond sombre) et `-encre` (fond clair ou plaque papier) dans `<dossier>/teinte/` |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
 | `pnpm captures [--demo]` | Captures sombre/clair × 360×640 / 412×915 / 1440×900 → `data/captures/` (skill `captures`) |
+| `pnpm figma:tokens [--stdout]` | Jetons de `app/web/style.css` (deux thèmes en hexadécimal, px) → `data/figma/code-tokens.json` |
+| `pnpm figma:diff [export.json] [--tolerance n]` | Écarts de jetons code ↔ export Figma (`data/figma/export.json`, table `design/figma-token-map.json`) ; sortie ≠ 0 s'il y en a (skill `figma`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
 | `pnpm coach:revue [semaine\|mois] [date]` | Faits de la période (jours tenus, séances, activités, imprévus, douleurs, notes) pour la revue du coach |
 | `pnpm source:add <url\|fichier\|dossier> [--titre "…"] [--groupe]` | Ajoute une source (vidéo, page, PDF, image) brute dans `data/sources/` ; `déjà là` si connue |
@@ -180,6 +182,7 @@ export), composants minces. UI en français.
 | `savoir` (existe) | recherche web sur liste blanche (`app/domain/savoir-sources.ts`) → notes sourcées |
 | `sources` (existe) | sources brutes (`data/sources/`) → fiches d'exercices → tri contre le catalogue ; passe la main à `catalogue` |
 | `import-vault` (existe) | copie les notes utiles de `secondbrain`, garde le lien |
+| `figma` (existe) | parité Figma ↔ code : vérifier (jetons, écrans côte à côte), implementer (Figma → code), repliquer (code → Figma) ; tables `design/figma-map.json` et `design/figma-token-map.json`, clé du fichier dans `data/figma.json` (gitignoré) |
 
 Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil.
 

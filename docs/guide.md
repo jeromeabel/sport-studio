@@ -34,6 +34,8 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Construire l'appli | `pnpm build` | `dist/`, servi sous `/sport-studio/` (GitHub Pages) |
 | Voir le build comme en vrai | `pnpm preview` | <http://localhost:4173/sport-studio/>, avec service worker et hors ligne |
 | Captures des écrans | `pnpm captures` | `data/captures/<horodatage>/` (voir § 4) |
+| Jetons du thème pour Figma | `pnpm figma:tokens` | `data/figma/code-tokens.json` (couleurs des deux thèmes, rayons, échelle de texte) |
+| Écarts de jetons avec Figma | `pnpm figma:diff` | tableau des écarts avec `data/figma/export.json` (export fait par le skill `figma` ; clé du fichier dans `data/figma.json`, gitignoré) |
 | Fiches du jour, fiches séance et calendrier en PDF | `pnpm pdf` | `data/pdf/` (voir § Imprimer) |
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 

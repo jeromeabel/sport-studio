@@ -1,0 +1,211 @@
+{
+  "pages": {
+    "fondations": "3:71",
+    "composants": "3:72",
+    "ecrans-sombre": "3:73",
+    "ecrans-clair": "3:74",
+    "essais": "25:2"
+  },
+  "screens": [
+    {
+      "name": "Accueil — avant",
+      "route": "/",
+      "capture": "accueil-avant",
+      "figma": { "sombre": "12:2", "clair": "13:1113" },
+      "status": "livré"
+    },
+    {
+      "name": "Accueil — faite",
+      "route": "/",
+      "capture": "accueil-faite",
+      "figma": { "sombre": "12:222", "clair": "13:1131" },
+      "status": "livré"
+    },
+    {
+      "name": "Autre chose",
+      "route": "/autre",
+      "capture": "autre-chose",
+      "figma": { "sombre": "12:389", "clair": "13:1149" },
+      "status": "livré"
+    },
+    {
+      "name": "Séances",
+      "route": "/seances",
+      "capture": "seances",
+      "figma": { "sombre": "12:533", "clair": "13:1162" },
+      "status": "livré"
+    },
+    {
+      "name": "Programme",
+      "route": "/programme",
+      "capture": "programme",
+      "figma": { "sombre": "12:633", "clair": "13:1173" },
+      "status": "livré"
+    },
+    {
+      "name": "Paramètres",
+      "route": "/parametres",
+      "capture": "parametres",
+      "figma": { "sombre": "12:698", "clair": "13:1213" },
+      "status": "livré"
+    },
+    {
+      "name": "Fiche séance",
+      "route": "/seance/:slug",
+      "capture": "seance-renfo-demo",
+      "figma": { "sombre": "13:434", "clair": "13:1220" },
+      "status": "livré",
+      "note": "séance de démonstration à confirmer à la première vérification"
+    },
+    {
+      "name": "Lecteur",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-debut",
+      "figma": { "sombre": "13:564", "clair": "13:1235" },
+      "status": "livré",
+      "note": "étape capturée à confirmer à la première vérification (lecteur-debut ou lecteur-N)"
+    },
+    {
+      "name": "Calendrier — Mois",
+      "route": "/calendrier",
+      "capture": "calendrier",
+      "figma": { "sombre": "13:608", "clair": "13:1245" },
+      "status": "livré"
+    },
+    {
+      "name": "Jour — samedi 5",
+      "route": "/jour/:date",
+      "capture": "jour-futur",
+      "figma": { "sombre": "13:935", "clair": "13:1383" },
+      "status": "livré"
+    }
+  ],
+  "components": [
+    {
+      "figma": { "name": "Bouton", "node": "5:64", "page": "composants" },
+      "vue": "app/web/components/ui/button/Button.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Bascule Fait", "node": "5:70", "page": "composants" },
+      "vue": "app/web/components/DoneToggle.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Point du jour", "node": "5:93", "page": "composants" },
+      "vue": "app/web/components/DayDot.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Jour de la bande", "node": "5:125", "page": "composants" },
+      "vue": "app/web/components/WeekStrip.vue",
+      "status": "livré",
+      "note": "un jour de WeekStrip : pas de composant Vue à part"
+    },
+    {
+      "figma": { "name": "Lien de liste", "node": "6:36", "page": "composants" },
+      "vue": "app/web/components/ListLink.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Rangée du jour", "node": "6:49", "page": "composants" },
+      "vue": "app/web/components/DayRow.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Ligne pause", "node": "6:61", "page": "composants" },
+      "vue": "app/web/components/PauseLine.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "En-tête d'écran", "node": "6:73", "page": "composants" },
+      "vue": "app/web/components/ViewHeader.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Segment", "node": "6:85", "page": "composants" },
+      "vue": "app/web/components/Segmented.vue",
+      "status": "livré",
+      "note": "une option de Segmented : pas de composant Vue à part"
+    },
+    {
+      "figma": { "name": "Sélecteur segmenté", "node": "6:86", "page": "composants" },
+      "vue": "app/web/components/Segmented.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Bandeau Annuler", "node": "6:92", "page": "composants" },
+      "vue": "app/web/components/UndoBanner.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Pied", "node": "6:104", "page": "composants" },
+      "vue": null,
+      "status": "livré",
+      "note": "pied Programme / Séances / Paramètres écrit dans la vue d'accueil : à extraire en composant quand la navigation du bas arrive"
+    },
+    {
+      "figma": { "name": "Carte du jour", "node": "8:139", "page": "composants" },
+      "vue": "app/web/components/DayCard.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Rangée d'étape", "node": "8:141", "page": "composants" },
+      "vue": "app/web/components/StepCard.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Avertissement", "node": "8:158", "page": "composants" },
+      "vue": null,
+      "status": "livré",
+      "note": "avertissement caution écrit dans les vues : pas de composant Vue à part"
+    },
+    {
+      "figma": { "name": "Progression de séance", "node": "8:163", "page": "composants" },
+      "vue": null,
+      "status": "livré",
+      "note": "écrit dans PlayerView : pas de composant Vue à part"
+    },
+    {
+      "figma": { "name": "En-tête du lecteur", "node": "8:169", "page": "composants" },
+      "vue": null,
+      "status": "livré",
+      "note": "écrit dans PlayerView : pas de composant Vue à part"
+    },
+    {
+      "figma": { "name": "Anneau du minuteur", "node": "8:181", "page": "composants" },
+      "vue": "app/web/components/TimerRing.vue",
+      "status": "livré"
+    },
+    {
+      "figma": { "name": "Navigation / Bottom navigation", "node": "60:795", "page": "essais" },
+      "vue": null,
+      "status": "essai",
+      "note": "à coder après validation du dessin"
+    },
+    {
+      "figma": { "name": "Navigation / Tab", "node": "60:794", "page": "essais" },
+      "vue": null,
+      "status": "essai",
+      "note": "à coder après validation du dessin"
+    },
+    {
+      "figma": { "name": "Calendrier / Semaine v2", "node": "64:1053", "page": "essais" },
+      "vue": null,
+      "status": "essai",
+      "note": "à coder après validation du dessin (suite de WeekStrip)"
+    },
+    {
+      "figma": { "name": "Calendrier / Jour v2", "node": "64:1052", "page": "essais" },
+      "vue": null,
+      "status": "essai",
+      "note": "à coder après validation du dessin"
+    },
+    {
+      "figma": { "name": "Carte du jour / Illustrée", "node": "85:1177", "page": "essais" },
+      "vue": null,
+      "status": "essai",
+      "note": "à coder après validation du dessin (suite de DayCard)"
+    }
+  ]
+}

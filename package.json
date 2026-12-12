@@ -23,6 +23,8 @@
     "covers:detour": "uv run -q tools/covers-detour.py",
     "covers:lavis": "bash tools/covers-lavis.sh",
     "captures": "tsx app/cli/captures.ts",
+    "figma:tokens": "tsx app/cli/figma-tokens.ts",
+    "figma:diff": "tsx app/cli/figma-diff.ts",
     "pdf": "tsx app/cli/pdf.ts",
     "send": "tsx app/cli/send.ts",
     "pull": "tsx app/cli/pull.ts",
