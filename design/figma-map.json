@@ -11,228 +11,169 @@
       "name": "Accueil — avant",
       "route": "/",
       "capture": "accueil-avant",
-      "figma": { "sombre": "12:2", "clair": "13:1113" },
-      "status": "livré"
+      "figma": { "sombre": "118:740", "clair": "118:1455" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
       "name": "Accueil — faite",
       "route": "/",
       "capture": "accueil-faite",
-      "figma": { "sombre": "12:222", "clair": "13:1131" },
-      "status": "livré"
-    },
-    {
-      "name": "Autre chose",
-      "route": "/autre",
-      "capture": "autre-chose",
-      "figma": { "sombre": "12:389", "clair": "13:1149" },
-      "status": "livré"
-    },
-    {
-      "name": "Exercices",
-      "route": "/exercices",
-      "capture": "exercices",
-      "figma": { "sombre": "12:533", "clair": "13:1162" },
+      "figma": { "sombre": "118:743", "clair": "118:1458" },
       "status": "livré",
-      "note": "lot 14b : page « Exercices » (programme, grille des séances, catalogue) ; les cadres Figma montrent encore l'ancienne liste « Séances », l'essai E4 (29:719) porte la grille"
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Programme",
-      "route": "/programme",
-      "capture": "programme",
-      "figma": { "sombre": "12:633", "clair": "13:1173" },
-      "status": "livré"
-    },
-    {
-      "name": "Paramètres",
-      "route": "/parametres",
-      "capture": "parametres",
-      "figma": { "sombre": "12:698", "clair": "13:1213" },
+      "name": "Accueil — arrêtée",
+      "route": "/",
+      "capture": "accueil-arretee",
+      "figma": { "sombre": "118:746", "clair": "118:1461" },
       "status": "livré",
-      "note": "lot 14d : un seul écran en groupes d'après l'essai E8 (29:817) — Téléphone, Séance, Affichage, Impression ; bascules et segmentés en ligne, là où E8 montre une valeur et un chevron"
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Accueil — pas aujourd'hui",
+      "route": "/",
+      "capture": "accueil-pas-aujourdhui",
+      "figma": { "sombre": "132:2155", "clair": "132:2161" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Feuille Modifier",
+      "route": "/",
+      "capture": "accueil-modifier",
+      "figma": { "sombre": "118:749", "clair": "118:1464" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
       "name": "Fiche séance",
       "route": "/seance/:slug",
       "capture": "seance-renfo-demo",
-      "figma": { "sombre": "13:434", "clair": "13:1220" },
+      "figma": { "sombre": "118:752", "clair": "118:1467" },
       "status": "livré",
-      "note": "séance de démonstration à confirmer à la première vérification"
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Lecteur — anneau",
-      "route": "/seance/:slug/go",
-      "capture": "lecteur-anneau",
-      "figma": { "sombre": "13:564", "clair": "13:1235" },
+      "name": "Séance rapide",
+      "route": "/seance/:slug",
+      "capture": "seance-pause-bureau",
+      "figma": { "sombre": "118:755", "clair": "118:1470" },
       "status": "livré",
-      "note": "lot 14c : compromis entre ces cadres et les essais E6 (108:2221), E10a (108:2262), E10b (108:2303) — plaque arrondie, grands chiffres + barre, un bouton plein et trois actions de texte ; les cadres 13:564 / 13:1235 montrent le réglage « Minuteur : Anneau » ; les grands chiffres (défaut) sont dans les cadres « tel que codé »"
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Exercices",
+      "route": "/exercices",
+      "capture": "exercices",
+      "figma": { "sombre": "118:758", "clair": "118:1473" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Exercice",
+      "route": "/exercice/:slug",
+      "capture": "exercice",
+      "figma": { "sombre": "118:761", "clair": "118:1476" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Jour — passé",
+      "route": "/jour/:date",
+      "capture": "jour-passe",
+      "figma": { "sombre": "118:764", "clair": "118:1479" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Jour — à venir",
+      "route": "/jour/:date",
+      "capture": "jour-futur",
+      "figma": { "sombre": "118:767", "clair": "118:1482" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
       "name": "Calendrier",
       "route": "/calendrier",
       "capture": "calendrier",
-      "figma": { "sombre": "13:608", "clair": "13:1245" },
-      "status": "livré",
-      "note": "lot 14d : une seule page (mois ‹ ›, grille en tuiles, À venir, Fait, régularité, lien Programme) ; plus de bascule Mois / Liste, les captures calendrier-liste* n'existent plus"
-    },
-    {
-      "name": "Jour — samedi 5",
-      "route": "/jour/:date",
-      "capture": "jour-futur",
-      "figma": { "sombre": "13:935", "clair": "13:1383" },
-      "status": "livré"
-    },
-    {
-      "name": "Accueil — avant — tel que codé",
-      "route": "/",
-      "capture": "accueil-avant",
-      "figma": { "sombre": "118:740", "clair": "118:1455" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Accueil — faite — tel que codé",
-      "route": "/",
-      "capture": "accueil-faite",
-      "figma": { "sombre": "118:743", "clair": "118:1458" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Accueil — arrêtée — tel que codé",
-      "route": "/",
-      "capture": "accueil-arretee",
-      "figma": { "sombre": "118:746", "clair": "118:1461" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Feuille Modifier — tel que codé",
-      "route": "/",
-      "capture": "accueil-modifier",
-      "figma": { "sombre": "118:749", "clair": "118:1464" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Fiche séance — tel que codé",
-      "route": "/seance/:slug",
-      "capture": "seance-renfo-demo",
-      "figma": { "sombre": "118:752", "clair": "118:1467" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Séance rapide — tel que codé",
-      "route": "/seance/:slug",
-      "capture": "seance-pause-bureau",
-      "figma": { "sombre": "118:755", "clair": "118:1470" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Exercices — tel que codé",
-      "route": "/exercices",
-      "capture": "exercices",
-      "figma": { "sombre": "118:758", "clair": "118:1473" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Exercice — tel que codé",
-      "route": "/exercice/:slug",
-      "capture": "exercice",
-      "figma": { "sombre": "118:761", "clair": "118:1476" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Jour — passé — tel que codé",
-      "route": "/jour/:date",
-      "capture": "jour-passe",
-      "figma": { "sombre": "118:764", "clair": "118:1479" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Jour — à venir — tel que codé",
-      "route": "/jour/:date",
-      "capture": "jour-futur",
-      "figma": { "sombre": "118:767", "clair": "118:1482" },
-      "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
-    },
-    {
-      "name": "Calendrier — tel que codé",
-      "route": "/calendrier",
-      "capture": "calendrier",
       "figma": { "sombre": "118:770", "clair": "118:1485" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Paramètres — tel que codé",
+      "name": "Paramètres",
       "route": "/parametres",
       "capture": "parametres",
       "figma": { "sombre": "118:773", "clair": "118:1488" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Autre chose — tel que codé",
+      "name": "Autre chose",
       "route": "/autre",
       "capture": "autre-chose",
       "figma": { "sombre": "118:776", "clair": "118:1491" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Programme — tel que codé",
+      "name": "Programme",
       "route": "/programme",
       "capture": "programme",
       "figma": { "sombre": "118:779", "clair": "118:1494" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Lecteur — prêt — tel que codé",
+      "name": "Lecteur — prêt",
       "route": "/seance/:slug/go",
       "capture": "lecteur-debut",
       "figma": { "sombre": "118:782", "clair": "118:1497" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Lecteur — tenir — tel que codé",
+      "name": "Lecteur — tenir",
       "route": "/seance/:slug/go",
       "capture": "lecteur-6",
       "figma": { "sombre": "118:785", "clair": "118:1500" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Lecteur — séries — tel que codé",
+      "name": "Lecteur — séries",
       "route": "/seance/:slug/go",
       "capture": "lecteur-7",
       "figma": { "sombre": "118:788", "clair": "118:1503" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Lecteur — repos — tel que codé",
+      "name": "Lecteur — repos",
       "route": "/seance/:slug/go",
       "capture": "lecteur-3",
       "figma": { "sombre": "118:791", "clair": "118:1506" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     },
     {
-      "name": "Détail d'une entrée — tel que codé",
+      "name": "Lecteur — anneau",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-anneau",
+      "figma": { "sombre": "118:794", "clair": "118:1509" },
+      "status": "livré",
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
+    },
+    {
+      "name": "Détail d'une entrée",
       "route": "/jour/:date/entree/:id",
       "capture": "entree",
       "figma": { "sombre": "118:797", "clair": "118:1512" },
       "status": "livré",
-      "note": "Capture de l'appli à 412 px posée dans un cadre nommé (section « Lot 14 — tel que codé (2026-12-12) ») : référence de parité, pas une maquette en calques."
+      "note": "Capture de l'appli à 412 px (section « Écrans tels que codés (lot 14f) ») : référence de parité, pas une maquette en calques."
     }
   ],
   "components": [
@@ -278,15 +219,20 @@
       "status": "livré"
     },
     {
-      "figma": { "name": "Segment", "node": "6:85", "page": "composants" },
+      "figma": { "name": "Segment (avant lot 14)", "node": "6:85", "page": "composants" },
       "vue": "app/web/components/Segmented.vue",
       "status": "livré",
-      "note": "une option de Segmented : pas de composant Vue à part"
+      "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
     },
     {
-      "figma": { "name": "Sélecteur segmenté", "node": "6:86", "page": "composants" },
+      "figma": {
+        "name": "Sélecteur segmenté (avant lot 14)",
+        "node": "6:86",
+        "page": "composants"
+      },
       "vue": "app/web/components/Segmented.vue",
-      "status": "livré"
+      "status": "livré",
+      "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
     },
     {
       "figma": { "name": "Bandeau Annuler", "node": "6:92", "page": "composants" },
@@ -294,15 +240,16 @@
       "status": "livré"
     },
     {
-      "figma": { "name": "Pied", "node": "6:104", "page": "composants" },
+      "figma": { "name": "Pied (avant lot 14)", "node": "6:104", "page": "composants" },
       "vue": null,
       "status": "livré",
-      "note": "pied Programme / Séances / Paramètres écrit dans la vue d'accueil : à extraire en composant quand la navigation du bas arrive"
+      "note": "Dépassé par « Navigation du bas » ; gardé pour les écrans archivés."
     },
     {
-      "figma": { "name": "Carte du jour", "node": "8:139", "page": "composants" },
+      "figma": { "name": "Carte du jour (avant lot 14)", "node": "8:139", "page": "composants" },
       "vue": "app/web/components/DayCard.vue",
-      "status": "livré"
+      "status": "livré",
+      "note": "Dépassé par « Carte du jour » (129:498) ; gardé pour les écrans archivés."
     },
     {
       "figma": { "name": "Rangée d'étape", "node": "8:141", "page": "composants" },
@@ -333,36 +280,6 @@
       "status": "livré"
     },
     {
-      "figma": { "name": "Navigation / Bottom navigation", "node": "60:795", "page": "essais" },
-      "vue": null,
-      "status": "essai",
-      "note": "à coder après validation du dessin"
-    },
-    {
-      "figma": { "name": "Navigation / Tab", "node": "60:794", "page": "essais" },
-      "vue": null,
-      "status": "essai",
-      "note": "à coder après validation du dessin"
-    },
-    {
-      "figma": { "name": "Calendrier / Semaine v2", "node": "64:1053", "page": "essais" },
-      "vue": null,
-      "status": "essai",
-      "note": "à coder après validation du dessin (suite de WeekStrip)"
-    },
-    {
-      "figma": { "name": "Calendrier / Jour v2", "node": "64:1052", "page": "essais" },
-      "vue": null,
-      "status": "essai",
-      "note": "à coder après validation du dessin"
-    },
-    {
-      "figma": { "name": "Carte du jour / Illustrée", "node": "85:1177", "page": "essais" },
-      "vue": "app/web/components/DayCard.vue",
-      "status": "essai",
-      "note": "codée aux lots 14a et 14b (couverture, ⇄ « Modifier ») ; le dessin reste à valider"
-    },
-    {
       "figma": { "name": "Carte de séance / Illustrée", "node": "86:1105", "page": "essais" },
       "vue": "app/web/components/SeanceTile.vue",
       "status": "essai",
@@ -375,73 +292,55 @@
       "note": "lot 14b : en-tête de l'essai E5 (couverture, contrôles ronds) ; tuiles dans FactTiles.vue, feuille « Modifier » dans ModifySheet.vue (pas de composant Figma)"
     },
     {
-      "figma": { "name": "Lot 14 / Onglet", "node": "122:102", "page": "composants" },
+      "figma": { "name": "Onglet", "node": "122:102", "page": "composants" },
       "vue": "app/web/components/BottomNav.vue",
       "status": "livré",
       "note": "Un onglet de la navigation du bas ; actif = texte à l'accent en demi-gras, sans pastille."
     },
     {
-      "figma": { "name": "Lot 14 / Navigation du bas", "node": "122:104", "page": "composants" },
+      "figma": { "name": "Navigation du bas", "node": "122:104", "page": "composants" },
       "vue": "app/web/components/BottomNav.vue",
       "status": "livré",
-      "note": "Trois onglets (Accueil, Exercices, Paramètres). « Navigation / Bottom navigation » de la page Essais en a quatre (« Stats ») avec une pastille sur l'actif : c'est Figma qui est à corriger."
+      "note": "Trois onglets (Accueil, Exercices, Paramètres). L'essai « Navigation / Bottom navigation » (page Essais, quatre onglets) est dépassé."
     },
     {
-      "figma": { "name": "Lot 14 / Tuile du jour", "node": "122:191", "page": "composants" },
+      "figma": { "name": "Tuile du jour", "node": "122:191", "page": "composants" },
       "vue": "app/web/components/WeekStrip.vue",
       "status": "livré",
-      "note": "Tuile de 80 px, écart de 2 px, point de 24 px avec icône de type, aujourd'hui en gras à l'accent avec un point. « Calendrier / Jour v2 » de la page Essais (43 px, écart de 4 px, case de 20 px) est à corriger. Le jour d'aujourd'hui est en 12 px gras sans style de texte."
+      "note": "Tuile de 80 px, écart de 2 px, point de 24 px avec icône de type, aujourd'hui en gras avec un point (12 px gras, sans style de texte). L'essai « Calendrier / Jour v2 » est dépassé."
     },
     {
-      "figma": { "name": "Lot 14 / Bouton retour", "node": "122:199", "page": "composants" },
+      "figma": { "name": "Bouton retour", "node": "122:199", "page": "composants" },
       "vue": "app/web/components/BackButton.vue",
       "status": "livré",
       "note": "Deux fonds : page (contour) et plaque (rond plein)."
     },
     {
-      "figma": { "name": "Lot 14 / Rangée à bascule", "node": "122:211", "page": "composants" },
+      "figma": { "name": "Rangée à bascule", "node": "122:211", "page": "composants" },
       "vue": "app/web/components/SwitchRow.vue",
       "status": "livré",
       "note": "Interrupteur « Oui » / « Non » des paramètres."
     },
     {
-      "figma": { "name": "Lot 14e / Carte du jour", "node": "129:498", "page": "composants" },
+      "figma": { "name": "Carte du jour", "node": "129:498", "page": "composants" },
       "vue": "app/web/components/DayCard.vue",
       "status": "livré",
-      "note": "Trois états (Prévue, Arrêtée, Faite) : même plaque, même rangée d'actions de 48 px, bouton orange plate/action, couverture agrandie et coupée. Titre en 20 px gras, posé à la main (pas de style de texte). Remplace « Lot 14 / Carte du jour illustrée »."
+      "note": "Quatre états (Prévue, Arrêtée, Faite, Retirée) : même plaque, même rangée d'actions de 48 px, bouton orange plate/action, texte au-dessus de la couverture. Titre en 20 px gras, posé à la main (pas de style de texte). Retirée : titre atténué, « Modifier » en contour."
     },
     {
-      "figma": { "name": "Lot 14e / Cap de la semaine", "node": "129:521", "page": "composants" },
+      "figma": { "name": "Cap de la semaine", "node": "129:521", "page": "composants" },
       "vue": "app/web/components/WeekCap.vue",
       "status": "livré",
       "note": "Phrase de la semaine, barre d'un segment par jour prévu, ligne « Et n jours en plus » au besoin. La barre répète le texte."
     },
     {
-      "figma": {
-        "name": "Lot 14 / Carte du jour illustrée",
-        "node": "123:138",
-        "page": "composants"
-      },
-      "vue": "app/web/components/DayCard.vue",
-      "status": "livré",
-      "note": "Plaque papier, bouton plein rouille de 56 px, bouton ⇄ sur plate/raised, couverture dans le tiers droit. « Carte du jour / Illustrée » de la page Essais (fond surface-2, bouton abricot de 48 px, couverture pleine largeur) est à corriger."
-    },
-    {
-      "figma": {
-        "name": "Lot 14 / Rangée du jour — lecture",
-        "node": "123:159",
-        "page": "composants"
-      },
+      "figma": { "name": "Rangée du jour — lecture", "node": "123:159", "page": "composants" },
       "vue": "app/web/components/DayRow.vue",
       "status": "livré",
       "note": "Rangée à contour avec icône de 32 px, ligne de durée et ▶. « Rangée du jour » (page Composants) reste la version à bascule « Fait »."
     },
     {
-      "figma": {
-        "name": "Lot 14 / Minuteur — chiffres et barre",
-        "node": "123:177",
-        "page": "composants"
-      },
+      "figma": { "name": "Minuteur — chiffres et barre", "node": "123:177", "page": "composants" },
       "vue": "app/web/components/TimerBar.vue",
       "status": "livré",
       "note": "Grands chiffres (style Timer) et fine barre de 6 px ; l'anneau reste « Anneau du minuteur »."
