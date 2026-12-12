@@ -92,6 +92,14 @@ describe("SeancesView (page « Exercices »)", () => {
     );
   });
 
+  // Lot 14e : « Suivi » sous « Programme », mène au calendrier, dit un fait.
+  test("« Suivi » sous « Programme » → calendrier", async () => {
+    const w = await mountView();
+    const link = w.get("[data-testid=follow-link]");
+    expect(link.attributes("href")).toBe("/calendrier");
+    expect(link.text()).toMatch(/Suivi.*(jours? tenus? sur \d|cette semaine|Calendrier des jours)/);
+  });
+
   test("favorites d'abord, marquées d'une étoile ; plus de puce « Favoris »", async () => {
     localStorage.setItem("favoris", JSON.stringify(["bureau"]));
     const w = await mountView();

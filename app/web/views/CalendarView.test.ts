@@ -112,19 +112,19 @@ describe("CalendarView", () => {
     expect(w.find("[data-testid=list-upcoming]").exists()).toBe(true);
   });
 
-  test("ordre de la page : mois, grille, légende, À venir, Fait, régularité, programme", async () => {
+  test("ordre de la page : cap, mois, grille, légende, À venir, Fait, programme", async () => {
     const { w } = await mountCal();
     const order = w
       .findAll(
-        "[data-testid=cal-month], [data-testid=legend], [data-testid=list-upcoming], [data-testid=list-done], [data-testid=held-line], [data-testid=programme-banner]",
+        "[data-testid=week-cap], [data-testid=cal-month], [data-testid=legend], [data-testid=list-upcoming], [data-testid=list-done], [data-testid=held-line], [data-testid=programme-banner]",
       )
       .map((x) => x.attributes("data-testid"));
     expect(order).toEqual([
+      "week-cap",
       "cal-month",
       "legend",
       "list-upcoming",
       "list-done",
-      "held-line",
       "programme-banner",
     ]);
   });
@@ -149,15 +149,27 @@ describe("CalendarView", () => {
     expect(norm(fini.w.get("[data-testid=programme-banner]").text())).toContain("Terminé");
   });
 
-  test("régularité : jours tenus en texte, sans série ni badge ; absente à zéro", async () => {
+  test("cap de la semaine : jours tenus sur prévus, mois en second ; pas de ligne en double", async () => {
     const { w } = await mountCal();
-    // Lundi 30 novembre (Renfo) : 1 cette semaine, 0 depuis le 1er décembre.
+    const cap = w.get("[data-testid=week-cap]");
+    const planned = cap.findAll("[data-testid=cap-segment]").length;
+    expect(planned).toBeGreaterThan(1);
+    expect(cap.get("[data-testid=cap-title]").text()).toBe(`1 jour tenu sur ${planned} prévus`);
+    expect(cap.findAll("[data-held]")).toHaveLength(1);
+    expect(cap.get("[data-testid=cap-month]").text()).toBe("Décembre : 0 jour tenu");
+    expect(cap.find("[data-testid=cap-extra]").exists()).toBe(false);
+    expect(w.find("[data-testid=held-line]").exists()).toBe(false);
+  });
+
+  test("cap : rien sans programme, la régularité reste en texte ; absente à zéro", async () => {
+    const sans = { ...bundle, programme: null };
+    const { w } = await mountCal({ b: sans });
+    expect(w.find("[data-testid=week-cap]").exists()).toBe(false);
     expect(w.get("[data-testid=held-line]").text()).toBe(
       "1 jour tenu cette semaine · 0 en décembre",
     );
-    expect(w.get("[data-testid=held-line]").element.tagName).toBe("P");
     w.unmount();
-    const vide = await mountCal({ journal: [] });
+    const vide = await mountCal({ b: sans, journal: [] });
     expect(vide.w.find("[data-testid=held-line]").exists()).toBe(false);
   });
 

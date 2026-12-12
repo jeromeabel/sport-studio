@@ -90,3 +90,13 @@ export function heldLineFor(a: {
     : 0;
   return n === 0 ? null : `${daysHeld(n)} en ${monthName(month)}`;
 }
+
+/** « 2 jours tenus sur 4 » : le cap de la semaine, en un fait. */
+export const capText = (c: { held: number; planned: number }): string =>
+  `${daysHeld(c.held)} sur ${c.planned}`;
+
+/** « Décembre : 5 jours tenus », compté du 1er à aujourd'hui. */
+export function heldMonthText(month: number, date: string): string {
+  const name = monthName(date.slice(0, 7));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} : ${daysHeld(month)}`;
+}

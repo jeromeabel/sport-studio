@@ -5,16 +5,16 @@ import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import ListLink from "@/components/ListLink.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
+import WeekCap from "@/components/WeekCap.vue";
 import {
   calendarList,
   calendarMonth,
+  weekCap,
   type CalDay,
-  type CalInput,
   type ListRow,
   type MarkSubject,
 } from "../../domain/calendar";
-import { cardSession } from "../../domain/day-card";
-import { heldLineFor } from "../../domain/held";
+import { heldCounts, heldLineFor, heldMonthText } from "../../domain/held";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
@@ -22,10 +22,11 @@ import { DAYS } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
 import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
 import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
+import { useCalendarInput } from "../composables/useCalendarInput";
 import { useAppStore } from "../stores/app";
 
 /**
- * Calendrier (lot 14d), une seule page : le mois (‹ ›), sa grille aux codes de la bande de la
+ * Calendrier (lot 14d), une seule page : le cap de la semaine (lot 14e), le mois (‹ ›), sa grille aux codes de la bande de la
  * semaine, la légende, « À venir », « Fait », une ligne de régularité, le programme en bas.
  * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
  */
@@ -35,17 +36,7 @@ const router = useRouter();
 
 const today = computed(() => store.today);
 
-const input = computed<CalInput | null>(() => {
-  const b = store.bundle;
-  if (!b) return null;
-  return {
-    bundle: b,
-    entries: store.journal,
-    adjustments: store.adjustments,
-    today: today.value,
-    session: cardSession(store.session),
-  };
-});
+const input = useCalendarInput();
 
 /** Le mois affiché vit dans l'URL (`?mois=AAAA-MM`) : le retour depuis un jour le retrouve. */
 const month = computed(() =>
@@ -66,14 +57,28 @@ const programme = computed(() => {
   return s ? programmeLinkSub(s) : null;
 });
 
-/** Régularité : un fait, en texte ; jamais de série ni de badge. */
+/** Cap de la semaine en cours, quel que soit le mois affiché : la page ne saute pas aux ‹ ›. */
+const cap = computed(() => (input.value ? weekCap(input.value) : null));
+const capMonth = computed(() =>
+  heldMonthText(
+    heldCounts({ bundle: store.bundle, entries: store.journal, today: today.value }).month,
+    today.value,
+  ),
+);
+
+/**
+ * Régularité : un fait, en texte ; jamais de série ni de badge. Au mois courant, le cap de la
+ * semaine la dit déjà ; elle reste pour un mois passé, ou sans rien de prévu cette semaine.
+ */
 const held = computed(() =>
-  heldLineFor({
-    bundle: store.bundle,
-    entries: store.journal,
-    today: today.value,
-    month: month.value?.month,
-  }),
+  cap.value && month.value?.month === today.value.slice(0, 7)
+    ? null
+    : heldLineFor({
+        bundle: store.bundle,
+        entries: store.journal,
+        today: today.value,
+        month: month.value?.month,
+      }),
 );
 
 /** « À venir » et « Fait » suivent le mois affiché. */
@@ -120,6 +125,8 @@ function open(date: string): void {
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 
     <template v-else-if="month && list">
+      <WeekCap v-if="cap" :cap="cap" :month-text="capMonth" />
+
       <div class="flex flex-col gap-3">
         <!-- Titre du mois à gauche, ‹ › groupés à droite en icônes discrètes (48 px). -->
         <div class="flex items-center gap-1">

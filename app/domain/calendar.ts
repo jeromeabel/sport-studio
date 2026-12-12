@@ -5,7 +5,7 @@ import { isHeldDay } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
 import { MONTHS_FR } from "./print.ts";
 import type { Activity, SeanceType } from "./schema.ts";
-import { mondayOf, programmeWeek } from "./week.ts";
+import { mondayOf, programmeWeek, weekDates } from "./week.ts";
 
 export type Mark = "done" | "planned" | "dropped" | "none";
 export type MarkSubject =
@@ -300,4 +300,23 @@ export function calendarList(
   const done: string[] = [];
   for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) done.push(date);
   return { upcoming: rows(upcoming, "planned"), today: row(a.today), done: rows(done, "done") };
+}
+
+export type WeekCap = { held: number; planned: number; extra: number };
+
+/**
+ * Cap de la semaine en cours : jours prévus (programme, reports et « Pas aujourd'hui » compris) et,
+ * parmi eux, jours tenus ; `extra` = jours tenus sans rien de prévu. Le compte prévu vient du
+ * programme, jamais d'un but saisi. `null` quand rien n'est prévu.
+ */
+export function weekCap(a: CalInput): WeekCap | null {
+  const cells = weekDates(a.today).map((date) => dayCell(a, date));
+  const isPlanned = (c: (typeof cells)[number]) => c.card.state !== "empty" && c.mark !== "dropped";
+  const planned = cells.filter(isPlanned);
+  if (planned.length === 0) return null;
+  return {
+    held: planned.filter((c) => c.mark === "done").length,
+    planned: planned.length,
+    extra: cells.filter((c) => !isPlanned(c) && c.held).length,
+  };
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
-import { heldCounts, heldLine, heldLineFor, isHeldDay } from "./held.ts";
+import { capText, heldCounts, heldLine, heldLineFor, heldMonthText, isHeldDay } from "./held.ts";
 
 // Programme de la fixture : du lundi 2026-11-02, 4 semaines ; lun = renfo (clé), mer = marche.
 const b = bundleFixture;
@@ -189,4 +189,10 @@ describe("heldLineFor", () => {
   test("mois à venir : rien", () => {
     expect(heldLineFor({ ...a, month: "2027-01" })).toBeNull();
   });
+});
+
+test("cap de la semaine et mois en toutes lettres", () => {
+  expect(capText({ held: 0, planned: 4 })).toBe("0 jour tenu sur 4");
+  expect(capText({ held: 2, planned: 4 })).toBe("2 jours tenus sur 4");
+  expect(heldMonthText(5, "2026-12-10")).toBe("Décembre : 5 jours tenus");
 });
