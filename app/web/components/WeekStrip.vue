@@ -24,7 +24,7 @@ const textOf = (d: StripDay): string =>
 <template>
   <!--
     Tuiles (lot 14a) : numéro, jour en trois lettres, marque d'état. Jour choisi = tuile inversée ;
-    aujourd'hui = jour en gras et point orange centré au-dessus du numéro (loin de l'arrondi),
+    aujourd'hui = jour en gras et point orange posé dans l'arrondi en haut à droite,
     le même orange que la tuile soit inversée ou non (`--plate-action`, ≥ 3:1 sur les deux) ; les
     textes gardent leur encre.
     ≥ 48 px par jour à 360 px : l'accueil a p-4 (328 px utiles) ; la bande déborde de 10 px de
@@ -36,7 +36,7 @@ const textOf = (d: StripDay): string =>
         type="button"
         :data-testid="`day-${d.key}`"
         :aria-current="d.date === selected ? 'page' : d.isToday ? 'date' : undefined"
-        class="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-(--duration-state)"
+        class="relative flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-(--duration-state)"
         :class="[
           bare ? 'min-h-14' : 'min-h-20',
           d.date === selected
@@ -46,15 +46,13 @@ const textOf = (d: StripDay): string =>
         ]"
         @click="emit('select', d.date)"
       >
-        <span class="relative text-base leading-6 font-semibold">
-          {{ String(d.num).padStart(2, "0") }}
-          <span
-            v-if="d.isToday"
-            data-testid="today-dot"
-            class="absolute -top-[3px] left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-(--plate-action)"
-            aria-hidden="true"
-          />
-        </span>
+        <span
+          v-if="d.isToday"
+          data-testid="today-dot"
+          class="absolute top-1 right-2.5 size-1.5 rounded-full bg-(--plate-action)"
+          aria-hidden="true"
+        />
+        <span class="text-base leading-6 font-semibold">{{ String(d.num).padStart(2, "0") }}</span>
         <span
           data-testid="day-key"
           class="text-xs uppercase"

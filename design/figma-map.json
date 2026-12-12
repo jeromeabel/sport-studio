@@ -307,7 +307,7 @@
       "figma": { "name": "Tuile du jour", "node": "122:191", "page": "composants" },
       "vue": "app/web/components/WeekStrip.vue",
       "status": "livré",
-      "note": "Tuile de 80 px, écart de 2 px, point de 24 px avec icône de type, aujourd'hui en gras avec un point (12 px gras, sans style de texte). L'essai « Calendrier / Jour v2 » est dépassé."
+      "note": "Tuile de 80 px, écart de 2 px, point de 24 px avec icône de type, aujourd'hui en gras (12 px gras, sans style de texte) avec un point de 6 px `plate/action` ancré au coin haut droit (4 px / 10 px). L'essai « Calendrier / Jour v2 » est dépassé."
     },
     {
       "figma": { "name": "Bouton retour", "node": "122:199", "page": "composants" },
