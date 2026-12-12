@@ -135,24 +135,31 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 ## Faire une séance
 
 1. Accueil : la carte du jour, puis « Commencer ».
-2. Une étape à la fois, une seule action principale (« Démarrer », « Série faite », « Pause »,
-   « Passer le repos »). En haut, la frise des étapes et où l'on en est ; à droite, **ⓘ**
-   (consignes, conseils de l'étape et « Ajouter une note ») et **☰** (le menu). Puis la posture,
-   aussi grande que possible, et le minuteur. L'écran reste allumé ; son et vibration marquent la
-   fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible, et
-   « À suivre : » aussi.
+2. Une étape à la fois. En haut : **ⓘ** (consignes, conseils de l'étape et « Ajouter une note »),
+   la phase et la position (« Corps · 2 / 5 »), **☰** (le menu), puis la frise des étapes. Au
+   milieu : la posture sur sa plaque claire, le nom de l'exercice, sa dose et une consigne (les
+   autres sous ⓘ), puis le minuteur en grands chiffres avec une fine barre qui se vide (ou le
+   nombre de répétitions), et « Série 1 sur 3 ». Sans posture, pas de plaque : les consignes
+   prennent la place. Sur un petit écran, c'est l'image qui rétrécit, jamais le minuteur.
+   En bas : un seul bouton plein (« Démarrer », « Série faite », « Pause », « Reprendre »,
+   « Passer le repos ») et, dessous, trois actions de texte : « Retour » (exercice précédent),
+   « Pause » ou « Refaire » (reprendre l'exercice en cours depuis sa première série ; « Pause »
+   quand le bouton plein ne l'est pas déjà), « Passer ». L'écran reste allumé ; son et vibration
+   marquent la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible,
+   juste au-dessus du bouton.
 3. **Passer** : un tap, sans raison. L'étape suivante démarre et un bandeau « Passé : <exercice> »
    offre « Annuler » (retour sur l'étape) et « Note » (un mot, la douleur si on veut). Le bandeau
    part à l'action suivante.
-4. **Repos** : « Passer le repos » en bouton plein, « −15 s » et « +15 s » dessous.
+4. **Repos** : les chiffres du repos, « −15 s » et « +15 s », puis la carte « Ensuite » (la série
+   ou l'exercice qui vient, avec sa posture en petit). « Passer le repos » en bouton plein.
 5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
    on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
-6. **Menu ☰** : « Ajuster la dose », « Exercice précédent », son et vibration, « Arrêter la
-   séance » (ce qui est fait est gardé).
+6. **Menu ☰** : son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
+   la dose » si « Ajuster les doses sur le téléphone » est coché dans Paramètres → Réglages.
 7. Fin de séance : pas d'écran de fin ; la séance s'écrit au journal et l'accueil montre la carte
    faite (« Ajouter une note » pour la douleur ou un mot).
 
-**Ajuster la dose** (☰ pendant la séance ; « Ajuster » sur la fiche de la séance seulement si « Ajuster les doses sur le téléphone » est coché dans Paramètres → Réglages, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
+**Ajuster la dose** (☰ pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est coché dans Paramètres → Réglages, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
 (par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
 tant que le programme ne change pas cette dose). « Rétablir la dose prévue » efface l'ajustement
 qui s'applique.
@@ -188,6 +195,9 @@ les coller dans un carnet. Sur l'ordinateur,
 Son et vibration se règlent dans le même écran (« Réglages »), ainsi que l'affichage :
 Système (par défaut), Sombre ou Clair. Un seul thème, « Studio calme », aux encres franches pour
 rester lisible en plein jour.
+
+« Minuteur » : **Chiffres** (par défaut : grands chiffres et fine barre) ou **Anneau** (les
+chiffres dans un anneau qui se vide). Le reste de l'écran de séance ne change pas.
 
 Le choix est gardé sur le téléphone et appliqué dès l'ouverture ; la couleur de la barre du
 navigateur suit.

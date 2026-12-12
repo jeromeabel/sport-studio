@@ -134,7 +134,8 @@ pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm
 
 Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque mode (sombre, clair) et chaque format, dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
-feuille Passer, échelle de douleur, menu), l'accueil une fois la séance faite, la page d'un jour
+« Passer », menu, une vue avec le réglage « Anneau » ; le rapport dit si le minuteur, le bouton
+principal ou l'avertissement sortent de l'écran), l'accueil une fois la séance faite, la page d'un jour
 passé et d'un jour à venir, l'impression d'une séance, le calendrier (Mois et Liste, et la suite de la liste si elle est proposée), Paramètres (Données, Réglages, Impression).
 
 Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :

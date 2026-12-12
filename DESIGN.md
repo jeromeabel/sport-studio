@@ -255,14 +255,27 @@ Décidé au lot 11a, codé au plan 11c :
 - PNG dans le bundle ; vignette de 64 px dans les listes.
 
 ### Lecteur (composant signature)
-Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), anneau du
-minuteur en accent sur piste `--timer-ring-track` (= bordure), libellé d'état en capitales
-(« PRÊT », « EN PAUSE »), action principale pleine en bas.
+Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), libellé
+d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De haut en bas (lot 14c) :
+
+- **En-tête** : ⓘ à gauche, « Phase · n / N » au centre, ☰ à droite, puis la frise des étapes.
+- **Posture** sur la plaque papier (`.plate`, rayon `--radius`), hauteur souple : c'est elle qui
+  cède la place la première (sous 4,5rem elle disparaît). Sans posture, pas de plaque vide : nom
+  et consignes (trois au plus) prennent la place.
+- **Nom** de l'exercice (titre), dose, une consigne sur une ligne ; le reste sous ⓘ.
+- **Minuteur** : grands chiffres (palier Minuteur, jamais sous 6rem) et fine barre en accent sur
+  piste `--timer-ring-track` ; l'anneau (`TimerRing`) reste un réglage (« Minuteur : Chiffres /
+  Anneau »). En pause : chiffres atténués, barre figée. « Série n sur N » et côtés G / D dessous.
+- **Repos** : pas de plaque ; « −15 s » / « +15 s » en contour, carte « Ensuite » (vignette sur
+  plaque, nom, série) aux codes des bandeaux (`border-border`, `bg-background/70`).
+- **Pied** : avertissement de prudence (toujours visible), bandeau « Passé », **un seul bouton
+  plein**, puis trois actions de texte de 48 px : « Retour » · « Pause » ou « Refaire » ·
+  « Passer » (icône + libellé, jamais de bouton rond à icône seule).
 
 ### Mouvement
 - Durées : `--duration-fast` 100 ms (pression), `--duration-state` 200 ms (changement d'état),
   `--duration-slow` 300 ms (entrée de feuille).
-- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; l'anneau du minuteur avance en
+- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; la barre (ou l'anneau) du minuteur avance en
   linéaire.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.
 - Pas de View Transitions (écartées du lot 11).
