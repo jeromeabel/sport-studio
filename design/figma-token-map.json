@@ -64,7 +64,9 @@
       "--plate-muted-foreground": "plaque papier ; primitive encre/attenuee, pas encore de variable",
       "--plate-border-strong": "plaque papier ; primitive papier/contour, pas encore de variable",
       "--plate-raised": "plaque papier ; primitive papier/bordure, pas encore de variable",
-      "--plate-ring": "plaque papier ; primitive rouille/500, pas encore de variable"
+      "--plate-ring": "plaque papier ; primitive rouille/500, pas encore de variable",
+      "--plate-accent": "bouton plein sur la plaque : accent du thème clair (rouille/500), pas encore de variable",
+      "--plate-accent-foreground": "bouton plein sur la plaque : texte de l'accent du thème clair, pas encore de variable"
     },
     "figma": {
       "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code"
