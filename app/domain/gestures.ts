@@ -112,6 +112,13 @@ export function withNote(
   return n.note.trim() === "" ? next : { ...next, note: n.note };
 }
 
+/** Note posée sur un imprévu (séance laissée ou décalée) ; vide → retirée ; ne mute pas. */
+export function withImprevuNote(e: ImprevuEntry, note: string, now: string): ImprevuEntry {
+  const next: ImprevuEntry = { ...e, updatedAt: now };
+  delete next.note;
+  return note.trim() === "" ? next : { ...next, note: note.trim() };
+}
+
 /** Pauses du jour : entrées de séance de ce slug, tout statut. */
 export function pauseCount(entries: JournalEntry[], date: string, slug: string): number {
   return entries.filter((e) => e.kind === "seance" && e.date === date && e.seance === slug).length;

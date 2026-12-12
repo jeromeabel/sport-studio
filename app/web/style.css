@@ -57,6 +57,7 @@
   /* Plaque papier (lot 14) : les couvertures au lavis sont à l'encre, toujours sur papier, en
      sombre comme en clair. Ces jetons ne changent pas avec le mode. */
   --plate: oklch(0.94 0.008 80); /* #eeebe5 */
+  --plate-dim: oklch(0.74 0.012 75); /* #b0aaa2 : papier éteint, séance pas faite */
   --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
   --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
   --plate-border-strong: oklch(0.58 0.014 70); /* #807972 */
@@ -223,13 +224,27 @@ body {
   background: var(--plate);
   color: var(--plate-foreground);
 }
-/* Texte posé sur une couverture : halo de la couleur du papier, serré, qui coupe le trait dessous. */
+/*
+ * Jour passé resté au programme, séance retirée ou décalée (lot 15) : le papier s'éteint, il se fond
+ * dans la page au lieu de s'y détacher. Toujours assez clair pour que l'encre y garde son contraste.
+ */
+.plate-off {
+  --plate: var(--plate-dim);
+  --muted-foreground: var(--plate-foreground);
+  --border-strong: var(--plate-foreground);
+}
+/*
+ * Texte posé sur une couverture : contour net de la couleur du papier (1 à 3 px), puis un halo large
+ * et flou qui fait reculer le trait sans découper la lettre au couteau.
+ */
 .plate-halo {
   text-shadow:
-    0 0 2px var(--plate),
+    0 0 1px var(--plate),
     0 0 3px var(--plate),
-    0 0 4px var(--plate),
-    0 0 6px var(--plate);
+    0 0 3px var(--plate),
+    0 0 8px var(--plate),
+    0 0 14px var(--plate),
+    0 0 22px var(--plate);
 }
 
 :focus-visible {

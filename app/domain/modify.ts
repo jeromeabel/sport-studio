@@ -46,7 +46,10 @@ export function modifyChoices(a: {
   if (a.state !== "moved" && a.seance && a.mode !== "past" && a.moveTo !== undefined)
     out.push({ id: "move", label: moveLabel(a.moveTo, a.today), to: a.moveTo });
   if (a.state === "planned" || a.state === "dropped")
-    out.push({ id: "change", label: "Changer de séance" });
+    out.push({
+      id: "change",
+      label: a.mode === "past" ? "J'ai fait autre chose" : "Changer de séance",
+    });
   if (a.state === "planned" && a.seance) out.push({ id: "drop", label: DROP_LABEL[a.mode] });
   if (a.state === "dropped" || a.state === "moved")
     out.push({

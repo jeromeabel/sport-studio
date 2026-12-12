@@ -72,7 +72,7 @@ const select = (v: string) =>
     />
     <p v-if="!store.bundle" class="p-4">
       Importer d'abord les séances.
-      <RouterLink :to="{ name: 'data' }" class="underline">Paramètres, Données</RouterLink>
+      <RouterLink :to="{ name: 'settings' }" class="underline">Paramètres, Données</RouterLink>
     </p>
     <p v-else-if="nothing" class="p-4" data-testid="print-nothing">
       Rien à imprimer pour cette séance.

@@ -30,8 +30,6 @@ export function parentOf(
     }
     case "exercice":
       return { name: "seances" };
-    case "data":
-      return { name: "settings" };
     default:
       return { name: "home" };
   }
@@ -43,7 +41,6 @@ const LABELS: Record<string, string> = {
   seances: "Exercices",
   programme: "Programme",
   settings: "Paramètres",
-  data: "Données",
   seance: "Séance",
   exercice: "Exercice",
   entry: "Entrée",

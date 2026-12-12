@@ -299,6 +299,8 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
     case "planned": {
       const s = card.subject;
       return join([
+        // Jour passé sans nouvelle : ni faite ni « pas faite », on ne sait pas.
+        mode === "past" && "Pas notée",
         s.kind === "seance" && s.minutes !== undefined && `${s.minutes} min`,
         !short && s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),

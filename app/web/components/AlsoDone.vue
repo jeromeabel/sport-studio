@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { dayDone } from "../../domain/calendar";
-import { ChevronRight } from "@lucide/vue";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
@@ -45,7 +44,6 @@ const lines = computed(() => {
           <span class="line-clamp-2 text-lg font-semibold">{{ l.title }}</span>
           <span class="line-clamp-2 text-sm">{{ l.sub }}</span>
         </span>
-        <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
       </button>
       <div v-else class="min-w-0 flex-1">
         <p class="line-clamp-2 text-lg font-semibold">{{ l.title }}</p>

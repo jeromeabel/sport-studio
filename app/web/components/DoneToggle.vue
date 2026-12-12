@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Check } from "@lucide/vue";
+
+/** Case à cocher d'une rangée : on coche, on décoche ; cible de 48 px, case de 32. */
 withDefaults(defineProps<{ done: boolean; label?: string; name: string }>(), { label: "Fait" });
 const emit = defineEmits<{ toggle: [] }>();
 </script>
@@ -8,10 +11,16 @@ const emit = defineEmits<{ toggle: [] }>();
     type="button"
     :aria-pressed="done"
     :aria-label="`${label} : ${name}`"
-    class="min-h-12 min-w-16 shrink-0 rounded-lg border border-border-strong px-3 text-base transition-colors duration-(--duration-state)"
-    :class="done ? 'bg-foreground text-background font-semibold' : 'bg-transparent text-foreground'"
+    class="flex size-12 shrink-0 items-center justify-center border-0 bg-transparent p-0"
     @click="emit('toggle')"
   >
-    {{ label }}
+    <span
+      class="flex size-8 items-center justify-center rounded-lg border-2 transition-colors duration-(--duration-state)"
+      :class="done ? 'border-foreground bg-foreground text-background' : 'border-border-strong'"
+      aria-hidden="true"
+    >
+      <Check v-if="done" class="size-5" />
+    </span>
+    <span class="sr-only">{{ label }}</span>
   </button>
 </template>

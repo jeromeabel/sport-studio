@@ -9,7 +9,6 @@ import SeanceView from "@/views/SeanceView.vue";
 import ExerciceView from "@/views/ExerciceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import SettingsView from "@/views/SettingsView.vue";
-import SettingsDataView from "@/views/SettingsDataView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintDay from "./print/PrintDay.vue";
@@ -23,6 +22,10 @@ export let studioReady: Promise<void> = Promise.resolve();
 export function makeRouter(history: RouterHistory): Router {
   const router = createRouter({
     history,
+    // Une nouvelle page s'ouvre en haut ; un retour retrouve sa place ; la même page (mois du
+    // calendrier, filtre) ne bouge pas.
+    scrollBehavior: (to, from, saved) =>
+      saved ?? (to.path === from.path ? false : { left: 0, top: 0 }),
     routes: [
       // `meta.nav` : page de premier niveau, avec la navigation du bas.
       { path: "/", name: "home", component: HomeView, meta: { nav: true } },
@@ -37,6 +40,7 @@ export function makeRouter(history: RouterHistory): Router {
         path: "/jour/:date",
         name: "day",
         component: DayView,
+        meta: { nav: true },
       },
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
       { path: "/calendrier", name: "calendar", component: CalendarView },
@@ -47,12 +51,15 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", redirect: { name: "calendar" } },
       { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
-      { path: "/parametres/donnees", name: "data", component: SettingsDataView },
-      // Lot 14d : réglages et impression tiennent dans l'écran Paramètres.
+      // Lots 14d et 15 : réglages, impression et données tiennent dans l'écran Paramètres.
       { path: "/parametres/reglages", redirect: { name: "settings" } },
       { path: "/parametres/impression", redirect: { name: "settings" } },
       // Le partage Android arrive ici avec `?shared=…` : la requête suit.
-      { path: "/donnees", redirect: (to) => ({ name: "data", query: to.query }) },
+      {
+        path: "/parametres/donnees",
+        redirect: (to) => ({ name: "settings", query: to.query }),
+      },
+      { path: "/donnees", redirect: (to) => ({ name: "settings", query: to.query }) },
       {
         path: "/imprimer/seances",
         name: "print-seances",

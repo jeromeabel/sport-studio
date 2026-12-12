@@ -159,13 +159,14 @@ describe("DayView", () => {
     expect(w.get("h1").text()).toBe("Lundi 30 novembre");
   });
 
-  test("tête comme à l'accueil : surtitre (« Hier », « Jour passé », « Jour à venir »), retour de 48 px", async () => {
+  test("tête comme à l'accueil : surtitre (« Hier », « Jour passé », « Jour à venir »), calendrier à droite, pas de retour", async () => {
     expect((await mountDay("2026-11-30")).w.get("[data-testid=day-relation]").text()).toBe(
       "Jour passé",
     );
     const { w } = await mountDay("2026-12-07");
     expect(w.get("[data-testid=day-relation]").text()).toBe("Jour à venir");
-    expect(w.get("[data-testid=back]").classes()).toContain("size-12");
+    expect(w.find("[data-testid=back]").exists()).toBe(false);
+    expect(w.get("[data-testid=month]").classes()).toContain("size-12");
   });
 
   test("lecture seule : jamais de « Commencer », ni passé ni à venir", async () => {
@@ -208,9 +209,9 @@ describe("DayView", () => {
     expect((await mountDay("2026-11-23")).w.find("[data-testid=print-day]").exists()).toBe(false); // avant le programme
   });
 
-  test("‹ Calendrier mène à /calendrier", async () => {
+  test("le bouton Calendrier mène à /calendrier", async () => {
     const { w, router } = await mountDay("2026-11-30");
-    await tap(w, "Calendrier");
+    await w.get("[data-testid=month]").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
   });
 
@@ -345,9 +346,9 @@ describe("DayView", () => {
     ).toEqual(["Autre chose"]);
   });
 
-  test("« Changer de séance » d'un autre jour porte la date", async () => {
+  test("« J'ai fait autre chose » d'un jour passé porte la date", async () => {
     const { w, router } = await mountDay("2026-11-30");
-    await modify(w, "Changer de séance");
+    await modify(w, "J'ai fait autre chose");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
   });
@@ -476,7 +477,7 @@ describe("DayView", () => {
     const btn = also.get("button");
     expect(btn.text()).toContain("Mixte");
     expect(btn.classes()).toContain("min-h-12");
-    expect(btn.find("svg").exists()).toBe(true);
+    expect(btn.find("svg").exists()).toBe(false);
     expect(also.find("p.truncate").exists()).toBe(false);
     await btn.trigger("click");
     await vi.waitFor(() =>
@@ -516,63 +517,93 @@ describe("DayView", () => {
       .findAll("button")
       .find((b) => b.text() === "Fait")!;
 
-  test("intertitre « Aussi prévu » un autre jour, « Aussi aujourd'hui » seulement s'il y a un élément secondaire", async () => {
-    const past = (await mountDay("2026-11-30")).w; // lundi : renfo + matériel
-    expect(past.get("[data-testid=secondary]").get("h2").text()).toBe("Aussi prévu");
-    const none = (await mountDay("2026-12-01")).w; // mardi : rien
-    expect(none.text()).not.toContain("Aussi prévu");
-    expect(none.text()).not.toContain("Aussi aujourd'hui");
+  test("intertitre « Aussi au programme » à venir ; un jour passé ne liste pas ce qui n'a pas été fait", async () => {
+    const future = (await mountDay("2026-12-07")).w; // lundi : renfo + matériel
+    expect(future.get("[data-testid=secondary]").get("h2").text()).toBe("Aussi au programme");
+    const past = (await mountDay("2026-11-30")).w;
+    expect(past.find("[data-testid=secondary]").exists()).toBe(false);
+    expect(past.find("[data-testid=daily]").exists()).toBe(false);
   });
 
-  test("« Bonus » : la séance daily y est, avec lien et bascule", async () => {
-    const { w } = await mountDay("2026-11-30", [], withDaily(bundle));
+  test("jour passé : « Ajouter ce que j'ai fait en plus » mène au choix, à cette date", async () => {
+    const { w, router } = await mountDay("2026-11-30");
+    await w.get("[data-testid=add-extra]").trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
+  });
+
+  test("jour passé prévu, pas fait : la note crée un « Pas faite » qui la porte, puis se modifie", async () => {
+    const { w, store } = await mountDay("2026-11-30");
+    const write = async (text: string) => {
+      await w.get("[data-testid=card-note]").trigger("click");
+      await flushPromises();
+      const sheet = document.querySelector("[data-testid=note-sheet]")!;
+      expect(sheet.querySelector("[data-testid=pain-open]")).toBeNull();
+      const area = sheet.querySelector("textarea")!;
+      area.value = text;
+      area.dispatchEvent(new Event("input"));
+      [...sheet.querySelectorAll("button")]
+        .find((b) => b.textContent?.trim() === "Enregistrer")!
+        .click();
+      await flushPromises();
+    };
+    expect(w.get("[data-testid=card-note]").text()).toBe("Ajouter une note");
+    await write("trop de vent");
+    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+    expect(store.journal[0]).toMatchObject({
+      kind: "imprevu",
+      choice: "dropped",
+      date: "2026-11-30",
+      seance: "renfo",
+      note: "trop de vent",
+    });
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("dropped");
+    expect(w.get("[data-testid=card-note-text]").text()).toBe("trop de vent");
+    expect(w.get("[data-testid=card-note]").text()).toBe("Modifier la note");
+    await write("");
+    await vi.waitFor(() => expect(store.journal[0]).not.toHaveProperty("note"));
+    expect(store.journal).toHaveLength(1);
+  });
+
+  test("« Petits plus » : la séance daily y est, avec son lien", async () => {
+    const { w } = await mountDay("2026-12-07", [], withDaily(bundle));
     const section = w.get("[data-testid=daily]");
-    expect(section.get("h2").text()).toBe("Bonus");
+    expect(section.get("h2").text()).toBe("Petits plus");
     expect(section.text()).toContain("Mobilité du matin");
-    expect(section.get("a").attributes("href")).toBe("/seance/matin?date=2026-11-30");
-    expect(dailyFait(w).attributes("aria-pressed")).toBe("false");
+    expect(section.get("a").attributes("href")).toBe("/seance/matin?date=2026-12-07");
   });
 
-  test("séance daily citée en secondaire par le programme : une seule rangée, sous « Bonus »", async () => {
-    const { w } = await mountDay("2026-11-30", [], withDailyCited(bundle));
+  test("séance daily citée en secondaire par le programme : une seule rangée, sous « Petits plus »", async () => {
+    const { w } = await mountDay("2026-12-07", [], withDailyCited(bundle));
     expect(w.text().split("Mobilité du matin")).toHaveLength(2);
     expect(w.get("[data-testid=daily]").text()).toContain("Mobilité du matin");
     expect(w.get("[data-testid=secondary]").text()).not.toContain("Mobilité du matin");
   });
 
-  test("séance daily élément principal : grande carte, rien sous « Bonus »", async () => {
+  test("séance daily élément principal : grande carte, rien sous « Petits plus »", async () => {
     const { w } = await mountDay("2026-12-01", [], withDailyCited(bundle, true));
     expect(card(w).text()).toContain("Mobilité du matin");
     expect(w.find("[data-testid=daily]").exists()).toBe(false);
   });
 
-  test("bundle sans séance daily ni quick : pas d'intertitre « Bonus »", async () => {
+  test("bundle sans séance daily ni quick : pas d'intertitre « Petits plus »", async () => {
     const b: Bundle = { ...bundle, seances: bundle.seances.filter((s) => !s.quick) };
     const { w } = await mountDay("2026-11-30", [], b);
-    expect(w.text()).not.toContain("Bonus");
+    expect(w.text()).not.toContain("Petits plus");
   });
 
-  test("jour passé : bascule de la séance daily → entrée déclarée datée de ce jour", async () => {
-    const { w, store } = await mountDay("2026-11-30", [], withDaily(bundle));
-    await dailyFait(w).trigger("click");
-    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
-    expect(store.journal[0]).toMatchObject({
-      kind: "seance",
-      date: "2026-11-30",
-      seance: "matin",
-      status: "declared",
-    });
-    await flushPromises();
+  test("jour passé, séance daily déclarée : sa case la défait, la rangée disparaît ; faite au lecteur : la case ne fait rien", async () => {
+    const { w, store } = await mountDay(
+      "2026-11-30",
+      [seanceEntry("2026-11-30", "matin", { status: "declared", steps: [] })],
+      withDaily(bundle),
+    );
     expect(dailyFait(w).attributes("aria-pressed")).toBe("true");
-  });
-
-  test("retaper la bascule efface la déclaration ; faite au lecteur : la bascule ne fait rien et reste pressée", async () => {
-    const { w, store } = await mountDay("2026-11-30", [], withDaily(bundle));
-    await dailyFait(w).trigger("click");
-    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
-    await flushPromises();
     await dailyFait(w).trigger("click");
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+    await flushPromises();
+    expect(w.find("[data-testid=daily]").exists()).toBe(false);
 
     const real = await mountDay(
       "2026-11-30",

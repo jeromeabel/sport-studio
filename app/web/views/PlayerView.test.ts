@@ -422,6 +422,7 @@ describe("passer, note, ajuster", () => {
     const area = sheet()!.querySelector("textarea")!;
     area.value = text;
     area.dispatchEvent(new Event("input"));
+    await click(sheet()!.querySelector("[data-testid=pain-open]"));
     await click(sheet()!.querySelector(`[data-testid=pain-${pain}]`));
   }
 

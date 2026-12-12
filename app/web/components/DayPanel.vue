@@ -8,10 +8,12 @@ import {
   dropEntry,
   firstFreeDay,
   moveEntry,
+  withImprevuNote,
   withNote,
 } from "../../domain/gestures";
 import {
   DAILY_LABEL,
+  SECONDARY_LABEL,
   dailyRows,
   hasSteps,
   pauseRows,
@@ -29,6 +31,7 @@ import {
   programmeWeek,
   sameActivity,
 } from "../../domain/week";
+import { Plus } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import DayCard from "@/components/DayCard.vue";
@@ -232,12 +235,17 @@ const pauses = computed(() => {
 });
 
 const canToggle = computed(() => mode.value !== "future");
-const secondaryTitle = computed(() => (isToday.value ? "Aussi aujourd'hui" : "Aussi prévu"));
+/** Un jour passé ne montre que ce qui a été fait : fait ou commencé, jamais la liste du reste (lot 15). */
+const isPast = computed(() => mode.value === "past");
+const secondaryRows = computed(() =>
+  secondary.value.filter((m) => m.done || m.entryId || !isPast.value),
+);
+const dailyShown = computed(() => daily.value.filter((r) => r.done || r.entryId || !isPast.value));
 
 /** Entrées déjà montrées par la carte ou une rangée : la page du jour ne les répète pas. */
 const shownIds = computed<string[]>(() => {
   const ids = cardEntry.value ? [cardEntry.value.id] : [];
-  for (const m of [...secondary.value, ...daily.value])
+  for (const m of [...secondaryRows.value, ...dailyShown.value])
     if (m.entryId !== undefined) ids.push(m.entryId);
   return ids;
 });
@@ -420,9 +428,40 @@ const activityNote = computed(() =>
   noteEntry.value?.kind === "activity" ? noteEntry.value : null,
 );
 
+/** Imprévu que montre la carte (séance laissée ou décalée). */
+const cardImprevu = computed(() => {
+  const c = card.value;
+  if (c.state !== "dropped" && c.state !== "moved") return undefined;
+  const e = entryById(c.imprevuId);
+  return e?.kind === "imprevu" ? e : undefined;
+});
+const cardNote = computed(() => {
+  const e = cardEntry.value;
+  if (e?.kind === "seance" || e?.kind === "activity") return e.note || undefined;
+  return cardImprevu.value?.note;
+});
+const dayNoteOpen = ref(false);
+
 function onNote(): void {
   const e = cardEntry.value;
   if (e?.kind === "seance" || e?.kind === "activity") noteEntry.value = e;
+  else dayNoteOpen.value = true;
+}
+
+/** Note d'une séance pas faite : portée par son imprévu, créé (« Pas faite ») s'il n'y en a pas. */
+function saveDayNote(n: { note: string }): void {
+  const c = card.value;
+  const known = cardImprevu.value && toRaw(cardImprevu.value);
+  if (known) {
+    void once(() => store.addEntry(withImprevuNote(known, n.note, now())));
+    return;
+  }
+  // Séance choisie à la place d'une autre : l'imprévu vise la séance prévue par le programme.
+  const slug = mainSlug.value;
+  if (c.state !== "planned" || slug === undefined || n.note === "") return;
+  void once(() =>
+    store.addEntry(withImprevuNote(dropEntry({ ...ctx(slug), now: now() }), n.note, now())),
+  );
 }
 
 function saveSeanceNote(n: { note: string; pain?: number }): void {
@@ -525,6 +564,7 @@ function onUndoDeclared(): void {
       :declared="declared"
       :viewable="viewable"
       :modifiable="choices.length > 0"
+      v-bind="cardNote ? { note: cardNote } : {}"
       @start="onStart"
       @resume="onResume"
       @modify="onModify"
@@ -535,10 +575,10 @@ function onUndoDeclared(): void {
       @declare="onDeclare"
     />
 
-    <section v-if="secondary.length" data-testid="secondary" class="flex flex-col gap-2">
-      <h2 class="section-label">{{ secondaryTitle }}</h2>
+    <section v-if="secondaryRows.length" data-testid="secondary" class="flex flex-col gap-2">
+      <h2 class="section-label">{{ SECONDARY_LABEL }}</h2>
       <DayRow
-        v-for="m in secondary"
+        v-for="m in secondaryRows"
         :key="m.key"
         :title="m.title"
         :icon="m.icon"
@@ -550,10 +590,14 @@ function onUndoDeclared(): void {
       />
     </section>
 
-    <section v-if="daily.length || pauses.length" data-testid="daily" class="flex flex-col gap-2">
+    <section
+      v-if="dailyShown.length || pauses.length"
+      data-testid="daily"
+      class="flex flex-col gap-2"
+    >
       <h2 class="section-label">{{ DAILY_LABEL }}</h2>
       <DayRow
-        v-for="r in daily"
+        v-for="r in dailyShown"
         :key="r.slug"
         :title="r.title"
         :icon="dailyIcon(r.type)"
@@ -589,12 +633,25 @@ function onUndoDeclared(): void {
 
     <slot :shown-ids="shownIds" />
 
+    <!-- Rare : une séance ou une activité en plus, un jour déjà passé. -->
+    <button
+      v-if="isPast && card.state !== 'empty'"
+      type="button"
+      data-testid="add-extra"
+      class="flex min-h-12 items-center gap-2 self-start border-0 bg-transparent p-0 text-base underline underline-offset-4"
+      @click="onOther"
+    >
+      <Plus class="size-5" aria-hidden="true" />
+      Ajouter ce que j'ai fait en plus
+    </button>
+
     <NoteSheet
       v-model:open="noteOpen"
       :note="seanceNote?.note ?? ''"
       :pain="seanceNote?.pain"
       @save="saveSeanceNote"
     />
+    <NoteSheet v-model:open="dayNoteOpen" :note="cardNote ?? ''" hide-pain @save="saveDayNote" />
     <ActivitySheet
       v-model:open="activityOpen"
       :label="activityNote?.label ?? ''"

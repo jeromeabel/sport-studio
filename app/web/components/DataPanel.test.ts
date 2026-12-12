@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { strToU8, zipSync } from "fflate";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import { JournalExport, type JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
@@ -11,7 +11,8 @@ import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { SHARE_CACHE, SHARED_KEY, shareDeps } from "../share-target";
 import { appDeps, useAppStore } from "../stores/app";
-import SettingsDataView from "./SettingsDataView.vue";
+import { syncDeps, type SyncDir } from "../sync";
+import DataPanel from "./DataPanel.vue";
 
 const json = (v: unknown) => strToU8(JSON.stringify(v));
 const b = bundleFixture;
@@ -35,7 +36,7 @@ async function mountView(url = "/") {
   const router = makeRouter(createMemoryHistory());
   await router.push(url);
   await router.isReady();
-  const w = mount(SettingsDataView, { global: { plugins: [router] } });
+  const w = mount(DataPanel, { global: { plugins: [router] } });
   await flushPromises();
   return { w, store, router };
 }
@@ -48,7 +49,7 @@ async function pick(w: Awaited<ReturnType<typeof mountView>>["w"], file: File, e
   await flushPromises();
 }
 
-describe("SettingsDataView", () => {
+describe("DataPanel", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
   });
@@ -80,7 +81,7 @@ describe("SettingsDataView", () => {
   test("chargement : message de lecture, pas d'écran vide", async () => {
     appDeps.db = makeDb(crypto.randomUUID());
     setActivePinia(createPinia());
-    const w = mount(SettingsDataView, { global: { plugins: [makeRouter(createMemoryHistory())] } });
+    const w = mount(DataPanel, { global: { plugins: [makeRouter(createMemoryHistory())] } });
     expect(w.text()).toContain("Lecture des données");
     expect(w.find("[data-testid=empty]").exists()).toBe(false);
   });
@@ -140,17 +141,7 @@ describe("SettingsDataView", () => {
       expect(primaries).toHaveLength(1);
       expect(primaries[0]!.attributes("data-testid")).toBe("confirm-import");
       expect(primaries[0]!.text()).toBe("Confirmer");
-      // Groupes titrés, sur surface, comme l'écran Paramètres ; le fichier reçu vient en premier.
-      const groups = w.findAll("section > section");
-      expect(groups.map((g) => g.attributes("data-testid"))).toEqual([
-        "received",
-        "group-seances",
-        "group-journal",
-      ]);
-      for (const g of groups) {
-        expect(g.get("h2").classes()).toContain("section-label");
-        expect(g.find(".bg-surface").exists()).toBe(true);
-      }
+      expect(w.get("section > section").attributes("data-testid")).toBe("received");
       await w.get("[data-testid=cancel-import]").trigger("click");
       expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
     });
@@ -231,10 +222,47 @@ async function setup(entries: JournalEntry[]) {
   const router = makeRouter(createMemoryHistory());
   await router.push("/");
   await router.isReady();
-  const w = mount(SettingsDataView, { global: { plugins: [router] } });
+  const w = mount(DataPanel, { global: { plugins: [router] } });
   await flushPromises();
   return w;
 }
+
+describe("Données : synchroniser", () => {
+  afterEach(() => {
+    syncDeps.picker = () => undefined;
+  });
+
+  test("navigateur sans accès aux dossiers : pas de bouton", async () => {
+    const { w } = await mountView();
+    expect(w.find("[data-testid=sync]").exists()).toBe(false);
+  });
+
+  test("premier appui : choisir le dossier, importer et écrire le journal", async () => {
+    const written: string[] = [];
+    const dir: SyncDir = {
+      name: "SportStudio",
+      getFileHandle: async (name) => ({
+        getFile: async () => fileOf(validZip()),
+        createWritable: async () => ({
+          write: async () => void written.push(name),
+          close: async () => undefined,
+        }),
+      }),
+    };
+    syncDeps.picker = () => async () => dir;
+    const { w, store } = await mountView();
+    await store.addEntry(activity);
+    expect(w.get("[data-testid=sync]").text()).toContain("Choisir une fois le dossier");
+    await w.get("[data-testid=sync]").trigger("click");
+    await vi.waitFor(() => expect(w.find("[data-testid=sync-message]").exists()).toBe(true));
+    expect(w.get("[data-testid=sync-message]").text()).toContain("Nouvelles séances importées");
+    expect(written).toEqual(["journal-2026-11-10.json"]);
+    expect(w.get("[data-testid=sync]").text()).toContain("Dossier SportStudio");
+    await w.get("[data-testid=forget-folder]").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=sync]").text()).toContain("Choisir une fois");
+  });
+});
 
 describe("Données : journal", () => {
   beforeEach(() => {

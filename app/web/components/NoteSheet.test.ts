@@ -10,6 +10,8 @@ const click = async (el: Element | null | undefined) => {
   (el as HTMLElement).click();
   await flushPromises();
 };
+/** L'échelle est repliée : un tap pour l'ouvrir. */
+const openPain = () => click(document.querySelector('[data-testid="pain-open"]'));
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -20,6 +22,7 @@ describe("NoteSheet", () => {
     const w = mount(NoteSheet, { props: { open: true, note: "dur" }, attachTo: document.body });
     await flushPromises();
     expect(document.body.textContent).not.toContain(HEALTH_LINE);
+    await openPain();
     await click(document.querySelector('[data-testid="pain-5"]'));
     expect(document.body.textContent).toContain("En cas de doute, voir avec le soignant.");
     await click(byText("Enregistrer"));
@@ -38,10 +41,35 @@ describe("NoteSheet", () => {
   });
 });
 
+describe("NoteSheet, titre et douleur repliée", () => {
+  const open = async (props: { note: string; pain?: number; hidePain?: boolean }) => {
+    mount(NoteSheet, { props: { open: true, ...props }, attachTo: document.body });
+    await flushPromises();
+    return document.querySelector("[data-testid=note-sheet]")!;
+  };
+  test("note vide : « Ajouter une note », l'échelle attend un tap", async () => {
+    const s = await open({ note: "" });
+    expect(s.textContent).toContain("Ajouter une note");
+    expect(s.querySelector("[role=radiogroup]")).toBeNull();
+    await openPain();
+    expect(s.querySelector("[role=radiogroup]")).not.toBeNull();
+  });
+  test("note existante : « Modifier la note » ; douleur notée : échelle ouverte", async () => {
+    const s = await open({ note: "dur", pain: 2 });
+    expect(s.textContent).toContain("Modifier la note");
+    expect(s.querySelector("[role=radiogroup]")).not.toBeNull();
+  });
+  test("`hidePain` : aucune douleur à noter", async () => {
+    const s = await open({ note: "", hidePain: true });
+    expect(s.querySelector("[data-testid=pain-open]")).toBeNull();
+  });
+});
+
 describe("NoteSheet, boutons pleins", () => {
   test("après le choix d'une douleur, au plus un bouton plein", async () => {
     mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
     await flushPromises();
+    await openPain();
     await click(document.querySelector('[data-testid="pain-5"]'));
     expect(document.querySelectorAll('[data-variant="default"]').length).toBeLessThanOrEqual(1);
   });
@@ -55,6 +83,7 @@ describe("NoteSheet, passer cet exercice", () => {
     });
     await flushPromises();
     expect(byText("Passer cet exercice")).toBeUndefined();
+    await openPain();
     await click(document.querySelector('[data-testid="pain-3"]'));
     expect(byText("Passer cet exercice")).toBeUndefined();
     await click(document.querySelector('[data-testid="pain-5"]'));
@@ -71,6 +100,7 @@ describe("NoteSheet, passer cet exercice", () => {
   test("sans `offerSkip` : jamais « Passer cet exercice »", async () => {
     mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
     await flushPromises();
+    await openPain();
     await click(document.querySelector('[data-testid="pain-6"]'));
     expect(byText("Passer cet exercice")).toBeUndefined();
   });

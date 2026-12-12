@@ -20,6 +20,7 @@
     { "figma": "Couleur/state/caution", "css": "--state-caution" },
     { "figma": "Couleur/state/rest", "css": "--state-rest" },
     { "figma": "Couleur/plate/background", "css": "--plate" },
+    { "figma": "Couleur/plate/dim", "css": "--plate-dim" },
     { "figma": "Couleur/plate/foreground", "css": "--plate-foreground" },
     { "figma": "Couleur/plate/muted", "css": "--plate-muted-foreground" },
     { "figma": "Couleur/plate/border-strong", "css": "--plate-border-strong" },

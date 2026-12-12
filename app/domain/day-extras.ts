@@ -2,10 +2,12 @@ import type { Bundle } from "./bundle.ts";
 import { pauseCount } from "./gestures.ts";
 import type { JournalEntry, SeanceEntry } from "./journal.ts";
 import type { SeanceType } from "./schema.ts";
-import { isItemDone } from "./week.ts";
+import { dayOf, isItemDone } from "./week.ts";
 
 /** Libellé affiché des séances `daily` et des pauses, partout (téléphone et studio). */
-export const DAILY_LABEL = "Bonus";
+export const DAILY_LABEL = "Petits plus";
+/** Autres éléments du programme le même jour. */
+export const SECONDARY_LABEL = "Aussi au programme";
 
 export type DailyRow = {
   slug: string;
@@ -87,7 +89,10 @@ export function dailyRows(a: {
     }));
 }
 
-/** Pauses (séances `quick`) : toutes aujourd'hui, seulement les faites un jour passé. */
+/**
+ * Pauses (séances `quick`) : toutes aujourd'hui du lundi au vendredi (pauses de bureau), seulement
+ * les faites le week-end et un jour passé.
+ */
 export function pauseRows(a: {
   bundle: Bundle;
   entries: JournalEntry[];
@@ -96,6 +101,7 @@ export function pauseRows(a: {
 }): PauseRow[] {
   if (a.date > a.today) return [];
   const isToday = a.date === a.today;
+  const weekend = ["sam", "dim"].includes(dayOf(a.date));
   return a.bundle.seances
     .filter((s) => s.quick)
     .map((s) => {
@@ -120,5 +126,5 @@ export function pauseRows(a: {
         ...(last && { lastDeclaredId: last.id }),
       };
     })
-    .filter((r) => isToday || r.count > 0);
+    .filter((r) => (isToday && !weekend) || r.count > 0);
 }

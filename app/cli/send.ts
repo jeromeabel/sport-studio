@@ -28,7 +28,7 @@ try {
   }
   const dest = await sendToPhone(realGio, download, join(root, "data", "build", BUNDLE_NAME));
   console.log(`envoyé : ${decodeURI(dest)}`);
-  console.log("Sur le téléphone : Sport Studio → Données → Importer.");
+  console.log("Sur le téléphone : Sport Studio → Paramètres → Synchroniser (ou Importer).");
 } catch (e) {
   console.error(e instanceof Error ? e.message : String(e));
   process.exit(1);

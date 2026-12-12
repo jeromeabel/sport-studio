@@ -184,6 +184,9 @@ describe("plaque papier (couvertures)", () => {
       expect(ratio(t[fg]!, t["--plate"]!), `${fg} sur la plaque`).toBeGreaterThanOrEqual(7);
     expect(ratio(t["--plate-foreground"]!, t["--plate-raised"]!)).toBeGreaterThanOrEqual(7);
   });
+  it("encre ≥ 7:1 sur la plaque éteinte (prévue, pas faite)", () => {
+    expect(ratio(t["--plate-foreground"]!, t["--plate-dim"]!)).toBeGreaterThanOrEqual(7);
+  });
   it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
     expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
     expect(ratio(t["--plate-ring"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);

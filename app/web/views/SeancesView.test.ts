@@ -92,12 +92,13 @@ describe("SeancesView (page « Exercices »)", () => {
     );
   });
 
-  // Lot 14e : « Suivi » sous « Programme », mène au calendrier, dit un fait.
-  test("« Suivi » sous « Programme » → calendrier", async () => {
+  // Lot 15 : « Suivi » retiré (c'était le calendrier, déjà à l'accueil) ; puces sur plusieurs lignes.
+  test("pas de « Suivi » ; les puces passent à la ligne, aucune coupée", async () => {
     const w = await mountView();
-    const link = w.get("[data-testid=follow-link]");
-    expect(link.attributes("href")).toBe("/calendrier");
-    expect(link.text()).toMatch(/Suivi.*(jours? tenus? sur \d|cette semaine|Calendrier des jours)/);
+    expect(w.text()).not.toContain("Suivi");
+    const group = w.get("[role=group]");
+    expect(group.classes()).toContain("flex-wrap");
+    expect(group.classes()).not.toContain("overflow-x-auto");
   });
 
   test("favorites d'abord, marquées d'une étoile ; plus de puce « Favoris »", async () => {
@@ -136,8 +137,6 @@ test("une puce de type : texte seul, bord franc, cible de 48 px", async () => {
   const w = await mountView();
   const chip = w.get("[data-testid=chip-renfo]");
   expect(chip.text()).toBe("Renfo");
-  expect(chip.classes()).toContain("border-border-strong");
-  expect(chip.classes()).toContain("rounded-lg");
+  expect(chip.get("span").classes()).toContain("border-border-strong");
   expect(chip.classes()).toContain("min-h-12");
-  expect(chip.classes()).not.toContain("rounded-full");
 });

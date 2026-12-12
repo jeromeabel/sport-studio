@@ -34,7 +34,7 @@ describe("modifyChoices", () => {
         seance: true,
         moveTo: "2026-12-01",
       }).map((c) => c.label),
-    ).toEqual(["Changer de séance", "Pas faite"]);
+    ).toEqual(["J'ai fait autre chose", "Pas faite"]);
   });
 
   test("jour à venir : report possible, « Pas ce jour-là »", () => {
@@ -70,7 +70,10 @@ describe("modifyChoices", () => {
       "Changer de séance",
       "Remettre aujourd'hui",
     ]);
-    expect(labels({ ...base, mode: "past" })).toEqual(["Changer de séance", "Remettre ce jour-là"]);
+    expect(labels({ ...base, mode: "past" })).toEqual([
+      "J'ai fait autre chose",
+      "Remettre ce jour-là",
+    ]);
   });
 
   test("décalée : seulement remettre", () => {

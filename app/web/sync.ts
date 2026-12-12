@@ -1,0 +1,109 @@
+import { buildJournalExport, type JournalEntry } from "../domain/journal";
+import { readBundle } from "../domain/read-bundle";
+import type { ImportResult } from "./db";
+
+/**
+ * Synchroniser (lot 15) : un dossier du téléphone choisi une fois (`Download/SportStudio`, celui de
+ * `pnpm send` et `pnpm pull`). On y lit `bundle.zip` s'il est plus récent, on y écrit le journal.
+ * Seule une partie des navigateurs sait le faire : sans elle, il reste importer et exporter.
+ */
+export const SYNC_BUNDLE = "bundle.zip";
+
+type Mode = { mode: "readwrite" };
+/** Le strict nécessaire de `FileSystemDirectoryHandle` (les permissions manquent aux types du DOM). */
+export type SyncDir = {
+  name: string;
+  getFileHandle(
+    name: string,
+    options?: { create?: boolean },
+  ): Promise<{
+    getFile(): Promise<Blob>;
+    createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+  }>;
+  queryPermission?(m: Mode): Promise<PermissionState>;
+  requestPermission?(m: Mode): Promise<PermissionState>;
+};
+type Picker = (o: Mode & { id: string; startIn: string }) => Promise<SyncDir>;
+
+/** Remplaçable dans les tests. */
+export const syncDeps: { picker: () => Picker | undefined } = {
+  picker: () => {
+    const w = globalThis as unknown as { showDirectoryPicker?: Picker };
+    return w.showDirectoryPicker?.bind(globalThis) as Picker | undefined;
+  },
+};
+
+export const canSync = (): boolean => syncDeps.picker() !== undefined;
+
+/** Dossier choisi, ou `null` si l'utilisateur ferme le choix. */
+export async function pickFolder(): Promise<SyncDir | null> {
+  const picker = syncDeps.picker();
+  if (!picker) return null;
+  try {
+    return await picker({ mode: "readwrite", id: "sport-studio", startIn: "downloads" });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") return null;
+    throw e;
+  }
+}
+
+/** `ask` : demander l'accès (il faut un geste) ; sinon seulement regarder s'il est déjà donné. */
+export async function allowed(dir: SyncDir, ask: boolean): Promise<boolean> {
+  const mode: Mode = { mode: "readwrite" };
+  if (!dir.queryPermission) return ask;
+  if ((await dir.queryPermission(mode)) === "granted") return true;
+  if (!ask || !dir.requestPermission) return false;
+  return (await dir.requestPermission(mode)) === "granted";
+}
+
+async function readNewer(dir: SyncDir, than: string | null): Promise<Blob | null> {
+  let file: Blob;
+  try {
+    file = await (await dir.getFileHandle(SYNC_BUNDLE)).getFile();
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "NotFoundError") return null;
+    throw e;
+  }
+  const read = readBundle(new Uint8Array(await file.arrayBuffer()));
+  // Illisible : on le passe à l'import, qui refuse et dit pourquoi.
+  return !read.ok || than === null || read.bundle.manifest.compiledAt > than ? file : null;
+}
+
+export type SyncResult = { imported: ImportResult | null; exported: number };
+
+export async function syncFolder(
+  dir: SyncDir,
+  o: {
+    compiledAt: string | null;
+    journal: JournalEntry[];
+    today: string;
+    now: string;
+    importFile: (f: Blob) => Promise<ImportResult>;
+  },
+): Promise<SyncResult> {
+  // Le journal d'abord : il n'existe que sur ce téléphone.
+  if (o.journal.length > 0) {
+    const data = buildJournalExport(o.journal, o.now);
+    const handle = await dir.getFileHandle(`journal-${o.today}.json`, { create: true });
+    const out = await handle.createWritable();
+    await out.write(JSON.stringify(data, null, 2));
+    await out.close();
+  }
+  const file = await readNewer(dir, o.compiledAt);
+  return {
+    imported: file ? await o.importFile(file) : null,
+    exported: o.journal.length,
+  };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+export function syncText(r: SyncResult): string {
+  const seances =
+    r.imported === null
+      ? "Séances déjà à jour"
+      : r.imported.ok
+        ? "Nouvelles séances importées"
+        : "Séances refusées, rien n'a été modifié";
+  return `${seances} · ${r.exported ? `journal écrit (${plural(r.exported, "entrée", "entrées")})` : "journal vide"}.`;
+}

@@ -30,7 +30,7 @@ const select = (m: string) => void router.replace({ name: "print-month", params:
     <PrintBar label="Mois" :options="options" :selected="month" @select="select" />
     <p v-if="!store.bundle" class="p-4">
       Importer d'abord les séances.
-      <RouterLink :to="{ name: 'data' }" class="underline">Paramètres, Données</RouterLink>
+      <RouterLink :to="{ name: 'settings' }" class="underline">Paramètres, Données</RouterLink>
     </p>
     <p v-else-if="!programme || !month" class="p-4">Aucun programme dans les séances importées.</p>
     <article v-else class="print-sheet print-month">

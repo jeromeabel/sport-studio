@@ -12,6 +12,8 @@ const props = defineProps<{
   pain?: number;
   /** Note de l'exercice en cours : au-delà de 3, proposer de le passer. */
   offerSkip?: boolean;
+  /** Séance pas faite : pas de douleur à noter. */
+  hidePain?: boolean;
 }>();
 const emit = defineEmits<{ save: [{ note: string; pain?: number }]; skip: [] }>();
 
@@ -21,7 +23,15 @@ watch(open, (o) => {
   if (!o) return;
   text.value = props.note;
   pain.value = props.pain ?? null;
+  painOpen.value = props.pain !== undefined;
 });
+
+/** L'échelle prend de la place pour un geste rare : repliée tant qu'aucune douleur n'est notée. */
+const painOpen = ref(props.pain !== undefined);
+function clearPain(): void {
+  pain.value = null;
+  painOpen.value = false;
+}
 
 function save(): void {
   emit("save", { note: text.value.trim(), ...(pain.value !== null && { pain: pain.value }) });
@@ -44,7 +54,7 @@ function saveAndSkip(): void {
       class="top-auto bottom-0 left-0 max-h-[90dvh] max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
       <SheetHandle />
-      <DialogTitle>Ajouter une note</DialogTitle>
+      <DialogTitle>{{ note ? "Modifier la note" : "Ajouter une note" }}</DialogTitle>
       <DialogDescription class="sr-only">Un mot et, si besoin, la douleur.</DialogDescription>
       <label class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>
@@ -54,12 +64,23 @@ function saveAndSkip(): void {
           class="rounded-lg border border-border bg-background p-2 text-base"
         />
       </label>
-      <div class="flex flex-col gap-2">
-        <PainScale v-model="pain" />
-        <Button v-if="pain !== null" type="button" variant="outline" size="xl" @click="pain = null"
-          >Effacer la douleur</Button
+      <template v-if="!hidePain">
+        <button
+          v-if="!painOpen"
+          type="button"
+          data-testid="pain-open"
+          class="min-h-12 self-start border-0 bg-transparent p-0 text-base underline underline-offset-4"
+          @click="painOpen = true"
         >
-      </div>
+          Signaler une douleur
+        </button>
+        <div v-else class="flex flex-col gap-2">
+          <PainScale v-model="pain" />
+          <Button type="button" variant="outline" size="xl" @click="clearPain"
+            >Effacer la douleur</Button
+          >
+        </div>
+      </template>
       <p v-if="stopHere" class="text-lg font-medium">
         Au-delà de 3, on arrête l'exercice, pas la séance.
       </p>

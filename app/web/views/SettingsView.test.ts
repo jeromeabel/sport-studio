@@ -25,7 +25,7 @@ async function mountView() {
 beforeEach(() => localStorage.clear());
 
 describe("SettingsView", () => {
-  test("un seul écran : quatre groupes, version, pas de bouton plein", async () => {
+  test("un seul écran : quatre groupes, version en tête ; sans séances, « Importer » est le seul bouton plein", async () => {
     const w = await mountView();
     expect(w.findAll("h2").map((h) => h.text())).toEqual([
       "Téléphone",
@@ -35,22 +35,17 @@ describe("SettingsView", () => {
     ]);
     expect(w.findAll("h2").every((h) => h.classes().includes("section-label"))).toBe(true);
     expect(w.get("[data-testid=version]").text()).toMatch(/^Version \S+/);
-    expect(w.find("[data-size=primary-action]").exists()).toBe(false);
+    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
+    expect(w.text().indexOf("Version")).toBeLessThan(w.text().indexOf("Téléphone"));
     expect(w.find("input[type=checkbox]").exists()).toBe(false);
   });
 
-  test("Téléphone : deux rangées vers Données, la valeur courante à droite", async () => {
+  test("Téléphone : importer et exporter sur place, sans autre page", async () => {
     const w = await mountView();
-    const rows = w.get("[data-testid=group-phone]").findAll("a");
-    expect(rows.map((a) => a.attributes("href"))).toEqual([
-      "/parametres/donnees",
-      "/parametres/donnees",
-    ]);
-    expect(rows.map((a) => a.text())).toEqual([
-      "Importer les séancesAucun fichier",
-      "Exporter le journalVide",
-    ]);
-    expect(rows.every((a) => a.classes().includes("min-h-14"))).toBe(true);
+    const phone = w.get("[data-testid=group-phone]");
+    expect(phone.findAll("a")).toHaveLength(0);
+    expect(phone.get("[data-testid=import]").text()).toBe("Importer les séances");
+    expect(phone.get("[data-testid=export]").text()).toContain("Exporter le journal");
   });
 
   test("Impression : trois liens directs vers les vues d'impression", async () => {

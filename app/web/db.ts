@@ -5,6 +5,7 @@ import type { JournalEntry } from "../domain/journal";
 import type { PlanStep, PlayerState } from "../domain/player";
 import { readBundle, summarize } from "../domain/read-bundle";
 import { programmeWeek } from "../domain/week";
+import type { SyncDir } from "./sync";
 
 export type BundleRow = { id: "current"; bundle: Bundle; importedAt: string };
 /** Posture : octets + type MIME ; l'URL d'affichage est créée à la demande. */
@@ -27,6 +28,9 @@ export type SessionRow = {
   lastSeenAt: number;
 };
 
+/** Dossier de synchronisation choisi (lot 15) : la poignée du navigateur, gardée telle quelle. */
+export type FolderRow = { id: "current"; handle: SyncDir };
+
 export const adjustmentKey = (seance: string, step: string, date?: string) =>
   date === undefined ? `${seance}/${step}` : `${seance}/${step}@${date}`;
 
@@ -36,6 +40,7 @@ export class SportDb extends Dexie {
   journal!: EntityTable<JournalEntry, "id">;
   adjustments!: EntityTable<AdjustmentRow, "key">;
   session!: EntityTable<SessionRow, "id">;
+  folder!: EntityTable<FolderRow, "id">;
 
   constructor(name: string) {
     super(name);
@@ -46,6 +51,7 @@ export class SportDb extends Dexie {
       adjustments: "key",
       session: "id",
     });
+    this.version(2).stores({ folder: "id" });
   }
 }
 

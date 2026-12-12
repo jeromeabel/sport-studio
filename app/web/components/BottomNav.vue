@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { Dumbbell, House, Settings } from "@lucide/vue";
 
@@ -13,6 +14,8 @@ const TABS = [
 ] as const;
 
 const route = useRoute();
+/** Un jour passé ou à venir se lit comme l'accueil : même onglet. */
+const current = computed(() => (route.name === "day" ? "home" : route.name));
 </script>
 
 <template>
@@ -25,9 +28,9 @@ const route = useRoute();
         <RouterLink
           :to="{ name: t.name }"
           :data-testid="`tab-${t.name}`"
-          :aria-current="route.name === t.name ? 'page' : undefined"
+          :aria-current="current === t.name ? 'page' : undefined"
           class="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-sm"
-          :class="route.name === t.name ? 'font-semibold text-accent' : 'text-muted-foreground'"
+          :class="current === t.name ? 'font-semibold text-accent' : 'text-muted-foreground'"
         >
           <component :is="t.icon" class="size-6" aria-hidden="true" />
           {{ t.label }}

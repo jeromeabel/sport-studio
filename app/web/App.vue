@@ -4,6 +4,7 @@ import { useEventListener, useMediaQuery } from "@vueuse/core";
 import { RouterView, useRoute } from "vue-router";
 import { msToNextMidnight } from "../domain/home";
 import { useAppStore } from "./stores/app";
+import { useSync } from "./composables/useSync";
 import { useThemePrefs } from "./composables/useThemePrefs";
 import { applyTheme } from "./lib/theme";
 import BottomNav from "@/components/BottomNav.vue";
@@ -19,7 +20,11 @@ watch(
 
 const route = useRoute();
 const store = useAppStore();
-onMounted(() => void store.load());
+const { auto: autoSync } = useSync();
+onMounted(async () => {
+  await store.load();
+  if (store.status === "ready") await autoSync();
+});
 
 // PWA laissée ouverte d'un jour à l'autre : « aujourd'hui » relu au retour et à minuit.
 const refresh = () => void store.refreshToday();

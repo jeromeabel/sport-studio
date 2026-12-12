@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { dayRelation, headDate } from "../../domain/home";
 import { daySheets } from "../../domain/print";
 import { dayOf, weekAt } from "../../domain/week";
 import { Printer } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import AlsoDone from "@/components/AlsoDone.vue";
-import BackButton from "@/components/BackButton.vue";
+import DayHead from "@/components/DayHead.vue";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
 import { previous } from "../composables/useBack";
@@ -24,11 +23,6 @@ const route = useRoute();
 const router = useRouter();
 
 const date = computed(() => String(route.params.date));
-/** Sur une ligne, comme à l'accueil (mois abrégé si la date est longue). */
-const title = computed(() => headDate(date.value));
-
-const relation = computed(() => dayRelation(date.value, store.today));
-
 const stripDays = useWeekStrip(date);
 
 /** Remplace la page (jamais d'empilement : un seul retour ramène d'où l'on vient). */
@@ -55,17 +49,8 @@ const hasSheet = computed(
 </script>
 
 <template>
-  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
-    <!-- Même tête que l'accueil : surtitre + date ; le retour (48 px) remplace le bouton calendrier. -->
-    <header data-testid="day-head" class="flex items-start gap-3">
-      <BackButton />
-      <div class="min-w-0 flex-1">
-        <p data-testid="day-relation" class="text-sm font-semibold text-muted-foreground">
-          {{ relation }}
-        </p>
-        <h1 class="text-xl font-bold whitespace-nowrap">{{ title }}</h1>
-      </div>
-    </header>
+  <section class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-6">
+    <DayHead data-testid="day-head" :date="date" :today="store.today" />
     <WeekStrip v-if="store.bundle" :days="stripDays" :selected="date" @select="onSelect" />
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>

@@ -275,14 +275,14 @@ describe("HomeView", () => {
     expect(buttons(w, "Programme")).toHaveLength(0);
   });
 
-  test("accueil vide : bouton « Importer les séances » vers la route data", async () => {
+  test("accueil vide : bouton « Importer les séances » vers les Paramètres", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23", bundle: null });
     expect(w.text()).toContain("Aucune séance pour l'instant.");
     expect(full(w)).toHaveLength(1);
     expect(full(w)[0]!.text()).toBe("Importer les séances");
     expect(w.text()).not.toMatch(/bundle(?!\.zip)/);
     await full(w)[0]!.trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("data"));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
   });
 
   test("accueil vide : plus de pied, un seul bouton plein", async () => {

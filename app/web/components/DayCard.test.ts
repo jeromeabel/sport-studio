@@ -14,6 +14,8 @@ const seance: CardSubject = {
   kit: "",
 };
 const activity: CardSubject = { kind: "activity", activity: "velo", label: "Vélo" };
+/** Activité hors famille connue : pas de couverture. */
+const free: CardSubject = { kind: "activity", label: "Jardin" };
 
 type Mode = "today" | "past" | "future";
 const show = (
@@ -75,20 +77,43 @@ describe("DayCard", () => {
     expect(img.attributes("src")).toMatch(/renfo\.webp$/);
     expect(img.attributes("alt")).toBe("");
     expect(w.find('[data-testid="card-cover"]').attributes("aria-hidden")).toBe("true");
-    expect(w.find('[data-testid="card-overline"]').text()).toBe("Séance du jour");
+    expect(w.find('[data-testid="card-overline"]').text()).toBe("Au programme");
   });
 
-  test("sans couverture (séance sans type, activité) : carte en texte, avec son icône", () => {
+  test("sans couverture (séance sans type, activité libre) : carte en texte, avec son icône", () => {
     const plain: CardSubject = { kind: "seance", slug: "a", title: "A", exercises: 6, kit: "" };
-    for (const subject of [plain, activity]) {
+    for (const subject of [plain, free]) {
       const w = show({ state: "planned", subject });
       expect(w.find('[data-testid="card-cover"]').exists()).toBe(false);
-      expect(w.find('[data-testid="day-card"]').classes()).toContain("bg-surface");
-      expect(w.find("svg").exists()).toBe(true);
+      expect(w.classes()).toContain("bg-surface");
+      expect(w.find('[data-testid="card-icon"]').exists()).toBe(true);
     }
+  });
+
+  test("lot 15 : activité connue et jour libre ont leur couverture ; le footing prend celle du cardio", () => {
+    const src = (c: Card) => show(c).get('[data-testid="card-cover"] img').attributes("src");
+    expect(src({ state: "planned", subject: activity })).toMatch(/velo\.webp$/);
     expect(
-      show({ state: "planned", subject: activity }).find('[data-testid="card-overline"]').text(),
-    ).toBe("Activité du jour");
+      src({
+        state: "planned",
+        subject: { kind: "activity", activity: "footing", label: "Footing" },
+      }),
+    ).toMatch(/cardio\.webp$/);
+    expect(src({ state: "empty" })).toMatch(/libre\.webp$/);
+  });
+
+  test("lot 15 : jour passé resté au programme → papier éteint, sans mot de reproche", () => {
+    const w = show({ state: "planned", subject: seance }, "past");
+    expect(w.classes()).toEqual(expect.arrayContaining(["plate-off", "border-dashed"]));
+    expect(w.attributes("data-undone")).toBe("true");
+    expect(w.get('[data-testid="card-summary"]').text()).toBe("Pas notée · 30 min");
+    expect(show(done, "past").classes()).not.toContain("plate-off");
+  });
+
+  test("lot 15 : la note se lit sur la carte, le bouton devient « Modifier la note »", () => {
+    const w = mount(DayCard, { props: { card: done, mode: "today", note: "bonnes jambes" } });
+    expect(w.get('[data-testid="card-note-text"]').text()).toBe("bonnes jambes");
+    expect(labels(w)).toEqual(["Renfo A", "Modifier la note"]);
   });
 
   // Lot 14e : même plaque, même couverture, même rangée d'actions dans tous les états.
@@ -104,7 +129,7 @@ describe("DayCard", () => {
 
   test("arrêtée : « Reprendre » et la note en icône sur la même rangée", async () => {
     const w = show(CARDS[5]!);
-    expect(labels(w)).toEqual(["Reprendre", "Ajouter une note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Reprendre", "Ajouter une note"]);
     const note = w.find('[data-testid="card-note"]');
     expect(note.classes()).toContain("size-12");
     expect(note.find("span").classes()).toContain("sr-only");
@@ -119,7 +144,7 @@ describe("DayCard", () => {
       expect(labels(w)).not.toContain("Voir");
       const t = w.find('[data-testid="card-title"]');
       expect(t.text()).toBe("Renfo A");
-      expect(t.find("svg").exists()).toBe(true);
+      expect(t.find("svg").exists()).toBe(false);
       await t.trigger("click");
       expect(w.emitted("view")).toHaveLength(1);
     }
@@ -129,12 +154,12 @@ describe("DayCard", () => {
     const w = show(done, "past", { viewable: true });
     await w.find('[data-testid="card-title"]').trigger("click");
     expect(w.emitted("view")).toHaveLength(1);
-    expect(show(done, "past").find('[data-testid="card-title"]').exists()).toBe(false);
   });
 
-  test("déclarée : titre non tapable", () => {
+  test("déclarée : le titre ouvre aussi la séance", async () => {
     const w = show({ ...done, declared: true } as Card, "past", { declared: true });
-    expect(w.find('[data-testid="card-title"]').exists()).toBe(false);
+    await w.get('[data-testid="card-title"]').trigger("click");
+    expect(w.emitted("view")).toHaveLength(1);
   });
 
   test("activité : titre non tapable", () => {
@@ -147,7 +172,7 @@ describe("DayCard", () => {
     expect(labels(w)).not.toContain("Commencer");
   });
 
-  test("rien de prévu : Autre chose seul", () => {
+  test("rien de prévu : carte postale, Autre chose seul", () => {
     const w = show({ state: "empty" });
     expect(w.text()).toContain("Rien de prévu");
     expect(labels(w)).toEqual(["Autre chose"]);
@@ -161,7 +186,7 @@ describe("DayCard", () => {
       expect.arrayContaining(["bg-foreground", "text-plate"]),
     );
     expect(w.find('[data-testid="card-summary"]').text()).toMatch(/^Faite · /);
-    expect(labels(w)).toEqual(["Ajouter une note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
     const note = w.findAll("button").find((b) => b.text() === "Ajouter une note")!;
     expect(note.classes()).toContain("border-border-strong");
     expect(full(w)).toHaveLength(0);
@@ -188,18 +213,18 @@ describe("DayCard", () => {
   // Lot 14d (revue n° 7) : 48 px sur la plaque (comme l'icône voisine), 64 px en pleine largeur.
   test("bouton plein : min-h-12 sur la plaque, primary-action ailleurs", () => {
     expect(full(show({ state: "planned", subject: seance }))[0]!.classes()).toContain("min-h-12");
-    expect(full(show({ state: "planned", subject: activity }))[0]!.classes()).toContain("min-h-16");
+    expect(full(show({ state: "planned", subject: free }))[0]!.classes()).toContain("min-h-16");
   });
 
   // Lot 14d (revue n° 9) : icône en tuile, même contour avant et après, « à la place de » à part.
-  test("carte d'activité : icône en tuile, contour avant et après, « à la place de » sur sa ligne", () => {
-    const before = show({ state: "planned", subject: activity });
+  test("carte d'activité libre : icône en tuile, contour avant et après, « à la place de » sur sa ligne", () => {
+    const before = show({ state: "planned", subject: free });
     expect(before.find('[data-testid="card-icon"]').classes()).toEqual(
       expect.arrayContaining(["size-12", "rounded-xl", "bg-surface-2"]),
     );
     const after = show({
       state: "done",
-      subject: activity,
+      subject: free,
       entryId: "e",
       minutes: 30,
       declared: false,
@@ -220,16 +245,17 @@ describe("DayCard", () => {
   });
 
   // Lot 14d (revue n° 18) : la vignette atténuée reste lisible en clair.
-  test("retirée : vignette à opacity-60", () => {
+  test("retirée : papier éteint, vignette à opacity-35", () => {
     const img = show(CARDS[6]!).find('[data-testid="card-cover"] img');
-    expect(img.classes()).toContain("opacity-60");
+    expect(img.classes()).toContain("opacity-35");
+    expect(show(CARDS[6]!).classes()).toContain("plate-off");
   });
 
   test("carte retirée ou décalée : titre en text-muted-foreground, pas de line-through", () => {
     for (const c of [CARDS[6]!, CARDS[7]!]) {
       const w = show(c);
       expect(w.find(".line-through").exists()).toBe(false);
-      const title = w.findAll("p").find((p) => p.text() === "Renfo A")!;
+      const title = w.get('[data-testid="card-title"]');
       expect(title.classes()).toContain("text-muted-foreground");
     }
   });
@@ -237,7 +263,7 @@ describe("DayCard", () => {
   test("retirée ou décalée : « Modifier » nommé, aucun bouton plein", async () => {
     for (const c of [CARDS[6]!, CARDS[7]!]) {
       const w = show(c);
-      expect(labels(w)).toEqual(["Modifier"]);
+      expect(labels(w)).toEqual(["Renfo A", "Modifier"]);
       expect(full(w)).toHaveLength(0);
       await w.get('[data-testid="card-modify"]').trigger("click");
       expect(w.emitted("modify")).toHaveLength(1);
@@ -250,10 +276,15 @@ describe("DayCard", () => {
     expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
   });
 
-  test("past planned : Je l'ai faite plein, Modifier", async () => {
+  test("past planned : Je l'ai faite plein, la note devant Modifier", async () => {
     const w = show({ state: "planned", subject: seance }, "past");
     expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
-    expect(labels(w)).toEqual(["Renfo A", "Je l'ai faite", "Modifier la séance"]);
+    expect(labels(w)).toEqual([
+      "Renfo A",
+      "Je l'ai faite",
+      "Ajouter une note",
+      "Modifier la séance",
+    ]);
     await full(w)[0]!.trigger("click");
     expect(w.emitted("declare")).toHaveLength(1);
   });
@@ -296,15 +327,15 @@ describe("DayCard", () => {
       viewable: true,
       modifiable: true,
     });
-    expect(labels(w)).toEqual(["Modifier", "Ajouter une note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
     await w.get('[data-testid="card-modify"]').trigger("click");
     expect(w.emitted("modify")).toHaveLength(1);
   });
 
-  test("past done viewable : titre à chevron, pas de Voir", () => {
+  test("past done : titre tapable, pas de Voir", () => {
     const w = show(done, "past", { viewable: true });
     expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
-    expect(labels(show(done, "past"))).toEqual(["Ajouter une note"]);
+    expect(labels(show(done, "past"))).toEqual(["Renfo A", "Ajouter une note"]);
   });
 
   test("past stopped viewable : Je l'ai faite plein, le titre émet view", async () => {
@@ -320,7 +351,6 @@ describe("DayCard", () => {
     expect(labels(w)).toEqual(["Renfo A", "Je l'ai faite", "Ajouter une note"]);
     await w.find('[data-testid="card-title"]').trigger("click");
     expect(w.emitted("view")).toHaveLength(1);
-    expect(labels(show(stopped, "past"))).toEqual(["Je l'ai faite", "Ajouter une note"]);
   });
 
   test("stopped sans reprise (passé ou aujourd'hui) : Je l'ai faite plein, émet declare", async () => {
@@ -357,9 +387,13 @@ describe("DayCard", () => {
     expect(line("future")).toBe("Pas ce jour-là");
   });
 
-  test("dropped en past et future : Modifier", () => {
-    for (const m of ["past", "future"] as const)
-      expect(labels(show(CARDS[6]!, m))).toEqual(["Modifier"]);
+  test("dropped : note devant Modifier en past, Modifier seul en future", () => {
+    expect(labels(show(CARDS[6]!, "past"))).toEqual([
+      "Renfo A",
+      "Ajouter une note",
+      "Modifier la séance",
+    ]);
+    expect(labels(show(CARDS[6]!, "future"))).toEqual(["Renfo A", "Modifier"]);
   });
 
   test("empty : Autre chose en past, rien en future", () => {
@@ -372,17 +406,4 @@ describe("DayCard", () => {
     await w.find('[data-variant="default"]').trigger("click");
     expect(w.emitted("start")).toHaveLength(1);
   });
-});
-
-test("le chevron du titre tient au dernier mot : jamais seul sur sa ligne", () => {
-  const w = show({
-    state: "planned",
-    subject: { ...seance, title: "Circuit démo long" } as CardSubject,
-  });
-  const title = w.get("[data-testid=card-title]");
-  expect(title.text().replace(/\s+/g, " ").trim()).toBe("Circuit démo long");
-  const last = title.get("[data-testid=card-title-last]");
-  expect(last.text().trim()).toBe("long");
-  expect(last.classes()).toContain("whitespace-nowrap");
-  expect(last.find("svg").exists()).toBe(true);
 });

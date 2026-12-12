@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Copy, FolderInput, Share } from "@lucide/vue";
+import { ChevronDown, Copy, FolderInput, FolderSync, FolderX, Share } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { readBundle, summarize, type BundleSummary } from "../../domain/read-bundle";
 import { shareDeps, takeSharedBundle } from "../share-target";
@@ -10,6 +9,21 @@ import { useAppStore } from "../stores/app";
 import { useStorage } from "@vueuse/core";
 import { buildJournalExport, toVaultLine, type SeanceEntry } from "../../domain/journal";
 import { ddmm } from "../../domain/home";
+import { useSync } from "../composables/useSync";
+
+/**
+ * Groupe « Téléphone » des Paramètres (lot 15) : synchroniser, importer, exporter, sur place.
+ * Ce qui sert rarement (dates, copie, dossier) est replié sous « Détails ».
+ */
+const {
+  supported,
+  folder,
+  message: syncMessage,
+  failed: syncFailed,
+  busy,
+  sync,
+  forget,
+} = useSync();
 
 const store = useAppStore();
 const router = useRouter();
@@ -152,8 +166,8 @@ async function onPick(e: Event) {
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Données" />
+  <section class="flex flex-col gap-3" data-testid="group-phone">
+    <h2 class="section-label">Téléphone</h2>
 
     <p v-if="store.status === 'loading'" role="status">Lecture des données…</p>
 
@@ -199,83 +213,120 @@ async function onPick(e: Event) {
         </div>
       </section>
 
-      <section class="flex flex-col gap-2" data-testid="group-seances">
-        <h2 class="section-label">Séances</h2>
-        <div :class="[CARD, 'divide-y divide-border']">
-          <div v-if="current" data-testid="current-bundle" class="px-4 py-3">
-            <p>{{ current.text }}</p>
-            <p class="text-sm text-muted-foreground">Compilé le {{ fmt(current.compiledAt) }}</p>
-            <p v-if="store.importedAt" class="text-sm text-muted-foreground">
-              Importé le {{ fmt(store.importedAt) }}
-            </p>
-          </div>
-          <div v-else data-testid="empty" class="px-4 py-3">
-            <p>Aucune séance pour l'instant.</p>
-            <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>Sur l'ordinateur, lancer <code>pnpm compile</code>.</li>
-              <li>Envoyer <code>bundle.zip</code> au téléphone.</li>
-              <li>Ici, « Importer les séances », ou depuis Fichiers : Partager, Sport Studio.</li>
-            </ol>
-          </div>
-          <!-- Déjà des séances (ou un fichier à confirmer) : l'import est une rangée de la carte. -->
-          <button
-            v-if="!plainImport"
-            type="button"
-            :class="ROW"
-            :disabled="store.importing"
-            data-testid="import"
-            @click="input?.click()"
-          >
-            <span class="min-w-0 flex-1">{{
-              store.importing ? "Import en cours…" : "Importer les séances"
-            }}</span>
-            <FolderInput class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
+      <div :class="[CARD, 'divide-y divide-border']">
+        <div v-if="current" data-testid="current-bundle" class="px-4 py-3">
+          <p>{{ current.text }}</p>
+          <p v-if="store.importedAt" class="text-sm text-muted-foreground">
+            Importé le {{ fmt(store.importedAt) }}
+          </p>
         </div>
-        <!-- Rien encore : c'est le seul geste utile, donc le bouton plein de l'écran. -->
-        <Button
-          v-if="plainImport"
-          size="primary-action"
+        <div v-else data-testid="empty" class="px-4 py-3">
+          <p>Aucune séance pour l'instant.</p>
+          <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>Sur l'ordinateur, lancer <code>pnpm compile</code>.</li>
+            <li>Envoyer <code>bundle.zip</code> au téléphone.</li>
+            <li>Ici, « Importer les séances », ou depuis Fichiers : Partager, Sport Studio.</li>
+          </ol>
+        </div>
+        <button
+          v-if="supported"
+          type="button"
+          :class="ROW"
+          :disabled="busy"
+          data-testid="sync"
+          @click="sync"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">{{
+              busy ? "Synchronisation…" : "Synchroniser"
+            }}</span>
+            <span class="block text-sm text-muted-foreground">{{
+              folder ? `Dossier ${folder.name}` : "Choisir une fois le dossier SportStudio"
+            }}</span>
+          </span>
+          <FolderSync class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+        <!-- Déjà des séances (ou un fichier à confirmer) : l'import est une rangée de la carte. -->
+        <button
+          v-if="!plainImport"
+          type="button"
+          :class="ROW"
           :disabled="store.importing"
           data-testid="import"
           @click="input?.click()"
         >
-          {{ store.importing ? "Import en cours…" : "Importer les séances" }}
-        </Button>
-        <input
-          ref="input"
-          type="file"
-          accept=".zip,application/zip"
-          class="hidden"
-          data-testid="file-input"
-          @change="onPick"
-        />
-      </section>
-
-      <section class="flex flex-col gap-2" data-testid="group-journal">
-        <h2 class="section-label">Journal</h2>
-        <div :class="[CARD, 'divide-y divide-border']">
-          <p class="px-4 py-3" data-testid="export-fact">
-            {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
-            {{ lastExportText }}
-          </p>
-          <button type="button" :class="ROW" data-testid="export" @click="exportJournal">
-            <span class="min-w-0 flex-1">Exporter le journal</span>
-            <Share class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
-          <button type="button" :class="ROW" data-testid="copy" @click="copyLines">
-            <span class="min-w-0 flex-1">Copier pour le tableau</span>
-            <Copy class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
-        </div>
-        <p v-if="copied" role="status">Copié</p>
-        <p v-if="copyFailed" role="alert">Copie impossible.</p>
-        <p v-if="exported !== null" role="status" data-testid="exported">
-          Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}).
-        </p>
-        <p v-if="exportError" role="alert">{{ exportError }}</p>
-        <p class="text-sm text-muted-foreground">Le journal ne vit que sur ce téléphone.</p>
-      </section>
+          <span class="min-w-0 flex-1">{{
+            store.importing ? "Import en cours…" : "Importer les séances"
+          }}</span>
+          <FolderInput class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+        <button type="button" :class="ROW" data-testid="export" @click="exportJournal">
+          <span class="min-w-0 flex-1">
+            <span class="block">Exporter le journal</span>
+            <span class="block text-sm text-muted-foreground" data-testid="export-fact">
+              {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
+              {{ lastExportText }}
+            </span>
+          </span>
+          <Share class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+        <details class="group" data-testid="data-more">
+          <summary :class="[ROW, 'list-none [&::-webkit-details-marker]:hidden']">
+            <span class="min-w-0 flex-1">Détails</span>
+            <ChevronDown
+              class="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div class="divide-y divide-border border-t border-border">
+            <p v-if="current" class="px-4 py-3 text-sm text-muted-foreground">
+              Séances compilées le {{ fmt(current.compiledAt) }}. Le journal ne vit que sur ce
+              téléphone.
+            </p>
+            <button type="button" :class="ROW" data-testid="copy" @click="copyLines">
+              <span class="min-w-0 flex-1">Copier pour le tableau</span>
+              <Copy class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+            <button
+              v-if="folder"
+              type="button"
+              :class="ROW"
+              data-testid="forget-folder"
+              @click="forget"
+            >
+              <span class="min-w-0 flex-1">Oublier le dossier</span>
+              <FolderX class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+          </div>
+        </details>
+      </div>
+      <p v-if="syncMessage" :role="syncFailed ? 'alert' : 'status'" data-testid="sync-message">
+        {{ syncMessage }}
+      </p>
+      <!-- Rien encore : c'est le seul geste utile, donc le bouton plein de l'écran. -->
+      <Button
+        v-if="plainImport"
+        size="primary-action"
+        :disabled="store.importing"
+        data-testid="import"
+        @click="input?.click()"
+      >
+        {{ store.importing ? "Import en cours…" : "Importer les séances" }}
+      </Button>
+      <input
+        ref="input"
+        type="file"
+        accept=".zip,application/zip"
+        class="hidden"
+        data-testid="file-input"
+        @change="onPick"
+      />
+      <p v-if="copied" role="status">Copié</p>
+      <p v-if="copyFailed" role="alert">Copie impossible.</p>
+      <p v-if="exported !== null" role="status" data-testid="exported">
+        Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}).
+      </p>
+      <p v-if="exportError" role="alert">{{ exportError }}</p>
     </template>
   </section>
 </template>
