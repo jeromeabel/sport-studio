@@ -131,7 +131,10 @@ async function advance(ms: number) {
 function checkLayout() {
   expect(primaries()).toHaveLength(1);
   expect(w.text()).not.toContain("Terminer");
-  expect(w.text()).not.toMatch(/continuer/i);
+  // « Continuer » n'existe qu'au repos (reprendre après le repos) ; jamais « malgré la douleur ».
+  const resting = w.get("[data-testid=player]").attributes("data-tone") === "rest";
+  if (!resting) expect(w.text()).not.toMatch(/continuer/i);
+  expect(w.text()).not.toMatch(/malgré/i);
   expect(w.find("nav").exists()).toBe(false);
 }
 
@@ -174,7 +177,8 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=upcoming]").text()).toContain("Gainage");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Série 2 sur 2");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false); // la carte le dit déjà
-    expect(primary().text()).toBe("Passer le repos");
+    expect(primary().text()).toBe("Continuer");
+    expect(w.get("[data-testid=upcoming-dose]").text()).toBe("Série 2 sur 2 · 20 s");
     // « Pause » existe au repos, en action de texte : jamais un second bouton plein.
     expect(w.get("[data-testid=action-pause]").attributes("data-size")).not.toBe("primary-action");
     checkLayout();
@@ -213,7 +217,7 @@ describe("PlayerView : disposition", () => {
     expect(w.findAll("[data-testid=timer]")).toHaveLength(1);
   });
 
-  test("repos : « Passer le repos » plein passe à la série suivante", async () => {
+  test("repos : « Continuer » plein passe à la série suivante", async () => {
     await mountPlayer();
     await primary().trigger("click");
     await advance(25 * SEC);
@@ -283,7 +287,7 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC); // série 1 tenue : repos
-    await primary().trigger("click"); // Passer le repos : série 2
+    await primary().trigger("click"); // Continuer : série 2
     await flushPromises();
     expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
     await w.get("[data-testid=action-redo]").trigger("click");
@@ -356,7 +360,7 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC); // première tenue finie : repos
-    expect(w.text()).toContain("Passer le repos");
+    expect(w.text()).toContain("Continuer");
     await skipFirst();
     expect(w.find("[data-testid=skip-banner]").exists()).toBe(true);
     expect(w.find("[data-testid=skip-undo]").exists()).toBe(true);
@@ -551,9 +555,15 @@ describe("PlayerView : disposition", () => {
     expect(w.find("[data-testid=caution]").exists()).toBe(true);
   });
 
-  test("côté G/D en pastilles sur un segment avec côté", async () => {
+  test("côté en toutes lettres, dès « Démarrer » et la préparation", async () => {
     await mountPlayer();
+    // Gainage sans côté ; avant « Démarrer », la durée du tenu en chiffres atténués, nom en grand.
+    expect(w.get("[data-testid=start-clock]").text()).toBe("20");
+    expect(w.get("[data-testid=start-clock]").classes()).toContain("opacity-40");
+    expect(w.find("[role=timer]").exists()).toBe(false);
+    expect(w.get("[data-testid=name]").classes()).toContain("text-3xl");
     await primary().trigger("click");
+    expect(w.find("[data-testid=start-clock]").exists()).toBe(false);
     await advance(5 * SEC);
     expect(w.find("[data-testid=side]").exists()).toBe(false); // gainage : pas de côté
 
@@ -569,11 +579,17 @@ describe("PlayerView : disposition", () => {
         },
       ],
     });
+    const side = () => w.get("[data-testid=side]").text().replace(/\s+/g, " ");
+    expect(side()).toBe("Côté gauche · puis droit"); // avant « Démarrer »
     await primary().trigger("click");
+    expect(side()).toBe("Côté gauche · puis droit"); // PRÊT
     await advance(5 * SEC);
-    const pills = w.findAll("[data-testid=side] [data-side]");
-    expect(pills.map((p) => p.text())).toEqual(["G", "D"]);
-    expect(pills.map((p) => p.attributes("data-on"))).toEqual(["true", "false"]);
+    expect(side()).toBe("Côté gauche · puis droit"); // TENIR
+    await advance(20 * SEC);
+    expect(w.find("[data-testid=side]").exists()).toBe(false); // changement : « Ensuite » le dit
+    expect(w.get("[data-testid=upcoming]").text()).toContain("Côté droit");
+    await advance(5 * SEC);
+    expect(side()).toBe("Côté droit");
   });
 });
 

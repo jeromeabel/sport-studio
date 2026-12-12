@@ -25,10 +25,13 @@ import {
   ringFraction,
   segmentLabel,
   setText,
-  sideLabel,
+  sideAt,
+  sideText,
+  startClock,
   stepTrack,
   toneOf,
   upcoming,
+  upcomingDose,
 } from "../../domain/player-view";
 import { Button } from "@/components/ui/button";
 import AdjustDialog from "@/components/AdjustDialog.vue";
@@ -140,7 +143,23 @@ const ring = computed(() => ringFraction(seg.value, player.remaining.value));
 const ringKey = computed(() =>
   state.value ? `${state.value.stepIndex}-${state.value.segmentIndex}` : "",
 );
-const side = computed(() => (seg.value?.kind === "work" ? (seg.value.side ?? null) : null));
+/**
+ * Côté en toutes lettres : en travail, et dès « Démarrer » et la préparation (par quel côté
+ * commencer). Entre deux séries, la ligne « Ensuite » le dit déjà.
+ */
+const side = computed(() => {
+  const s = state.value;
+  if (!item.value || !s) return null;
+  if (seg.value?.kind !== "work" && next.value) return null;
+  const at = sideAt(item.value.segments, s.segmentIndex);
+  return at ? sideText(at) : null;
+});
+/** Avant « Démarrer » : la durée du tenu en chiffres atténués, même ossature que les autres états. */
+const startDigits = computed(() =>
+  item.value && state.value && !paused.value
+    ? startClock(item.value.segments, state.value.segmentIndex)
+    : null,
+);
 const where = computed(() =>
   item.value && state.value
     ? positionText(item.value.phase, state.value.stepIndex, plan.value.length)
@@ -154,6 +173,7 @@ const postureUrl = usePostureUrl(appDeps.db, () => posture.value?.image);
 const nextStep = computed(() =>
   next.value?.kind === "step" ? next.value.step : next.value ? item.value : undefined,
 );
+const nextDose = computed(() => (item.value ? upcomingDose(item.value, next.value) : ""));
 const nextUrl = usePostureUrl(appDeps.db, () => nextStep.value?.exo?.postures[0]?.image);
 /** Plaque de la posture : pas au repos (la carte « Ensuite » porte la vignette), pas sans image. */
 const showPlate = computed(() => !!postureUrl.value && !resting.value);
@@ -170,8 +190,7 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   if (s.kind === "start") return { text: "Démarrer", run: () => player.send({ type: "primary" }) };
   if (s.kind === "work" && s.mode === "manual")
     return { text: s.label, run: () => player.send({ type: "primary" }) };
-  if (s.kind === "rest")
-    return { text: "Passer le repos", run: () => player.send({ type: "skipRest" }) };
+  if (s.kind === "rest") return { text: "Continuer", run: () => player.send({ type: "skipRest" }) };
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
 });
 
@@ -516,10 +535,19 @@ onMounted(async () => {
           class="flex shrink-0 flex-col items-center text-center"
           :class="{ 'sr-only': resting }"
         >
-          <h1 class="line-clamp-2 text-xl font-bold text-balance" data-testid="name">
+          <!-- Sans plaque, le nom et la dose grandissent : c'est tout ce qu'on lit à 2 m. -->
+          <h1
+            class="line-clamp-2 font-bold text-balance"
+            :class="showPlate || showHints ? 'text-xl' : 'text-3xl'"
+            data-testid="name"
+          >
             {{ item?.step.label }}
           </h1>
-          <p class="text-base text-player-muted" data-testid="dose">
+          <p
+            class="text-player-muted"
+            :class="showPlate || showHints ? 'text-base' : 'text-xl'"
+            data-testid="dose"
+          >
             <DoseText
               :detail="item?.step.detail"
               :dose="item?.dose"
@@ -573,6 +601,15 @@ onMounted(async () => {
           </p>
           <TimerBar v-if="ring !== null" :key="ringKey" :fraction="ring" :frozen="paused" />
         </div>
+        <div v-else-if="startDigits" class="flex shrink-0 flex-col items-center" aria-hidden="true">
+          <p
+            class="player-timer opacity-40"
+            :data-long="startDigits.length > 4 ? '' : undefined"
+            data-testid="start-clock"
+          >
+            {{ startDigits }}
+          </p>
+        </div>
         <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
           <p class="text-lg font-semibold tracking-widest">RÉPÉTITIONS</p>
           <p class="player-timer" :class="{ 'opacity-40': paused }" data-testid="reps">
@@ -595,18 +632,9 @@ onMounted(async () => {
           <p v-if="setTag" class="text-lg font-semibold tabular-nums" data-testid="set-tag">
             {{ setTag }}
           </p>
-          <p v-if="side" class="flex gap-2 text-lg font-bold" data-testid="side">
-            <span class="sr-only">{{ sideLabel(side) }}</span>
-            <span
-              v-for="s in ['G', 'D'] as const"
-              :key="s"
-              class="rounded-full border-2 px-3.5 py-0.5"
-              :class="s === side ? 'border-foreground' : 'border-player-muted text-player-muted'"
-              :data-side="s"
-              :data-on="s === side ? 'true' : 'false'"
-              aria-hidden="true"
-              >{{ s }}</span
-            >
+          <p v-if="side" class="text-xl font-bold" data-testid="side">
+            {{ side.now
+            }}<span v-if="side.then" class="font-normal text-player-muted"> · {{ side.then }}</span>
           </p>
           <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
           <p v-if="next && !resting" class="text-lg text-player-muted" data-testid="upcoming">
@@ -635,7 +663,7 @@ onMounted(async () => {
               +15 s
             </Button>
           </div>
-          <!-- Carte « Ensuite » : vignette sur plaque, nom, série ou matériel à prévoir. -->
+          <!-- Carte « Ensuite » : vignette sur plaque, nom, série et dose, matériel à prévoir. -->
           <div
             v-if="next && nextStep"
             class="flex w-full shrink-0 items-center gap-3 rounded-lg border border-border bg-background/70 p-2 text-left"
@@ -653,10 +681,17 @@ onMounted(async () => {
                 >Ensuite</span
               >
               <span class="block truncate text-lg font-semibold">{{ nextStep.step.label }}</span>
-              <span v-if="next.kind === 'set'" class="block text-base text-player-muted">
-                {{ next.text }}
+              <span
+                v-if="next.kind === 'set' || nextDose"
+                class="block truncate text-base text-player-muted"
+                data-testid="upcoming-dose"
+              >
+                {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
               </span>
-              <span v-else-if="kitOf(next.step)" class="block text-base text-player-muted">
+              <span
+                v-if="next.kind === 'step' && kitOf(next.step)"
+                class="block truncate text-base text-player-muted"
+              >
                 À prévoir : {{ kitOf(next.step) }}
               </span>
             </p>

@@ -10,7 +10,11 @@ import {
   middleAction,
   positionText,
   setText,
+  sideAt,
+  sideText,
+  startClock,
   upcoming,
+  upcomingDose,
 } from "./player-view.ts";
 import { buildSegments, createPlayer, reducePlayer, type PlanStep } from "./player.ts";
 import type { Dose } from "./schema.ts";
@@ -102,6 +106,36 @@ describe("vue du lecteur", () => {
     ];
     const u = upcoming(tail, at(tail, tail[0]!.segments.length - 1));
     expect(u).toMatchObject({ kind: "step", step: { step: { label: "Étape 2" } } });
+  });
+
+  test("dose de la suite : la mesure d'une série, la dose entière d'une autre étape", () => {
+    const plan = planOf({ sets: 2, hold: 30, rest: 30 }, { sets: 2, reps: [8, 12], rest: 60 });
+    expect(upcomingDose(plan[0]!, { kind: "set", text: "Série 2 sur 2" })).toBe("30 s");
+    expect(upcomingDose(plan[1]!, { kind: "set", text: "Série 2 sur 2" })).toBe("8–12 rép.");
+    expect(upcomingDose(plan[0]!, { kind: "step", step: plan[1]! })).toBe(
+      "2 × 8–12 rép. · repos 60 s",
+    );
+    const text: PlanStep = { ...plan[1]!, step: { ...plan[1]!.step, detail: "2 séries lentes" } };
+    expect(upcomingDose(plan[0]!, { kind: "step", step: text })).toBe("2 séries lentes");
+    expect(upcomingDose(plan[0]!, null)).toBe("");
+    expect(upcomingDose({ ...plan[0]!, dose: undefined }, { kind: "set", text: "x" })).toBe("");
+  });
+
+  test("avant « Démarrer » : la durée du premier tenu, rien sans tenu", () => {
+    expect(startClock(buildSegments({ hold: 60 }), 0)).toBe("1:00");
+    expect(startClock(buildSegments({ sets: 2, hold: 20, rest: 30 }), 0)).toBe("20");
+    expect(startClock(buildSegments({ hold: 20 }), 1)).toBeNull(); // prep : le décompte tourne
+    expect(startClock(buildSegments({ reps: 10 }), 0)).toBeNull();
+    expect(startClock([], 0)).toBeNull();
+  });
+
+  test("côté : celui du travail, ou du travail qui suit pendant la préparation", () => {
+    const segs = buildSegments({ hold: 20, side: true }); // start, prep, G, switch, D
+    expect(segs.map((_, i) => sideAt(segs, i))).toEqual(["G", "G", "G", null, "D"]);
+    expect(sideAt(buildSegments({ hold: 20 }), 1)).toBeNull();
+    expect(sideAt(buildSegments({ sets: 2, reps: 5, side: true, rest: 30 }), 2)).toBeNull(); // repos
+    expect(sideText("G")).toEqual({ now: "Côté gauche", then: "puis droit" });
+    expect(sideText("D")).toEqual({ now: "Côté droit", then: null });
   });
 
   test("Ensuite : un côté seul prend la capitale", () => {
