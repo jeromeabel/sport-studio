@@ -11,6 +11,7 @@ import { bundleFixture } from "../../test/fixtures/bundle";
 import App from "../App.vue";
 import PainScale from "../components/PainScale.vue";
 import { makeDb, type SportDb } from "../db";
+import { previous } from "../composables/useBack";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import { seedSession } from "../../test/session";
@@ -326,7 +327,7 @@ describe("fin sans écran", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
-    expect(router.options.history.state.back).toBeNull();
+    expect(previous(router)).toBeNull();
   });
 
   test("écriture refusée : reste sur le lecteur, « Enregistrement impossible. », « Réessayer »", async () => {

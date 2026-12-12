@@ -10,7 +10,7 @@ import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import ViewHeader from "../components/ViewHeader.vue";
-import { backLabel, leavePlayer, parentOf, returnTo } from "./useBack";
+import { backLabel, leavePlayer, parentOf, previous, returnTo } from "./useBack";
 
 const TODAY = "2026-11-30";
 let router: Router;
@@ -126,7 +126,7 @@ describe("returnTo", () => {
       await returnTo(router, target);
       await flushPromises();
       expect(router.currentRoute.value.fullPath).toBe("/jour/2026-11-24");
-      const prev = router.options.history.state.back;
+      const prev = previous(router);
       expect(prev).toBe("/");
       expect(backLabel(router, String(prev))).toBe("Accueil");
     }
@@ -140,7 +140,7 @@ describe("returnTo", () => {
     await returnTo(router, "/jour/2026-11-24");
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("day");
-    expect(backLabel(router, String(router.options.history.state.back))).toBe("Calendrier");
+    expect(backLabel(router, String(previous(router)))).toBe("Calendrier");
   });
 
   test("libellé d'une entrée : « Entrée »", () => {
@@ -156,7 +156,7 @@ describe("leavePlayer", () => {
     await leavePlayer(router);
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
-    expect(router.options.history.state.back).toBeNull();
+    expect(previous(router)).toBeNull();
   });
 
   test("accueil → jour → séance → lecteur → fin : accueil, le retour mène au jour", async () => {
@@ -178,7 +178,7 @@ describe("leavePlayer", () => {
     await leavePlayer(router);
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
-    expect(router.options.history.state.back).toBeNull();
+    expect(previous(router)).toBeNull();
   });
 
   test("lecteur ouvert à froid : replace vers l'accueil", async () => {
@@ -186,7 +186,7 @@ describe("leavePlayer", () => {
     await leavePlayer(router);
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
-    expect(router.options.history.state.back).toBeNull();
+    expect(previous(router)).toBeNull();
   });
 
   test("le retour arrière ne navigue pas : l'accueil quand même, sans rester bloqué", async () => {
@@ -228,6 +228,6 @@ describe("leavePlayer", () => {
     off();
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("home");
-    expect(router.options.history.state.back).toBeNull();
+    expect(previous(router)).toBeNull();
   }, 5000);
 });

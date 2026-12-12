@@ -9,6 +9,7 @@ import type { JournalEntry } from "../../domain/journal";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import { createTrackedHistory } from "../../test/memory-history";
 import { makeDb } from "../db";
+import { previous } from "../composables/useBack";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import DayView from "./DayView.vue";
@@ -700,7 +701,7 @@ describe("DayView", () => {
       await strip(w).get("[data-testid=day-mer]").trigger("click");
       await vi.waitFor(() => expect(path(router)).toBe("/"));
       expect(replace).not.toHaveBeenCalled();
-      expect(router.options.history.state.back).toBeNull();
+      expect(previous(router)).toBeNull();
     });
 
     test("trois jours parcourus par la bande : un seul retour ramène à l'origine", async () => {

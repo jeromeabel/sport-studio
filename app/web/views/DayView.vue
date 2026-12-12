@@ -10,6 +10,7 @@ import AlsoDone from "@/components/AlsoDone.vue";
 import BackButton from "@/components/BackButton.vue";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
+import { previous } from "../composables/useBack";
 import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
@@ -34,8 +35,8 @@ const stripDays = useWeekStrip(date);
 function onSelect(target: string): void {
   const to = target === store.today ? { name: "home" } : { name: "day", params: { date: target } };
   // Venu de l'accueil : un retour arrière, sinon l'historique garderait deux accueils.
-  const back = router.options.history.state.back;
-  if (to.name === "home" && typeof back === "string" && router.resolve(back).name === "home") {
+  const back = previous(router);
+  if (to.name === "home" && back !== null && router.resolve(back).name === "home") {
     router.back();
     return;
   }

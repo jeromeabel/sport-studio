@@ -5,6 +5,7 @@ import {
   type RouteLocationNormalized,
   type RouteLocationRaw,
   type Router,
+  type RouterHistory,
 } from "vue-router";
 import { dayHeading } from "../../domain/home";
 import { isDate } from "../../domain/week";
@@ -56,8 +57,12 @@ export function backLabel(router: Router, target: RouteLocationRaw | string): st
   return LABELS[String(r.name)] ?? "Retour";
 }
 
-const previous = (router: Router): string | null => {
-  const b = router.options.history.state.back;
+/**
+ * Page précédente selon l'historique, sinon `null`. Depuis vue-router 5.7, `state` n'est plus dans le
+ * type de `options.history`, mais les historiques de `createWeb(Hash)History` le portent toujours.
+ */
+export const previous = (router: Router): string | null => {
+  const b = (router.options.history as RouterHistory).state.back;
   return typeof b === "string" ? b : null;
 };
 
