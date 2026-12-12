@@ -49,7 +49,7 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 - **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. La date en tête de l'accueil ouvre le calendrier.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
-- Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Chaque jour » (séances
+- Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Bonus » (séances
   marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
   une séance avec des étapes porte un ▶ : la rangée ouvre sa fiche, avec « Commencer » et « Déjà
   fait » (noté sans la dérouler ; bandeau « Annuler » pendant 6 s à l'accueil). Une fois faite, la

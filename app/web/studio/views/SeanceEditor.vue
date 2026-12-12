@@ -20,6 +20,7 @@ import {
   stepFromExercise,
   textStep,
 } from "../../../domain/seance-edit";
+import { DAILY_LABEL } from "../../../domain/day-extras";
 import { checkSeance } from "../../../domain/rules";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote, saveSeanceDraft, seanceFromProposition } from "../api";
@@ -189,7 +190,7 @@ const plusLine = computed(() =>
   [
     `slug ${slug.value || "—"}`,
     `accès rapide : ${form.quick ? "oui" : "non"}`,
-    `chaque jour : ${form.daily ? "oui" : "non"}`,
+    `${DAILY_LABEL.toLowerCase()} : ${form.daily ? "oui" : "non"}`,
     `séance légère : ${form.light ? "oui" : "non"}`,
     ...(baseOf.value.length
       ? [
@@ -744,7 +745,7 @@ async function reload(): Promise<void> {
                   data-field="daily"
                   @change="form.daily && (form.quick = false)"
                 />
-                Chaque jour
+                {{ DAILY_LABEL }} (montrée chaque jour)
               </label>
               <label class="flex items-center gap-2 pb-1 text-sm">
                 <input v-model="form.light" type="checkbox" data-field="light" />

@@ -518,32 +518,32 @@ describe("DayView", () => {
     expect(none.text()).not.toContain("Aussi aujourd'hui");
   });
 
-  test("« Chaque jour » : la séance daily y est, avec lien et bascule", async () => {
+  test("« Bonus » : la séance daily y est, avec lien et bascule", async () => {
     const { w } = await mountDay("2026-11-30", [], withDaily(bundle));
     const section = w.get("[data-testid=daily]");
-    expect(section.get("h2").text()).toBe("Chaque jour");
+    expect(section.get("h2").text()).toBe("Bonus");
     expect(section.text()).toContain("Mobilité du matin");
     expect(section.get("a").attributes("href")).toBe("/seance/matin?date=2026-11-30");
     expect(dailyFait(w).attributes("aria-pressed")).toBe("false");
   });
 
-  test("séance daily citée en secondaire par le programme : une seule rangée, sous « Chaque jour »", async () => {
+  test("séance daily citée en secondaire par le programme : une seule rangée, sous « Bonus »", async () => {
     const { w } = await mountDay("2026-11-30", [], withDailyCited(bundle));
     expect(w.text().split("Mobilité du matin")).toHaveLength(2);
     expect(w.get("[data-testid=daily]").text()).toContain("Mobilité du matin");
     expect(w.get("[data-testid=secondary]").text()).not.toContain("Mobilité du matin");
   });
 
-  test("séance daily élément principal : grande carte, rien sous « Chaque jour »", async () => {
+  test("séance daily élément principal : grande carte, rien sous « Bonus »", async () => {
     const { w } = await mountDay("2026-12-01", [], withDailyCited(bundle, true));
     expect(card(w).text()).toContain("Mobilité du matin");
     expect(w.find("[data-testid=daily]").exists()).toBe(false);
   });
 
-  test("bundle sans séance daily ni quick : pas d'intertitre « Chaque jour »", async () => {
+  test("bundle sans séance daily ni quick : pas d'intertitre « Bonus »", async () => {
     const b: Bundle = { ...bundle, seances: bundle.seances.filter((s) => !s.quick) };
     const { w } = await mountDay("2026-11-30", [], b);
-    expect(w.text()).not.toContain("Chaque jour");
+    expect(w.text()).not.toContain("Bonus");
   });
 
   test("jour passé : bascule de la séance daily → entrée déclarée datée de ce jour", async () => {

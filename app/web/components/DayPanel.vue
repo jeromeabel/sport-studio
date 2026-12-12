@@ -10,7 +10,7 @@ import {
   moveSuggestion,
   withNote,
 } from "../../domain/gestures";
-import { dailyRows, hasSteps, pauseRows, seanceDayState } from "../../domain/day-extras";
+import { DAILY_LABEL, dailyRows, hasSteps, pauseRows, seanceDayState } from "../../domain/day-extras";
 import { modifyChoices, type ModifyChoice } from "../../domain/modify";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
@@ -236,7 +236,7 @@ const secondary = computed<Mini[]>(() => {
     });
 });
 
-/** « Chaque jour » : séances `daily` (hors élément principal) puis pauses. */
+/** « Bonus » : séances `daily` (hors élément principal) puis pauses. */
 const daily = computed(() => {
   const b = bundle.value;
   if (!b) return [];
@@ -561,7 +561,7 @@ function onUndoDeclared(): void {
     </section>
 
     <section v-if="daily.length || pauses.length" data-testid="daily" class="flex flex-col gap-2">
-      <h2 class="section-label">Chaque jour</h2>
+      <h2 class="section-label">{{ DAILY_LABEL }}</h2>
       <DayRow
         v-for="r in daily"
         :key="r.slug"

@@ -4,6 +4,9 @@ import type { JournalEntry, SeanceEntry } from "./journal.ts";
 import type { SeanceType } from "./schema.ts";
 import { isItemDone } from "./week.ts";
 
+/** Libellé affiché des séances `daily` et des pauses, partout (téléphone et studio). */
+export const DAILY_LABEL = "Bonus";
+
 export type DailyRow = {
   slug: string;
   title: string;

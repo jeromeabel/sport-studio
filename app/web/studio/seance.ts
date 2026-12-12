@@ -1,3 +1,4 @@
+import { DAILY_LABEL } from "../../domain/day-extras";
 import { deepEqualDose } from "../../domain/dose-view";
 import {
   DAYS,
@@ -290,7 +291,7 @@ export function seanceChanges(before: SeanceForm, after: SeanceForm, studio: Stu
   if (before.quick !== after.quick)
     out.push(`Accès rapide : ${yesNo(before.quick)} → ${yesNo(after.quick)}`);
   if (before.daily !== after.daily)
-    out.push(`Chaque jour : ${yesNo(before.daily)} → ${yesNo(after.daily)}`);
+    out.push(`${DAILY_LABEL} : ${yesNo(before.daily)} → ${yesNo(after.daily)}`);
   if (before.light !== after.light)
     out.push(`Légère : ${yesNo(before.light)} → ${yesNo(after.light)}`);
   if (before.body !== after.body) out.push("Note modifiée");
