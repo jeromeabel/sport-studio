@@ -30,7 +30,7 @@ describe("ActivitySheet", () => {
   test("moins 5 puis enregistrer", async () => {
     const w = sheet({ minutes: 40 });
     await flushPromises();
-    await click(document.querySelector('[aria-label="Diminuer : Durée (min)"]'));
+    await click(document.querySelector('[aria-label="Diminuer : Durée"]'));
     await click(byText("C'est fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 35 }]);
   });

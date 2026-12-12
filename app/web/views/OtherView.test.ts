@@ -71,7 +71,8 @@ describe("OtherView", () => {
     expect(w.get("h1").text()).toBe("Faire autre chose");
     expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
     const heads = w.findAll("h2").map((h) => h.text());
-    expect(heads).toEqual(["Plus court", "Récents et favoris", "Tout"]);
+    // Lot 14d : une section vide ne garde pas son titre (« Récents et favoris » sans rien dessous).
+    expect(heads).toEqual(["Plus court", "Tout"]);
     expect(w.text()).toContain("Ajouter une activité");
   });
 

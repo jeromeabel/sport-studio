@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SheetHandle from "@/components/SheetHandle.vue";
 import { ref, watch, type Component } from "vue";
 import Stepper from "./Stepper.vue";
 import { Button } from "@/components/ui/button";
@@ -30,13 +31,13 @@ function save(): void {
       data-testid="activity-sheet"
       class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-4 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
+      <SheetHandle />
       <DialogTitle class="flex items-center gap-2">
         <component :is="icon" class="size-6" aria-hidden="true" />
         {{ label }}
       </DialogTitle>
       <DialogDescription class="sr-only">Durée et un mot, puis c'est fait.</DialogDescription>
-      <Stepper v-model="minutes" label="Durée (min)" :step="5" :min="5" />
-      <p class="text-center text-xl font-semibold tabular-nums">{{ minutes }} min</p>
+      <Stepper v-model="minutes" label="Durée" unit="min" :step="5" :min="5" />
       <label class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>
         <textarea

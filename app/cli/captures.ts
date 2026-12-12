@@ -390,6 +390,14 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await shot("jour-passe");
     });
 
+    // Détail d'une entrée : le titre de la carte d'un jour passé et fait y mène.
+    await step("détail d'une entrée", async () => {
+      await go("/jour/2026-11-30");
+      await page.getByTestId("card-title").click();
+      await page.waitForURL(/\/entree\//, { timeout: 5000 });
+      await shot("entree");
+    });
+
     await step("jour à venir", async () => {
       await go("/jour/2026-12-05");
       await shot("jour-futur");

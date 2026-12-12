@@ -4,7 +4,7 @@ import { returnTo } from "../composables/useBack";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import { Button } from "@/components/ui/button";
 import { computed, ref, watch, type Component } from "vue";
-import { Plus, Star } from "@lucide/vue";
+import { ChevronRight, Plus, Star } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import { cardSession, dayCard } from "../../domain/day-card";
 import { activityEntry } from "../../domain/gestures";
@@ -17,7 +17,7 @@ import {
   otherChoices,
   type Choice,
 } from "../../domain/other-choices";
-import { activityIcon, seanceIcon } from "../lib/seance-icons";
+import { activityIcon, iconOfSeance } from "../lib/seance-icons";
 import { useFavorites } from "../composables/useFavorites";
 import { useViewedDate } from "../composables/useViewedDate";
 import { useAppStore } from "../stores/app";
@@ -151,6 +151,13 @@ const groups = computed<Group[]>(() => {
   return out;
 });
 
+/** Aucune liste à montrer (filtre « Favoris » sans favori, par exemple). */
+const empty = computed(() =>
+  groups.value.every(
+    (g) => g.lists.shorter.length + g.lists.recent.length + g.lists.all.length === 0,
+  ),
+);
+
 /** Jour à venir sans élément principal : rien à remplacer, rien à proposer. */
 const nothing = computed(() => mode.value === "future" && !planned.value && !activityDay.value);
 
@@ -164,8 +171,12 @@ const context = computed(() => {
 });
 
 const titleOf = (c: Choice): string => (c.kind === "seance" ? c.title : c.label);
-const iconOf = (c: Choice): Component =>
-  c.kind === "seance" ? seanceIcon(c.type) : activityIcon(c.activity);
+/** Mêmes icônes qu'à l'accueil : séance selon type et rythme, activité selon son libellé. */
+const iconOf = (c: Choice): Component => {
+  if (c.kind !== "seance") return activityIcon(c.activity ?? activityFromLabel(c.label));
+  const s = store.bundle?.seances.find((x) => x.slug === c.slug);
+  return iconOfSeance({ type: c.type, daily: s?.daily });
+};
 const subOf = (c: Choice): string | undefined => {
   const m = c.kind === "seance" ? c.minutes : c.lastMinutes;
   return m !== undefined ? `${m} min` : undefined;
@@ -287,17 +298,15 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
           :key="section.id"
         >
           <section
-            v-if="section.id !== 'shorter' || section.list.length > 0"
+            v-if="section.list.length > 0"
             :data-testid="
               group.title === null ? `section-${section.id}` : `section-${group.id}-${section.id}`
             "
             class="flex flex-col gap-2"
           >
-            <component
-              :is="group.title === null ? 'h2' : 'h3'"
-              class="text-base font-semibold text-muted-foreground"
-              >{{ section.title }}</component
-            >
+            <component :is="group.title === null ? 'h2' : 'h3'" class="section-label">{{
+              section.title
+            }}</component>
             <ul class="flex flex-col gap-2">
               <li
                 v-for="c in section.list"
@@ -316,12 +325,21 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
                       subOf(c)
                     }}</span>
                   </span>
+                  <ChevronRight
+                    v-if="c.kind === 'seance'"
+                    class="size-5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </button>
               </li>
             </ul>
           </section>
         </template>
       </component>
+
+      <p v-if="empty" data-testid="no-choice" class="text-muted-foreground">
+        {{ onlyFavorites ? "Aucun favori pour l'instant." : "Rien à proposer." }}
+      </p>
 
       <div v-if="mode !== 'future'" class="flex flex-col gap-2">
         <Button v-if="!adding" type="button" variant="outline" size="xl" @click="adding = true">
