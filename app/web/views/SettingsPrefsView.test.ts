@@ -62,4 +62,18 @@ describe("SettingsPrefsView", () => {
     expect(w.find("[data-testid=sound]").exists()).toBe(true);
     expect(w.find("[data-testid=vibration]").exists()).toBe(true);
   });
+
+  test("« Ajuster les doses sur le téléphone » : coupé par défaut, cocher l'écrit", async () => {
+    localStorage.clear();
+    const w = await mountView();
+    const box = w.get("[data-testid=adjust-pref]");
+    expect((box.element as HTMLInputElement).checked).toBe(false);
+    expect(box.element.closest("label")!.textContent).toContain(
+      "Ajuster les doses sur le téléphone",
+    );
+    await box.setValue(true);
+    await flushPromises();
+    expect(localStorage.getItem("ajuster-doses")).toBe("true");
+    localStorage.clear();
+  });
 });

@@ -567,7 +567,10 @@ describe("ajustement par étape", () => {
   });
 
   test("Ajuster : feuille, aperçu, Valider écrit ; « ajusté » affiché ; Rétablir efface ; pas sur caution", async () => {
+    // Lot 14b : « Ajuster » de la fiche ne paraît qu'avec le réglage (coupé par défaut).
+    localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s", "[data-testid=step]");
+    localStorage.removeItem("ajuster-doses");
     const buttons = () => w.findAll("[data-testid=adjust]");
     expect(buttons()).toHaveLength(2); // pompes, squats ; pas « garde » (caution)
     await buttons()[0]!.trigger("click");

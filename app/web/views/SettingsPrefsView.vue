@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ViewHeader from "@/components/ViewHeader.vue";
 import Segmented from "@/components/Segmented.vue";
+import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSignalPrefs } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
@@ -13,6 +14,7 @@ const CONSEIL_SOURCES = [
   { id: "soignant", label: "Soignant" },
   { id: "coach", label: "Coach" },
 ] as const;
+const adjustPref = useAdjustPref();
 const themePrefs = useThemePrefs();
 const MODE_CHOICES = [
   { id: "system", label: "Système" },
@@ -57,6 +59,15 @@ const MODE_CHOICES = [
         class="size-6"
         :disabled="!conseilPrefs.all"
         :data-testid="`conseil-${s.id}`"
+      />
+    </label>
+    <label class="flex min-h-12 items-center justify-between gap-3">
+      <span>Ajuster les doses sur le téléphone</span>
+      <input
+        v-model="adjustPref"
+        type="checkbox"
+        class="size-6 shrink-0"
+        data-testid="adjust-pref"
       />
     </label>
   </section>

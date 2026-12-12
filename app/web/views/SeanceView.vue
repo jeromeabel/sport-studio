@@ -3,31 +3,40 @@ import ViewHeader from "@/components/ViewHeader.vue";
 import { returnTo } from "../composables/useBack";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Backpack, Printer, Star } from "@lucide/vue";
+import { Backpack, Play, Printer, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
 import { pickAdjustment, plannedDose } from "../../domain/dose-view";
+import { seanceDayState } from "../../domain/day-extras";
 import { isSessionActive } from "../../domain/home";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
 import { isActivityId, type Day, type Dose } from "../../domain/schema";
+import { offersAlreadyDone, seanceFacts } from "../../domain/seance-facts";
 import { dayOf, effectiveItems, principalItem, programmeWeek, weekAt } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import ConseilList from "@/components/ConseilList.vue";
 import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
+import FactTiles from "@/components/FactTiles.vue";
+import SeanceCover from "@/components/SeanceCover.vue";
 import StepCard from "@/components/StepCard.vue";
+import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useFavorites } from "../composables/useFavorites";
 import { useStartSession } from "../composables/useStartSession";
 import { useViewedDate } from "../composables/useViewedDate";
+import { seanceCover } from "../lib/covers";
 import { useAppStore } from "../stores/app";
+import { useUndoStore } from "../stores/undo";
 
 const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
 const starter = useStartSession();
+const undo = useUndoStore();
+const adjustPref = useAdjustPref();
 
 const slug = computed(() => String(route.params.slug));
 /** Jour vu (`?date=`, défaut aujourd'hui) : son jour de semaine et sa semaine de programme. */
@@ -57,6 +66,22 @@ const conseils = computed(() =>
     : [],
 );
 const kit = computed(() => formatKit(planEquipment(plan.value), planPlace(plan.value)));
+const cover = computed(() => (seance.value ? seanceCover(seance.value) : null));
+const facts = computed(() =>
+  seanceFacts({
+    minutes: seance.value?.minutes,
+    steps: plan.value.length,
+    equipment: planEquipment(plan.value),
+  }),
+);
+/** La ligne « À prévoir » ne reste que si elle en dit plus que la tuile « Matériel ». */
+const kitLine = computed(() =>
+  planEquipment(plan.value).length > 1 || planPlace(plan.value) !== undefined ? kit.value : "",
+);
+const printTo = computed(() => ({
+  name: "print-seances",
+  query: { seance: slug.value, ...(week.value !== null && { semaine: String(week.value) }) },
+}));
 
 /** Phases dans l'ordre de la note ; seules celles qui ont une étape aujourd'hui. */
 const phases = computed(() =>
@@ -162,13 +187,44 @@ function declarePast(): Promise<void> {
   });
 }
 
-/** « Fait » sur une séance rapide : déclarée, sans détail. */
+/** Place de la séance dans le jour d'aujourd'hui : principale, secondaire, ou hors du jour. */
+const todayItems = computed(() => {
+  const b = store.bundle;
+  if (!b?.programme) return [];
+  const w = programmeWeek(b.programme, store.today);
+  return w.phase === "during"
+    ? effectiveItems(w.plan.days[dayOf(store.today)], store.today, store.journal, b)
+    : [];
+});
+const isMain = computed(() => {
+  const main = principalItem({ items: todayItems.value });
+  return !!main && "seance" in main && main.seance === slug.value;
+});
+/** « Déjà fait » (contour) : pause, séance « chaque jour » ou secondaire du jour, pas encore faite. */
+const canDeclare = computed(
+  () =>
+    isToday.value &&
+    replaces.value === undefined &&
+    offersAlreadyDone({
+      quick: quick.value,
+      daily: seance.value?.daily === true,
+      secondary: todayItems.value.some((i) => "seance" in i && i.seance === slug.value),
+      main: isMain.value,
+      done: seanceDayState(store.journal, store.today, slug.value).done,
+    }),
+);
+
+/** « Déjà fait » : déclarée sans détail, retour à l'accueil où le bandeau « Annuler » tient 6 s. */
 function declare(): Promise<void> {
   return once(async () => {
-    await store.addEntry(
-      declaredSeanceEntry({ date: store.today, seance: slug.value, now: new Date().toISOString() }),
-    );
-    await router.push({ name: "home" });
+    const entry = declaredSeanceEntry({
+      date: store.today,
+      seance: slug.value,
+      now: new Date().toISOString(),
+    });
+    await store.addEntry(entry);
+    undo.show(entry.id, quick.value ? "Pause notée" : "Notée faite");
+    await returnTo(router, { name: "home" });
   });
 }
 
@@ -187,7 +243,10 @@ const inProgress = computed(
 const planned = (p: PlanStep): Dose | undefined =>
   store.bundle ? plannedDose(store.bundle, slug.value, p.step.id, store.currentWeek) : undefined;
 const canAdjust = (p: PlanStep): boolean =>
-  week.value === store.currentWeek && !p.caution && adjustFields(planned(p)).length > 0;
+  adjustPref.value &&
+  week.value === store.currentWeek &&
+  !p.caution &&
+  adjustFields(planned(p)).length > 0;
 
 const adjusting = ref<PlanStep | null>(null);
 const adjustOpen = computed({
@@ -243,16 +302,22 @@ async function resetAdjust(): Promise<void> {
     />
 
     <template v-else>
-      <ViewHeader :title="seance.title">
+      <!-- Maquette E5 : couverture pleine largeur et contrôles ronds ; sans couverture, tête simple. -->
+      <template v-if="cover">
+        <SeanceCover
+          :cover="cover"
+          :print-to="printTo"
+          :favorite="isFavorite(slug)"
+          @favorite="toggle(slug)"
+        />
+        <h1 data-testid="seance-title" class="text-xl font-bold text-balance">
+          {{ seance.title }}
+        </h1>
+      </template>
+      <ViewHeader v-else :title="seance.title">
         <div class="flex flex-wrap items-center gap-2">
           <Button as-child variant="outline" size="xl">
-            <RouterLink
-              :to="{
-                name: 'print-seances',
-                query: { seance: slug, ...(week !== null && { semaine: String(week) }) },
-              }"
-              data-testid="print-seance"
-            >
+            <RouterLink :to="printTo" data-testid="print-seance">
               <Printer aria-hidden="true" />
               Imprimer
             </RouterLink>
@@ -271,12 +336,11 @@ async function resetAdjust(): Promise<void> {
           </Button>
         </div>
       </ViewHeader>
-      <div class="flex flex-col gap-2">
-        <p v-if="kit" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">
-          <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
-          <span>À prévoir : {{ kit }}</span>
-        </p>
-      </div>
+      <FactTiles :facts="facts" />
+      <p v-if="kitLine" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">
+        <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
+        <span>À prévoir : {{ kitLine }}</span>
+      </p>
 
       <ConseilList :lines="conseils" />
 
@@ -303,16 +367,6 @@ async function resetAdjust(): Promise<void> {
         class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
       >
         <Button
-          v-if="quick && !inProgress"
-          type="button"
-          variant="default"
-          size="primary-action"
-          @click="declare"
-        >
-          Fait
-        </Button>
-        <Button
-          v-else
           variant="default"
           size="primary-action"
           @click="
@@ -321,7 +375,18 @@ async function resetAdjust(): Promise<void> {
               : starter.request(slug, day, replaces ? { replaces } : {})
           "
         >
+          <Play class="size-5 fill-current" aria-hidden="true" />
           {{ inProgress ? "Reprendre" : "Commencer" }}
+        </Button>
+        <Button
+          v-if="canDeclare && !inProgress"
+          type="button"
+          variant="outline"
+          size="xl"
+          data-testid="already-done"
+          @click="declare"
+        >
+          Déjà fait
         </Button>
         <Button
           v-if="replacesSeance && !inProgress"
