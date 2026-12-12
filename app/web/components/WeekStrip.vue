@@ -24,8 +24,9 @@ const textOf = (d: StripDay): string =>
 <template>
   <!--
     Tuiles (lot 14a) : numéro, jour en trois lettres, marque d'état. Jour choisi = tuile inversée ;
-    aujourd'hui = jour en gras et point orange près du numéro, le même orange que la tuile soit
-    inversée ou non (`--plate-action`, ≥ 3:1 sur les deux) ; les textes gardent leur encre.
+    aujourd'hui = jour en gras et point orange centré au-dessus du numéro (loin de l'arrondi),
+    le même orange que la tuile soit inversée ou non (`--plate-action`, ≥ 3:1 sur les deux) ; les
+    textes gardent leur encre.
     ≥ 48 px par jour à 360 px : l'accueil a p-4 (328 px utiles) ; la bande déborde de 10 px de
     chaque côté (348 px) et l'écart tombe à 2 px : (348 − 6 × 2) / 7 = 48 px.
   -->
@@ -50,7 +51,7 @@ const textOf = (d: StripDay): string =>
           <span
             v-if="d.isToday"
             data-testid="today-dot"
-            class="absolute -top-0.5 -right-2.5 size-2 rounded-full bg-(--plate-action)"
+            class="absolute -top-[3px] left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-(--plate-action)"
             aria-hidden="true"
           />
         </span>
