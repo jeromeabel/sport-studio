@@ -131,9 +131,8 @@ async function advance(ms: number) {
 function checkLayout() {
   expect(primaries()).toHaveLength(1);
   expect(w.text()).not.toContain("Terminer");
-  // « Continuer » n'existe qu'au repos (reprendre après le repos) ; jamais « malgré la douleur ».
-  const resting = w.get("[data-testid=player]").attributes("data-tone") === "rest";
-  if (!resting) expect(w.text()).not.toMatch(/continuer/i);
+  // Jamais « continuer », nulle part dans le lecteur (garde-fou : pas de « continuer malgré la douleur »).
+  expect(w.text()).not.toMatch(/continuer/i);
   expect(w.text()).not.toMatch(/malgré/i);
   expect(w.find("nav").exists()).toBe(false);
 }
@@ -177,7 +176,7 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=upcoming]").text()).toContain("Gainage");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Série 2 sur 2");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false); // la carte le dit déjà
-    expect(primary().text()).toBe("Continuer");
+    expect(primary().text()).toBe("Fin du repos");
     expect(w.get("[data-testid=upcoming-dose]").text()).toBe("Série 2 sur 2 · 20 s");
     // « Pause » existe au repos, en action de texte : jamais un second bouton plein.
     expect(w.get("[data-testid=action-pause]").attributes("data-size")).not.toBe("primary-action");
@@ -217,7 +216,7 @@ describe("PlayerView : disposition", () => {
     expect(w.findAll("[data-testid=timer]")).toHaveLength(1);
   });
 
-  test("repos : « Continuer » plein passe à la série suivante", async () => {
+  test("repos : « Fin du repos » plein passe à la série suivante", async () => {
     await mountPlayer();
     await primary().trigger("click");
     await advance(25 * SEC);
@@ -287,7 +286,7 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC); // série 1 tenue : repos
-    await primary().trigger("click"); // Continuer : série 2
+    await primary().trigger("click"); // Fin du repos : série 2
     await flushPromises();
     expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
     await w.get("[data-testid=action-redo]").trigger("click");
@@ -360,7 +359,7 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC); // première tenue finie : repos
-    expect(w.text()).toContain("Continuer");
+    expect(w.text()).toContain("Fin du repos");
     await skipFirst();
     expect(w.find("[data-testid=skip-banner]").exists()).toBe(true);
     expect(w.find("[data-testid=skip-undo]").exists()).toBe(true);

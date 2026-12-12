@@ -286,7 +286,7 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
   sa durée en chiffres atténués ; sans plaque, nom et dose montent d'un palier.
 - **Repos** : pas de plaque ; « −15 s » / « +15 s » en contour, carte « Ensuite » (vignette sur
   plaque, nom, série et dose) aux codes des bandeaux (`border-border`, `bg-background/70`) ;
-  bouton plein « Continuer ».
+  bouton plein « Fin du repos ».
 - **Pied** : avertissement de prudence (toujours visible), bandeau « Passé », **un seul bouton
   plein**, puis trois actions de texte de 48 px : « Retour » · « Pause » ou « Refaire » ·
   « Passer » (icône + libellé, jamais de bouton rond à icône seule).

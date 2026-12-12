@@ -202,7 +202,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   « Minuteur ») ; un seul bouton plein, puis « Retour » · « Pause » ou « Refaire » · « Passer » en
   texte (≥ 48 px) ; côté en toutes lettres (« Côté gauche · puis droit ») dès la préparation, durée en chiffres
   atténués avant « Démarrer » ; au repos « −15 s » / « +15 s », carte « Ensuite » avec la dose et
-  bouton plein « Continuer » ; avertissement `caution`
+  bouton plein « Fin du repos » ; avertissement `caution`
   dans le pied, jamais rogné ; « Ajuster la dose » au menu ☰ seulement avec le réglage. À 360×640
   le minuteur et le bouton tiennent sans défiler (vérifié par `pnpm captures`). Contraste fort,
   mode sombre. Wake Lock, vibration + bip.

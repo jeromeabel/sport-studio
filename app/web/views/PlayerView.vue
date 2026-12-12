@@ -190,7 +190,8 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   if (s.kind === "start") return { text: "Démarrer", run: () => player.send({ type: "primary" }) };
   if (s.kind === "work" && s.mode === "manual")
     return { text: s.label, run: () => player.send({ type: "primary" }) };
-  if (s.kind === "rest") return { text: "Continuer", run: () => player.send({ type: "skipRest" }) };
+  if (s.kind === "rest")
+    return { text: "Fin du repos", run: () => player.send({ type: "skipRest" }) };
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
 });
 
