@@ -89,8 +89,9 @@ Une mise à jour de l'appli arrive seule à la réouverture suivante (service wo
 
 ## Calendrier et page d'un jour
 
-Le calendrier se lit en **Mois** ou en **Liste**. La liste suit l'ordre « Aujourd'hui », « À venir »
-(sept lignes ; « Voir la suite » montre le reste), puis « Fait ». La page d'un jour porte en tête
+Le calendrier tient en une page : le mois (‹ › pour changer de mois), la grille des jours en
+tuiles, puis « À venir » (sept lignes ; « Voir la suite » montre le reste), « Fait », la ligne de
+régularité et le lien « Voir le programme ». La page d'un jour porte en tête
 la bande de la semaine : le jour affiché a un contour épais, aujourd'hui un contour franc. Toucher
 un autre jour remplace la page (un seul « retour » ramène d'où l'on vient) ; toucher aujourd'hui
 ramène à l'accueil.
@@ -136,7 +137,7 @@ Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour ch
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
 « Passer », menu, une vue avec le réglage « Anneau » ; le rapport dit si le minuteur, le bouton
 principal ou l'avertissement sortent de l'écran), l'accueil une fois la séance faite, la page d'un jour
-passé et d'un jour à venir, l'impression d'une séance, le calendrier (Mois et Liste, et la suite de la liste si elle est proposée), Paramètres (Données, Réglages, Impression).
+passé et d'un jour à venir, l'impression d'une séance, le détail d'une entrée, le calendrier (le mois courant, la suite de « À venir » et le mois précédent s'ils existent), Paramètres (l'écran en groupes et la page Données).
 
 Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :
 
@@ -151,7 +152,7 @@ sombre et clair.
 
 À la main (DevTools, `Ctrl+Shift+M`), pour un cas précis : formats ajoutés via *Dimensions →
 Edit*, sombre ou clair via *More tools → Rendering → prefers-color-scheme*. Dans l'appli, Paramètres →
-Réglages propose Affichage (Système / Sombre / Clair).
+Affichage propose le thème (Système / Sombre / Clair).
 
 ### Sur un vrai téléphone
 
@@ -163,10 +164,10 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Paramètres → Données s'ouvre, fichier reçu affiché, « Confirmer » le valide |
 | Hors ligne | Ouvrir une fois, mode avion, fermer l'appli (balayer), rouvrir | Accueil, séance et minuteur fonctionnent |
 | Wake Lock | Mise en veille réglée à 15–30 s, lancer une étape plus longue | L'écran reste allumé pendant la séance, s'éteint à nouveau ensuite |
-| Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Paramètres → Réglages | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
+| Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Paramètres | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
 | Son | Volume **média** monté ; essayer en mode silencieux et avec un casque | Bip en fin de segment |
-| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Réglages) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
+| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Paramètres) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
-| Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres → Réglages | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
+| Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
 | Étape chargée | Étape avec côté (G / D), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
 | Journal | Finir une séance, ouvrir le calendrier (date de l'accueil) → le jour, puis Paramètres → Données → « Exporter le journal » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

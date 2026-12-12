@@ -48,7 +48,8 @@
       "route": "/parametres",
       "capture": "parametres",
       "figma": { "sombre": "12:698", "clair": "13:1213" },
-      "status": "livré"
+      "status": "livré",
+      "note": "lot 14d : un seul écran en groupes d'après l'essai E8 (29:817) — Téléphone, Séance, Affichage, Impression ; bascules et segmentés en ligne, là où E8 montre une valeur et un chevron"
     },
     {
       "name": "Fiche séance",
@@ -67,11 +68,12 @@
       "note": "lot 14c : compromis entre ces cadres et les essais E6 (108:2221), E10a (108:2262), E10b (108:2303) — plaque arrondie, grands chiffres + barre, un bouton plein et trois actions de texte ; les cadres 13:564 / 13:1235 montrent encore l'anneau (réglage « Anneau », capture lecteur-anneau)"
     },
     {
-      "name": "Calendrier — Mois",
+      "name": "Calendrier",
       "route": "/calendrier",
       "capture": "calendrier",
       "figma": { "sombre": "13:608", "clair": "13:1245" },
-      "status": "livré"
+      "status": "livré",
+      "note": "lot 14d : une seule page (mois ‹ ›, grille en tuiles, À venir, Fait, régularité, lien Programme) ; plus de bascule Mois / Liste, les captures calendrier-liste* n'existent plus"
     },
     {
       "name": "Jour — samedi 5",

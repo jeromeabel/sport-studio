@@ -185,14 +185,15 @@ Chaque contrôle a un seul rôle, donc un seul traitement.
 | Lien de liste | Rangée `bg-surface`, rayon 16 px, chevron `›` à droite, toute la rangée tapable | Séances, menu Paramètres, rangée « Chaque jour », choix d'« Autre chose » qui naviguent |
 | Action principale | Bouton plein accent, un par écran | Commencer, Reprendre, C'est fait, Importer |
 | Action secondaire | Bord 1 px `--border-strong`, fond transparent, verbe, jamais souligné, jamais de chevron | Modifier, choix de la feuille « Modifier », Déjà fait, Ajouter une note, Exporter, Décaler, Imprimer |
-| Bascule | Inversion (`bg-foreground text-background`) + `aria-pressed` | Fait, Favori, Mois / Liste, thème |
+| Bascule | Inversion (`bg-foreground text-background`) + `aria-pressed` | Fait, Favori, thème, minuteur (`Segmented`) |
 | Information | Texte seul ; secondaire en `--muted-foreground` ; groupes par intertitre (14 px, semi-gras) et filet `--border` ; aucun bord, aucun fond | Fichier actuel, compteurs, version |
 | Conteneur | `bg-surface` sans bord ni chevron, seulement s'il porte une action | Carte du jour |
 
 **Règle : chevron = on change d'écran, bord = on agit ici, ni l'un ni l'autre = on lit.**
 
-Le composant `ListLink` porte le lien de liste. Les cases à cocher des réglages sont neutres
-(`accent-color: var(--foreground)`). Déplier (règles du Programme) : `ChevronDown`, jamais le
+Le composant `ListLink` porte le lien de liste. Un réglage oui / non est un interrupteur
+(`SwitchRow`, `role="switch"`, « Oui » / « Non » en texte, allumé = inversion `--foreground`,
+jamais d'accent ni de vert). Déplier (règles du Programme) : `ChevronDown`, jamais le
 chevron droit.
 
 ## Components
@@ -218,8 +219,17 @@ chevron droit.
 - Fiche séance (lot 14b, `SeanceCover`, `FactTiles`) : couverture pleine largeur sur plaque papier, coins bas arrondis ; contrôles ronds de 48 px (`bg-foreground` sur la plaque) : retour, « Imprimer », « Favori » (étoile pleine une fois choisi), nom accessible en `sr-only` ; titre au palier Headline ; trois tuiles `--surface` (durée, exercices, matériel), seulement celles qui sont connues ; bouton plein « Commencer » collant. Séance sans couverture : en-tête simple (`ViewHeader`, « Imprimer » et « Favori » en contour). « Ajuster » n'apparaît que si le réglage « Ajuster les doses sur le téléphone » est coché.
 - Page « Exercices » (lot 14b) : lien de liste « Programme », grille des séances sur deux colonnes (`SeanceTile` : couverture sur plaque dans un cadre `--surface`, titre, « durée · exos », étoile d'accent pour une favorite, favorites d'abord), puces de type à contour (choisie : inversée), puis le catalogue en groupes repliés par type ; un exercice ouvre sa fiche en lecture seule (`/exercice/:slug`).
 
+- Retour (lot 14d, `BackButton`) : un seul bouton — carré de 48 px à contour, chevron, libellé en `sr-only` (il nomme la vraie page de retour) ; rond plein sur la plaque d'une couverture.
+- Bouton plein : 56 px sur la plaque d'une carte, 64 px en pleine largeur ; texte 20 px réservé à lui, les autres boutons en 16 px demi-gras.
+- Titre de section (`@utility section-label`) : petites capitales atténuées — phases, « Aussi aujourd'hui », « Chaque jour », sections du calendrier et du programme, groupes des paramètres, libellés des tuiles de faits. Les surtitres (« Aujourd'hui », « Séance du jour ») restent en minuscules.
+- Vignette d'exercice (`ExoThumb`) : posture sur plaque papier, sinon carré `--surface-2` avec l'icône du type ; même taille dans une même liste.
+- Carte de rangées (paramètres, programme, détail d'une entrée) : `--surface`, rayon 16 px, rangées de 56 px au moins séparées par un filet `--border` ; chevron atténué quand la rangée change d'écran, valeur atténuée à droite sinon.
+- Calendrier (lot 14d) : une page ; titre du mois entre ‹ et › de 48 px ; grille en tuiles `--surface` de 64 px au moins, aujourd'hui en tuile inversée (`--select`), jours hors du mois atténués ; sections « À venir » et « Fait » en rangées ; régularité en une ligne de texte.
+- Bandeau « Annuler » : `--surface-2`, contour `--border-strong`, collé au-dessus de la navigation du bas, fond opaque.
+
 ### Feuilles et dialogues
 - Surface `--surface` sur voile `--scrim` (classe `bg-scrim`).
+- Poignée (`SheetHandle`) en tête des feuilles « Modifier » et d'activité ; « Annuler » en bas.
 
 ### Icônes (`app/web/lib/seance-icons.ts`)
 Lucide, 20 px (liste) ou 24 px (lecteur, accueil), trait 2. **Toujours avec leur libellé**, jamais

@@ -57,8 +57,10 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
   Puis la **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), ▶ vers
   sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour.
-- Navigation du bas : **Accueil**, **Exercices** et **Paramètres** (**Données** : import, export ;
-  **Réglages** ; **Impression**). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
+- Navigation du bas : **Accueil**, **Exercices** et **Paramètres** (un seul écran en groupes :
+  **Téléphone** — importer, exporter, vers la page Données ; **Séance** — son, vibration, minuteur,
+  ajuster les doses, conseils ; **Affichage** — thème ; **Impression** — fiches séance, calendrier
+  du mois, fiche du jour). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
   de repli « Plus » ; chaque écran a un lien de retour en tête (« Accueil », ou « Retour » vers
   la page du jour quand une séance ou « Autre chose » est ouverte pour un autre jour).
 
@@ -91,18 +93,18 @@ par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle 
 
 ## Le calendrier
 
-« Séances » → « Calendrier » (ou la date en tête de l'accueil). Deux vues, **Mois** et **Liste**
-(choisies par les deux boutons du haut) :
+Le bouton calendrier en tête de l'accueil. Une seule page :
 
-- **Mois** : les semaines en lignes, du début du programme à sa fin (douze semaines de marge au
-  plus de chaque côté), la semaine en cours amenée à l'écran. Chaque jour porte l'icône de son
-  élément principal : pastille pleine = fait, contour = prévu, contour tireté = pas ce jour-là,
-  rien = rien de prévu. Un jour passé sans rien n'est jamais « manqué ». Un tap ouvre la page du
-  jour.
-- **Liste** : « À venir » (les deux prochaines semaines), « Aujourd'hui », puis « Fait », du plus
-  récent au plus ancien.
+- **Le mois** : son nom entre ‹ et › (d'un mois à l'autre, du début du programme à sa fin, douze
+  semaines de marge au plus de chaque côté). Les jours sont des tuiles ; aujourd'hui est la tuile
+  inversée. Chaque jour porte l'icône de son élément principal : pastille pleine = fait, contour =
+  prévu, contour tireté = pas ce jour-là, rien = rien de prévu. Un jour passé sans rien n'est
+  jamais « manqué ». Un tap ouvre la page du jour.
+- **À venir** : les sept prochaines lignes ; « Voir la suite » montre le reste.
+- **Fait** : du plus récent au plus ancien.
+- La régularité en une phrase (jours tenus cette semaine et ce mois), puis « Voir le programme »
+  (semaine en cours, objectif) vers la page Programme.
 
-Une ligne en tête rappelle le programme (objectif, semaine) et mène à la page Programme.
 
 ## La page d'un jour
 
@@ -155,11 +157,11 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
    on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
 6. **Menu ☰** : son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
-   la dose » si « Ajuster les doses sur le téléphone » est coché dans Paramètres → Réglages.
+   la dose » si « Ajuster les doses sur le téléphone » est allumé dans Paramètres.
 7. Fin de séance : pas d'écran de fin ; la séance s'écrit au journal et l'accueil montre la carte
    faite (« Ajouter une note » pour la douleur ou un mot).
 
-**Ajuster la dose** (☰ pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est coché dans Paramètres → Réglages, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
+**Ajuster la dose** (☰ pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est allumé dans Paramètres, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
 (par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
 tant que le programme ne change pas cette dose). « Rétablir la dose prévue » efface l'ajustement
 qui s'applique.
@@ -179,7 +181,7 @@ séance décalée dont la séance a disparu du bundle ne s'affiche simplement pl
 
 Les conseils s'affichent sur une ligne, à leur ancre : dans l'écran de l'exercice pour un conseil
 d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup pendant un
-minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres → Réglages : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
+minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
 restent toujours affichés.
 
 ## Exporter le journal
@@ -192,7 +194,7 @@ les coller dans un carnet. Sur l'ordinateur,
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).
 
-Son et vibration se règlent dans le même écran (« Réglages »), ainsi que l'affichage :
+Son et vibration se règlent dans Paramètres (groupe « Séance », des bascules), le thème dans le groupe « Affichage » :
 Système (par défaut), Sombre ou Clair. Un seul thème, « Studio calme », aux encres franches pour
 rester lisible en plein jour.
 
