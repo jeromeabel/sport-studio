@@ -10,8 +10,6 @@ import ExerciceView from "@/views/ExerciceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import SettingsView from "@/views/SettingsView.vue";
 import SettingsDataView from "@/views/SettingsDataView.vue";
-import SettingsPrefsView from "@/views/SettingsPrefsView.vue";
-import SettingsPrintView from "@/views/SettingsPrintView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintDay from "./print/PrintDay.vue";
@@ -50,8 +48,9 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/journal", redirect: { name: "calendar" } },
       { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
       { path: "/parametres/donnees", name: "data", component: SettingsDataView },
-      { path: "/parametres/reglages", name: "settings-prefs", component: SettingsPrefsView },
-      { path: "/parametres/impression", name: "settings-print", component: SettingsPrintView },
+      // Lot 14d : réglages et impression tiennent dans l'écran Paramètres.
+      { path: "/parametres/reglages", redirect: { name: "settings" } },
+      { path: "/parametres/impression", redirect: { name: "settings" } },
       // Le partage Android arrive ici avec `?shared=…` : la requête suit.
       { path: "/donnees", redirect: (to) => ({ name: "data", query: to.query }) },
       {

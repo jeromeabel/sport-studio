@@ -82,8 +82,6 @@ test("parentOf et backLabel", () => {
   expect(parentOf(router.resolve("/autre"), TODAY)).toEqual({ name: "home" });
   expect(parentOf(router.resolve("/autre?date=2026-11-30"), TODAY)).toEqual({ name: "home" });
   expect(parentOf(router.resolve("/parametres/donnees"), TODAY)).toEqual({ name: "settings" });
-  expect(parentOf(router.resolve("/parametres/impression"), TODAY)).toEqual({ name: "settings" });
-  expect(backLabel(router, { name: "settings-print" })).toBe("Impression");
   expect(backLabel(router, { name: "settings" })).toBe("Paramètres");
   expect(backLabel(router, "/exercices")).toBe("Exercices"); // lot 14a : onglet « Exercices »
   expect(backLabel(router, { name: "day", params: { date: "2026-12-01" } })).toBe("Mardi 1");

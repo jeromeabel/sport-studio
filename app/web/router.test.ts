@@ -2,13 +2,15 @@ import { createMemoryHistory } from "vue-router";
 import { expect, test } from "vitest";
 import { makeRouter } from "./router";
 
-test("les quatre routes des paramètres existent", () => {
+test("paramètres : un écran et la page Données ; réglages et impression y ramènent", async () => {
   const router = makeRouter(createMemoryHistory());
   const path = (n: string) => router.resolve({ name: n }).path;
   expect(path("settings")).toBe("/parametres");
   expect(path("data")).toBe("/parametres/donnees");
-  expect(path("settings-prefs")).toBe("/parametres/reglages");
-  expect(path("settings-print")).toBe("/parametres/impression");
+  for (const old of ["/parametres/reglages", "/parametres/impression"]) {
+    await router.push(old);
+    expect(router.currentRoute.value.path).toBe("/parametres");
+  }
 });
 
 test("/donnees?shared=abc redirige vers /parametres/donnees?shared=abc", async () => {

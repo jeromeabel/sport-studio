@@ -45,7 +45,7 @@ describe("App", () => {
   });
 
   test("pas de navigation du bas sur une page de détail", async () => {
-    for (const path of ["/donnees", "/calendrier", "/parametres/reglages", "/autre"]) {
+    for (const path of ["/donnees", "/calendrier", "/parametres/donnees", "/autre"]) {
       const w = await mountAt(path);
       expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
       w.unmount();

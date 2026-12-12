@@ -187,10 +187,6 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   await step("paramètres", async () => {
     await go("/parametres");
     await shot("parametres");
-    await go("/parametres/reglages");
-    await shot("parametres-reglages");
-    await go("/parametres/impression");
-    await shot("parametres-impression");
   });
 
   await step("accueil, avant", async () => {

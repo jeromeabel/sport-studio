@@ -12,7 +12,7 @@ withDefaults(
 );
 defineEmits<{ select: [value: string] }>();
 const print = () => window.print();
-const { label: backLabel, to: backTo, go } = useBack({ name: "settings-print" });
+const { label: backLabel, to: backTo, go } = useBack({ name: "settings" });
 </script>
 
 <template>
