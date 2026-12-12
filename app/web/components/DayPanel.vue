@@ -10,7 +10,13 @@ import {
   moveSuggestion,
   withNote,
 } from "../../domain/gestures";
-import { DAILY_LABEL, dailyRows, hasSteps, pauseRows, seanceDayState } from "../../domain/day-extras";
+import {
+  DAILY_LABEL,
+  dailyRows,
+  hasSteps,
+  pauseRows,
+  seanceDayState,
+} from "../../domain/day-extras";
 import { modifyChoices, type ModifyChoice } from "../../domain/modify";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
