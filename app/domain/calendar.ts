@@ -196,6 +196,66 @@ export function calendarWeeks(a: CalInput): CalWeek[] {
   return weeks;
 }
 
+export type CalMonthDay = CalDay & { outside: boolean };
+export type CalMonth = {
+  /** `AAAA-MM`. */
+  month: string;
+  /** « Décembre 2026 ». */
+  label: string;
+  /** Mois voisins dans la plage du calendrier, `null` au bout. */
+  prev: string | null;
+  next: string | null;
+  weeks: { monday: string; days: CalMonthDay[] }[];
+};
+
+const shiftMonth = (month: string, by: number): string => {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y!, m! - 1 + by, 1));
+  return d.toISOString().slice(0, 7);
+};
+
+/**
+ * Un mois du calendrier (lot 14d) : ses semaines entières, du lundi au dimanche ; les jours des
+ * mois voisins sont marqués `outside`. Mois demandé hors de la plage (ou mal écrit) : le mois
+ * courant. La plage est celle de `calendarRange`, élargie au mois courant.
+ */
+export function calendarMonth(a: CalInput, asked?: string): CalMonth {
+  const { from, to } = calendarRange(a);
+  const current = a.today.slice(0, 7);
+  const min = from.slice(0, 7) < current ? from.slice(0, 7) : current;
+  const max = to.slice(0, 7) > current ? to.slice(0, 7) : current;
+  const month =
+    asked !== undefined && /^\d{4}-\d{2}$/.test(asked) && asked >= min && asked <= max
+      ? asked
+      : current;
+  const weeks: CalMonth["weeks"] = [];
+  const end = addDays(`${shiftMonth(month, 1)}-01`, -1);
+  for (let monday = mondayOf(`${month}-01`); monday <= end; monday = addDays(monday, 7)) {
+    const days: CalMonthDay[] = [];
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(monday, i);
+      const { mark, subject } = dayCell(a, date);
+      days.push({
+        date,
+        num: Number(date.slice(8)),
+        isToday: date === a.today,
+        past: date < a.today,
+        mark,
+        subject,
+        outside: date.slice(0, 7) !== month,
+      });
+    }
+    weeks.push({ monday, days });
+  }
+  return {
+    month,
+    label: `${capitalize(MONTHS_FR[Number(month.slice(5)) - 1]!)} ${month.slice(0, 4)}`,
+    prev: month > min ? shiftMonth(month, -1) : null,
+    next: month < max ? shiftMonth(month, 1) : null,
+    weeks,
+  };
+}
+
 export type ListRow = { date: string; title: string; sub: string; subject: MarkSubject | null };
 
 export function calendarList(a: CalInput): {

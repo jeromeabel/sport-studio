@@ -1,29 +1,34 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import Segmented from "@/components/Segmented.vue";
+import ListLink from "@/components/ListLink.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import {
   calendarList,
-  calendarWeeks,
-  dayCell,
+  calendarMonth,
   type CalDay,
   type CalInput,
   type ListRow,
   type MarkSubject,
 } from "../../domain/calendar";
 import { cardSession } from "../../domain/day-card";
+import { heldCounts, heldLine } from "../../domain/held";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
-import { programmeSummary } from "../../domain/programme-view";
+import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
+import { DAYS } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
 import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
 import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
-import { useCalendarView } from "../composables/useCalendarView";
 import { useAppStore } from "../stores/app";
 
-/** Calendrier continu (Mois) ou à plat (Liste) ; toucher un jour ouvre sa page. */
+/**
+ * Calendrier (lot 14d), une seule page : le mois (‹ ›), sa grille aux codes de la bande de la
+ * semaine, la légende, « À venir », « Fait », une ligne de régularité, le programme en bas.
+ * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
+ */
 const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
@@ -42,35 +47,30 @@ const input = computed<CalInput | null>(() => {
   };
 });
 
-/**
- * La vue vit dans l'URL (`?vue=liste`), le retour arrière depuis un jour la retrouve ; sans
- * `?vue`, un mois demandé (`?mois`) ouvre Mois, sinon la vue préférée — lue dès le premier rendu,
- * sans détour par l'URL (pas de frame en Mois avant la Liste).
- */
-const preferred = useCalendarView();
-const view = computed<"mois" | "liste">(() =>
-  route.query.vue === "liste"
-    ? "liste"
-    : route.query.vue === "mois" || typeof route.query.mois === "string"
-      ? "mois"
-      : preferred.value,
+/** Le mois affiché vit dans l'URL (`?mois=AAAA-MM`) : le retour depuis un jour le retrouve. */
+const month = computed(() =>
+  input.value
+    ? calendarMonth(
+        input.value,
+        typeof route.query.mois === "string" ? route.query.mois : undefined,
+      )
+    : null,
 );
-function setView(v: "mois" | "liste"): void {
-  preferred.value = v;
-  if ((route.query.vue === "liste") === (v === "liste")) return;
-  const rest = { ...route.query };
-  delete rest.vue;
-  void router.replace({ query: v === "liste" ? { ...rest, vue: "liste" } : rest });
+function showMonth(m: string | null): void {
+  if (m) void router.replace({ query: { ...route.query, mois: m } });
 }
 
-/** Bandeau seulement pendant le programme. */
-const banner = computed(() => {
+const programme = computed(() => {
   const b = store.bundle;
   const s = b ? programmeSummary({ bundle: b, today: today.value }) : null;
-  return s && s.phase === "during" && s.current !== null ? s : null;
+  return s ? programmeLinkSub(s) : null;
 });
 
-const weeks = computed(() => (input.value ? calendarWeeks(input.value) : []));
+/** Régularité : un fait, en texte ; jamais de série ni de badge. */
+const held = computed(() =>
+  heldLine(heldCounts({ bundle: store.bundle, entries: store.journal, today: today.value })),
+);
+
 const list = computed(() => (input.value ? calendarList(input.value) : null));
 /** « À venir » : 7 lignes, la suite (les 13 jours de la liste) sur demande. */
 const UPCOMING_SHOWN = 7;
@@ -83,9 +83,6 @@ const upcomingRows = computed(() => {
   return more.value ? rows : rows.slice(0, UPCOMING_SHOWN);
 });
 const hasMore = computed(() => !more.value && (list.value?.upcoming.length ?? 0) > UPCOMING_SHOWN);
-const todayMark = computed(() => (input.value ? dayCell(input.value, today.value).mark : "none"));
-
-const LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
 const iconOf = (s: MarkSubject | null) =>
   !s ? null : s.kind === "seance" ? seanceDotIcon(s.type) : activityIcon(s.activity);
@@ -108,119 +105,91 @@ const rowTitle = (r: ListRow) => {
 function open(date: string): void {
   void router.push(date === today.value ? { name: "home" } : { name: "day", params: { date } });
 }
-
-const grid = ref<HTMLElement | null>(null);
-/**
- * Amène un titre de mois en haut (`?mois=AAAA-MM`, sinon celui de la semaine courante, qui la
- * suit : un mois tient sur l'écran). Le mois courant prend la branche de la semaine courante : tant
- * qu'elle commence au mois d'avant (au pire un 1er dimanche : les six premiers jours), elle
- * passerait sous son titre. Sans titre avant elle, la semaine au centre (jsdom n'a pas
- * `scrollIntoView`).
- */
-async function showMonth(month?: string): Promise<void> {
-  await nextTick();
-  const root = grid.value;
-  if (!root) return;
-  const asked =
-    month && month !== today.value.slice(0, 7)
-      ? root.querySelector<HTMLElement>(`[data-testid=cal-month][data-month="${month}"]`)
-      : null;
-  if (asked && typeof asked.scrollIntoView === "function") {
-    asked.scrollIntoView({ block: "start" });
-    return;
-  }
-  const nodes = [
-    ...root.querySelectorAll<HTMLElement>("[data-testid=cal-month], [data-current-week]"),
-  ];
-  const at = nodes.findIndex((n) => n.hasAttribute("data-current-week"));
-  const week = nodes[at];
-  if (!week || typeof week.scrollIntoView !== "function") return;
-  const head = nodes.slice(0, at).at(-1);
-  if (head) head.scrollIntoView({ block: "start" });
-  else week.scrollIntoView({ block: "center" });
-}
-const askedMonth = () => (typeof route.query.mois === "string" ? route.query.mois : undefined);
-onMounted(() => {
-  if (view.value === "mois") void showMonth(askedMonth());
-});
-watch(view, (v) => {
-  if (v === "mois") void showMonth();
-});
 </script>
 
 <template>
-  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
-    <ViewHeader title="Calendrier">
-      <Segmented
-        aria-label="Vue"
-        :options="[
-          { id: 'mois', label: 'Mois' },
-          { id: 'liste', label: 'Liste' },
-        ]"
-        :model-value="view"
-        @update:model-value="(v) => setView(v as 'mois' | 'liste')"
-      />
-    </ViewHeader>
+  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 p-4 pb-8">
+    <ViewHeader title="Calendrier" />
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 
-    <template v-else>
-      <RouterLink
-        v-if="banner"
-        data-testid="programme-banner"
-        :to="{ name: 'programme' }"
-        class="hover-tint cursor-pointer flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-border px-3 py-2"
-      >
-        <span class="min-w-0"
-          ><b>{{ banner.goal }}</b
-          ><span class="text-muted-foreground">
-            · semaine {{ banner.current }} sur {{ banner.weeks }}</span
-          ></span
-        >
-        <span class="shrink-0 underline underline-offset-4">Programme ›</span>
-      </RouterLink>
+    <template v-else-if="month && list">
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            class="size-12 shrink-0"
+            data-testid="month-prev"
+            aria-label="Mois précédent"
+            :disabled="!month.prev"
+            @click="showMonth(month.prev)"
+          >
+            <ChevronLeft class="size-6" aria-hidden="true" />
+          </Button>
+          <h2
+            data-testid="cal-month"
+            :data-month="month.month"
+            class="min-w-0 flex-1 text-center text-lg font-semibold"
+            aria-live="polite"
+          >
+            {{ month.label }}
+          </h2>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            class="size-12 shrink-0"
+            data-testid="month-next"
+            aria-label="Mois suivant"
+            :disabled="!month.next"
+            @click="showMonth(month.next)"
+          >
+            <ChevronRight class="size-6" aria-hidden="true" />
+          </Button>
+        </div>
 
-      <template v-if="view === 'mois'">
-        <!-- Même calcul que la bande : la grille déborde de 10 px de chaque côté, écart de 2 px. -->
-        <div ref="grid" class="-mx-2.5 flex flex-col gap-0.5">
+        <!--
+          Mêmes codes que la bande de la semaine : tuile `surface`, numéro sur deux chiffres, marque
+          dessous ; aujourd'hui = tuile inversée ; jour d'un mois voisin = sans tuile, atténué.
+          Même calcul : la grille déborde de 10 px de chaque côté, écart de 2 px (48 px par jour).
+        -->
+        <div class="-mx-2.5 flex flex-col gap-0.5">
           <div
-            class="grid grid-cols-7 gap-0.5 text-center text-xs uppercase text-muted-foreground"
+            class="grid grid-cols-7 gap-0.5 pb-1 text-center text-xs text-muted-foreground uppercase"
             aria-hidden="true"
           >
-            <span v-for="(l, i) in LETTERS" :key="i">{{ l }}</span>
+            <span v-for="d in DAYS" :key="d">{{ d }}</span>
           </div>
-          <template v-for="w in weeks" :key="w.monday">
-            <h2
-              v-if="w.monthLabel"
-              data-testid="cal-month"
-              :data-month="w.month"
-              class="scroll-mt-4 px-2.5 pt-3 pb-1 text-base font-semibold"
-            >
-              {{ w.monthLabel }}
-            </h2>
-            <ul
-              data-testid="cal-week"
-              :data-current-week="w.days.some((d) => d.isToday) || undefined"
-              class="grid grid-cols-7 gap-0.5"
-            >
-              <li v-for="d in w.days" :key="d.date">
-                <button
-                  type="button"
-                  :data-testid="`cal-${d.date}`"
-                  :aria-current="d.isToday ? 'date' : undefined"
-                  :aria-label="cellLabel(d)"
-                  class="hover-tint cursor-pointer flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border py-1 text-base text-foreground"
-                  :class="
-                    d.isToday ? 'border-2 border-foreground font-semibold' : 'border-transparent'
-                  "
-                  @click="open(d.date)"
-                >
-                  <span>{{ d.num }}</span>
-                  <DayDot :mark="d.mark" :icon="iconOf(d.subject)" />
-                </button>
-              </li>
-            </ul>
-          </template>
+          <ul
+            v-for="w in month.weeks"
+            :key="w.monday"
+            data-testid="cal-week"
+            class="grid grid-cols-7 gap-0.5"
+          >
+            <li v-for="d in w.days" :key="d.date">
+              <button
+                type="button"
+                :data-testid="`cal-${d.date}`"
+                :data-outside="d.outside || undefined"
+                :aria-current="d.isToday ? 'date' : undefined"
+                :aria-label="cellLabel(d)"
+                class="flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-base leading-6 font-semibold transition-colors duration-250"
+                :class="
+                  d.isToday
+                    ? 'bg-select text-select-foreground'
+                    : d.outside
+                      ? 'hover-tint text-muted-foreground'
+                      : 'hover-tint bg-surface text-foreground'
+                "
+                @click="open(d.date)"
+              >
+                <span>{{ String(d.num).padStart(2, "0") }}</span>
+                <DayDot :mark="d.mark" :icon="iconOf(d.subject)" :inverted="d.isToday" />
+              </button>
+            </li>
+          </ul>
         </div>
         <p
           data-testid="legend"
@@ -235,65 +204,64 @@ watch(view, (v) => {
             {{ MARK_TEXT[m] }}
           </span>
         </p>
-      </template>
+      </div>
 
-      <template v-else-if="list">
-        <section
-          v-for="s in [
-            { key: 'today', title: 'Aujourd\'hui', rows: list.today ? [list.today] : [] },
-            { key: 'upcoming', title: 'À venir', rows: upcomingRows },
-            { key: 'done', title: 'Fait', rows: list.done },
-          ].filter((x) => x.rows.length)"
-          :key="s.key"
-          :data-testid="`list-${s.key}`"
-          class="flex flex-col gap-1"
+      <section
+        v-for="s in [
+          { key: 'upcoming', title: 'À venir', rows: upcomingRows },
+          { key: 'done', title: 'Fait', rows: list.done },
+        ].filter((x) => x.rows.length)"
+        :key="s.key"
+        :data-testid="`list-${s.key}`"
+        class="flex flex-col gap-1"
+      >
+        <h2 class="section-label">{{ s.title }}</h2>
+        <ul class="flex flex-col gap-1">
+          <li v-for="r in s.rows" :key="r.date">
+            <button
+              type="button"
+              :data-testid="`row-${r.date}`"
+              class="hover-tint flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-1 text-left"
+              @click="open(r.date)"
+            >
+              <DayDot :mark="s.key === 'upcoming' ? 'planned' : 'done'" :icon="iconOf(r.subject)" />
+              <span class="min-w-0 flex-1">
+                <span
+                  data-testid="row-title"
+                  class="line-clamp-2"
+                  :class="{ 'font-semibold': s.key !== 'upcoming' }"
+                  >{{ rowTitle(r) }}</span
+                >
+                <span v-if="r.sub" class="line-clamp-2 text-sm text-muted-foreground">{{
+                  r.sub
+                }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <Button
+          v-if="s.key === 'upcoming' && hasMore"
+          type="button"
+          variant="outline"
+          size="xl"
+          data-testid="list-more"
+          class="self-start"
+          @click="showMore"
         >
-          <h2 class="section-label">{{ s.title }}</h2>
-          <ul class="flex flex-col gap-1">
-            <li v-for="r in s.rows" :key="r.date">
-              <button
-                type="button"
-                :data-testid="`row-${r.date}`"
-                class="hover-tint cursor-pointer flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-1 text-left"
-                @click="open(r.date)"
-              >
-                <DayDot
-                  :mark="s.key === 'upcoming' ? 'planned' : s.key === 'done' ? 'done' : todayMark"
-                  :icon="iconOf(r.subject)"
-                />
-                <span class="min-w-0 flex-1">
-                  <span
-                    data-testid="row-title"
-                    class="line-clamp-2"
-                    :class="{ 'font-semibold': s.key !== 'upcoming' }"
-                    >{{ rowTitle(r) }}</span
-                  >
-                  <span v-if="r.sub" class="line-clamp-2 text-sm text-muted-foreground">{{
-                    r.sub
-                  }}</span>
-                </span>
-              </button>
-            </li>
-          </ul>
-          <Button
-            v-if="s.key === 'upcoming' && hasMore"
-            type="button"
-            variant="outline"
-            size="xl"
-            data-testid="list-more"
-            class="self-start"
-            @click="showMore"
-          >
-            Voir la suite
-          </Button>
-        </section>
-        <p
-          v-if="!list.upcoming.length && !list.today && !list.done.length"
-          class="text-muted-foreground"
-        >
-          Rien pour l'instant.
-        </p>
-      </template>
+          Voir la suite
+        </Button>
+      </section>
+
+      <p v-if="held" data-testid="held-line" class="text-muted-foreground">{{ held }}</p>
+
+      <ListLink
+        v-if="programme !== null"
+        data-testid="programme-banner"
+        class="mt-auto"
+        :to="{ name: 'programme' }"
+        title="Voir le programme"
+        :sub="programme"
+      />
     </template>
   </section>
 </template>

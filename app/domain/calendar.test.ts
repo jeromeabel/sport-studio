@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import {
   calendarList,
+  calendarMonth,
   calendarRange,
   calendarWeeks,
   dayDone,
@@ -290,5 +291,57 @@ describe("calendarList", () => {
       sub: "Fait",
       subject: { kind: "activity", activity: "velo" },
     });
+  });
+});
+
+describe("calendarMonth", () => {
+  const a = input(withProgramme("2026-11-02"));
+
+  test("mois courant par défaut : semaines entières, jours voisins marqués `outside`", () => {
+    const m = calendarMonth(a);
+    expect(m.month).toBe("2026-11");
+    expect(m.label).toBe("Novembre 2026");
+    expect(m.weeks.map((w) => w.monday)).toEqual([
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+    ]);
+    for (const w of m.weeks) expect(w.days).toHaveLength(7);
+    expect(m.weeks[0]!.days.map((d) => d.outside)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    const today = m.weeks.at(-1)!.days[0]!;
+    expect(today).toMatchObject({ date: TODAY, isToday: true, outside: false });
+  });
+
+  test("mois voisins bornés par la plage du calendrier", () => {
+    // Plage : du 2 novembre au 20 décembre.
+    expect(calendarMonth(a)).toMatchObject({ prev: null, next: "2026-12" });
+    expect(calendarMonth(a, "2026-12")).toMatchObject({
+      month: "2026-12",
+      label: "Décembre 2026",
+      prev: "2026-11",
+      next: null,
+    });
+  });
+
+  test("mois hors plage ou mal écrit : le mois courant", () => {
+    expect(calendarMonth(a, "2030-01").month).toBe("2026-11");
+    expect(calendarMonth(a, "décembre").month).toBe("2026-11");
+  });
+
+  test("marques : les mêmes que la grille continue", () => {
+    const m = calendarMonth(input(withProgramme("2026-11-02"), [seance("2026-11-02")]));
+    const day = m.weeks.flatMap((w) => w.days).find((d) => d.date === "2026-11-02")!;
+    expect(day.mark).toBe("done");
   });
 });

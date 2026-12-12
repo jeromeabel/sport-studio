@@ -415,12 +415,15 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   await step("calendrier", async () => {
     await go("/calendrier");
     await shot("calendrier");
-    await go("/calendrier?vue=liste");
-    await shot("calendrier-liste");
     const more = page.getByTestId("list-more");
     if (await more.isVisible()) {
       await more.click();
-      await shot("calendrier-liste-suite");
+      await shot("calendrier-suite");
+    }
+    const prev = page.getByTestId("month-prev");
+    if (await prev.isEnabled()) {
+      await prev.click();
+      await shot("calendrier-mois-precedent");
     }
   });
 
