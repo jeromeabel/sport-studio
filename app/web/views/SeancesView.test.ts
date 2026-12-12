@@ -81,6 +81,15 @@ describe("SeancesView (page « Exercices »)", () => {
     const w = await mountView();
     expect(w.find("[data-testid=back]").exists()).toBe(false);
     expect(w.get("[data-testid=programme-link]").attributes("href")).toBe("/programme");
+    // Lot 14d : où on en est, pas « Les semaines à venir » ; la section s'appelle « Catalogue ».
+    expect(w.get("[data-testid=programme-link]").text()).not.toContain("Les semaines à venir");
+    expect(w.get("[data-testid=programme-link]").text()).toMatch(
+      /Semaine \d+ sur \d+|Commence le|Terminé/,
+    );
+    expect(w.get("[data-testid=hub-exos] h2").text()).toBe("Catalogue");
+    expect(w.findAll("[data-testid=exo-link] [data-testid=posture-slot]").length).toBeGreaterThan(
+      0,
+    );
   });
 
   test("favorites d'abord, marquées d'une étoile ; plus de puce « Favoris »", async () => {

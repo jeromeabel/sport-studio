@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Bundle } from "./bundle";
 import { bundleFixture } from "../test/fixtures/bundle";
 import { estimateMinutes } from "./minutes";
-import { programmeSummary, shortDate } from "./programme-view";
+import { programmeLinkSub, programmeSummary, shortDate } from "./programme-view";
 
 type Programme = NonNullable<Bundle["programme"]>;
 
@@ -143,5 +143,22 @@ describe("programmeSummary", () => {
     const rest: Partial<Bundle> = { ...bundle };
     delete rest.programme;
     expect(programmeSummary({ bundle: rest as Bundle, today: "2026-12-01" })).toBeNull();
+  });
+});
+
+describe("programmeLinkSub", () => {
+  const base = { goal: "Régularité", start: "2026-11-30", weeks: 4 };
+  it("en cours : « Semaine n sur N · objectif »", () => {
+    expect(programmeLinkSub({ ...base, current: 2, phase: "during" })).toBe(
+      "Semaine 2 sur 4 · Régularité",
+    );
+  });
+  it("avant le début : la date de début", () => {
+    expect(programmeLinkSub({ ...base, current: null, phase: "before" })).toBe(
+      "Commence le 30 nov. · Régularité",
+    );
+  });
+  it("après la fin : « Terminé » ; objectif vide : rien après", () => {
+    expect(programmeLinkSub({ ...base, goal: " ", current: null, phase: "after" })).toBe("Terminé");
   });
 });

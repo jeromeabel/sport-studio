@@ -26,11 +26,15 @@ test("Ajuster : à droite de la rangée, min-h-12, pas size xl, même aria-label
   expect(w.get("[data-testid=step]").classes()).toContain("items-start");
 });
 
-test("reserveImage sans posture : un emplacement vide de 64 px", () => {
+test("reserveImage sans posture : un carré de 64 px avec l'icône du type, sans texte", () => {
   const w = mount(StepCard, { props: { item, reserveImage: true } });
   const slot = w.get("[data-testid=posture-slot]");
   expect(slot.classes()).toContain("size-16");
   expect(slot.text()).toBe("");
+  // Lot 14d : plus de retrait vide, un carré `surface-2` avec une icône décorative.
+  expect(slot.classes()).toContain("bg-surface-2");
+  expect(slot.find("svg").exists()).toBe(true);
+  expect(slot.attributes("aria-hidden")).toBe("true");
 });
 
 test("sans reserveImage et sans posture : pas d'emplacement", () => {

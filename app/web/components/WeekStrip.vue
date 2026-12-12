@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Component } from "vue";
+import { computed, type Component } from "vue";
 import DayDot, { MARK_TEXT } from "./DayDot.vue";
 
 export type StripDay = {
@@ -12,7 +12,9 @@ export type StripDay = {
   mark: "done" | "planned" | "dropped" | "none";
 };
 
-defineProps<{ days: StripDay[]; selected: string }>();
+const props = defineProps<{ days: StripDay[]; selected: string }>();
+/** Semaine sans rien de prévu ni de fait : tuiles basses, sans la ligne des marques. */
+const bare = computed(() => props.days.every((d) => d.mark === "none"));
 const emit = defineEmits<{ select: [date: string] }>();
 
 const textOf = (d: StripDay): string =>
@@ -22,7 +24,8 @@ const textOf = (d: StripDay): string =>
 <template>
   <!--
     Tuiles (lot 14a) : numéro, jour en trois lettres, marque d'état. Jour choisi = tuile inversée ;
-    aujourd'hui = point d'accent près du numéro.
+    aujourd'hui = jour en gras à l'accent et point d'accent près du numéro (sur la tuile inversée :
+    à l'encre de la tuile).
     ≥ 48 px par jour à 360 px : l'accueil a p-4 (328 px utiles) ; la bande déborde de 10 px de
     chaque côté (348 px) et l'écart tombe à 2 px : (348 − 6 × 2) / 7 = 48 px.
   -->
@@ -32,8 +35,9 @@ const textOf = (d: StripDay): string =>
         type="button"
         :data-testid="`day-${d.key}`"
         :aria-current="d.date === selected ? 'page' : d.isToday ? 'date' : undefined"
-        class="flex min-h-20 w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-250"
+        class="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-250"
         :class="[
+          bare ? 'min-h-14' : 'min-h-20',
           d.date === selected
             ? 'bg-select text-select-foreground'
             : 'hover-tint bg-surface text-foreground',
@@ -46,16 +50,27 @@ const textOf = (d: StripDay): string =>
           <span
             v-if="d.isToday"
             data-testid="today-dot"
-            class="absolute -top-0.5 -right-1.5 size-1 rounded-full bg-accent"
+            class="absolute -top-0.5 -right-2 size-1.5 rounded-full"
+            :class="d.date === selected ? 'bg-select-foreground' : 'bg-accent'"
             aria-hidden="true"
           />
         </span>
         <span
+          data-testid="day-key"
           class="text-xs uppercase"
-          :class="d.date === selected ? '' : 'text-muted-foreground'"
+          :class="[
+            d.isToday ? 'font-bold' : '',
+            d.date === selected ? '' : d.isToday ? 'text-accent' : 'text-muted-foreground',
+          ]"
           >{{ d.key }}</span
         >
-        <DayDot class="mt-1" :mark="d.mark" :icon="d.icon" :inverted="d.date === selected" />
+        <DayDot
+          v-if="!bare"
+          class="mt-1"
+          :mark="d.mark"
+          :icon="d.icon"
+          :inverted="d.date === selected"
+        />
         <span class="sr-only">{{ textOf(d) }}</span>
       </button>
     </li>

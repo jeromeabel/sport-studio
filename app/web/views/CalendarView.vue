@@ -248,7 +248,7 @@ watch(view, (v) => {
           :data-testid="`list-${s.key}`"
           class="flex flex-col gap-1"
         >
-          <h2 class="text-base font-semibold text-muted-foreground">{{ s.title }}</h2>
+          <h2 class="section-label">{{ s.title }}</h2>
           <ul class="flex flex-col gap-1">
             <li v-for="r in s.rows" :key="r.date">
               <button

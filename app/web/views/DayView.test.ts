@@ -670,9 +670,9 @@ describe("DayView", () => {
     test("jour hors programme, avant le premier jour du journal : bande présente, marques vides", async () => {
       const { w } = await mountDay("2026-06-10");
       expect(strip(w).findAll("button")).toHaveLength(7);
-      const marks = w.findAll("[data-testid=week-strip] [data-mark]");
-      expect(marks).toHaveLength(7);
-      for (const m of marks) expect(m.attributes("data-mark")).toBe("none");
+      // Lot 14d : une semaine sans aucune marque ne garde pas la ligne des marques (tuiles basses).
+      expect(w.findAll("[data-testid=week-strip] [data-mark]")).toHaveLength(0);
+      for (const b of strip(w).findAll("button")) expect(b.classes()).toContain("min-h-14");
       expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-mer");
     });
 

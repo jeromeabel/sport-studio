@@ -58,7 +58,7 @@ const lineIcon = (l: WeeklyLine) =>
       </div>
 
       <section v-if="summary.phase !== 'after'" class="flex flex-col gap-1">
-        <h2 class="text-sm font-semibold text-muted-foreground">Chaque semaine</h2>
+        <h2 class="section-label">Chaque semaine</h2>
         <ul class="flex flex-col divide-y divide-border">
           <li
             v-for="l in summary.weekly"
@@ -83,7 +83,7 @@ const lineIcon = (l: WeeklyLine) =>
       </section>
 
       <section v-if="summary.changes.length > 0" class="flex flex-col gap-1">
-        <h2 class="text-sm font-semibold text-muted-foreground">Ce qui change</h2>
+        <h2 class="section-label">Ce qui change</h2>
         <ul class="flex flex-col divide-y divide-border">
           <li
             v-for="c in summary.changes"
@@ -98,7 +98,7 @@ const lineIcon = (l: WeeklyLine) =>
       </section>
 
       <section v-if="summary.rules.length > 0" class="flex flex-col gap-1">
-        <h2 class="text-sm font-semibold text-muted-foreground">Règles</h2>
+        <h2 class="section-label">Règles</h2>
         <div class="flex flex-col divide-y divide-border">
           <details v-for="r in summary.rules" :key="r.title" data-testid="regle" class="group">
             <summary

@@ -209,6 +209,19 @@ body {
   }
 }
 
+/*
+ * Titre de section (lot 14d) : petites capitales atténuées. Phases d'une séance, sections de
+ * l'accueil et du calendrier, groupes des paramètres, libellés des tuiles de faits : un seul dessin.
+ */
+@utility section-label {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
 /* Plaque papier : l'encre, le contour et l'anneau du papier, quel que soit le mode. */
 .plate {
   --foreground: var(--plate-foreground);

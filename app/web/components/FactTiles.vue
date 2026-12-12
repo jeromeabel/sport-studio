@@ -6,14 +6,20 @@ defineProps<{ facts: SeanceFact[] }>();
 </script>
 
 <template>
-  <dl v-if="facts.length > 0" data-testid="facts" class="grid grid-cols-3 gap-2">
+  <!-- Deux faits : deux colonnes, jamais de troisième colonne vide. -->
+  <dl
+    v-if="facts.length > 0"
+    data-testid="facts"
+    class="grid gap-2"
+    :class="facts.length === 2 ? 'grid-cols-2' : 'grid-cols-3'"
+  >
     <div
       v-for="f in facts"
       :key="f.id"
       :data-testid="`fact-${f.id}`"
       class="flex min-w-0 flex-col-reverse gap-0.5 rounded-xl bg-surface p-3"
     >
-      <dt class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <dt class="section-label">
         {{ f.label }}
       </dt>
       <dd class="truncate text-base font-bold">{{ f.value }}</dd>

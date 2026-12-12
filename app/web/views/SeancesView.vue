@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import ExoThumb from "@/components/ExoThumb.vue";
 import ListLink from "@/components/ListLink.vue";
 import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ChevronRight } from "@lucide/vue";
+import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
 import { exoGroups, hubFilters, hubSeances, seanceCardSub, type HubFilter } from "../../domain/hub";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
 import { seanceCover } from "../lib/covers";
@@ -18,6 +20,10 @@ const { favorites } = useFavorites();
 const filter = ref<HubFilter>("toutes");
 const programme = computed(() => store.bundle?.programme ?? null);
 const seances = computed(() => store.bundle?.seances ?? []);
+const programmeSub = computed(() => {
+  const s = store.bundle ? programmeSummary({ bundle: store.bundle, today: store.today }) : null;
+  return s ? programmeLinkSub(s) : "";
+});
 
 const filterLabel = (f: HubFilter): string =>
   f === "toutes" ? "Toutes" : f === "autres" ? OTHER_GROUP_LABEL : SEANCE_TYPE_LABEL[f];
@@ -47,7 +53,7 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
       :to="{ name: 'programme' }"
       data-testid="programme-link"
       title="Programme"
-      sub="Les semaines à venir"
+      :sub="programmeSub"
     />
 
     <section v-if="seances.length" data-testid="hub-seances" class="flex flex-col gap-3">
@@ -80,7 +86,7 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
     </section>
 
     <section v-if="groups.length" data-testid="hub-exos" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">Exercices</h2>
+      <h2 class="text-lg font-bold">Catalogue</h2>
       <details
         v-for="g in groups"
         :key="g.type"
@@ -102,9 +108,10 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
             <RouterLink
               :to="{ name: 'exercice', params: { slug: e.slug } }"
               data-testid="exo-link"
-              class="hover-tint flex min-h-12 items-center rounded-xl px-2 py-2"
+              class="hover-tint flex min-h-14 items-center gap-3 rounded-xl px-2 py-1"
             >
-              {{ e.name }}
+              <ExoThumb small :image="e.postures[0]?.image" :type="e.type" />
+              <span class="min-w-0 flex-1">{{ e.name }}</span>
             </RouterLink>
           </li>
         </ul>

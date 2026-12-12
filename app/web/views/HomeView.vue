@@ -41,7 +41,7 @@ function onSelect(date: string): void {
       <div class="flex flex-col gap-3">
         <p class="text-xl font-semibold">Aucune séance pour l'instant.</p>
         <p class="text-muted-foreground">
-          Les séances viennent de l'ordinateur, dans un fichier <code>bundle.zip</code>.
+          Importe le fichier des séances préparé sur l'ordinateur.
         </p>
         <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
           >Importer les séances</Button

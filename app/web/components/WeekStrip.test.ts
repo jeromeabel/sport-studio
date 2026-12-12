@@ -69,7 +69,28 @@ describe("WeekStrip", () => {
     const b = v.find('[data-testid="day-lun"]');
     expect(b.text()).toContain("01");
     expect(b.text()).toContain("lun");
-    expect(b.classes()).toContain("min-h-20");
+    // Lot 14d : semaine sans aucune marque = tuile basse (56 px, toujours ≥ 48 px), sans marque.
+    expect(b.classes()).toContain("min-h-14");
+    expect(b.find("[data-mark]").exists()).toBe(false);
+  });
+
+  test("une marque dans la semaine : tuiles hautes, une marque par jour", () => {
+    const v = mount(WeekStrip, { props: { days: [day("done", 0), day("none", 1)], selected: "" } });
+    const tiles = v.findAll("button");
+    for (const t of tiles) expect(t.classes()).toContain("min-h-20");
+    expect(v.findAll("[data-mark]")).toHaveLength(2);
+  });
+
+  test("aujourd'hui : jour en gras à l'accent, point à l'encre de la tuile quand il est choisi", () => {
+    const days = [{ ...day("done", 0), isToday: true }, day("none", 1)];
+    const v = mount(WeekStrip, { props: { days, selected: "" } });
+    const key = v.findAll('[data-testid="day-key"]')[0]!;
+    expect(key.classes()).toContain("font-bold");
+    expect(key.classes()).toContain("text-accent");
+    expect(v.get('[data-testid="today-dot"]').classes()).toContain("bg-accent");
+    const s = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
+    expect(s.findAll('[data-testid="day-key"]')[0]!.classes()).not.toContain("text-accent");
+    expect(s.get('[data-testid="today-dot"]').classes()).toContain("bg-select-foreground");
   });
 
   test("aujourd'hui reste en gras quand il est le jour choisi", () => {

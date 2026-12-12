@@ -27,7 +27,7 @@ const lines = computed(() => {
 
 <template>
   <div v-if="lines.length" data-testid="also" class="flex flex-col gap-2">
-    <h2 class="text-base font-semibold text-muted-foreground">Aussi ce jour-là</h2>
+    <h2 class="section-label">Aussi ce jour-là</h2>
     <!-- Fait : carte inversée, comme les mini-cartes faites. -->
     <div
       v-for="l in lines"

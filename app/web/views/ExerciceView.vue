@@ -45,7 +45,7 @@ const kit = computed(() => (exo.value ? formatKit(exo.value.equipment, exo.value
       </div>
 
       <section v-if="exo.cues.length" data-testid="cues" class="flex flex-col gap-2">
-        <h2 class="text-base font-semibold text-muted-foreground">Repères</h2>
+        <h2 class="section-label">Repères</h2>
         <ul class="flex list-disc flex-col gap-1 pl-5 text-lg">
           <li v-for="c in exo.cues" :key="c">{{ c }}</li>
         </ul>
