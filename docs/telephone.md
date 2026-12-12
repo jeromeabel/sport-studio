@@ -36,17 +36,17 @@ la même forme une fois la séance faite ou arrêtée.
 | En cours | « Reprendre » | |
 | Faite : « Faite · 32 min » | | « Ajouter une note » |
 | Arrêtée : « Arrêtée · 4 sur 9 » | « Reprendre » | « Ajouter une note » |
-| Pas aujourd'hui (atténuée) | | « Finalement, je la fais » |
+| Pas aujourd'hui ou reportée (atténuée) | | ⇄ « Modifier » |
 | Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
 | Rien de prévu | | « Autre chose » |
 
-**Modifier** (⇄) ouvre une feuille de trois choix : « Reporter à demain » (ou « Reporter à <jour> » : le premier jour libre de la semaine ; absent s'il n'y en a pas), « Changer de séance » (la liste « Autre chose ») et « Pas aujourd'hui ».
+**Modifier** (⇄) est le seul bouton pour changer d'avis. Il ouvre une feuille de trois choix : « Reporter à demain » (ou « Reporter à <jour> » : le premier jour libre de la semaine ; absent s'il n'y en a pas), « Changer de séance » (la liste « Autre chose ») et « Pas aujourd'hui ». Sur une séance retirée ou reportée, la même feuille propose « Remettre aujourd'hui » à la place de « Pas aujourd'hui ».
 
 Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 
-- **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, atténuée ; « Finalement, je la fais »
-  efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
-  la semaine, une ligne propose « La mettre <jour> » ; « <Jour> est libre » dit pourquoi.
+- **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, atténuée ; « Modifier » →
+  « Remettre aujourd'hui » efface le geste, « Reporter à <jour> » la place au premier jour libre de
+  la semaine. Le jour n'est jamais « manqué ».
 - **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. Le bouton « Calendrier » est en tête de l'accueil.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
@@ -121,8 +121,11 @@ l'accueil, avec les gestes qui ont du sens pour ce jour.
 | --- | --- |
 | Passé, prévu | « Je l'ai faite » (déclarée à cette date), ⇄ « Modifier » : « Changer de séance », « Pas faite » (le titre de la carte ouvre la séance) |
 | À venir, prévu | « Modifier » : « Reporter… », « Changer de séance », « Pas ce jour-là » (« Ne change que ce jour. ») ; pas de « Commencer » |
-| Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; « Pas faite finalement » pour une séance déclarée |
-| Pas ce jour-là | « Finalement, je la fais » |
+| Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; pour une séance déclarée, « Modifier » : « Marquer non faite » |
+| Pas ce jour-là | « Modifier » : « Reporter… » (jour à venir), « Changer de séance », « Remettre ce jour-là » |
+
+Le bouton « Imprimer » de ce jour est une option : Paramètres → Impression → « Bouton « Imprimer »
+sur chaque jour » (décoché par défaut).
 
 Sous la carte, « Aussi ce jour-là » : les autres séances et activités faites ce jour. Hors
 programme (avant le début, après la fin), la page ne montre que ce qui a été fait.
