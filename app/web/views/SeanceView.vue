@@ -294,7 +294,7 @@ async function resetAdjust(): Promise<void> {
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
+  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 p-4">
     <ViewHeader
       v-if="!seance"
       title="Séance introuvable."
@@ -365,7 +365,7 @@ async function resetAdjust(): Promise<void> {
       <div
         v-if="plan.length > 0 && (isToday || inProgress)"
         data-testid="seance-foot"
-        class="sticky bottom-0 -mx-4 flex flex-wrap gap-2 bg-background px-4 pt-2 pb-4"
+        class="sticky bottom-0 -mx-4 mt-auto -mb-4 flex flex-wrap gap-2 bg-background px-4 pt-2 pb-4"
       >
         <!-- Une seule rangée : « Déjà fait » en contour à gauche, le bouton plein prend le reste. -->
         <Button
@@ -409,7 +409,7 @@ async function resetAdjust(): Promise<void> {
           plan.length > 0 &&
           (canDeclarePast || (mode === 'future' && replacesSeance && !plannedThere))
         "
-        class="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
+        class="sticky bottom-0 -mx-4 mt-auto -mb-4 flex flex-col gap-2 bg-background px-4 pt-2 pb-4"
       >
         <Button
           v-if="canDeclarePast"

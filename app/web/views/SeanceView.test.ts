@@ -198,6 +198,9 @@ describe("SeanceView", () => {
     const ids = foot.findAll("button").map((b) => b.attributes("data-testid"));
     expect(ids).toEqual(["already-done", "seance-start"]);
     expect(foot.get("[data-testid=seance-start]").classes()).toContain("flex-1");
+    // Séance courte sur écran haut : le pied reste collé en bas de la page.
+    expect(foot.classes()).toContain("mt-auto");
+    expect(foot.element.parentElement!.classList.contains("min-h-dvh")).toBe(true);
     expect(foot.findAll('[data-variant="default"]')).toHaveLength(1);
   });
 
