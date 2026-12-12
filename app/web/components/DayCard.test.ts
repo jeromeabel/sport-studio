@@ -63,7 +63,7 @@ describe("DayCard", () => {
   test("titre long à côté de la couverture : palier Title, titre court : Headline", () => {
     const long = show({ state: "planned", subject: { ...seance, title: "Mobilité du matin" } });
     expect(long.find('[data-testid="card-title"]').classes()).toContain("text-lg");
-    const short = show({ state: "planned", subject: seance });
+    const short = show({ state: "planned", subject: { ...seance, title: "Renfo" } });
     expect(short.find('[data-testid="card-title"]').classes()).toContain("text-xl");
   });
 
@@ -90,16 +90,26 @@ describe("DayCard", () => {
     ).toBe("Activité du jour");
   });
 
-  // Lot 14b : la carte faite n'est plus inversée ; la couverture passe sur une petite plaque.
-  test("faite, retirée, décalée : couverture sur une petite plaque papier arrondie", () => {
-    for (const c of [CARDS[4]!, CARDS[6]!, CARDS[7]!]) {
-      const w = show(c);
-      expect(w.find('[data-testid="day-card"]').classes()).not.toContain("plate");
-      const cover = w.find('[data-testid="card-cover"]');
-      expect(cover.classes()).toEqual(
-        expect.arrayContaining(["bg-plate", "size-20", "rounded-xl"]),
-      );
+  // Lot 14e : même plaque, même couverture, même rangée d'actions dans tous les états.
+  test("tous les états d'une séance : plaque papier, même couverture au même cadrage", () => {
+    const style = (c: Card) =>
+      show(c).find('[data-testid="card-cover"] img').attributes("style") ?? "";
+    for (const c of CARDS.filter((x) => "subject" in x && x.subject.kind === "seance")) {
+      expect(show(c).classes()).toContain("plate");
+      expect(style(c)).toBe(style(CARDS[1]!));
     }
+    expect(style(CARDS[1]!)).toContain("height: 208px");
+  });
+
+  test("arrêtée : « Reprendre » et la note en icône sur la même rangée", async () => {
+    const w = show(CARDS[5]!);
+    expect(labels(w)).toEqual(["Reprendre", "Ajouter une note"]);
+    const note = w.find('[data-testid="card-note"]');
+    expect(note.classes()).toContain("size-12");
+    expect(note.find("span").classes()).toContain("sr-only");
+    expect(note.element.parentElement).toBe(full(w)[0]!.element.parentElement);
+    await note.trigger("click");
+    expect(w.emitted("note")).toHaveLength(1);
   });
 
   test("prévue : le titre émet view, aucun bouton Voir", async () => {
@@ -143,12 +153,11 @@ describe("DayCard", () => {
     expect(full(w)).toHaveLength(0);
   });
 
-  test("faite : surface à contour, pastille « fait » inversée, note en contour, aucun bouton plein", () => {
+  test("faite : plaque papier, pastille « fait » inversée, note en contour, aucun bouton plein", () => {
     const w = show(CARDS[4]!);
-    expect(w.classes()).toEqual(expect.arrayContaining(["bg-surface", "border", "border-border"]));
-    expect(w.classes()).not.toContain("bg-foreground");
+    expect(w.classes()).toContain("plate");
     expect(w.find('[data-testid="card-done-mark"]').classes()).toEqual(
-      expect.arrayContaining(["bg-foreground", "text-background"]),
+      expect.arrayContaining(["bg-foreground", "text-plate"]),
     );
     expect(w.find('[data-testid="card-summary"]').text()).toMatch(/^Faite · /);
     expect(labels(w)).toEqual(["Ajouter une note"]);
@@ -161,17 +170,7 @@ describe("DayCard", () => {
   test("arrêtée avec reprise : « Reprendre » court, l'exercice dans le résumé", () => {
     const w = show(CARDS[5]!);
     expect(full(w).map((b) => b.text())).toEqual(["Reprendre"]);
-    expect(w.find('[data-testid="card-summary"]').text()).toBe("Arrêtée · exercice 5 sur 6");
-  });
-
-  // Lot 14d (revue n° 2) : hauteur fixe, figure entière, ancrée en bas à droite.
-  test("grande couverture : hauteur fixe, object-contain en bas, jamais recadrée", () => {
-    const cover = show({ state: "planned", subject: seance }).find('[data-testid="card-cover"]');
-    expect(cover.classes()).toEqual(expect.arrayContaining(["h-46", "bottom-0", "right-0"]));
-    expect(cover.classes()).not.toContain("inset-y-0");
-    expect(cover.find("img").classes()).toEqual(
-      expect.arrayContaining(["object-contain", "object-bottom"]),
-    );
+    expect(w.find('[data-testid="card-summary"]').text()).toBe("Arrêtée · 5 sur 6");
   });
 
   // Lot 14d (revue n° 5) : une action secondaire se lit par son contour.
@@ -185,9 +184,9 @@ describe("DayCard", () => {
     }
   });
 
-  // Lot 14d (revue n° 7) : 56 px sur la plaque, 64 px en pleine largeur.
-  test("bouton plein : min-h-14 sur la plaque, primary-action ailleurs", () => {
-    expect(full(show({ state: "planned", subject: seance }))[0]!.classes()).toContain("min-h-14");
+  // Lot 14d (revue n° 7) : 48 px sur la plaque (comme l'icône voisine), 64 px en pleine largeur.
+  test("bouton plein : min-h-12 sur la plaque, primary-action ailleurs", () => {
+    expect(full(show({ state: "planned", subject: seance }))[0]!.classes()).toContain("min-h-12");
     expect(full(show({ state: "planned", subject: activity }))[0]!.classes()).toContain("min-h-16");
   });
 

@@ -64,8 +64,8 @@
   --plate-raised: oklch(0.86 0.01 75); /* #d5d0ca : fond d'un bouton d'icône posé sur la plaque */
   --plate-ring: oklch(0.45 0.115 45); /* #873c14 */
   /* Bouton plein posé sur la plaque : la paire d'accent du thème clair, dans les deux thèmes. */
-  --plate-accent: oklch(0.45 0.115 45); /* #873c14 */
-  --plate-accent-foreground: #ffffff;
+  --plate-action: oklch(0.63 0.16 50); /* #d36614 */
+  --plate-action-foreground: oklch(0.17 0.02 50); /* #160d07 */
   --radius: 1rem;
   --duration-fast: 100ms;
   --duration-state: 200ms;
@@ -229,8 +229,8 @@ body {
   --border-strong: var(--plate-border-strong);
   --surface-2: var(--plate-raised);
   --ring: var(--plate-ring);
-  --accent: var(--plate-accent);
-  --accent-foreground: var(--plate-accent-foreground);
+  --accent: var(--plate-action);
+  --accent-foreground: var(--plate-action-foreground);
   background: var(--plate);
   color: var(--plate-foreground);
 }

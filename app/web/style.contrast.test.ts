@@ -189,19 +189,16 @@ describe("plaque papier (couvertures)", () => {
     expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
     expect(ratio(t["--plate-ring"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
   });
-  it("bouton plein sur la plaque : la paire d'accent du clair, texte ≥ 4,5:1, fond ≥ 3:1", () => {
-    const light = resolve("light");
-    expect(t["--plate-accent"]).toBe(light["--accent"]);
-    expect(t["--plate-accent-foreground"]).toBe(light["--accent-foreground"]);
-    expect(ratio(t["--plate-accent-foreground"]!, t["--plate-accent"]!)).toBeGreaterThanOrEqual(
+  it("bouton plein sur la plaque : orange à texte d'encre, texte ≥ 4,5:1, fond ≥ 3:1", () => {
+    expect(ratio(t["--plate-action-foreground"]!, t["--plate-action"]!)).toBeGreaterThanOrEqual(
       4.5,
     );
-    expect(ratio(t["--plate-accent"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--plate-action"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
   });
   it(".plate remet l'accent à sa paire de plaque", () => {
     const rule = /\.plate\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(rule).toContain("--accent: var(--plate-accent)");
-    expect(rule).toContain("--accent-foreground: var(--plate-accent-foreground)");
+    expect(rule).toContain("--accent: var(--plate-action)");
+    expect(rule).toContain("--accent-foreground: var(--plate-action-foreground)");
   });
 });
 

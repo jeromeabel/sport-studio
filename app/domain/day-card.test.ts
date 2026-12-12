@@ -185,12 +185,8 @@ describe("dayCard", () => {
       plan: [],
       state: { stepIndex: 3, finished: false },
     };
-    expect(cardSummary(card([stopped], { session }), "today", true)).toBe(
-      "Arrêtée · exercice 4 sur 9",
-    );
-    expect(cardSummary(card([stopped]), "today", true)).toBe(
-      "Arrêtée · 12 min · 4 exercices sur 9",
-    );
+    expect(cardSummary(card([stopped], { session }), "today", true)).toBe("Arrêtée · 4 sur 9");
+    expect(cardSummary(card([stopped]), "today", true)).toBe("Arrêtée · 12 min");
     const done = seanceEntry({
       steps: steps(9).map((s, i) => ({
         id: s.id,
@@ -198,7 +194,8 @@ describe("dayCard", () => {
         state: i < 4 ? "done" : "skipped",
       })),
     });
-    expect(cardSummary(card([done]), "today", true)).toBe("Faite · 32 min · 4 exercices sur 9");
+    expect(cardSummary(card([done]), "today", true)).toBe("Faite · 32 min");
+    expect(cardSummary(card([done]))).toBe("Faite · 32 min · 4 exercices sur 9");
     const replaced: DayCard = {
       state: "done",
       subject: { kind: "activity", label: "Vélo" },

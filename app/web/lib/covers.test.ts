@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEANCE_TYPES } from "../../domain/schema";
-import { coverFamily, seanceCover } from "./covers";
+import { cardFrame, coverFamily, seanceCover } from "./covers";
 
 describe("couvertures de séance", () => {
   it("chaque type de séance a sa famille et son image", () => {
@@ -19,6 +19,11 @@ describe("couvertures de séance", () => {
     expect(coverFamily({ type: "mobilite", daily: false })).toBe("mobilite");
     // `daily` ne change que la mobilité.
     expect(coverFamily({ type: "renfo", daily: true })).toBe("renfo");
+  });
+  it("carte du jour : chaque famille a son cadrage, assez haut pour remplir la carte", () => {
+    for (const t of SEANCE_TYPES) expect(cardFrame({ type: t })!.height, t).toBeGreaterThan(140);
+    expect(cardFrame({ type: "cardio" })!.bottom).toBeLessThan(0);
+    expect(cardFrame({})).toBeNull();
   });
   it("séance sans type : pas de couverture", () => {
     expect(coverFamily({})).toBeNull();

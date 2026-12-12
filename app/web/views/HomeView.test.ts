@@ -514,7 +514,7 @@ describe("HomeView", () => {
     expect(card(w).attributes("data-state")).toBe("stopped");
     expect(full(w)).toHaveLength(1);
     expect(full(w)[0]!.text()).toBe("Reprendre");
-    expect(card(w).get("[data-testid=card-summary]").text()).toBe("Arrêtée · exercice 2 sur 2");
+    expect(card(w).get("[data-testid=card-summary]").text()).toBe("Arrêtée · 2 sur 2");
     expect(w.find("[data-testid=session]").exists()).toBe(false);
     await full(w)[0]!.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));

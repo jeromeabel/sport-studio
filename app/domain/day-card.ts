@@ -309,18 +309,23 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       return join([
         card.subject.kind === "activity" ? "Fait" : "Faite",
         card.minutes !== undefined && `${card.minutes} min`,
-        card.done !== undefined && card.of !== undefined && doneOf(card.done, card.of),
+        // Court : la durée suffit ; sans durée, le compte seul.
+        card.done !== undefined &&
+          card.of !== undefined &&
+          (!short
+            ? doneOf(card.done, card.of)
+            : card.minutes === undefined && `${card.done} sur ${card.of}`),
         !short && card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     case "stopped":
       if (short && card.resumeAt !== undefined)
-        return join(["Arrêtée", `exercice ${card.resumeAt} sur ${card.of}`]);
-      return join(["Arrêtée", `${card.minutes} min`, doneOf(card.done, card.of)]);
+        return join(["Arrêtée", `${card.resumeAt} sur ${card.of}`]);
+      return join(["Arrêtée", `${card.minutes} min`, !short && doneOf(card.done, card.of)]);
   }
 }
 
 /** Au-delà, un titre au palier Headline passe à la ligne à côté de la couverture (360 px). */
-export const CARD_TITLE_HEADLINE_MAX = 11;
+export const CARD_TITLE_HEADLINE_MAX = 9;
 
 /** Palier du titre de la carte illustrée : Headline s'il tient sur une ligne, sinon Title. */
 export function cardTitleTier(title: string): "headline" | "title" {

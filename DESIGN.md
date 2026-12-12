@@ -131,7 +131,7 @@ existent.
 | Texte atténué / idem | 10,2 / 9,4 / 8,1 | 8,6 / 9,2 / 7,7 | 7 |
 | Texte sur accent | 9,3 | 7,8 | 7 |
 | Contour / idem | 4,5 / 4,1 / 3,5 | 4,0 / 4,3 / 3,6 | 3 |
-| Bouton plein sur plaque papier (`--plate-accent`, la paire d'accent du clair) : texte / fond, fond / plaque | ≥ 4,5 / ≥ 3 | idem | 4,5 / 3 |
+| Bouton plein sur plaque papier (`--plate-action`, orange à texte d'encre) : texte / fond, fond / plaque | ≥ 4,5 / ≥ 3 | idem | 4,5 / 3 |
 | Texte / repos (lecteur) | 14,1 | 14,9 | 12 |
 | Texte atténué / repos | 8,5 | 7,6 | 7 |
 
@@ -211,8 +211,8 @@ chevron droit.
 
 ### Cartes et jours
 - Carte : `--surface`, rayon 16 px, sans ombre.
-- Carte faite (lot 14b) : `--surface` et contour `--border`, pastille de coche inversée devant « Faite · … », petite couverture sur plaque (80 px, rayon 12 px), « Ajouter une note » en contour. Plus de carte inversée.
-- Carte du jour illustrée (lot 14a) : couverture au lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`) à droite, toujours à l'encre sur plaque papier (classe `.plate`, jetons `--plate*`, identiques en sombre et en clair) ; surtitre « Séance du jour », titre, « durée · matériel », bouton plein avec icône. Sans couverture : carte `--surface` avec l'icône de type. Sur la plaque, le bouton plein prend la paire d'accent du thème clair (`--plate-accent`, `--plate-accent-foreground`). Le titre passe au palier Headline s'il tient sur une ligne (11 caractères au plus), sinon au palier inférieur ; le chevron tient au dernier mot.
+- États de la carte du jour (lot 14e) : prévue, arrêtée, faite, retirée et décalée ont le même squelette — plaque papier, surtitre, titre, une ligne de faits (« 8 min · matelas », « Arrêtée · 2 sur 5 », « Faite · 22 min »), même couverture à la même place, une seule rangée d'actions de 48 px (un bouton nommé, puis au plus un carré d'icône : ⇄ « Modifier la séance » ou le carnet « Ajouter une note »). Faite : pastille de coche à l'encre, ni vert, ni badge, ni bouton plein ; « Ajouter une note » en contour prend la place du bouton. Retirée ou décalée : titre et couverture atténués.
+- Carte du jour illustrée (lot 14a) : couverture au lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`) à droite, toujours à l'encre sur plaque papier (classe `.plate`, jetons `--plate*`, identiques en sombre et en clair) ; surtitre « Séance du jour », titre, « durée · matériel », bouton plein avec icône. Sans couverture : carte `--surface` avec l'icône de type. Sur la plaque, le bouton plein est orange à texte d'encre (`--plate-action` #d36614, `--plate-action-foreground`) : l'abricot du sombre n'a que 1,7:1 contre le papier, cet orange garde 3,1:1 et un texte à 5,2:1. La couverture est agrandie et coupée exprès par le bord de la carte, ancrée en bas à droite, avec un cadrage par famille repris de la maquette (`cardFrame`) ; les boutons, opaques, passent dessus. Le titre passe au palier Headline s'il tient sur une ligne (9 caractères au plus), sinon au palier inférieur ; le chevron tient au dernier mot.
 - Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : tuiles `--surface` de 80 px de haut, rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : gras et point d'accent. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
 - Carte retirée ou décalée : titre en `--muted-foreground`, sans barre ; couverture estompée.
 - Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». Un seul contrôle « Modifier » (lot 14b) : bouton ⇄ de 48 px à côté du bouton plein (nom accessible « Modifier la séance »), bouton à contour « Modifier » libellé sur un jour à venir ; il ouvre la feuille `ModifySheet` (« Reporter à demain », « Changer de séance », « Pas aujourd'hui »), aucun choix plein. « Commencer » ouvre la fiche de la séance ; la séance part de la fiche.
@@ -225,7 +225,7 @@ chevron droit.
 - Page « Exercices » (lot 14b) : lien de liste « Programme », grille des séances sur deux colonnes (`SeanceTile` : couverture sur plaque dans un cadre `--surface`, titre, « durée · exos », étoile d'accent pour une favorite, favorites d'abord), puces de type à contour (choisie : inversée), puis le catalogue en groupes repliés par type ; un exercice ouvre sa fiche en lecture seule (`/exercice/:slug`).
 
 - Retour (lot 14d, `BackButton`) : un seul bouton — carré de 48 px à contour, chevron, libellé en `sr-only` (il nomme la vraie page de retour) ; rond plein sur la plaque d'une couverture.
-- Bouton plein : 56 px sur la plaque d'une carte, 64 px en pleine largeur ; texte 20 px réservé à lui, les autres boutons en 16 px demi-gras.
+- Bouton plein : 48 px sur la plaque d'une carte (comme le carré d'icône voisin), 64 px en pleine largeur ; texte 20 px réservé à lui, les autres boutons en 16 px demi-gras.
 - Titre de section (`@utility section-label`) : petites capitales atténuées — phases, « Aussi aujourd'hui », « Bonus », sections du calendrier et du programme, groupes des paramètres, libellés des tuiles de faits. Les surtitres (« Aujourd'hui », « Séance du jour ») restent en minuscules.
 - Vignette d'exercice (`ExoThumb`) : posture sur plaque papier, sinon carré `--surface-2` avec l'icône du type ; même taille dans une même liste.
 - Carte de rangées (paramètres, programme, détail d'une entrée) : `--surface`, rayon 16 px, rangées de 56 px au moins séparées par un filet `--border` ; chevron atténué quand la rangée change d'écran, valeur atténuée à droite sinon.
