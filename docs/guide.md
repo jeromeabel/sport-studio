@@ -103,6 +103,7 @@ portrait par jour de la semaine, sans date : une grille de cartes avec nom, post
 les postures à la même taille ; élément principal, autres séances, activités, puis pause bureau),
 les **fiches séance** (A4 paysage, une page par séance, doses de la semaine) et le **calendrier du
 mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes de sécurité.
+À l'écran, l'aperçu est une feuille blanche, même en thème sombre.
 Dans l'appli : `#/imprimer/jour/lun?semaine=N` (bouton « Imprimer » en bas de la page d'un
 jour, ou « Jours » dans Paramètres → Impression), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
 (bouton Imprimer, ou `Ctrl+P`). Une seule séance : « Imprimer » en haut de sa fiche ouvre `#/imprimer/seances?seance=<séance>` ; sans étape à imprimer, la vue dit « Rien à imprimer pour cette séance. ». Les étapes en pause ne sont jamais imprimées ; seuls les

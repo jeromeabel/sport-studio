@@ -25,17 +25,18 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 
 ## L'accueil : une carte pour le jour
 
-En haut, la date en un seul lien (« Lundi 7 décembre › »), puis la bande de la semaine (une icône de type par jour, le jour
-choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; la date en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
-du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un bouton plein.
+En haut, la date et un bouton « Calendrier », puis la bande de la semaine (une icône de type par jour, le jour
+choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; le bouton en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
+du jour (illustration, nom, « 35 min · matelas »). Elle n'a qu'un bouton plein, orange, et garde
+la même forme une fois la séance faite ou arrêtée.
 
 | État de la carte | Bouton plein | Gestes dessous |
 | --- | --- | --- |
 | Prévue | « Commencer » : ouvre la fiche de la séance, d'où on la lance (activité : « C'est fait ») | ⇄ « Modifier » (le titre de la carte, avec un chevron, ouvre aussi la séance) |
 | En cours | « Reprendre » | |
-| Faite : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
-| Arrêtée : « Arrêtée · 12 min · 4 exercices sur 9 » | « Reprendre à l'exercice 5 » | « Ajouter une note » |
-| Pas aujourd'hui (barrée) | | « Finalement, je la fais » |
+| Faite : « Faite · 32 min » | | « Ajouter une note » |
+| Arrêtée : « Arrêtée · 4 sur 9 » | « Reprendre » | « Ajouter une note » |
+| Pas aujourd'hui (atténuée) | | « Finalement, je la fais » |
 | Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
 | Rien de prévu | | « Autre chose » |
 
@@ -43,10 +44,10 @@ du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un 
 
 Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 
-- **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, barrée ; « Finalement, je la fais »
+- **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, atténuée ; « Finalement, je la fais »
   efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
   la semaine, une ligne propose « La mettre <jour> » ; « <Jour> est libre » dit pourquoi.
-- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. La date en tête de l'accueil ouvre le calendrier.
+- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. Le bouton « Calendrier » est en tête de l'accueil.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
 - Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Bonus » (séances
@@ -82,19 +83,22 @@ activité**. La puce **★ Favoris** filtre.
 
 ## Les séances
 
-Onglet « Exercices » : la carte **Programme** (s'il y en a un), puis les **Séances** en grille
+Onglet « Exercices » : les rangées **Programme** (s'il y en a un) et **Suivi** (« 3 jours tenus sur
+4 cette semaine », vers le calendrier), puis les **Séances** en grille
 illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
 viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
 par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ), en lecture seule.
 
 La fiche d'une séance montre sa couverture, trois repères (durée, exercices, matériel), les étapes
 par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle se lit sans
-« Commencer ». Le calendrier s'ouvre par la date de l'accueil, les données sont sous Paramètres.
+« Commencer ». Le calendrier s'ouvre par le bouton en tête de l'accueil ou par « Suivi », les données sont sous Paramètres.
 
 ## Le calendrier
 
-Le bouton calendrier en tête de l'accueil. Une seule page :
+Le bouton calendrier en tête de l'accueil, ou « Suivi » dans Exercices. Une seule page :
 
+- **Cette semaine** (s'il y a un programme) : « 3 jours tenus sur 4 prévus », une barre d'un segment
+  par jour prévu, et « Et 1 jour en plus » pour un jour tenu hors programme. Ni série, ni badge.
 - **Le mois** : son nom à gauche, ‹ et › à droite (d'un mois à l'autre, du début du programme à sa fin, douze
   semaines de marge au plus de chaque côté). Les jours sont des tuiles ; aujourd'hui est la tuile
   inversée. Chaque jour porte l'icône de son élément principal : pastille pleine = fait, contour =
@@ -104,8 +108,7 @@ Le bouton calendrier en tête de l'accueil. Une seule page :
 - **Fait** : du plus récent au plus ancien.
 - Sur un autre mois, ces listes sont celles de ce mois : un mois passé ne montre que « Fait »,
   un mois à venir que ses jours prévus.
-- La régularité en une phrase (« 3 jours tenus cette semaine · 2 en décembre » ; pour un mois
-  passé, « 5 jours tenus en novembre »), puis « Voir le programme »
+- Sur un mois passé, la régularité en une phrase (« 5 jours tenus en novembre »), puis « Voir le programme »
   (semaine en cours, objectif) vers la page Programme.
 
 
@@ -171,7 +174,7 @@ tant que le programme ne change pas cette dose). « Rétablir la dose prévue »
 qui s'applique.
 
 **Arrêter et reprendre** : une séance arrêtée est écrite telle quelle ; la carte du jour dit
-« Arrêtée · 12 min · 4 exercices sur 9 » et propose « Reprendre à l'exercice 5 ». Une séance
+« Arrêtée · 4 sur 9 » et propose « Reprendre ». Une séance
 laissée ouverte (appli fermée) est retrouvée en cours le jour même, écrite seule un autre jour.
 
 ## Un imprévu
