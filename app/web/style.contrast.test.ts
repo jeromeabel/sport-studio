@@ -194,6 +194,10 @@ describe("plaque papier (couvertures)", () => {
     );
     expect(ratio(t["--plate-action"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
   });
+  it("point d'aujourd'hui (même orange) : ≥ 3:1 sur la tuile et sur la tuile inversée", () => {
+    for (const bg of ["--surface", "--select"])
+      expect(ratio(t["--plate-action"]!, t[bg]!)).toBeGreaterThanOrEqual(3);
+  });
   it(".plate remet l'accent à sa paire de plaque", () => {
     const rule = /\.plate\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("--accent: var(--plate-action)");
