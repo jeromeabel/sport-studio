@@ -377,7 +377,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("modify-change").click();
       await page.getByRole("button", { name: "Ajouter une activité" }).click();
       await page.getByLabel("Nom de l'activité").fill("Footing");
-      await page.getByRole("button", { name: "Fin du repos", exact: true }).click();
+      await page.getByRole("button", { name: "Continuer", exact: true }).click();
       await shot("activite-feuille", false);
       await page.getByRole("button", { name: "C'est fait", exact: true }).click();
       await page.getByTestId("day-card").waitFor({ timeout: 5000 });
