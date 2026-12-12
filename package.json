@@ -31,6 +31,7 @@
     "pull": "tsx app/cli/pull.ts",
     "share": "tsx app/cli/share.ts",
     "backup": "tsx app/cli/backup.ts",
+    "retours": "tsx app/cli/retours.ts",
     "source:add": "tsx app/cli/source-add.ts",
     "source:index": "tsx app/cli/source-index.ts"
   },
