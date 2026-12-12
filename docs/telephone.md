@@ -95,14 +95,17 @@ par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle 
 
 Le bouton calendrier en tête de l'accueil. Une seule page :
 
-- **Le mois** : son nom entre ‹ et › (d'un mois à l'autre, du début du programme à sa fin, douze
+- **Le mois** : son nom à gauche, ‹ et › à droite (d'un mois à l'autre, du début du programme à sa fin, douze
   semaines de marge au plus de chaque côté). Les jours sont des tuiles ; aujourd'hui est la tuile
   inversée. Chaque jour porte l'icône de son élément principal : pastille pleine = fait, contour =
   prévu, contour tireté = pas ce jour-là, rien = rien de prévu. Un jour passé sans rien n'est
   jamais « manqué ». Un tap ouvre la page du jour.
 - **À venir** : les sept prochaines lignes ; « Voir la suite » montre le reste.
 - **Fait** : du plus récent au plus ancien.
-- La régularité en une phrase (jours tenus cette semaine et ce mois), puis « Voir le programme »
+- Sur un autre mois, ces listes sont celles de ce mois : un mois passé ne montre que « Fait »,
+  un mois à venir que ses jours prévus.
+- La régularité en une phrase (« 3 jours tenus cette semaine · 2 en décembre » ; pour un mois
+  passé, « 5 jours tenus en novembre »), puis « Voir le programme »
   (semaine en cours, objectif) vers la page Programme.
 
 
@@ -141,10 +144,11 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
    la phase et la position (« Corps · 2 / 5 »), **☰** (le menu), puis la frise des étapes. Au
    milieu : la posture sur sa plaque claire, le nom de l'exercice, sa dose et une consigne (les
    autres sous ⓘ), puis le minuteur en grands chiffres avec une fine barre qui se vide (ou le
-   nombre de répétitions), et « Série 1 sur 3 ». Sans posture, pas de plaque : les consignes
+   nombre de répétitions), et « Série 1 sur 3 » ; pour un exercice par côté, « Côté gauche · puis
+   droit ». Avant « Démarrer », la durée d'une étape minutée s'affiche déjà, atténuée. Sans posture, pas de plaque : les consignes
    prennent la place. Sur un petit écran, c'est l'image qui rétrécit, jamais le minuteur.
    En bas : un seul bouton plein (« Démarrer », « Série faite », « Pause », « Reprendre »,
-   « Passer le repos ») et, dessous, trois actions de texte : « Retour » (exercice précédent),
+   « Continuer » au repos) et, dessous, trois actions de texte : « Retour » (exercice précédent),
    « Pause » ou « Refaire » (reprendre l'exercice en cours depuis sa première série ; « Pause »
    quand le bouton plein ne l'est pas déjà), « Passer ». L'écran reste allumé ; son et vibration
    marquent la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible,
@@ -153,7 +157,7 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
    offre « Annuler » (retour sur l'étape) et « Note » (un mot, la douleur si on veut). Le bandeau
    part à l'action suivante.
 4. **Repos** : les chiffres du repos, « −15 s » et « +15 s », puis la carte « Ensuite » (la série
-   ou l'exercice qui vient, avec sa posture en petit). « Passer le repos » en bouton plein.
+   ou l'exercice qui vient, avec sa posture en petit et sa dose). « Continuer » en bouton plein.
 5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
    on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
 6. **Menu ☰** : son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster

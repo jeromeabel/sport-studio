@@ -169,5 +169,5 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Paramètres) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
 | Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
-| Étape chargée | Étape avec côté (G / D), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
+| Étape chargée | Étape avec côté (« Côté gauche · puis droit »), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
 | Journal | Finir une séance, ouvrir le calendrier (date de l'accueil) → le jour, puis Paramètres → Données → « Exporter le journal » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

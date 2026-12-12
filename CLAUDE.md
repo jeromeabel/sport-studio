@@ -200,7 +200,9 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   pas de plaque, les consignes prennent la place) ; nom, dose, une consigne (le reste sous ⓘ) ;
   minuteur en grands chiffres (jamais sous 6rem) et fine barre, anneau au choix (Paramètres →
   « Minuteur ») ; un seul bouton plein, puis « Retour » · « Pause » ou « Refaire » · « Passer » en
-  texte (≥ 48 px) ; au repos « −15 s » / « +15 s » et carte « Ensuite » ; avertissement `caution`
+  texte (≥ 48 px) ; côté en toutes lettres (« Côté gauche · puis droit ») dès la préparation, durée en chiffres
+  atténués avant « Démarrer » ; au repos « −15 s » / « +15 s », carte « Ensuite » avec la dose et
+  bouton plein « Continuer » ; avertissement `caution`
   dans le pied, jamais rogné ; « Ajuster la dose » au menu ☰ seulement avec le réglage. À 360×640
   le minuteur et le bouton tiennent sans défiler (vérifié par `pnpm captures`). Contraste fort,
   mode sombre. Wake Lock, vibration + bip.
@@ -213,15 +215,16 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   une rangée par étape, « Ajuster » (seulement si le réglage « Ajuster les doses sur le
   téléphone » est coché, décoché par défaut) compact aligné sur le nom, vignettes alignées (la place d'une
   posture est gardée si une étape de la séance en a une).
-- **Calendrier** (lot 14d) : une seule page — titre du mois avec ‹ › (`?mois=AAAA-MM`), grille en
+- **Calendrier** (lot 14d) : une seule page — titre du mois à gauche, ‹ › groupés à droite (`?mois=AAAA-MM`), grille en
   tuiles (aujourd'hui en tuile inversée, jours hors du mois atténués, marque d'état par jour),
   légende, « À venir » (7 lignes, « Voir la suite » pour le reste), « Fait », une ligne de
-  régularité en texte (jamais de série ni de badge), lien de liste « Voir le programme ».
+  régularité en texte (jamais de série ni de badge), les trois selon le mois affiché (mois passé :
+  ni « À venir » ni semaine ; mois à venir : pas de « Fait »), lien de liste « Voir le programme ».
 - **Page d'un jour** : bande de la semaine en tête (jour affiché en contour épais, aujourd'hui en
   contour franc ; toucher un jour remplace la page, aujourd'hui ramène à l'accueil). Lot 14b : en
   lecture (ni « Commencer » ni ▶), libellé « Jour passé » / « Jour à venir », « Modifier » en feuille.
 - **Accueil** (lot 14a) : en-tête « Aujourd'hui » + date au palier Headline (sans soulignement, sur
-  deux lignes si elle est longue) et bouton icône « Calendrier » de 48 px → calendrier ; bande de la
+  une ligne : mois abrégé si elle est longue, `headDate`) et bouton icône « Calendrier » de 48 px → calendrier ; bande de la
   semaine en tuiles (numéro, jour, marque d'état ; jour tapable → page du jour) ; carte du jour
   illustrée (surtitre « Séance du jour », titre tapable → séance, « durée · matériel », couverture au
   lavis à droite sur plaque papier, `app/web/lib/covers.ts`), un seul bouton plein (« Commencer »,

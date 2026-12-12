@@ -191,6 +191,11 @@ Chaque contrôle a un seul rôle, donc un seul traitement.
 
 **Règle : chevron = on change d'écran, bord = on agit ici, ni l'un ni l'autre = on lit.**
 
+**Rangées** : à contour (`DayRow`, `PauseLine`) = un élément d'aujourd'hui sur lequel on agit sur
+place (▶, « Fait ») ; sur surface (`ListLink`, rangées des cartes de Paramètres et de Données) =
+navigation ou geste de réglage. Une liste en lecture (« À venir », « Fait » du calendrier) n'a ni
+contour ni surface.
+
 Le composant `ListLink` porte le lien de liste. Un réglage oui / non est un interrupteur
 (`SwitchRow`, `role="switch"`, « Oui » / « Non » en texte, allumé = inversion `--foreground`,
 jamais d'accent ni de vert). Déplier (règles du Programme) : `ChevronDown`, jamais le
@@ -212,7 +217,7 @@ chevron droit.
 - Carte retirée ou décalée : titre en `--muted-foreground`, sans barre ; couverture estompée.
 - Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». Un seul contrôle « Modifier » (lot 14b) : bouton ⇄ de 48 px à côté du bouton plein (nom accessible « Modifier la séance »), bouton à contour « Modifier » libellé sur un jour à venir ; il ouvre la feuille `ModifySheet` (« Reporter à demain », « Changer de séance », « Pas aujourd'hui »), aucun choix plein. « Commencer » ouvre la fiche de la séance ; la séance part de la fiche.
 - Rangée (`DayRow`, `PauseLine`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : contour `--border`, rayon 16 px, icône 32 px, titre sur deux lignes au plus, ligne de détail atténuée (« 10 min », « 5 min · 2 aujourd'hui »), titre sur une ligne à 360 px. Séance avec étapes, aujourd'hui : ▶ à droite, toute la rangée ouvre la fiche (« Commencer » plein, « Déjà fait » en contour, bandeau « Annuler » `UndoBanner` 6 s à l'accueil) ; une fois faite, bascule « Fait » (retap pour défaire). Activité non guidée ou séance sans étape : bascule « Fait » (`DoneToggle`).
-- En-tête de l'accueil : « Aujourd'hui » en petit, date au palier Headline sans soulignement (peut passer sur deux lignes, jamais tronquée), bouton icône « Calendrier » de 48 px à contour, aligné en haut.
+- En-tête de l'accueil : « Aujourd'hui » en petit, date au palier Headline sans soulignement (toujours sur une ligne : au-delà de 17 caractères le mois s'abrège, « Mercredi 30 sept. » ; même règle à la page d'un jour), bouton icône « Calendrier » de 48 px à contour, aligné en haut.
 - Navigation du bas (`BottomNav`) : Accueil / Exercices / Paramètres, sur les seules pages de premier niveau (`/`, `/exercices`, `/parametres`), jamais sur un écran immersif ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. « Programme » se rejoint depuis la page Exercices.
 - Type `bureau` libellé « Pause », icône `Coffee` ; mobilité = `Rotate3d`, mobilité de chaque jour = `Sunrise` ; séance sans type = point vide.
 
@@ -224,12 +229,12 @@ chevron droit.
 - Titre de section (`@utility section-label`) : petites capitales atténuées — phases, « Aussi aujourd'hui », « Chaque jour », sections du calendrier et du programme, groupes des paramètres, libellés des tuiles de faits. Les surtitres (« Aujourd'hui », « Séance du jour ») restent en minuscules.
 - Vignette d'exercice (`ExoThumb`) : posture sur plaque papier, sinon carré `--surface-2` avec l'icône du type ; même taille dans une même liste.
 - Carte de rangées (paramètres, programme, détail d'une entrée) : `--surface`, rayon 16 px, rangées de 56 px au moins séparées par un filet `--border` ; chevron atténué quand la rangée change d'écran, valeur atténuée à droite sinon.
-- Calendrier (lot 14d) : une page ; titre du mois entre ‹ et › de 48 px ; grille en tuiles `--surface` de 64 px au moins, aujourd'hui en tuile inversée (`--select`), jours hors du mois atténués ; sections « À venir » et « Fait » en rangées ; régularité en une ligne de texte.
+- Calendrier (lot 14d) : une page ; titre du mois à gauche, ‹ › groupés à droite en boutons d'icône discrets (`ghost`) de 48 px ; grille en tuiles `--surface` de 64 px au moins, aujourd'hui en tuile inversée (`--select`), jours hors du mois atténués ; sections « À venir » et « Fait » en rangées de même graisse, qui suivent le mois affiché (mois passé : « Fait » de ce mois seul ; mois à venir : ses jours prévus) ; régularité en une ligne de texte (« 3 jours tenus cette semaine · 2 en décembre », « 5 jours tenus en novembre » pour un mois passé).
 - Bandeau « Annuler » : `--surface-2`, contour `--border-strong`, collé au-dessus de la navigation du bas, fond opaque.
 
 ### Feuilles et dialogues
 - Surface `--surface` sur voile `--scrim` (classe `bg-scrim`).
-- Poignée (`SheetHandle`) en tête des feuilles « Modifier » et d'activité ; « Annuler » en bas.
+- Poignée (`SheetHandle`) en tête de toutes les feuilles (« Modifier », activité, menu du lecteur, ajustement, note) ; « Annuler » en bas des feuilles « Modifier » et d'activité.
 
 ### Icônes (`app/web/lib/seance-icons.ts`)
 Lucide, 20 px (liste) ou 24 px (lecteur, accueil), trait 2. **Toujours avec leur libellé**, jamais
@@ -260,7 +265,8 @@ de la couverture d'une fiche séance
 
 ### Postures (images d'exercice)
 Décidé au lot 11a, codé au plan 11c :
-- PNG en couleur, contour sombre, posé sur le fond du thème (pas de cadre blanc).
+- PNG en couleur, contour sombre, toujours sur la plaque papier (`.plate`, `bg-plate` pour les
+  vignettes) : lecteur, fiche d'exercice, listes. Jamais à nu sur le fond sombre.
 - Pas de ligne de sol ; les figures sont alignées en bas.
 - PNG dans le bundle ; vignette de 64 px dans les listes.
 
@@ -275,9 +281,12 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
 - **Nom** de l'exercice (titre), dose, une consigne sur une ligne ; le reste sous ⓘ.
 - **Minuteur** : grands chiffres (palier Minuteur, jamais sous 6rem) et fine barre en accent sur
   piste `--timer-ring-track` ; l'anneau (`TimerRing`) reste un réglage (« Minuteur : Chiffres /
-  Anneau »). En pause : chiffres atténués, barre figée. « Série n sur N » et côtés G / D dessous.
+  Anneau »). En pause : chiffres atténués, barre figée. « Série n sur N » et le côté en toutes lettres dessous (« Côté gauche · puis droit »,
+  « Côté droit »), dès « Démarrer » et la préparation. Avant « Démarrer », une étape minutée montre
+  sa durée en chiffres atténués ; sans plaque, nom et dose montent d'un palier.
 - **Repos** : pas de plaque ; « −15 s » / « +15 s » en contour, carte « Ensuite » (vignette sur
-  plaque, nom, série) aux codes des bandeaux (`border-border`, `bg-background/70`).
+  plaque, nom, série et dose) aux codes des bandeaux (`border-border`, `bg-background/70`) ;
+  bouton plein « Continuer ».
 - **Pied** : avertissement de prudence (toujours visible), bandeau « Passé », **un seul bouton
   plein**, puis trois actions de texte de 48 px : « Retour » · « Pause » ou « Refaire » ·
   « Passer » (icône + libellé, jamais de bouton rond à icône seule).
