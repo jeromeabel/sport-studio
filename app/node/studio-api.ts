@@ -69,7 +69,9 @@ const SLUG = /^[a-z0-9-]+$/;
 const IMAGE = /^[a-z0-9-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3})$/;
-const KINDS: readonly Kind[] = ["exercise", "seance", "programme", "conseil"];
+/** Les repères s'écrivent à la main ou avec le coach : pas d'éditeur au studio (lot 15). */
+type EditKind = Exclude<Kind, "repere">;
+const KINDS: readonly EditKind[] = ["exercise", "seance", "programme", "conseil"];
 const SCHEMAS = {
   exercise: ExerciseFrontmatter,
   seance: SeanceFrontmatter,
@@ -143,10 +145,10 @@ function slugOf(v: unknown): string {
   return v;
 }
 
-function kindOf(v: unknown): Kind {
-  if (!KINDS.includes(v as Kind))
+function kindOf(v: unknown): EditKind {
+  if (!KINDS.includes(v as EditKind))
     throw new HttpError(400, "kind : exercise, seance, programme ou conseil");
-  return v as Kind;
+  return v as EditKind;
 }
 
 function optString(v: unknown, field: string): string {
@@ -214,7 +216,7 @@ function fieldsOf(e: ZodError): Record<string, string> {
 }
 
 /** Chemin et texte de la note ; schéma, puis fuite (catalogue public) → 422. */
-function buildNote(kind: Kind, slug: string, input: Json): { path: string; text: string } {
+function buildNote(kind: EditKind, slug: string, input: Json): { path: string; text: string } {
   const data = input.data;
   if (!isRecord(data)) throw new HttpError(400, "data : objet attendu");
   const body =

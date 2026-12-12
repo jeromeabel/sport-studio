@@ -4,7 +4,10 @@ import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import DayHead from "@/components/DayHead.vue";
 import DayPanel from "@/components/DayPanel.vue";
+import ListLink from "@/components/ListLink.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
+import { Footprints } from "@lucide/vue";
+import { repereViews, weeklyTest } from "../../domain/reperes";
 import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
@@ -16,10 +19,20 @@ const today = computed(() => store.today);
 
 const stripDays = useWeekStrip(today);
 
+/** Repères (lot 15) : une seule proposition, dans la semaine ; rien quand elle est faite. */
+const test = computed(() =>
+  weeklyTest(repereViews(bundle.value?.reperes ?? [], store.journal, today.value), today.value),
+);
+
 /** Aujourd'hui : rien (c'est l'accueil) ; un autre jour : sa page. */
 function onSelect(date: string): void {
   if (date !== today.value) void router.push({ name: "day", params: { date } });
 }
+/** Espace insécable entre le nombre et son unité : « 20 s » ne se coupe pas. */
+const testLine = computed(() => {
+  const next = test.value?.next?.replace(/(\d) /g, "$1\u00a0");
+  return next ? `Le test de la semaine · palier : ${next}` : "Le test de la semaine";
+});
 </script>
 
 <template>
@@ -44,6 +57,15 @@ function onSelect(date: string): void {
       <WeekStrip :days="stripDays" :selected="today" @select="onSelect" />
 
       <DayPanel :date="today" />
+
+      <ListLink
+        v-if="test"
+        data-testid="weekly-test"
+        :to="{ name: 'reperes' }"
+        :icon="Footprints"
+        :title="test.repere.label"
+        :sub="testLine"
+      />
     </template>
   </section>
 </template>

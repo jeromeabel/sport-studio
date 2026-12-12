@@ -54,6 +54,17 @@ export function readBundle(zip: Uint8Array): ReadResult {
     if (r.success) out[field] = r.data;
     else errors.push(...formatZodError(BUNDLE_FILES[field], r.error));
   }
+  // Facultatif (lot 15) : absent d'un bundle plus ancien ou d'un studio sans repère.
+  const reperes = files[BUNDLE_FILES.reperes];
+  if (reperes) {
+    try {
+      const r = BundleSchema.shape.reperes.safeParse(JSON.parse(strFromU8(reperes)));
+      if (r.success) out.reperes = r.data;
+      else errors.push(...formatZodError(BUNDLE_FILES.reperes, r.error));
+    } catch {
+      errors.push(`${BUNDLE_FILES.reperes} : JSON invalide`);
+    }
+  }
   if (errors.length > 0) return { ok: false, errors };
   const bundle = out as Bundle;
 

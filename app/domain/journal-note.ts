@@ -11,7 +11,12 @@ const safe = (s: string) =>
 
 /** `<date>-<seance|activité>-<id>.md`, segments réduits à `[a-z0-9-]` ; préfixe déjà dans l'id non répété. */
 export function noteFileName(e: JournalEntry): string {
-  const what = e.kind === "activity" ? safe(e.activity ?? e.label) || "activite" : safe(e.seance);
+  const what =
+    e.kind === "activity"
+      ? safe(e.activity ?? e.label) || "activite"
+      : e.kind === "releve"
+        ? "releve"
+        : safe(e.seance);
   const id = safe(e.id) || "x";
   const rest = id.startsWith(`${what}-`) ? id.slice(what.length + 1) : id;
   return `${safe(e.date) || "sans-date"}-${what}-${rest}.md`;
@@ -60,7 +65,9 @@ export function entryToNote(e: JournalEntry): string {
       ? seanceBody(e)
       : e.kind === "imprevu"
         ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
-        : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
+        : e.kind === "releve"
+          ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
+          : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
   return serializeNote(e, `\n${body}`);
 }
 

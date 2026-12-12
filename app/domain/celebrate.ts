@@ -1,6 +1,7 @@
 import type { Bundle } from "./bundle.ts";
 import { heldCounts } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
+import { newPalier, repereView } from "./reperes.ts";
 
 /**
  * Fin de séance (lot 15) : ce que dit l'écran de fête. Des faits et une phrase, jamais un score,
@@ -32,6 +33,18 @@ export function celebrationOf(a: {
   today: string;
 }): Celebration | null {
   const e = a.entries.find((x) => x.id === a.id);
+  if (e?.kind === "releve") {
+    // Repère (lot 15) : la fête seulement pour un nouveau palier.
+    const repere = a.bundle?.reperes?.find((r) => r.slug === e.repere);
+    const palier = repere && newPalier(repere, a.entries, e.id);
+    if (!repere || !palier) return null;
+    const { next } = repereView(repere, a.entries, a.today);
+    return {
+      phrase: "Nouveau palier !",
+      title: e.label,
+      facts: [palier, ...(next ? [`Ensuite : ${next}`] : ["Tout le chemin est fait."])],
+    };
+  }
   if (e?.kind !== "seance" && e?.kind !== "activity") return null;
   const facts: string[] = [];
   let title: string;

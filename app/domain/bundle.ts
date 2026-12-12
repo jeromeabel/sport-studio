@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
+import { Repere } from "./reperes.ts";
 import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
 import { estimateMinutes } from "./minutes.ts";
 import {
@@ -25,6 +26,7 @@ export const BUNDLE_FILES = {
   seances: "seances.json",
   programme: "programme.json",
   conseils: "conseils.json",
+  reperes: "reperes.json",
 } as const;
 
 const ManifestSchema = z.object({
@@ -89,7 +91,7 @@ const BundleProgramme = z.object({
 });
 
 /**
- * Contenu des cinq fichiers JSON du bundle (format 2 : conseils actifs), validable à l'import (lot 2).
+ * Contenu des fichiers JSON du bundle (format 2 : conseils actifs), validable à l'import (lot 2).
  *
  * Règle de dose : SEULE la dose de l'étape, résolue par semaine (`programme.schedule[].doses`),
  * pilote le minuteur. La `dose` d'un exercice est un défaut que le studio recopie dans une
@@ -103,6 +105,8 @@ export const BundleSchema = z.object({
   programme: BundleProgramme.nullable(),
   // Format 1 : `conseils.json` valait toujours `[]` (lecture : forcé à `[]`).
   conseils: z.array(BundleConseil),
+  /** Repères (lot 15) ; facultatif : un bundle plus ancien se lit. */
+  reperes: z.array(Repere).optional(),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
 
@@ -208,6 +212,9 @@ export function buildBundle(
     [BUNDLE_FILES.seances]: encode(studio.seances.map(toSeance)),
     [BUNDLE_FILES.programme]: encode(programme),
     [BUNDLE_FILES.conseils]: encode(studio.conseils.filter((c) => c.active).map(toConseil)),
+    ...(studio.reperes?.length && {
+      [BUNDLE_FILES.reperes]: encode([...studio.reperes].sort((a, b) => a.order - b.order)),
+    }),
   };
   return { files, postures, errors: [], warnings };
 }

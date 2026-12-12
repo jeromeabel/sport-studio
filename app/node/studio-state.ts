@@ -10,7 +10,7 @@ import type { PropositionNote } from "../domain/proposition.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions.ts";
 
-export type Kind = "exercise" | "seance" | "programme" | "conseil";
+export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere";
 
 export type BundleState = {
   builtAt: string;
@@ -41,9 +41,12 @@ export const sha256 = (text: string): string => createHash("sha256").update(text
 /** Chemin d'une note, relatif à la racine, séparateurs POSIX. */
 export function notePath(kind: Kind, slug: string, priv = false): string {
   if (kind === "exercise") return `${priv ? "data/catalogue" : "catalogue"}/${slug}.md`;
-  const dir = { seance: "data/seances", programme: "data/programmes", conseil: "data/conseils" }[
-    kind
-  ];
+  const dir = {
+    seance: "data/seances",
+    programme: "data/programmes",
+    conseil: "data/conseils",
+    repere: "data/reperes",
+  }[kind];
   return `${dir}/${slug}.md`;
 }
 
@@ -64,7 +67,9 @@ const kindOfPath = (path: string): Kind =>
       ? "programme"
       : path.startsWith("data/conseils/")
         ? "conseil"
-        : "exercise";
+        : path.startsWith("data/reperes/")
+          ? "repere"
+          : "exercise";
 
 const mtimeOf = (file: string) =>
   stat(file).then(
@@ -122,6 +127,7 @@ export async function readState(root: string): Promise<StudioState> {
     ...studio.seances.map((x) => notePath("seance", x.slug)),
     ...studio.programmes.map((x) => notePath("programme", x.slug)),
     ...studio.conseils.map((x) => notePath("conseil", x.slug)),
+    ...(studio.reperes ?? []).map((x) => notePath("repere", x.slug)),
   ]);
   for (const note of files.notes) {
     versions[note.path] = sha256(note.text);

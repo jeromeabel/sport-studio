@@ -180,7 +180,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
     <template v-if="card.state === 'empty'">
       <div :class="cover ? 'plate-halo max-w-[68%] text-balance' : ''">
         <p class="text-xl font-bold">{{ summary }}</p>
-        <p v-if="!isPast" class="text-sm">Profite, ou bouge comme tu veux.</p>
+        <p v-if="!isPast" class="max-w-[10rem] text-sm">Profite, ou bouge comme tu veux.</p>
       </div>
       <!-- Pas de bouton plein sur un jour vide : « Autre chose » est une action secondaire. -->
       <Button

@@ -1,5 +1,6 @@
 import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
 import { variantIssues } from "./variant.ts";
+import { RepereFrontmatter, type Repere } from "./reperes.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
   ExerciseFrontmatter,
@@ -17,6 +18,7 @@ export type Studio = {
   seances: Seance[];
   programmes: Programme[];
   conseils: Conseil[];
+  reperes?: Repere[];
 };
 
 export const FOLDERS = [
@@ -25,6 +27,7 @@ export const FOLDERS = [
   "data/seances",
   "data/programmes",
   "data/conseils",
+  "data/reperes",
 ] as const;
 type Folder = (typeof FOLDERS)[number];
 
@@ -144,6 +147,10 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       const r = parseWith(path, text, ConseilFrontmatter);
       if (!r.ok) errors.push(...r.errors);
       else studio.conseils.push({ ...r.value.data, slug, notes: r.value.body });
+    } else if (folder === "data/reperes") {
+      const r = parseWith(path, text, RepereFrontmatter);
+      if (!r.ok) errors.push(...r.errors);
+      else (studio.reperes ??= []).push({ ...r.value.data, slug });
     } else {
       const r = parseWith(path, text, ProgrammeFrontmatter);
       if (!r.ok) errors.push(...r.errors);

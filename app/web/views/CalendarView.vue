@@ -227,6 +227,13 @@ function open(date: string): void {
         title="Programme"
         :sub="programme"
       />
+      <ListLink
+        v-if="store.bundle.reperes?.length"
+        data-testid="reperes-link"
+        :to="{ name: 'reperes' }"
+        title="Mes repères"
+        sub="Les petits tests et leurs paliers"
+      />
 
       <section
         v-for="s in [

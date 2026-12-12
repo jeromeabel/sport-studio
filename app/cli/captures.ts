@@ -449,6 +449,22 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     }
   });
 
+  if (args.demo) {
+    await step("mes repères", async () => {
+      await go("/reperes");
+      await shot("reperes");
+      await page.getByTestId("repere-planche").getByRole("button").click();
+      await page.getByTestId("releve-value").fill("50");
+      await shot("repere-noter", false);
+      await page.getByTestId("releve-sheet").getByRole("button", { name: "Noter" }).click();
+      await page.getByTestId("celebration").waitFor({ timeout: 5000 });
+      await page.waitForTimeout(1200);
+      await shot("repere-palier", false);
+      await page.getByTestId("celebration-close").click();
+      await shot("reperes-apres");
+    });
+  }
+
   await step("données après séance", async () => {
     await go("/parametres/donnees");
     await shot("parametres-donnees-apres");

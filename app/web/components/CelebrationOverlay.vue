@@ -21,7 +21,7 @@ const dabs = new URL("../assets/celebrate/touches.webp", import.meta.url).href;
 
 const entry = computed(() => {
   const e = store.journal.find((x) => x.id === celebration.entryId);
-  return e?.kind === "seance" || e?.kind === "activity" ? e : null;
+  return e?.kind === "seance" || e?.kind === "activity" || e?.kind === "releve" ? e : null;
 });
 const view = computed(() =>
   entry.value
@@ -35,7 +35,7 @@ const view = computed(() =>
 );
 const cover = computed(() => {
   const e = entry.value;
-  if (!e) return null;
+  if (!e || e.kind === "releve") return null;
   if (e.kind === "activity") return activityCover(e.activity);
   const s = store.bundle?.seances.find((x) => x.slug === e.seance);
   return s ? seanceCover(s) : null;
@@ -53,7 +53,9 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
   const e = entry.value && toRaw(entry.value);
   if (!e) return;
   const now = new Date().toISOString();
-  if (e.kind === "activity") await store.addEntry(withNote(e, { note: n.note }, now));
+  if (e.kind === "releve") {
+    await store.addEntry({ ...e, note: n.note || undefined, updatedAt: now });
+  } else if (e.kind === "activity") await store.addEntry(withNote(e, { note: n.note }, now));
   else
     await store.addEntry(
       withNote(e, { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) }, now),
@@ -103,7 +105,7 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
     v-model:open="noteOpen"
     :note="entry?.note ?? ''"
     :pain="entry?.kind === 'seance' ? entry.pain : undefined"
-    :hide-pain="entry?.kind === 'activity'"
+    :hide-pain="entry?.kind !== 'seance'"
     @save="saveNote"
   />
 </template>

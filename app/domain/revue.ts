@@ -45,6 +45,7 @@ export type Review = {
   activities: { done: number; replacing: number };
   imprevus: ImprevuEntry[];
   pains: ReviewPain[];
+  releves: { date: string; label: string; text: string }[];
   notes: { date: string; what: string; note: string }[];
 };
 
@@ -73,6 +74,7 @@ export function buildReview(a: {
     activities: { done: 0, replacing: 0 },
     imprevus: [],
     pains: [],
+    releves: [],
     notes: [],
   };
   const note = (date: string, what: string, text: string | undefined) => {
@@ -86,6 +88,9 @@ export function buildReview(a: {
     } else if (e.kind === "imprevu") {
       r.imprevus.push(e);
       note(e.date, e.seance, e.note);
+    } else if (e.kind === "releve") {
+      r.releves.push({ date: e.date, label: e.label, text: e.text });
+      note(e.date, e.label, e.note);
     } else {
       // Une pause bureau déclarée n'est pas une séance faite.
       if (!(e.status === "declared" && quick.has(e.seance))) {
@@ -141,6 +146,12 @@ export function reviewText(r: Review, titleOf: (slug: string) => string): string
     ...r.imprevus.map((e) => `- ${e.date} ${titleOf(e.seance)} : ${imprevuLine(e, titleOf)}`),
     `Douleurs : ${r.pains.length}`,
     ...r.pains.map((p) => `- ${p.date} ${titleOf(p.seance)} : ${painText(p)}`),
+    ...(r.releves.length > 0
+      ? [
+          `Repères relevés : ${r.releves.length}`,
+          ...r.releves.map((x) => `- ${x.date} ${x.label} : ${x.text}`),
+        ]
+      : []),
     `Notes : ${r.notes.length}`,
     ...r.notes.map(
       (x) =>

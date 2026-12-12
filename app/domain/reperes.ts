@@ -1,0 +1,220 @@
+import { z } from "zod";
+import type { JournalEntry, ReleveEntry } from "./journal.ts";
+import { mondayOf } from "./week.ts";
+
+/**
+ * Repères (lot 15) : de petits tests choisis par l'utilisateur, chacun avec son chemin de paliers.
+ * Un palier atteint reste atteint ; jamais de série, de badge, de retard ni de comparaison.
+ */
+export const REPERE_KINDS = ["nombre", "temps", "distance", "poids", "palier"] as const;
+export type RepereKind = (typeof REPERE_KINDS)[number];
+
+const common = {
+  label: z.string().trim().min(1),
+  how: z.array(z.string().trim().min(1)).default([]),
+  /** Toutes les n semaines. */
+  every: z.number().int().min(1).default(1),
+  order: z.number().int().min(0).default(100),
+  /** En pause (décidé par l'utilisateur ou un soignant) : montré, jamais proposé. */
+  status: z.literal("paused").optional(),
+  statusNote: z.string().optional(),
+};
+
+const ascending = (p: number[]) => p.every((x, i) => i === 0 || x > p[i - 1]!);
+
+/**
+ * Nombre (répétitions), temps (secondes), distance (km) ; poids : kilos en moins depuis le premier
+ * relevé, jamais un poids visé dans le fichier ; palier : des marches en toutes lettres.
+ */
+const Valued = z
+  .object({
+    kind: z.enum(["nombre", "temps", "distance", "poids"]),
+    ...common,
+    paliers: z.array(z.number().positive()).min(1).refine(ascending, "paliers croissants attendus"),
+  })
+  .strict();
+const Steps = z
+  .object({
+    kind: z.literal("palier"),
+    ...common,
+    paliers: z.array(z.string().trim().min(1)).min(1),
+  })
+  .strict();
+
+/** Note de `data/reperes/`. */
+export const RepereFrontmatter = z.discriminatedUnion("kind", [Valued, Steps]);
+export type RepereFrontmatter = z.infer<typeof RepereFrontmatter>;
+
+/** Repère du bundle : la note et son slug. */
+const slug = { slug: z.string().min(1) };
+export const Repere = z.discriminatedUnion("kind", [Valued.extend(slug), Steps.extend(slug)]);
+export type Repere = z.infer<typeof Repere>;
+
+const num = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+
+/** « 45 s », « 1 min 20 », « 2 min ». */
+const seconds = (s: number) => {
+  if (s < 60) return `${s} s`;
+  const rest = s % 60;
+  return `${Math.floor(s / 60)} min${rest ? ` ${String(rest).padStart(2, "0")}` : ""}`;
+};
+
+/** Valeur relevée, en texte ; pour des marches, la dernière atteinte (0 : aucune encore). */
+export function valueText(r: Repere, value: number): string {
+  switch (r.kind) {
+    case "nombre":
+      return `${num(value)} fois`;
+    case "temps":
+      return seconds(value);
+    case "distance":
+      return `${num(value)} km`;
+    case "poids":
+      return `${num(value)} kg`;
+    case "palier":
+      return value > 0 ? (r.paliers[value - 1] ?? r.paliers.at(-1)!) : "Pas encore";
+  }
+}
+
+/** Libellé d'un palier du chemin. */
+export function palierText(r: Repere, index: number): string {
+  const p = r.paliers[index];
+  if (typeof p === "string") return p;
+  if (p === undefined) return "";
+  return r.kind === "poids" ? `${num(p)} kg en moins` : valueText(r, p);
+}
+
+/** Un relevé par repère et par jour : refaire remplace. */
+export const releveId = (date: string, repere: string): string => `releve-${date}-${repere}`;
+
+export function releveEntry(a: {
+  repere: Repere;
+  date: string;
+  value: number;
+  note?: string;
+  now: string;
+}): ReleveEntry {
+  const note = a.note?.trim();
+  return {
+    kind: "releve",
+    id: releveId(a.date, a.repere.slug),
+    date: a.date,
+    repere: a.repere.slug,
+    label: a.repere.label,
+    value: a.value,
+    text: valueText(a.repere, a.value),
+    ...(note && { note }),
+    updatedAt: a.now,
+  };
+}
+
+/** Relevés d'un repère, du plus ancien au plus récent. */
+export const relevesOf = (entries: readonly JournalEntry[], slug: string): ReleveEntry[] =>
+  entries
+    .filter((e): e is ReleveEntry => e.kind === "releve" && e.repere === slug)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+/** Paliers atteints à la meilleure valeur connue : jamais repris. */
+function reachedCount(r: Repere, releves: readonly ReleveEntry[]): number {
+  if (releves.length === 0) return 0;
+  if (r.kind === "palier")
+    return Math.min(r.paliers.length, Math.max(...releves.map((e) => e.value)));
+  const first = releves[0]!.value;
+  // Dixièmes entiers : 74,2 − 73,7 doit valoir 0,5.
+  const gains = releves.map((e) =>
+    Math.round((r.kind === "poids" ? first - e.value : e.value) * 10),
+  );
+  const best = Math.max(...gains);
+  return r.paliers.filter((p) => Math.round(p * 10) <= best).length;
+}
+
+export type RepereView = {
+  repere: Repere;
+  releves: ReleveEntry[];
+  last?: ReleveEntry;
+  reached: number;
+  /** Prochain palier ; absent : chemin au bout. */
+  next?: string;
+  paused: boolean;
+  /** À refaire cette semaine (ou jamais fait) ; toujours faux en pause. */
+  due: boolean;
+};
+
+const addWeeks = (monday: string, n: number): string =>
+  new Date(Date.parse(`${monday}T00:00:00Z`) + n * 7 * 86_400_000).toISOString().slice(0, 10);
+
+/** Lundi de la semaine où le test revient ; `undefined` : jamais fait. */
+const dueMonday = (v: RepereView): string | undefined =>
+  v.last ? addWeeks(mondayOf(v.last.date), v.repere.every) : undefined;
+
+export function repereView(
+  repere: Repere,
+  entries: readonly JournalEntry[],
+  today: string,
+): RepereView {
+  const releves = relevesOf(entries, repere.slug);
+  const last = releves.at(-1);
+  const reached = reachedCount(repere, releves);
+  const paused = repere.status === "paused";
+  const v: RepereView = {
+    repere,
+    releves,
+    reached,
+    paused,
+    due: false,
+    ...(last && { last }),
+    ...(reached < repere.paliers.length && { next: palierText(repere, reached) }),
+  };
+  const monday = dueMonday(v);
+  return { ...v, due: !paused && (monday === undefined || monday <= mondayOf(today)) };
+}
+
+export const repereViews = (
+  reperes: readonly Repere[],
+  entries: readonly JournalEntry[],
+  today: string,
+): RepereView[] => reperes.map((r) => repereView(r, entries, today));
+
+const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/**
+ * Ce que l'accueil propose : une chose au plus. Un seul test par semaine (celui qui attend depuis
+ * le plus longtemps), la pesée à part ; elle passe devant le jour de la semaine de la dernière.
+ */
+export function weeklyTest(views: readonly RepereView[], today: string): RepereView | null {
+  const weight = views.find((v) => v.repere.kind === "poids" && v.due);
+  if (weight?.last && weekday(weight.last.date) === weekday(today)) return weight;
+  const tests = views.filter((v) => v.repere.kind !== "poids");
+  const monday = mondayOf(today);
+  const doneThisWeek = tests.some((v) => v.last && mondayOf(v.last.date) === monday);
+  const due = doneThisWeek ? [] : tests.filter((v) => v.due);
+  // Tri stable : à attente égale, l'ordre des notes ; jamais fait d'abord.
+  const test = [...due].sort((a, b) => (dueMonday(a) ?? "").localeCompare(dueMonday(b) ?? ""))[0];
+  return test ?? weight ?? null;
+}
+
+/** Palier franchi par ce relevé (le plus haut) ; `null` si rien de neuf. */
+export function newPalier(
+  repere: Repere,
+  entries: readonly JournalEntry[],
+  id: string,
+): string | null {
+  const all = relevesOf(entries, repere.slug);
+  const e = all.find((x) => x.id === id);
+  if (!e) return null;
+  const before = reachedCount(
+    repere,
+    all.filter((x) => x.date < e.date),
+  );
+  const after = reachedCount(
+    repere,
+    all.filter((x) => x.date <= e.date),
+  );
+  return after > before ? palierText(repere, after - 1) : null;
+}
+
+/** Saisie « 74,2 » ou « 74.2 » ; `null` si ce n'est pas un nombre utilisable. */
+export function parseValue(text: string): number | null {
+  const t = text.trim().replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  return Math.round(Number(t) * 10) / 10;
+}

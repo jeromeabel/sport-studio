@@ -1,0 +1,172 @@
+import { describe, expect, test } from "vitest";
+import { zipSync } from "fflate";
+import { buildBundle } from "./bundle";
+import { isHeldDay } from "./held";
+import { entryToNote, noteFileName, noteToEntry } from "./journal-note";
+import { readBundle } from "./read-bundle";
+import { checkStudio } from "./studio";
+import type { JournalEntry } from "./journal";
+import { JournalEntry as Entry } from "./journal";
+import {
+  newPalier,
+  parseValue,
+  releveEntry,
+  RepereFrontmatter,
+  repereView,
+  repereViews,
+  valueText,
+  weeklyTest,
+  type Repere,
+} from "./reperes";
+
+const make = (slug: string, data: object): Repere => ({
+  ...RepereFrontmatter.parse({ label: slug, ...data }),
+  slug,
+});
+const pompes = make("pompes", { kind: "nombre", paliers: [5, 10, 15] });
+const marche = make("marche", { kind: "palier", paliers: ["Assis", "Debout"], every: 2 });
+const pesee = make("pesee", { kind: "poids", paliers: [0.5, 1, 2] });
+const pause = make("pause", { kind: "nombre", paliers: [1], status: "paused" });
+
+const at = (repere: Repere, date: string, value: number): JournalEntry =>
+  releveEntry({ repere, date, value, now: `${date}T10:00:00.000Z` });
+
+describe("note de repère", () => {
+  test("paliers croissants, clé inconnue refusée", () => {
+    const base = { label: "x", kind: "nombre" };
+    expect(RepereFrontmatter.safeParse({ ...base, paliers: [5, 5] }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, paliers: [1, 2], zut: 1 }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, paliers: ["a"] }).success).toBe(false);
+  });
+});
+
+describe("relevé", () => {
+  test("entrée valide, un par jour et par repère", () => {
+    const e = at(pompes, "2026-11-02", 7);
+    expect(Entry.parse(e)).toEqual(e);
+    expect(e.id).toBe("releve-2026-11-02-pompes");
+    expect(e).toMatchObject({ text: "7 fois" });
+  });
+
+  test("valeurs en texte", () => {
+    const t = make("t", { kind: "temps", paliers: [30] });
+    const d = make("d", { kind: "distance", paliers: [1] });
+    expect([45, 60, 65].map((v) => valueText(t, v))).toEqual(["45 s", "1 min", "1 min 05"]);
+    expect(valueText(d, 2.5)).toBe("2,5 km");
+    expect([0, 1, 2].map((v) => valueText(marche, v))).toEqual(["Pas encore", "Assis", "Debout"]);
+  });
+
+  test("saisie : virgule ou point, rien d'autre", () => {
+    expect([" 74,2 ", "74.2", "", "abc", "-3"].map(parseValue)).toEqual([
+      74.2,
+      74.2,
+      null,
+      null,
+      null,
+    ]);
+  });
+});
+
+describe("chemin", () => {
+  test("sans relevé : rien d'atteint, premier palier devant, à faire", () => {
+    expect(repereView(pompes, [], "2026-11-02")).toMatchObject({
+      reached: 0,
+      next: "5 fois",
+      due: true,
+    });
+  });
+
+  test("un palier atteint n'est jamais repris", () => {
+    const j = [at(pompes, "2026-11-02", 11), at(pompes, "2026-11-09", 4)];
+    const v = repereView(pompes, j, "2026-11-09");
+    expect(v).toMatchObject({ reached: 2, next: "15 fois", due: false });
+    expect(v.last?.value).toBe(4);
+  });
+
+  test("au bout : plus de prochain palier", () => {
+    const v = repereView(marche, [at(marche, "2026-11-02", 2)], "2026-11-03");
+    expect(v.reached).toBe(2);
+    expect(v.next).toBeUndefined();
+  });
+
+  test("poids : kilos en moins depuis le premier relevé, aux dixièmes", () => {
+    const j = [at(pesee, "2026-11-02", 60.2), at(pesee, "2026-11-09", 59.7)];
+    expect(repereView(pesee, j, "2026-11-09")).toMatchObject({
+      reached: 1,
+      next: "1 kg en moins",
+    });
+  });
+
+  test("nouveau palier : dit une fois, pas au relevé suivant", () => {
+    const j = [
+      at(pompes, "2026-11-02", 4),
+      at(pompes, "2026-11-09", 12),
+      at(pompes, "2026-11-16", 12),
+    ];
+    expect(j.map((e) => newPalier(pompes, j, e.id))).toEqual([null, "10 fois", null]);
+  });
+});
+
+describe("test de la semaine", () => {
+  const pick = (j: JournalEntry[], today: string, all = [pompes, marche, pesee, pause]) =>
+    weeklyTest(repereViews(all, j, today), today)?.repere.slug ?? null;
+
+  test("un seul, dans l'ordre des notes ; puis la pesée ; puis rien", () => {
+    const j: JournalEntry[] = [];
+    expect(pick(j, "2026-11-02")).toBe("pompes");
+    j.push(at(pompes, "2026-11-02", 5));
+    expect(pick(j, "2026-11-03")).toBe("pesee");
+    j.push(at(pesee, "2026-11-03", 60));
+    expect(pick(j, "2026-11-04")).toBeNull();
+  });
+
+  test("semaine suivante : celui qui attend le plus", () => {
+    const j = [at(pompes, "2026-11-02", 5), at(pesee, "2026-11-03", 60)];
+    expect(pick(j, "2026-11-09")).toBe("marche");
+    expect(pick(j, "2026-11-10")).toBe("pesee");
+  });
+
+  test("jamais un repère en pause", () => {
+    expect(pick([], "2026-11-02", [pause])).toBeNull();
+  });
+});
+
+describe("bundle et journal", () => {
+  const files = (notes: { path: string; text: string }[]) =>
+    checkStudio({ notes, images: new Set() });
+  const note = {
+    path: "data/reperes/pompes.md",
+    text: "---\nlabel: Pompes\nkind: nombre\npaliers: [5, 10]\n---\n",
+  };
+
+  test("note lue, écrite dans le bundle, relue", () => {
+    const { studio, errors } = files([note]);
+    expect(errors).toEqual([]);
+    const built = buildBundle(studio, "2026-11-02", "2026-11-02T08:00:00.000Z");
+    const read = readBundle(zipSync(built.files));
+    expect(read.ok && read.bundle.reperes).toMatchObject([{ slug: "pompes", paliers: [5, 10] }]);
+  });
+
+  test("studio sans repère : bundle lisible, sans la clé", () => {
+    const built = buildBundle(files([]).studio, "2026-11-02", "2026-11-02T08:00:00.000Z");
+    expect(Object.keys(built.files)).not.toContain("reperes.json");
+    const read = readBundle(zipSync(built.files));
+    expect(read.ok && read.bundle.reperes).toBeUndefined();
+  });
+
+  test("note invalide : erreur qui nomme le fichier", () => {
+    const { errors } = files([{ ...note, text: note.text.replace("[5, 10]", "[10, 5]") }]);
+    expect(errors.join()).toContain("data/reperes/pompes.md");
+  });
+
+  test("note de journal : aller-retour", () => {
+    const e = at(pompes, "2026-11-02", 7);
+    expect(noteFileName(e)).toBe("2026-11-02-releve-2026-11-02-pompes.md");
+    expect(entryToNote(e)).toContain("7 fois");
+    expect(noteToEntry(entryToNote(e))).toEqual(e);
+  });
+
+  test("un relevé ne tient pas le jour", () => {
+    expect(isHeldDay("2026-11-02", [at(pompes, "2026-11-02", 7)], null)).toBe(false);
+  });
+});

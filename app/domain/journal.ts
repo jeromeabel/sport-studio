@@ -119,10 +119,30 @@ export const ImprevuEntry = z
   });
 export type ImprevuEntry = z.infer<typeof ImprevuEntry>;
 
+/**
+ * Relevé d'un repère (lot 15) : `text` et `label` sont des instantanés, le journal reste lisible
+ * quand les repères changent. Ne compte ni comme séance ni comme jour tenu.
+ */
+export const ReleveEntry = z
+  .object({
+    kind: z.literal("releve"),
+    id: z.string(),
+    date: z.string(),
+    repere: z.string(),
+    label: z.string().trim().min(1),
+    value: z.number().min(0),
+    text: z.string(),
+    note: z.string().optional(),
+    updatedAt: z.string().optional(),
+  })
+  .strict();
+export type ReleveEntry = z.infer<typeof ReleveEntry>;
+
 export const JournalEntry = z.discriminatedUnion("kind", [
   SeanceEntry,
   ActivityEntry,
   ImprevuEntry,
+  ReleveEntry,
 ]);
 export type JournalEntry = z.infer<typeof JournalEntry>;
 

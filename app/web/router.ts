@@ -4,6 +4,7 @@ import DayView from "@/views/DayView.vue";
 import CalendarView from "@/views/CalendarView.vue";
 import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
+import ReperesView from "@/views/ReperesView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
 import ExerciceView from "@/views/ExerciceView.vue";
@@ -49,6 +50,7 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/seances", redirect: { name: "seances" } },
       { path: "/exercice/:slug", name: "exercice", component: ExerciceView },
       { path: "/programme", name: "programme", component: ProgrammeView },
+      { path: "/reperes", name: "reperes", component: ReperesView },
       { path: "/journal", redirect: { name: "calendar" } },
       { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
       // Lots 14d et 15 : réglages, impression et données tiennent dans l'écran Paramètres.
