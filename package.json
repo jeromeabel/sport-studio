@@ -20,6 +20,7 @@
     "exo:image": "tsx app/cli/exo-image.ts",
     "exo:generer": "tsx app/cli/exo-generer.ts",
     "postures:reprise": "tsx app/cli/postures-reprise.ts",
+    "postures:encre": "tsx app/cli/postures-encre.ts",
     "covers:detour": "uv run -q tools/covers-detour.py",
     "covers:lavis": "bash tools/covers-lavis.sh",
     "captures": "tsx app/cli/captures.ts",

@@ -172,6 +172,13 @@ place (une image illisible est signalée, les autres sont traitées). `--ecrire`
 `catalogue/` ont des modifications non commitées (le retour arrière passe par git). Repasser sur une image déjà détourée
 ne la change qu'à peine (arrondi d'un pixel, tache de coin).
 
+`pnpm postures:encre [<image.png> …]` passe les postures à l'encre : figure en niveaux d'encre,
+flèches de mouvement en rouille. À sec par défaut ; `--ecrire` copie d'abord l'original en couleur
+dans `data/archives/postures-couleur/`, puis réécrit l'image. Une image déjà à l'encre est laissée
+telle quelle : relancer la commande après chaque image ajoutée. Elle liste les images à regarder
+(rouge trop rare pour une flèche sûre, ou si étendu que c'est peut-être un vêtement). Pour revenir
+en arrière : recopier l'original dans le dossier du catalogue.
+
 ## Supprimer
 
 Un exercice ou une séance **utilisé** ne peut pas être supprimé : le studio affiche la liste de

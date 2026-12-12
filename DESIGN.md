@@ -265,7 +265,10 @@ de la couverture d'une fiche séance
 
 ### Postures (images d'exercice)
 Décidé au lot 11a, codé au plan 11c :
-- PNG en couleur, contour sombre, toujours sur la plaque papier (`.plate`, `bg-plate` pour les
+- À l'encre (lot 14e) : figure en dégradé encre `#191511` → blanc, flèches de mouvement en rouille
+  `#c25a1e`, seule couleur de l'image. `pnpm postures:encre` convertit ; les originaux en couleur
+  restent dans `data/archives/postures-couleur/` (référence de style pour Gemini).
+- PNG à contour sombre, toujours sur la plaque papier (`.plate`, `bg-plate` pour les
   vignettes) : lecteur, fiche d'exercice, listes. Jamais à nu sur le fond sombre.
 - Pas de ligne de sol ; les figures sont alignées en bas.
 - PNG dans le bundle ; vignette de 64 px dans les listes.

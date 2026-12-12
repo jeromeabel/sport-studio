@@ -29,7 +29,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 2. Donner le prompt Gemini ci-dessous : une copie par posture, seule la dernière ligne change.
 3. L'utilisateur dépose le PNG (chemin donné dans la conversation) : lancer
    `pnpm exo:image <png> <slug> --couleur` (`--posture <n>` pour la 2e image et suivantes, n ≥ 2). En cas
-   de refus, expliquer (table ci-dessous) et redonner le prompt avec la correction utile.
+   de refus, expliquer (table ci-dessous) et redonner le prompt avec la correction utile. Image
+   acceptée : `pnpm postures:encre --ecrire` la passe à l'encre (voir « Passage à l'encre »).
 4. Écrire `data/catalogue/<slug>.md` après accord : `private: true`, `postures[]` (`image`,
    `label`), consignes = liste en tête du corps.
 5. `pnpm compile` ; signaler toute erreur et la corriger.
@@ -54,7 +55,7 @@ note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
    Aucune consigne n'est effacée ni réécrite sans accord explicite sur cette consigne. Le reste
    du corps (notes libres, ligne « Migré du vault ») est gardé tel quel.
 3. Image : seulement si l'utilisateur fournit un nouveau PNG généré au prompt ; sinon l'ancienne
-   reste. Les anciens PNG ne sont ni convertis ni passés en gris : une reprise d'image = une
+   reste. Une reprise d'image = une
    nouvelle image Gemini. Scinder une ancienne image à deux temps (gauche · droite, départ ·
    arrivée) = deux nouvelles images, `pnpm exo:image` pour chacune, et `postures[]` mis à jour
    (un `label` par image).
@@ -81,7 +82,8 @@ dernière ligne.
 
 Style : couleur, le même personnage que les postures déjà au catalogue. Joindre toujours à
 Gemini, en **1re image**, une posture existante comme référence de style (au choix de
-l'utilisateur, par défaut une vue de profil en corps entier, ex. `renfo-pompe.png`). Lancer
+l'utilisateur, par défaut une vue de profil en corps entier, ex. `renfo-pompe.png`), prise dans
+`data/archives/postures-couleur/` (le catalogue, lui, est à l'encre). Lancer
 `pnpm exo:image` avec `--couleur`. Rien de blanc sur le personnage : `--couleur` rend
 transparentes les zones blanches enclavées.
 
@@ -136,11 +138,19 @@ ci-dessus (règles + 1re image de style + 2e image modèle s'il y en a une + lig
    Relire contre la ligne « Posture » du suivi, qui l'emporte sur l'image modèle (vue, côté).
 3. `pnpm exo:generer poser <lot> --sauf 2,5` : les numéros rejetés par l'utilisateur restent à
    refaire ; les autres passent par `exo:image --couleur`, entrent dans `postures[]` de la note
-   et sont cochés au suivi.
+   et sont cochés au suivi. Puis `pnpm postures:encre --ecrire`.
 4. `pnpm exo:generer refaire <lot>` : les rejetées, refusées ou en erreur, en direct avec le
    modèle `flash` (meilleur sur les postures complexes, deux fois plus cher) ; `--oui` encore.
 5. `pnpm exo:generer depenses` : total estimé (le vrai montant est dans la console Google
    Cloud).
+
+## Passage à l'encre (`pnpm postures:encre`)
+
+L'image est **générée en couleur**, puis convertie : figure en encre, flèches de mouvement rouges
+ou orange en rouille. `--ecrire` garde l'original dans `data/archives/postures-couleur/` et ne
+touche pas aux images déjà converties : la commande se relance sans risque après chaque ajout.
+Regarder les images listées « À regarder ». Une flèche bleue ou noire devient de l'encre : la
+demander rouge dans le prompt si elle doit ressortir.
 
 ## Refus de `pnpm exo:image`
 
