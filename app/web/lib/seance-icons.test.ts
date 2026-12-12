@@ -71,3 +71,11 @@ describe("icônes de séance", () => {
     expect(seanceIcon(undefined)).toBe(NEUTRAL_ICON);
   });
 });
+
+it("activityIconOfLabel : « Marche 30 min » garde l'icône de « Marche », un libellé libre reste neutre", async () => {
+  const { activityIcon, activityIconOfLabel, NEUTRAL_ICON } = await import("./seance-icons");
+  expect(activityIconOfLabel("Marche 30 min")).toBe(activityIcon("marche"));
+  expect(activityIconOfLabel("Vélo")).toBe(activityIcon("velo"));
+  expect(activityIconOfLabel("Marchepied")).toBe(NEUTRAL_ICON);
+  expect(activityIconOfLabel("Yoga")).toBe(NEUTRAL_ICON);
+});

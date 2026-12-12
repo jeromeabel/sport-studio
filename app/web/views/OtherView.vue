@@ -17,7 +17,7 @@ import {
   otherChoices,
   type Choice,
 } from "../../domain/other-choices";
-import { activityIcon, iconOfSeance } from "../lib/seance-icons";
+import { activityIcon, activityIconOfLabel, iconOfSeance } from "../lib/seance-icons";
 import { useFavorites } from "../composables/useFavorites";
 import { useViewedDate } from "../composables/useViewedDate";
 import { useAppStore } from "../stores/app";
@@ -173,7 +173,8 @@ const context = computed(() => {
 const titleOf = (c: Choice): string => (c.kind === "seance" ? c.title : c.label);
 /** Mêmes icônes qu'à l'accueil : séance selon type et rythme, activité selon son libellé. */
 const iconOf = (c: Choice): Component => {
-  if (c.kind !== "seance") return activityIcon(c.activity ?? activityFromLabel(c.label));
+  if (c.kind !== "seance")
+    return c.activity ? activityIcon(c.activity) : activityIconOfLabel(c.label);
   const s = store.bundle?.seances.find((x) => x.slug === c.slug);
   return iconOfSeance({ type: c.type, daily: s?.daily });
 };

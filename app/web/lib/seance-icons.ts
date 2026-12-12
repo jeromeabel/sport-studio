@@ -73,3 +73,16 @@ export const seanceDotIcon = (type: SeanceType | undefined): Component | null =>
 
 export const activityIcon = (activity: Activity | undefined): Component =>
   activity ? ACTIVITY_ICON[activity] : NEUTRAL_ICON;
+
+/**
+ * Icône d'une activité d'après son libellé seul : « Marche 30 min » garde les empreintes de
+ * « Marche » (le libellé commence par celui d'une activité connue).
+ */
+export const activityIconOfLabel = (label: string): Component => {
+  const l = label.toLowerCase();
+  const known = (Object.keys(ACTIVITY_ICON) as Activity[]).find((a) => {
+    const name = ACTIVITY_LABEL[a].toLowerCase();
+    return l === name || l.startsWith(`${name} `);
+  });
+  return activityIcon(known);
+};
