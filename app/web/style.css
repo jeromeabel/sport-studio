@@ -268,6 +268,7 @@ input[type="checkbox"] {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
   }
 }
@@ -281,7 +282,8 @@ input[type="checkbox"] {
 }
 
 /*
- * Chiffres géants : jamais animés, largeur fixe par chiffre. Jamais sous le palier Timer (6rem) ;
+ * Chiffres géants : largeur fixe par chiffre, jamais animés seconde par seconde ; seul un nouveau
+ * segment bat une fois (`.player-pulse`), en même temps que le son. Jamais sous le palier Timer (6rem) ;
  * 360x640 : min(34vw, 18dvh) = 115 px (88 px dans l'anneau d'avant le lot 14c).
  * `data-long` (>= 10:00) réduit la taille pour tenir dans la largeur.
  */
@@ -299,14 +301,59 @@ input[type="checkbox"] {
   font-size: max(4.5rem, min(26vw, 14dvh));
 }
 
+/* Nouveau segment : le minuteur arrive d'un battement (coupé par reduced-motion). */
+.player-pulse {
+  animation: player-pulse 320ms var(--ease-state);
+}
+@keyframes player-pulse {
+  from {
+    opacity: 0.3;
+    transform: scale(0.94);
+  }
+}
+
+/* Fin de séance (lot 15) : la tache s'étale, les touches jaillissent, puis la figure et les mots. */
+.celebrate-splash {
+  animation: celebrate-splash 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.celebrate-dabs {
+  transform-origin: 50% 100%;
+  animation: celebrate-dabs 800ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.celebrate-cover {
+  animation: celebrate-rise 600ms 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.celebrate-text {
+  animation: celebrate-rise 500ms 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes celebrate-splash {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-14deg);
+  }
+}
+@keyframes celebrate-dabs {
+  from {
+    opacity: 0;
+    transform: translateY(40%) scale(0.4);
+  }
+}
+@keyframes celebrate-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
 /*
- * Plaque de la posture (lot 14c) : c'est elle qui cède la place. Elle prend la hauteur qui reste ;
+ * Plaque de la posture (lot 14c) : c'est elle qui cède la place. Même hauteur d'un exercice à l'autre
+ * (34dvh, lot 15) tant que l'écran le permet ;
  * sous 4,5rem elle disparaît plutôt que de montrer une image illisible, pour que le minuteur et
  * le bouton principal tiennent toujours à l'écran (360x640, tous états).
  */
 .player-plate-box {
   container-type: size;
-  flex: 1 1 0;
+  flex: 0 1 34dvh;
   min-height: 0;
 }
 @container (max-height: 4.5rem) {

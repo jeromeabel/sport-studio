@@ -9,15 +9,17 @@ defineProps<{ sound: boolean; vibration: boolean; adjustable?: boolean }>();
 const emit = defineEmits<{
   stop: [];
   adjust: [];
+  notes: [];
   "toggle-sound": [];
   "toggle-vibration": [];
 }>();
 
 /** Un choix qui quitte le menu : on ferme d'abord, l'écran parent agit ensuite. */
-function pick(e: "stop" | "adjust"): void {
+function pick(e: "stop" | "adjust" | "notes"): void {
   open.value = false;
   if (e === "stop") emit("stop");
-  else emit("adjust");
+  else if (e === "adjust") emit("adjust");
+  else emit("notes");
 }
 </script>
 
@@ -29,7 +31,9 @@ function pick(e: "stop" | "adjust"): void {
     >
       <SheetHandle />
       <DialogTitle>Séance</DialogTitle>
-      <DialogDescription class="sr-only">Arrêter la séance, son et vibration.</DialogDescription>
+      <DialogDescription class="sr-only"
+        >Arrêter la séance, relire ses notes, son et vibration.</DialogDescription
+      >
       <div class="flex flex-col gap-3">
         <Button
           size="xl"
@@ -42,6 +46,9 @@ function pick(e: "stop" | "adjust"): void {
           <span class="text-base font-normal text-muted-foreground"
             >Ce qui est fait est gardé.</span
           >
+        </Button>
+        <Button size="xl" variant="outline" data-testid="menu-notes" @click="pick('notes')">
+          Notes de la séance
         </Button>
         <Button v-if="adjustable" size="xl" variant="outline" @click="pick('adjust')">
           Ajuster la dose

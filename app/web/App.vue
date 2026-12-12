@@ -8,6 +8,7 @@ import { useSync } from "./composables/useSync";
 import { useThemePrefs } from "./composables/useThemePrefs";
 import { applyTheme } from "./lib/theme";
 import BottomNav from "@/components/BottomNav.vue";
+import CelebrationOverlay from "@/components/CelebrationOverlay.vue";
 
 const themePrefs = useThemePrefs();
 // Le schéma du système est une source : `theme-color` suit un changement à chaud en mode Système.
@@ -70,6 +71,7 @@ const columnar = computed(
         <RouterView v-else />
       </main>
       <BottomNav v-if="topLevel" />
+      <CelebrationOverlay />
     </div>
   </div>
 </template>

@@ -71,6 +71,18 @@ test("même fichier ou pas de fichier : rien d'importé", async () => {
   }
 });
 
+test("fichier daté du futur : refusé, le journal est écrit quand même", async () => {
+  const { dir, written } = folder({ "bundle.zip": zip("2030-01-01T00:00:00.000Z") });
+  const { r, importFile } = await run(dir);
+  expect(importFile).not.toHaveBeenCalled();
+  expect(r.imported).toMatchObject({ ok: false });
+  expect(Object.keys(written)).toHaveLength(1);
+  expect(syncText(r)).toContain("Séances refusées");
+  // Quelques heures d'écart d'horloge : accepté.
+  const near = await run(folder({ "bundle.zip": zip("2026-11-26T12:00:00.000Z") }).dir);
+  expect(near.importFile).toHaveBeenCalledTimes(1);
+});
+
 test("accès : sans geste on ne demande jamais", async () => {
   const { dir } = folder({}, "prompt");
   expect(await allowed(dir, false)).toBe(false);

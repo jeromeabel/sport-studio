@@ -95,6 +95,8 @@ const phases = computed(() =>
 
 /** Commencer seulement le jour même : l'entrée de journal est datée d'aujourd'hui. */
 const isToday = computed(() => mode.value === "today");
+/** `lire=1` : ouverte depuis le programme, pour relire ; la séance se lance depuis l'accueil. */
+const reading = computed(() => route.query.lire === "1");
 
 const replaces = computed(() => {
   const q = route.query.replaces;
@@ -363,7 +365,7 @@ async function resetAdjust(): Promise<void> {
       </section>
 
       <div
-        v-if="plan.length > 0 && (isToday || inProgress)"
+        v-if="plan.length > 0 && ((isToday && !reading) || inProgress)"
         data-testid="seance-foot"
         class="sticky bottom-0 -mx-4 mt-auto -mb-4 flex flex-wrap gap-2 bg-background px-4 pt-2 pb-4"
       >

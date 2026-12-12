@@ -13,23 +13,18 @@ const title = computed(() => `${capText(props.cap)} prévu${props.cap.planned > 
 </script>
 
 <template>
-  <section
-    data-testid="week-cap"
-    aria-label="Cette semaine"
-    class="flex flex-col gap-2 rounded-2xl bg-surface p-4"
-  >
-    <p class="flex flex-wrap justify-between gap-x-4 text-sm text-muted-foreground">
-      <span>Cette semaine</span>
-      <span data-testid="cap-month">{{ monthText }}</span>
+  <section data-testid="week-cap" aria-label="Cette semaine" class="flex flex-col gap-2">
+    <p class="flex flex-wrap items-baseline justify-between gap-x-4">
+      <span data-testid="cap-title" class="font-semibold">{{ title }}</span>
+      <span data-testid="cap-month" class="text-sm text-muted-foreground">{{ monthText }}</span>
     </p>
-    <p data-testid="cap-title" class="text-lg font-semibold">{{ title }}</p>
     <div class="flex gap-1.5" aria-hidden="true">
       <span
         v-for="i in cap.planned"
         :key="i"
         data-testid="cap-segment"
         :data-held="i <= cap.held || undefined"
-        class="h-2 flex-1 rounded-full border"
+        class="h-1.5 flex-1 rounded-full border"
         :class="i <= cap.held ? 'border-foreground bg-foreground' : 'border-muted-foreground'"
       />
     </div>

@@ -554,7 +554,7 @@ describe("HomeView", () => {
       area.value = "Au parc";
       area.dispatchEvent(new Event("input"));
       await flushPromises();
-      sheetButton("activity-sheet", "C'est fait")!.click();
+      sheetButton("activity-sheet", "Enregistrer")!.click();
       await vi.waitFor(() =>
         expect(store.journal[0]).toMatchObject({ note: "Au parc", durationMin: 30 }),
       );

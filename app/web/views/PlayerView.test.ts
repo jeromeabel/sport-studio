@@ -249,7 +249,7 @@ describe("écran du lecteur", () => {
     expect(w.find("[aria-label='Menu de la séance']").exists()).toBe(true);
   });
 
-  test("« Retour » : 3/3 → 2/3 ; plus d'« Exercice précédent » dans ☰", async () => {
+  test("« Précédent » : 3/3 → 2/3 ; plus d'« Exercice précédent » dans ☰", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();
     await skip();

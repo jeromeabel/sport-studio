@@ -41,7 +41,9 @@ import NoteSheet from "@/components/NoteSheet.vue";
 import PauseLine from "@/components/PauseLine.vue";
 import UndoBanner from "@/components/UndoBanner.vue";
 import { activityIcon, dailyIcon, seanceIcon } from "../lib/seance-icons";
+import { useSignals } from "../composables/useSignals";
 import { useAppStore } from "../stores/app";
+import { useCelebrationStore } from "../stores/celebration";
 import { useUndoStore } from "../stores/undo";
 
 /** Un jour : sa carte, ses gestes selon le mode (aujourd'hui, passé, à venir) et ses à-côtés. */
@@ -50,6 +52,15 @@ const props = defineProps<{ date: string }>();
 const store = useAppStore();
 const router = useRouter();
 const undo = useUndoStore();
+const celebration = useCelebrationStore();
+const signals = useSignals();
+
+/** Élément principal déclaré aujourd'hui : la fête, comme au bout du lecteur. Un jour passé, non. */
+function celebrate(id: string): void {
+  if (!isToday.value) return;
+  signals.finale();
+  celebration.show(id);
+}
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
@@ -216,7 +227,7 @@ const secondary = computed<Mini[]>(() => {
     });
 });
 
-/** « Bonus » : séances `daily` (hors élément principal) puis pauses. */
+/** « Petits plus » : séances `daily` (hors élément principal) puis pauses. */
 const daily = computed(() => {
   const b = bundle.value;
   if (!b) return [];
@@ -384,32 +395,34 @@ function onDeclare(): void {
   if ((c.state !== "planned" && c.state !== "stopped") || c.subject.kind !== "seance") return;
   const seance = c.subject.slug;
   const replaces = c.state === "planned" ? c.replaces?.slug : undefined;
-  void once(() =>
-    store.addEntry(
-      declaredSeanceEntry({
-        date: props.date,
-        seance,
-        now: now(),
-        ...(replaces !== undefined && { replaces }),
-      }),
-    ),
-  );
+  const entry = declaredSeanceEntry({
+    date: props.date,
+    seance,
+    now: now(),
+    ...(replaces !== undefined && { replaces }),
+  });
+  signals.unlock();
+  void once(async () => {
+    await store.addEntry(entry);
+    celebrate(entry.id);
+  });
 }
 
 function onDoneActivity(): void {
   const c = card.value;
   if (c.state !== "planned" || c.subject.kind !== "activity") return;
   const { activity, label } = c.subject;
-  void once(() =>
-    store.addEntry(
-      activityEntry({
-        date: props.date,
-        label,
-        ...(activity !== undefined && { activity }),
-        now: now(),
-      }),
-    ),
-  );
+  const entry = activityEntry({
+    date: props.date,
+    label,
+    ...(activity !== undefined && { activity }),
+    now: now(),
+  });
+  signals.unlock();
+  void once(async () => {
+    await store.addEntry(entry);
+    celebrate(entry.id);
+  });
 }
 
 /** Feuilles de note : entrée visée (séance ou activité). */
@@ -493,8 +506,11 @@ function toggleSeance(r: { slug: string; done: boolean; declaredId?: string }): 
   const date = props.date;
   const id = r.declaredId;
   if (r.done && id !== undefined) void once(() => store.removeEntry(id));
-  else if (!r.done)
+  else if (!r.done) {
+    signals.unlock();
+    signals.touch();
     void once(() => store.addEntry(declaredSeanceEntry({ date, seance: r.slug, now: now() })));
+  }
 }
 
 function onMiniDone(m: Mini): void {
@@ -509,6 +525,10 @@ function onMiniDone(m: Mini): void {
   }
   const a = m.activity;
   if (!a || (m.done && a.entryId === undefined)) return;
+  if (a.entryId === undefined) {
+    signals.unlock();
+    signals.touch();
+  }
   void once(() =>
     a.entryId !== undefined
       ? store.removeEntry(a.entryId)
@@ -654,6 +674,7 @@ function onUndoDeclared(): void {
     <NoteSheet v-model:open="dayNoteOpen" :note="cardNote ?? ''" hide-pain @save="saveDayNote" />
     <ActivitySheet
       v-model:open="activityOpen"
+      editing
       :label="activityNote?.label ?? ''"
       :icon="activityIcon(activityNote?.activity)"
       :minutes="activityNote?.durationMin"

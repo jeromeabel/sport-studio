@@ -178,7 +178,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
     </div>
 
     <template v-if="card.state === 'empty'">
-      <div :class="cover ? 'plate-halo' : ''">
+      <div :class="cover ? 'plate-halo max-w-[68%] text-balance' : ''">
         <p class="text-xl font-bold">{{ summary }}</p>
         <p v-if="!isPast" class="text-sm">Profite, ou bouge comme tu veux.</p>
       </div>
@@ -209,7 +209,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           <component :is="icon" class="size-6" />
         </span>
         <!-- Sur toute la largeur, par-dessus la couverture : un halo papier détache le texte du trait. -->
-        <div class="min-w-0 flex-1" :class="cover ? 'plate-halo' : ''">
+        <div class="min-w-0 flex-1" :class="cover ? 'plate-halo max-w-[68%] text-balance' : ''">
           <p data-testid="card-overline" class="text-sm font-semibold text-muted-foreground">
             {{ overline }}
           </p>

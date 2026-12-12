@@ -69,7 +69,7 @@ describe("Vue Programme", () => {
     expect(w.text()).toContain("Chaque semaine");
     const line = w.findAll('[data-testid="ligne"]').find((l) => l.text().includes("lun, jeu"))!;
     expect(line.text()).toMatch(/lun, jeu · \d+ min/);
-    expect(line.get("a").attributes("href")).toBe("/seance/renfo");
+    expect(line.get("a").attributes("href")).toBe("/seance/renfo?lire=1");
   });
 
   test("activité sans lien", async () => {

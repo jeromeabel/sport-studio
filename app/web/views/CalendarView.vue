@@ -26,8 +26,8 @@ import { useCalendarInput } from "../composables/useCalendarInput";
 import { useAppStore } from "../stores/app";
 
 /**
- * Calendrier (lot 14d), une seule page : le cap de la semaine (lot 14e), le mois (‹ ›), sa grille aux codes de la bande de la
- * semaine, la légende, « À venir », « Fait », une ligne de régularité, le programme en bas.
+ * Calendrier (lots 14d et 15), une seule page : le mois (‹ ›), sa grille aux codes de la bande de la
+ * semaine, la légende, le suivi en une ligne, le programme, puis « À venir » et « Fait ».
  * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
  */
 const store = useAppStore();
@@ -125,8 +125,6 @@ function open(date: string): void {
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 
     <template v-else-if="month && list">
-      <WeekCap v-if="cap" :cap="cap" :month-text="capMonth" />
-
       <div class="flex flex-col gap-3">
         <!-- Titre du mois à gauche, ‹ › groupés à droite en icônes discrètes (48 px). -->
         <div class="flex items-center gap-1">
@@ -220,6 +218,16 @@ function open(date: string): void {
         </p>
       </div>
 
+      <WeekCap v-if="cap" :cap="cap" :month-text="capMonth" />
+      <p v-if="held" data-testid="held-line" class="text-muted-foreground">{{ held }}</p>
+      <ListLink
+        v-if="programme !== null"
+        data-testid="programme-banner"
+        :to="{ name: 'programme' }"
+        title="Programme"
+        :sub="programme"
+      />
+
       <section
         v-for="s in [
           { key: 'upcoming', title: 'À venir', rows: upcomingRows },
@@ -262,17 +270,6 @@ function open(date: string): void {
           Voir la suite
         </Button>
       </section>
-
-      <p v-if="held" data-testid="held-line" class="text-muted-foreground">{{ held }}</p>
-
-      <ListLink
-        v-if="programme !== null"
-        data-testid="programme-banner"
-        class="mt-auto"
-        :to="{ name: 'programme' }"
-        title="Voir le programme"
-        :sub="programme"
-      />
     </template>
   </section>
 </template>

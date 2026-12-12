@@ -72,6 +72,12 @@ describe("SeanceView", () => {
     expect(startButtons(await mountSeance("/seance/renfo"))).toHaveLength(1);
   });
 
+  test("ouverte du programme (`lire=1`) : fiche à relire, pas de Commencer", async () => {
+    const w = await mountSeance("/seance/renfo?lire=1");
+    expect(startButtons(w)).toHaveLength(0);
+    expect(w.find("[data-testid=seance-foot]").exists()).toBe(false);
+  });
+
   test("autre jour : pas de Commencer (le journal serait daté d'aujourd'hui)", async () => {
     const w = await mountSeance("/seance/renfo?date=2026-11-24");
     expect(startButtons(w)).toHaveLength(0);

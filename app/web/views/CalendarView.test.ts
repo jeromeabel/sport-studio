@@ -112,7 +112,7 @@ describe("CalendarView", () => {
     expect(w.find("[data-testid=list-upcoming]").exists()).toBe(true);
   });
 
-  test("ordre de la page : cap, mois, grille, légende, À venir, Fait, programme", async () => {
+  test("ordre de la page : mois, grille, légende, cap, programme, À venir, Fait", async () => {
     const { w } = await mountCal();
     const order = w
       .findAll(
@@ -120,19 +120,19 @@ describe("CalendarView", () => {
       )
       .map((x) => x.attributes("data-testid"));
     expect(order).toEqual([
-      "week-cap",
       "cal-month",
       "legend",
+      "week-cap",
+      "programme-banner",
       "list-upcoming",
       "list-done",
-      "programme-banner",
     ]);
   });
 
-  test("programme en bas : « Voir le programme », « Semaine 1 sur 4 · objectif », mène à /programme", async () => {
+  test("rangée « Programme » : « Semaine 1 sur 4 · objectif », mène à /programme", async () => {
     const { w, router } = await mountCal();
     const banner = w.get("[data-testid=programme-banner]");
-    expect(norm(banner.text())).toContain("Voir le programme");
+    expect(norm(banner.text())).toContain("Programme");
     expect(norm(banner.text())).toContain("Semaine 1 sur 4 · Régularité");
     expect(banner.attributes("href")).toBe("/programme");
     expect(banner.html()).not.toContain("underline");

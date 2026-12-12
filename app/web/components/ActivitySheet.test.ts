@@ -35,6 +35,13 @@ describe("ActivitySheet", () => {
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 35 }]);
   });
 
+  test("entrée déjà écrite : « Enregistrer »", async () => {
+    const w = sheet({ minutes: 40, editing: true });
+    await flushPromises();
+    await click(byText("Enregistrer"));
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 40 }]);
+  });
+
   test("défaut 30 min, note saisie", async () => {
     const w = sheet();
     await flushPromises();

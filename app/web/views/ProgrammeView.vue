@@ -60,7 +60,11 @@ const lineIcon = (l: WeeklyLine) =>
           <li v-for="l in summary.weekly" :key="l.key" data-testid="ligne">
             <component
               :is="l.seance ? RouterLink : 'div'"
-              v-bind="l.seance ? { to: { name: 'seance', params: { slug: l.seance } } } : {}"
+              v-bind="
+                l.seance
+                  ? { to: { name: 'seance', params: { slug: l.seance }, query: { lire: '1' } } }
+                  : {}
+              "
               class="flex min-h-14 items-center gap-3 px-4 py-2"
               :class="{ 'hover-tint': l.seance }"
             >

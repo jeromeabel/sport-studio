@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const open = defineModel<boolean>("open", { required: true });
-const props = defineProps<{ label: string; icon: Component; minutes?: number; note?: string }>();
+const props = defineProps<{
+  label: string;
+  icon: Component;
+  minutes?: number;
+  note?: string;
+  /** Entrée déjà écrite : elle s'enregistre ; une nouvelle « est faite ». */
+  editing?: boolean;
+}>();
 const emit = defineEmits<{ save: [{ durationMin?: number; note?: string }] }>();
 
 const DEFAULT_MINUTES = 30;
@@ -46,9 +53,9 @@ function save(): void {
           class="rounded-lg border border-border bg-background p-2 text-base"
         />
       </label>
-      <Button type="button" variant="default" size="primary-action" @click="save"
-        >C'est fait</Button
-      >
+      <Button type="button" variant="default" size="primary-action" @click="save">
+        {{ editing ? "Enregistrer" : "C'est fait" }}
+      </Button>
       <Button
         type="button"
         variant="ghost"

@@ -248,7 +248,7 @@ describe("PlayerView : disposition", () => {
     checkLayout();
   });
 
-  test("cibles ≥ 48 px : ⓘ, ☰, « Retour », « Pause » / « Refaire », « Passer »", async () => {
+  test("cibles ≥ 48 px : ⓘ, ☰, « Précédent », « Pause » / « Refaire », « Passer »", async () => {
     await mountPlayer();
     expect(info().classes()).toContain("size-12");
     expect(menuButton().classes()).toContain("size-12");
@@ -260,24 +260,24 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=action-redo]").classes()).toContain("min-h-12");
   });
 
-  test("rangée d'actions : « Retour » · « Pause » ou « Refaire » · « Passer », en texte", async () => {
+  test("rangée d'actions : « Précédent » · « Pause » ou « Refaire » · « Passer », en texte", async () => {
     await mountPlayer();
     const labels = () => w.findAll("[data-testid=actions] button").map((b) => b.text());
-    expect(labels()).toEqual(["Retour", "Pause", "Passer"]);
+    expect(labels()).toEqual(["Précédent", "Pause", "Passer"]);
     expect(w.get("[data-testid=action-back]").attributes("disabled")).toBeDefined(); // 1er exercice
     await primary().trigger("click"); // Démarrer
     await flushPromises();
     expect(primary().text()).toBe("Pause");
-    expect(labels()).toEqual(["Retour", "Refaire", "Passer"]); // « Pause » est déjà le plein
+    expect(labels()).toEqual(["Précédent", "Refaire", "Passer"]); // « Pause » est déjà le plein
     await advance(5 * SEC);
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(labels()).toEqual(["Retour", "Pause", "Passer"]);
+    expect(labels()).toEqual(["Précédent", "Pause", "Passer"]);
     checkLayout();
     await w.get("[data-testid=action-pause]").trigger("click");
     await flushPromises();
     expect(primary().text()).toBe("Reprendre");
-    expect(labels()).toEqual(["Retour", "Refaire", "Passer"]);
+    expect(labels()).toEqual(["Précédent", "Refaire", "Passer"]);
     checkLayout();
   });
 
@@ -297,7 +297,7 @@ describe("PlayerView : disposition", () => {
     expect((await db.session.get("current"))!.state.skipped.every((x) => x === null)).toBe(true);
   });
 
-  test("« Retour » : revient à l'exercice précédent", async () => {
+  test("« Précédent » : revient à l'exercice précédent", async () => {
     await mountPlayer();
     await skipFirst();
     expect(where()).toBe("Corps · 2 / 2 · Squats");
@@ -376,6 +376,23 @@ describe("PlayerView : disposition", () => {
     const [e] = await db.journal.toArray();
     expect(e!.kind === "seance" && e!.steps.map((x) => x.state)).toEqual(["skipped", "skipped"]);
     expect(await db.session.get("current")).toBeUndefined();
+    expect(document.querySelector("[data-testid=celebration]")).toBeNull();
+  });
+
+  test("fin de séance : la fête sur l'accueil, « Fermer » la range ; tout passé, pas de fête", async () => {
+    const { router } = await mountPlayer();
+    await skipFirst();
+    for (let i = 0; i < 6 && router.currentRoute.value.name !== "home"; i++) {
+      if (w.find("[data-testid=primary]").exists()) await primary().trigger("click");
+      await flushPromises();
+    }
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    const party = () => document.querySelector<HTMLElement>("[data-testid=celebration]");
+    await vi.waitFor(() => expect(party()).not.toBeNull());
+    expect(party()!.textContent).toContain("Essai");
+    expect(party()!.textContent).toContain("1 exercice");
+    document.querySelector<HTMLElement>("[data-testid=celebration-close]")!.click();
+    await vi.waitFor(() => expect(party()).toBeNull());
   });
 
   test("arrêter sur un segment manuel : le temps d'après l'arrêt ne compte pas", async () => {
@@ -528,17 +545,50 @@ describe("PlayerView : disposition", () => {
     ]);
   });
 
-  test("repos : pas de plaque ; la carte « Ensuite » porte la vignette sur plaque", async () => {
+  test("repos : même plaque, même place, pour l'exercice qui vient", async () => {
     await mountWithPosture();
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
+    expect(w.find("[data-testid=cue]").exists()).toBe(false); // minuteur lancé : plus rien à lire
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(w.find("[data-testid=posture]").exists()).toBe(false);
-    await vi.waitFor(() => expect(w.find("[data-testid=upcoming-thumb]").exists()).toBe(true));
-    expect(w.get("[data-testid=upcoming-thumb]").classes()).toContain("plate");
+    expect(w.find("[data-testid=posture] img").exists()).toBe(true);
+    expect(w.get("[data-testid=upcoming]").element.contains(w.get("h1").element)).toBe(true);
     expect(byLabel("−15 s").exists()).toBe(true);
     expect(byLabel("+15 s").exists()).toBe(true);
+  });
+
+  test("☰ « Notes de la séance » : reprendre la note d'un exercice passé sans bouger le minuteur", async () => {
+    await mountPlayer();
+    await skipFirst();
+    await primary().trigger("click"); // Squats, série 1 : repos
+    await flushPromises();
+    const inMenu = (sel: string) => document.querySelector<HTMLElement>(sel);
+    await menuButton().trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(inMenu("[data-testid=menu-notes]")).not.toBeNull());
+    inMenu("[data-testid=menu-notes]")!.click();
+    await vi.waitFor(() => expect(inMenu("[data-testid=note-row]")).not.toBeNull());
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-testid=note-row]")];
+    expect(rows.map((x) => x.textContent!.includes("Ajouter une note"))).toEqual([true, true]);
+    rows[0]!.click();
+    await flushPromises();
+    const s = (await db.session.get("current"))!.state;
+    expect(s.pausedAt).not.toBeNull(); // la pause tient d'une feuille à l'autre
+    expect(s.stepIndex).toBe(1);
+    const area = document.querySelector("textarea")!;
+    area.value = "Dos creusé";
+    area.dispatchEvent(new Event("input"));
+    await flushPromises();
+    [...document.querySelectorAll("button")]
+      .find((b) => b.textContent?.trim() === "Enregistrer")!
+      .click();
+    await flushPromises();
+    await advance(0);
+    const after = (await db.session.get("current"))!.state;
+    expect(after.notes?.[0]?.note).toBe("Dos creusé");
+    expect(after.stepIndex).toBe(1);
+    expect(after.pausedAt).toBeNull();
   });
 
   test("consignes repliées ; caution visible sans ouvrir", async () => {

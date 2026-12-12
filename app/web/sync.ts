@@ -56,7 +56,15 @@ export async function allowed(dir: SyncDir, ask: boolean): Promise<boolean> {
   return (await dir.requestPermission(mode)) === "granted";
 }
 
-async function readNewer(dir: SyncDir, than: string | null): Promise<Blob | null> {
+/** Écart d'horloge toléré entre l'ordinateur et le téléphone. */
+const CLOCK_SLACK_MS = 24 * 3600 * 1000;
+const FUTURE = "bundle.zip est daté du futur : vérifier la date de l'ordinateur ou du téléphone.";
+/** Un fichier daté du futur bloquerait tous les suivants (« déjà à jour ») : il n'est pas importé. */
+const fromFuture = (compiledAt: string | null, now: string): boolean =>
+  compiledAt !== null && Date.parse(compiledAt) > Date.parse(now) + CLOCK_SLACK_MS;
+
+type Found = { file: Blob; compiledAt: string | null };
+async function readNewer(dir: SyncDir, than: string | null): Promise<Found | null> {
   let file: Blob;
   try {
     file = await (await dir.getFileHandle(SYNC_BUNDLE)).getFile();
@@ -66,7 +74,9 @@ async function readNewer(dir: SyncDir, than: string | null): Promise<Blob | null
   }
   const read = readBundle(new Uint8Array(await file.arrayBuffer()));
   // Illisible : on le passe à l'import, qui refuse et dit pourquoi.
-  return !read.ok || than === null || read.bundle.manifest.compiledAt > than ? file : null;
+  if (!read.ok) return { file, compiledAt: null };
+  const { compiledAt } = read.bundle.manifest;
+  return than === null || compiledAt > than ? { file, compiledAt } : null;
 }
 
 export type SyncResult = { imported: ImportResult | null; exported: number };
@@ -89,9 +99,12 @@ export async function syncFolder(
     await out.write(JSON.stringify(data, null, 2));
     await out.close();
   }
-  const file = await readNewer(dir, o.compiledAt);
+  const found = await readNewer(dir, o.compiledAt);
+  if (found && fromFuture(found.compiledAt, o.now)) {
+    return { imported: { ok: false, errors: [FUTURE] }, exported: o.journal.length };
+  }
   return {
-    imported: file ? await o.importFile(file) : null,
+    imported: found ? await o.importFile(found.file) : null,
     exported: o.journal.length,
   };
 }

@@ -73,6 +73,9 @@ async function audit(page: Page): Promise<string[]> {
       const target = el.matches("input") && el.closest("label") ? el.closest("label")! : el;
       const t = target.getBoundingClientRect();
       if (t.width >= 48 && t.height >= 48) continue;
+      // Cible étendue à toute la carte par un `::after` posé en `inset: 0` (lot 15).
+      const after = getComputedStyle(el, "::after");
+      if (after.position === "absolute" && after.inset === "0px") continue;
       const name = (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
         .trim()
         .slice(0, 40);
@@ -159,6 +162,15 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     } catch (e) {
       note(`étape « ${name} » non faite : ${(e as Error).message.split("\n")[0]}`);
     }
+  };
+  /** Écran de fin (lot 15) : posé sur l'accueil, capturé si demandé, puis fermé. */
+  const closeParty = async (name?: string) => {
+    const close = page.getByTestId("celebration-close");
+    await close.waitFor({ timeout: 5000 });
+    await page.clock.runFor(1_500);
+    if (name) await shot(name, false);
+    await close.click();
+    await close.waitFor({ state: "detached", timeout: 5000 });
   };
   const go = async (path: string) => {
     await page.goto(url(path));
@@ -350,11 +362,11 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.waitForTimeout(50);
     }
 
-    // Fin sans écran : la séance s'écrit seule et l'accueil montre la carte faite.
+    // La séance s'écrit seule ; la fête se pose sur l'accueil, puis la carte faite.
     if (await player.isVisible()) {
       await openMenu();
       await page.getByTestId("menu-stop").click();
-    }
+    } else await closeParty("fin-de-seance");
     await card.waitFor({ timeout: 5000 });
     await settle();
     await shot("accueil-faite");
@@ -373,6 +385,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
       await shot("accueil-activite-prevue");
       await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await closeParty("fin-activite");
       await shot("accueil-activite-prevue-faite");
     });
 

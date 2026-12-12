@@ -2,7 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
-import { ChevronLeft, Info, Menu, Pause, RotateCcw, SkipForward, TriangleAlert } from "@lucide/vue";
+import {
+  ChevronLeft,
+  Info,
+  Menu,
+  Pause,
+  RotateCcw,
+  SkipForward,
+  TriangleAlert,
+  X,
+} from "@lucide/vue";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { plannedDose } from "../../domain/dose-view";
@@ -39,6 +48,7 @@ import ConseilList from "@/components/ConseilList.vue";
 import DoseText from "@/components/DoseText.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import PlayerMenu from "@/components/PlayerMenu.vue";
+import PlayerNotes from "@/components/PlayerNotes.vue";
 import SkipBanner from "@/components/SkipBanner.vue";
 import TimerBar from "@/components/TimerBar.vue";
 import TimerRing from "@/components/TimerRing.vue";
@@ -50,17 +60,20 @@ import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { SKIP_END_GRACE_MS, useSessionPlayer } from "../composables/useSessionPlayer";
 import { useSignals } from "../composables/useSignals";
 import { appDeps, useAppStore } from "../stores/app";
+import { useCelebrationStore } from "../stores/celebration";
 
 const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
 const player = useSessionPlayer(appDeps.db);
 const signals = useSignals();
+const celebration = useCelebrationStore();
 const wake = useWakeLock();
 
 const ready = ref(false);
 const menuOpen = ref(false);
 const adjustOpen = ref(false);
+const notesOpen = ref(false);
 /** Note ouverte : sur l'exercice en cours (ⓘ, propose de passer) ou sur l'étape passée. */
 const noteFor = ref<{ step: number; offerSkip: boolean } | null>(null);
 const noteOpen = computed({
@@ -95,7 +108,7 @@ const reps = computed(() =>
     : null,
 );
 const resting = computed(() => seg.value?.kind === "rest");
-/** « Série 1 sur 2 » sous le minuteur ; rien pour une seule série ni au repos (la carte le dit). */
+/** « Série 1 sur 2 » sous le minuteur ; rien pour une seule série ni au repos (« Ensuite » le dit). */
 const setTag = computed(() => {
   const s = state.value;
   const sets = item.value?.segments.find((g) => g.kind === "work")?.sets ?? 1;
@@ -104,35 +117,31 @@ const setTag = computed(() => {
   return setText(k, sets);
 });
 const next = computed(() => (state.value ? upcoming(plan.value, state.value) : null));
-const cues = computed(() => item.value?.exo?.cues.slice(0, 3) ?? []);
+/** Ce que la série suivante demande : l'exercice en cours, ou l'étape suivante. */
+const nextStep = computed(() =>
+  next.value?.kind === "step" ? next.value.step : next.value ? item.value : undefined,
+);
+const nextDose = computed(() => (item.value ? upcomingDose(item.value, next.value) : ""));
+/** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
+const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
+const cues = computed(() => shown.value?.exo?.cues.slice(0, 3) ?? []);
 /** Réglages : « Ajuster la dose » au menu, minuteur en chiffres (défaut) ou en anneau. */
 const adjustPref = useAdjustPref();
 const timerPref = useTimerPref();
 const ringStyle = computed(() => timerPref.value === "anneau");
 const conseilPrefs = useConseilPrefs();
-/** Pas de conseil pendant l'aperçu de l'étape suivante ni sans exercice (étape en texte seul). */
+/** Conseils de l'exercice montré ; rien sans exercice (étape en texte seul). */
 const conseils = computed(() => {
-  const slug = item.value?.step.slug;
-  if (!store.bundle || !slug || next.value) return [];
+  const slug = shown.value?.step.slug;
+  if (!store.bundle || !slug) return [];
   return conseilLines(store.bundle.conseils, { exercice: slug }, conseilPrefs.value, {
-    caution: item.value?.caution,
+    caution: shown.value?.caution,
     max: 2,
   });
 });
-/** Consignes et conseils repliés : un bouton les ouvre, chaque étape repart repliée. */
-const hintsOpen = ref(false);
-const showHints = computed(() => hintsOpen.value);
-watch(
-  () => state.value?.stepIndex,
-  () => (hintsOpen.value = false),
-);
-// Repos ou changement : l'aperçu de la suite reprend la place.
-watch(
-  () => next.value !== null,
-  (n) => {
-    if (n) hintsOpen.value = false;
-  },
-);
+/** Consignes et conseils repliés : un bouton les ouvre ; un autre exercice montré les referme. */
+const showHints = ref(false);
+watch([() => state.value?.stepIndex, resting], () => (showHints.value = false));
 const kitOf = (p: typeof item.value) => (p?.exo ? formatKit(p.exo.equipment, p.exo.place) : "");
 
 const track = computed(() =>
@@ -167,17 +176,12 @@ const where = computed(() =>
 );
 const live = computed(() => (ready.value ? announce(item.value, seg.value) : ""));
 
-const posture = computed(() => item.value?.exo?.postures[0]);
+const posture = computed(() => shown.value?.exo?.postures[0]);
 const postureUrl = usePostureUrl(appDeps.db, () => posture.value?.image);
-/** Carte « Ensuite » : la série suivante garde l'exercice en cours, sinon l'étape suivante. */
-const nextStep = computed(() =>
-  next.value?.kind === "step" ? next.value.step : next.value ? item.value : undefined,
-);
-const nextDose = computed(() => (item.value ? upcomingDose(item.value, next.value) : ""));
-const nextUrl = usePostureUrl(appDeps.db, () => nextStep.value?.exo?.postures[0]?.image);
-/** Plaque de la posture : pas au repos (la carte « Ensuite » porte la vignette), pas sans image. */
-const showPlate = computed(() => !!postureUrl.value && !resting.value);
-/** Rangée d'actions : « Pause » ou « Refaire » au milieu ; « Retour » éteint à la première étape. */
+const showPlate = computed(() => !!postureUrl.value);
+/** Une consigne avant de commencer ou pendant des répétitions ; le minuteur lancé, plus rien à lire. */
+const showCue = computed(() => !showHints.value && !next.value && cues.value.length > 0);
+/** Rangée d'actions : « Pause » ou « Refaire » au milieu ; « Précédent » éteint à la première étape. */
 const middle = computed(() => middleAction(seg.value, paused.value));
 const first = computed(() => (state.value?.stepIndex ?? 0) === 0);
 
@@ -223,7 +227,9 @@ async function release(): Promise<void> {
   resumeOnClose = false;
 }
 /** Une feuille ouverte tient la pause ; on relance quand la dernière se ferme. */
-const holding = computed(() => menuOpen.value || adjustOpen.value || noteOpen.value);
+const holding = computed(
+  () => menuOpen.value || adjustOpen.value || notesOpen.value || noteOpen.value,
+);
 watch(holding, (h) => {
   if (!h) void release();
 });
@@ -236,6 +242,16 @@ async function onSkip(): Promise<void> {
 function openNote(step: number, offerSkip: boolean): void {
   void holdFor(() => (noteFor.value = { step, offerSkip }));
 }
+
+/** Notes des exercices déjà vus, celui d'à présent compris (☰ → « Notes de la séance »). */
+const noteItems = computed(() =>
+  plan.value.slice(0, (state.value?.stepIndex ?? 0) + 1).map((p, step) => ({
+    step,
+    label: p.step.label,
+    note: state.value?.notes?.[step]?.note ?? "",
+    pain: state.value?.notes?.[step]?.pain ?? null,
+  })),
+);
 
 /** Les deux émissions (save puis skip) se suivent : on les enchaîne dans l'ordre. */
 let noteSaved: Promise<void> = Promise.resolve();
@@ -312,11 +328,15 @@ async function finish(): Promise<void> {
   saving.value = true;
   failed.value = null;
   try {
-    await store.saveSessionEntry(finishedEntry(row, Date.now()));
-    signals.signal();
+    const entry = finishedEntry(row, Date.now());
+    await store.saveSessionEntry(entry);
+    // Tout passé : la séance se range sans fête.
+    const worked = entry.steps.some((s) => s.state !== "skipped");
+    if (worked) signals.finale();
     await player.discard();
     // leavePlayer : le retour arrière ne rouvre pas le lecteur d'une séance close.
     await leavePlayer(router);
+    if (worked) celebration.show(entry.id);
   } catch {
     failed.value = "finish";
   } finally {
@@ -380,7 +400,9 @@ watch(player.countdown, (n) => {
 });
 // En fin de séance, `finish` donne le signal une fois l'entrée écrite.
 watch(player.segmentEnds, () => {
-  if (!atEnd.value) signals.signal();
+  if (atEnd.value) return;
+  if (seg.value?.kind === "work" && seg.value.mode !== "manual") signals.start();
+  else signals.signal();
 });
 watch(atEnd, (end) => {
   if (end) void wake.release().catch(() => undefined);
@@ -451,18 +473,8 @@ onMounted(async () => {
     <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
       <div class="flex shrink-0 flex-col gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]">
         <div class="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            class="-ml-3 size-12 shrink-0 p-0"
-            aria-label="Consignes et conseils"
-            :aria-expanded="showHints"
-            :aria-controls="showHints ? 'player-hints' : undefined"
-            @click="hintsOpen = !hintsOpen"
-          >
-            <Info class="size-6" aria-hidden="true" />
-          </Button>
           <p
-            class="min-w-0 flex-1 truncate text-center text-base text-muted-foreground tabular-nums"
+            class="min-w-0 flex-1 truncate text-base text-muted-foreground tabular-nums"
             data-testid="where"
           >
             {{ where }}
@@ -493,7 +505,7 @@ onMounted(async () => {
       </div>
 
       <main
-        class="flex min-h-0 flex-1 flex-col justify-center-safe gap-2 overflow-y-auto px-4 pt-3"
+        class="flex min-h-0 flex-1 flex-col justify-center-safe gap-3 overflow-y-auto px-4 pt-3"
         data-testid="stage"
       >
         <!-- Consignes ouvertes : elles prennent la place de la plaque. -->
@@ -504,7 +516,7 @@ onMounted(async () => {
           data-testid="hints"
         >
           <ul
-            v-if="cues.length && !next"
+            v-if="cues.length"
             class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
             data-testid="cues"
           >
@@ -512,16 +524,17 @@ onMounted(async () => {
           </ul>
           <ConseilList :lines="conseils" clamp />
           <Button
+            v-if="!(resting && next?.kind === 'step')"
             variant="outline"
             size="xl"
             class="mt-auto shrink-0"
             data-testid="hint-note"
             @click="state && openNote(state.stepIndex, true)"
           >
-            Ajouter une note
+            {{ state?.notes?.[state.stepIndex]?.note ? "Modifier la note" : "Ajouter une note" }}
           </Button>
         </div>
-        <!-- Posture sur la plaque papier : hauteur souple, elle cède la place la première. -->
+        <!-- Plaque papier : même hauteur d'un exercice à l'autre ; elle cède la place la première. -->
         <div v-else-if="showPlate" class="player-plate-box" data-testid="posture">
           <div class="plate player-plate flex size-full rounded-lg border border-border p-2">
             <img
@@ -532,127 +545,163 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div
-          class="flex shrink-0 flex-col items-center text-center"
-          :class="{ 'sr-only': resting }"
-        >
-          <!-- Sans plaque, le nom et la dose grandissent : c'est tout ce qu'on lit à 2 m. -->
-          <h1
-            class="line-clamp-2 font-bold text-balance"
-            :class="showPlate || showHints ? 'text-xl' : 'text-3xl'"
-            data-testid="name"
-          >
-            {{ item?.step.label }}
-          </h1>
-          <p
-            class="text-muted-foreground"
-            :class="showPlate || showHints ? 'text-base' : 'text-xl'"
-            data-testid="dose"
-          >
-            <DoseText
-              :detail="item?.step.detail"
-              :dose="item?.dose"
-              :base="item?.step.dose"
-              :adjusted="item?.adjusted ?? false"
-            />
-          </p>
-          <!-- Une consigne en une ligne ; sans plaque ni consignes ouvertes, le texte prend la place. -->
-          <template v-if="!showHints && !next && cues.length">
+        <!-- Nom, dose et ⓘ : au repos, la même rangée annonce la suite. -->
+        <div class="flex shrink-0 items-start gap-3">
+          <div class="min-w-0 flex-1" :data-testid="resting ? 'upcoming' : undefined">
+            <p v-if="resting && next" class="section-label">Ensuite</p>
+            <!-- Sans plaque, le nom et la dose grandissent : c'est tout ce qu'on lit à 2 m. -->
+            <h1
+              class="line-clamp-2 leading-tight font-bold text-balance"
+              :class="showPlate || showHints ? 'text-2xl' : 'text-3xl'"
+              data-testid="name"
+            >
+              {{ shown?.step.label }}
+            </h1>
             <p
-              v-if="showPlate"
-              class="w-full truncate text-base text-muted-foreground"
-              data-testid="cue"
+              v-if="resting && next"
+              class="text-lg text-muted-foreground"
+              data-testid="upcoming-dose"
             >
-              {{ cues[0] }}
+              {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
             </p>
-            <ul
-              v-else
-              class="mt-1 flex flex-col text-lg text-muted-foreground"
-              data-testid="cue-lines"
+            <p v-else class="text-lg text-muted-foreground" data-testid="dose">
+              <DoseText
+                :detail="item?.step.detail"
+                :dose="item?.dose"
+                :base="item?.step.dose"
+                :adjusted="item?.adjusted ?? false"
+              />
+            </p>
+            <p
+              v-if="resting && next?.kind === 'step' && kitOf(next.step)"
+              class="truncate text-base text-muted-foreground"
             >
-              <li v-for="c in cues.slice(0, 3)" :key="c">{{ c }}</li>
-            </ul>
-          </template>
+              À prévoir : {{ kitOf(next.step) }}
+            </p>
+            <template v-if="showCue">
+              <p v-if="showPlate && !timed" class="mt-1 line-clamp-2 text-base" data-testid="cue">
+                {{ cues[0] }}
+              </p>
+              <ul
+                v-else-if="!showPlate"
+                class="mt-2 flex flex-col gap-0.5 text-lg"
+                data-testid="cue-lines"
+              >
+                <li v-for="c in cues" :key="c">{{ c }}</li>
+              </ul>
+            </template>
+          </div>
+          <Button
+            variant="outline"
+            class="size-12 shrink-0 rounded-full p-0"
+            aria-label="Consignes et conseils"
+            :aria-expanded="showHints"
+            :aria-controls="showHints ? 'player-hints' : undefined"
+            @click="showHints = !showHints"
+          >
+            <component :is="showHints ? X : Info" class="size-6" aria-hidden="true" />
+          </Button>
         </div>
 
+        <!-- Le minuteur et ce qui le précise, centrés dans la place qui reste. L'anneau, lui, cède. -->
         <div
-          v-if="timed && ring !== null && ringStyle"
-          class="player-ring-box flex w-full items-center justify-center"
+          :class="
+            timed && ringStyle
+              ? 'contents'
+              : 'flex flex-[1_0_auto] flex-col items-center justify-center gap-2'
+          "
         >
-          <TimerRing :key="ringKey" :fraction="ring" :frozen="paused">
+          <div
+            v-if="timed && ring !== null && ringStyle"
+            class="player-ring-box flex w-full items-center justify-center"
+          >
+            <TimerRing :key="ringKey" :fraction="ring" :frozen="paused">
+              <p class="text-lg font-semibold tracking-widest" data-testid="label">{{ label }}</p>
+              <p
+                role="timer"
+                class="player-timer"
+                :class="{ 'opacity-40': paused }"
+                :data-wide="clock.length > 2 ? '' : undefined"
+                :data-long="clock.length > 4 ? '' : undefined"
+                data-testid="timer"
+              >
+                {{ clock }}
+              </p>
+            </TimerRing>
+          </div>
+          <div
+            v-else-if="timed"
+            :key="`t${ringKey}`"
+            class="player-pulse flex w-full shrink-0 flex-col items-center gap-1"
+          >
             <p class="text-lg font-semibold tracking-widest" data-testid="label">{{ label }}</p>
             <p
               role="timer"
               class="player-timer"
               :class="{ 'opacity-40': paused }"
-              :data-wide="clock.length > 2 ? '' : undefined"
               :data-long="clock.length > 4 ? '' : undefined"
               data-testid="timer"
             >
               {{ clock }}
             </p>
-          </TimerRing>
-        </div>
-        <div v-else-if="timed" class="flex shrink-0 flex-col items-center gap-1">
-          <p class="text-lg font-semibold tracking-widest" data-testid="label">{{ label }}</p>
-          <p
-            role="timer"
-            class="player-timer"
-            :class="{ 'opacity-40': paused }"
-            :data-long="clock.length > 4 ? '' : undefined"
-            data-testid="timer"
+            <TimerBar v-if="ring !== null" :key="ringKey" :fraction="ring" :frozen="paused" />
+          </div>
+          <div
+            v-else-if="startDigits"
+            class="flex shrink-0 flex-col items-center"
+            aria-hidden="true"
           >
-            {{ clock }}
-          </p>
-          <TimerBar v-if="ring !== null" :key="ringKey" :fraction="ring" :frozen="paused" />
-        </div>
-        <div v-else-if="startDigits" class="flex shrink-0 flex-col items-center" aria-hidden="true">
-          <p
-            class="player-timer opacity-40"
-            :data-long="startDigits.length > 4 ? '' : undefined"
-            data-testid="start-clock"
-          >
-            {{ startDigits }}
-          </p>
-        </div>
-        <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
-          <p class="text-lg font-semibold tracking-widest">RÉPÉTITIONS</p>
-          <p class="player-timer" :class="{ 'opacity-40': paused }" data-testid="reps">
-            {{ reps.big }}
-          </p>
-          <p v-if="reps.range" class="text-lg text-muted-foreground">{{ reps.range }}</p>
-        </div>
-        <p
-          v-if="paused && !timed"
-          class="shrink-0 text-center text-lg font-semibold tracking-widest"
-          data-testid="paused"
-        >
-          EN PAUSE
-        </p>
-
-        <div
-          v-if="setTag || side || (next && !resting)"
-          class="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1"
-        >
-          <p v-if="setTag" class="text-lg font-semibold tabular-nums" data-testid="set-tag">
-            {{ setTag }}
-          </p>
-          <p v-if="side" class="text-xl font-bold" data-testid="side">
-            {{ side.now
-            }}<span v-if="side.then" class="font-normal text-muted-foreground">
-              · {{ side.then }}</span
+            <p
+              class="player-timer opacity-40"
+              :data-long="startDigits.length > 4 ? '' : undefined"
+              data-testid="start-clock"
             >
+              {{ startDigits }}
+            </p>
+          </div>
+          <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
+            <p class="text-lg font-semibold tracking-widest">RÉPÉTITIONS</p>
+            <p class="player-timer" :class="{ 'opacity-40': paused }" data-testid="reps">
+              {{ reps.big }}
+            </p>
+            <p v-if="reps.range" class="text-lg text-muted-foreground">{{ reps.range }}</p>
+          </div>
+          <p
+            v-if="paused && !timed"
+            class="shrink-0 text-center text-lg font-semibold tracking-widest"
+            data-testid="paused"
+          >
+            EN PAUSE
           </p>
-          <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
-          <p v-if="next && !resting" class="text-lg text-muted-foreground" data-testid="upcoming">
-            <span class="font-semibold">Ensuite : </span>
-            <template v-if="next.kind === 'set'">{{ next.text }}</template>
-            <template v-else>{{ next.step.step.label }}</template>
-          </p>
-        </div>
 
-        <template v-if="resting">
-          <div v-if="!paused" class="flex shrink-0 justify-center gap-3">
+          <!-- Série et côté : deux pastilles, toujours à la même place, sous le minuteur. -->
+          <div
+            v-if="setTag || side || (next && !resting)"
+            class="flex min-h-10 shrink-0 flex-wrap items-center justify-center gap-2"
+          >
+            <p
+              v-if="setTag"
+              class="rounded-full border border-border-strong px-3 py-1 text-lg font-semibold tabular-nums"
+              data-testid="set-tag"
+            >
+              {{ setTag }}
+            </p>
+            <p
+              v-if="side"
+              class="rounded-full bg-foreground px-3 py-1 text-lg font-bold text-background"
+              data-testid="side"
+            >
+              {{ side.now }}<span v-if="side.then" class="font-normal"> · {{ side.then }}</span>
+            </p>
+            <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
+            <p v-if="next && !resting" class="text-lg text-muted-foreground" data-testid="upcoming">
+              <span class="font-semibold">Ensuite : </span>
+              <template v-if="next.kind === 'set'">{{ next.text }}</template>
+              <template v-else>{{ next.step.step.label }}</template>
+            </p>
+          </div>
+
+          <div v-if="resting && !paused" class="flex w-full shrink-0 justify-center gap-3">
             <Button
               variant="outline"
               size="xl"
@@ -670,41 +719,7 @@ onMounted(async () => {
               +15 s
             </Button>
           </div>
-          <!-- Carte « Ensuite » : vignette sur plaque, nom, série et dose, matériel à prévoir. -->
-          <div
-            v-if="next && nextStep"
-            class="flex w-full shrink-0 items-center gap-3 rounded-lg border border-border bg-background/70 p-2 text-left"
-            data-testid="upcoming"
-          >
-            <div
-              v-if="nextUrl"
-              class="plate flex size-14 shrink-0 rounded-md p-1"
-              data-testid="upcoming-thumb"
-            >
-              <img :src="nextUrl" alt="" class="min-h-0 w-full flex-1 object-contain" />
-            </div>
-            <p class="min-w-0 flex-1" :class="{ 'pl-1': !nextUrl }">
-              <span
-                class="block text-sm font-semibold tracking-widest text-muted-foreground uppercase"
-                >Ensuite</span
-              >
-              <span class="block truncate text-lg font-semibold">{{ nextStep.step.label }}</span>
-              <span
-                v-if="next.kind === 'set' || nextDose"
-                class="block truncate text-base text-muted-foreground"
-                data-testid="upcoming-dose"
-              >
-                {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
-              </span>
-              <span
-                v-if="next.kind === 'step' && kitOf(next.step)"
-                class="block truncate text-base text-muted-foreground"
-              >
-                À prévoir : {{ kitOf(next.step) }}
-              </span>
-            </p>
-          </div>
-        </template>
+        </div>
       </main>
 
       <footer
@@ -712,7 +727,7 @@ onMounted(async () => {
       >
         <!-- Avertissement de prudence : dans le pied, jamais rogné ni défilé. -->
         <p
-          v-if="item?.caution"
+          v-if="shown?.caution"
           class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1 text-base font-semibold"
           data-testid="caution"
         >
@@ -729,23 +744,23 @@ onMounted(async () => {
           {{ primary.text }}
         </Button>
         <!-- Trois actions en texte, un seul motif dans tout le lecteur. -->
-        <div class="grid grid-cols-3" data-testid="actions">
+        <div class="flex justify-between" data-testid="actions">
           <Button
             variant="ghost"
             size="xl"
-            class="justify-self-start px-2 text-base"
-            aria-label="Retour à l'exercice précédent"
+            class="px-2 text-base"
+            aria-label="Précédent : revenir à l'exercice d'avant"
             :disabled="first"
             data-testid="action-back"
             @click="onPrevious"
           >
-            <ChevronLeft class="size-5" aria-hidden="true" />Retour
+            <ChevronLeft class="size-5" aria-hidden="true" />Précédent
           </Button>
           <Button
             v-if="middle === 'pause'"
             variant="ghost"
             size="xl"
-            class="justify-self-center px-2 text-base"
+            class="px-2 text-base"
             data-testid="action-pause"
             @click="onPause"
           >
@@ -755,7 +770,7 @@ onMounted(async () => {
             v-else
             variant="ghost"
             size="xl"
-            class="justify-self-center px-2 text-base"
+            class="px-2 text-base"
             aria-label="Refaire cet exercice depuis le début"
             data-testid="action-redo"
             @click="onRestart"
@@ -765,7 +780,7 @@ onMounted(async () => {
           <Button
             variant="ghost"
             size="xl"
-            class="justify-self-end px-2 text-base"
+            class="px-2 text-base"
             data-testid="action-skip"
             @click="onSkip"
           >
@@ -782,6 +797,7 @@ onMounted(async () => {
       :adjustable="adjustPref"
       @stop="stop"
       @adjust="adjustOpen = true"
+      @notes="notesOpen = true"
       @toggle-sound="signals.sound.value = !signals.sound.value"
       @toggle-vibration="signals.vibration.value = !signals.vibration.value"
     />
@@ -794,6 +810,11 @@ onMounted(async () => {
       :adjusted="false"
       scoped
       @validate="onAdjust"
+    />
+    <PlayerNotes
+      v-model:open="notesOpen"
+      :items="noteItems"
+      @edit="noteFor = { step: $event, offerSkip: false }"
     />
     <NoteSheet
       v-model:open="noteOpen"
