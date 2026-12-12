@@ -5,6 +5,7 @@ import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { useSignalPrefs } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
+import { TIMER_STYLES, useTimerPref, type TimerStyle } from "../composables/useTimerPref";
 import type { ThemePrefs } from "../lib/theme";
 
 const { sound, vibration } = useSignalPrefs();
@@ -15,6 +16,7 @@ const CONSEIL_SOURCES = [
   { id: "coach", label: "Coach" },
 ] as const;
 const adjustPref = useAdjustPref();
+const timerPref = useTimerPref();
 const themePrefs = useThemePrefs();
 const MODE_CHOICES = [
   { id: "system", label: "Système" },
@@ -26,12 +28,20 @@ const MODE_CHOICES = [
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-4 p-4">
     <ViewHeader title="Réglages" />
-    <div class="flex flex-col gap-1">
+    <div class="flex flex-col gap-1" data-testid="theme-pref">
       <p class="text-sm text-muted-foreground">Affichage</p>
       <Segmented
         :options="MODE_CHOICES"
         :model-value="themePrefs.mode"
         @update:model-value="themePrefs.mode = $event as ThemePrefs['mode']"
+      />
+    </div>
+    <div class="flex flex-col gap-1" data-testid="timer-pref">
+      <p class="text-sm text-muted-foreground">Minuteur</p>
+      <Segmented
+        :options="TIMER_STYLES"
+        :model-value="timerPref"
+        @update:model-value="timerPref = $event as TimerStyle"
       />
     </div>
     <label class="flex min-h-12 items-center justify-between">
