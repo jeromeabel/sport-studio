@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
-import { Info, Menu, TriangleAlert } from "@lucide/vue";
+import { ChevronLeft, Info, Menu, Pause, RotateCcw, SkipForward, TriangleAlert } from "@lucide/vue";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { plannedDose } from "../../domain/dose-view";
@@ -19,9 +19,12 @@ import { finishedEntry, stoppedEntry } from "../../domain/settle";
 import {
   announce,
   formatClock,
+  middleAction,
+  positionText,
   repsView,
   ringFraction,
   segmentLabel,
+  setText,
   sideLabel,
   stepTrack,
   toneOf,
@@ -34,7 +37,10 @@ import DoseText from "@/components/DoseText.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import PlayerMenu from "@/components/PlayerMenu.vue";
 import SkipBanner from "@/components/SkipBanner.vue";
+import TimerBar from "@/components/TimerBar.vue";
 import TimerRing from "@/components/TimerRing.vue";
+import { useAdjustPref } from "../composables/useAdjustPref";
+import { useTimerPref } from "../composables/useTimerPref";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { leavePlayer } from "../composables/useBack";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
@@ -85,16 +91,21 @@ const reps = computed(() =>
     ? repsView(item.value?.dose?.reps)
     : null,
 );
-/** Étiquette de série « 1/2 » en coin de l'image ; rien pour une seule série. */
+const resting = computed(() => seg.value?.kind === "rest");
+/** « Série 1 sur 2 » sous le minuteur ; rien pour une seule série ni au repos (la carte le dit). */
 const setTag = computed(() => {
   const s = state.value;
   const sets = item.value?.segments.find((g) => g.kind === "work")?.sets ?? 1;
-  if (!s || sets < 2) return null;
+  if (!s || resting.value) return null;
   const k = seg.value?.kind === "work" ? seg.value.set : (s.setsDone[s.stepIndex] ?? 0) + 1;
-  return `${Math.min(k, sets)}/${sets}`;
+  return setText(k, sets);
 });
 const next = computed(() => (state.value ? upcoming(plan.value, state.value) : null));
 const cues = computed(() => item.value?.exo?.cues.slice(0, 3) ?? []);
+/** Réglages : « Ajuster la dose » au menu, minuteur en chiffres (défaut) ou en anneau. */
+const adjustPref = useAdjustPref();
+const timerPref = useTimerPref();
+const ringStyle = computed(() => timerPref.value === "anneau");
 const conseilPrefs = useConseilPrefs();
 /** Pas de conseil pendant l'aperçu de l'étape suivante ni sans exercice (étape en texte seul). */
 const conseils = computed(() => {
@@ -132,15 +143,23 @@ const ringKey = computed(() =>
 const side = computed(() => (seg.value?.kind === "work" ? (seg.value.side ?? null) : null));
 const where = computed(() =>
   item.value && state.value
-    ? `${state.value.stepIndex + 1}/${plan.value.length} · ${item.value.step.label}`
+    ? positionText(item.value.phase, state.value.stepIndex, plan.value.length)
     : "",
 );
 const live = computed(() => (ready.value ? announce(item.value, seg.value) : ""));
 
 const posture = computed(() => item.value?.exo?.postures[0]);
 const postureUrl = usePostureUrl(appDeps.db, () => posture.value?.image);
-const nextStep = computed(() => (next.value?.kind === "step" ? next.value.step : undefined));
+/** Carte « Ensuite » : la série suivante garde l'exercice en cours, sinon l'étape suivante. */
+const nextStep = computed(() =>
+  next.value?.kind === "step" ? next.value.step : next.value ? item.value : undefined,
+);
 const nextUrl = usePostureUrl(appDeps.db, () => nextStep.value?.exo?.postures[0]?.image);
+/** Plaque de la posture : pas au repos (la carte « Ensuite » porte la vignette), pas sans image. */
+const showPlate = computed(() => !!postureUrl.value && !resting.value);
+/** Rangée d'actions : « Pause » ou « Refaire » au milieu ; « Retour » éteint à la première étape. */
+const middle = computed(() => middleAction(seg.value, paused.value));
+const first = computed(() => (state.value?.stepIndex ?? 0) === 0);
 
 /** Une seule action principale, selon le segment. */
 const primary = computed<{ text: string; run: () => Promise<void> } | null>(() => {
@@ -240,8 +259,20 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
 }
 
 async function onPrevious(): Promise<void> {
+  void gesture();
   resumeOnClose = false; // l'étape repart à son début : rien à relancer.
   await player.send({ type: "previous" });
+}
+
+async function onRestart(): Promise<void> {
+  void gesture();
+  resumeOnClose = false;
+  await player.send({ type: "restart" });
+}
+
+async function onPause(): Promise<void> {
+  void gesture();
+  await player.send({ type: "pause" });
 }
 
 /** Écriture au journal en cours, ou échouée (on reste ici avec « Réessayer »). */
@@ -379,11 +410,11 @@ onMounted(async () => {
 
     <section
       v-else-if="atEnd"
-      class="mx-auto flex w-full max-w-xl flex-1 flex-col justify-end gap-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      class="mx-auto flex w-full max-w-xl flex-1 flex-col justify-end gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       data-testid="saving"
     >
       <template v-if="failed">
-        <p role="alert" class="text-lg font-medium">Enregistrement impossible.</p>
+        <p role="alert" class="text-lg font-semibold">Enregistrement impossible.</p>
         <Button size="primary-action" data-testid="retry" :disabled="saving" @click="retry">
           Réessayer
         </Button>
@@ -394,11 +425,38 @@ onMounted(async () => {
         @undo="player.undoSkip()"
         @note="openNote(player.lastSkip.value.step, false)"
       />
-      <p v-else class="m-auto text-xl">Enregistrement…</p>
+      <p v-else class="m-auto text-lg text-player-muted">Enregistrement…</p>
     </section>
 
     <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
-      <div class="flex flex-col gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div class="flex shrink-0 flex-col gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]">
+        <div class="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            class="-ml-3 size-12 shrink-0 p-0"
+            aria-label="Consignes et conseils"
+            :aria-expanded="showHints"
+            :aria-controls="showHints ? 'player-hints' : undefined"
+            @click="hintsOpen = !hintsOpen"
+          >
+            <Info class="size-6" aria-hidden="true" />
+          </Button>
+          <p
+            class="min-w-0 flex-1 truncate text-center text-base text-player-muted tabular-nums"
+            data-testid="where"
+          >
+            {{ where }}
+          </p>
+          <Button
+            variant="ghost"
+            class="-mr-3 size-12 shrink-0 p-0"
+            aria-label="Menu de la séance"
+            aria-haspopup="dialog"
+            @click="holdFor(() => (menuOpen = true))"
+          >
+            <Menu class="size-6" aria-hidden="true" />
+          </Button>
+        </div>
         <ol class="flex gap-[3px]" aria-hidden="true" data-testid="track">
           <li
             v-for="(cell, i) in track"
@@ -412,36 +470,56 @@ onMounted(async () => {
             :data-state="cell"
           />
         </ol>
-        <div class="flex items-center gap-1">
-          <p class="min-w-0 flex-1 truncate text-lg font-semibold" data-testid="where">
-            {{ where }}
-          </p>
-          <Button
-            variant="ghost"
-            class="size-12 shrink-0 p-0"
-            aria-label="Consignes et conseils"
-            :aria-expanded="showHints"
-            :aria-controls="showHints ? 'player-hints' : undefined"
-            @click="hintsOpen = !hintsOpen"
-          >
-            <Info class="size-6" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            class="-mr-3 size-12 shrink-0 p-0"
-            aria-label="Menu de la séance"
-            aria-haspopup="dialog"
-            @click="holdFor(() => (menuOpen = true))"
-          >
-            <Menu class="size-6" aria-hidden="true" />
-          </Button>
-        </div>
       </div>
 
-      <main class="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-1">
-        <div class="shrink-0">
-          <h1 class="sr-only">{{ item?.step.label }}</h1>
-          <p class="text-base text-player-muted">
+      <main
+        class="flex min-h-0 flex-1 flex-col justify-center-safe gap-2 overflow-y-auto px-4 pt-3"
+        data-testid="stage"
+      >
+        <!-- Consignes ouvertes : elles prennent la place de la plaque. -->
+        <div
+          v-if="showHints"
+          id="player-hints"
+          class="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto rounded-lg bg-surface/60 p-3"
+          data-testid="hints"
+        >
+          <ul
+            v-if="cues.length && !next"
+            class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
+            data-testid="cues"
+          >
+            <li v-for="c in cues" :key="c">{{ c }}</li>
+          </ul>
+          <ConseilList :lines="conseils" clamp />
+          <Button
+            variant="outline"
+            size="xl"
+            class="mt-auto shrink-0"
+            data-testid="hint-note"
+            @click="state && openNote(state.stepIndex, true)"
+          >
+            Ajouter une note
+          </Button>
+        </div>
+        <!-- Posture sur la plaque papier : hauteur souple, elle cède la place la première. -->
+        <div v-else-if="showPlate" class="player-plate-box" data-testid="posture">
+          <div class="plate player-plate flex size-full rounded-lg p-2">
+            <img
+              :src="postureUrl ?? undefined"
+              :alt="posture?.label ?? ''"
+              class="min-h-0 w-full flex-1 object-contain"
+            />
+          </div>
+        </div>
+
+        <div
+          class="flex shrink-0 flex-col items-center text-center"
+          :class="{ 'sr-only': resting }"
+        >
+          <h1 class="line-clamp-2 text-xl font-bold text-balance" data-testid="name">
+            {{ item?.step.label }}
+          </h1>
+          <p class="text-base text-player-muted" data-testid="dose">
             <DoseText
               :detail="item?.step.detail"
               :dose="item?.dose"
@@ -449,53 +527,23 @@ onMounted(async () => {
               :adjusted="item?.adjusted ?? false"
             />
           </p>
-        </div>
-
-        <div
-          class="relative flex min-h-[22dvh] flex-1 flex-col items-center justify-center"
-          data-testid="posture"
-        >
-          <p
-            v-if="setTag && !showHints"
-            class="absolute top-0 right-0 rounded-md border border-border bg-background/70 px-2 py-0.5 text-lg font-semibold tabular-nums"
-            data-testid="set-tag"
-          >
-            {{ setTag }}
-          </p>
-          <div
-            v-if="showHints"
-            id="player-hints"
-            class="flex max-h-full min-h-0 w-full flex-col gap-2 self-stretch overflow-y-auto rounded-lg bg-surface/60 p-3"
-            data-testid="hints"
-          >
-            <ul
-              v-if="cues.length && !next"
-              class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
-              data-testid="cues"
+          <!-- Une consigne en une ligne ; sans plaque ni consignes ouvertes, le texte prend la place. -->
+          <template v-if="!showHints && !next && cues.length">
+            <p
+              v-if="showPlate"
+              class="w-full truncate text-base text-player-muted"
+              data-testid="cue"
             >
-              <li v-for="c in cues" :key="c">{{ c }}</li>
+              {{ cues[0] }}
+            </p>
+            <ul v-else class="mt-1 flex flex-col text-lg text-player-muted" data-testid="cue-lines">
+              <li v-for="c in cues.slice(0, 3)" :key="c">{{ c }}</li>
             </ul>
-            <ConseilList :lines="conseils" clamp />
-            <Button
-              variant="outline"
-              size="xl"
-              class="mt-auto shrink-0"
-              data-testid="hint-note"
-              @click="state && openNote(state.stepIndex, true)"
-            >
-              Ajouter une note
-            </Button>
-          </div>
-          <img
-            v-else-if="postureUrl"
-            :src="postureUrl"
-            :alt="posture?.label ?? ''"
-            class="min-h-0 w-full flex-1 object-contain"
-          />
+          </template>
         </div>
 
         <div
-          v-if="timed && ring !== null"
+          v-if="timed && ring !== null && ringStyle"
           class="player-ring-box flex w-full items-center justify-center"
         >
           <TimerRing :key="ringKey" :fraction="ring" :frozen="paused">
@@ -512,46 +560,42 @@ onMounted(async () => {
             </p>
           </TimerRing>
         </div>
-        <div v-else-if="timed" class="flex shrink-0 flex-col items-center">
-          <p class="text-xl font-semibold tracking-widest" data-testid="label">{{ label }}</p>
+        <div v-else-if="timed" class="flex shrink-0 flex-col items-center gap-1">
+          <p class="text-lg font-semibold tracking-widest" data-testid="label">{{ label }}</p>
           <p
             role="timer"
             class="player-timer"
             :class="{ 'opacity-40': paused }"
+            :data-long="clock.length > 4 ? '' : undefined"
             data-testid="timer"
           >
             {{ clock }}
           </p>
+          <TimerBar v-if="ring !== null" :key="ringKey" :fraction="ring" :frozen="paused" />
         </div>
         <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
-          <p class="player-timer" data-testid="reps">{{ reps.big }}</p>
-          <p class="text-xl font-semibold tracking-widest">RÉPÉTITIONS</p>
+          <p class="text-lg font-semibold tracking-widest">RÉPÉTITIONS</p>
+          <p class="player-timer" :class="{ 'opacity-40': paused }" data-testid="reps">
+            {{ reps.big }}
+          </p>
           <p v-if="reps.range" class="text-lg text-player-muted">{{ reps.range }}</p>
         </div>
-        <p v-else-if="paused" class="shrink-0 text-center text-xl font-semibold tracking-widest">
+        <p
+          v-if="paused && !timed"
+          class="shrink-0 text-center text-lg font-semibold tracking-widest"
+          data-testid="paused"
+        >
           EN PAUSE
         </p>
-        <div v-if="seg?.kind === 'rest' && !paused" class="flex shrink-0 justify-center gap-6">
-          <Button
-            variant="outline"
-            size="xl"
-            class="min-w-24 text-base tabular-nums"
-            @click="player.send({ type: 'restDelta', seconds: -15 })"
-          >
-            −15 s
-          </Button>
-          <Button
-            variant="outline"
-            size="xl"
-            class="min-w-24 text-base tabular-nums"
-            @click="player.send({ type: 'restDelta', seconds: 15 })"
-          >
-            +15 s
-          </Button>
-        </div>
 
-        <div v-if="side" class="flex shrink-0 items-center justify-center gap-4">
-          <p class="flex gap-2 text-lg font-bold" data-testid="side">
+        <div
+          v-if="setTag || side || (next && !resting)"
+          class="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1"
+        >
+          <p v-if="setTag" class="text-lg font-semibold tabular-nums" data-testid="set-tag">
+            {{ setTag }}
+          </p>
+          <p v-if="side" class="flex gap-2 text-lg font-bold" data-testid="side">
             <span class="sr-only">{{ sideLabel(side) }}</span>
             <span
               v-for="s in ['G', 'D'] as const"
@@ -564,31 +608,66 @@ onMounted(async () => {
               >{{ s }}</span
             >
           </p>
-        </div>
-
-        <div
-          v-if="next"
-          class="flex w-full shrink-0 items-center gap-3 text-left text-lg"
-          data-testid="upcoming"
-        >
-          <img
-            v-if="nextUrl"
-            :src="nextUrl"
-            alt=""
-            class="size-14 shrink-0 rounded-md bg-background/40 object-contain"
-          />
-          <p class="min-w-0">
-            <span class="font-semibold">À suivre : </span>
+          <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
+          <p v-if="next && !resting" class="text-lg text-player-muted" data-testid="upcoming">
+            <span class="font-semibold">Ensuite : </span>
             <template v-if="next.kind === 'set'">{{ next.text }}</template>
-            <template v-else>
-              {{ next.step.step.label }}
-              <span v-if="kitOf(next.step)" class="block text-base text-player-muted">
-                À prévoir : {{ kitOf(next.step) }}
-              </span>
-            </template>
+            <template v-else>{{ next.step.step.label }}</template>
           </p>
         </div>
 
+        <template v-if="resting">
+          <div v-if="!paused" class="flex shrink-0 justify-center gap-3">
+            <Button
+              variant="outline"
+              size="xl"
+              class="min-w-28 flex-1 text-lg tabular-nums"
+              @click="player.send({ type: 'restDelta', seconds: -15 })"
+            >
+              −15 s
+            </Button>
+            <Button
+              variant="outline"
+              size="xl"
+              class="min-w-28 flex-1 text-lg tabular-nums"
+              @click="player.send({ type: 'restDelta', seconds: 15 })"
+            >
+              +15 s
+            </Button>
+          </div>
+          <!-- Carte « Ensuite » : vignette sur plaque, nom, série ou matériel à prévoir. -->
+          <div
+            v-if="next && nextStep"
+            class="flex w-full shrink-0 items-center gap-3 rounded-lg border border-border bg-background/70 p-2 text-left"
+            data-testid="upcoming"
+          >
+            <div
+              v-if="nextUrl"
+              class="plate flex size-14 shrink-0 rounded-md p-1"
+              data-testid="upcoming-thumb"
+            >
+              <img :src="nextUrl" alt="" class="min-h-0 w-full flex-1 object-contain" />
+            </div>
+            <p class="min-w-0 flex-1" :class="{ 'pl-1': !nextUrl }">
+              <span class="block text-sm font-semibold tracking-widest text-player-muted uppercase"
+                >Ensuite</span
+              >
+              <span class="block truncate text-lg font-semibold">{{ nextStep.step.label }}</span>
+              <span v-if="next.kind === 'set'" class="block text-base text-player-muted">
+                {{ next.text }}
+              </span>
+              <span v-else-if="kitOf(next.step)" class="block text-base text-player-muted">
+                À prévoir : {{ kitOf(next.step) }}
+              </span>
+            </p>
+          </div>
+        </template>
+      </main>
+
+      <footer
+        class="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      >
+        <!-- Avertissement de prudence : dans le pied, jamais rogné ni défilé. -->
         <p
           v-if="item?.caution"
           class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1 text-base font-semibold"
@@ -597,9 +676,6 @@ onMounted(async () => {
           <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
           <span>Passer à la moindre douleur</span>
         </p>
-      </main>
-
-      <footer class="flex flex-col gap-4 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <SkipBanner
           v-if="player.lastSkip.value"
           :label="player.lastSkip.value.label"
@@ -609,7 +685,50 @@ onMounted(async () => {
         <Button v-if="primary" size="primary-action" data-testid="primary" @click="onPrimary">
           {{ primary.text }}
         </Button>
-        <Button variant="ghost" size="xl" class="px-2 text-base" @click="onSkip">Passer</Button>
+        <!-- Trois actions en texte, un seul motif dans tout le lecteur. -->
+        <div class="grid grid-cols-3" data-testid="actions">
+          <Button
+            variant="ghost"
+            size="xl"
+            class="justify-self-start px-2 text-base"
+            aria-label="Retour à l'exercice précédent"
+            :disabled="first"
+            data-testid="action-back"
+            @click="onPrevious"
+          >
+            <ChevronLeft class="size-5" aria-hidden="true" />Retour
+          </Button>
+          <Button
+            v-if="middle === 'pause'"
+            variant="ghost"
+            size="xl"
+            class="justify-self-center px-2 text-base"
+            data-testid="action-pause"
+            @click="onPause"
+          >
+            <Pause class="size-5" aria-hidden="true" />Pause
+          </Button>
+          <Button
+            v-else
+            variant="ghost"
+            size="xl"
+            class="justify-self-center px-2 text-base"
+            aria-label="Refaire cet exercice depuis le début"
+            data-testid="action-redo"
+            @click="onRestart"
+          >
+            <RotateCcw class="size-5" aria-hidden="true" />Refaire
+          </Button>
+          <Button
+            variant="ghost"
+            size="xl"
+            class="justify-self-end px-2 text-base"
+            data-testid="action-skip"
+            @click="onSkip"
+          >
+            <SkipForward class="size-5" aria-hidden="true" />Passer
+          </Button>
+        </div>
       </footer>
     </div>
 
@@ -617,9 +736,9 @@ onMounted(async () => {
       v-model:open="menuOpen"
       :sound="signals.sound.value"
       :vibration="signals.vibration.value"
+      :adjustable="adjustPref"
       @stop="stop"
       @adjust="adjustOpen = true"
-      @previous="onPrevious"
       @toggle-sound="signals.sound.value = !signals.sound.value"
       @toggle-vibration="signals.vibration.value = !signals.vibration.value"
     />

@@ -255,20 +255,43 @@ input[type="checkbox"] {
   -webkit-user-select: none;
 }
 
-/* Chiffres géants : jamais animés, largeur fixe par chiffre. */
+/*
+ * Chiffres géants : jamais animés, largeur fixe par chiffre. Jamais sous le palier Timer (6rem) ;
+ * 360x640 : min(34vw, 18dvh) = 115 px (88 px dans l'anneau d'avant le lot 14c).
+ * `data-long` (>= 10:00) réduit la taille pour tenir dans la largeur.
+ */
 .player-timer {
-  font-size: min(38vw, 30dvh);
+  font-size: max(var(--text-timer), min(34vw, 18dvh));
   line-height: 1;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.02em;
   transition: none;
 }
+.player-timer[data-long] {
+  font-size: max(4.5rem, min(26vw, 14dvh));
+}
 
 /*
- * Anneau du minuteur. La posture garde son plancher de 22dvh (invariant testé) : quand l'écran est
- * chargé (côtés, caution, « Ensuite » ensemble), c'est la boîte de l'anneau qui cède, jusqu'à
- * 8rem, pour que l'avertissement caution ne passe jamais sous l'action principale.
+ * Plaque de la posture (lot 14c) : c'est elle qui cède la place. Elle prend la hauteur qui reste ;
+ * sous 4,5rem elle disparaît plutôt que de montrer une image illisible, pour que le minuteur et
+ * le bouton principal tiennent toujours à l'écran (360x640, tous états).
+ */
+.player-plate-box {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 0;
+}
+@container (max-height: 4.5rem) {
+  .player-plate {
+    display: none;
+  }
+}
+
+/*
+ * Anneau du minuteur (réglage « Minuteur : Anneau »). La plaque de la posture cède d'abord ; quand
+ * l'écran est chargé (côtés, caution, « Ensuite » ensemble), la boîte de l'anneau cède ensuite,
+ * jusqu'à 8rem.
  * Les chiffres suivent alors l'anneau (unités de conteneur sur `.player-ring`) : ils rapetissent
  * mais restent toujours dans le cercle. Cas normal, 360x640 : anneau 192 px, chiffres
  * min(24.5vw, 13.75dvh, 46cqw) = 88 px. Entre les deux exigences (>= 88 px, dans le cercle), on
