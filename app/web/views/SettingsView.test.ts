@@ -127,6 +127,15 @@ describe("SettingsView", () => {
     expect(localStorage.getItem("ajuster-doses")).toBe("true");
   });
 
+  test("« Bouton Imprimer sur chaque jour » : coupé par défaut, basculer l'écrit", async () => {
+    const w = await mountView();
+    const box = w.get("[data-testid=print-day-pref]");
+    expect(box.attributes("aria-checked")).toBe("false");
+    await box.trigger("click");
+    await flushPromises();
+    expect(localStorage.getItem("imprimer-jour")).toBe("true");
+  });
+
   test("« Minuteur » : Chiffres par défaut, Anneau l'écrit", async () => {
     const w = await mountView();
     const pref = w.get("[data-testid=timer-pref]");

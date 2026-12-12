@@ -323,11 +323,3 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       return join(["Arrêtée", `${card.minutes} min`, !short && doneOf(card.done, card.of)]);
   }
 }
-
-/** Au-delà, un titre au palier Headline passe à la ligne à côté de la couverture (360 px). */
-export const CARD_TITLE_HEADLINE_MAX = 9;
-
-/** Palier du titre de la carte illustrée : Headline s'il tient sur une ligne, sinon Title. */
-export function cardTitleTier(title: string): "headline" | "title" {
-  return title.trim().length <= CARD_TITLE_HEADLINE_MAX ? "headline" : "title";
-}

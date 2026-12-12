@@ -234,6 +234,14 @@ body {
   background: var(--plate);
   color: var(--plate-foreground);
 }
+/* Texte posé sur une couverture : halo de la couleur du papier, serré, qui coupe le trait dessous. */
+.plate-halo {
+  text-shadow:
+    0 0 2px var(--plate),
+    0 0 3px var(--plate),
+    0 0 4px var(--plate),
+    0 0 6px var(--plate);
+}
 
 :focus-visible {
   outline: 3px solid var(--ring);

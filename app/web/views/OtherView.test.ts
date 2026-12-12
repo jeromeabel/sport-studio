@@ -153,6 +153,20 @@ describe("OtherView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
   });
 
+  test("séance retirée (« Pas aujourd'hui ») : le choix prend encore sa place", async () => {
+    const db = makeDb(crypto.randomUUID());
+    const dropped: JournalEntry = {
+      kind: "imprevu",
+      id: imprevuId("2026-11-23", "renfo"),
+      date: "2026-11-23",
+      seance: "renfo",
+      choice: "dropped",
+    };
+    await db.journal.put(dropped);
+    const { w } = await mountView("2026-11-23", bundle, db);
+    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+  });
+
   test("durée de la séance remplacée absente du bundle : la dernière durée du journal", async () => {
     const past: JournalEntry = {
       kind: "seance",

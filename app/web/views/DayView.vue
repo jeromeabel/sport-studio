@@ -10,6 +10,7 @@ import AlsoDone from "@/components/AlsoDone.vue";
 import BackButton from "@/components/BackButton.vue";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
+import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
@@ -43,8 +44,10 @@ function onSelect(target: string): void {
 
 const day = computed(() => dayOf(date.value));
 const printWeek = computed(() => weekAt(store.bundle?.programme, date.value));
+const printDayPref = usePrintDayPref();
 const hasSheet = computed(
   () =>
+    printDayPref.value &&
     !!store.bundle &&
     daySheets(store.bundle, printWeek.value, store.adjustments).some((s) => s.day === day.value),
 );

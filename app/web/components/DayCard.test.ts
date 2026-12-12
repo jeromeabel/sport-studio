@@ -19,7 +19,7 @@ type Mode = "today" | "past" | "future";
 const show = (
   card: Card,
   mode: Mode = "today",
-  extra: { declared?: boolean; viewable?: boolean } = {},
+  extra: { declared?: boolean; viewable?: boolean; modifiable?: boolean } = {},
 ) => mount(DayCard, { props: { card, mode, ...extra } });
 const labels = (w: ReturnType<typeof show>) =>
   w.findAll("button").map((b) => b.text().replace(/\s+/g, " ").trim());
@@ -60,11 +60,12 @@ describe("DayCard", () => {
     expect(w.emitted("modify")).toHaveLength(1);
   });
 
-  test("titre long à côté de la couverture : palier Title, titre court : Headline", () => {
-    const long = show({ state: "planned", subject: { ...seance, title: "Mobilité du matin" } });
-    expect(long.find('[data-testid="card-title"]').classes()).toContain("text-lg");
-    const short = show({ state: "planned", subject: { ...seance, title: "Renfo" } });
-    expect(short.find('[data-testid="card-title"]').classes()).toContain("text-xl");
+  test("titre au même palier avec ou sans couverture, sur toute la largeur (par-dessus l'image)", () => {
+    for (const name of ["Mobilité du matin", "Renfo"]) {
+      const w = show({ state: "planned", subject: { ...seance, title: name } });
+      expect(w.find('[data-testid="card-title"]').classes()).toContain("text-xl");
+      expect(w.html()).not.toContain("w-[56%]");
+    }
   });
 
   test("couverture : la séance typée est sur la plaque papier, image décorative", () => {
@@ -233,10 +234,14 @@ describe("DayCard", () => {
     }
   });
 
-  test("laissée tomber : retour", () => {
-    const w = show(CARDS[6]!);
-    expect(labels(w)).toEqual(["Finalement, je la fais"]);
-    expect(full(w)).toHaveLength(0);
+  test("retirée ou décalée : « Modifier » nommé, aucun bouton plein", async () => {
+    for (const c of [CARDS[6]!, CARDS[7]!]) {
+      const w = show(c);
+      expect(labels(w)).toEqual(["Modifier"]);
+      expect(full(w)).toHaveLength(0);
+      await w.get('[data-testid="card-modify"]').trigger("click");
+      expect(w.emitted("modify")).toHaveLength(1);
+    }
   });
 
   test("activité principale : C'est fait plein, Autre chose seul geste (R9)", () => {
@@ -285,11 +290,15 @@ describe("DayCard", () => {
     declared: false,
   };
 
-  test("past done déclarée : Pas faite finalement émet undeclare", async () => {
-    const w = show({ ...done, declared: true } as Card, "past", { declared: true, viewable: true });
-    expect(labels(w)).toEqual(["Pas faite finalement", "Ajouter une note"]);
-    await w.findAll("button")[0]!.trigger("click");
-    expect(w.emitted("undeclare")).toHaveLength(1);
+  test("faite avec un choix restant : Modifier nommé, la note en carré", async () => {
+    const w = show({ ...done, declared: true } as Card, "past", {
+      declared: true,
+      viewable: true,
+      modifiable: true,
+    });
+    expect(labels(w)).toEqual(["Modifier", "Ajouter une note"]);
+    await w.get('[data-testid="card-modify"]').trigger("click");
+    expect(w.emitted("modify")).toHaveLength(1);
   });
 
   test("past done viewable : titre à chevron, pas de Voir", () => {
@@ -348,9 +357,9 @@ describe("DayCard", () => {
     expect(line("future")).toBe("Pas ce jour-là");
   });
 
-  test("dropped en past et future : Finalement, je la fais", () => {
+  test("dropped en past et future : Modifier", () => {
     for (const m of ["past", "future"] as const)
-      expect(labels(show(CARDS[6]!, m))).toEqual(["Finalement, je la fais"]);
+      expect(labels(show(CARDS[6]!, m))).toEqual(["Modifier"]);
   });
 
   test("empty : Autre chose en past, rien en future", () => {

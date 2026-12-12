@@ -6,8 +6,8 @@ import {
   activityEntry,
   declaredSeanceEntry,
   dropEntry,
+  firstFreeDay,
   moveEntry,
-  moveSuggestion,
   withNote,
 } from "../../domain/gestures";
 import {
@@ -137,35 +137,6 @@ const ctx = (seance: string) => {
     ...(week !== undefined && slug !== undefined && { programme: slug, week }),
   };
 };
-
-/** Séance à décaler : retirée, ou remplacée par une activité faite (sans imprévu) ; pas au passé. */
-const toMove = computed(() => {
-  const c = card.value;
-  if (mode.value === "past") return undefined;
-  if (c.state === "dropped" && c.subject.kind === "seance") return c.subject.slug;
-  if (c.state !== "done" || c.subject.kind !== "activity") return undefined;
-  // « Décaler » est un geste de séance : une activité principale remplacée ne se décale pas.
-  if (mainItem.value && !("seance" in mainItem.value)) return undefined;
-  const e = entryById(c.entryId);
-  const slug = e?.kind === "activity" ? e.replaces : undefined;
-  const moved = store.journal.some(
-    (x) => x.kind === "imprevu" && x.date === props.date && x.seance === slug,
-  );
-  return slug !== undefined && !moved ? slug : undefined;
-});
-const suggestion = computed(() => {
-  const b = bundle.value;
-  const seance = toMove.value;
-  if (!b || seance === undefined) return null;
-  const s = moveSuggestion({
-    bundle: b,
-    date: props.date,
-    today: today.value,
-    seance,
-    entries: store.journal,
-  });
-  return s && { ...s, seance };
-});
 
 type Mini = {
   key: string;
@@ -321,55 +292,82 @@ function onView(): void {
   void goSeance(c.subject.slug, replaces);
 }
 
-function onUndo(): void {
-  const c = card.value;
-  if (c.state === "dropped" || c.state === "moved") void once(() => store.removeEntry(c.imprevuId));
-}
-
-function onMove(): void {
-  const s = suggestion.value;
-  if (s) void once(() => store.addEntry(moveEntry({ ...ctx(s.seance), to: s.to })));
-}
-
-/** Feuille « Modifier » : premier jour libre où reporter la séance principale prévue. */
 const modifyOpen = ref(false);
-const moveTo = computed(() => {
-  const b = bundle.value;
-  const slug = mainSlug.value;
-  if (!b || slug === undefined || card.value.state !== "planned") return undefined;
-  return moveSuggestion({
-    bundle: b,
-    date: props.date,
-    today: today.value,
-    seance: slug,
-    entries: store.journal,
-  })?.to;
+/**
+ * Séance que la feuille « Modifier » vise : la principale du jour, ou celle qu'une activité faite
+ * remplace et qui n'est pas déjà reportée.
+ */
+const modifySlug = computed(() => {
+  const c = card.value;
+  if (c.state !== "done") return mainSlug.value;
+  const e = cardEntry.value;
+  // Une activité principale remplacée ne se reporte pas : c'est un geste de séance.
+  if (e?.kind !== "activity" || mainSlug.value === undefined) return undefined;
+  const moved = store.journal.some(
+    (x) =>
+      x.kind === "imprevu" &&
+      x.date === props.date &&
+      x.seance === e.replaces &&
+      x.choice === "moved",
+  );
+  return moved ? undefined : e.replaces;
 });
 const choices = computed<ModifyChoice[]>(() => {
-  const to = moveTo.value;
+  const b = bundle.value;
+  const { state } = card.value;
+  if (!b || state === "empty" || state === "running" || state === "stopped") return [];
+  const seance = modifySlug.value;
+  const to =
+    seance !== undefined
+      ? firstFreeDay({
+          bundle: b,
+          date: props.date,
+          today: today.value,
+          seance,
+          entries: store.journal,
+        })
+      : undefined;
   return modifyChoices({
+    state,
     mode: mode.value,
     today: today.value,
-    seance: mainSlug.value !== undefined,
+    seance: seance !== undefined,
     ...(to !== undefined && { moveTo: to }),
+    // Aujourd'hui, une déclaration se défait par le bandeau « Annuler » ou sa rangée.
+    declared: declared.value && !isToday.value,
   });
 });
 const modifyTitle = computed(() => {
   const c = card.value;
   if (c.state === "empty") return "";
+  if (c.state === "done" && modifySlug.value !== undefined) return titleOf(modifySlug.value);
   return c.subject.kind === "seance" ? c.subject.title : c.subject.label;
 });
-/** Sans séance principale à reporter ou retirer, il ne reste que « Changer » : pas de feuille. */
+/** Seul « Changer » reste : pas de feuille, la page des choix directement. */
 function onModify(): void {
-  if (choices.value.length === 1) onOther();
+  if (choices.value.length === 1 && choices.value[0]?.id === "change") onOther();
   else modifyOpen.value = true;
 }
-function onPick(c: ModifyChoice): void {
-  const slug = mainSlug.value;
-  if (c.id === "change") onOther();
-  else if (slug === undefined) return;
-  else if (c.id === "drop") void once(() => store.addEntry(dropEntry(ctx(slug))));
-  else void once(() => store.addEntry(moveEntry({ ...ctx(slug), to: c.to })));
+function onPick(choice: ModifyChoice): void {
+  const c = card.value;
+  const slug = modifySlug.value;
+  switch (choice.id) {
+    case "change":
+      return onOther();
+    case "restore":
+      if (c.state === "dropped" || c.state === "moved")
+        void once(() => store.removeEntry(c.imprevuId));
+      return;
+    case "undeclare":
+      if (c.state === "done" && c.declared) void once(() => store.removeEntry(c.entryId));
+      return;
+    case "drop":
+      if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));
+      return;
+    case "move":
+      if (slug !== undefined)
+        void once(() => store.addEntry(moveEntry({ ...ctx(slug), to: choice.to })));
+  }
 }
 
 /** « Je l'ai faite » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
@@ -388,12 +386,6 @@ function onDeclare(): void {
       }),
     ),
   );
-}
-
-/** « Pas faite finalement » : efface la séance déclarée de la carte. */
-function onUndeclare(): void {
-  const c = card.value;
-  if (c.state === "done" && c.declared) void once(() => store.removeEntry(c.entryId));
 }
 
 function onDoneActivity(): void {
@@ -532,24 +524,16 @@ function onUndoDeclared(): void {
       :secondary="session !== null"
       :declared="declared"
       :viewable="viewable"
+      :modifiable="choices.length > 0"
       @start="onStart"
       @resume="onResume"
       @modify="onModify"
-      @undo="onUndo"
       @view="onView"
       @other="onOther"
       @note="onNote"
       @done-activity="onDoneActivity"
       @declare="onDeclare"
-      @undeclare="onUndeclare"
     />
-
-    <div v-if="suggestion" data-testid="suggestion" class="flex flex-col items-start gap-1">
-      <p class="text-muted-foreground">{{ suggestion.text }}</p>
-      <Button type="button" variant="outline" size="xl" @click="onMove">{{
-        suggestion.action
-      }}</Button>
-    </div>
 
     <section v-if="secondary.length" data-testid="secondary" class="flex flex-col gap-2">
       <h2 class="section-label">{{ secondaryTitle }}</h2>

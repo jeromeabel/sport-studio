@@ -5,7 +5,11 @@ import { CONFIG_FILE, loadConfig } from "../node/config.ts";
 const root = process.cwd();
 try {
   const { backupDir } = await loadConfig(root);
-  const { path, byDefault } = await runBackup(root, { backupDir, home: homedir(), now: new Date() });
+  const { path, byDefault } = await runBackup(root, {
+    backupDir,
+    home: homedir(),
+    now: new Date(),
+  });
   console.log(`sauvegardé : ${path}`);
   if (byDefault) {
     console.log("Attention : l'archive est sur le même disque que data/.");

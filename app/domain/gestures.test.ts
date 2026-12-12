@@ -5,7 +5,7 @@ import {
   declaredSeanceEntry,
   dropEntry,
   moveEntry,
-  moveSuggestion,
+  firstFreeDay,
   pauseCount,
   planReplacementEntry,
   withNote,
@@ -75,7 +75,7 @@ describe("entrées d'imprévu", () => {
     expect(ImprevuEntry.safeParse(m).success).toBe(true);
   });
 
-  test("« Pas aujourd'hui » puis « La mettre mardi » : l'export du second remplace le premier (R11)", () => {
+  test("« Pas aujourd'hui » puis « Reporter à mardi » : l'export du second remplace le premier (R11)", () => {
     const d = dropEntry({ date: LUN, seance: "haut", now: "2026-11-23T08:00:00.000Z" });
     const m = moveEntry({
       date: LUN,
@@ -95,28 +95,24 @@ describe("entrées d'imprévu", () => {
   });
 });
 
-describe("moveSuggestion", () => {
+describe("firstFreeDay", () => {
   const base = { date: LUN, today: LUN, seance: "haut", entries: [] as JournalEntry[] };
 
-  test("premier jour libre, textes avec majuscule / minuscule", () => {
+  test("premier jour libre", () => {
     const bundle = withDays({ lun: main("haut"), mer: main("jambes") });
-    expect(moveSuggestion({ ...base, bundle })).toEqual({
-      to: "2026-11-24",
-      text: "Mardi est libre",
-      action: "La mettre mardi",
-    });
+    expect(firstFreeDay({ ...base, bundle })).toBe("2026-11-24");
   });
 
-  test("aucun jour possible : null", () => {
+  test("aucun jour possible : undefined", () => {
     const days = Object.fromEntries(
       (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as Day[]).map((d) => [d, main("haut")]),
     );
-    expect(moveSuggestion({ ...base, bundle: withDays(days) })).toBeNull();
+    expect(firstFreeDay({ ...base, bundle: withDays(days) })).toBeUndefined();
   });
 
   test("jambes dures : respecte les 48 h", () => {
     const bundle = withDays({ lun: main("jambes"), mer: main("jambes2"), sam: main("haut") });
-    expect(moveSuggestion({ ...base, bundle, seance: "jambes" })?.to).toBe("2026-11-27");
+    expect(firstFreeDay({ ...base, bundle, seance: "jambes" })).toBe("2026-11-27");
   });
 });
 

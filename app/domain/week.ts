@@ -80,7 +80,7 @@ export function imprevuFor(
 
 /**
  * Séance faite ce jour-là par une séance (elle-même ou une séance à sa place). Une activité
- * `replaces` n'en est pas : après elle, « La mettre <jour> » doit encore décaler la séance (R10).
+ * `replaces` n'en est pas : après elle, « Modifier » doit encore pouvoir la reporter (R10).
  */
 const seanceDoneOn = (seance: string, date: string, entries: JournalEntry[]): boolean =>
   entries.some(

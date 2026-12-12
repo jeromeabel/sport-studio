@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from "vue";
 import { ArrowLeftRight, Check, ChevronRight, NotebookPen, Play } from "@lucide/vue";
-import {
-  cardReplaces,
-  cardSummary,
-  cardTitleTier,
-  type DayCard,
-  type DayMode,
-} from "../../domain/day-card";
+import { cardReplaces, cardSummary, type DayCard, type DayMode } from "../../domain/day-card";
 import { cardFrame, seanceCover } from "../lib/covers";
 import { activityIcon, iconOfSeance } from "../lib/seance-icons";
 import { Button } from "@/components/ui/button";
@@ -21,19 +15,19 @@ const props = defineProps<{
   declared?: boolean;
   /** La carte `done` ou `stopped` a un détail d'exercices. */
   viewable?: boolean;
+  /** Carte `done` : il reste un choix dans la feuille « Modifier » (reporter, défaire). */
+  modifiable?: boolean;
 }>();
 const emit = defineEmits<{
   start: [];
   resume: [];
-  undo: [];
-  /** « Modifier la séance » : ouvre la feuille des choix (reporter, changer, retirer). */
+  /** « Modifier la séance » : ouvre la feuille des choix (reporter, changer, retirer, remettre). */
   modify: [];
   view: [];
   other: [];
   note: [];
   doneActivity: [];
   declare: [];
-  undeclare: [];
 }>();
 
 const subject = computed(() => (props.card.state === "empty" ? null : props.card.subject));
@@ -110,45 +104,37 @@ function onMain(): void {
   else if (m.event === "declare") emit("declare");
   else emit("doneActivity");
 }
-const titleSize = computed(() =>
-  cover.value && cardTitleTier(title.value) === "title" ? "text-lg" : "text-xl",
-);
 /**
  * Une seule rangée d'actions, au même endroit dans tous les états : un bouton nommé, puis au plus
  * un carré d'icône. Le bouton plein s'il y en a un ; sinon l'action du moment, en contour.
  */
 type Side = { label: string; event: "modify" | "other" | "note"; icon: Component; testid: string };
+const MODIFY: Side = {
+  label: "Modifier la séance",
+  event: "modify",
+  icon: ArrowLeftRight,
+  testid: "card-modify",
+};
 const side = computed<Side | null>(() => {
   const { state } = props.card;
-  if (state === "planned")
-    return isActivity.value
-      ? { label: "Autre chose", event: "other", icon: ArrowLeftRight, testid: "card-other" }
-      : {
-          label: "Modifier la séance",
-          event: "modify",
-          icon: ArrowLeftRight,
-          testid: "card-modify",
-        };
+  if (state === "planned" && isActivity.value)
+    return { label: "Autre chose", event: "other", icon: ArrowLeftRight, testid: "card-other" };
+  // Retirée ou décalée : même geste que prévue, la feuille propose de la remettre.
+  if (state === "planned" || muted.value) return MODIFY;
   if (state === "done" || state === "stopped")
     return { label: "Ajouter une note", event: "note", icon: NotebookPen, testid: "card-note" };
   return null;
 });
-const quietAction = computed<{ label: string; event: "undo" | "undeclare" } | null>(() => {
-  if (muted.value) return { label: "Finalement, je la fais", event: "undo" };
-  if (props.card.state === "done" && !isToday.value && props.declared)
-    return { label: "Pas faite finalement", event: "undeclare" };
-  return null;
-});
+/** Faite, avec un choix restant : « Modifier » nommé, la note garde son carré. */
+const doneModify = computed(() => props.card.state === "done" && !!props.modifiable);
 function onSide(): void {
   const e = side.value?.event;
   if (e === "modify") emit("modify");
   else if (e === "other") emit("other");
   else if (e === "note") emit("note");
 }
-function onQuiet(): void {
-  if (quietAction.value?.event === "undo") emit("undo");
-  else if (quietAction.value) emit("undeclare");
-}
+/** Encre pleine pour les petites lignes : faite, ou posées sur la couverture (le gris s'y perd). */
+const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value));
 /** Dernier mot du titre, tenu avec le chevron (insécable) ; le début garde ses coupures. */
 const titleCut = computed(() => title.value.lastIndexOf(" ") + 1);
 const titleHead = computed(() => title.value.slice(0, titleCut.value));
@@ -195,7 +181,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
         />
       </div>
 
-      <div class="relative flex items-start gap-3" :class="cover ? 'w-[56%]' : ''">
+      <div class="relative flex items-start gap-3">
         <!-- Sans couverture (activité, séance sans type) : l'icône dans une tuile, comme une vignette. -->
         <span
           v-if="icon && !cover"
@@ -206,7 +192,8 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
         >
           <component :is="icon" class="size-6" />
         </span>
-        <div class="min-w-0 flex-1">
+        <!-- Sur toute la largeur, par-dessus la couverture : un halo papier détache le texte du trait. -->
+        <div class="min-w-0 flex-1" :class="cover ? 'plate-halo' : ''">
           <p data-testid="card-overline" class="text-sm font-semibold text-muted-foreground">
             {{ overline }}
           </p>
@@ -215,8 +202,7 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             v-if="titleTappable"
             type="button"
             data-testid="card-title"
-            class="block min-h-12 w-full border-0 bg-transparent p-0 text-left leading-tight font-bold"
-            :class="titleSize"
+            class="block min-h-12 w-full border-0 bg-transparent p-0 text-left text-xl leading-tight font-bold"
             @click="emit('view')"
           >
             {{ titleHead
@@ -226,14 +212,14 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
                 aria-hidden="true"
             /></span>
           </button>
-          <p v-else class="font-bold" :class="[titleSize, muted ? 'text-muted-foreground' : '']">
+          <p v-else class="text-xl font-bold" :class="muted ? 'text-muted-foreground' : ''">
             {{ title }}
           </p>
           <p
             v-if="summary"
             data-testid="card-summary"
             class="flex items-center gap-2 text-sm"
-            :class="inverted ? '' : 'text-muted-foreground'"
+            :class="fullInk ? '' : 'text-muted-foreground'"
           >
             <!-- « Fait » par inversion : la pastille pleine, comme dans la bande de la semaine. -->
             <span
@@ -251,14 +237,14 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
             v-if="replacesLine"
             data-testid="card-replaces"
             class="text-sm"
-            :class="inverted ? '' : 'text-muted-foreground'"
+            :class="fullInk ? '' : 'text-muted-foreground'"
           >
             {{ replacesLine }}
           </p>
         </div>
       </div>
 
-      <div v-if="main || quietAction || side" class="relative mt-auto flex items-center gap-2">
+      <div v-if="main || side" class="relative mt-auto flex items-center gap-2">
         <Button
           v-if="main"
           type="button"
@@ -271,17 +257,21 @@ const titleLast = computed(() => title.value.slice(titleCut.value));
           {{ main.label }}
         </Button>
         <Button
-          v-else-if="quietAction"
+          v-else-if="doneModify"
           type="button"
           variant="outline"
           size="xl"
           :class="cover ? 'bg-plate' : ''"
-          @click="onQuiet"
-          >{{ quietAction.label }}</Button
+          :data-testid="MODIFY.testid"
+          :aria-label="MODIFY.label"
+          @click="emit('modify')"
         >
+          <ArrowLeftRight class="size-5" aria-hidden="true" />
+          Modifier
+        </Button>
         <template v-if="side">
           <button
-            v-if="main || quietAction"
+            v-if="main || doneModify"
             type="button"
             :data-testid="side.testid"
             class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong"

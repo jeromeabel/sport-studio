@@ -292,7 +292,7 @@ describe("HomeView", () => {
   });
 
   describe("Pas aujourd'hui", () => {
-    test("un tap : imprévu `dropped` sans raison, carte barrée, « Finalement, je la fais » efface", async () => {
+    test("un tap : imprévu `dropped` sans raison, carte atténuée, « Remettre aujourd'hui » efface", async () => {
       const { w, store } = await mountHome({ today: "2026-11-23" });
       await modify(w, "Pas aujourd'hui");
       await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -313,19 +313,18 @@ describe("HomeView", () => {
       expect(document.querySelector("[role=dialog]")).toBeNull();
       expect(full(w)).toHaveLength(0);
 
-      await tap(w, "Finalement, je la fais");
+      await modify(w, "Remettre aujourd'hui");
       await vi.waitFor(() => expect(store.journal).toHaveLength(0));
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("planned");
     });
 
-    test("suggestion « Mardi est libre » : un tap décale, même id, la ligne s'en va", async () => {
+    test("retirée puis « Modifier » → « Reporter à demain » : même imprévu, décalé", async () => {
       const { w, store } = await mountHome({ today: "2026-11-23" });
-      expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
       await modify(w, "Pas aujourd'hui");
-      await vi.waitFor(() => expect(w.find("[data-testid=suggestion]").exists()).toBe(true));
-      expect(w.get("[data-testid=suggestion]").text()).toContain("Mardi est libre");
-      await tap(w, "La mettre mardi");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      await flushPromises();
+      await modify(w, "Reporter à demain");
       await vi.waitFor(() =>
         expect(store.journal[0]).toMatchObject({ choice: "moved", to: "2026-11-24" }),
       );
@@ -334,10 +333,21 @@ describe("HomeView", () => {
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("moved");
       expect(card(w).text()).toContain("Mise à mardi");
-      expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
+      // Décalée : le même bouton la remet au jour.
+      await modify(w, "Remettre aujourd'hui");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(0));
     });
 
-    test("karaté remplacé par une activité aujourd'hui : pas de suggestion de décalage", async () => {
+    test("retirée puis « Changer de séance » : la page propose à la place de la retirée", async () => {
+      const { w, store, router } = await mountHome({ today: "2026-11-23" });
+      await modify(w, "Pas aujourd'hui");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      await flushPromises();
+      await modify(w, "Changer de séance");
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/autre"));
+    });
+
+    test("karaté remplacé par une activité aujourd'hui : pas de « Modifier »", async () => {
       const marche: JournalEntry = {
         kind: "activity",
         id: "a-k",
@@ -357,10 +367,10 @@ describe("HomeView", () => {
       });
       expect(card(w).attributes("data-state")).toBe("done");
       expect(card(w).text()).toContain("à la place de Karaté");
-      expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
+      expect(w.find("[data-testid=card-modify]").exists()).toBe(false);
     });
 
-    test("pas de suggestion sans jour libre", async () => {
+    test("pas de « Reporter » sans jour libre", async () => {
       const busy: Days = Object.fromEntries(
         (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const).map((d) => [
           d,
@@ -371,10 +381,13 @@ describe("HomeView", () => {
       await modify(w, "Pas aujourd'hui");
       await vi.waitFor(() => expect(store.journal).toHaveLength(1));
       await flushPromises();
-      expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
+      await w.get("[data-testid=card-modify]").trigger("click");
+      await flushPromises();
+      expect(document.querySelector("[data-testid=modify-restore]")).not.toBeNull();
+      expect(document.querySelector("[data-testid=modify-move]")).toBeNull();
     });
 
-    test("activité faite à la place : suggestion pour la séance, tap → `moved`", async () => {
+    test("activité faite à la place : « Modifier » reporte la séance → `moved`", async () => {
       const activity: JournalEntry = {
         kind: "activity",
         id: "a1",
@@ -388,7 +401,7 @@ describe("HomeView", () => {
       // Lot 14d : « à la place de … » sur sa propre ligne, sous le résumé.
       expect(card(w).get("[data-testid=card-summary]").text()).toBe("Fait · 40 min");
       expect(card(w).get("[data-testid=card-replaces]").text()).toBe("à la place de Renfo");
-      await tap(w, "La mettre mardi");
+      await modify(w, "Reporter à demain");
       await vi.waitFor(() => expect(store.journal).toHaveLength(2));
       expect(store.journal.find((e) => e.kind === "imprevu")).toMatchObject({
         seance: "renfo",
@@ -397,7 +410,7 @@ describe("HomeView", () => {
       });
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("done");
-      expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
+      expect(w.find("[data-testid=card-modify]").exists()).toBe(false);
     });
   });
 

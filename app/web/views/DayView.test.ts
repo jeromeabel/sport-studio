@@ -176,7 +176,14 @@ describe("DayView", () => {
     }
   });
 
+  test("« Imprimer » : absent tant que le réglage est coupé", async () => {
+    localStorage.removeItem("imprimer-jour");
+    const { w } = await mountDay("2026-11-30");
+    expect(w.find("[data-testid=print-day]").exists()).toBe(false);
+  });
+
   test("jour avec fiche : bouton à bord Imprimer (icône + libellé) vers le jour et la semaine", async () => {
+    localStorage.setItem("imprimer-jour", "true");
     const { w } = await mountDay("2026-11-30"); // lundi, semaine 1 du bloc
     const link = w.get("[data-testid=print-day]");
     expect(link.text()).toBe("Imprimer");
@@ -187,6 +194,7 @@ describe("DayView", () => {
   });
 
   test("lundi de la semaine 2 : lien avec ?semaine=2", async () => {
+    localStorage.setItem("imprimer-jour", "true");
     const { w } = await mountDay("2026-12-07");
     expect(w.get("[data-testid=print-day]").attributes("href")).toBe(
       "/imprimer/jour/lun?semaine=2",
@@ -194,6 +202,7 @@ describe("DayView", () => {
   });
 
   test("jour sans fiche ou hors programme : pas de lien Imprimer", async () => {
+    localStorage.setItem("imprimer-jour", "true");
     expect((await mountDay("2026-12-01")).w.find("[data-testid=print-day]").exists()).toBe(false); // mardi, rien de prévu
     expect((await mountDay("2026-11-23")).w.find("[data-testid=print-day]").exists()).toBe(false); // avant le programme
   });
@@ -240,24 +249,24 @@ describe("DayView", () => {
     expect(card(w).attributes("data-state")).toBe("done");
   });
 
-  test("Je l'ai faite puis Pas faite finalement : l'entrée est effacée, la carte revient à prévue", async () => {
+  test("Je l'ai faite puis « Marquer non faite » : l'entrée est effacée, la carte revient à prévue", async () => {
     const { w, store } = await mountDay("2026-11-30");
     await tap(w, "Je l'ai faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     await flushPromises();
-    // Séance déclarée : « Pas faite finalement » à la place de « Voir » sur la carte.
+    // Séance déclarée : pas de « Voir » sur la carte, « Modifier » la défait.
     expect(
       card(w)
         .findAll("button")
         .filter((b) => b.text().trim() === "Voir"),
     ).toHaveLength(0);
-    await tap(w, "Pas faite finalement");
+    await modify(w, "Marquer non faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("planned");
   });
 
-  test("Pas faite : imprévu dropped sans raison daté du jour vu ; Finalement, je la fais l'efface", async () => {
+  test("Pas faite : imprévu dropped sans raison daté du jour vu ; « Remettre ce jour-là » l'efface", async () => {
     const { w, store } = await mountDay("2026-11-30");
     await modify(w, "Pas faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -272,9 +281,7 @@ describe("DayView", () => {
     expect(e).not.toHaveProperty("reason");
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("dropped");
-    // Jour passé : pas de « La mettre … ».
-    expect(w.find("[data-testid=suggestion]").exists()).toBe(false);
-    await tap(w, "Finalement, je la fais");
+    await modify(w, "Remettre ce jour-là");
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
   });
 
@@ -303,7 +310,7 @@ describe("DayView", () => {
     expect(w.text().split("Matériel")).toHaveLength(2);
   });
 
-  test("jour à venir : Pas ce jour-là puis texte « Vendredi est libre » et bouton « La mettre vendredi »", async () => {
+  test("jour à venir : Pas ce jour-là puis « Reporter à vendredi »", async () => {
     const { w, store } = await mountDay("2026-12-03");
     expect(full(w)).toHaveLength(0);
     // Lot 14b : « Ne change que ce jour. » se lit dans la feuille « Modifier », plus sur la carte.
@@ -321,9 +328,7 @@ describe("DayView", () => {
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ date: "2026-12-03", choice: "dropped" });
     await flushPromises();
-    const line = w.get("[data-testid=suggestion]");
-    expect(line.text()).toMatch(/^Vendredi est libre\s*La mettre vendredi$/);
-    await tap(w, "La mettre vendredi");
+    await modify(w, "Reporter à vendredi");
     await vi.waitFor(() =>
       expect(store.journal[0]).toMatchObject({ choice: "moved", to: "2026-12-04" }),
     );
@@ -395,7 +400,7 @@ describe("DayView", () => {
     );
   });
 
-  test("jour passé arrêté : Je l'ai faite déclare la séance, Pas faite finalement revient à arrêtée", async () => {
+  test("jour passé arrêté : Je l'ai faite déclare la séance, « Marquer non faite » revient à arrêtée", async () => {
     const { w, store } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
     ]);
@@ -410,7 +415,7 @@ describe("DayView", () => {
     });
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("done");
-    await tap(w, "Pas faite finalement");
+    await modify(w, "Marquer non faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("stopped");
@@ -619,15 +624,6 @@ describe("DayView", () => {
     expect(line.findAll("button")).toHaveLength(0);
     const none = await mountDay("2026-11-30");
     expect(none.w.find("[data-testid=pause]").exists()).toBe(false);
-  });
-
-  test("« Décaler » est un bouton à bord", async () => {
-    const { w } = await mountDay("2026-12-03");
-    await modify(w, "Pas ce jour-là");
-    await vi.waitFor(() => expect(w.find("[data-testid=suggestion]").exists()).toBe(true));
-    const b = w.get("[data-testid=suggestion] button");
-    expect(b.attributes("data-variant")).toBe("outline");
-    expect(b.classes()).toContain("min-h-12");
   });
 
   test("séance secondaire remplacée (`replaces`) : rangée faite ; arrêtée : pas faite", async () => {

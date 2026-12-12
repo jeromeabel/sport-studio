@@ -69,9 +69,11 @@ const planned = computed<
       ? { kind: "activity", activity: main.activity, label: main.label }
       : undefined;
   }
-  if (c.state !== "planned" || c.subject.kind !== "seance") return undefined;
+  // Retirée : « Changer de séance » reste possible, le choix prend sa place.
+  if ((c.state !== "planned" && c.state !== "dropped") || c.subject.kind !== "seance")
+    return undefined;
   // Déjà remplacée (imprévu `replaced`) : on remplace toujours la séance d'origine.
-  if (!c.replaces) {
+  if (c.state === "dropped" || !c.replaces) {
     const { slug, title, minutes } = c.subject;
     return { kind: "seance", slug, title, minutes: minutes ?? lastSeanceMinutes(slug) };
   }

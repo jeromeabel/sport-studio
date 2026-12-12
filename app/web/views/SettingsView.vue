@@ -7,6 +7,7 @@ import Segmented from "@/components/Segmented.vue";
 import SwitchRow from "@/components/SwitchRow.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
+import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useSignalPrefs } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
 import { TIMER_STYLES, useTimerPref, type TimerStyle } from "../composables/useTimerPref";
@@ -25,6 +26,7 @@ const CONSEIL_SOURCES = [
   { id: "coach", label: "Coach" },
 ] as const;
 const adjustPref = useAdjustPref();
+const printDayPref = usePrintDayPref();
 const timerPref = useTimerPref();
 const themePrefs = useThemePrefs();
 const MODE_CHOICES = [
@@ -137,6 +139,11 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
           <span class="min-w-0 flex-1">{{ r.label }}</span>
           <ChevronRight class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </RouterLink>
+        <SwitchRow
+          v-model="printDayPref"
+          label="Bouton « Imprimer » sur chaque jour"
+          data-testid="print-day-pref"
+        />
       </div>
     </section>
 

@@ -204,7 +204,10 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await page.getByTestId("modify-drop").click();
     await shot("accueil-pas-aujourdhui");
     // Défait : les passes suivantes repartent d'un jour prévu.
-    await page.getByRole("button", { name: "Finalement, je la fais", exact: true }).click();
+    await page.getByTestId("card-modify").click();
+    await page.getByTestId("modify-sheet").waitFor({ timeout: 5000 });
+    await shot("accueil-remettre", false);
+    await page.getByTestId("modify-restore").click();
     await settle();
   });
 
