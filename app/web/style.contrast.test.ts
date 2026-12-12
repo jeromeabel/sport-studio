@@ -139,7 +139,6 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     for (const s of ["--state-work", "--state-rest", "--state-prep"]) {
       expect(ratio(t["--foreground"]!, t[s]!), `foreground sur ${s}`).toBeGreaterThanOrEqual(12);
       expect(ratio(t["--muted-foreground"]!, t[s]!), `muted sur ${s}`).toBeGreaterThanOrEqual(7);
-      expect(ratio(t["--player-muted"]!, t[s]!), `player-muted sur ${s}`).toBeGreaterThanOrEqual(7);
     }
   });
   it(`${label} : contours de contrôle ≥ 3:1 (contour fort, bouton plein, anneaux)`, () => {
@@ -170,6 +169,39 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
       expect(ratio(t["--state-caution"]!, t[s]!), `sur ${s}`).toBeGreaterThanOrEqual(3);
     // Écart de teinte OKLCH >= 25° : deux teintes voisines se confondent pour un oeil fatigué.
     expect(hueGap(t["--state-caution"]!, t["--accent"]!)).toBeGreaterThanOrEqual(25);
+  });
+});
+
+describe("plaque papier (couvertures)", () => {
+  const t = resolve("dark");
+  it("la plaque ne change pas avec le mode", () => {
+    const light = resolve("light");
+    for (const k of Object.keys(t).filter((k) => k.startsWith("--plate")))
+      expect(light[k], k).toBe(t[k]);
+  });
+  it("encre et encre atténuée ≥ 7:1 sur la plaque, encre ≥ 7:1 sur son fond pressé", () => {
+    for (const fg of ["--plate-foreground", "--plate-muted-foreground"])
+      expect(ratio(t[fg]!, t["--plate"]!), `${fg} sur la plaque`).toBeGreaterThanOrEqual(7);
+    expect(ratio(t["--plate-foreground"]!, t["--plate-raised"]!)).toBeGreaterThanOrEqual(7);
+  });
+  it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
+    expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--plate-ring"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+  });
+  it("bouton plein sur la plaque : orange à texte d'encre, texte ≥ 4,5:1, fond ≥ 3:1", () => {
+    expect(ratio(t["--plate-action-foreground"]!, t["--plate-action"]!)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(ratio(t["--plate-action"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+  });
+  it("point d'aujourd'hui (même orange) : ≥ 3:1 sur la tuile et sur la tuile inversée", () => {
+    for (const bg of ["--surface", "--select"])
+      expect(ratio(t["--plate-action"]!, t[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+  it(".plate remet l'accent à sa paire de plaque", () => {
+    const rule = /\.plate\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("--accent: var(--plate-action)");
+    expect(rule).toContain("--accent-foreground: var(--plate-action-foreground)");
   });
 });
 
@@ -206,9 +238,7 @@ describe("cascade", () => {
       "--ease-state",
     ])
       expect(dark[k], k).toBeTruthy();
-    expect(dark["--duration-fast"]).toBe("100ms");
     expect(dark["--duration-state"]).toBe("200ms");
-    expect(dark["--duration-slow"]).toBe("300ms");
   });
   it("« fait » par inversion : plus de --state-done", () => {
     expect(source).not.toMatch(/--(color-)?state-done/);

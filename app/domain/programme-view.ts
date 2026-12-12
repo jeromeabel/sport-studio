@@ -51,6 +51,22 @@ export function shortDate(date: string): string {
 }
 
 /**
+ * Sous-titre de la ligne « Programme » (page Exercices) : où on en est, puis l'objectif.
+ * « Semaine 2 sur 8 · Régularité » ; avant le début « Commence le 30 nov. » ; après « Terminé ».
+ */
+export function programmeLinkSub(
+  s: Pick<ProgrammeSummary, "goal" | "start" | "weeks" | "current" | "phase">,
+): string {
+  const where =
+    s.phase === "before"
+      ? `Commence le ${shortDate(s.start)}`
+      : s.phase === "after" || s.current === null
+        ? "Terminé"
+        : `Semaine ${s.current} sur ${s.weeks}`;
+  return [where, s.goal.trim()].filter(Boolean).join(" · ");
+}
+
+/**
  * Résumé lisible du programme : semaine type de la semaine courante (1 avant le début, vide après
  * la fin), ce qui change d'une semaine à l'autre, règles. `null` sans programme.
  */

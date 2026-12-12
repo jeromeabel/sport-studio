@@ -2,13 +2,14 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import { imprevuId, type JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
+import { useUndoStore } from "../stores/undo";
 import SeanceView from "./SeanceView.vue";
 
 const conseil = (id: string, source: "moi" | "soignant" | "coach", date: string) => ({
@@ -54,7 +55,7 @@ describe("SeanceView", () => {
     const back = w.get("[data-testid=back]");
     expect(back.text()).toContain("Accueil");
     expect(back.attributes("href")).toBe("/");
-    expect(back.classes()).toContain("min-h-12");
+    expect(back.classes()).toContain("size-12"); // lot 14d : bouton d'icône de 48 px, libellé en sr-only
   });
 
   test("autre jour : retour nommé vers la page du jour", async () => {
@@ -63,7 +64,7 @@ describe("SeanceView", () => {
     expect(back.text()).toContain("Mercredi 25");
     expect(back.text()).not.toContain("Accueil");
     expect(back.attributes("href")).toBe("/jour/2026-11-25");
-    expect(back.classes()).toContain("min-h-12");
+    expect(back.classes()).toContain("size-12"); // lot 14d : bouton d'icône de 48 px, libellé en sr-only
   });
 
   test("jour affiché = aujourd'hui : Commencer", async () => {
@@ -165,11 +166,18 @@ describe("SeanceView", () => {
     expect(w.text()).not.toContain("La prévoir aujourd'hui");
   });
 
-  test("séance quick : « Fait » plein, pas de Commencer, déclarée", async () => {
+  const alreadyDone = (w: Awaited<ReturnType<typeof mountSeance>>) =>
+    w.findAll("button").find((b) => b.text() === "Déjà fait");
+  const full = (w: Awaited<ReturnType<typeof mountSeance>>) =>
+    w.findAll('[data-variant="default"]');
+
+  test("séance quick : « Commencer » seul plein, « Déjà fait » en contour la déclare, retour à l'accueil, bandeau prêt", async () => {
     const w = await mountSeance("/seance/bureau");
-    expect(startButtons(w)).toHaveLength(0);
-    const fait = w.findAll("button").find((b) => b.text() === "Fait")!;
-    expect(fait.attributes("data-variant")).toBe("default");
+    expect(startButtons(w)).toHaveLength(1);
+    expect(full(w).map((b) => b.text())).toEqual(["Commencer"]);
+    const fait = alreadyDone(w)!;
+    expect(fait.attributes("data-variant")).toBe("outline");
+    expect(fait.classes()).toContain("min-h-12");
     await fait.trigger("click");
     await flushPromises();
     await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(1));
@@ -178,16 +186,171 @@ describe("SeanceView", () => {
       status: "declared",
     });
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
+    expect(useUndoStore().current).toMatchObject({
+      id: useAppStore().journal[0]!.id,
+      text: "Pause notée",
+    });
   });
 
-  test("séance quick : « Fait » touché deux fois n'écrit qu'une entrée", async () => {
+  test("pied : « Déjà fait » en contour à gauche du bouton plein, une seule rangée", async () => {
     const w = await mountSeance("/seance/bureau");
-    const fait = w.findAll("button").find((b) => b.text() === "Fait")!;
+    const foot = w.get("[data-testid=seance-foot]");
+    const ids = foot.findAll("button").map((b) => b.attributes("data-testid"));
+    expect(ids).toEqual(["already-done", "seance-start"]);
+    expect(foot.get("[data-testid=seance-start]").classes()).toContain("flex-1");
+    // Séance courte sur écran haut : le pied reste collé en bas de la page.
+    expect(foot.classes()).toContain("mt-auto");
+    expect(foot.element.parentElement!.classList.contains("min-h-dvh")).toBe(true);
+    expect(foot.findAll('[data-variant="default"]')).toHaveLength(1);
+  });
+
+  test("séance quick : « Déjà fait » touché deux fois n'écrit qu'une entrée", async () => {
+    const w = await mountSeance("/seance/bureau");
+    const fait = alreadyDone(w)!;
     void fait.trigger("click");
     void fait.trigger("click");
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
     await flushPromises();
     expect(useAppStore().journal).toHaveLength(1);
+  });
+
+  test("« Déjà fait » : séance « chaque jour » tant qu'elle n'est pas faite ; jamais la principale ni une séance de la bibliothèque ni un autre jour", async () => {
+    const daily = {
+      ...bundleFixture,
+      seances: bundleFixture.seances.map((s) => (s.slug === "mixte" ? { ...s, daily: true } : s)),
+    };
+    const w = await mountSeance("/seance/mixte", [], "2026-11-23", [], daily);
+    expect(alreadyDone(w)).toBeDefined();
+    await alreadyDone(w)!.trigger("click");
+    await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(1));
+    expect(useUndoStore().current?.text).toBe("Notée faite");
+    w.unmount();
+
+    const done = await mountSeance(
+      "/seance/mixte",
+      [],
+      "2026-11-23",
+      [
+        {
+          kind: "seance",
+          id: "d1",
+          date: "2026-11-23",
+          startedAt: "2026-11-23T08:00:00.000Z",
+          seance: "mixte",
+          durationSec: 0,
+          note: "",
+          steps: [],
+          status: "declared",
+        } as JournalEntry,
+      ],
+      daily,
+    );
+    expect(alreadyDone(done)).toBeUndefined();
+    // Principale du jour (renfo, lundi) et séance hors du jour : la carte ou le lecteur s'en chargent.
+    expect(alreadyDone(await mountSeance("/seance/renfo"))).toBeUndefined();
+    expect(alreadyDone(await mountSeance("/seance/mixte"))).toBeUndefined();
+    expect(
+      alreadyDone(await mountSeance("/seance/mixte?jour=2026-11-24", [], "2026-11-23", [], daily)),
+    ).toBeUndefined();
+  });
+
+  test("?jour= vaut ?date= : un autre jour, pas de Commencer", async () => {
+    const w = await mountSeance("/seance/renfo?jour=2026-11-30");
+    expect(startButtons(w)).toHaveLength(0);
+  });
+
+  test("Commencer pendant une autre séance : « sera arrêtée », confirmer l'écrit arrêtée et lance la nouvelle", async () => {
+    const { buildPlan } = await import("../../domain/player");
+    const w = await mountSeance("/seance/renfo");
+    const store = useAppStore();
+    await appDeps.db.session.put({
+      id: "current",
+      seance: "mixte",
+      date: "2026-11-23",
+      week: 4,
+      plan: buildPlan({
+        bundle: bundleFixture,
+        seance: "mixte",
+        day: "lun",
+        week: 4,
+        adjustments: [],
+      }),
+      state: {
+        stepIndex: 1,
+        segmentIndex: 0,
+        timer: null,
+        setsDone: [],
+        skipped: [],
+        finished: false,
+        startedAt: new Date(2026, 10, 23, 7).getTime(),
+        pausedAt: null,
+        pausedMs: 0,
+        endedAt: null,
+      },
+      lastSeenAt: new Date(2026, 10, 23, 7).getTime(),
+    });
+    await store.load();
+    await flushPromises();
+    await startButtons(w)[0]!.trigger("click");
+    await flushPromises();
+    const dialog = document.querySelector("[data-testid=replace-session]") as HTMLElement;
+    expect(dialog.textContent).toContain("« Mixte » sera arrêtée.");
+    expect(dialog.textContent).toContain("Ce qui est fait est gardé.");
+    (document.querySelector("[data-testid=confirm-replace]") as HTMLElement).click();
+    await vi.waitFor(() => expect(w.vm.$route.name).toBe("player"));
+    const stopped = store.journal.find((e) => e.kind === "seance" && e.seance === "mixte");
+    expect(stopped).toMatchObject({ status: "stopped", date: "2026-11-23" });
+    expect(store.session?.seance).toBe("renfo");
+  });
+
+  describe("tête illustrée (maquette E5)", () => {
+    const typed = {
+      ...bundleFixture,
+      seances: bundleFixture.seances.map((s) =>
+        s.slug === "mixte" ? { ...s, type: "renfo" as const, minutes: 8 } : s,
+      ),
+    };
+    const mountTyped = (url = "/seance/mixte") => mountSeance(url, [], "2026-11-23", [], typed);
+
+    test("couverture sur plaque papier, contrôles ronds de 48 px : retour, Imprimer, Favori", async () => {
+      localStorage.clear();
+      const w = await mountTyped();
+      const head = w.get("[data-testid=seance-cover]");
+      expect(head.classes()).toContain("plate");
+      expect(head.find("img").attributes("alt")).toBe("");
+      for (const id of ["back", "print-seance", "favorite"]) {
+        const c = head.get(`[data-testid=${id}]`).classes();
+        expect(c).toContain("size-12");
+        expect(c).toContain("rounded-full");
+      }
+      expect(head.get("[data-testid=print-seance]").text()).toBe("Imprimer");
+      expect(head.get("[data-testid=print-seance]").attributes("href")).toBe(
+        "/imprimer/seances?seance=mixte&semaine=4",
+      );
+      const star = head.get("[data-testid=favorite]");
+      expect(star.text()).toBe("Favori");
+      expect(star.attributes("aria-pressed")).toBe("false");
+      await star.trigger("click");
+      expect(star.attributes("aria-pressed")).toBe("true");
+      expect(JSON.parse(localStorage.getItem("favoris")!)).toEqual(["mixte"]);
+      expect(w.get("h1").text()).toBe("Mixte");
+      localStorage.clear();
+    });
+
+    test("tuiles : durée et exercices ; pas de matériel inconnu ; un seul bouton plein", async () => {
+      const w = await mountTyped();
+      expect(w.get("[data-testid=fact-duree]").text()).toBe("Durée8 min");
+      expect(w.get("[data-testid=fact-exercices]").text()).toMatch(/^Exercices?\d+$/);
+      expect(w.find("[data-testid=fact-materiel]").exists()).toBe(false);
+      expect(full(w).map((b) => b.text())).toEqual(["Commencer"]);
+    });
+
+    test("sans type : tête simple, pas de couverture ; sans durée : pas de tuile durée", async () => {
+      const w = await mountSeance("/seance/renfo");
+      expect(w.find("[data-testid=seance-cover]").exists()).toBe(false);
+      expect(w.find("[data-testid=fact-duree]").exists()).toBe(false);
+      expect(w.get("[data-testid=fact-exercices]").text()).toBe("Exercices2");
+    });
   });
 
   test("séance en cours : « Reprendre » le jour même seulement, pas sur un autre jour", async () => {
@@ -357,7 +520,7 @@ describe("SeanceView", () => {
     const w = await mountSeance("/seance/renfo");
     const fav = w.get("[data-testid=favorite]").classes();
     const print = w.get("[data-testid=print-seance]").classes();
-    for (const c of ["rounded-lg", "min-h-12", "text-lg", "border-border-strong"]) {
+    for (const c of ["rounded-lg", "min-h-12", "text-base", "border-border-strong"]) {
       expect(fav).toContain(c);
       expect(print).toContain(c);
     }
@@ -388,7 +551,35 @@ describe("SeanceView, imprimer", () => {
   });
 });
 
+describe("SeanceView, réglage « Ajuster les doses sur le téléphone »", () => {
+  test("coupé par défaut : aucun « Ajuster » ; un ajustement déjà enregistré s'applique toujours", async () => {
+    localStorage.clear();
+    const w = await mountSeance("/seance/renfo");
+    expect(w.findAll("[data-testid=adjust]")).toHaveLength(0);
+    await useAppStore().setAdjustment({
+      seance: "renfo",
+      step: "pompes",
+      basedOn: { sets: 3, reps: 12, rest: 60 },
+      dose: { sets: 2, reps: 12, rest: 60 },
+    });
+    await flushPromises();
+    expect(w.findAll("[data-testid=step]")[0]!.text()).toContain("ajusté");
+    w.unmount();
+  });
+
+  test("coché : « Ajuster » revient", async () => {
+    localStorage.setItem("ajuster-doses", "true");
+    const w = await mountSeance("/seance/renfo");
+    expect(w.findAll("[data-testid=adjust]").length).toBeGreaterThan(0);
+    localStorage.clear();
+    w.unmount();
+  });
+});
+
 describe("SeanceView, « Cette fois »", () => {
+  beforeEach(() => localStorage.setItem("ajuster-doses", "true"));
+  afterEach(() => localStorage.clear());
+
   const click = async (el: Element | null | undefined) => {
     (el as HTMLElement).click();
     await flushPromises();

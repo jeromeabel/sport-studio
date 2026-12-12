@@ -30,7 +30,7 @@ describe("ActivitySheet", () => {
   test("moins 5 puis enregistrer", async () => {
     const w = sheet({ minutes: 40 });
     await flushPromises();
-    await click(document.querySelector('[aria-label="Diminuer : Durée (min)"]'));
+    await click(document.querySelector('[aria-label="Diminuer : Durée"]'));
     await click(byText("C'est fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 35 }]);
   });
@@ -44,5 +44,15 @@ describe("ActivitySheet", () => {
     ta.dispatchEvent(new Event("input"));
     await click(byText("C'est fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, note: "bien" }]);
+  });
+
+  test("poignée et « Annuler » : ferme sans rien enregistrer, un seul bouton plein", async () => {
+    const w = sheet();
+    await flushPromises();
+    expect(document.querySelector("[data-testid=sheet-handle]")).not.toBeNull();
+    expect(document.querySelectorAll("[data-size=primary-action]")).toHaveLength(1);
+    await click(byText("Annuler"));
+    expect(w.emitted("save")).toBeUndefined();
+    expect(w.emitted("update:open")?.[0]).toEqual([false]);
   });
 });

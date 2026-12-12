@@ -93,7 +93,9 @@ describe("PhonePreview", () => {
     expect(w.text()).toContain("Série 1/2");
     expect(w.text()).toContain("Passer");
     expect(w.text()).toContain("Pause");
-    expect(w.get('[data-testid="ring"]').attributes("data-paused")).toBe("true");
+    // Lot 14d : comme le lecteur, grands chiffres (jamais sous 6rem), plus d'anneau.
+    expect(w.find('[data-testid="ring"]').exists()).toBe(false);
+    expect(w.get('[data-testid="phone-clock"]').classes()).toContain("text-[6rem]");
     expect(timer).not.toHaveBeenCalled();
   });
 

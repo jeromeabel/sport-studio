@@ -24,12 +24,12 @@ export function parentOf(
       return { name: "day", params: { date: String(route.params.date) } };
     case "seance":
     case "autre": {
-      const date = isoDate(route.query.date);
+      const date = isoDate(route.query.date ?? route.query.jour);
       return date && date !== today ? { name: "day", params: { date } } : { name: "home" };
     }
+    case "exercice":
+      return { name: "seances" };
     case "data":
-    case "settings-prefs":
-    case "settings-print":
       return { name: "settings" };
     default:
       return { name: "home" };
@@ -39,13 +39,12 @@ export function parentOf(
 const LABELS: Record<string, string> = {
   home: "Accueil",
   calendar: "Calendrier",
-  seances: "Séances",
+  seances: "Exercices",
   programme: "Programme",
   settings: "Paramètres",
   data: "Données",
-  "settings-prefs": "Réglages",
-  "settings-print": "Impression",
   seance: "Séance",
+  exercice: "Exercice",
   entry: "Entrée",
   autre: "Autre chose",
 };

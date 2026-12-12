@@ -2,14 +2,11 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import {
   buildImprevuEntry,
-  canUndoImprevu,
-  HEALTH_LINE,
   imprevuFor,
   imprevuLine,
-  imprevuOptions,
   imprevuOutcome,
   isHardLegSeance,
-  type ImprevuOption,
+  moveTargets,
 } from "./imprevu.ts";
 import { ImprevuEntry, imprevuId, type JournalEntry } from "./journal.ts";
 import type { Day, DayPlan } from "./schema.ts";
@@ -76,14 +73,8 @@ const base = {
   date: LUN,
   today: LUN,
   seance: "jambes",
-  reason: "time" as const,
-  inProgramme: true,
   entries: [] as JournalEntry[],
-  painOver3: false,
 };
-
-const movedTo = (opts: ImprevuOption[]) =>
-  opts.flatMap((o) => (o.choice === "moved" ? [o.to] : []));
 
 const imprevu = (over: Partial<ImprevuEntry> & Pick<ImprevuEntry, "date" | "seance">) =>
   ({
@@ -140,23 +131,15 @@ describe("isHardLegSeance", () => {
   });
 });
 
-describe("imprevuOptions : décaler", () => {
+describe("moveTargets", () => {
   test("jambes lundi, jambes mercredi : mardi et jeudi refusés, vendredi accepté", () => {
     // mer et sam ont une séance ; dim touche le lundi suivant (jambes, semaine bornée).
-    expect(movedTo(imprevuOptions(base))).toEqual(["2026-11-27"]);
-  });
-
-  test("libellé « Décaler à vendredi »", () => {
-    expect(imprevuOptions(base)[0]).toEqual({
-      choice: "moved",
-      to: "2026-11-27",
-      label: "Décaler à vendredi",
-    });
+    expect(moveTargets(base)).toEqual(["2026-11-27"]);
   });
 
   test("séance non jambes : tous les jours libres après aujourd'hui, activité seule comprise", () => {
     const b = withDays({ lun: main("haut"), mer: main("jambes2"), jeu: marche, sam: main("haut") });
-    expect(movedTo(imprevuOptions({ ...base, bundle: b, seance: "haut" }))).toEqual([
+    expect(moveTargets({ ...base, bundle: b, seance: "haut" })).toEqual([
       "2026-11-24",
       "2026-11-26",
       "2026-11-27",
@@ -166,26 +149,26 @@ describe("imprevuOptions : décaler", () => {
 
   test("jamais aujourd'hui ni avant", () => {
     const b = withDays({ mer: main("haut") });
-    const opts = imprevuOptions({
+    const targets = moveTargets({
       ...base,
       bundle: b,
       date: "2026-11-25",
       today: "2026-11-25",
       seance: "haut",
     });
-    expect(movedTo(opts)).toEqual(["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]);
+    expect(targets).toEqual(["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]);
   });
 
   test("dimanche : aucun décalage", () => {
     const b = withDays({ dim: main("haut") });
-    const opts = imprevuOptions({
+    const targets = moveTargets({
       ...base,
       bundle: b,
       date: "2026-11-29",
       today: "2026-11-29",
       seance: "haut",
     });
-    expect(movedTo(opts)).toEqual([]);
+    expect(targets).toEqual([]);
   });
 
   test("un jour qui reçoit déjà une séance décalée n'est pas une cible", () => {
@@ -193,7 +176,7 @@ describe("imprevuOptions : décaler", () => {
     const entries = [
       imprevu({ date: "2026-11-23", seance: "mobi", choice: "moved", to: "2026-11-25" }),
     ];
-    expect(movedTo(imprevuOptions({ ...base, bundle: b, seance: "haut", entries }))).not.toContain(
+    expect(moveTargets({ ...base, bundle: b, seance: "haut", entries })).not.toContain(
       "2026-11-25",
     );
   });
@@ -201,20 +184,18 @@ describe("imprevuOptions : décaler", () => {
   test("refaire le choix : l'imprévu en cours de la séance ne bloque pas sa propre cible", () => {
     const b = withDays({ lun: main("haut") });
     const entries = [imprevu({ date: LUN, seance: "haut", choice: "moved", to: "2026-11-25" })];
-    expect(movedTo(imprevuOptions({ ...base, bundle: b, seance: "haut", entries }))).toContain(
-      "2026-11-25",
-    );
+    expect(moveTargets({ ...base, bundle: b, seance: "haut", entries })).toContain("2026-11-25");
   });
 
   test("le jour d'origine ne compte plus comme charge dure (la séance en part)", () => {
     const b = withDays({ lun: main("jambes") });
-    expect(movedTo(imprevuOptions({ ...base, bundle: b }))).toContain("2026-11-24");
+    expect(moveTargets({ ...base, bundle: b })).toContain("2026-11-24");
   });
 
   test("charge dure faite au journal la veille : lendemain refusé", () => {
     const b = withDays({ lun: main("jambes") });
     const entries = [done(LUN, "jambes2")];
-    expect(movedTo(imprevuOptions({ ...base, bundle: b, entries }))).not.toContain("2026-11-24");
+    expect(moveTargets({ ...base, bundle: b, entries })).not.toContain("2026-11-24");
   });
 
   test("séance jambes décalée vers un voisin : refusé", () => {
@@ -224,98 +205,12 @@ describe("imprevuOptions : décaler", () => {
     const entries = [
       imprevu({ date: "2026-11-24", seance: "jambes2", choice: "moved", to: "2026-11-26" }),
     ];
-    const opts = imprevuOptions({ ...base, bundle: b, entries });
-    expect(movedTo(opts)).toEqual(["2026-11-28"]);
+    const targets = moveTargets({ ...base, bundle: b, entries });
+    expect(targets).toEqual(["2026-11-28"]);
   });
 
-  test("hors programme ou sans programme : aucun décalage", () => {
-    expect(movedTo(imprevuOptions({ ...base, inProgramme: false }))).toEqual([]);
-    expect(movedTo(imprevuOptions({ ...base, bundle: { ...bundle, programme: null } }))).toEqual(
-      [],
-    );
-  });
-});
-
-describe("imprevuOptions : séance légère, repos, laisser tomber", () => {
-  test("au plus 3 séances légères, jamais la séance elle-même, puis « Laisser tomber »", () => {
-    const opts = imprevuOptions({ ...base, seance: "mobi" }).filter((o) => o.choice !== "moved");
-    expect(opts).toEqual([
-      { choice: "replaced", replacement: "douce", label: "Séance légère : Douce" },
-      { choice: "replaced", replacement: "courte", label: "Séance légère : Courte" },
-      { choice: "replaced", replacement: "calme", label: "Séance légère : Calme" },
-      { choice: "dropped", label: "Laisser tomber" },
-    ]);
-  });
-
-  test("séance légère sans étape ce jour-là (jours, pause) : jamais proposée", () => {
-    const b: Bundle = {
-      ...bundle,
-      seances: bundle.seances.map((s) =>
-        s.slug === "douce"
-          ? {
-              ...s,
-              phases: [
-                { title: "Corps", steps: [{ ...s.phases[0]!.steps[0]!, days: ["mar"] as Day[] }] },
-              ],
-            }
-          : s.slug === "courte"
-            ? {
-                ...s,
-                phases: [
-                  {
-                    title: "Corps",
-                    steps: [{ ...s.phases[0]!.steps[0]!, status: "paused" as const }],
-                  },
-                ],
-              }
-            : s,
-      ),
-    };
-    const light = imprevuOptions({ ...base, bundle: b }).filter((o) => o.choice === "replaced");
-    expect(light.map((o) => o.replacement)).toEqual(["mobi", "calme"]);
-  });
-
-  test("ordre : décaler, séance légère, laisser tomber", () => {
-    expect(imprevuOptions(base).map((o) => o.choice)).toEqual([
-      "moved",
-      "replaced",
-      "replaced",
-      "replaced",
-      "dropped",
-    ]);
-  });
-
-  test("raison santé : aucune séance légère, « Repos » en dernier", () => {
-    const opts = imprevuOptions({ ...base, reason: "health" });
-    expect(opts.map((o) => o.choice)).toEqual(["moved", "rest"]);
-    expect(opts.at(-1)).toEqual({ choice: "rest", label: "Repos" });
-  });
-
-  test("étape passée avec douleur > 3 : aucune séance légère", () => {
-    const opts = imprevuOptions({ ...base, painOver3: true });
-    expect(opts.map((o) => o.choice)).toEqual(["moved", "dropped"]);
-  });
-
-  test("hors programme : seulement « Laisser tomber », ou « Repos » pour la santé", () => {
-    const out = { ...base, inProgramme: false };
-    expect(imprevuOptions({ ...out, reason: "fatigue" })).toEqual([
-      { choice: "dropped", label: "Laisser tomber" },
-    ]);
-    expect(imprevuOptions({ ...out, reason: "health" })).toEqual([
-      { choice: "rest", label: "Repos" },
-    ]);
-  });
-
-  test("jour passé (clé manquée) : décaler après aujourd'hui, jamais de séance légère", () => {
-    // Clé de lundi manquée, notée mercredi : la séance légère serait faite mercredi, pas lundi.
-    const opts = imprevuOptions({ ...base, today: "2026-11-25" });
-    expect(opts.map((o) => o.choice)).not.toContain("replaced");
-    expect(opts.at(-1)).toEqual({ choice: "dropped", label: "Laisser tomber" });
-    expect(movedTo(opts).every((d) => d > "2026-11-25")).toBe(true);
-  });
-
-  test("ligne santé fixe", () => {
-    expect(HEALTH_LINE).toBe("En cas de doute, voir avec le soignant.");
+  test("sans programme : aucun décalage", () => {
+    expect(moveTargets({ ...base, bundle: { ...bundle, programme: null } })).toEqual([]);
   });
 });
 
@@ -428,24 +323,5 @@ describe("imprevuLine", () => {
     expect(imprevuLine(imprevu({ ...e, choice: "dropped", reason: "other" }), titleOf)).toBe(
       "Imprévu · Autre · laissée",
     );
-  });
-});
-
-describe("canUndoImprevu", () => {
-  const e = imprevu({ date: LUN, seance: "jambes" });
-  test("aujourd'hui et jours passés de la semaine en cours : oui", () => {
-    expect(canUndoImprevu(e, LUN, [e])).toBe(true);
-    expect(canUndoImprevu(e, "2026-11-27", [e])).toBe(true);
-  });
-
-  test("semaine passée, ou jour à venir : non", () => {
-    expect(canUndoImprevu(e, "2026-11-30", [e])).toBe(false);
-    expect(canUndoImprevu(e, "2026-11-22", [e])).toBe(false);
-  });
-
-  test("séance décalée déjà faite au jour cible : non (l'imprévu a servi)", () => {
-    const moved = imprevu({ date: LUN, seance: "jambes", choice: "moved", to: "2026-11-25" });
-    expect(canUndoImprevu(moved, "2026-11-26", [moved])).toBe(true);
-    expect(canUndoImprevu(moved, "2026-11-26", [moved, done("2026-11-25", "jambes")])).toBe(false);
   });
 });

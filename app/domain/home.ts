@@ -19,6 +19,35 @@ export function dayHeading(date: string, today: string): string {
   return `${DAY_NAMES[dayOf(date)]} ${Number(date.slice(8, 10))}`;
 }
 
+const MONTHS = [
+  ["janvier", "janv."],
+  ["février", "févr."],
+  ["mars", "mars"],
+  ["avril", "avr."],
+  ["mai", "mai"],
+  ["juin", "juin"],
+  ["juillet", "juil."],
+  ["août", "août"],
+  ["septembre", "sept."],
+  ["octobre", "oct."],
+  ["novembre", "nov."],
+  ["décembre", "déc."],
+] as const;
+
+/** Au-delà, la date ne tient plus sur une ligne au palier Headline à 360 px (mesuré : 268 px). */
+const HEAD_DATE_MAX = 17;
+
+/**
+ * Date en titre de l'accueil et de la page d'un jour, toujours sur une ligne : « Lundi 7 décembre » ;
+ * trop longue, le mois s'abrège (« Mercredi 30 sept. »).
+ */
+export function headDate(date: string): string {
+  const day = `${DAY_NAMES[dayOf(date)]} ${Number(date.slice(8, 10))}`;
+  const [full, short] = MONTHS[Number(date.slice(5, 7)) - 1] ?? ["", ""];
+  const long = `${day} ${full}`;
+  return long.length <= HEAD_DATE_MAX ? long : `${day} ${short}`;
+}
+
 /** Date locale d'un horodatage (ms). */
 export function dateOfMs(ms: number): string {
   const d = new Date(ms);
@@ -30,11 +59,6 @@ export function dateOfMs(ms: number): string {
 export function msToNextMidnight(ms: number): number {
   const d = new Date(ms);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - ms;
-}
-
-/** « étape 4/12 » : `stepIndex` part de 0 ; borné à la longueur du plan. */
-export function sessionProgress(stepIndex: number, length: number): string {
-  return `étape ${Math.min(stepIndex + 1, length)}/${length}`;
 }
 
 const dayNumber = (date: string): number => {
@@ -59,3 +83,14 @@ const isDone = (row: SessionLike): boolean =>
 /** Séance « en cours » : il y en a une et elle n'est pas finie (une séance finie va au journal). */
 export const isSessionActive = (row: SessionLike | null | undefined): boolean =>
   !!row && !isDone(row);
+
+/** Surtitre de la page d'un jour : « Hier », « Demain », sinon « Jour passé » / « Jour à venir ». */
+export function dayRelation(date: string, today: string): string {
+  const days = Math.round(
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 864e5,
+  );
+  if (days === 0) return "Aujourd'hui";
+  if (days === -1) return "Hier";
+  if (days === 1) return "Demain";
+  return days < 0 ? "Jour passé" : "Jour à venir";
+}

@@ -34,6 +34,8 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Construire l'appli | `pnpm build` | `dist/`, servi sous `/sport-studio/` (GitHub Pages) |
 | Voir le build comme en vrai | `pnpm preview` | <http://localhost:4173/sport-studio/>, avec service worker et hors ligne |
 | Captures des écrans | `pnpm captures` | `data/captures/<horodatage>/` (voir § 4) |
+| Jetons du thème pour Figma | `pnpm figma:tokens` | `data/figma/code-tokens.json` (couleurs des deux thèmes, rayons, échelle de texte) |
+| Écarts de jetons avec Figma | `pnpm figma:diff` | tableau des écarts avec `data/figma/export.json` (export fait par le skill `figma` ; clé du fichier dans `data/figma.json`, gitignoré) |
 | Fiches du jour, fiches séance et calendrier en PDF | `pnpm pdf` | `data/pdf/` (voir § Imprimer) |
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 
@@ -87,8 +89,9 @@ Une mise à jour de l'appli arrive seule à la réouverture suivante (service wo
 
 ## Calendrier et page d'un jour
 
-Le calendrier se lit en **Mois** ou en **Liste**. La liste suit l'ordre « Aujourd'hui », « À venir »
-(sept lignes ; « Voir la suite » montre le reste), puis « Fait ». La page d'un jour porte en tête
+Le calendrier tient en une page : le mois (‹ › pour changer de mois), la grille des jours en
+tuiles, puis « À venir » (sept lignes ; « Voir la suite » montre le reste), « Fait », la ligne de
+régularité et le lien « Voir le programme ». La page d'un jour porte en tête
 la bande de la semaine : le jour affiché a un contour épais, aujourd'hui un contour franc. Toucher
 un autre jour remplace la page (un seul « retour » ramène d'où l'on vient) ; toucher aujourd'hui
 ramène à l'accueil.
@@ -100,8 +103,10 @@ portrait par jour de la semaine, sans date : une grille de cartes avec nom, post
 les postures à la même taille ; élément principal, autres séances, activités, puis pause bureau),
 les **fiches séance** (A4 paysage, une page par séance, doses de la semaine) et le **calendrier du
 mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes de sécurité.
-Dans l'appli : `#/imprimer/jour/lun?semaine=N` (bouton « Imprimer » en bas de la page d'un
-jour, ou « Jours » dans Paramètres → Impression), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
+À l'écran, l'aperçu est une feuille blanche, même en thème sombre.
+Dans l'appli : `#/imprimer/jour/lun?semaine=N` (« Fiche du jour » dans
+Paramètres → Impression, ou le bouton « Imprimer » de la page d'un jour si le réglage « Bouton
+« Imprimer » sur chaque jour » est coché), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
 (bouton Imprimer, ou `Ctrl+P`). Une seule séance : « Imprimer » en haut de sa fiche ouvre `#/imprimer/seances?seance=<séance>` ; sans étape à imprimer, la vue dit « Rien à imprimer pour cette séance. ». Les étapes en pause ne sont jamais imprimées ; seuls les
 ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Mise en
 page : une page par jour, postures de même taille, accent rouille
@@ -121,19 +126,21 @@ programme. Options communes avec `captures` :
 
 ## 4. Vérifier l'appli
 
-### Captures automatiques (sombre et clair × 2 formats : 360×640 et 412×915)
+### Captures automatiques (sombre × 3 formats : 360×640, 412×915 et 1440×900 ; clair en option)
 
 ```bash
 pnpm captures             # ton bundle (data/build/bundle.zip), date du jour
 pnpm captures --demo      # studio fictif app/demo/studio, lundi 2026-11-30
+pnpm captures --clair     # le thème clair en plus
 pnpm captures --date 2026-12-03T09:00            # simuler un autre jour
 pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm preview)
 ```
 
-Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque mode (sombre, clair) et chaque format, dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
+Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque format (et chaque thème avec `--clair`), dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
-feuille Passer, échelle de douleur, menu), l'accueil une fois la séance faite, la page d'un jour
-passé et d'un jour à venir, l'impression d'une séance, le calendrier (Mois et Liste, et la suite de la liste si elle est proposée), Paramètres (Données, Réglages, Impression).
+« Passer », menu, une vue avec le réglage « Anneau » ; le rapport dit si le minuteur, le bouton
+principal ou l'avertissement sortent de l'écran), l'accueil une fois la séance faite, la page d'un jour
+passé et d'un jour à venir, l'impression d'une séance, le détail d'une entrée, le calendrier (le mois courant, la suite de « À venir » et le mois précédent s'ils existent), Paramètres (l'écran en groupes et la page Données).
 
 Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :
 
@@ -143,12 +150,12 @@ Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent
   erreur JavaScript, étape impossible, par exemple aucune séance ce jour-là).
 
 À l'œil, sur la planche : texte coupé ou chevauché, minuteur et bouton principal visibles sans
-défiler en 360×640, contraste des avertissements, image de posture lisible, cohérence entre
-sombre et clair.
+défiler en 360×640, contraste des avertissements, image de posture lisible ; avec `--clair`, cohérence
+entre sombre et clair.
 
 À la main (DevTools, `Ctrl+Shift+M`), pour un cas précis : formats ajoutés via *Dimensions →
 Edit*, sombre ou clair via *More tools → Rendering → prefers-color-scheme*. Dans l'appli, Paramètres →
-Réglages propose Affichage (Système / Sombre / Clair).
+Affichage propose le thème (Système / Sombre / Clair).
 
 ### Sur un vrai téléphone
 
@@ -160,10 +167,10 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Paramètres → Données s'ouvre, fichier reçu affiché, « Confirmer » le valide |
 | Hors ligne | Ouvrir une fois, mode avion, fermer l'appli (balayer), rouvrir | Accueil, séance et minuteur fonctionnent |
 | Wake Lock | Mise en veille réglée à 15–30 s, lancer une étape plus longue | L'écran reste allumé pendant la séance, s'éteint à nouveau ensuite |
-| Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Paramètres → Réglages | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
+| Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Paramètres | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
 | Son | Volume **média** monté ; essayer en mode silencieux et avec un casque | Bip en fin de segment |
-| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Réglages) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
+| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Paramètres) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
-| Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres → Réglages | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
-| Étape chargée | Étape avec côté (G / D), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
+| Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
+| Étape chargée | Étape avec côté (« Côté gauche · puis droit »), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
 | Journal | Finir une séance, ouvrir le calendrier (date de l'accueil) → le jour, puis Paramètres → Données → « Exporter le journal » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

@@ -5,7 +5,7 @@ import { isHeldDay } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
 import { MONTHS_FR } from "./print.ts";
 import type { Activity, SeanceType } from "./schema.ts";
-import { mondayOf, programmeWeek } from "./week.ts";
+import { mondayOf, programmeWeek, weekDates } from "./week.ts";
 
 export type Mark = "done" | "planned" | "dropped" | "none";
 export type MarkSubject =
@@ -116,13 +116,6 @@ export type CalDay = {
   mark: Mark;
   subject: MarkSubject | null;
 };
-export type CalWeek = {
-  monday: string;
-  month: string;
-  monthLabel: string | null;
-  days: CalDay[];
-};
-
 export type CalInput = {
   bundle: Bundle;
   entries: JournalEntry[];
@@ -166,11 +159,42 @@ export function dayCell(a: CalInput, date: string) {
   return { card, held, ...dayMark({ card, held, date, entries: a.entries, bundle: a.bundle }) };
 }
 
-export function calendarWeeks(a: CalInput): CalWeek[] {
+export type CalMonthDay = CalDay & { outside: boolean };
+export type CalMonth = {
+  /** `AAAA-MM`. */
+  month: string;
+  /** « Décembre 2026 ». */
+  label: string;
+  /** Mois voisins dans la plage du calendrier, `null` au bout. */
+  prev: string | null;
+  next: string | null;
+  weeks: { monday: string; days: CalMonthDay[] }[];
+};
+
+const shiftMonth = (month: string, by: number): string => {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y!, m! - 1 + by, 1));
+  return d.toISOString().slice(0, 7);
+};
+
+/**
+ * Un mois du calendrier (lot 14d) : ses semaines entières, du lundi au dimanche ; les jours des
+ * mois voisins sont marqués `outside`. Mois demandé hors de la plage (ou mal écrit) : le mois
+ * courant. La plage est celle de `calendarRange`, élargie au mois courant.
+ */
+export function calendarMonth(a: CalInput, asked?: string): CalMonth {
   const { from, to } = calendarRange(a);
-  const weeks: CalWeek[] = [];
-  for (let monday = from; monday <= to; monday = addDays(monday, 7)) {
-    const days: CalDay[] = [];
+  const current = a.today.slice(0, 7);
+  const min = from.slice(0, 7) < current ? from.slice(0, 7) : current;
+  const max = to.slice(0, 7) > current ? to.slice(0, 7) : current;
+  const month =
+    asked !== undefined && /^\d{4}-\d{2}$/.test(asked) && asked >= min && asked <= max
+      ? asked
+      : current;
+  const weeks: CalMonth["weeks"] = [];
+  const end = addDays(`${shiftMonth(month, 1)}-01`, -1);
+  for (let monday = mondayOf(`${month}-01`); monday <= end; monday = addDays(monday, 7)) {
+    const days: CalMonthDay[] = [];
     for (let i = 0; i < 7; i++) {
       const date = addDays(monday, i);
       const { mark, subject } = dayCell(a, date);
@@ -181,24 +205,31 @@ export function calendarWeeks(a: CalInput): CalWeek[] {
         past: date < a.today,
         mark,
         subject,
+        outside: date.slice(0, 7) !== month,
       });
     }
-    const month = monday.slice(0, 7);
-    const monthNum = Number(monday.slice(5, 7));
-    const label = monday === from || Number(monday.slice(8)) <= 7;
-    weeks.push({
-      monday,
-      month,
-      monthLabel: label ? capitalize(MONTHS_FR[monthNum - 1]!) : null,
-      days,
-    });
+    weeks.push({ monday, days });
   }
-  return weeks;
+  return {
+    month,
+    label: `${capitalize(MONTHS_FR[Number(month.slice(5)) - 1]!)} ${month.slice(0, 4)}`,
+    prev: month > min ? shiftMonth(month, -1) : null,
+    next: month < max ? shiftMonth(month, 1) : null,
+    weeks,
+  };
 }
 
 export type ListRow = { date: string; title: string; sub: string; subject: MarkSubject | null };
 
-export function calendarList(a: CalInput): {
+/**
+ * Listes du calendrier. Sans `month` (ou au mois courant) : « À venir » = les 13 jours après
+ * aujourd'hui, « Fait » = tout le passé de la plage. Mois passé : rien à venir, « Fait » de ce mois
+ * seul. Mois à venir : rien de fait, les jours prévus de ce mois.
+ */
+export function calendarList(
+  a: CalInput,
+  month?: string,
+): {
   upcoming: ListRow[];
   today: ListRow | null;
   done: ListRow[];
@@ -215,16 +246,40 @@ export function calendarList(a: CalInput): {
     const title = !s ? "" : s.kind === "seance" ? s.title : s.label;
     return { date, title, sub: cardSummary(c.card), subject: c.subject };
   };
-  const upcoming: ListRow[] = [];
-  for (let i = 1; i <= 13; i++) {
-    const r = row(addDays(a.today, i), "planned");
-    if (r) upcoming.push(r);
+  const rows = (dates: string[], want: Mark): ListRow[] =>
+    dates.map((d) => row(d, want)).filter((r): r is ListRow => r !== null);
+  const current = a.today.slice(0, 7);
+  if (month !== undefined && month !== current) {
+    const days: string[] = [];
+    const end = addDays(`${shiftMonth(month, 1)}-01`, -1);
+    for (let d = `${month}-01`; d <= end; d = addDays(d, 1)) days.push(d);
+    return month < current
+      ? { upcoming: [], today: null, done: rows(days.reverse(), "done") }
+      : { upcoming: rows(days, "planned"), today: null, done: [] };
   }
+  const upcoming: string[] = [];
+  for (let i = 1; i <= 13; i++) upcoming.push(addDays(a.today, i));
   const { from } = calendarRange(a);
-  const done: ListRow[] = [];
-  for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) {
-    const r = row(date, "done");
-    if (r) done.push(r);
-  }
-  return { upcoming, today: row(a.today), done };
+  const done: string[] = [];
+  for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) done.push(date);
+  return { upcoming: rows(upcoming, "planned"), today: row(a.today), done: rows(done, "done") };
+}
+
+export type WeekCap = { held: number; planned: number; extra: number };
+
+/**
+ * Cap de la semaine en cours : jours prévus (programme, reports et « Pas aujourd'hui » compris) et,
+ * parmi eux, jours tenus ; `extra` = jours tenus sans rien de prévu. Le compte prévu vient du
+ * programme, jamais d'un but saisi. `null` quand rien n'est prévu.
+ */
+export function weekCap(a: CalInput): WeekCap | null {
+  const cells = weekDates(a.today).map((date) => dayCell(a, date));
+  const isPlanned = (c: (typeof cells)[number]) => c.card.state !== "empty" && c.mark !== "dropped";
+  const planned = cells.filter(isPlanned);
+  if (planned.length === 0) return null;
+  return {
+    held: planned.filter((c) => c.mark === "done").length,
+    planned: planned.length,
+    extra: cells.filter((c) => !isPlanned(c) && c.held).length,
+  };
 }

@@ -6,7 +6,7 @@
  * « Fait » = inversion (fond `--foreground`, texte `--background`), jamais de vert de réussite ni de
  * rouge d'échec ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
  * `--border` est décoratif ; tout contour de contrôle prend `--border-strong`.
- * `--state-work/rest/prep` et `--player-muted` servent le lecteur actuel (retirés en 11c).
+ * `--state-work/rest/prep` : fond du lecteur, lus par `PlayerView` selon l'état.
  * Une seule famille : Atkinson Hyperlegible Next (variable, latin, auto-hébergée).
  * Contrastes calculés (WCAG, vérifiés par style.contrast.test.ts), fond / surface / surface-2 :
  *  sombre : texte 17,0 / 15,6 / 13,4, atténué 10,2 / 9,4 / 8,1, texte sur accent 9,3,
@@ -51,14 +51,22 @@
   --state-work: oklch(0.17 0.008 70); /* = background */
   --state-rest: oklch(0.25 0.03 200); /* #0e2627 */
   --state-prep: oklch(0.27 0.012 70); /* = surface-2 */
-  --player-muted: oklch(0.8 0.016 75); /* = muted-foreground */
   --timer-ring: oklch(0.78 0.13 60); /* = accent */
   --timer-ring-track: oklch(0.38 0.014 70); /* = border */
   --scrim: oklch(0 0 0 / 0.6);
+  /* Plaque papier (lot 14) : les couvertures au lavis sont à l'encre, toujours sur papier, en
+     sombre comme en clair. Ces jetons ne changent pas avec le mode. */
+  --plate: oklch(0.94 0.008 80); /* #eeebe5 */
+  --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
+  --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
+  --plate-border-strong: oklch(0.58 0.014 70); /* #807972 */
+  --plate-raised: oklch(0.86 0.01 75); /* #d5d0ca : fond d'un bouton d'icône posé sur la plaque */
+  --plate-ring: oklch(0.45 0.115 45); /* #873c14 */
+  /* Bouton plein posé sur la plaque : la paire d'accent du thème clair, dans les deux thèmes. */
+  --plate-action: oklch(0.63 0.16 50); /* #d36614 */
+  --plate-action-foreground: oklch(0.17 0.02 60); /* #160d07 */
   --radius: 1rem;
-  --duration-fast: 100ms;
   --duration-state: 200ms;
-  --duration-slow: 300ms;
   --ease-state: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -84,7 +92,6 @@
     --state-work: oklch(0.975 0.006 80); /* = background */
     --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
     --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
-    --player-muted: oklch(0.4 0.014 70); /* = muted-foreground */
     --timer-ring: oklch(0.45 0.115 45); /* = accent */
     --timer-ring-track: oklch(0.86 0.01 75); /* = border */
     --scrim: oklch(0 0 0 / 0.5);
@@ -110,7 +117,6 @@
   --state-work: oklch(0.975 0.006 80); /* = background */
   --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
   --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
-  --player-muted: oklch(0.4 0.014 70); /* = muted-foreground */
   --timer-ring: oklch(0.45 0.115 45); /* = accent */
   --timer-ring-track: oklch(0.86 0.01 75); /* = border */
   --scrim: oklch(0 0 0 / 0.5);
@@ -147,20 +153,16 @@
   --color-input: var(--border-strong);
   --color-ring: var(--ring);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-primary: var(--accent);
   --color-primary-foreground: var(--accent-foreground);
   --color-secondary: var(--surface-2);
   --color-secondary-foreground: var(--foreground);
   --color-destructive: var(--destructive);
-  --color-state-work: var(--state-work);
-  --color-state-rest: var(--state-rest);
-  --color-state-prep: var(--state-prep);
   --color-state-caution: var(--state-caution);
-  --color-player-muted: var(--player-muted);
   --color-timer-ring: var(--timer-ring);
   --color-timer-ring-track: var(--timer-ring-track);
   --color-scrim: var(--scrim);
+  --color-plate: var(--plate);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --font-sans:
@@ -196,6 +198,40 @@ body {
   }
 }
 
+/*
+ * Titre de section (lot 14d) : petites capitales atténuées. Phases d'une séance, sections de
+ * l'accueil et du calendrier, groupes des paramètres, libellés des tuiles de faits : un seul dessin.
+ */
+@utility section-label {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Plaque papier : l'encre, le contour et l'anneau du papier, quel que soit le mode. */
+.plate {
+  --foreground: var(--plate-foreground);
+  --muted-foreground: var(--plate-muted-foreground);
+  --border-strong: var(--plate-border-strong);
+  --surface-2: var(--plate-raised);
+  --ring: var(--plate-ring);
+  --accent: var(--plate-action);
+  --accent-foreground: var(--plate-action-foreground);
+  background: var(--plate);
+  color: var(--plate-foreground);
+}
+/* Texte posé sur une couverture : halo de la couleur du papier, serré, qui coupe le trait dessous. */
+.plate-halo {
+  text-shadow:
+    0 0 2px var(--plate),
+    0 0 3px var(--plate),
+    0 0 4px var(--plate),
+    0 0 6px var(--plate);
+}
+
 :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
@@ -229,20 +265,45 @@ input[type="checkbox"] {
   -webkit-user-select: none;
 }
 
-/* Chiffres géants : jamais animés, largeur fixe par chiffre. */
+/*
+ * Chiffres géants : jamais animés, largeur fixe par chiffre. Jamais sous le palier Timer (6rem) ;
+ * 360x640 : min(34vw, 18dvh) = 115 px (88 px dans l'anneau d'avant le lot 14c).
+ * `data-long` (>= 10:00) réduit la taille pour tenir dans la largeur.
+ */
 .player-timer {
-  font-size: min(38vw, 30dvh);
+  font-size: max(var(--text-timer), min(34vw, 18dvh));
   line-height: 1;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.02em;
   transition: none;
+  /* Interligne 1 : la boîte de la police dépasse la ligne et ferait défiler le milieu. */
+  overflow: clip;
+}
+.player-timer[data-long] {
+  font-size: max(4.5rem, min(26vw, 14dvh));
 }
 
 /*
- * Anneau du minuteur. La posture garde son plancher de 22dvh (invariant testé) : quand l'écran est
- * chargé (côtés, caution, « Ensuite » ensemble), c'est la boîte de l'anneau qui cède, jusqu'à
- * 8rem, pour que l'avertissement caution ne passe jamais sous l'action principale.
+ * Plaque de la posture (lot 14c) : c'est elle qui cède la place. Elle prend la hauteur qui reste ;
+ * sous 4,5rem elle disparaît plutôt que de montrer une image illisible, pour que le minuteur et
+ * le bouton principal tiennent toujours à l'écran (360x640, tous états).
+ */
+.player-plate-box {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 0;
+}
+@container (max-height: 4.5rem) {
+  .player-plate {
+    display: none;
+  }
+}
+
+/*
+ * Anneau du minuteur (réglage « Minuteur : Anneau »). La plaque de la posture cède d'abord ; quand
+ * l'écran est chargé (côtés, caution, « Ensuite » ensemble), la boîte de l'anneau cède ensuite,
+ * jusqu'à 8rem.
  * Les chiffres suivent alors l'anneau (unités de conteneur sur `.player-ring`) : ils rapetissent
  * mais restent toujours dans le cercle. Cas normal, 360x640 : anneau 192 px, chiffres
  * min(24.5vw, 13.75dvh, 46cqw) = 88 px. Entre les deux exigences (>= 88 px, dans le cercle), on
@@ -492,6 +553,22 @@ input[type="checkbox"] {
 }
 .print-dim .print-day {
   font-weight: 400;
+}
+
+/* À l'écran : la feuille telle qu'elle sortira, blanche dans les deux thèmes (les postures sont à
+   l'encre) ; plus large que le téléphone, elle défile dans son cadre, jamais la page. */
+@media screen {
+  .print-sheet {
+    margin: 0.75rem;
+    border-radius: var(--radius);
+    background: #fff;
+    color: #000;
+    color-scheme: light;
+    overflow-x: auto;
+  }
+  .print-sheet > * {
+    min-width: 44rem;
+  }
 }
 
 @media print {

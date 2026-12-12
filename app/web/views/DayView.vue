@@ -1,28 +1,32 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { DAY_NAMES } from "../../domain/home";
-import { MONTHS_FR, daySheets } from "../../domain/print";
+import { dayRelation, headDate } from "../../domain/home";
+import { daySheets } from "../../domain/print";
 import { dayOf, weekAt } from "../../domain/week";
 import { Printer } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import ViewHeader from "@/components/ViewHeader.vue";
 import AlsoDone from "@/components/AlsoDone.vue";
+import BackButton from "@/components/BackButton.vue";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
+import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
-/** Page d'un jour passé ou à venir : la carte du jour, puis ce qui a aussi été fait. */
+/**
+ * Page d'un jour passé ou à venir : même présentation que l'accueil (surtitre, date, bande, carte,
+ * rangées), en lecture — rien ne s'y lance (lot 14b).
+ */
 const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
 
 const date = computed(() => String(route.params.date));
-const title = computed(
-  () =>
-    `${DAY_NAMES[dayOf(date.value)]} ${Number(date.value.slice(8, 10))} ${MONTHS_FR[Number(date.value.slice(5, 7)) - 1] ?? ""}`,
-);
+/** Sur une ligne, comme à l'accueil (mois abrégé si la date est longue). */
+const title = computed(() => headDate(date.value));
+
+const relation = computed(() => dayRelation(date.value, store.today));
 
 const stripDays = useWeekStrip(date);
 
@@ -40,8 +44,10 @@ function onSelect(target: string): void {
 
 const day = computed(() => dayOf(date.value));
 const printWeek = computed(() => weekAt(store.bundle?.programme, date.value));
+const printDayPref = usePrintDayPref();
 const hasSheet = computed(
   () =>
+    printDayPref.value &&
     !!store.bundle &&
     daySheets(store.bundle, printWeek.value, store.adjustments).some((s) => s.day === day.value),
 );
@@ -49,7 +55,16 @@ const hasSheet = computed(
 
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
-    <ViewHeader :title="title" />
+    <!-- Même tête que l'accueil : surtitre + date ; le retour (48 px) remplace le bouton calendrier. -->
+    <header data-testid="day-head" class="flex items-start gap-3">
+      <BackButton />
+      <div class="min-w-0 flex-1">
+        <p data-testid="day-relation" class="text-sm font-semibold text-muted-foreground">
+          {{ relation }}
+        </p>
+        <h1 class="text-xl font-bold whitespace-nowrap">{{ title }}</h1>
+      </div>
+    </header>
     <WeekStrip v-if="store.bundle" :days="stripDays" :selected="date" @select="onSelect" />
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>

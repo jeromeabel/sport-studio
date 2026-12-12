@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { DAY_NAMES } from "../../domain/home";
-import { ChevronRight } from "@lucide/vue";
-import { MONTHS_FR } from "../../domain/print";
-import { dayOf } from "../../domain/week";
+import { headDate } from "../../domain/home";
+import { CalendarDays } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
@@ -16,15 +14,9 @@ const router = useRouter();
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
-const programme = computed(() => bundle.value?.programme ?? null);
 
-/** « Lundi 7 décembre » : une seule ligne de date, lien vers le calendrier. */
-const dateLink = computed(
-  () =>
-    `${DAY_NAMES[dayOf(today.value)]} ${Number(today.value.slice(8, 10))} ${
-      MONTHS_FR[Number(today.value.slice(5, 7)) - 1] ?? ""
-    }`,
-);
+/** « Lundi 7 décembre » : la date du jour, en titre, sur une ligne (mois abrégé si elle est longue). */
+const dateLabel = computed(() => headDate(today.value));
 
 const stripDays = useWeekStrip(today);
 
@@ -35,65 +27,44 @@ function onSelect(date: string): void {
 </script>
 
 <template>
-  <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-4 pb-8">
+  <section class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-6">
     <h1 class="sr-only">Accueil</h1>
 
     <template v-if="!bundle">
       <div class="flex flex-col gap-3">
         <p class="text-xl font-semibold">Aucune séance pour l'instant.</p>
         <p class="text-muted-foreground">
-          Les séances viennent de l'ordinateur, dans un fichier <code>bundle.zip</code>.
+          Importe le fichier des séances préparé sur l'ordinateur.
         </p>
         <Button variant="default" size="primary-action" @click="router.push({ name: 'data' })"
           >Importer les séances</Button
         >
       </div>
-
-      <nav
-        aria-label="Pied"
-        class="sticky bottom-0 mt-auto flex gap-6 border-t border-border bg-background pt-1"
-      >
-        <RouterLink
-          :to="{ name: 'settings' }"
-          class="flex min-h-12 items-center underline underline-offset-4"
-          >Paramètres</RouterLink
-        >
-      </nav>
     </template>
 
     <template v-else>
-      <RouterLink
-        data-testid="month"
-        :to="{ name: 'calendar', query: { mois: today.slice(0, 7) } }"
-        class="flex min-h-12 items-center gap-1 self-start text-xl font-semibold underline underline-offset-4"
-        >{{ dateLink }}<ChevronRight class="size-5" aria-hidden="true"
-      /></RouterLink>
+      <!-- Pas de `header` : l'accueil n'a pas d'en-tête d'appli. La date tient sur une ligne (pas de
+           décalage d'un jour à l'autre) ; le bouton garde 48 px, aligné en haut. -->
+      <div data-testid="home-head" class="flex items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-muted-foreground">Aujourd'hui</p>
+          <p data-testid="today-date" class="text-xl font-bold whitespace-nowrap">
+            {{ dateLabel }}
+          </p>
+        </div>
+        <RouterLink
+          data-testid="month"
+          :to="{ name: 'calendar', query: { mois: today.slice(0, 7) } }"
+          aria-label="Calendrier"
+          class="hover-tint flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong"
+        >
+          <CalendarDays class="size-6" aria-hidden="true" />
+        </RouterLink>
+      </div>
 
       <WeekStrip :days="stripDays" :selected="today" @select="onSelect" />
 
       <DayPanel :date="today" />
-
-      <nav
-        aria-label="Pied"
-        class="sticky bottom-0 mt-auto flex gap-6 border-t border-border bg-background pt-1"
-      >
-        <RouterLink
-          v-if="programme"
-          :to="{ name: 'programme' }"
-          class="flex min-h-12 items-center underline underline-offset-4"
-          >Programme</RouterLink
-        >
-        <RouterLink
-          :to="{ name: 'seances' }"
-          class="flex min-h-12 items-center underline underline-offset-4"
-          >Séances</RouterLink
-        >
-        <RouterLink
-          :to="{ name: 'settings' }"
-          class="flex min-h-12 items-center underline underline-offset-4"
-          >Paramètres</RouterLink
-        >
-      </nav>
     </template>
   </section>
 </template>

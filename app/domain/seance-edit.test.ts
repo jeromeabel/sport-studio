@@ -9,7 +9,6 @@ import {
   removeStep,
   stepFromExercise,
   textStep,
-  updateStep,
 } from "./seance-edit.ts";
 import type { Exercise, SeanceFrontmatter } from "./schema.ts";
 
@@ -63,13 +62,6 @@ describe("seance-edit", () => {
     expect(textStep("Marche", new Set()).label).toBe("Marche");
   });
 
-  it("updateStep retire une clé à undefined", () => {
-    const next = updateStep(seance(), "bbb", { status: undefined, detail: "x" });
-    const st = next.phases[0]!.steps[1]!;
-    expect("status" in st).toBe(false);
-    expect(st.detail).toBe("x");
-  });
-
   it("movePhase au bord est inchangé", () => {
     const s = seance();
     expect(movePhase(s, 0, -1)).toEqual(s);
@@ -85,7 +77,6 @@ describe("seance-edit", () => {
     movePhase(s, 0, 1);
     addStep(s, 0, { id: "zzz", label: "z" });
     removeStep(s, "aaa");
-    updateStep(s, "aaa", { label: "x" });
     moveStep(s, "ccc", -1);
     expect(s).toEqual(copy);
     expect(allStepIds(s)).toEqual(new Set(["aaa", "bbb", "ccc", "ddd"]));

@@ -43,11 +43,6 @@ function splitSources(body: string): { section: string | null; rest: string } {
   };
 }
 
-/** Texte sous `## Sources`, jusqu'au titre `#` / `##` suivant ou la fin ; `null` si absent. */
-export function sourcesSection(body: string): string | null {
-  return splitSources(body).section;
-}
-
 const count = (s: string, c: string) => s.split(c).length - 1;
 
 /** Retire la ponctuation et les marques Markdown finales ; `)` gardée si elle ferme une `(` de l'URL. */

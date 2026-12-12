@@ -2,7 +2,6 @@
 import { computed, ref, toRaw } from "vue";
 import { Info, Pause, Play, SkipForward, TriangleAlert } from "@lucide/vue";
 import StepCard from "@/components/StepCard.vue";
-import TimerRing from "@/components/TimerRing.vue";
 import { Button } from "@/components/ui/button";
 import { formatClock } from "../../../domain/player-view";
 import { phoneHref, type PhoneTarget } from "../phone";
@@ -104,7 +103,7 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
           <h3 class="text-xl font-semibold">{{ seance.title }}</h3>
           <p class="text-sm text-muted-foreground">{{ seance.subtitle }}</p>
           <section v-for="(phase, pi) in seance.phases" :key="pi" class="flex flex-col">
-            <h4 class="text-base font-semibold text-muted-foreground">{{ phase.title }}</h4>
+            <h4 class="section-label">{{ phase.title }}</h4>
             <ul class="flex flex-col divide-y divide-border">
               <li v-for="st in phase.steps" :key="st.id">
                 <button
@@ -117,7 +116,7 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
                     v-if="st.posture"
                     :src="st.posture"
                     alt=""
-                    class="size-12 shrink-0 rounded-md bg-surface object-contain"
+                    class="size-12 shrink-0 rounded-xl bg-plate object-contain"
                   />
                   <span class="flex min-w-0 flex-col">
                     <span class="font-medium">{{ st.label }}</span>
@@ -159,9 +158,13 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
           <p v-if="work" class="text-sm font-semibold text-muted-foreground">
             Série {{ work.set }}/{{ work.sets }}
           </p>
-          <TimerRing :fraction="0.6" frozen class="size-40">
-            <span class="text-3xl font-semibold tabular-nums">{{ clock || "Fait" }}</span>
-          </TimerRing>
+          <!-- Comme le lecteur (lot 14c) : grands chiffres et fine barre, figés. -->
+          <p class="text-[6rem] leading-none font-semibold tabular-nums" data-testid="phone-clock">
+            {{ clock || "Fait" }}
+          </p>
+          <div v-if="clock" class="h-1 w-full rounded-full bg-muted" aria-hidden="true">
+            <div class="h-1 w-3/5 rounded-full bg-foreground" />
+          </div>
         </div>
         <p v-else class="flex-1 p-4 text-sm text-muted-foreground">Aucune étape.</p>
         <div class="flex gap-2 p-4">

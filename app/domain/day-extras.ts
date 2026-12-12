@@ -4,10 +4,14 @@ import type { JournalEntry, SeanceEntry } from "./journal.ts";
 import type { SeanceType } from "./schema.ts";
 import { isItemDone } from "./week.ts";
 
+/** Libellé affiché des séances `daily` et des pauses, partout (téléphone et studio). */
+export const DAILY_LABEL = "Bonus";
+
 export type DailyRow = {
   slug: string;
   title: string;
   type?: SeanceType;
+  minutes?: number;
   /** Suit `isItemDone` : une entrée séance non arrêtée (ou une activité `replaces` la séance) ce jour-là. */
   done: boolean;
   /** Entrée montrée (la dernière), pour ne pas la répéter dans « Aussi ». */
@@ -15,18 +19,27 @@ export type DailyRow = {
   /** Dernière déclaration, seule annulable ; absente si faite au lecteur. */
   declaredId?: string;
   canToggle: boolean;
+  /** Séance à étapes : aujourd'hui, la rangée ouvre la fiche (▶) au lieu de basculer « Fait ». */
+  startable: boolean;
 };
 
 export type PauseRow = {
   slug: string;
   title: string;
   type?: SeanceType;
+  minutes?: number;
   count: number;
-  /** « 2 aujourd'hui » (aujourd'hui) ou « 2 » (jour passé). */
+  /** « 2 aujourd'hui » (aujourd'hui) ou « 2 » (jour passé) ; la durée devant si la séance en a une (« 5 min · 2 aujourd'hui »). */
   label: string;
   interactive: boolean;
+  /** Pause à étapes : aujourd'hui, la rangée ouvre la fiche (▶) au lieu de « Fait ». */
+  startable: boolean;
   lastDeclaredId?: string;
 };
+
+/** Une séance « à étapes » se lance au lecteur ; sans étape, elle ne peut qu'être cochée. */
+export const hasSteps = (s: { phases: { steps: unknown[] }[] }): boolean =>
+  s.phases.some((p) => p.steps.length > 0);
 
 const seanceEntries = (entries: JournalEntry[], date: string, slug: string): SeanceEntry[] =>
   entries.filter(
@@ -65,10 +78,12 @@ export function dailyRows(a: {
       slug: s.slug,
       title: s.title,
       ...(s.type && { type: s.type }),
+      ...(s.minutes !== undefined && { minutes: s.minutes }),
       ...seanceDayState(a.entries, a.date, s.slug),
       // Comme un élément du programme : une entrée qui la remplace (`replaces`) la tient aussi.
       done: isItemDone({ seance: s.slug }, a.date, a.entries),
       canToggle: a.date <= a.today,
+      startable: hasSteps(s),
     }));
 }
 
@@ -92,9 +107,16 @@ export function pauseRows(a: {
         slug: s.slug,
         title: s.title,
         ...(s.type && { type: s.type }),
+        ...(s.minutes !== undefined && { minutes: s.minutes }),
         count,
-        label: isToday ? `${count} aujourd'hui` : String(count),
+        label: [
+          s.minutes !== undefined && `${s.minutes} min`,
+          isToday ? `${count} aujourd'hui` : String(count),
+        ]
+          .filter(Boolean)
+          .join(" · "),
         interactive: isToday,
+        startable: hasSteps(s),
         ...(last && { lastDeclaredId: last.id }),
       };
     })

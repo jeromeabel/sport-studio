@@ -3,10 +3,14 @@ import { Minus, Plus } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 
 const model = defineModel<number>({ required: true });
-const props = withDefaults(defineProps<{ label: string; step?: number; min?: number }>(), {
-  step: 1,
-  min: 1,
-});
+const props = withDefaults(
+  defineProps<{ label: string; step?: number; min?: number; unit?: string }>(),
+  {
+    step: 1,
+    min: 1,
+    unit: "",
+  },
+);
 
 const set = (v: number) => (model.value = Math.max(props.min, v));
 </script>
@@ -27,8 +31,8 @@ const set = (v: number) => (model.value = Math.max(props.min, v));
       </Button>
       <output
         class="min-w-12 text-center text-xl font-semibold tabular-nums"
-        :aria-label="`${label} : ${model}`"
-        >{{ model }}</output
+        :aria-label="`${label} : ${model}${unit ? ` ${unit}` : ''}`"
+        >{{ unit ? `${model} ${unit}` : model }}</output
       >
       <Button
         type="button"

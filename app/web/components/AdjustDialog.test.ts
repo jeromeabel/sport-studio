@@ -64,4 +64,15 @@ describe("AdjustDialog", () => {
     await click(document.querySelector("[data-testid=adjust-validate]"));
     expect(v.emitted("validate")?.[0]?.[1]).toBe("always");
   });
+
+  test("poignée en tête, comme les autres feuilles", async () => {
+    mount(AdjustDialog, {
+      props: { open: true, label: "Pompes", planned: dose, current: dose, adjusted: false },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(
+      document.querySelector("[data-testid=adjust-sheet] [data-testid=sheet-handle]"),
+    ).not.toBeNull();
+  });
 });

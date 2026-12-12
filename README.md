@@ -36,7 +36,9 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 | `pnpm migrate <dossier>`  | Migration unique depuis des scripts sources                |
 | `pnpm exo:publish <slug>` | Publie un exercice : `data/catalogue/` → `catalogue/`      |
 | `pnpm leak-guard`         | Garde anti-fuite (aussi lancée en pre-commit)              |
-| `pnpm captures [--demo]`  | Captures des écrans (2 formats × 2 thèmes) dans `data/captures/` |
+| `pnpm captures [--demo]`  | Captures des écrans (3 formats, sombre ; `--clair` en plus) dans `data/captures/` |
+| `pnpm figma:tokens`       | Jetons du thème (`app/web/style.css`) en JSON dans `data/figma/` |
+| `pnpm figma:diff [export]` | Écarts de jetons entre le code et un export Figma           |
 | `pnpm test`               | Tests (Vitest)                                             |
 | `pnpm typecheck`          | Vérification des types (`vue-tsc`)                         |
 | `pnpm lint` / `format`    | ESLint / Prettier                                          |

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, toRaw } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { useRoute } from "vue-router";
 import { withNote } from "../../domain/gestures";
 import { stepCounts, stepDetail, stepText } from "../../domain/journal-view";
 import { Button } from "@/components/ui/button";
 import ViewHeader from "@/components/ViewHeader.vue";
+import ListLink from "@/components/ListLink.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import { useAppStore } from "../stores/app";
 
@@ -67,14 +68,26 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
       <Button type="button" variant="outline" size="xl" @click="noteOpen = true">
         {{ entry.note ? "Modifier la note" : "Ajouter une note" }}
       </Button>
-      <ul class="flex flex-col gap-2 text-base">
-        <li v-for="s in entry.steps" :key="s.id" data-testid="step" class="min-h-12 py-1">
-          {{ s.label }}<template v-if="stepText(s)"> : {{ stepText(s) }}</template>
-          <p v-if="stepDetail(s)" data-testid="step-detail" class="text-sm text-muted-foreground">
-            {{ stepDetail(s) }}
-          </p>
-        </li>
-      </ul>
+      <section v-if="entry.steps.length > 0" class="flex flex-col gap-2">
+        <h2 class="section-label">Exercices</h2>
+        <ul
+          class="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface text-base"
+        >
+          <li
+            v-for="s in entry.steps"
+            :key="s.id"
+            data-testid="step"
+            class="flex min-h-12 flex-col justify-center px-4 py-2"
+          >
+            <span
+              >{{ s.label }}<template v-if="stepText(s)"> : {{ stepText(s) }}</template></span
+            >
+            <p v-if="stepDetail(s)" data-testid="step-detail" class="text-sm text-muted-foreground">
+              {{ stepDetail(s) }}
+            </p>
+          </li>
+        </ul>
+      </section>
       <NoteSheet
         v-model:open="noteOpen"
         :note="entry.note ?? ''"
@@ -83,11 +96,7 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
       />
     </template>
     <template v-else>
-      <RouterLink
-        :to="{ name: 'calendar' }"
-        class="flex min-h-12 items-center underline underline-offset-4"
-        >Calendrier</RouterLink
-      >
+      <ListLink :to="{ name: 'calendar' }" title="Calendrier" />
     </template>
   </section>
 </template>

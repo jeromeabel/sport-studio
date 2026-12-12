@@ -91,7 +91,7 @@ describe("otherChoices", () => {
     expect(r.recent).toEqual([{ kind: "activity", label: "Yoga", lastMinutes: 20 }]);
   });
 
-  it("all : séances non quick ≠ prévue + activités + libellés libres, tri fr", () => {
+  it("all : séances non quick ≠ prévue, hors versions courtes + activités + libellés libres, tri fr", () => {
     const r = otherChoices({
       ...base,
       planned: "renfo",
@@ -103,8 +103,6 @@ describe("otherChoices", () => {
       "Karaté",
       "Marche",
       "mobilite",
-      "renfo-court",
-      "renfo-mini",
       "Vélo",
       "Yoga",
     ]);
@@ -122,8 +120,8 @@ describe("otherChoices", () => {
       entries: [act("2026-11-04", "Yoga")],
     });
     expect(slugs(r.shorter)).toEqual(["renfo-court"]);
-    expect(slugs(r.recent)).toEqual(["renfo-court", "mobilite"]);
-    expect(slugs(r.all).sort()).toEqual(["mobilite", "renfo-court"]);
+    expect(slugs(r.recent)).toEqual(["mobilite"]);
+    expect(slugs(r.all)).toEqual(["mobilite"]);
   });
 });
 

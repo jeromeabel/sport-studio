@@ -1,23 +1,23 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import SheetHandle from "./SheetHandle.vue";
 
 const open = defineModel<boolean>("open", { required: true });
-defineProps<{ sound: boolean; vibration: boolean }>();
+/** `adjustable` : réglage « Ajuster les doses sur le téléphone » (coupé par défaut). */
+defineProps<{ sound: boolean; vibration: boolean; adjustable?: boolean }>();
 const emit = defineEmits<{
   stop: [];
   adjust: [];
-  previous: [];
   "toggle-sound": [];
   "toggle-vibration": [];
 }>();
 
 /** Un choix qui quitte le menu : on ferme d'abord, l'écran parent agit ensuite. */
-function pick(e: "stop" | "adjust" | "previous"): void {
+function pick(e: "stop" | "adjust"): void {
   open.value = false;
   if (e === "stop") emit("stop");
-  else if (e === "adjust") emit("adjust");
-  else emit("previous");
+  else emit("adjust");
 }
 </script>
 
@@ -27,10 +27,9 @@ function pick(e: "stop" | "adjust" | "previous"): void {
       data-testid="player-menu"
       class="top-auto bottom-0 left-0 max-h-[90dvh] max-w-none translate-x-0 translate-y-0 gap-3 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
+      <SheetHandle />
       <DialogTitle>Séance</DialogTitle>
-      <DialogDescription class="sr-only"
-        >Arrêter, ajuster, revenir, son et vibration.</DialogDescription
-      >
+      <DialogDescription class="sr-only">Arrêter la séance, son et vibration.</DialogDescription>
       <div class="flex flex-col gap-3">
         <Button
           size="xl"
@@ -44,8 +43,9 @@ function pick(e: "stop" | "adjust" | "previous"): void {
             >Ce qui est fait est gardé.</span
           >
         </Button>
-        <Button size="xl" variant="outline" @click="pick('adjust')">Ajuster la dose</Button>
-        <Button size="xl" variant="outline" @click="pick('previous')">Exercice précédent</Button>
+        <Button v-if="adjustable" size="xl" variant="outline" @click="pick('adjust')">
+          Ajuster la dose
+        </Button>
         <Button size="xl" variant="outline" :aria-pressed="sound" @click="emit('toggle-sound')">
           Son : {{ sound ? "activé" : "coupé" }}
         </Button>

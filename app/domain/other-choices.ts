@@ -69,13 +69,14 @@ export function otherChoices(a: {
     };
   };
   const keep = (c: Choice): boolean => !onlyFavorites || (c.kind === "seance" && c.favorite);
-  const offered = (s: Bundle["seances"][number]): boolean => !s.quick && s.slug !== planned;
+  const isShorter = (s: Bundle["seances"][number]): boolean =>
+    planned !== undefined && s.variantOf === planned;
+  // Une version courte est déjà en tête, sous « Plus court » : pas deux fois à l'écran.
+  const offered = (s: Bundle["seances"][number]): boolean =>
+    !s.quick && s.slug !== planned && !isShorter(s);
   const bySlug = new Map(bundle.seances.map((s) => [s.slug, s]));
 
-  const shorter = bundle.seances
-    .filter((s) => planned !== undefined && s.variantOf === planned)
-    .map(seanceChoice)
-    .filter(keep);
+  const shorter = bundle.seances.filter(isShorter).map(seanceChoice).filter(keep);
 
   const favoriteSlugs = favorites.filter((slug) => {
     const s = bySlug.get(slug);

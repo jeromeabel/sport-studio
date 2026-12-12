@@ -8,7 +8,7 @@ const emit = defineEmits<{ undo: [] }>();
 <template>
   <div
     role="status"
-    class="flex items-center gap-1 rounded-lg border border-border bg-background/70 pl-3"
+    class="flex items-center gap-1 rounded-lg border border-border-strong bg-surface-2 pl-3"
   >
     <p class="min-w-0 flex-1 text-base">{{ text }}</p>
     <Button

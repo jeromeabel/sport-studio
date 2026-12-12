@@ -14,16 +14,16 @@ export type RepriseRow = {
 };
 
 /** Message lisible : refus du pipeline tel quel, sinon code système (EISDIR, EACCES…). */
-function message(e: unknown): string {
+export function message(e: unknown): string {
   if (e instanceof ImageError) return e.message;
   const code = (e as NodeJS.ErrnoException)?.code;
   if (code) return `fichier illisible ou non inscriptible (${code})`;
   return e instanceof Error ? e.message : String(e);
 }
 
-const DIRS = ["catalogue", join("data", "catalogue")];
+export const DIRS = ["catalogue", join("data", "catalogue")];
 
-async function pngs(root: string, dir: string): Promise<string[]> {
+export async function pngs(root: string, dir: string): Promise<string[]> {
   const names = await readdir(join(root, dir)).catch((e: NodeJS.ErrnoException) => {
     if (e.code === "ENOENT") return [];
     throw e;

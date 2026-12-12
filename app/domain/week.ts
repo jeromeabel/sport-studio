@@ -80,7 +80,7 @@ export function imprevuFor(
 
 /**
  * Séance faite ce jour-là par une séance (elle-même ou une séance à sa place). Une activité
- * `replaces` n'en est pas : après elle, « La mettre <jour> » doit encore décaler la séance (R10).
+ * `replaces` n'en est pas : après elle, « Modifier » doit encore pouvoir la reporter (R10).
  */
 const seanceDoneOn = (seance: string, date: string, entries: JournalEntry[]): boolean =>
   entries.some(
@@ -119,19 +119,6 @@ export function effectiveItems(
       movedFrom: e.date,
     })),
   ];
-}
-
-/** La séance est l'élément principal effectif (programme ou décalée) de ce jour-là. */
-export function isPrincipalSeance(
-  bundle: Bundle,
-  date: string,
-  entries: JournalEntry[],
-  seance: string,
-): boolean {
-  if (!bundle.programme) return false;
-  const plan = programmeWeek(bundle.programme, date).plan.days[dayOf(date)];
-  const main = principalItem({ items: effectiveItems(plan, date, entries, bundle) });
-  return !!main && "seance" in main && main.seance === seance;
 }
 
 /**
@@ -196,40 +183,4 @@ export function dayStatus(a: {
   if (a.date === a.today) return "today";
   if (a.date > a.today || (a.start !== null && a.date < a.start)) return "upcoming";
   return "missed";
-}
-
-/** Clé d'un jour de la semaine : son élément principal effectif. */
-export type WeekKey = { date: string; item: DayItemView; done: boolean };
-
-/**
- * « Ce qui compte » : l'élément principal effectif de chaque jour de la semaine de `today`
- * (programme ou séance décalée), à partir du début du programme ; `done` = jour tenu ; les autres éléments sont optionnels (comptés seulement).
- */
-export function weekKeys(a: { bundle: Bundle | null; entries: JournalEntry[]; today: string }): {
-  keys: WeekKey[];
-  optional: number;
-} {
-  const p = a.bundle?.programme;
-  if (!p) return { keys: [], optional: 0 };
-  const keys: WeekKey[] = [];
-  let optional = 0;
-  for (const date of weekDates(a.today)) {
-    if (date < p.start) continue; // avant le début du programme : pas de clé
-    const plan = programmeWeek(p, date).plan.days[dayOf(date)];
-    const items = effectiveItems(plan, date, a.entries, a.bundle);
-    const main = principalItem({ items });
-    if (!main) continue;
-    // Même définition que le jour tenu : élément principal fait, ou séance légère `replaces`.
-    const status = dayStatus({
-      date,
-      today: date,
-      start: null,
-      plan,
-      entries: a.entries,
-      bundle: a.bundle,
-    });
-    keys.push({ date, item: main, done: status === "done" });
-    optional += items.length - 1;
-  }
-  return { keys, optional };
 }

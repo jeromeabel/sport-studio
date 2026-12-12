@@ -20,6 +20,8 @@ export type CardSubject =
       slug: string;
       title: string;
       type?: SeanceType;
+      /** Séance « chaque jour » : choisit la couverture (mobilité quotidienne). */
+      daily?: boolean;
       minutes?: number;
       exercises: number;
       kit: string;
@@ -112,6 +114,7 @@ export function dayCard(a: {
       slug,
       title: seance?.title ?? slug,
       ...(seance?.type !== undefined && { type: seance.type }),
+      ...(seance?.daily && { daily: true }),
       ...(seance?.minutes !== undefined && { minutes: seance.minutes }),
       exercises: steps.length,
       kit: formatKit(planEquipment(steps), planPlace(steps)),
@@ -270,8 +273,20 @@ export const DROP_LABEL: Record<DayMode, string> = {
   future: "Pas ce jour-là",
 };
 
-/** Ligne sous le titre de la carte. */
-export function cardSummary(card: DayCard, mode: DayMode = "today"): string {
+/** « à la place de … » : l'élément prévu remplacé, sur sa propre ligne de la carte. */
+export function cardReplaces(card: DayCard): string | null {
+  return (card.state === "planned" || card.state === "done") && card.replaces !== undefined
+    ? `à la place de ${card.replaces.title}`
+    : null;
+}
+
+/**
+ * Ligne de résumé, sous le titre de la carte. `short` (carte illustrée du jour, lots 14a et
+ * 14d) : « durée · matériel », sans le nombre d'exercices, que la fiche donne déjà ; faite =
+ * « 4 exercices sur 5 » (un seul format partout) ; arrêtée avec reprise = « Arrêtée · exercice 2 sur 5 » ; « à la place
+ * de … » passe sur sa ligne (`cardReplaces`).
+ */
+export function cardSummary(card: DayCard, mode: DayMode = "today", short = false): string {
   switch (card.state) {
     case "empty":
       return "Rien de prévu";
@@ -285,19 +300,26 @@ export function cardSummary(card: DayCard, mode: DayMode = "today"): string {
       const s = card.subject;
       return join([
         s.kind === "seance" && s.minutes !== undefined && `${s.minutes} min`,
-        s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
+        !short && s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
-        card.replaces !== undefined && `à la place de ${card.replaces.title}`,
+        !short && card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     }
     case "done":
       return join([
         card.subject.kind === "activity" ? "Fait" : "Faite",
         card.minutes !== undefined && `${card.minutes} min`,
-        card.done !== undefined && card.of !== undefined && doneOf(card.done, card.of),
-        card.replaces !== undefined && `à la place de ${card.replaces.title}`,
+        // Court : la durée suffit ; sans durée, le compte seul.
+        card.done !== undefined &&
+          card.of !== undefined &&
+          (!short
+            ? doneOf(card.done, card.of)
+            : card.minutes === undefined && `${card.done} sur ${card.of}`),
+        !short && card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     case "stopped":
-      return join(["Arrêtée", `${card.minutes} min`, doneOf(card.done, card.of)]);
+      if (short && card.resumeAt !== undefined)
+        return join(["Arrêtée", `${card.resumeAt} sur ${card.of}`]);
+      return join(["Arrêtée", `${card.minutes} min`, !short && doneOf(card.done, card.of)]);
   }
 }

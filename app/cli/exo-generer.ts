@@ -36,7 +36,11 @@ const ROOT = process.cwd();
 const SUIVI = join(ROOT, "data/travail/postures-a-generer.md");
 const LOTS = join(ROOT, "data/travail/generees");
 const DEPENSES = join(LOTS, "depenses.tsv");
-const STYLE = "data/catalogue/renfo-pompe.png";
+/** Référence de style : la posture en couleur, gardée à part par `postures:encre` une fois convertie. */
+const STYLE_ORIGINAL = "data/archives/postures-couleur/renfo-pompe.png";
+const STYLE = existsSync(join(ROOT, STYLE_ORIGINAL))
+  ? STYLE_ORIGINAL
+  : "data/catalogue/renfo-pompe.png";
 const MAX = 200;
 
 type Etat = "attente" | "generee" | "posee" | "rejetee" | "refusee" | "erreur" | "retiree";

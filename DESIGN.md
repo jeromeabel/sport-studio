@@ -131,6 +131,7 @@ existent.
 | Texte atténué / idem | 10,2 / 9,4 / 8,1 | 8,6 / 9,2 / 7,7 | 7 |
 | Texte sur accent | 9,3 | 7,8 | 7 |
 | Contour / idem | 4,5 / 4,1 / 3,5 | 4,0 / 4,3 / 3,6 | 3 |
+| Bouton plein sur plaque papier (`--plate-action`, orange à texte d'encre) : texte / fond, fond / plaque | ≥ 4,5 / ≥ 3 | idem | 4,5 / 3 |
 | Texte / repos (lecteur) | 14,1 | 14,9 | 12 |
 | Texte atténué / repos | 8,5 | 7,6 | 7 |
 
@@ -181,17 +182,23 @@ Chaque contrôle a un seul rôle, donc un seul traitement.
 | Rôle | Traitement | Emplois |
 |---|---|---|
 | Lien en ligne | Texte souligné (décalage 4 px), zone ≥ 48 px, jamais de bord | Retour, pied, séance citée dans Programme |
-| Lien de liste | Rangée `bg-surface`, rayon 16 px, chevron `›` à droite, toute la rangée tapable | Séances, menu Paramètres, rangée « Chaque jour », choix d'« Autre chose » qui naviguent |
+| Lien de liste | Rangée `bg-surface`, rayon 16 px, chevron `›` à droite, toute la rangée tapable | Séances, menu Paramètres, rangée « Bonus », choix d'« Autre chose » qui naviguent |
 | Action principale | Bouton plein accent, un par écran | Commencer, Reprendre, C'est fait, Importer |
-| Action secondaire | Bord 1 px `--border-strong`, fond transparent, verbe, jamais souligné, jamais de chevron | Pas aujourd'hui, Ajouter une note, Exporter, Décaler, Imprimer |
-| Bascule | Inversion (`bg-foreground text-background`) + `aria-pressed` | Fait, Favori, Mois / Liste, thème |
+| Action secondaire | Bord 1 px `--border-strong`, fond transparent, verbe, jamais souligné, jamais de chevron | Modifier, choix de la feuille « Modifier », Déjà fait, Ajouter une note, Exporter, Imprimer |
+| Bascule | Inversion (`bg-foreground text-background`) + `aria-pressed` | Fait, Favori, thème, minuteur (`Segmented`) |
 | Information | Texte seul ; secondaire en `--muted-foreground` ; groupes par intertitre (14 px, semi-gras) et filet `--border` ; aucun bord, aucun fond | Fichier actuel, compteurs, version |
 | Conteneur | `bg-surface` sans bord ni chevron, seulement s'il porte une action | Carte du jour |
 
 **Règle : chevron = on change d'écran, bord = on agit ici, ni l'un ni l'autre = on lit.**
 
-Le composant `ListLink` porte le lien de liste. Les cases à cocher des réglages sont neutres
-(`accent-color: var(--foreground)`). Déplier (règles du Programme) : `ChevronDown`, jamais le
+**Rangées** : à contour (`DayRow`, `PauseLine`) = un élément d'aujourd'hui sur lequel on agit sur
+place (▶, « Fait ») ; sur surface (`ListLink`, rangées des cartes de Paramètres et de Données) =
+navigation ou geste de réglage. Une liste en lecture (« À venir », « Fait » du calendrier) n'a ni
+contour ni surface.
+
+Le composant `ListLink` porte le lien de liste. Un réglage oui / non est un interrupteur
+(`SwitchRow`, `role="switch"`, « Oui » / « Non » en texte, allumé = inversion `--foreground`,
+jamais d'accent ni de vert). Déplier (règles du Programme) : `ChevronDown`, jamais le
 chevron droit.
 
 ## Components
@@ -204,28 +211,49 @@ chevron droit.
 
 ### Cartes et jours
 - Carte : `--surface`, rayon 16 px, sans ombre.
-- Carte faite : variante plate inversée (fond `--foreground`, texte `--background`).
-- Case du jour (accueil) : contour ; aujourd'hui en contour épais.
-- Bande de la semaine à la page d'un jour (`WeekStrip`) : jour affiché en contour épais (`border-2`, `--foreground`), aujourd'hui en contour `--border-strong` et en gras, les autres en filet `--border` ; la hauteur ne bouge pas d'un état à l'autre. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
-- Carte retirée ou décalée : titre en `--muted-foreground`, sans barre.
-- Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». « Pas aujourd'hui » : bouton à contour ; « Autre chose » : lien souligné.
-- Rangée (`DayRow`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : titre entier sur deux lignes au plus, bascule « Fait » (`DoneToggle`), défaite en retapant « Fait ». Pause : une ligne sans fond (`PauseLine`), titre de la séance `quick`, compte en texte (« 2 aujourd'hui »), bandeau « Annuler » (`UndoBanner`, 6 s) après « Fait ».
-- Pied collant : Programme / Séances / Paramètres. Paramètres : menu de lignes `ListLink`.
-- Type `bureau` libellé « Pause » ; mobilité = icône `Rotate3d` ; séance sans type = point vide.
+- États de la carte du jour (lot 14e) : prévue, arrêtée, faite, retirée et décalée ont le même squelette — plaque papier, surtitre, titre, une ligne de faits (« 8 min · matelas », « Arrêtée · 2 sur 5 », « Faite · 22 min »), même couverture à la même place, une seule rangée d'actions de 48 px (un bouton nommé, puis au plus un carré d'icône : ⇄ « Modifier la séance » ou le carnet « Ajouter une note »). Faite : pastille de coche à l'encre, ni vert, ni badge, ni bouton plein ; « Ajouter une note » en contour prend la place du bouton. Retirée ou décalée : titre et couverture atténués, « Modifier » en contour pour seule action (lot 14f).
+- Carte du jour illustrée (lot 14a) : couverture au lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`) à droite, toujours à l'encre sur plaque papier (classe `.plate`, jetons `--plate*`, identiques en sombre et en clair) ; surtitre « Séance du jour », titre, « durée · matériel », bouton plein avec icône. Sans couverture : carte `--surface` avec l'icône de type. Sur la plaque, le bouton plein est orange à texte d'encre (`--plate-action` #d36614, `--plate-action-foreground`) : l'abricot du sombre n'a que 1,7:1 contre le papier, cet orange garde 3,1:1 et un texte à 5,2:1. La couverture est agrandie et coupée exprès par le bord de la carte, ancrée en bas à droite, avec un cadrage par famille repris de la maquette (`cardFrame`) ; les boutons, opaques, passent dessus. Le texte aussi (lot 14f) : il garde toute la largeur de la carte, il ne revient pas à la ligne à cause de l'image ; un halo papier détache les lettres du dessin et les petites lignes sont à l'encre pleine. Le titre passe au palier Headline s'il tient sur une ligne (9 caractères au plus), sinon au palier inférieur ; le chevron tient au dernier mot.
+- Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : tuiles `--surface` de 80 px de haut, rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : jour en gras et point orange de 6 px, centré au-dessus du numéro (`--plate-action`, le même sur la tuile inversée) ; les textes gardent leur encre, la couleur ne marque qu'une chose. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
+- Carte retirée ou décalée : titre en `--muted-foreground`, sans barre ; couverture estompée.
+- Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». Un seul contrôle « Modifier » (lot 14b) : bouton ⇄ de 48 px à côté du bouton plein (nom accessible « Modifier la séance »), bouton à contour « Modifier » libellé sur un jour à venir ; il ouvre la feuille `ModifySheet` (« Reporter à demain », « Changer de séance », « Pas aujourd'hui », ou « Remettre aujourd'hui » et « Marquer non faite » selon l'état, `modifyChoices`), aucun choix plein. « Commencer » ouvre la fiche de la séance ; la séance part de la fiche.
+- Rangée (`DayRow`, `PauseLine`) sous la carte, sections « Aussi aujourd'hui » et « Bonus » : contour `--border`, rayon 16 px, icône 32 px, titre sur deux lignes au plus, ligne de détail atténuée (« 10 min », « 5 min · 2 aujourd'hui »), titre sur une ligne à 360 px. Séance avec étapes, aujourd'hui : ▶ à droite, toute la rangée ouvre la fiche (« Commencer » plein, « Déjà fait » en contour, bandeau « Annuler » `UndoBanner` 6 s à l'accueil) ; une fois faite, bascule « Fait » (retap pour défaire). Activité non guidée ou séance sans étape : bascule « Fait » (`DoneToggle`).
+- En-tête de l'accueil : « Aujourd'hui » en petit, date au palier Headline sans soulignement (toujours sur une ligne : au-delà de 17 caractères le mois s'abrège, « Mercredi 30 sept. » ; même règle à la page d'un jour), bouton icône « Calendrier » de 48 px à contour, aligné en haut.
+- Navigation du bas (`BottomNav`) : Accueil / Exercices / Paramètres, sur les seules pages de premier niveau (`/`, `/exercices`, `/parametres`), jamais sur un écran immersif ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. « Programme » se rejoint depuis la page Exercices.
+- Type `bureau` libellé « Pause », icône `Coffee` ; mobilité = `Rotate3d`, mobilité de chaque jour = `Sunrise` ; séance sans type = point vide.
+
+- Fiche séance (lot 14b, `SeanceCover`, `FactTiles`) : couverture pleine largeur sur plaque papier, coins bas arrondis ; contrôles ronds de 48 px (`bg-foreground` sur la plaque) : retour, « Imprimer », « Favori » (étoile pleine une fois choisi), nom accessible en `sr-only` ; titre au palier Headline ; trois tuiles `--surface` (durée, exercices, matériel), seulement celles qui sont connues ; bouton plein « Commencer » collant. Séance sans couverture : en-tête simple (`ViewHeader`, « Imprimer » et « Favori » en contour). « Ajuster » n'apparaît que si le réglage « Ajuster les doses sur le téléphone » est coché.
+- Page « Exercices » (lot 14b) : liens de liste « Programme » et « Suivi », grille des séances sur deux colonnes (`SeanceTile` : couverture sur plaque dans un cadre `--surface`, titre, « durée · exos », étoile d'accent pour une favorite, favorites d'abord), puces de type à contour (choisie : inversée), puis le catalogue en groupes repliés par type ; un exercice ouvre sa fiche en lecture seule (`/exercice/:slug`).
+
+- Retour (lot 14d, `BackButton`) : un seul bouton — carré de 48 px à contour, chevron, libellé en `sr-only` (il nomme la vraie page de retour) ; rond plein sur la plaque d'une couverture.
+- Bouton plein : 48 px sur la plaque d'une carte (comme le carré d'icône voisin), 64 px en pleine largeur ; texte 20 px réservé à lui, les autres boutons en 16 px demi-gras.
+- Titre de section (`@utility section-label`) : petites capitales atténuées — phases, « Aussi aujourd'hui », « Bonus », sections du calendrier et du programme, groupes des paramètres, libellés des tuiles de faits. Les surtitres (« Aujourd'hui », « Séance du jour ») restent en minuscules.
+- Vignette d'exercice (`ExoThumb`) : posture sur plaque papier, sinon carré `--surface-2` avec l'icône du type ; même taille dans une même liste.
+- Carte de rangées (paramètres, programme, détail d'une entrée) : `--surface`, rayon 16 px, rangées de 56 px au moins séparées par un filet `--border` ; chevron atténué quand la rangée change d'écran, valeur atténuée à droite sinon.
+- Calendrier (lot 14d) : une page ; titre du mois à gauche, ‹ › groupés à droite en boutons d'icône discrets (`ghost`) de 48 px ; grille en tuiles `--surface` de 64 px au moins, aujourd'hui en tuile inversée (`--select`), jours hors du mois atténués ; sections « À venir » et « Fait » en rangées de même graisse, qui suivent le mois affiché (mois passé : « Fait » de ce mois seul ; mois à venir : ses jours prévus) ; régularité en une ligne de texte (« 3 jours tenus cette semaine · 2 en décembre », « 5 jours tenus en novembre » pour un mois passé).
+- Cap de la semaine (lot 14e, `WeekCap`) : en tête du calendrier, carte `--surface` ; « Cette semaine » et le compte du mois en atténué, puis la phrase « 3 jours tenus sur 4 prévus » au palier Title, puis une barre d'un segment par jour prévu (tenu : plein `--foreground` ; prévu : contour `--muted-foreground`), muette pour la synthèse vocale. Jour tenu hors programme : « Et 1 jour en plus », jamais un segment de trop. Pas d'accent, pas de félicitation, rien ne change à 4 sur 4.
+- Rangée « Suivi » (lot 14e) : sous « Programme » dans Exercices, même lien de liste ; sa ligne de détail reprend le cap, elle mène au calendrier.
+- Aperçu d'impression (lot 14e) : feuille blanche à l'écran dans les deux thèmes, pour que les postures à l'encre se lisent.
+- Bandeau « Annuler » : `--surface-2`, contour `--border-strong`, collé au-dessus de la navigation du bas, fond opaque.
 
 ### Feuilles et dialogues
 - Surface `--surface` sur voile `--scrim` (classe `bg-scrim`).
+- Poignée (`SheetHandle`) en tête de toutes les feuilles (« Modifier », activité, menu du lecteur, ajustement, note) ; « Annuler » en bas des feuilles « Modifier » et d'activité.
 
 ### Icônes (`app/web/lib/seance-icons.ts`)
 Lucide, 20 px (liste) ou 24 px (lecteur, accueil), trait 2. **Toujours avec leur libellé**, jamais
-seules.
+seules. Exceptions admises (lot 14a) : le bouton « Calendrier » de l'en-tête de l'accueil et le
+bouton ⇄ « Modifier » de la carte du jour, icône seule de 48 px avec un nom accessible ;
+lot 14b : le ▶ des rangées (la rangée entière est le lien, son titre la nomme) et les contrôles ronds
+de la couverture d'une fiche séance
+(`aria-label` ou texte `sr-only`).
 
 | Type de séance | Icône |
 | --- | --- |
 | Renfo | `dumbbell` |
 | Mobilité | `rotate-3d` |
 | Souplesse | `move-horizontal` |
-| Pause bureau | `armchair` |
+| Pause bureau | `coffee` |
+| Mobilité de chaque jour (`daily`) | `sunrise` |
 | Kiné | `hand-heart` |
 | Cardio | `heart-pulse` |
 | Équilibre | `person-standing` (`footprints` est déjà la marche) |
@@ -240,19 +268,39 @@ seules.
 
 ### Postures (images d'exercice)
 Décidé au lot 11a, codé au plan 11c :
-- PNG en couleur, contour sombre, posé sur le fond du thème (pas de cadre blanc).
+- À l'encre (lot 14e) : figure en dégradé encre `#191511` → blanc, flèches de mouvement en rouille
+  `#c25a1e`, seule couleur de l'image. `pnpm postures:encre` convertit ; les originaux en couleur
+  restent dans `data/archives/postures-couleur/` (référence de style pour Gemini).
+- PNG à contour sombre, toujours sur la plaque papier (`.plate`, `bg-plate` pour les
+  vignettes) : lecteur, fiche d'exercice, listes. Jamais à nu sur le fond sombre.
 - Pas de ligne de sol ; les figures sont alignées en bas.
 - PNG dans le bundle ; vignette de 64 px dans les listes.
 
 ### Lecteur (composant signature)
-Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), anneau du
-minuteur en accent sur piste `--timer-ring-track` (= bordure), libellé d'état en capitales
-(« PRÊT », « EN PAUSE »), action principale pleine en bas.
+Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), libellé
+d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De haut en bas (lot 14c) :
+
+- **En-tête** : ⓘ à gauche, « Phase · n / N » au centre, ☰ à droite, puis la frise des étapes.
+- **Posture** sur la plaque papier (`.plate`, rayon `--radius`), hauteur souple : c'est elle qui
+  cède la place la première (sous 4,5rem elle disparaît). Sans posture, pas de plaque vide : nom
+  et consignes (trois au plus) prennent la place.
+- **Nom** de l'exercice (titre), dose, une consigne sur une ligne ; le reste sous ⓘ.
+- **Minuteur** : grands chiffres (palier Minuteur, jamais sous 6rem) et fine barre en accent sur
+  piste `--timer-ring-track` ; l'anneau (`TimerRing`) reste un réglage (« Minuteur : Chiffres /
+  Anneau »). En pause : chiffres atténués, barre figée. « Série n sur N » et le côté en toutes lettres dessous (« Côté gauche · puis droit »,
+  « Côté droit »), dès « Démarrer » et la préparation. Avant « Démarrer », une étape minutée montre
+  sa durée en chiffres atténués ; sans plaque, nom et dose montent d'un palier.
+- **Repos** : pas de plaque ; « −15 s » / « +15 s » en contour, carte « Ensuite » (vignette sur
+  plaque, nom, série et dose) aux codes des bandeaux (`border-border`, `bg-background/70`) ;
+  bouton plein « Fin du repos ».
+- **Pied** : avertissement de prudence (toujours visible), bandeau « Passé », **un seul bouton
+  plein**, puis trois actions de texte de 48 px : « Retour » · « Pause » ou « Refaire » ·
+  « Passer » (icône + libellé, jamais de bouton rond à icône seule).
 
 ### Mouvement
-- Durées : `--duration-fast` 100 ms (pression), `--duration-state` 200 ms (changement d'état),
-  `--duration-slow` 300 ms (entrée de feuille).
-- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; l'anneau du minuteur avance en
+- Durée : `--duration-state` 200 ms (pression, changement d'état) ; les feuilles gardent la durée
+  de leur composant.
+- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; la barre (ou l'anneau) du minuteur avance en
   linéaire.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.
 - Pas de View Transitions (écartées du lot 11).

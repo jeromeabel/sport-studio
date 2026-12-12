@@ -347,7 +347,7 @@ describe("variantBases / variantsOf", () => {
 describe("seanceChanges", () => {
   test("un changement de daily est listé", () => {
     expect(seanceChanges(form(), { ...form(), daily: true }, studio)).toEqual([
-      "Chaque jour : non → oui",
+      "Bonus : non → oui",
     ]);
   });
 

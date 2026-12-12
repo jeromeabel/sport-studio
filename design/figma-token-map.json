@@ -1,0 +1,73 @@
+{
+  "modes": { "dark": "Sombre", "light": "Clair" },
+  "aliasOnly": ["Couleur"],
+  "variables": [
+    {
+      "figma": "Couleur/bg/background",
+      "css": ["--background", "--select-foreground", "--state-work"]
+    },
+    { "figma": "Couleur/bg/surface", "css": "--surface" },
+    { "figma": "Couleur/bg/surface-2", "css": ["--surface-2", "--state-prep"] },
+    { "figma": "Couleur/bg/page", "css": "--page" },
+    { "figma": "Couleur/bg/scrim", "css": "--scrim" },
+    { "figma": "Couleur/border/default", "css": ["--border", "--timer-ring-track"] },
+    { "figma": "Couleur/border/strong", "css": "--border-strong" },
+    { "figma": "Couleur/text/foreground", "css": ["--foreground", "--select"] },
+    { "figma": "Couleur/text/muted", "css": "--muted-foreground" },
+    { "figma": "Couleur/accent/default", "css": ["--accent", "--ring", "--timer-ring"] },
+    { "figma": "Couleur/accent/foreground", "css": "--accent-foreground" },
+    { "figma": "Couleur/state/destructive", "css": "--destructive" },
+    { "figma": "Couleur/state/caution", "css": "--state-caution" },
+    { "figma": "Couleur/state/rest", "css": "--state-rest" },
+    { "figma": "Couleur/plate/background", "css": "--plate" },
+    { "figma": "Couleur/plate/foreground", "css": "--plate-foreground" },
+    { "figma": "Couleur/plate/muted", "css": "--plate-muted-foreground" },
+    { "figma": "Couleur/plate/border-strong", "css": "--plate-border-strong" },
+    { "figma": "Couleur/plate/raised", "css": "--plate-raised" },
+    { "figma": "Couleur/plate/ring", "css": "--plate-ring" },
+    { "figma": "Couleur/plate/action", "css": "--plate-action" },
+    { "figma": "Couleur/plate/action-foreground", "css": "--plate-action-foreground" },
+    { "figma": "Dimension/radius/md", "css": "--radius" },
+    { "figma": "Dimension/space/0-5", "value": 2, "note": "pas Tailwind 0.5 (--spacing 0,25rem)" },
+    { "figma": "Dimension/space/1", "value": 4, "note": "pas Tailwind 1" },
+    { "figma": "Dimension/space/2", "value": 8, "note": "pas Tailwind 2" },
+    { "figma": "Dimension/space/3", "value": 12, "note": "pas Tailwind 3" },
+    { "figma": "Dimension/space/4", "value": 16, "note": "pas Tailwind 4" },
+    { "figma": "Dimension/space/5", "value": 20, "note": "pas Tailwind 5" },
+    { "figma": "Dimension/space/6", "value": 24, "note": "pas Tailwind 6" },
+    { "figma": "Dimension/space/8", "value": 32, "note": "pas Tailwind 8" },
+    { "figma": "Dimension/size/target", "value": 48, "note": "cible tactile (DESIGN.md)" },
+    {
+      "figma": "Dimension/size/primary-action",
+      "value": 64,
+      "note": "bouton plein du lecteur (h-16)"
+    },
+    { "figma": "Dimension/size/icon", "value": 24, "note": "icône (DESIGN.md)" },
+    { "figma": "Dimension/size/icon-sm", "value": 20, "note": "petite icône (DESIGN.md)" }
+  ],
+  "textStyles": [
+    { "figma": "Timer", "text": "timer", "weight": 700 },
+    { "figma": "Headline", "text": "xl", "weight": 700 },
+    { "figma": "Title", "text": "lg", "weight": 600 },
+    { "figma": "Title/Regular", "text": "lg", "weight": 400 },
+    { "figma": "Body", "text": "base", "weight": 400 },
+    { "figma": "Body/Strong", "text": "base", "weight": 600 },
+    { "figma": "Label", "text": "sm", "weight": 400 },
+    { "figma": "Label/Strong", "text": "sm", "weight": 600 },
+    {
+      "figma": "Caption",
+      "value": { "fontSize": 12, "lineHeight": 16 },
+      "weight": 400,
+      "note": "text-xs de Tailwind, hors @theme"
+    }
+  ],
+  "ignore": {
+    "code": {
+      "--duration-state": "mouvement, pas de variable Figma",
+      "--ease-state": "mouvement, pas de variable Figma"
+    },
+    "figma": {
+      "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code"
+    }
+  }
+}

@@ -2,11 +2,11 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import {
   calendarList,
+  calendarMonth,
   calendarRange,
-  calendarWeeks,
   dayDone,
   dayMark,
-  type CalDay,
+  weekCap,
 } from "./calendar.ts";
 import type { DayCard } from "./day-card.ts";
 import { imprevuId, type JournalEntry } from "./journal.ts";
@@ -141,64 +141,10 @@ describe("calendarRange", () => {
   });
 });
 
-describe("calendarWeeks", () => {
-  const weeks = calendarWeeks(input(withProgramme("2026-11-02")));
-
-  test("mois en tête de la 1re semaine et de celle qui contient un 1er", () => {
-    expect(weeks.map((w) => w.monday)).toEqual([
-      "2026-11-02",
-      "2026-11-09",
-      "2026-11-16",
-      "2026-11-23",
-      "2026-11-30",
-      "2026-12-07",
-      "2026-12-14",
-    ]);
-    expect(weeks.map((w) => w.monthLabel)).toEqual([
-      "Novembre",
-      null,
-      null,
-      null,
-      null,
-      "Décembre",
-      null,
-    ]);
-  });
-
-  test("lundi 30 novembre : semaine sous Novembre, pas de titre Décembre", () => {
-    const nov30 = weeks.find((x) => x.monday === "2026-11-30")!;
-    expect(nov30.month).toBe("2026-11");
-    expect(nov30.monthLabel).toBeNull();
-    const dec7 = weeks.find((x) => x.monday === "2026-12-07")!;
-    expect(dec7.month).toBe("2026-12");
-    expect(dec7.monthLabel).toBe("Décembre");
-  });
-
-  test("semaine à cheval : titre du mois du lundi, suivante sous le nouveau mois", () => {
-    const w = calendarWeeks(input(withProgramme("2026-10-26"), [], "2026-11-02"));
-    expect(w[0]).toMatchObject({ monday: "2026-10-26", month: "2026-10", monthLabel: "Octobre" });
-    expect(w[0]!.days[6]!.date).toBe("2026-11-01");
-    expect(w.find((x) => x.monday === "2026-11-02")!.monthLabel).toBe("Novembre");
-    const autre = calendarWeeks(input(withProgramme("2026-10-12"), [], "2026-11-02"));
-    expect(autre.find((x) => x.monday === "2026-10-26")!.monthLabel).toBeNull();
-  });
-
-  test("1er du mois un lundi : titre sur cette semaine", () => {
-    const w = calendarWeeks(input(noProgramme, [], "2027-03-01"));
-    expect(w.find((x) => x.monday === "2027-03-01")).toMatchObject({
-      month: "2027-03",
-      monthLabel: "Mars",
-    });
-  });
-
-  test("première semaine affichée : toujours un titre", () => {
-    const w = calendarWeeks(input(noProgramme)); // lundi 30 novembre, pas un premier lundi
-    expect(w[0]!.monday).toBe("2026-11-30");
-    expect(w[0]!.monthLabel).toBe("Novembre");
-  });
-
+describe("calendarMonth : marques des jours", () => {
   test("une seule cellule aujourd'hui, jours passés marqués", () => {
-    const days = weeks.flatMap((w) => w.days);
+    const a = input(withProgramme("2026-11-02"));
+    const days = calendarMonth(a).weeks.flatMap((w) => w.days);
     expect(days.filter((d) => d.isToday).map((d) => d.date)).toEqual([TODAY]);
     expect(days.find((d) => d.date === "2026-11-02")?.past).toBe(true);
     expect(days.find((d) => d.date === "2026-12-01")?.mark).toBe("none"); // après la fin
@@ -214,8 +160,9 @@ describe("calendarWeeks", () => {
         choice: "dropped",
       },
     ];
-    const w = calendarWeeks(input(withProgramme("2026-11-02"), entries));
-    const day = w.flatMap((x) => x.days).find((d: CalDay) => d.date === "2026-11-09");
+    const a = input(withProgramme("2026-11-02"), entries);
+    const days = calendarMonth(a, "2026-11").weeks.flatMap((w) => w.days);
+    const day = days.find((d) => d.date === "2026-11-09");
     expect(day?.mark).toBe("dropped");
   });
 });
@@ -280,6 +227,23 @@ describe("calendarList", () => {
     expect(all.done).toEqual([]);
     expect(all.today?.title).toBe("Karaté");
   });
+  test("mois passé : rien à venir, « Fait » de ce mois seul", () => {
+    const entries = [seance("2026-10-27", { id: "o" }), seance("2026-11-03", { id: "x" })];
+    const l = calendarList(
+      input(b, [...entries, seance("2026-12-01", { id: "d" })], "2026-12-08"),
+      "2026-11",
+    );
+    expect(l.upcoming).toEqual([]);
+    expect(l.today).toBeNull();
+    expect(l.done.map((r) => r.date)).toEqual(["2026-11-03"]);
+  });
+  test("mois à venir : rien de fait, les jours prévus de ce mois", () => {
+    const l = calendarList(input(b, [seance("2026-11-20")], "2026-11-30"), "2026-12");
+    expect(l.done).toEqual([]);
+    expect(l.upcoming.length).toBeGreaterThan(3);
+    expect(l.upcoming.every((r) => r.date.startsWith("2026-12"))).toBe(true);
+    expect(calendarList(input(b), "2026-11")).toEqual(calendarList(input(b)));
+  });
   test("aujourd'hui sans élément principal : ligne de l'entrée si tenu, sinon rien", () => {
     const WED = "2026-12-02";
     expect(calendarList(input(b, [], WED)).today).toBeNull();
@@ -290,5 +254,112 @@ describe("calendarList", () => {
       sub: "Fait",
       subject: { kind: "activity", activity: "velo" },
     });
+  });
+});
+
+describe("calendarMonth", () => {
+  const a = input(withProgramme("2026-11-02"));
+
+  test("mois courant par défaut : semaines entières, jours voisins marqués `outside`", () => {
+    const m = calendarMonth(a);
+    expect(m.month).toBe("2026-11");
+    expect(m.label).toBe("Novembre 2026");
+    expect(m.weeks.map((w) => w.monday)).toEqual([
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+    ]);
+    for (const w of m.weeks) expect(w.days).toHaveLength(7);
+    expect(m.weeks[0]!.days.map((d) => d.outside)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    const today = m.weeks.at(-1)!.days[0]!;
+    expect(today).toMatchObject({ date: TODAY, isToday: true, outside: false });
+  });
+
+  test("mois voisins bornés par la plage du calendrier", () => {
+    // Plage : du 2 novembre au 20 décembre.
+    expect(calendarMonth(a)).toMatchObject({ prev: null, next: "2026-12" });
+    expect(calendarMonth(a, "2026-12")).toMatchObject({
+      month: "2026-12",
+      label: "Décembre 2026",
+      prev: "2026-11",
+      next: null,
+    });
+  });
+
+  test("mois hors plage ou mal écrit : le mois courant", () => {
+    expect(calendarMonth(a, "2030-01").month).toBe("2026-11");
+    expect(calendarMonth(a, "décembre").month).toBe("2026-11");
+  });
+
+  test("marques : les mêmes que la grille continue", () => {
+    const m = calendarMonth(input(withProgramme("2026-11-02"), [seance("2026-11-02")]));
+    const day = m.weeks.flatMap((w) => w.days).find((d) => d.date === "2026-11-02")!;
+    expect(day.mark).toBe("done");
+  });
+});
+
+describe("weekCap", () => {
+  // Semaine du lundi 30 novembre : lundi renfo, mardi karaté prévus.
+  const bundle = withProgramme("2026-11-30");
+  const imprevu = (over: Record<string, unknown>): JournalEntry =>
+    ({
+      kind: "imprevu",
+      id: imprevuId("2026-11-30", "renfo"),
+      date: "2026-11-30",
+      seance: "renfo",
+      ...over,
+    }) as JournalEntry;
+
+  test("jours tenus sur les jours prévus par le programme, futurs compris", () => {
+    expect(weekCap(input(bundle))).toEqual({ held: 0, planned: 2, extra: 0 });
+    expect(weekCap(input(bundle, [seance("2026-11-30")]))).toEqual({
+      held: 1,
+      planned: 2,
+      extra: 0,
+    });
+  });
+
+  test("séance arrêtée : prévue, pas tenue", () => {
+    const e = seance("2026-11-30", { status: "stopped", plannedSteps: 3 });
+    expect(weekCap(input(bundle, [e]))).toEqual({ held: 0, planned: 2, extra: 0 });
+  });
+
+  test("« Pas aujourd'hui » : le jour n'est plus prévu", () => {
+    expect(weekCap(input(bundle, [imprevu({ choice: "dropped" })]))).toEqual({
+      held: 0,
+      planned: 1,
+      extra: 0,
+    });
+  });
+
+  test("séance reportée à un jour libre : le compte prévu ne bouge pas ; faite, elle compte", () => {
+    const moved = imprevu({ choice: "moved", to: "2026-12-02" });
+    expect(weekCap(input(bundle, [moved]))).toEqual({ held: 0, planned: 2, extra: 0 });
+    expect(weekCap(input(bundle, [moved, seance("2026-12-02")], "2026-12-02"))).toEqual({
+      held: 1,
+      planned: 2,
+      extra: 0,
+    });
+  });
+
+  test("jour libre tenu : en plus, jamais dans le compte prévu", () => {
+    const a = input(bundle, [seance("2026-11-30"), activity("2026-12-02")], "2026-12-02");
+    expect(weekCap(a)).toEqual({ held: 1, planned: 2, extra: 1 });
+  });
+
+  test("sans programme, ou hors de ses semaines : rien", () => {
+    expect(weekCap(input(noProgramme, [seance("2026-11-30")]))).toBeNull();
+    expect(weekCap(input(withProgramme("2026-12-07")))).toBeNull();
   });
 });

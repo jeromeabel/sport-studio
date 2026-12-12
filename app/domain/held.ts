@@ -43,9 +43,60 @@ export function heldCounts(a: {
   };
 }
 
-/** « 3 jours tenus cette semaine, 11 ce mois » : un fait, sans comparaison ; rien si tout est à 0. */
-export function heldLine(c: HeldCounts): string | null {
+const MONTH_NAMES = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? "";
+const daysHeld = (n: number) => `${n} ${n > 1 ? "jours tenus" : "jour tenu"}`;
+
+/**
+ * « 3 jours tenus cette semaine · 11 en décembre » : un fait, sans comparaison ; rien si tout est
+ * à 0. `month` (`AAAA-MM`) nomme le mois compté.
+ */
+export function heldLine(c: HeldCounts, month: string): string | null {
   if (c.week === 0 && c.month === 0) return null;
-  const days = c.week > 1 ? "jours tenus" : "jour tenu";
-  return `${c.week} ${days} cette semaine, ${c.month} ce mois`;
+  return `${daysHeld(c.week)} cette semaine · ${c.month} en ${monthName(month)}`;
+}
+
+/**
+ * Ligne de régularité du mois affiché au calendrier : le mois courant (ou aucun) → semaine et
+ * mois ; un mois passé → ce mois seul (« 5 jours tenus en novembre ») ; un mois à venir → rien.
+ */
+export function heldLineFor(a: {
+  bundle: Bundle | null;
+  entries: JournalEntry[];
+  today: string;
+  month?: string;
+}): string | null {
+  const current = a.today.slice(0, 7);
+  const month = a.month ?? current;
+  if (month === current) return heldLine(heldCounts(a), current);
+  if (month > current) return null;
+  const n = a.entries.length
+    ? datesBetween(`${month}-01`, `${month}-31`).filter(
+        (d) => d.slice(0, 7) === month && isHeldDay(d, a.entries, a.bundle),
+      ).length
+    : 0;
+  return n === 0 ? null : `${daysHeld(n)} en ${monthName(month)}`;
+}
+
+/** « 2 jours tenus sur 4 » : le cap de la semaine, en un fait. */
+export const capText = (c: { held: number; planned: number }): string =>
+  `${daysHeld(c.held)} sur ${c.planned}`;
+
+/** « Décembre : 5 jours tenus », compté du 1er à aujourd'hui. */
+export function heldMonthText(month: number, date: string): string {
+  const name = monthName(date.slice(0, 7));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} : ${daysHeld(month)}`;
 }

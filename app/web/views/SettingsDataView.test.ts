@@ -140,8 +140,17 @@ describe("SettingsDataView", () => {
       expect(primaries).toHaveLength(1);
       expect(primaries[0]!.attributes("data-testid")).toBe("confirm-import");
       expect(primaries[0]!.text()).toBe("Confirmer");
-      const cards = w.findAll("section > div");
-      expect(cards[0]!.attributes("data-testid")).toBe("received");
+      // Groupes titrés, sur surface, comme l'écran Paramètres ; le fichier reçu vient en premier.
+      const groups = w.findAll("section > section");
+      expect(groups.map((g) => g.attributes("data-testid"))).toEqual([
+        "received",
+        "group-seances",
+        "group-journal",
+      ]);
+      for (const g of groups) {
+        expect(g.get("h2").classes()).toContain("section-label");
+        expect(g.find(".bg-surface").exists()).toBe(true);
+      }
       await w.get("[data-testid=cancel-import]").trigger("click");
       expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
     });

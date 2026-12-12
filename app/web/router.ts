@@ -6,11 +6,10 @@ import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
+import ExerciceView from "@/views/ExerciceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import SettingsView from "@/views/SettingsView.vue";
 import SettingsDataView from "@/views/SettingsDataView.vue";
-import SettingsPrefsView from "@/views/SettingsPrefsView.vue";
-import SettingsPrintView from "@/views/SettingsPrintView.vue";
 import ProgrammeView from "@/views/ProgrammeView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintDay from "./print/PrintDay.vue";
@@ -25,7 +24,8 @@ export function makeRouter(history: RouterHistory): Router {
   const router = createRouter({
     history,
     routes: [
-      { path: "/", name: "home", component: HomeView },
+      // `meta.nav` : page de premier niveau, avec la navigation du bas.
+      { path: "/", name: "home", component: HomeView, meta: { nav: true } },
       { path: "/seance/:slug", name: "seance", component: SeanceView },
       {
         path: "/seance/:slug/go",
@@ -41,13 +41,16 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
       { path: "/calendrier", name: "calendar", component: CalendarView },
       { path: "/autre", name: "autre", component: OtherView },
-      { path: "/seances", name: "seances", component: SeancesView },
+      { path: "/exercices", name: "seances", component: SeancesView, meta: { nav: true } },
+      { path: "/seances", redirect: { name: "seances" } },
+      { path: "/exercice/:slug", name: "exercice", component: ExerciceView },
       { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", redirect: { name: "calendar" } },
-      { path: "/parametres", name: "settings", component: SettingsView },
+      { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
       { path: "/parametres/donnees", name: "data", component: SettingsDataView },
-      { path: "/parametres/reglages", name: "settings-prefs", component: SettingsPrefsView },
-      { path: "/parametres/impression", name: "settings-print", component: SettingsPrintView },
+      // Lot 14d : réglages et impression tiennent dans l'écran Paramètres.
+      { path: "/parametres/reglages", redirect: { name: "settings" } },
+      { path: "/parametres/impression", redirect: { name: "settings" } },
       // Le partage Android arrive ici avec `?shared=…` : la requête suit.
       { path: "/donnees", redirect: (to) => ({ name: "data", query: to.query }) },
       {

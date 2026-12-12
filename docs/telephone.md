@@ -25,36 +25,43 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 
 ## L'accueil : une carte pour le jour
 
-En haut, la date en un seul lien (« Lundi 7 décembre › »), puis la bande de la semaine (une icône de type par jour, le jour
-choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; la date en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
-du jour (icône, nom, « 35 min · 9 exercices · matériel »). Elle n'a qu'un bouton plein.
+En haut, la date et un bouton « Calendrier », puis la bande de la semaine (une icône de type par jour, le jour
+choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; le bouton en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
+du jour (illustration, nom, « 35 min · matelas »). Elle n'a qu'un bouton plein, orange, et garde
+la même forme une fois la séance faite ou arrêtée.
 
 | État de la carte | Bouton plein | Gestes dessous |
 | --- | --- | --- |
-| Prévue | « Commencer » (activité : « C'est fait ») | « Pas aujourd'hui », « Autre chose » (le titre de la carte, avec un chevron, ouvre la séance) |
+| Prévue | « Commencer » : ouvre la fiche de la séance, d'où on la lance (activité : « C'est fait ») | ⇄ « Modifier » (le titre de la carte, avec un chevron, ouvre aussi la séance) |
 | En cours | « Reprendre » | |
-| Faite (carte inversée) : « Faite · 32 min · 9 exercices sur 9 » | | « Ajouter une note » |
-| Arrêtée : « Arrêtée · 12 min · 4 exercices sur 9 » | « Reprendre à l'exercice 5 » | « Ajouter une note » |
-| Pas aujourd'hui (barrée) | | « Finalement, je la fais » |
+| Faite : « Faite · 32 min » | | « Ajouter une note » |
+| Arrêtée : « Arrêtée · 4 sur 9 » | « Reprendre » | « Ajouter une note » |
+| Pas aujourd'hui ou reportée (atténuée) | | ⇄ « Modifier » |
 | Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
 | Rien de prévu | | « Autre chose » |
 
+**Modifier** (⇄) est le seul bouton pour changer d'avis. Il ouvre une feuille de trois choix : « Reporter à demain » (ou « Reporter à <jour> » : le premier jour libre de la semaine ; absent s'il n'y en a pas), « Changer de séance » (la liste « Autre chose ») et « Pas aujourd'hui ». Sur une séance retirée ou reportée, la même feuille propose « Remettre aujourd'hui » à la place de « Pas aujourd'hui ».
+
 Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 
-- **Pas aujourd'hui** : un tap, aucune question. La carte reste, barrée ; « Finalement, je la fais »
-  efface le geste. Le jour n'est jamais « manqué ». Si l'élément remplacé peut aller plus tard dans
-  la semaine, une ligne propose « La mettre <jour> » ; « <Jour> est libre » dit pourquoi.
-- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. « Pas aujourd'hui » est un bouton à contour, « Autre chose » un lien souligné. La date en tête de l'accueil ouvre le calendrier.
+- **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, atténuée ; « Modifier » →
+  « Remettre aujourd'hui » efface le geste, « Reporter à <jour> » la place au premier jour libre de
+  la semaine. Le jour n'est jamais « manqué ».
+- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. Le bouton « Calendrier » est en tête de l'accueil.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
-- Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Chaque jour » (séances
+- Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Bonus » (séances
   marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
-  titre entier sur deux lignes au plus, bascule « Fait » (retap sur « Fait » pour défaire). Puis la
-  **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), « Fait » (bandeau « Annuler » pendant 6 s). Pas de
-  minuteur ; c'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
+  une séance avec des étapes porte un ▶ : la rangée ouvre sa fiche, avec « Commencer » et « Déjà
+  fait » (noté sans la dérouler ; bandeau « Annuler » pendant 6 s à l'accueil). Une fois faite, la
+  rangée montre « Fait » ; un tap dessus défait. Une activité non guidée garde la bascule « Fait ».
+  Puis la **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), ▶ vers
+  sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour.
-- Pied collant : **Programme**, **Séances** et **Paramètres** (**Données** : import, export ;
-  **Réglages** ; **Impression**). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
+- Navigation du bas : **Accueil**, **Exercices** et **Paramètres** (un seul écran en groupes :
+  **Téléphone** — importer, exporter, vers la page Données ; **Séance** — son, vibration, minuteur,
+  ajuster les doses, conseils ; **Affichage** — thème ; **Impression** — fiches séance, calendrier
+  du mois, fiche du jour). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
   de repli « Plus » ; chaque écran a un lien de retour en tête (« Accueil », ou « Retour » vers
   la page du jour quand une séance ou « Autre chose » est ouverte pour un autre jour).
 
@@ -76,23 +83,34 @@ activité**. La puce **★ Favoris** filtre.
 
 ## Les séances
 
-« Séances » (pied de l'accueil) : la bibliothèque, par groupes de type, avec les favoris. Un tap
-ouvre la séance. Le calendrier s'ouvre par la date de l'accueil, les données sont sous Paramètres.
+Onglet « Exercices » : les rangées **Programme** (s'il y en a un) et **Suivi** (« 3 jours tenus sur
+4 cette semaine », vers le calendrier), puis les **Séances** en grille
+illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
+viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
+par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ), en lecture seule.
+
+La fiche d'une séance montre sa couverture, trois repères (durée, exercices, matériel), les étapes
+par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle se lit sans
+« Commencer ». Le calendrier s'ouvre par le bouton en tête de l'accueil ou par « Suivi », les données sont sous Paramètres.
 
 ## Le calendrier
 
-« Séances » → « Calendrier » (ou la date en tête de l'accueil). Deux vues, **Mois** et **Liste**
-(choisies par les deux boutons du haut) :
+Le bouton calendrier en tête de l'accueil, ou « Suivi » dans Exercices. Une seule page :
 
-- **Mois** : les semaines en lignes, du début du programme à sa fin (douze semaines de marge au
-  plus de chaque côté), la semaine en cours amenée à l'écran. Chaque jour porte l'icône de son
-  élément principal : pastille pleine = fait, contour = prévu, contour tireté = pas ce jour-là,
-  rien = rien de prévu. Un jour passé sans rien n'est jamais « manqué ». Un tap ouvre la page du
-  jour.
-- **Liste** : « À venir » (les deux prochaines semaines), « Aujourd'hui », puis « Fait », du plus
-  récent au plus ancien.
+- **Cette semaine** (s'il y a un programme) : « 3 jours tenus sur 4 prévus », une barre d'un segment
+  par jour prévu, et « Et 1 jour en plus » pour un jour tenu hors programme. Ni série, ni badge.
+- **Le mois** : son nom à gauche, ‹ et › à droite (d'un mois à l'autre, du début du programme à sa fin, douze
+  semaines de marge au plus de chaque côté). Les jours sont des tuiles ; aujourd'hui est la tuile
+  inversée. Chaque jour porte l'icône de son élément principal : pastille pleine = fait, contour =
+  prévu, contour tireté = pas ce jour-là, rien = rien de prévu. Un jour passé sans rien n'est
+  jamais « manqué ». Un tap ouvre la page du jour.
+- **À venir** : les sept prochaines lignes ; « Voir la suite » montre le reste.
+- **Fait** : du plus récent au plus ancien.
+- Sur un autre mois, ces listes sont celles de ce mois : un mois passé ne montre que « Fait »,
+  un mois à venir que ses jours prévus.
+- Sur un mois passé, la régularité en une phrase (« 5 jours tenus en novembre »), puis « Voir le programme »
+  (semaine en cours, objectif) vers la page Programme.
 
-Une ligne en tête rappelle le programme (objectif, semaine) et mène à la page Programme.
 
 ## La page d'un jour
 
@@ -101,10 +119,13 @@ l'accueil, avec les gestes qui ont du sens pour ce jour.
 
 | Jour | Gestes |
 | --- | --- |
-| Passé, prévu | « Je l'ai faite » (déclarée à cette date), « Pas faite », « Autre chose » (le titre de la carte ouvre la séance) |
-| À venir, prévu | « Pas ce jour-là » (« Ne change que ce jour. »), « Autre chose » |
-| Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; « Pas faite finalement » pour une séance déclarée |
-| Pas ce jour-là | « Finalement, je la fais » |
+| Passé, prévu | « Je l'ai faite » (déclarée à cette date), ⇄ « Modifier » : « Changer de séance », « Pas faite » (le titre de la carte ouvre la séance) |
+| À venir, prévu | « Modifier » : « Reporter… », « Changer de séance », « Pas ce jour-là » (« Ne change que ce jour. ») ; pas de « Commencer » |
+| Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; pour une séance déclarée, « Modifier » : « Marquer non faite » |
+| Pas ce jour-là | « Modifier » : « Reporter… » (jour à venir), « Changer de séance », « Remettre ce jour-là » |
+
+Le bouton « Imprimer » de ce jour est une option : Paramètres → Impression → « Bouton « Imprimer »
+sur chaque jour » (décoché par défaut).
 
 Sous la carte, « Aussi ce jour-là » : les autres séances et activités faites ce jour. Hors
 programme (avant le début, après la fin), la page ne montre que ce qui a été fait.
@@ -125,36 +146,44 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 ## Faire une séance
 
 1. Accueil : la carte du jour, puis « Commencer ».
-2. Une étape à la fois, une seule action principale (« Démarrer », « Série faite », « Pause »,
-   « Passer le repos »). En haut, la frise des étapes et où l'on en est ; à droite, **ⓘ**
-   (consignes, conseils de l'étape et « Ajouter une note ») et **☰** (le menu). Puis la posture,
-   aussi grande que possible, et le minuteur. L'écran reste allumé ; son et vibration marquent la
-   fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible, et
-   « À suivre : » aussi.
+2. Une étape à la fois. En haut : **ⓘ** (consignes, conseils de l'étape et « Ajouter une note »),
+   la phase et la position (« Corps · 2 / 5 »), **☰** (le menu), puis la frise des étapes. Au
+   milieu : la posture sur sa plaque claire, le nom de l'exercice, sa dose et une consigne (les
+   autres sous ⓘ), puis le minuteur en grands chiffres avec une fine barre qui se vide (ou le
+   nombre de répétitions), et « Série 1 sur 3 » ; pour un exercice par côté, « Côté gauche · puis
+   droit ». Avant « Démarrer », la durée d'une étape minutée s'affiche déjà, atténuée. Sans posture, pas de plaque : les consignes
+   prennent la place. Sur un petit écran, c'est l'image qui rétrécit, jamais le minuteur.
+   En bas : un seul bouton plein (« Démarrer », « Série faite », « Pause », « Reprendre »,
+   « Fin du repos » au repos) et, dessous, trois actions de texte : « Retour » (exercice précédent),
+   « Pause » ou « Refaire » (reprendre l'exercice en cours depuis sa première série ; « Pause »
+   quand le bouton plein ne l'est pas déjà), « Passer ». L'écran reste allumé ; son et vibration
+   marquent la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible,
+   juste au-dessus du bouton.
 3. **Passer** : un tap, sans raison. L'étape suivante démarre et un bandeau « Passé : <exercice> »
    offre « Annuler » (retour sur l'étape) et « Note » (un mot, la douleur si on veut). Le bandeau
    part à l'action suivante.
-4. **Repos** : « Passer le repos » en bouton plein, « −15 s » et « +15 s » dessous.
+4. **Repos** : les chiffres du repos, « −15 s » et « +15 s », puis la carte « Ensuite » (la série
+   ou l'exercice qui vient, avec sa posture en petit et sa dose). « Fin du repos » en bouton plein.
 5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
    on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
-6. **Menu ☰** : « Ajuster la dose », « Exercice précédent », son et vibration, « Arrêter la
-   séance » (ce qui est fait est gardé).
+6. **Menu ☰** : son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
+   la dose » si « Ajuster les doses sur le téléphone » est allumé dans Paramètres.
 7. Fin de séance : pas d'écran de fin ; la séance s'écrit au journal et l'accueil montre la carte
    faite (« Ajouter une note » pour la douleur ou un mot).
 
-**Ajuster la dose** (☰ pendant la séance, ou « Ajuster » sur la vue de la séance) : « Cette fois »
+**Ajuster la dose** (☰ pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est allumé dans Paramètres, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
 (par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
 tant que le programme ne change pas cette dose). « Rétablir la dose prévue » efface l'ajustement
 qui s'applique.
 
 **Arrêter et reprendre** : une séance arrêtée est écrite telle quelle ; la carte du jour dit
-« Arrêtée · 12 min · 4 exercices sur 9 » et propose « Reprendre à l'exercice 5 ». Une séance
+« Arrêtée · 4 sur 9 » et propose « Reprendre ». Une séance
 laissée ouverte (appli fermée) est retrouvée en cours le jour même, écrite seule un autre jour.
 
 ## Un imprévu
 
-Pas le temps, fatigue, douleur : à l'accueil, « Pas aujourd'hui » (un tap, sans raison) ou « Autre
-chose » ; voir plus haut. Pendant une séance : « Arrêter la séance » dans ☰. Le programme et le
+Pas le temps, fatigue, douleur : à l'accueil, ⇄ « Modifier » : « Reporter », « Changer de
+séance » ou « Pas aujourd'hui » (sans raison) ; voir plus haut. Pendant une séance : « Arrêter la séance » dans ☰. Le programme et le
 bundle ne changent jamais ; seul le journal garde la trace, sans culpabilité.
 
 Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une
@@ -162,7 +191,7 @@ séance décalée dont la séance a disparu du bundle ne s'affiche simplement pl
 
 Les conseils s'affichent sur une ligne, à leur ancre : dans l'écran de l'exercice pour un conseil
 d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup pendant un
-minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres → Réglages : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
+minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
 restent toujours affichés.
 
 ## Exporter le journal
@@ -175,9 +204,12 @@ les coller dans un carnet. Sur l'ordinateur,
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).
 
-Son et vibration se règlent dans le même écran (« Réglages »), ainsi que l'affichage :
+Son et vibration se règlent dans Paramètres (groupe « Séance », des bascules), le thème dans le groupe « Affichage » :
 Système (par défaut), Sombre ou Clair. Un seul thème, « Studio calme », aux encres franches pour
 rester lisible en plein jour.
+
+« Minuteur » : **Chiffres** (par défaut : grands chiffres et fine barre) ou **Anneau** (les
+chiffres dans un anneau qui se vide). Le reste de l'écran de séance ne change pas.
 
 Le choix est gardé sur le téléphone et appliqué dès l'ouverture ; la couleur de la barre du
 navigateur suit.

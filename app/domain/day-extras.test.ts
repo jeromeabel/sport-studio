@@ -95,6 +95,21 @@ describe("dailyRows", () => {
   });
 });
 
+describe("durée des rangées (lot 14a)", () => {
+  test("séance avec `minutes` : la rangée la porte, la pause la met devant son compte", () => {
+    const b = withSeances([
+      seance("matin", { daily: true, minutes: 15 }),
+      seance("pause-a", { quick: true, minutes: 5 }),
+    ]);
+    const a = { bundle: b, entries: [], date: DAY, today: DAY };
+    expect(dailyRows(a)[0]).toMatchObject({ slug: "matin", minutes: 15 });
+    expect(pauseRows(a)[0]).toMatchObject({ minutes: 5, label: "5 min · 0 aujourd'hui" });
+    expect(
+      pauseRows({ ...a, entries: [declared(DAY, "pause-a", "p1")], today: NEXT })[0],
+    ).toMatchObject({ label: "5 min · 1" });
+  });
+});
+
 describe("pauseRows", () => {
   test("aujourd'hui : toutes les quick, label « 0 aujourd'hui », interactive", () => {
     const rows = pauseRows(base);

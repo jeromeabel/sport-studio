@@ -4,6 +4,7 @@ import { adjustFields, adjustPreview, applyValues, type AdjustKey } from "../../
 import type { Dose } from "../../domain/schema";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import SheetHandle from "./SheetHandle.vue";
 import Stepper from "./Stepper.vue";
 
 const open = defineModel<boolean>("open", { required: true });
@@ -61,6 +62,7 @@ const result = computed(() => applyValues(props.planned, values.value));
       data-testid="adjust-sheet"
       class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-4 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
+      <SheetHandle />
       <DialogTitle>Ajuster : {{ label }}</DialogTitle>
       <DialogDescription v-if="scoped"
         >Pour cette séance, ou aussi les prochaines fois.</DialogDescription

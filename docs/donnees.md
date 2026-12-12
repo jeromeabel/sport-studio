@@ -92,7 +92,7 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 
 ## Séance (`data/seances/<slug>.md`)
 
-Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : « Chaque jour », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
+Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : section « Bonus », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
 remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `cardio` | `equilibre`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
 compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Au
@@ -391,7 +391,8 @@ l'export, mais sa note reste dans `data/journal/` : la supprimer à la main.
 { "backupDir": "/media/disque/sport", "phoneDir": "mtp://…/Download", "sharePort": 8765 }
 ```
 
-- `backupDir` : requis par `pnpm backup` ;
+- `backupDir` : dossier des archives de `pnpm backup` (disque externe de préférence) ; sans lui,
+  `~/Sauvegardes/sport-studio`, créé au besoin, donc sur le même disque que `data/` ;
 - `phoneDir` : URI gio du dossier `Download` du téléphone, si la détection automatique échoue ;
 - `sharePort` : port de `pnpm share` (8765 par défaut).
 
@@ -416,7 +417,7 @@ La semaine affichée se calcule depuis `start` : `semaine = (jours écoulés ÷ 
 | `pnpm send`                     | Compile puis copie le bundle vers `Download/SportStudio/bundle.zip` du téléphone (USB, MTP via `gio`) ; téléphone absent → « copie à la main » |
 | `pnpm pull`                     | Fusionne les `journal-*.json` de `Download/` et `Download/SportStudio/` du téléphone dans `data/journal/` ; ne supprime rien sur le téléphone ; un export refusé n'arrête pas les suivants |
 | `pnpm share`                    | Compile puis sert, sur l'IP du réseau local, une page (QR dans le terminal) : télécharger le bundle, déposer le journal ; URL à jeton secret ; Ctrl-C ou 15 min sans échange pour arrêter |
-| `pnpm backup`                   | Archive `data/` (sans `data/build/`) en `sport-data-AAAA-MM-JJ-HHMMSS.tar.gz` (droits 600) vers `backupDir`, chemin absolu hors du dépôt ; dossier absent → refus |
+| `pnpm backup`                   | Archive `data/` (sans `build/`, `captures/` ni `pdf/`, refaits par une commande) en `sport-data-AAAA-MM-JJ-HHMMSS.tar.gz` (droits 600) vers `backupDir`, chemin absolu hors du dépôt ; `backupDir` réglé mais absent → refus ; pas réglé → `~/Sauvegardes/sport-studio` |
 
 Le corps d'une note publiée par `exo:publish` devient public : le relire avant de commiter.
 

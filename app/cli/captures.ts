@@ -1,8 +1,9 @@
 /**
- * Captures d'écran de l'appli à 360×640 et 412×915, en sombre et en clair, pour la revue à l'œil.
+ * Captures d'écran de l'appli à 360×640, 412×915 et 1440×900, en sombre, pour la revue à l'œil.
  *
  *   pnpm captures            bundle réel (data/build/bundle.zip), date du jour
  *   pnpm captures --demo     studio fictif (app/demo/studio), lundi 2026-11-30
+ *   pnpm captures --clair    le thème clair en plus (les deux thèmes)
  *   pnpm captures --bundle chemin.zip --date 2026-12-01T09:00 --url http://127.0.0.1:4173/sport-studio/
  *
  * Sortie : data/captures/<horodatage>/ (gitignoré : les captures montrent des données perso),
@@ -23,13 +24,14 @@ const MAX_PLAYER_ACTIONS = 60;
 const { values: args } = parseArgs({
   options: {
     demo: { type: "boolean", default: false },
+    clair: { type: "boolean", default: false },
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
   },
 });
 
-const combos = captureCombos();
+const combos = captureCombos({ light: args.clair });
 const root = process.cwd();
 
 const zip = await loadBundleZip({
@@ -83,6 +85,38 @@ async function audit(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * Lecteur (lot 14c) : le minuteur et le bouton principal tiennent à l'écran sans défiler, et le
+ * milieu ne déborde pas (la plaque de la posture cède la place).
+ */
+async function auditPlayer(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    // Pas de fonction nommée ici : le code passé au navigateur n'a pas les aides du compilateur.
+    for (const [sel, name] of [
+      ["[data-testid=primary]", "bouton principal"],
+      ["[data-testid=timer]", "minuteur"],
+      ["[data-testid=reps]", "répétitions"],
+      ["[data-testid=actions]", "rangée d'actions"],
+      ["[data-testid=caution]", "avertissement de prudence"],
+    ] as const) {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) {
+        out.push(
+          `${name} hors de l'écran (${Math.round(r.top)}–${Math.round(r.bottom)} px sur ${innerHeight})`,
+        );
+      }
+    }
+    const stage = document.querySelector<HTMLElement>("[data-testid=stage]");
+    if (stage && stage.scrollHeight > stage.clientHeight + 1) {
+      out.push(`le milieu du lecteur défile (${stage.scrollHeight} px pour ${stage.clientHeight})`);
+    }
+    return out;
+  });
+}
+
 async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCombo) {
   const dir = join(outDir, combo);
   await mkdir(dir, { recursive: true });
@@ -117,6 +151,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await page.screenshot({ path: file, fullPage, animations: "disabled" });
     shots.push({ combo, name, file });
     for (const f of await audit(page)) note(`${name} : ${f}`);
+    if (name.startsWith("lecteur")) for (const f of await auditPlayer(page)) note(`${name} : ${f}`);
   };
   const step = async (name: string, fn: () => Promise<void>) => {
     try {
@@ -154,10 +189,6 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   await step("paramètres", async () => {
     await go("/parametres");
     await shot("parametres");
-    await go("/parametres/reglages");
-    await shot("parametres-reglages");
-    await go("/parametres/impression");
-    await shot("parametres-impression");
   });
 
   await step("accueil, avant", async () => {
@@ -166,22 +197,39 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   });
 
   await step("accueil, pas aujourd'hui", async () => {
-    await page.getByRole("button", { name: "Pas aujourd'hui", exact: true }).click();
+    // Lot 14b : un seul contrôle « Modifier » (⇄), les choix en feuille.
+    await page.getByTestId("card-modify").click();
+    await page.getByTestId("modify-sheet").waitFor({ timeout: 5000 });
+    await shot("accueil-modifier", false);
+    await page.getByTestId("modify-drop").click();
     await shot("accueil-pas-aujourdhui");
     // Défait : les passes suivantes repartent d'un jour prévu.
-    await page.getByRole("button", { name: "Finalement, je la fais", exact: true }).click();
+    await page.getByTestId("card-modify").click();
+    await page.getByTestId("modify-sheet").waitFor({ timeout: 5000 });
+    await shot("accueil-remettre", false);
+    await page.getByTestId("modify-restore").click();
     await settle();
   });
 
   await step("autre chose", async () => {
-    await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+    await page.getByTestId("card-modify").click();
+    await page.getByTestId("modify-change").click();
     await page.getByTestId("choice").first().waitFor({ timeout: 5000 });
     await shot("autre-chose");
   });
 
   await step("séances", async () => {
-    await go("/seances");
-    await shot("seances");
+    await go("/exercices");
+    await shot("exercices");
+    // Fiche d'un exercice du catalogue : premier groupe déplié, premier exercice.
+    const group = page.getByTestId("exo-group").first();
+    if (await group.isVisible()) {
+      await group.locator("summary").click();
+      await shot("exercices-catalogue");
+      await group.getByTestId("exo-link").first().click();
+      await page.waitForURL(/exercice\//, { timeout: 5000 });
+      await shot("exercice");
+    }
   });
 
   await step("programme", async () => {
@@ -216,6 +264,12 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       if (!(await start.isVisible())) throw new Error("pas de « Commencer » sur la séance");
     }
     await start.click();
+    await settle();
+    // Lot 14b : « Commencer » de l'accueil ouvre la fiche ; la séance part de la fiche.
+    if (!(await page.getByTestId("player").isVisible())) {
+      await shot("seance-du-jour");
+      await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
+    }
     await page.getByTestId("player").waitFor({ timeout: 5000 });
     await shot("lecteur-debut", false);
 
@@ -228,6 +282,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     let skipShown = false;
     let menuShown = false;
     let stopped = false;
+    let ringShown = false;
 
     for (let i = 0; i < MAX_PLAYER_ACTIONS && (await player.isVisible()); i++) {
       const text = (await primary.isVisible()) ? ((await primary.textContent())?.trim() ?? "") : "";
@@ -251,8 +306,12 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           menuShown = true;
           await openMenu();
           await shot("lecteur-menu", false);
-          await page.getByRole("button", { name: "Ajuster la dose" }).click();
-          await shot("lecteur-ajuster", false);
+          // « Ajuster la dose » n'est au menu qu'avec le réglage « Ajuster les doses ».
+          const adjust = page.getByRole("button", { name: "Ajuster la dose" });
+          if (await adjust.isVisible()) {
+            await adjust.click();
+            await shot("lecteur-ajuster", false);
+          }
           await page.keyboard.press("Escape");
         } else if (menuShown && !stopped) {
           // Arrêter puis reprendre : la carte « Arrêtée » de l'accueil.
@@ -262,8 +321,24 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           await card.waitFor({ timeout: 5000 });
           await settle();
           await shot("accueil-arretee");
-          await page.getByRole("button", { name: /^Reprendre à l'exercice/ }).click();
+          await page.getByRole("button", { name: "Reprendre", exact: true }).click();
           await player.waitFor({ timeout: 5000 });
+          continue;
+        } else if (stopped && !ringShown && text === "Pause") {
+          // Réglage « Minuteur : Anneau » : le même état, relu avec l'anneau, puis remis.
+          ringShown = true;
+          const withTimer = async (style: string | null, name?: string) => {
+            await page.evaluate((v) => {
+              if (v) localStorage.setItem("minuteur", v);
+              else localStorage.removeItem("minuteur");
+            }, style);
+            await page.reload();
+            await player.waitFor({ timeout: 5000 });
+            await settle();
+            if (name) await shot(name, false);
+          };
+          await withTimer("anneau", "lecteur-anneau");
+          await withTimer(null);
           continue;
         }
         // Échap rend le focus au bouton : l'anneau de focus clavier n'a rien à faire à l'écran.
@@ -303,7 +378,8 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
     await step("accueil, activité à la place", async () => {
       await atDay("2026-12-03T09:00:00"); // jeudi : renfo prévu
-      await page.getByRole("button", { name: "Autre chose", exact: true }).click();
+      await page.getByTestId("card-modify").click();
+      await page.getByTestId("modify-change").click();
       await page.getByRole("button", { name: "Ajouter une activité" }).click();
       await page.getByLabel("Nom de l'activité").fill("Footing");
       await page.getByRole("button", { name: "Continuer", exact: true }).click();
@@ -319,21 +395,44 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await shot("jour-passe");
     });
 
+    // Détail d'une entrée : le titre de la carte d'un jour passé et fait y mène.
+    await step("détail d'une entrée", async () => {
+      await go("/jour/2026-11-30");
+      await page.getByTestId("card-title").click();
+      await page.waitForURL(/\/entree\//, { timeout: 5000 });
+      await shot("entree");
+    });
+
     await step("jour à venir", async () => {
       await go("/jour/2026-12-05");
       await shot("jour-futur");
+      await page.getByTestId("card-modify").click();
+      await page.getByTestId("modify-sheet").waitFor({ timeout: 5000 });
+      await shot("jour-futur-modifier", false);
+      await page.keyboard.press("Escape");
+    });
+
+    // Pause et séance « chaque jour » déclarées depuis leur fiche : rangées faites à l'accueil.
+    await step("déjà fait", async () => {
+      await go("/seance/pause-bureau");
+      await page.getByTestId("already-done").click();
+      await page.getByTestId("day-card").waitFor({ timeout: 5000 });
+      await shot("accueil-pause-notee");
     });
   }
 
   await step("calendrier", async () => {
     await go("/calendrier");
     await shot("calendrier");
-    await go("/calendrier?vue=liste");
-    await shot("calendrier-liste");
     const more = page.getByTestId("list-more");
     if (await more.isVisible()) {
       await more.click();
-      await shot("calendrier-liste-suite");
+      await shot("calendrier-suite");
+    }
+    const prev = page.getByTestId("month-prev");
+    if (await prev.isEnabled()) {
+      await prev.click();
+      await shot("calendrier-mois-precedent");
     }
   });
 
@@ -341,6 +440,15 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await go("/parametres/donnees");
     await shot("parametres-donnees-apres");
   });
+
+  // En dernier (l'horloge recule) : la date la plus longue de l'année, en-tête de l'accueil à 360 px.
+  if (args.demo) {
+    await step("accueil, date longue", async () => {
+      await go("/");
+      await atDay("2026-09-30T09:00:00"); // « Mercredi 30 septembre »
+      await shot("accueil-date-longue");
+    });
+  }
 
   await browser.close();
   console.log(`${combo} : ${n} captures`);

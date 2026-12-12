@@ -44,3 +44,27 @@ test("bascule absente sans canToggle, émet toggle sinon", async () => {
   await w.get("button").trigger("click");
   expect(w.emitted("toggle")).toHaveLength(1);
 });
+
+test("ligne de détail (`sub`) sous le titre, seulement si elle est donnée", () => {
+  expect(mountRow({}).find("[data-testid=row-sub]").exists()).toBe(false);
+  const w = mountRow({ sub: "15 min" });
+  expect(w.get("[data-testid=row-sub]").text()).toBe("15 min");
+  expect(w.html()).not.toContain("truncate");
+});
+
+// Lot 14b : séance à étapes, aujourd'hui — ▶ ouvre la fiche ; faite, la bascule « Fait » revient.
+test("`play` : ▶ dans le lien et pas de bascule ; faite : bascule « Fait » pressée, plus de ▶", async () => {
+  const w = mountRow({ to: { name: "s" }, play: true });
+  expect(w.get("a").find("[data-testid=row-play]").exists()).toBe(true);
+  expect(w.find("button").exists()).toBe(false);
+  const done = mountRow({ to: { name: "s" }, play: true, done: true });
+  expect(done.find("[data-testid=row-play]").exists()).toBe(false);
+  expect(done.get("button").attributes("aria-pressed")).toBe("true");
+  await done.get("button").trigger("click");
+  expect(done.emitted("toggle")).toHaveLength(1);
+});
+
+test("sans `play` : pas de ▶ ni de chevron dans le lien", () => {
+  const w = mountRow({ to: { name: "s" } });
+  expect(w.get("a").find("svg").exists()).toBe(false);
+});

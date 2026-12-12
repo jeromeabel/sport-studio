@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
-import { heldCounts, heldLine, isHeldDay } from "./held.ts";
+import { capText, heldCounts, heldLine, heldLineFor, heldMonthText, isHeldDay } from "./held.ts";
 
 // Programme de la fixture : du lundi 2026-11-02, 4 semaines ; lun = renfo (clé), mer = marche.
 const b = bundleFixture;
@@ -156,27 +156,43 @@ describe("heldCounts", () => {
 });
 
 describe("heldLine", () => {
-  test("pluriel, singulier, rien si tout est à zéro", () => {
-    expect(heldLine({ week: 3, month: 11 })).toBe("3 jours tenus cette semaine, 11 ce mois");
-    expect(heldLine({ week: 1, month: 1 })).toBe("1 jour tenu cette semaine, 1 ce mois");
-    expect(heldLine({ week: 0, month: 4 })).toBe("0 jour tenu cette semaine, 4 ce mois");
-    expect(heldLine({ week: 0, month: 0 })).toBeNull();
+  test("pluriel, singulier, rien si tout est à zéro ; le mois est nommé", () => {
+    expect(heldLine({ week: 3, month: 11 }, "2026-12")).toBe(
+      "3 jours tenus cette semaine · 11 en décembre",
+    );
+    expect(heldLine({ week: 1, month: 1 }, "2026-11")).toBe(
+      "1 jour tenu cette semaine · 1 en novembre",
+    );
+    expect(heldLine({ week: 0, month: 4 }, "2026-08")).toBe(
+      "0 jour tenu cette semaine · 4 en août",
+    );
+    expect(heldLine({ week: 0, month: 0 }, "2026-12")).toBeNull();
   });
 });
 
-describe("isHeldDay : activité principale remplacée", () => {
-  test("jour de karaté remplacé par une séance : tenu", () => {
-    const bk: Bundle = {
-      ...b,
-      programme: {
-        ...programmeFixture,
-        schedule: programmeFixture.schedule.map((w) => ({
-          ...w,
-          days: { mar: { items: [{ activity: "karate", label: "Karaté", main: true }] } },
-        })),
-      },
-    };
-    expect(isHeldDay("2026-11-03", [], bk)).toBe(false);
-    expect(isHeldDay("2026-11-03", [seance("2026-11-03", "mixte", "karate")], bk)).toBe(true);
+describe("heldLineFor", () => {
+  const entries = [
+    seance("2026-11-02"),
+    marche("2026-11-04"),
+    seance("2026-12-01", "mixte"),
+    marche("2026-12-09"),
+  ];
+  const a = { bundle: b, entries, today: "2026-12-10" };
+  test("mois courant (ou aucun) : la semaine et le mois", () => {
+    expect(heldLineFor(a)).toBe("1 jour tenu cette semaine · 2 en décembre");
+    expect(heldLineFor({ ...a, month: "2026-12" })).toBe(heldLineFor(a));
   });
+  test("mois passé : ce mois seul ; rien s'il est vide", () => {
+    expect(heldLineFor({ ...a, month: "2026-11" })).toBe("2 jours tenus en novembre");
+    expect(heldLineFor({ ...a, month: "2026-10" })).toBeNull();
+  });
+  test("mois à venir : rien", () => {
+    expect(heldLineFor({ ...a, month: "2027-01" })).toBeNull();
+  });
+});
+
+test("cap de la semaine et mois en toutes lettres", () => {
+  expect(capText({ held: 0, planned: 4 })).toBe("0 jour tenu sur 4");
+  expect(capText({ held: 2, planned: 4 })).toBe("2 jours tenus sur 4");
+  expect(heldMonthText(5, "2026-12-10")).toBe("Décembre : 5 jours tenus");
 });

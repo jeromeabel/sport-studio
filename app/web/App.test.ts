@@ -29,9 +29,34 @@ describe("App", () => {
     expect(w.find("header").exists()).toBe(false);
   });
 
-  test("plus de barre du bas", async () => {
-    const w = await mountAt("/donnees");
-    expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
+  // Lot 14a : la navigation du bas revient, sur les trois pages de premier niveau seulement
+  // (elle reprend les liens de l'ancien pied de l'accueil : Séances → Exercices, Paramètres).
+  test("navigation du bas : à l'accueil, aux exercices et aux paramètres", async () => {
+    for (const path of ["/", "/exercices", "/parametres"]) {
+      const w = await mountAt(path);
+      const nav = w.get('nav[aria-label="Navigation principale"]');
+      expect(nav.findAll("a").map((a) => a.text())).toEqual(["Accueil", "Exercices", "Paramètres"]);
+      expect(nav.classes()).toEqual(
+        expect.arrayContaining(["sticky", "bottom-0", "bg-background"]),
+      );
+      expect(nav.findAll('[aria-current="page"]')).toHaveLength(1);
+      w.unmount();
+    }
+  });
+
+  test("pas de navigation du bas sur une page de détail", async () => {
+    for (const path of ["/donnees", "/calendrier", "/parametres/donnees", "/autre"]) {
+      const w = await mountAt(path);
+      expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
+      w.unmount();
+    }
+  });
+
+  test("/seances redirige vers /exercices", async () => {
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/seances");
+    expect(router.currentRoute.value.path).toBe("/exercices");
+    expect(router.currentRoute.value.name).toBe("seances");
   });
 
   test("studio : pas d'en-tête de la PWA au-dessus de la navigation du studio", async () => {

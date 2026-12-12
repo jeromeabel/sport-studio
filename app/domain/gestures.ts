@@ -1,9 +1,7 @@
 import type { Bundle } from "./bundle.ts";
-import { DAY_NAMES } from "./home.ts";
 import { buildImprevuEntry, moveTargets } from "./imprevu.ts";
 import type { ActivityEntry, ImprevuEntry, JournalEntry, Pain, SeanceEntry } from "./journal.ts";
 import type { Activity } from "./schema.ts";
-import { dayOf } from "./week.ts";
 
 type Ctx = { date: string; seance: string; programme?: string; week?: number; now?: string };
 const ctx = (a: Ctx) => ({
@@ -19,18 +17,15 @@ export function dropEntry(a: Ctx): ImprevuEntry {
   return buildImprevuEntry({ ...ctx(a), option: { choice: "dropped", label: "Laisser tomber" } });
 }
 
-/** Premier jour libre où décaler la séance, avec les textes de la suggestion ; sinon `null`. */
-export function moveSuggestion(a: {
+/** Premier jour libre où reporter la séance ; aucun → `undefined`. */
+export function firstFreeDay(a: {
   bundle: Bundle;
   date: string;
   today: string;
   seance: string;
   entries: JournalEntry[];
-}): { to: string; text: string; action: string } | null {
-  const to = moveTargets(a)[0];
-  if (to === undefined) return null;
-  const name = DAY_NAMES[dayOf(to)];
-  return { to, text: `${name} est libre`, action: `La mettre ${name.toLowerCase()}` };
+}): string | undefined {
+  return moveTargets(a)[0];
 }
 
 export function moveEntry(a: Ctx & { to: string }): ImprevuEntry {

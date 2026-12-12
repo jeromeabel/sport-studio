@@ -160,7 +160,9 @@ const click = async (el: Element | null | undefined) => {
   await flushPromises();
 };
 
-const where = () => w.get("[data-testid=where]").text();
+/** Position (« Phase · n / N ») et nom de l'exercice, lus à l'écran. */
+const where = () =>
+  `${w.get("[data-testid=where]").text()} · ${w.get("[data-testid=name]").text()}`;
 const tap = async (sel: string) => {
   await w.get(sel).trigger("click");
   await flushPromises();
@@ -226,16 +228,14 @@ describe("lecteur sans séance en cours", () => {
 });
 
 describe("écran du lecteur", () => {
-  test("en-tête « n/N · exercice », sans nom de phase ; étiquette de série si plusieurs", async () => {
+  test("en-tête « Phase · n / N », nom de l'exercice en titre ; « Série n sur N » si plusieurs", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    expect(where()).toBe("1/3 · Pompes");
-    expect(w.text()).not.toContain("Corps");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("1/3");
-    expect(
-      w.get("[data-testid=posture]").element.contains(w.get("[data-testid=set-tag]").element),
-    ).toBe(true);
+    expect(w.get("[data-testid=where]").text()).toBe("Corps · 1 / 3");
+    expect(w.get("h1[data-testid=name]").text()).toBe("Pompes");
+    expect(where()).toBe("Corps · 1 / 3 · Pompes");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 3");
     await skip();
-    expect(where()).toBe("2/3 · Squats");
+    expect(where()).toBe("Corps · 2 / 3 · Squats");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false);
   });
 
@@ -248,13 +248,44 @@ describe("écran du lecteur", () => {
     expect(w.find("[aria-label='Menu de la séance']").exists()).toBe(true);
   });
 
-  test("☰ « Exercice précédent » : 3/3 → 2/3", async () => {
+  test("« Retour » : 3/3 → 2/3 ; plus d'« Exercice précédent » dans ☰", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();
     await skip();
-    expect(where()).toBe("3/3 · Garde");
-    await menu("Exercice précédent");
-    await vi.waitFor(() => expect(where()).toBe("2/3 · Squats"));
+    expect(where()).toBe("Corps · 3 / 3 · Garde");
+    await tap("[data-testid=action-back]");
+    await vi.waitFor(() => expect(where()).toBe("Corps · 2 / 3 · Squats"));
+    await tap("[aria-label='Menu de la séance']");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=player-menu]")).not.toBeNull(),
+    );
+    expect(document.querySelector("[data-testid=player-menu]")!.textContent).not.toContain(
+      "Exercice précédent",
+    );
+  });
+
+  test("☰ « Ajuster la dose » : absent par défaut, présent avec le réglage", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await tap("[aria-label='Menu de la séance']");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=player-menu]")).not.toBeNull(),
+    );
+    expect(document.querySelector("[data-testid=player-menu]")!.textContent).not.toContain(
+      "Ajuster la dose",
+    );
+    expect(document.querySelector("[data-testid=player-menu]")!.textContent).toContain(
+      "Arrêter la séance",
+    );
+    w.unmount();
+    document.body.innerHTML = "";
+    localStorage.setItem("ajuster-doses", "true");
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await tap("[aria-label='Menu de la séance']");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=player-menu]")!.textContent).toContain(
+        "Ajuster la dose",
+      ),
+    );
   });
 
   test("☰ : Son et Vibration basculent (aria-pressed)", async () => {
@@ -330,7 +361,7 @@ describe("arrêter", () => {
   test("☰ « Arrêter la séance » à 2/3 : entrée arrêtée, séance gardée en pause, accueil", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();
-    expect(where()).toBe("2/3 · Squats");
+    expect(where()).toBe("Corps · 2 / 3 · Squats");
     await menu("Arrêter la séance");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
     const [e] = await seances();
@@ -369,7 +400,7 @@ describe("arrêter", () => {
     await router.push("/seance/leger/go");
     await vi.waitFor(() => expect(w.find("[data-testid=where]").exists()).toBe(true));
     await flushPromises();
-    expect(where()).toBe("2/2 · Souffle");
+    expect(where()).toBe("Corps · 2 / 2 · Souffle");
     // Arrêtée en pause (la coupure ne compte pas) : « Reprendre », puis la série.
     expect(w.get("[data-testid=primary]").text()).toBe("Reprendre");
     await tap("[data-testid=primary]");
@@ -404,10 +435,10 @@ describe("passer, note, ajuster", () => {
   test("« Passer » : bandeau « Passé : Pompes » ; Annuler revient ; une action le retire", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();
-    expect(where()).toBe("2/3 · Squats");
+    expect(where()).toBe("Corps · 2 / 3 · Squats");
     expect(banner().text()).toContain("Passé : Pompes");
     await tap("[data-testid=skip-undo]");
-    expect(where()).toBe("1/3 · Pompes");
+    expect(where()).toBe("Corps · 1 / 3 · Pompes");
     expect(banner().exists()).toBe(false);
     const row = await db.session.get("current");
     expect(row!.state.skipped.every((x) => x === null)).toBe(true);
@@ -446,13 +477,14 @@ describe("passer, note, ajuster", () => {
     expect(pass.getAttribute("data-variant")).toBe("default");
     expect(sheet()!.querySelectorAll('[data-variant="default"]')).toHaveLength(1);
     await click(pass);
-    await vi.waitFor(() => expect(where()).toBe("2/3 · Squats"));
+    await vi.waitFor(() => expect(where()).toBe("Corps · 2 / 3 · Squats"));
     const row = await db.session.get("current");
     expect(row!.state.notes?.[0]).toEqual({ note: "Coude", pain: 5 });
     expect(row!.state.skipped[0]).not.toBeNull();
   });
 
   test("☰ « Ajuster la dose », « Cette fois » : 2 séries maintenant, rien en base", async () => {
+    localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s/go", "[data-testid=where]");
     await menu("Ajuster la dose");
     await vi.waitFor(() =>
@@ -462,12 +494,13 @@ describe("passer, note, ajuster", () => {
     expect(once.checked).toBe(true);
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     await click(document.querySelector("[data-testid=adjust-validate]"));
-    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("1/2"));
+    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2"));
     expect((await db.session.get("current"))!.plan[0]!.dose).toMatchObject({ sets: 2 });
     expect(await db.adjustments.count()).toBe(0);
   });
 
   test("☰ « Ajuster la dose », « Les prochaines fois aussi » : ajustement durable en base", async () => {
+    localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s/go", "[data-testid=where]");
     await menu("Ajuster la dose");
     await vi.waitFor(() =>
@@ -480,10 +513,11 @@ describe("passer, note, ajuster", () => {
     expect(await db.adjustments.toArray()).toMatchObject([
       { seance: "s", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose: { sets: 2 } },
     ]);
-    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
   });
 
   test("☰ « Les prochaines fois aussi » efface le « Cette fois » du jour (comme l'aperçu)", async () => {
+    localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s/go", "[data-testid=where]");
     const store = useAppStore();
     await store.setAdjustment({
@@ -508,6 +542,7 @@ describe("passer, note, ajuster", () => {
   });
 
   test("☰ « Les prochaines fois aussi » à la dose prévue : rien de durable en base", async () => {
+    localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s/go", "[data-testid=where]");
     const store = useAppStore();
     await store.setAdjustment({
@@ -567,7 +602,10 @@ describe("ajustement par étape", () => {
   });
 
   test("Ajuster : feuille, aperçu, Valider écrit ; « ajusté » affiché ; Rétablir efface ; pas sur caution", async () => {
+    // Lot 14b : « Ajuster » de la fiche ne paraît qu'avec le réglage (coupé par défaut).
+    localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s", "[data-testid=step]");
+    localStorage.removeItem("ajuster-doses");
     const buttons = () => w.findAll("[data-testid=adjust]");
     expect(buttons()).toHaveLength(2); // pompes, squats ; pas « garde » (caution)
     await buttons()[0]!.trigger("click");

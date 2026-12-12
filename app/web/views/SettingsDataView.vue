@@ -2,6 +2,7 @@
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { Copy, FolderInput, Share } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { readBundle, summarize, type BundleSummary } from "../../domain/read-bundle";
 import { shareDeps, takeSharedBundle } from "../share-target";
@@ -33,6 +34,11 @@ const fmt = (iso: string) => {
 const plainImport = computed(() => !current.value && !received.value);
 
 const NO_FILE = "Aucun fichier reçu.";
+
+/** Mêmes cartes et rangées que l'écran Paramètres (une action = une rangée, icône à droite). */
+const CARD = "flex flex-col overflow-hidden rounded-2xl bg-surface";
+const ROW =
+  "hover-tint flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2 text-left disabled:cursor-default disabled:text-muted-foreground";
 
 /** Réception du « Partager → Sport Studio » : la requête n'est traitée qu'une fois. */
 let receiving = false;
@@ -153,13 +159,15 @@ async function onPick(e: Event) {
 
     <template v-else>
       <!-- En tête : le résultat du dernier geste, puis le fichier reçu à confirmer. -->
-      <p v-if="notice" role="status" data-testid="notice">{{ notice }}</p>
+      <p v-if="notice" role="status" data-testid="notice" :class="[CARD, 'px-4 py-3']">
+        {{ notice }}
+      </p>
 
-      <div v-if="outcome?.ok" role="status" class="flex flex-col gap-2">
+      <div v-if="outcome?.ok" role="status" :class="[CARD, 'gap-2 p-4']">
         <p class="font-semibold">Séances importées.</p>
         <p>{{ outcome.summary }}</p>
-        <p>Journal conservé.</p>
-        <p v-if="outcome.droppedAdjustments > 0">
+        <p class="text-sm text-muted-foreground">Journal conservé.</p>
+        <p v-if="outcome.droppedAdjustments > 0" class="text-sm text-muted-foreground">
           {{ outcome.droppedAdjustments }}
           {{ outcome.droppedAdjustments > 1 ? "ajustements abandonnés" : "ajustement abandonné" }} :
           la dose a changé.
@@ -168,47 +176,66 @@ async function onPick(e: Event) {
           Voir la semaine
         </Button>
       </div>
-      <div v-else-if="outcome" role="alert" class="flex flex-col gap-2">
+      <div v-else-if="outcome" role="alert" :class="[CARD, 'gap-2 p-4']">
         <p class="font-semibold">Import refusé. Rien n'a été modifié.</p>
         <ul class="list-disc pl-5">
           <li v-for="m in outcome.errors" :key="m">{{ m }}</li>
         </ul>
       </div>
 
-      <div v-if="received" class="flex flex-col gap-2" data-testid="received">
-        <h2 class="text-base font-semibold">Fichier reçu</h2>
-        <p>{{ received.summary.text }}</p>
-        <p class="text-sm text-muted-foreground">
-          Compilé le {{ fmt(received.summary.compiledAt) }}
-        </p>
-        <Button size="primary-action" data-testid="confirm-import" @click="confirmImport">
-          Confirmer
-        </Button>
-        <Button size="xl" variant="outline" data-testid="cancel-import" @click="cancelImport">
-          Annuler
-        </Button>
-      </div>
-
-      <section class="flex flex-col gap-2 border-t border-border pt-3">
-        <h2 class="text-sm font-semibold">Séances</h2>
-        <div v-if="current" data-testid="current-bundle">
-          <p>{{ current.text }}</p>
-          <p class="text-sm text-muted-foreground">Compilé le {{ fmt(current.compiledAt) }}</p>
-          <p v-if="store.importedAt" class="text-sm text-muted-foreground">
-            Importé le {{ fmt(store.importedAt) }}
+      <section v-if="received" class="flex flex-col gap-2" data-testid="received">
+        <h2 class="section-label">Fichier reçu</h2>
+        <div :class="[CARD, 'gap-2 p-4']">
+          <p>{{ received.summary.text }}</p>
+          <p class="text-sm text-muted-foreground">
+            Compilé le {{ fmt(received.summary.compiledAt) }}
           </p>
+          <Button size="primary-action" data-testid="confirm-import" @click="confirmImport">
+            Confirmer
+          </Button>
+          <Button size="xl" variant="outline" data-testid="cancel-import" @click="cancelImport">
+            Annuler
+          </Button>
         </div>
-        <div v-else data-testid="empty">
-          <p>Aucune séance pour l'instant.</p>
-          <ol class="mt-2 list-decimal space-y-1 pl-5">
-            <li>Sur l'ordinateur, lancer <code>pnpm compile</code>.</li>
-            <li>Envoyer <code>bundle.zip</code> au téléphone.</li>
-            <li>Ici, « Importer les séances », ou depuis Fichiers : Partager, Sport Studio.</li>
-          </ol>
+      </section>
+
+      <section class="flex flex-col gap-2" data-testid="group-seances">
+        <h2 class="section-label">Séances</h2>
+        <div :class="[CARD, 'divide-y divide-border']">
+          <div v-if="current" data-testid="current-bundle" class="px-4 py-3">
+            <p>{{ current.text }}</p>
+            <p class="text-sm text-muted-foreground">Compilé le {{ fmt(current.compiledAt) }}</p>
+            <p v-if="store.importedAt" class="text-sm text-muted-foreground">
+              Importé le {{ fmt(store.importedAt) }}
+            </p>
+          </div>
+          <div v-else data-testid="empty" class="px-4 py-3">
+            <p>Aucune séance pour l'instant.</p>
+            <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>Sur l'ordinateur, lancer <code>pnpm compile</code>.</li>
+              <li>Envoyer <code>bundle.zip</code> au téléphone.</li>
+              <li>Ici, « Importer les séances », ou depuis Fichiers : Partager, Sport Studio.</li>
+            </ol>
+          </div>
+          <!-- Déjà des séances (ou un fichier à confirmer) : l'import est une rangée de la carte. -->
+          <button
+            v-if="!plainImport"
+            type="button"
+            :class="ROW"
+            :disabled="store.importing"
+            data-testid="import"
+            @click="input?.click()"
+          >
+            <span class="min-w-0 flex-1">{{
+              store.importing ? "Import en cours…" : "Importer les séances"
+            }}</span>
+            <FolderInput class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
         </div>
+        <!-- Rien encore : c'est le seul geste utile, donc le bouton plein de l'écran. -->
         <Button
-          :size="plainImport ? 'primary-action' : 'xl'"
-          :variant="plainImport ? 'default' : 'outline'"
+          v-if="plainImport"
+          size="primary-action"
           :disabled="store.importing"
           data-testid="import"
           @click="input?.click()"
@@ -225,24 +252,28 @@ async function onPick(e: Event) {
         />
       </section>
 
-      <section class="flex flex-col gap-2 border-t border-border pt-3">
-        <h2 class="text-sm font-semibold">Journal</h2>
-        <Button size="xl" variant="outline" data-testid="export" @click="exportJournal">
-          Exporter le journal
-        </Button>
-        <Button size="xl" variant="outline" data-testid="copy" @click="copyLines">
-          Copier pour le tableau
-        </Button>
+      <section class="flex flex-col gap-2" data-testid="group-journal">
+        <h2 class="section-label">Journal</h2>
+        <div :class="[CARD, 'divide-y divide-border']">
+          <p class="px-4 py-3" data-testid="export-fact">
+            {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
+            {{ lastExportText }}
+          </p>
+          <button type="button" :class="ROW" data-testid="export" @click="exportJournal">
+            <span class="min-w-0 flex-1">Exporter le journal</span>
+            <Share class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+          <button type="button" :class="ROW" data-testid="copy" @click="copyLines">
+            <span class="min-w-0 flex-1">Copier pour le tableau</span>
+            <Copy class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        </div>
         <p v-if="copied" role="status">Copié</p>
         <p v-if="copyFailed" role="alert">Copie impossible.</p>
         <p v-if="exported !== null" role="status" data-testid="exported">
           Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}).
         </p>
         <p v-if="exportError" role="alert">{{ exportError }}</p>
-        <p class="text-sm text-muted-foreground" data-testid="export-fact">
-          {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
-          {{ lastExportText }}
-        </p>
         <p class="text-sm text-muted-foreground">Le journal ne vit que sur ce téléphone.</p>
       </section>
     </template>

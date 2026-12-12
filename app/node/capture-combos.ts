@@ -14,9 +14,9 @@ const SIZES = [
   { width: 1440, height: 900, mobile: false },
 ] as const;
 
-/** Combinaisons schéma × format (un seul thème). */
-export function captureCombos(): CaptureCombo[] {
-  return SCHEMES.flatMap((scheme) =>
+/** Combinaisons schéma × format : sombre seul, le clair en option (`--clair`). */
+export function captureCombos(opts: { light?: boolean } = {}): CaptureCombo[] {
+  return SCHEMES.filter((scheme) => scheme === "dark" || opts.light).flatMap((scheme) =>
     SIZES.map(({ width, height, mobile }) => ({
       scheme,
       width,
