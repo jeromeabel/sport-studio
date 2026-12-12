@@ -92,7 +92,7 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 
 ## Séance (`data/seances/<slug>.md`)
 
-Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : section « Bonus », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
+Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : section « Petits plus », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
 remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `cardio` | `equilibre`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
 compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Au
@@ -155,6 +155,7 @@ blocks:
 | `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
+| `reperes.json`   | repères : `slug` et les champs de la note (absent d'un bundle plus ancien : aucun) |
 | `postures/`      | les PNG des exercices                                                      |
 
 `doses` donne, pour chaque semaine, la dose résolue par séance puis par `id` d'étape ; `changed`
@@ -234,6 +235,20 @@ items:
 
 Au téléphone : au plus 2 conseils par exercice et 3 par séance ; réglables par source dans
 Données.
+
+## Repère (`data/reperes/<slug>.md`)
+
+Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter :
+
+| Champ | Rôle |
+| --- | --- |
+| `label` | nom affiché |
+| `how` | consignes, une ligne chacune (facultatif) |
+| `kind` | `nombre` (fois), `temps` (secondes), `distance` (km), `poids` (kg), `palier` (marches en texte) |
+| `paliers` | nombres croissants, ou textes pour `palier` ; pour `poids`, les kilos en moins depuis le premier relevé (jamais un poids visé) |
+| `every` | toutes les n semaines (1 par défaut) |
+| `order` | ordre de passage (100 par défaut) |
+| `status`, `statusNote` | `paused` et sa raison : montré, jamais proposé |
 
 ## Objectifs (`data/profil/objectifs.md`)
 
@@ -331,7 +346,7 @@ Bouton « Exporter le journal » (écran Données) : fichier `journal-AAAA-MM-JJ
 
 Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible tel quel.
 
-`entries` est trié par date puis heure de début. Trois sortes d'entrées, distinguées par `kind` :
+`entries` est trié par date puis heure de début. Quatre sortes d'entrées, distinguées par `kind` :
 
 - `seance` : `id`, `date`, `startedAt`, `seance` (slug), `programme?`, `week?`, `durationSec`,
   `pain?` (0–10, douleur de séance, facultative), `note`, `steps[]`, `replaces?` (slug de la séance
@@ -349,6 +364,8 @@ Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible t
   `replaced` | `rest` | `dropped`), `to?` (date cible, si `moved`), `replacement?` (séance légère,
   si `replaced`), `progress?` (`{ done, of }`, si le choix vient en cours de séance), `pain?`
   (douleur la plus forte d'une étape passée pour douleur), `note?`, `updatedAt?`.
+- `releve` : le relevé d'un repère : `id`, `date`, `repere` (slug), `label`, `value` (pour `palier`,
+  le rang de la marche, 0 = aucune), `text` (la valeur en clair), `note?`, `updatedAt?`. Il ne tient pas le jour.
 
 Une étape : `id` (stable), `slug?`, `label` (libellé au moment de la séance), `state` (`done` |
 `skipped`), `planned?` et `done?` (doses), `adjusted?` (`true` si ajustée sur le téléphone),

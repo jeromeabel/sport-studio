@@ -66,12 +66,16 @@ Ni l'appli ni le coach ne sont des soignants.
 ## Brand Commitments
 
 - Nom : Sport Studio.
-- Ton : des faits, jamais de reproche ni de célébration. Phrases courtes, vocabulaire du sport.
+- Ton : des faits, jamais de reproche. Phrases courtes, vocabulaire du sport. Une fête, une seule :
+  la fin d'une séance ou un nouveau palier d'un repère (lot 15, demandée par l'utilisateur) — un
+  lavis qui s'ouvre, une phrase, un ou deux faits, un accord de marimba ; un tap la ferme.
 - Refus explicites :
   - demander une raison, une douleur ou une note avant de laisser passer, arrêter ou retirer ;
   - écrire « manqué » ou « raté » ;
   - afficher une série (streak), un badge, un vert de réussite ou un rouge d'échec ;
-  - célébrer (confettis, félicitations, animation de victoire) ;
+  - fêter autre chose (bouton, réglage, semaine pleine), ou fêter avec confettis, score ou
+    comparaison ;
+  - dire qu'un repère est en retard, ou qu'on a reculé : un palier atteint le reste ;
   - deux boutons pleins sur un même écran.
 
 ## Evidence on Hand

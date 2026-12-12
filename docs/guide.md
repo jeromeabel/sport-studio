@@ -37,6 +37,7 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Jetons du thème pour Figma | `pnpm figma:tokens` | `data/figma/code-tokens.json` (couleurs des deux thèmes, rayons, échelle de texte) |
 | Écarts de jetons avec Figma | `pnpm figma:diff` | tableau des écarts avec `data/figma/export.json` (export fait par le skill `figma` ; clé du fichier dans `data/figma.json`, gitignoré) |
 | Fiches du jour, fiches séance et calendrier en PDF | `pnpm pdf` | `data/pdf/` (voir § Imprimer) |
+| Document de vote | `pnpm retours [dossier]` | ouvre `data/retours/<date>-<sujet>/` dans le navigateur ; les réponses s'écrivent dans `reponses.json` (`creer` : refait la page, `lire` : résume les réponses) |
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 
 Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : Paramètres → Données,
@@ -80,9 +81,9 @@ y touche.
    Internet, ou *Ajouter à l'écran d'accueil*), et *Partager → Sport Studio* n'apparaît pas.
    Désinstaller le raccourci et réinstaller depuis Chrome.
 2. Copier `data/build/bundle.zip` sur le téléphone (câble USB et Fichiers, par exemple).
-3. Importer : Paramètres → Données → « Importer les séances », ou dans Fichiers, *Partager → Sport Studio*.
+3. Importer : Paramètres → « Synchroniser » (dossier choisi une fois) ou « Importer les séances », ou dans Fichiers, *Partager → Sport Studio*.
 4. Faire la séance : voir [telephone.md](telephone.md).
-5. De temps en temps : Paramètres → Données → « Exporter le journal », et ramener le fichier sur l'ordinateur.
+5. De temps en temps : Paramètres → « Exporter le journal » (« Synchroniser » le fait aussi), et ramener le fichier sur l'ordinateur.
 
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).

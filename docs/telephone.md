@@ -17,7 +17,11 @@ Sur l'ordinateur, `pnpm send` (câble USB, téléphone déverrouillé en « tran
 copie dans `Download/SportStudio/`. Sans câble, `pnpm share` affiche un QR : l'ouvrir sur le
 téléphone (même wifi), « Télécharger le bundle ». Puis :
 
-- Paramètres → Données (pied de l'accueil), « Importer les séances », choisir le fichier ; ou
+- Paramètres → « Synchroniser » (Chrome sur Android) : la première fois, choisir le dossier
+  `Download/SportStudio`. Ensuite, un tap prend le dernier fichier de séances et y dépose le journal ;
+  l'appli le fait aussi d'elle-même à l'ouverture si l'accès est encore permis. Un fichier plus ancien
+  ou invalide ne remplace jamais le bon ; ou
+- Paramètres → « Importer les séances », choisir le fichier ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Confirmer » le valide.
 
@@ -50,16 +54,17 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 - **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. Le bouton « Calendrier » est en tête de l'accueil.
 - **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
-- Sous la carte : « Aussi aujourd'hui » (éléments secondaires du jour) et « Bonus » (séances
+- Sous la carte : « Aussi au programme » (éléments secondaires du jour) et « Petits plus » (séances
   marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
   une séance avec des étapes porte un ▶ : la rangée ouvre sa fiche, avec « Commencer » et « Déjà
   fait » (noté sans la dérouler ; bandeau « Annuler » pendant 6 s à l'accueil). Une fois faite, la
   rangée montre « Fait » ; un tap dessus défait. Une activité non guidée garde la bascule « Fait ».
   Puis la **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), ▶ vers
   sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
-  seule ne tient pas un jour.
+  seule ne tient pas un jour. Elle ne se montre pas le week-end.
+- Tout en bas, **le test de la semaine** s'il y en a un (voir « Mes repères »).
 - Navigation du bas : **Accueil**, **Exercices** et **Paramètres** (un seul écran en groupes :
-  **Téléphone** — importer, exporter, vers la page Données ; **Séance** — son, vibration, minuteur,
+  **Téléphone** — synchroniser, importer, exporter, sur place ; **Séance** — son, vibration, minuteur,
   ajuster les doses, conseils ; **Affichage** — thème ; **Impression** — fiches séance, calendrier
   du mois, fiche du jour). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
   de repli « Plus » ; chaque écran a un lien de retour en tête (« Accueil », ou « Retour » vers
@@ -83,19 +88,18 @@ activité**. La puce **★ Favoris** filtre.
 
 ## Les séances
 
-Onglet « Exercices » : les rangées **Programme** (s'il y en a un) et **Suivi** (« 3 jours tenus sur
-4 cette semaine », vers le calendrier), puis les **Séances** en grille
+Onglet « Exercices » : la rangée **Programme** (s'il y en a un), puis les **Séances** en grille
 illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
 viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
 par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ), en lecture seule.
 
 La fiche d'une séance montre sa couverture, trois repères (durée, exercices, matériel), les étapes
 par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle se lit sans
-« Commencer ». Le calendrier s'ouvre par le bouton en tête de l'accueil ou par « Suivi », les données sont sous Paramètres.
+« Commencer ». Le calendrier s'ouvre par le bouton en tête de l'accueil, les données sont sous Paramètres.
 
 ## Le calendrier
 
-Le bouton calendrier en tête de l'accueil, ou « Suivi » dans Exercices. Une seule page :
+Le bouton calendrier en tête de l'accueil. Une seule page :
 
 - **Cette semaine** (s'il y a un programme) : « 3 jours tenus sur 4 prévus », une barre d'un segment
   par jour prévu, et « Et 1 jour en plus » pour un jour tenu hors programme. Ni série, ni badge.
@@ -119,7 +123,7 @@ l'accueil, avec les gestes qui ont du sens pour ce jour.
 
 | Jour | Gestes |
 | --- | --- |
-| Passé, prévu | « Je l'ai faite » (déclarée à cette date), ⇄ « Modifier » : « Changer de séance », « Pas faite » (le titre de la carte ouvre la séance) |
+| Passé, prévu | « Faite » (déclarée à cette date), « Pas faite », « Autre chose » ; une note reste possible sans séance faite |
 | À venir, prévu | « Modifier » : « Reporter… », « Changer de séance », « Pas ce jour-là » (« Ne change que ce jour. ») ; pas de « Commencer » |
 | Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; pour une séance déclarée, « Modifier » : « Marquer non faite » |
 | Pas ce jour-là | « Modifier » : « Reporter… » (jour à venir), « Changer de séance », « Remettre ce jour-là » |
@@ -146,15 +150,14 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 ## Faire une séance
 
 1. Accueil : la carte du jour, puis « Commencer ».
-2. Une étape à la fois. En haut : **ⓘ** (consignes, conseils de l'étape et « Ajouter une note »),
-   la phase et la position (« Corps · 2 / 5 »), **☰** (le menu), puis la frise des étapes. Au
-   milieu : la posture sur sa plaque claire, le nom de l'exercice, sa dose et une consigne (les
-   autres sous ⓘ), puis le minuteur en grands chiffres avec une fine barre qui se vide (ou le
+2. Une étape à la fois. En haut : la phase et la position (« Corps · 2 / 5 »), **☰** (le menu),
+   puis la frise des étapes. Au milieu : la posture sur sa plaque claire, le nom de l'exercice et sa
+   dose, avec **ⓘ** à droite (consignes, conseils de l'étape et « Ajouter une note »), puis le minuteur en grands chiffres avec une fine barre qui se vide (ou le
    nombre de répétitions), et « Série 1 sur 3 » ; pour un exercice par côté, « Côté gauche · puis
    droit ». Avant « Démarrer », la durée d'une étape minutée s'affiche déjà, atténuée. Sans posture, pas de plaque : les consignes
    prennent la place. Sur un petit écran, c'est l'image qui rétrécit, jamais le minuteur.
    En bas : un seul bouton plein (« Démarrer », « Série faite », « Pause », « Reprendre »,
-   « Fin du repos » au repos) et, dessous, trois actions de texte : « Retour » (exercice précédent),
+   « Fin du repos » au repos) et, dessous, trois actions de texte : « Précédent » (exercice d'avant),
    « Pause » ou « Refaire » (reprendre l'exercice en cours depuis sa première série ; « Pause »
    quand le bouton plein ne l'est pas déjà), « Passer ». L'écran reste allumé ; son et vibration
    marquent la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible,
@@ -166,10 +169,12 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
    ou l'exercice qui vient, avec sa posture en petit et sa dose). « Fin du repos » en bouton plein.
 5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
    on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
-6. **Menu ☰** : son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
+6. **Menu ☰** : « Notes de la séance » (revoir ou changer la note d'un exercice déjà fait, sans
+   perdre sa place), son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
    la dose » si « Ajuster les doses sur le téléphone » est allumé dans Paramètres.
-7. Fin de séance : pas d'écran de fin ; la séance s'écrit au journal et l'accueil montre la carte
-   faite (« Ajouter une note » pour la douleur ou un mot).
+7. Fin de séance : la séance s'écrit au journal, puis un court écran de fête (une phrase, la durée,
+   les jours tenus de la semaine, « Ajouter une note ») ; un tap le ferme et l'accueil montre la
+   carte faite.
 
 **Ajuster la dose** (☰ pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est allumé dans Paramètres, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
 (par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
@@ -194,9 +199,21 @@ d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup
 minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
 restent toujours affichés.
 
+## Mes repères
+
+De petits tests choisis à l'ordinateur (`data/reperes/`), un par semaine, chacun avec son chemin de
+paliers. L'accueil propose celui de la semaine ; la page « Mes repères » les montre tous.
+
+- « Noter » : la consigne, un nombre (ou une marche à choisir) et un mot si on veut. À faire à
+  chaud, sans forcer ; si ça fait mal, on ne le fait pas.
+- Un palier atteint le reste, même après une moins bonne semaine. Un test non fait revient
+  simplement plus tard : jamais « en retard ».
+- Le poids se note en kilos ; le chemin compte ce qui est parti depuis le premier relevé.
+- Un repère en pause est montré avec sa raison et n'est jamais proposé.
+
 ## Exporter le journal
 
-Paramètres → Données, « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
+Paramètres → « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
 téléchargé. L'écran indique le nombre d'entrées et la date du dernier export. Le journal ne vit
 que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier pour le tableau »,
 au même endroit, copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
