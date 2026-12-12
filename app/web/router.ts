@@ -6,6 +6,7 @@ import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
+import ExerciceView from "@/views/ExerciceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import SettingsView from "@/views/SettingsView.vue";
 import SettingsDataView from "@/views/SettingsDataView.vue";
@@ -44,6 +45,7 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/exercices", name: "seances", component: SeancesView, meta: { nav: true } },
       { path: "/seances", redirect: { name: "seances" } },
+      { path: "/exercice/:slug", name: "exercice", component: ExerciceView },
       { path: "/programme", name: "programme", component: ProgrammeView },
       { path: "/journal", redirect: { name: "calendar" } },
       { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },

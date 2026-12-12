@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { describe, expect, test } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import { bundleFixture } from "../../test/fixtures/bundle";
+import { makeDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+import ExerciceView from "./ExerciceView.vue";
+
+const bundle: Bundle = {
+  ...bundleFixture,
+  exos: bundleFixture.exos.map((e) =>
+    e.slug === "etirement"
+      ? { ...e, doseNote: "30 s par côté", cues: [], zones: ["jambes", "dos"] }
+      : e,
+  ),
+};
+
+async function mountAt(slug: string) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => "2026-11-23";
+  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  setActivePinia(createPinia());
+  await useAppStore().load();
+  const router = makeRouter(createMemoryHistory());
+  await router.push(`/exercice/${slug}`);
+  await router.isReady();
+  const w = mount(ExerciceView, { global: { plugins: [router] } });
+  await flushPromises();
+  return w;
+}
+
+describe("ExerciceView", () => {
+  test("nom, type et zones, repères, dose de départ ; retour vers « Exercices »", async () => {
+    const w = await mountAt("pompe");
+    expect(w.get("h1").text()).toBe("Pompe");
+    expect(w.get("[data-testid=sub]").text()).toBe("Renfo · haut du corps");
+    expect(w.get("[data-testid=cues]").text()).toContain("Corps gainé");
+    expect(w.get("[data-testid=exo-dose]").text()).toContain("2 × 5 rép.");
+    expect(w.get("[data-testid=back]").text()).toBe("Exercices");
+    expect(w.get("[data-testid=back]").attributes("href")).toBe("/exercices");
+  });
+
+  test("lecture seule : aucun bouton, aucun champ", async () => {
+    const w = await mountAt("pompe");
+    expect(w.findAll("button, input, textarea, select").length).toBe(0);
+  });
+
+  test("la note de dose l'emporte ; sans repère, pas de section ; matériel et lieu", async () => {
+    const w = await mountAt("etirement");
+    expect(w.get("[data-testid=exo-dose]").text()).toContain("30 s par côté");
+    expect(w.find("[data-testid=cues]").exists()).toBe(false);
+    const mur = await mountAt("chaise-murale");
+    expect(mur.get("[data-testid=exo-kit]").text()).toContain("mur");
+  });
+
+  test("slug inconnu : message, pas de fiche", async () => {
+    const w = await mountAt("inconnu");
+    expect(w.get("h1").text()).toBe("Exercice introuvable.");
+    expect(w.find("[data-testid=exo-dose]").exists()).toBe(false);
+  });
+});

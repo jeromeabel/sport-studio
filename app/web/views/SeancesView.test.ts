@@ -37,17 +37,44 @@ async function mountView() {
   return w;
 }
 
-describe("SeancesView", () => {
+describe("SeancesView (page « Exercices »)", () => {
   beforeEach(() => localStorage.clear());
 
-  test("groupées par type, sans type → Autres, minutes affichées", async () => {
+  test("titre « Exercices » ; séances en grille : titre, durée et nombre d'exos", async () => {
     const w = await mountView();
-    const groups = w.findAll("[data-testid=group]");
-    expect(groups.map((g) => g.get("h2").text())).toEqual(["Renfo", "Autres"]);
-    expect(groups[0]!.text()).toContain("Renfo");
-    expect(groups[0]!.text()).toContain("30 min");
-    expect(groups[0]!.text()).toContain("Mixte");
-    expect(groups[1]!.text()).toContain("Bureau");
+    expect(w.get("h1").text()).toBe("Exercices");
+    const tiles = w.get("[data-testid=hub-seances]").findAll("[data-testid=seance-link]");
+    expect(tiles.length).toBe(bundle.seances.length);
+    const renfo = tiles.find((t) => t.attributes("href") === "/seance/renfo")!;
+    expect(renfo.text()).toContain("Renfo");
+    expect(renfo.text()).toContain("30 min");
+    expect(renfo.text()).toMatch(/\d+ exos?/);
+    expect(renfo.find("[data-testid=tile-cover]").exists()).toBe(true);
+    // Sans type : pas de couverture, l'icône sur la surface.
+    const bureau = tiles.find((t) => t.attributes("href") === "/seance/bureau")!;
+    expect(bureau.find("[data-testid=tile-cover]").exists()).toBe(false);
+    expect(bureau.find("svg").exists()).toBe(true);
+  });
+
+  test("puces de type : « Toutes » choisie, un type filtre, sans type → « Autres »", async () => {
+    const w = await mountView();
+    const chips = w.findAll("[data-testid^=chip-]");
+    expect(chips.map((c) => c.text())).toEqual(["Toutes", "Renfo", "Autres"]);
+    expect(chips[0]!.attributes("aria-pressed")).toBe("true");
+    await chips[1]!.trigger("click");
+    expect(chips[1]!.attributes("aria-pressed")).toBe("true");
+    expect(chips[0]!.attributes("aria-pressed")).toBe("false");
+    expect(w.findAll("[data-testid=seance-link]").map((l) => l.attributes("href"))).toEqual([
+      "/seance/renfo",
+      "/seance/mixte",
+    ]);
+    await w.get("[data-testid=chip-autres]").trigger("click");
+    expect(w.findAll("[data-testid=seance-link]").map((l) => l.attributes("href"))).toContain(
+      "/seance/bureau",
+    );
+    expect(w.findAll("[data-testid=seance-link]").map((l) => l.attributes("href"))).not.toContain(
+      "/seance/renfo",
+    );
   });
 
   test("premier niveau : pas de retour ; « Programme » en tête quand il y en a un", async () => {
@@ -56,13 +83,30 @@ describe("SeancesView", () => {
     expect(w.get("[data-testid=programme-link]").attributes("href")).toBe("/programme");
   });
 
-  test("puce Favoris filtre", async () => {
+  test("favorites d'abord, marquées d'une étoile ; plus de puce « Favoris »", async () => {
     localStorage.setItem("favoris", JSON.stringify(["bureau"]));
     const w = await mountView();
-    const chip = w.get("[data-testid=chip-favoris]");
-    await chip.trigger("click");
-    expect(chip.attributes("aria-pressed")).toBe("true");
-    expect(w.findAll("[data-testid=seance-link]").map((l) => l.text())).toEqual(["Bureau"]);
+    expect(w.find("[data-testid=chip-favoris]").exists()).toBe(false);
+    const tiles = w.findAll("[data-testid=seance-link]");
+    expect(tiles[0]!.attributes("href")).toBe("/seance/bureau");
+    expect(tiles[0]!.get("[data-testid=tile-favorite]").text()).toBe("Favori");
+    expect(w.findAll("[data-testid=tile-favorite]").length).toBe(1);
+  });
+
+  test("catalogue : groupes par type repliés, chaque exercice ouvre sa fiche", async () => {
+    const w = await mountView();
+    const groups = w.get("[data-testid=hub-exos]").findAll("[data-testid=exo-group]");
+    expect(groups.map((g) => g.get("summary").text())).toEqual(["Renfo5", "Souplesse1"]);
+    expect(groups[0]!.attributes("open")).toBeUndefined();
+    const links = groups[0]!.findAll("[data-testid=exo-link]");
+    expect(links.map((l) => l.text())).toEqual([
+      "Chaise contre le mur",
+      "Corde à sauter",
+      "Écarté à l'élastique",
+      "Pompe",
+      "Tirage à l'élastique",
+    ]);
+    expect(links[3]!.attributes("href")).toBe("/exercice/pompe");
   });
 
   test("plus de pied : pas de navigation sous la liste", async () => {
@@ -71,14 +115,12 @@ describe("SeancesView", () => {
   });
 });
 
-test("le filtre se lit « Favoris », sans ★ dans le texte, bord franc", async () => {
+test("une puce de type : texte seul, bord franc, cible de 48 px", async () => {
   const w = await mountView();
-  const chip = w.get("[data-testid=chip-favoris]");
-  expect(chip.text()).toBe("Favoris");
-  expect(chip.text()).not.toContain("★");
+  const chip = w.get("[data-testid=chip-renfo]");
+  expect(chip.text()).toBe("Renfo");
   expect(chip.classes()).toContain("border-border-strong");
   expect(chip.classes()).toContain("rounded-lg");
   expect(chip.classes()).toContain("min-h-12");
   expect(chip.classes()).not.toContain("rounded-full");
-  expect(chip.find("svg").exists()).toBe(true);
 });

@@ -1,35 +1,47 @@
 <script setup lang="ts">
 import ListLink from "@/components/ListLink.vue";
+import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { Star } from "@lucide/vue";
-import type { SeanceType } from "../../domain/schema";
+import { ChevronRight } from "@lucide/vue";
+import { exoGroups, hubFilters, hubSeances, seanceCardSub, type HubFilter } from "../../domain/hub";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
+import { seanceCover } from "../lib/covers";
 import { Button } from "@/components/ui/button";
 import { useFavorites } from "../composables/useFavorites";
 import { useAppStore } from "../stores/app";
 
+/** Page « Exercices » (lot 14b) : le programme, les séances en grille illustrée, le catalogue. */
 const store = useAppStore();
-const { isFavorite } = useFavorites();
-const onlyFavorites = ref(false);
-/** Le pied de l'accueil portait « Programme » ; il vit ici en attendant le hub (lot 14b). */
+const { favorites } = useFavorites();
+const filter = ref<HubFilter>("toutes");
 const programme = computed(() => store.bundle?.programme ?? null);
+const seances = computed(() => store.bundle?.seances ?? []);
 
-const groups = computed(() => {
-  const by = new Map<string, NonNullable<typeof store.bundle>["seances"]>();
-  for (const s of store.bundle?.seances ?? []) {
-    if (onlyFavorites.value && !isFavorite(s.slug)) continue;
-    const label = s.type ? SEANCE_TYPE_LABEL[s.type as SeanceType] : OTHER_GROUP_LABEL;
-    by.set(label, [...(by.get(label) ?? []), s]);
-  }
-  return [...by].map(([label, seances]) => ({ label, seances }));
-});
+const filterLabel = (f: HubFilter): string =>
+  f === "toutes" ? "Toutes" : f === "autres" ? OTHER_GROUP_LABEL : SEANCE_TYPE_LABEL[f];
+
+const filters = computed(() => hubFilters(seances.value));
+const tiles = computed(() =>
+  hubSeances(seances.value, { filter: filter.value, favorites: favorites.value }).map((s) => ({
+    slug: s.slug,
+    title: s.title,
+    sub: seanceCardSub({
+      minutes: s.minutes,
+      steps: s.phases.flatMap((p) => p.steps).filter((st) => st.status !== "paused").length,
+    }),
+    cover: seanceCover(s),
+    icon: iconOfSeance(s),
+    favorite: favorites.value.includes(s.slug),
+  })),
+);
+const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Séances" root />
+  <section class="mx-auto flex max-w-xl flex-col gap-6 p-4">
+    <ViewHeader title="Exercices" root />
     <ListLink
       v-if="programme"
       :to="{ name: 'programme' }"
@@ -37,36 +49,66 @@ const groups = computed(() => {
       title="Programme"
       sub="Les semaines à venir"
     />
-    <Button
-      type="button"
-      variant="outline"
-      size="xl"
-      data-testid="chip-favoris"
-      :aria-pressed="onlyFavorites"
-      class="self-start aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
-      @click="onlyFavorites = !onlyFavorites"
-    >
-      <Star aria-hidden="true" />
-      Favoris
-    </Button>
 
-    <section v-for="g in groups" :key="g.label" data-testid="group" class="flex flex-col gap-2">
-      <h2 class="text-base font-semibold text-muted-foreground">{{ g.label }}</h2>
-      <ul class="flex flex-col gap-2">
-        <li v-for="s in g.seances" :key="s.slug">
-          <RouterLink
-            :to="{ name: 'seance', params: { slug: s.slug } }"
-            data-testid="seance-link"
-            class="hover-tint cursor-pointer flex min-h-12 items-center gap-3 rounded-2xl bg-surface p-3"
-          >
-            <component :is="iconOfSeance(s)" class="size-6 shrink-0" aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate text-lg font-semibold">{{ s.title }}</span>
-            <span v-if="s.minutes !== undefined" class="text-sm text-muted-foreground"
-              >{{ s.minutes }} min</span
-            >
-          </RouterLink>
+    <section v-if="seances.length" data-testid="hub-seances" class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">Séances</h2>
+      <div
+        v-if="filters.length"
+        role="group"
+        aria-label="Type de séance"
+        class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+      >
+        <Button
+          v-for="f in filters"
+          :key="f"
+          type="button"
+          variant="outline"
+          size="xl"
+          :data-testid="`chip-${f}`"
+          :aria-pressed="filter === f"
+          class="shrink-0 aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
+          @click="filter = f"
+        >
+          {{ filterLabel(f) }}
+        </Button>
+      </div>
+      <ul class="grid grid-cols-2 gap-3">
+        <li v-for="t in tiles" :key="t.slug">
+          <SeanceTile v-bind="t" />
         </li>
       </ul>
+    </section>
+
+    <section v-if="groups.length" data-testid="hub-exos" class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">Exercices</h2>
+      <details
+        v-for="g in groups"
+        :key="g.type"
+        data-testid="exo-group"
+        class="group rounded-2xl bg-surface"
+      >
+        <summary
+          class="hover-tint flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden"
+        >
+          <span class="flex-1 text-lg font-semibold">{{ SEANCE_TYPE_LABEL[g.type] }}</span>
+          <span class="text-sm text-muted-foreground">{{ g.exos.length }}</span>
+          <ChevronRight
+            class="size-5 shrink-0 transition-transform group-open:rotate-90"
+            aria-hidden="true"
+          />
+        </summary>
+        <ul class="flex flex-col px-2 pb-2">
+          <li v-for="e in g.exos" :key="e.slug">
+            <RouterLink
+              :to="{ name: 'exercice', params: { slug: e.slug } }"
+              data-testid="exo-link"
+              class="hover-tint flex min-h-12 items-center rounded-xl px-2 py-2"
+            >
+              {{ e.name }}
+            </RouterLink>
+          </li>
+        </ul>
+      </details>
     </section>
   </section>
 </template>
