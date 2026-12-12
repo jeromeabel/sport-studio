@@ -69,7 +69,9 @@
       "--ease-state": "mouvement, pas de variable Figma"
     },
     "figma": {
-      "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code"
+      "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code",
+      "Couleur/plate/accent": "remplacé par plate/action (lot 14e), gardé pour la première carte illustrée",
+      "Couleur/plate/accent-foreground": "remplacé par plate/action-foreground (lot 14e), gardé pour la première carte illustrée"
     }
   }
 }

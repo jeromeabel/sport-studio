@@ -405,6 +405,18 @@
       "note": "Interrupteur « Oui » / « Non » des paramètres."
     },
     {
+      "figma": { "name": "Lot 14e / Carte du jour", "node": "129:498", "page": "composants" },
+      "vue": "app/web/components/DayCard.vue",
+      "status": "livré",
+      "note": "Trois états (Prévue, Arrêtée, Faite) : même plaque, même rangée d'actions de 48 px, bouton orange plate/action, couverture agrandie et coupée. Titre en 20 px gras, posé à la main (pas de style de texte). Remplace « Lot 14 / Carte du jour illustrée »."
+    },
+    {
+      "figma": { "name": "Lot 14e / Cap de la semaine", "node": "129:521", "page": "composants" },
+      "vue": "app/web/components/WeekCap.vue",
+      "status": "livré",
+      "note": "Phrase de la semaine, barre d'un segment par jour prévu, ligne « Et n jours en plus » au besoin. La barre répète le texte."
+    },
+    {
       "figma": {
         "name": "Lot 14 / Carte du jour illustrée",
         "node": "123:138",
