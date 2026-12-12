@@ -261,9 +261,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 /** « 4 exercices sur 9 » ; aucun fait → « 9 exercices » (jamais « 0 exercice sur 9 »). */
 const doneOf = (done: number, of: number) =>
   done === 0 ? plural(of, "exercice") : `${plural(done, "exercice")} sur ${of}`;
-/** « 4 / 5 exercices » : tient sur une ligne de la carte à 360 px. */
-const doneOfShort = (done: number, of: number) =>
-  done === 0 ? plural(of, "exercice") : `${done} / ${plural(of, "exercice")}`;
 const join = (parts: (string | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
 /** Mode d'affichage d'un jour : aujourd'hui, un jour passé, un jour à venir. */
@@ -286,7 +283,7 @@ export function cardReplaces(card: DayCard): string | null {
 /**
  * Ligne de résumé, sous le titre de la carte. `short` (carte illustrée du jour, lots 14a et
  * 14d) : « durée · matériel », sans le nombre d'exercices, que la fiche donne déjà ; faite =
- * « 4 / 5 exercices » ; arrêtée avec reprise = « Arrêtée · exercice 2 sur 5 » ; « à la place
+ * « 4 exercices sur 5 » (un seul format partout) ; arrêtée avec reprise = « Arrêtée · exercice 2 sur 5 » ; « à la place
  * de … » passe sur sa ligne (`cardReplaces`).
  */
 export function cardSummary(card: DayCard, mode: DayMode = "today", short = false): string {
@@ -312,9 +309,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       return join([
         card.subject.kind === "activity" ? "Fait" : "Faite",
         card.minutes !== undefined && `${card.minutes} min`,
-        card.done !== undefined &&
-          card.of !== undefined &&
-          (short ? doneOfShort(card.done, card.of) : doneOf(card.done, card.of)),
+        card.done !== undefined && card.of !== undefined && doneOf(card.done, card.of),
         !short && card.replaces !== undefined && `à la place de ${card.replaces.title}`,
       ]);
     case "stopped":

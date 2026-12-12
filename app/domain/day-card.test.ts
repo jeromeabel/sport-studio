@@ -171,8 +171,8 @@ describe("dayCard", () => {
       expect(card([e], { session: sess(over) })).not.toHaveProperty("resumeAt");
   });
 
-  // Lot 14d : la carte illustrée (`short`) dit l'exercice de reprise et « 4 / 9 exercices ».
-  test("résumé court : reprise dans le résumé, « n / N exercices », « à la place de » à part", () => {
+  // Lot 14d : la carte illustrée (`short`) dit l'exercice de reprise et « 4 exercices sur 9 ».
+  test("résumé court : reprise dans le résumé, « n exercices sur N », « à la place de » à part", () => {
     const stopped = seanceEntry({
       status: "stopped",
       plannedSteps: 9,
@@ -198,7 +198,7 @@ describe("dayCard", () => {
         state: i < 4 ? "done" : "skipped",
       })),
     });
-    expect(cardSummary(card([done]), "today", true)).toBe("Faite · 32 min · 4 / 9 exercices");
+    expect(cardSummary(card([done]), "today", true)).toBe("Faite · 32 min · 4 exercices sur 9");
     const replaced: DayCard = {
       state: "done",
       subject: { kind: "activity", label: "Vélo" },

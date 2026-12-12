@@ -29,6 +29,9 @@ const lineIcon = (l: WeeklyLine) =>
       <template v-if="summary">
         <p v-if="summary.goal" data-testid="objectif">{{ summary.goal }}</p>
         <p data-testid="periode" class="text-muted-foreground">{{ period }}</p>
+        <p data-testid="edit-hint" class="text-sm text-muted-foreground">
+          Se modifie à l'ordinateur.
+        </p>
         <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
           <i
             v-for="n in summary.weeks"
@@ -114,7 +117,6 @@ const lineIcon = (l: WeeklyLine) =>
         </div>
       </section>
 
-      <p class="text-sm text-muted-foreground">Se modifie à l'ordinateur.</p>
       <ListLink :to="{ name: 'calendar' }" title="Calendrier" data-testid="calendar-link" />
     </template>
   </section>
