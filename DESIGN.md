@@ -205,27 +205,31 @@ chevron droit.
 ### Cartes et jours
 - Carte : `--surface`, rayon 16 px, sans ombre.
 - Carte faite : variante plate inversée (fond `--foreground`, texte `--background`).
-- Case du jour (accueil) : contour ; aujourd'hui en contour épais.
-- Bande de la semaine à la page d'un jour (`WeekStrip`) : jour affiché en contour épais (`border-2`, `--foreground`), aujourd'hui en contour `--border-strong` et en gras, les autres en filet `--border` ; la hauteur ne bouge pas d'un état à l'autre. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
-- Carte retirée ou décalée : titre en `--muted-foreground`, sans barre.
-- Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». « Pas aujourd'hui » : bouton à contour ; « Autre chose » : lien souligné.
-- Rangée (`DayRow`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : titre entier sur deux lignes au plus, bascule « Fait » (`DoneToggle`), défaite en retapant « Fait ». Pause : une ligne sans fond (`PauseLine`), titre de la séance `quick`, compte en texte (« 2 aujourd'hui »), bandeau « Annuler » (`UndoBanner`, 6 s) après « Fait ».
-- Pied collant : Programme / Séances / Paramètres. Paramètres : menu de lignes `ListLink`.
-- Type `bureau` libellé « Pause » ; mobilité = icône `Rotate3d` ; séance sans type = point vide.
+- Carte du jour illustrée (lot 14a) : couverture au lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`) à droite, toujours à l'encre sur plaque papier (classe `.plate`, jetons `--plate*`, identiques en sombre et en clair) ; surtitre « Séance du jour », titre, « durée · matériel », bouton plein avec icône. Sans couverture : carte `--surface` avec l'icône de type. Carte faite : inversée, la couverture garde sa plaque papier.
+- Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : tuiles `--surface` de 80 px de haut, rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : gras et point d'accent. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
+- Carte retirée ou décalée : titre en `--muted-foreground`, sans barre ; couverture estompée.
+- Titre de la carte du jour : lien (chevron), plus de bouton « Voir ». « Pas aujourd'hui » : bouton à contour ; « Autre chose » : bouton ⇄ de 48 px à côté du bouton plein (lien souligné sur l'accueil vide).
+- Rangée (`DayRow`, `PauseLine`) sous la carte, sections « Aussi aujourd'hui » et « Chaque jour » : contour `--border`, rayon 16 px, icône 32 px, titre sur deux lignes au plus, ligne de détail atténuée (« 10 min », « 5 min · 2 aujourd'hui »), bascule « Fait » (`DoneToggle`), défaite en retapant « Fait ». Pause : « Fait » sans minuteur, bandeau « Annuler » (`UndoBanner`, 6 s).
+- En-tête de l'accueil : « Aujourd'hui » en petit, date au palier Headline sans soulignement (peut passer sur deux lignes, jamais tronquée), bouton icône « Calendrier » de 48 px à contour, aligné en haut.
+- Navigation du bas (`BottomNav`) : Accueil / Exercices / Paramètres, sur les seules pages de premier niveau (`/`, `/exercices`, `/parametres`), jamais sur un écran immersif ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. « Programme » se rejoint depuis la page Exercices.
+- Type `bureau` libellé « Pause », icône `Coffee` ; mobilité = `Rotate3d`, mobilité de chaque jour = `Sunrise` ; séance sans type = point vide.
 
 ### Feuilles et dialogues
 - Surface `--surface` sur voile `--scrim` (classe `bg-scrim`).
 
 ### Icônes (`app/web/lib/seance-icons.ts`)
 Lucide, 20 px (liste) ou 24 px (lecteur, accueil), trait 2. **Toujours avec leur libellé**, jamais
-seules.
+seules. Exceptions admises (lot 14a) : le bouton « Calendrier » de l'en-tête de l'accueil et le
+bouton ⇄ « Autre chose » de la carte du jour, icône seule de 48 px avec un nom accessible
+(`aria-label` ou texte `sr-only`).
 
 | Type de séance | Icône |
 | --- | --- |
 | Renfo | `dumbbell` |
 | Mobilité | `rotate-3d` |
 | Souplesse | `move-horizontal` |
-| Pause bureau | `armchair` |
+| Pause bureau | `coffee` |
+| Mobilité de chaque jour (`daily`) | `sunrise` |
 | Kiné | `hand-heart` |
 | Cardio | `heart-pulse` |
 | Équilibre | `person-standing` (`footprints` est déjà la marche) |
