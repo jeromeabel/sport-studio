@@ -124,16 +124,17 @@ programme. Options communes avec `captures` :
 
 ## 4. Vérifier l'appli
 
-### Captures automatiques (sombre et clair × 2 formats : 360×640 et 412×915)
+### Captures automatiques (sombre × 3 formats : 360×640, 412×915 et 1440×900 ; clair en option)
 
 ```bash
 pnpm captures             # ton bundle (data/build/bundle.zip), date du jour
 pnpm captures --demo      # studio fictif app/demo/studio, lundi 2026-11-30
+pnpm captures --clair     # le thème clair en plus
 pnpm captures --date 2026-12-03T09:00            # simuler un autre jour
 pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm preview)
 ```
 
-Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque mode (sombre, clair) et chaque format, dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
+Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque format (et chaque thème avec `--clair`), dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
 « Passer », menu, une vue avec le réglage « Anneau » ; le rapport dit si le minuteur, le bouton
 principal ou l'avertissement sortent de l'écran), l'accueil une fois la séance faite, la page d'un jour
@@ -147,8 +148,8 @@ Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent
   erreur JavaScript, étape impossible, par exemple aucune séance ce jour-là).
 
 À l'œil, sur la planche : texte coupé ou chevauché, minuteur et bouton principal visibles sans
-défiler en 360×640, contraste des avertissements, image de posture lisible, cohérence entre
-sombre et clair.
+défiler en 360×640, contraste des avertissements, image de posture lisible ; avec `--clair`, cohérence
+entre sombre et clair.
 
 À la main (DevTools, `Ctrl+Shift+M`), pour un cas précis : formats ajoutés via *Dimensions →
 Edit*, sombre ou clair via *More tools → Rendering → prefers-color-scheme*. Dans l'appli, Paramètres →

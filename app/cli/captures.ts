@@ -1,8 +1,9 @@
 /**
- * Captures d'écran de l'appli à 360×640 et 412×915, en sombre et en clair, pour la revue à l'œil.
+ * Captures d'écran de l'appli à 360×640, 412×915 et 1440×900, en sombre, pour la revue à l'œil.
  *
  *   pnpm captures            bundle réel (data/build/bundle.zip), date du jour
  *   pnpm captures --demo     studio fictif (app/demo/studio), lundi 2026-11-30
+ *   pnpm captures --clair    le thème clair en plus (les deux thèmes)
  *   pnpm captures --bundle chemin.zip --date 2026-12-01T09:00 --url http://127.0.0.1:4173/sport-studio/
  *
  * Sortie : data/captures/<horodatage>/ (gitignoré : les captures montrent des données perso),
@@ -23,13 +24,14 @@ const MAX_PLAYER_ACTIONS = 60;
 const { values: args } = parseArgs({
   options: {
     demo: { type: "boolean", default: false },
+    clair: { type: "boolean", default: false },
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
   },
 });
 
-const combos = captureCombos();
+const combos = captureCombos({ light: args.clair });
 const root = process.cwd();
 
 const zip = await loadBundleZip({

@@ -1,6 +1,6 @@
 ---
 name: captures
-description: Capturer et relire les écrans de la PWA sport-studio aux formats téléphone (360×640, 412×915) en sombre et clair, avec Playwright. Utiliser pour vérifier une UI après un changement, avant une revue, ou quand l'utilisateur demande des captures, une revue visuelle ou une vérification des écrans.
+description: Capturer et relire les écrans de la PWA sport-studio aux formats téléphone (360×640, 412×915) et ordinateur (1440×900), en sombre (clair en option), avec Playwright. Utiliser pour vérifier une UI après un changement, avant une revue, ou quand l'utilisateur demande des captures, une revue visuelle ou une vérification des écrans.
 ---
 
 # Captures d'écran de l'appli
@@ -13,6 +13,7 @@ Outil : `pnpm captures` (`app/cli/captures.ts`). Guide utilisateur : `docs/guide
 | --- | --- |
 | Écrans avec le vrai bundle, aujourd'hui | `pnpm compile && pnpm captures` |
 | Écrans sans données perso, tous les cas du minuteur | `pnpm captures --demo` |
+| Le thème clair en plus (seulement si demandé ou si un jeton clair change) | `pnpm captures --demo --clair` |
 | Un autre jour (séance d'un jour précis) | `pnpm captures --date 2026-12-03T09:00` |
 | Le build avec service worker | `pnpm build && pnpm preview` puis `pnpm captures --url http://localhost:4173/sport-studio/` |
 
@@ -28,7 +29,7 @@ Sortie : `data/captures/<horodatage>/` (gitignoré).
 2. Regarder les PNG avec Read. Pour comparer, assembler plusieurs captures en une image (PIL)
    dans le scratchpad plutôt que d'en lire vingt.
 3. Critères : texte coupé ou chevauché ; minuteur et bouton principal visibles sans défiler en
-   360×640 ; cibles ≥ 48 px ; contraste fort en sombre et en clair ; avertissement `caution`
+   360×640 ; cibles ≥ 48 px ; contraste fort ; avertissement `caution`
    visible ; pas de texte incrusté dans les images ; lisible à 2 m (gros chiffres, une action).
 4. Rapporter par écran : format, mode, fichier, défaut, correction proposée.
 

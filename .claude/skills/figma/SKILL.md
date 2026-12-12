@@ -47,7 +47,7 @@ la clé (ou l'URL du fichier) à l'utilisateur et l'y écrire. Ouvrir une sessio
    table ne couvre pas ce jeton : l'associer ou l'ignorer avec une raison), `sans alias` (une
    variable de `Couleur` porte une valeur brute au lieu de viser une primitive).
 
-2. **Écrans.** Lancer `pnpm captures --demo`. Pour chaque écran de `design/figma-map.json`, dans
+2. **Écrans.** Lancer `pnpm captures --demo --clair` (sans `--clair`, sombre seul). Pour chaque écran de `design/figma-map.json`, dans
    les deux thèmes : `get_screenshot` du nœud Figma, capture `<thème>-360x640/NN-<capture>.png`
    (`dark` = Sombre, `light` = Clair), les deux côte à côte dans le scratchpad :
 
