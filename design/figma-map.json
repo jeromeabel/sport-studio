@@ -353,7 +353,7 @@
       "figma": { "name": "Bouton retour", "node": "122:199", "page": "composants" },
       "vue": "app/web/components/BackButton.vue",
       "status": "livré",
-      "note": "Deux fonds : page (contour) et plaque (rond plein)."
+      "note": "Rond plein de 48 px sur les deux fonds : page et plaque."
     },
     {
       "figma": { "name": "Rangée à bascule", "node": "122:211", "page": "composants" },
@@ -365,7 +365,19 @@
       "figma": { "name": "Carte du jour", "node": "129:498", "page": "composants" },
       "vue": "app/web/components/DayCard.vue",
       "status": "livré",
-      "note": "Quatre états (Prévue, Arrêtée, Faite, Retirée) : même plaque, même rangée d'actions de 48 px, bouton orange plate/action, texte au-dessus de la couverture. Titre en 20 px gras, posé à la main (pas de style de texte). Retirée : titre atténué, « Modifier » en contour."
+      "note": "Six états (Prévue, Arrêtée, Faite, Retirée, À venir, Remplacée), tous à 216 px : étiquette d'état à côté de « Séance du jour », bouton carnet en haut à droite, boutons en bas."
+    },
+    {
+      "figma": { "name": "Étiquette d'état", "node": "166:581", "page": "composants" },
+      "vue": "app/web/components/DayCard.vue",
+      "status": "livré",
+      "note": "État de la carte du jour, en texte et icône, à côté du surtitre."
+    },
+    {
+      "figma": { "name": "Bouton carnet", "node": "166:599", "page": "composants" },
+      "vue": "app/web/components/DayCard.vue",
+      "status": "livré",
+      "note": "Note du jour ; un point signale une note déjà écrite."
     },
     {
       "figma": { "name": "Cap de la semaine", "node": "129:521", "page": "composants" },
@@ -401,7 +413,7 @@
       "figma": { "name": "Segments", "node": "143:1032", "page": "composants" },
       "vue": "app/web/components/Segmented.vue",
       "status": "livré",
-      "note": "Deux ou trois choix (réglages « Minuteur » et « Thème »)."
+      "note": "Deux ou trois choix (réglages « Sonorité », « Minuteur » et « Thème »)."
     },
     {
       "figma": { "name": "Choix", "node": "143:1033", "page": "composants" },
