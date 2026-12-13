@@ -7,23 +7,37 @@ import { newPalier, repereView } from "./reperes.ts";
  * Fin de séance (lot 15) : ce que dit l'écran de fête. Des faits et une phrase, jamais un score,
  * une série ni une comparaison.
  */
-const PHRASES = [
-  "Belle séance.",
-  "C'est dans la poche.",
-  "Ça, c'est fait.",
-  "Bien joué.",
-  "Voilà, c'est posé.",
-  "Ton corps te dit merci.",
-  "Un pas de plus.",
-] as const;
+type Phrase = { text: string; author?: string };
+
+/** Mots simples et citations (domaine public, vérifiées dans le texte) : une sur deux ou presque. */
+const PHRASES: readonly Phrase[] = [
+  { text: "Belle séance." },
+  { text: "Patience et longueur de temps font plus que force ni que rage.", author: "La Fontaine" },
+  { text: "C'est dans la poche." },
+  { text: "Un voyage de mille lis a commencé par un pas.", author: "Lao-tseu" },
+  { text: "Ça, c'est fait." },
+  { text: "Mon esprit ne va, si les jambes ne l'agitent.", author: "Montaigne" },
+  { text: "Bien joué." },
+  { text: "Le chemin se fait en marchant.", author: "Antonio Machado" },
+  { text: "Voilà, c'est posé." },
+  { text: "Hâtez-vous lentement.", author: "Boileau" },
+  { text: "Ton corps te dit merci." },
+  { text: "Un pas de plus." },
+];
 
 /** La phrase du jour : la même si on rouvre, une autre demain. */
-export function celebratePhrase(date: string): string {
+export function celebratePhrase(date: string): Phrase {
   const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
   return PHRASES[((day % PHRASES.length) + PHRASES.length) % PHRASES.length]!;
 }
 
-export type Celebration = { phrase: string; title: string; facts: string[] };
+export type Celebration = {
+  phrase: string;
+  /** Auteur, si la phrase est une citation. */
+  author?: string;
+  title: string;
+  facts: string[];
+};
 
 /** Faits de l'entrée : durée et exercices faits, puis les jours tenus de la semaine. */
 export function celebrationOf(a: {
@@ -63,5 +77,6 @@ export function celebrationOf(a: {
   }
   const { week } = heldCounts({ bundle: a.bundle, entries: a.entries, today: a.today });
   if (week > 0) facts.push(`${week} ${week > 1 ? "jours tenus" : "jour tenu"} cette semaine`);
-  return { phrase: celebratePhrase(e.date), title, facts };
+  const { text, author } = celebratePhrase(e.date);
+  return { phrase: text, ...(author !== undefined && { author }), title, facts };
 }

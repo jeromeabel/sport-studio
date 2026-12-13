@@ -20,8 +20,16 @@ const at = { bundle: bundleFixture, entries: [entry], id: "e1", today: "2026-11-
 
 describe("celebrate", () => {
   test("phrase stable dans la journée, autre le lendemain", () => {
-    expect(celebratePhrase("2026-11-23")).toBe(celebratePhrase("2026-11-23"));
-    expect(celebratePhrase("2026-11-23")).not.toBe(celebratePhrase("2026-11-24"));
+    expect(celebratePhrase("2026-11-23")).toEqual(celebratePhrase("2026-11-23"));
+    expect(celebratePhrase("2026-11-23")).not.toEqual(celebratePhrase("2026-11-24"));
+  });
+
+  test("une citation garde son auteur jusqu'à l'écran", () => {
+    const days = Array.from({ length: 12 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+    const quoted = days.find((d) => celebratePhrase(d).author !== undefined)!;
+    const c = celebrationOf({ ...at, entries: [{ ...entry, date: quoted }] })!;
+    expect(c.author).toBe(celebratePhrase(quoted).author);
+    expect(days.some((d) => celebratePhrase(d).author === undefined)).toBe(true);
   });
 
   test("durée, exercices faits (les passés ne comptent pas), jours tenus", () => {

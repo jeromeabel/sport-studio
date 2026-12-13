@@ -25,6 +25,7 @@ export type ExerciseForm = {
   doseNote: string;
   postures: PostureRow[];
   cues: string[];
+  gaps: string[];
   notes: string;
   private: boolean;
 };
@@ -32,6 +33,9 @@ export type ExerciseForm = {
 /** Lignes non vides, sans espaces autour : ce que l'enregistrement écrit. */
 export const cleanLines = (xs: string[]): string[] =>
   xs.map((x) => x.trim()).filter((x) => x !== "");
+
+const sameLines = (a: string[], b: string[]): boolean =>
+  cleanLines(a).join("\n") === cleanLines(b).join("\n");
 
 /** « consigne ajoutée », « 2 consignes retirées », « consignes modifiées » (noms féminins). */
 function listChange<T>(
@@ -80,6 +84,7 @@ export function exerciseChanges(before: ExerciseForm, after: ExerciseForm): stri
   out.push(
     ...listChange(cleanLines(before.cues), cleanLines(after.cues), (a, b) => a === b, "consigne"),
   );
+  if (!sameLines(before.gaps, after.gaps)) out.push("écarts de forme modifiés");
   if (before.notes !== after.notes) out.push("notes modifiées");
   return out;
 }

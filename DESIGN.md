@@ -233,12 +233,13 @@ chevron droit.
 - Cap de la semaine (lot 14e, `WeekCap`) : en tête du calendrier, carte `--surface` ; « Cette semaine » et le compte du mois en atténué, puis la phrase « 3 jours tenus sur 4 prévus » au palier Title, puis une barre d'un segment par jour prévu (tenu : plein `--foreground` ; prévu : contour `--muted-foreground`), muette pour la synthèse vocale. Jour tenu hors programme : « Et 1 jour en plus », jamais un segment de trop. Pas d'accent, pas de félicitation, rien ne change à 4 sur 4.
 - Jour passé (lot 15) : même en-tête et même navigation du bas que l'accueil. Séance non notée : couverture et tuile atténuées, « Faite », « Pas faite » et « Autre chose » ; ni « Petits plus » ni « Aussi au programme » non faits. « Ajouter une note » marche aussi sans séance faite. Jour sans séance : carte postale (« Rien de prévu »).
 - Repères (lot 15, `RepereCard`, `ReleveSheet`) : le test de la semaine est une rangée sur surface en bas de l'accueil (nom, « Le test de la semaine · palier : 20 s »), puis « Mes repères » : une carte par repère avec son chemin de points (atteint : plein ; prochain : contour franc ; ensuite : contour atténué) et « Noter » en contour. La feuille porte la consigne, un compteur ou des marches, un mot facultatif. Un repère en pause est montré avec sa raison, jamais proposé. Ni accent, ni retard, ni courbe.
-- Fête (lot 15, `CelebrationOverlay`) : plein écran à la fin d'une séance ou à un nouveau palier ; couverture sur papier, lavis qui s'ouvre, une phrase (`celebratePhrase`), les faits, « Ajouter une note ». Un tap ferme. Mouvement réduit : l'image est posée d'emblée.
+- Fête (lot 15, `CelebrationOverlay`) : plein écran à la fin d'une séance ou à un nouveau palier ; couverture sur papier, éclats d'aquarelle qui jaillissent tout autour (pas de tache derrière l'image), une phrase ou une citation avec son auteur dessous (`celebratePhrase`), les faits, « Ajouter une note ». Un tap ferme. Mouvement réduit : l'image est posée d'emblée.
 - Aperçu d'impression (lot 14e) : feuille blanche à l'écran dans les deux thèmes, pour que les postures à l'encre se lisent.
 - Bandeau « Annuler » : `--surface-2`, contour `--border-strong`, collé au-dessus de la navigation du bas, fond opaque.
 
 ### Feuilles et dialogues
 - Surface `--surface` sur voile `--scrim` (classe `bg-scrim`).
+- Note d'exercice (`NoteSheet`) : si l'exercice a des écarts de forme (`gaps`), « Pas tout à fait la posture ? » et une puce de 48 px par écart, en contour ; choisie, elle est sur surface avec une coche et ses mots sont dans la note.
 - Poignée (`SheetHandle`) en tête de toutes les feuilles (« Modifier », activité, menu du lecteur, ajustement, note) ; « Annuler » en bas des feuilles « Modifier » et d'activité.
 
 ### Icônes (`app/web/lib/seance-icons.ts`)
@@ -301,9 +302,11 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
   « Passer » (icône + libellé, jamais de bouton rond à icône seule).
 
 ### Sons (lot 15, `app/web/lib/sounds.ts`)
-Une lame de bois frappée (marimba), synthétisée, jamais un bip : petit coup (3 · 2 · 1), deux notes
-qui montent (départ), deux qui se posent (fin d'une tenue ou d'un repos), une note (case cochée), un
-accord (fin de séance). Le réglage « Son » les coupe tous.
+Synthétisés, jamais un bip : petit coup (3 · 2 · 1), deux notes qui montent (départ), deux qui se
+posent (fin d'une tenue ou d'un repos), une note (case cochée), un accord (fin de séance). Les mêmes
+mélodies dans trois sonorités : « Bois » (marimba, par défaut), « Cloche », « Doux » (une octave plus
+bas, sans attaque). « Sonorité » se règle sous « Son » et se fait entendre au choix ; « Son » coupe
+tout.
 
 ### Mouvement
 - Durée : `--duration-state` 200 ms (pression, changement d'état) ; les feuilles gardent la durée

@@ -13,6 +13,7 @@ const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   doseNote: "",
   postures: [{ image: "planche.png", label: "Position tenue", url: "/x/planche.png" }],
   cues: ["Corps aligné"],
+  gaps: [],
   notes: "",
   private: false,
   ...over,
@@ -46,6 +47,13 @@ describe("exerciseChanges", () => {
     expect(exerciseChanges(form({ cues: [] }), form({ cues: ["a", "b"] }))).toEqual([
       "2 consignes ajoutées",
     ]);
+  });
+
+  test("écarts de forme modifiés ; lignes vides ignorées", () => {
+    expect(exerciseChanges(form(), form({ gaps: ["Dos rond"] }))).toEqual([
+      "écarts de forme modifiés",
+    ]);
+    expect(exerciseChanges(form(), form({ gaps: [" "] }))).toEqual([]);
   });
 
   test("zones et matériel : listes avant / après", () => {

@@ -112,6 +112,19 @@ describe("SettingsView", () => {
     expect(w.get("[data-testid=sound]").text()).toContain("Non");
   });
 
+  test("« Sonorité » : Bois par défaut, Cloche l'écrit ; cachée quand le son est coupé", async () => {
+    const w = await mountView();
+    const pref = w.get("[data-testid=sound-family]");
+    expect(pref.findAll("button").map((b) => b.text())).toEqual(["Bois", "Cloche", "Doux"]);
+    expect(pref.get("[data-testid=seg-bois]").attributes("aria-pressed")).toBe("true");
+    await pref.get("[data-testid=seg-cloche]").trigger("click");
+    await flushPromises();
+    expect(localStorage.getItem("sonorite")).toBe("cloche");
+    await w.get("[data-testid=sound]").trigger("click");
+    await flushPromises();
+    expect(w.find("[data-testid=sound-family]").exists()).toBe(false);
+  });
+
   test("« Ajuster les doses sur le téléphone » : coupé par défaut, basculer l'écrit", async () => {
     const w = await mountView();
     const box = w.get("[data-testid=adjust-pref]");

@@ -51,6 +51,8 @@ const BundleExercise = z.object({
   place: z.enum(PLACES).optional(),
   dose: Dose.optional(),
   doseNote: z.string().optional(),
+  /** Écarts de forme ; facultatif : un bundle plus ancien se lit. */
+  gaps: z.array(z.string()).optional(),
   cues: z.array(z.string()),
   postures: z.array(z.object({ image: z.string().startsWith("postures/"), label: z.string() })),
 });
@@ -121,6 +123,7 @@ const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   ...(e.place !== undefined && { place: e.place }),
   ...(e.dose !== undefined && { dose: e.dose }),
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
+  ...(e.gaps?.length && { gaps: e.gaps }),
   cues: e.cues,
   postures: e.postures.map((p) => ({ image: postureFile(p.image), label: p.label })),
 });

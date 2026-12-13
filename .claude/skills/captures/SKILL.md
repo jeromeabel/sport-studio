@@ -14,6 +14,7 @@ Outil : `pnpm captures` (`app/cli/captures.ts`). Guide utilisateur : `docs/guide
 | Écrans avec le vrai bundle, aujourd'hui | `pnpm compile && pnpm captures` |
 | Écrans sans données perso, tous les cas du minuteur | `pnpm captures --demo` |
 | Le thème clair en plus (seulement si demandé ou si un jeton clair change) | `pnpm captures --demo --clair` |
+| Passe rapide, pendant qu'on code : sombre, 360×640 seul | `pnpm captures --demo --rapide` |
 | Un autre jour (séance d'un jour précis) | `pnpm captures --date 2026-12-03T09:00` |
 | Le build avec service worker | `pnpm build && pnpm preview` puis `pnpm captures --url http://localhost:4173/sport-studio/` |
 

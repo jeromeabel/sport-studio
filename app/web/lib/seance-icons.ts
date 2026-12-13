@@ -8,7 +8,7 @@ import {
   Footprints,
   HandFist,
   HeartPulse,
-  Flower2,
+  MoveHorizontal,
   PersonStanding,
   Rotate3d,
   SportShoe,
@@ -39,7 +39,7 @@ export const SEANCE_TYPE_LABEL: Record<SeanceType, string> = {
 const SEANCE_TYPE_ICON: Record<SeanceType, Component> = {
   renfo: Dumbbell,
   mobilite: Rotate3d,
-  souplesse: Flower2,
+  souplesse: MoveHorizontal,
   bureau: Coffee,
   cardio: HeartPulse,
   equilibre: PersonStanding,

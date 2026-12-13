@@ -188,6 +188,10 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
      légère qui la remplace → mode légère ;
    - assez de séances notées pour décider d'un palier → mode point ;
    - consigne qui manque sur une étape souvent passée → mode conseil.
+   - un objectif de `data/profil/objectifs.md` sans repère actif dans `data/reperes/`, ou un repère
+     actif qui ne sert plus aucun objectif → proposer le test à ajouter ou à mettre en pause (un
+     test simple, sans matériel, mesurable ; jamais une mesure de santé : s'il n'y en a pas, le
+     dire). À regarder aussi dès que les objectifs changent.
    Rien de net : le dire, ne rien proposer. Régularité avant intensité : jamais « monter » pour
    rattraper une semaine creuse.
 5. La revue elle-même ne s'écrit pas en proposition : elle reste dans la conversation.
@@ -210,9 +214,15 @@ Déclencheur : « point », « bilan ».
      du domaine : faite à la dose prévue, sans douleur signalée, douleur de fin absente ou ≤ 3). Une séance déclarée (`status: declared`)
      ne compte pas : pas de détail ; une séance arrêtée (`stopped`) ne compte que pour les étapes
      qu'elle porte. Un seul
-     palier (une dimension de la dose, un cran). **Au plus un `up` par séance et par point.**
+     palier (une dimension de la dose, un cran).
+     **Souplesse et mobilité : la forme d'abord, la durée ensuite.** Une étape dont la note porte un
+     écart de forme (`gaps` de l'exercice, ou les mêmes mots écrits à la main) n'est pas propre,
+     même tenue jusqu'au bout : pas de `up`. La forme est là deux séances de suite → `up` sur la
+     durée. **Au plus un `up` par séance et par point.**
    - **`hold`** : moins de deux occurrences, ou une seule séance propre, ou rien de net. Sans `to`.
-   - **`down`** : douleur > 3 ou étape passée pour douleur.
+   - **`down`** : douleur > 3 ou étape passée pour douleur. Le même écart de forme noté deux fois
+     n'est pas un `down` : `hold`, et proposer la variante « Plus facile » ou l'appui de la note
+     d'exercice (mode conseil).
    - **`soignant`** : étape `paused` / `caution`. Sans `to`, aucune dose.
    - Données insuffisantes partout : écrire `hold` ou ne rien écrire, le dire.
 4. `from` = dose **résolue à la semaine suivant l'écriture** (programme : base + changements

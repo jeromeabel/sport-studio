@@ -50,7 +50,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm covers:detour <dossier> [--gap 6]` | Couvertures en trait → PNG transparents (`transparent/` aplats gardés, `transparent-traits/` traits seuls), via `uv` (`tools/covers-detour.py`) |
 | `pnpm covers:lavis <dossier> [nom …]` | Couvertures au lavis → PNG transparents teintés `-creme` (fond sombre) et `-encre` (fond clair ou plaque papier) dans `<dossier>/teinte/` |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
-| `pnpm captures [--demo] [--clair]` | Captures sombres (clair en plus avec `--clair`) × 360×640 / 412×915 / 1440×900 → `data/captures/` (skill `captures`) |
+| `pnpm captures [--demo] [--clair] [--rapide]` | Captures sombres (clair en plus avec `--clair`, téléphone 360×640 seul avec `--rapide`) × 360×640 / 412×915 / 1440×900 → `data/captures/` (skill `captures`) |
 | `pnpm figma:tokens [--stdout]` | Jetons de `app/web/style.css` (deux thèmes en hexadécimal, px) → `data/figma/code-tokens.json` |
 | `pnpm figma:diff [export.json] [--tolerance n]` | Écarts de jetons code ↔ export Figma (`data/figma/export.json`, table `design/figma-token-map.json`) ; sortie ≠ 0 s'il y en a (skill `figma`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |
@@ -99,7 +99,7 @@ Trois lieux de données, jamais mélangés :
 | Bundle importé, journal, ajustements | IndexedDB du téléphone | la PWA |
 
 - **Catalogue** : une note par exercice — frontmatter `name`, `type`, `zones[]`, `equipment[]`, `place?`, `dose` par défaut,
-  `postures[]` (image + libellé), `private` ; cues = liste en tête du corps de la note.
+  `postures[]` (image + libellé), `gaps[]?` (écarts de forme, en puces dans la note d'exercice ; écrits dans la note, pas de champ au journal), `private` ; cues = liste en tête du corps de la note.
   **Règle de partage** : la note décrit l'exercice pour n'importe qui ; tout ce qui parle de
   l'utilisateur (son dosage, son palier, statuts, avis de soignant, douleur) vit dans `data/`.
   `private: true` → note et PNG sous `data/catalogue/`. Supprimer un exercice utilisé : refusé.

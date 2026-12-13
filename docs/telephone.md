@@ -169,10 +169,12 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
    ou l'exercice qui vient, avec sa posture en petit et sa dose). « Fin du repos » en bouton plein.
 5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
    on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
+   « Pas tout à fait la posture ? » : sur certains exercices, un tap écrit l'écart dans la note
+   (« Dos rond »). La séance compte pareil ; la revue s'en sert pour choisir la suite.
 6. **Menu ☰** : « Notes de la séance » (revoir ou changer la note d'un exercice déjà fait, sans
    perdre sa place), son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
    la dose » si « Ajuster les doses sur le téléphone » est allumé dans Paramètres.
-7. Fin de séance : la séance s'écrit au journal, puis un court écran de fête (une phrase, la durée,
+7. Fin de séance : la séance s'écrit au journal, puis un court écran de fête (une phrase ou une citation, la durée,
    les jours tenus de la semaine, « Ajouter une note ») ; un tap le ferme et l'accueil montre la
    carte faite.
 
@@ -224,6 +226,8 @@ les coller dans un carnet. Sur l'ordinateur,
 Son et vibration se règlent dans Paramètres (groupe « Séance », des bascules), le thème dans le groupe « Affichage » :
 Système (par défaut), Sombre ou Clair. Un seul thème, « Studio calme », aux encres franches pour
 rester lisible en plein jour.
+
+« Sonorité » (sous « Son ») : **Bois** (par défaut), **Cloche** ou **Doux** ; un tap la fait entendre.
 
 « Minuteur » : **Chiffres** (par défaut : grands chiffres et fine barre) ou **Anneau** (les
 chiffres dans un anneau qui se vide). Le reste de l'écran de séance ne change pas.

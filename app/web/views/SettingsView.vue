@@ -8,15 +8,22 @@ import SwitchRow from "@/components/SwitchRow.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { usePrintDayPref } from "../composables/usePrintDayPref";
-import { useSignalPrefs } from "../composables/useSignals";
+import { useSignalPrefs, useSignals } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
 import { TIMER_STYLES, useTimerPref, type TimerStyle } from "../composables/useTimerPref";
+import { SOUND_FAMILIES, type SoundFamily } from "../lib/sounds";
 import type { ThemePrefs } from "../lib/theme";
 
 const appBuild = __APP_BUILD__;
 const dev = import.meta.env.DEV;
 
-const { sound, vibration } = useSignalPrefs();
+const { sound, family, vibration } = useSignalPrefs();
+const signals = useSignals();
+/** Choisir, c'est entendre. */
+function pickFamily(id: string): void {
+  family.value = id as SoundFamily;
+  signals.preview();
+}
 const conseilPrefs = useConseilPrefs();
 const CONSEIL_SOURCES = [
   { id: "moi", label: "Moi" },
@@ -56,6 +63,14 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
       <h2 class="section-label">Séance</h2>
       <div :class="CARD">
         <SwitchRow v-model="sound" label="Son" data-testid="sound" />
+        <div v-if="sound" class="flex flex-col gap-2 px-4 py-3" data-testid="sound-family">
+          <p>Sonorité</p>
+          <Segmented
+            :options="SOUND_FAMILIES"
+            :model-value="family"
+            @update:model-value="pickFamily"
+          />
+        </div>
         <SwitchRow v-model="vibration" label="Vibration" data-testid="vibration" />
         <div class="flex flex-col gap-2 px-4 py-3" data-testid="timer-pref">
           <p>Minuteur</p>

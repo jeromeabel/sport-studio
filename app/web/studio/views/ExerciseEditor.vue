@@ -71,6 +71,7 @@ const form = reactive<ExerciseForm>({
   doseNote: "",
   postures: [],
   cues: [],
+  gaps: [],
   notes: "",
   private: true,
 });
@@ -102,6 +103,7 @@ const zoneSuggestions = computed(() => [
 function payload() {
   const zones = form.zones.map((z) => z.trim()).filter((z) => z !== "");
   const doseNote = form.doseNote.trim();
+  const gaps = form.gaps.map((g) => g.trim()).filter((g) => g !== "");
   return {
     data: {
       name: form.name,
@@ -111,6 +113,7 @@ function payload() {
       ...(form.place ? { place: form.place } : {}),
       ...(form.dose ? { dose: form.dose } : {}),
       ...(doseNote ? { doseNote } : {}),
+      ...(gaps.length ? { gaps } : {}),
       postures: form.postures.map((p) => ({ image: p.image, label: p.label })),
       private: form.private,
     },
@@ -264,6 +267,7 @@ function fill(e: Exercise): void {
     doseNote: e.doseNote ?? "",
     postures: e.postures.map((p) => ({ ...p, url: store.imageUrl(e, p.image) })),
     cues: [...e.cues],
+    gaps: [...(e.gaps ?? [])],
     notes: e.notes,
     private: e.private,
   });
@@ -302,7 +306,17 @@ const slugError = computed(() =>
 );
 const fieldError = (key: string) =>
   Object.entries(fields.value).find(([k]) => k === key || k.startsWith(`${key}.`))?.[1];
-const KNOWN = ["name", "type", "zones", "equipment", "place", "dose", "doseNote", "postures"];
+const KNOWN = [
+  "name",
+  "type",
+  "zones",
+  "equipment",
+  "place",
+  "dose",
+  "doseNote",
+  "gaps",
+  "postures",
+];
 const otherFields = computed(() =>
   Object.entries(fields.value).filter(
     ([k]) => !KNOWN.some((p) => k === p || k.startsWith(`${p}.`)),
@@ -568,6 +582,12 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
         <section class="flex flex-col gap-4" aria-labelledby="ex-consignes">
           <h2 id="ex-consignes" :class="h2">Consignes</h2>
           <ListEditor v-model="form.cues" label="Consignes" />
+          <ListEditor v-model="form.gaps" label="Écarts de forme" />
+          <p class="text-sm text-muted-foreground">
+            Ce qui coince souvent, en deux ou trois mots. Au téléphone : un tap dans la note de
+            l'exercice.
+          </p>
+          <p v-if="fieldError('gaps')" class="text-sm text-destructive">{{ fieldError("gaps") }}</p>
           <div class="flex flex-col gap-1">
             <label for="ex-notes" :class="lab">Notes libres</label>
             <textarea id="ex-notes" v-model="form.notes" rows="5" :class="field" />

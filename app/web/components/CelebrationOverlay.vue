@@ -10,14 +10,16 @@ import { useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
 
 /**
- * Fin de séance (lot 15) : une éclaboussure d'aquarelle sur papier, la couverture de la séance, une
+ * Fin de séance (lot 15) : la couverture de la séance sur papier, des éclats d'aquarelle autour, une
  * phrase et des faits. Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série, de
  * badge ni de comparaison.
  */
 const store = useAppStore();
 const celebration = useCelebrationStore();
-const splash = new URL("../assets/celebrate/eclat.webp", import.meta.url).href;
 const dabs = new URL("../assets/celebrate/touches.webp", import.meta.url).href;
+
+/** La gerbe s'ouvre vers le haut : trois, tournées autour du centre, font le tour de l'image. */
+const DABS = ["-rotate-90", "rotate-0", "rotate-90"];
 
 const entry = computed(() => {
   const e = store.journal.find((x) => x.id === celebration.entryId);
@@ -75,8 +77,13 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
         class="relative flex min-h-0 w-full flex-1 items-center justify-center"
         aria-hidden="true"
       >
-        <img :src="splash" alt="" class="celebrate-splash absolute h-full max-h-[34rem] w-auto" />
-        <img :src="dabs" alt="" class="celebrate-dabs absolute top-0 h-2/5 w-auto" />
+        <img
+          v-for="place in DABS"
+          :key="place"
+          :src="dabs"
+          alt=""
+          :class="['celebrate-dabs absolute bottom-1/2 h-1/2 w-auto origin-bottom', place]"
+        />
         <img
           v-if="cover"
           :src="cover"
@@ -85,7 +92,12 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
         />
       </div>
       <div class="celebrate-text flex w-full shrink-0 flex-col items-center gap-1 pt-4">
-        <DialogTitle class="text-3xl leading-tight font-bold">{{ view.phrase }}</DialogTitle>
+        <DialogTitle :class="['leading-tight font-bold', view.author ? 'text-2xl' : 'text-3xl']">{{
+          view.phrase
+        }}</DialogTitle>
+        <p v-if="view.author" data-testid="celebration-author" class="text-sm">
+          {{ view.author }}
+        </p>
         <DialogDescription class="text-lg text-foreground">{{ view.title }}</DialogDescription>
         <p v-for="f in view.facts" :key="f" data-testid="celebration-fact" class="text-base">
           {{ f }}

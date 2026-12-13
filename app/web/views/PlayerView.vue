@@ -421,8 +421,9 @@ const slug = computed(() => String(route.params.slug));
  * vers l'aperçu de la séance au lieu d'en démarrer une en silence.
  */
 onMounted(async () => {
-  if (await player.resume()) {
-    const current = player.session.value!.seance;
+  // La séance peut être close (arrêtée, finie) pendant la lecture : même renvoi que sans séance.
+  const current = (await player.resume()) ? player.session.value?.seance : undefined;
+  if (current) {
     if (current !== slug.value) {
       await router.replace({ name: "player", params: { slug: current } });
     }
@@ -821,6 +822,7 @@ onMounted(async () => {
       :note="(noteFor && state?.notes?.[noteFor.step]?.note) || ''"
       :pain="(noteFor && state?.notes?.[noteFor.step]?.pain) ?? undefined"
       :offer-skip="noteFor?.offerSkip ?? false"
+      :gaps="noteFor ? plan[noteFor.step]?.exo?.gaps : undefined"
       @save="onNoteSave"
       @skip="onNoteSkip"
     />

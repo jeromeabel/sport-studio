@@ -312,12 +312,8 @@ input[type="checkbox"] {
   }
 }
 
-/* Fin de séance (lot 15) : la tache s'étale, les touches jaillissent, puis la figure et les mots. */
-.celebrate-splash {
-  animation: celebrate-splash 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+/* Fin de séance (lot 15) : les éclats jaillissent, puis la figure et les mots. */
 .celebrate-dabs {
-  transform-origin: 50% 100%;
   animation: celebrate-dabs 800ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .celebrate-cover {
@@ -326,16 +322,10 @@ input[type="checkbox"] {
 .celebrate-text {
   animation: celebrate-rise 500ms 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-@keyframes celebrate-splash {
-  from {
-    opacity: 0;
-    transform: scale(0.2) rotate(-14deg);
-  }
-}
 @keyframes celebrate-dabs {
   from {
     opacity: 0;
-    transform: translateY(40%) scale(0.4);
+    transform: scale(0.4);
   }
 }
 @keyframes celebrate-rise {

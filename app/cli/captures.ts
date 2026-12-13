@@ -4,6 +4,7 @@
  *   pnpm captures            bundle réel (data/build/bundle.zip), date du jour
  *   pnpm captures --demo     studio fictif (app/demo/studio), lundi 2026-11-30
  *   pnpm captures --clair    le thème clair en plus (les deux thèmes)
+ *   pnpm captures --rapide   360×640 sombre seulement, pour itérer sur un écran
  *   pnpm captures --bundle chemin.zip --date 2026-12-01T09:00 --url http://127.0.0.1:4173/sport-studio/
  *
  * Sortie : data/captures/<horodatage>/ (gitignoré : les captures montrent des données perso),
@@ -25,13 +26,15 @@ const { values: args } = parseArgs({
   options: {
     demo: { type: "boolean", default: false },
     clair: { type: "boolean", default: false },
+    rapide: { type: "boolean", default: false },
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
   },
 });
 
-const combos = captureCombos({ light: args.clair });
+const allCombos = captureCombos({ light: args.clair });
+const combos = args.rapide ? allCombos.slice(0, 1) : allCombos;
 const root = process.cwd();
 
 const zip = await loadBundleZip({
@@ -160,7 +163,10 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     try {
       await fn();
     } catch (e) {
-      note(`étape « ${name} » non faite : ${(e as Error).message.split("\n")[0]}`);
+      // La 1re ligne dit l'échec, la suivante utile dit quel élément était attendu.
+      const lines = (e as Error).message.split("\n").map((l) => l.trim());
+      const waited = lines.find((l) => l.startsWith("- waiting for"));
+      note(`étape « ${name} » non faite : ${lines[0]}${waited ? ` (${waited.slice(2)})` : ""}`);
     }
   };
   /** Écran de fin (lot 15) : posé sur l'accueil, capturé si demandé, puis fermé. */
@@ -318,6 +324,20 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           menuShown = true;
           await openMenu();
           await shot("lecteur-menu", false);
+          // Note d'un exercice, avec ses écarts de forme en puces.
+          const notes = page.getByRole("button", { name: "Notes de la séance" });
+          if (await notes.isVisible()) {
+            await notes.click();
+            await page.getByTestId("note-row").last().click();
+            await page.getByTestId("note-sheet").waitFor({ timeout: 5000 });
+            const gap = page.getByTestId("note-gap").first();
+            if (await gap.isVisible()) await gap.click();
+            await shot("lecteur-note", false);
+            await page.keyboard.press("Escape");
+            await settle();
+            await openMenu();
+            await settle(); // Échap, plus bas, n'agit qu'une fois le menu posé.
+          }
           // « Ajuster la dose » n'est au menu qu'avec le réglage « Ajuster les doses ».
           const adjust = page.getByRole("button", { name: "Ajuster la dose" });
           if (await adjust.isVisible()) {

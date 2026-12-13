@@ -21,7 +21,7 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
-Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `postures[]` (`{image, label}`,
+Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
 vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des repères (cues), puis des notes.
 
 **Type et famille.** Le type dit la nature de l'exercice ; il range l'exercice dans une des quatre
@@ -151,7 +151,7 @@ blocks:
 | Fichier          | Contenu                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
-| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `cues`, `postures` |
+| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `cues`, `postures` |
 | `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |

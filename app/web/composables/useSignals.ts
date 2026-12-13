@@ -1,6 +1,6 @@
 import { getCurrentScope, onScopeDispose } from "vue";
 import { useStorage } from "@vueuse/core";
-import { playSound, soundLength, type SoundName } from "@/lib/sounds";
+import { playSound, soundLength, type SoundFamily, type SoundName } from "@/lib/sounds";
 
 type Ctx = AudioContext;
 const AudioCtor = (): (new () => Ctx) | undefined =>
@@ -9,9 +9,13 @@ const AudioCtor = (): (new () => Ctx) | undefined =>
     : (window.AudioContext ??
       (window as unknown as { webkitAudioContext?: new () => Ctx }).webkitAudioContext);
 
-/** Préférences son / vibration, partagées par le lecteur et les réglages. */
+/** Préférences son, sonorité et vibration, partagées par le lecteur et les réglages. */
 export function useSignalPrefs() {
-  return { sound: useStorage("sound", true), vibration: useStorage("vibration", true) };
+  return {
+    sound: useStorage("sound", true),
+    family: useStorage<SoundFamily>("sonorite", "bois"),
+    vibration: useStorage("vibration", true),
+  };
 }
 
 /**
@@ -21,7 +25,7 @@ export function useSignalPrefs() {
  * l'`AudioContext` naît au premier geste (`unlock`).
  */
 export function useSignals() {
-  const { sound, vibration } = useSignalPrefs();
+  const { sound, family, vibration } = useSignalPrefs();
   let ctx: Ctx | null = null;
 
   function unlock(): void {
@@ -36,7 +40,7 @@ export function useSignals() {
   }
 
   function play(name: SoundName): void {
-    if (sound.value && ctx) playSound(ctx, name);
+    if (sound.value && ctx) playSound(ctx, name, family.value);
   }
 
   function vibrate(pattern: number | number[]): void {
@@ -55,6 +59,11 @@ export function useSignals() {
     sound,
     vibration,
     unlock,
+    /** Réglages : faire entendre la sonorité choisie, sans vibrer. */
+    preview: () => {
+      unlock();
+      play("signal");
+    },
     start: () => {
       play("start");
       vibrate(120);
@@ -80,7 +89,7 @@ export function useSignals() {
       if (own) {
         setTimeout(
           () => void own.close().catch(() => undefined),
-          soundLength("finale") * 1000 + 200,
+          soundLength("finale", family.value) * 1000 + 200,
         );
       }
     },

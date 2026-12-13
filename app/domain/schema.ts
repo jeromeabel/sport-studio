@@ -88,6 +88,8 @@ export const ExerciseFrontmatter = z
     place: z.enum(PLACES).optional(),
     dose: Dose.optional(),
     doseNote: z.string().optional(),
+    /** Écarts de forme courants (« Dos rond ») : proposés en un tap dans la note d'exercice. */
+    gaps: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
     postures: z.array(z.object({ image: z.string(), label: z.string() })).default([]),
     private: z.boolean(),
   })

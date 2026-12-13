@@ -113,3 +113,28 @@ describe("NoteSheet, passer cet exercice", () => {
     );
   });
 });
+
+describe("NoteSheet, écarts de forme", () => {
+  test("un tap écrit l'écart dans la note, un second l'enlève", async () => {
+    const w = mount(NoteSheet, {
+      props: { open: true, note: "à gauche", gaps: ["Dos rond", "Genou plié"] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const gap = () => document.querySelector('[data-testid="note-gap"]')!;
+    expect(gap().getAttribute("aria-pressed")).toBe("false");
+    await click(gap());
+    expect(gap().getAttribute("aria-pressed")).toBe("true");
+    await click(document.querySelectorAll('[data-testid="note-gap"]')[1]);
+    await click(gap());
+    expect(gap().getAttribute("aria-pressed")).toBe("false");
+    await click(byText("Enregistrer"));
+    expect(w.emitted("save")?.[0]).toEqual([{ note: "Genou plié · à gauche" }]);
+  });
+
+  test("exercice sans écart : rien de plus dans la feuille", async () => {
+    mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
+    await flushPromises();
+    expect(document.querySelector('[data-testid="note-gap"]')).toBeNull();
+  });
+});

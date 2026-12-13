@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { Check } from "@lucide/vue";
+import { hasGap, toggleGap } from "../../domain/gaps";
 import { HEALTH_LINE } from "../../domain/imprevu";
 import PainScale from "./PainScale.vue";
 import { Button } from "@/components/ui/button";
@@ -14,6 +16,8 @@ const props = defineProps<{
   offerSkip?: boolean;
   /** Séance pas faite : pas de douleur à noter. */
   hidePain?: boolean;
+  /** Écarts de forme de l'exercice : un tap les écrit dans la note. */
+  gaps?: string[];
 }>();
 const emit = defineEmits<{ save: [{ note: string; pain?: number }]; skip: [] }>();
 
@@ -56,6 +60,23 @@ function saveAndSkip(): void {
       <SheetHandle />
       <DialogTitle>{{ note ? "Modifier la note" : "Ajouter une note" }}</DialogTitle>
       <DialogDescription class="sr-only">Un mot et, si besoin, la douleur.</DialogDescription>
+      <div v-if="gaps?.length" role="group" aria-labelledby="note-gaps" class="flex flex-col gap-2">
+        <p id="note-gaps" class="text-base">Pas tout à fait la posture ?</p>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            v-for="g in gaps"
+            :key="g"
+            type="button"
+            :variant="hasGap(text, g) ? 'secondary' : 'outline'"
+            size="xl"
+            :aria-pressed="hasGap(text, g)"
+            data-testid="note-gap"
+            @click="text = toggleGap(text, g)"
+          >
+            <Check v-if="hasGap(text, g)" aria-hidden="true" />{{ g }}
+          </Button>
+        </div>
+      </div>
       <label class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>
         <textarea
