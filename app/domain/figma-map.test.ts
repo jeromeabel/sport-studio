@@ -72,6 +72,7 @@ describe("design/figma-map.json", () => {
     const known = (name: string) => {
       if (captures.includes(`shot("${name}"`)) return true;
       if (captures.includes(`withTimer("anneau", "${name}"`)) return true;
+      if (captures.includes(`closeParty("${name}")`)) return true;
       const seance = /^seance-(.+)$/.exec(name);
       if (seance) return existsSync(resolve(root, `app/demo/studio/data/seances/${seance[1]}.md`));
       return /^lecteur-\d+$/.test(name);
