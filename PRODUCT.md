@@ -67,14 +67,13 @@ Ni l'appli ni le coach ne sont des soignants.
 
 - Nom : Sport Studio.
 - Ton : des faits, jamais de reproche. Phrases courtes, vocabulaire du sport. Une fête, une seule :
-  la fin d'une séance ou un nouveau palier d'un repère (lot 15, demandée par l'utilisateur) — un
-  lavis qui s'ouvre, une phrase, un ou deux faits, un accord de marimba ; un tap la ferme.
+  la fin d'une séance ou un nouveau palier d'un repère (lot 15, demandée par l'utilisateur) — des
+  taches d'aquarelle en confettis (demandé le 2026-12-13), une phrase, un ou deux faits, un accord de marimba ; un tap la ferme.
 - Refus explicites :
   - demander une raison, une douleur ou une note avant de laisser passer, arrêter ou retirer ;
   - écrire « manqué » ou « raté » ;
   - afficher une série (streak), un badge, un vert de réussite ou un rouge d'échec ;
-  - fêter autre chose (bouton, réglage, semaine pleine), ou fêter avec confettis, score ou
-    comparaison ;
+  - fêter autre chose (bouton, réglage, semaine pleine), ou fêter avec score ou comparaison ;
   - dire qu'un repère est en retard, ou qu'on a reculé : un palier atteint le reste ;
   - deux boutons pleins sur un même écran.
 

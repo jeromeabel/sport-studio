@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import { computed, ref, toRaw } from "vue";
+import { useElementSize } from "@vueuse/core";
+import { computed, ref, toRaw, useTemplateRef, watch } from "vue";
 import { celebrationOf } from "../../domain/celebrate";
+import { confettiDrift, confettiFlight } from "../../domain/confetti-motion";
+import { confettiMode, scatterConfetti, type Stain } from "../../domain/confetti";
 import { withNote } from "../../domain/gestures";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import NoteSheet from "@/components/NoteSheet.vue";
+import atlas from "../assets/celebrate/taches.json";
 import { activityCover, seanceCover } from "../lib/covers";
 import { useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
 
 /**
- * Fin de séance (lot 15) : la couverture de la séance sur papier, des éclats d'aquarelle autour, une
- * phrase et des faits. Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série, de
+ * Fin de séance (lot 15) : la couverture de la séance sur papier, des taches d'aquarelle en confettis
+ * autour, une phrase et des faits. Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série, de
  * badge ni de comparaison.
  */
 const store = useAppStore();
 const celebration = useCelebrationStore();
-const dabs = new URL("../assets/celebrate/touches.webp", import.meta.url).href;
-
-/** La gerbe s'ouvre vers le haut : trois, tournées autour du centre, font le tour de l'image. */
-const DABS = ["-rotate-90", "rotate-0", "rotate-90"];
+const atlasUrl = new URL("../assets/celebrate/taches.webp", import.meta.url).href;
+const stains = atlas.stains as unknown as Stain[];
 
 const entry = computed(() => {
   const e = store.journal.find((x) => x.id === celebration.entryId);
@@ -42,6 +44,75 @@ const cover = computed(() => {
   const s = store.bundle?.seances.find((x) => x.slug === e.seance);
   return s ? seanceCover(s) : null;
 });
+
+// Confettis : semés une fois la zone et la couverture mesurées, pour ne jamais toucher la figure.
+const zone = useElementSize(useTemplateRef<HTMLElement>("zone"));
+const figure = useElementSize(useTemplateRef<HTMLElement>("figure"));
+const mode = computed(() => confettiMode(store.journal.length));
+const pieces = computed(() => {
+  const id = entry.value?.id;
+  if (!id || (cover.value && figure.height.value === 0)) return [];
+  return scatterConfetti({
+    mode: mode.value,
+    seed: id,
+    stains,
+    zone: { width: zone.width.value, height: zone.height.value },
+    hole: cover.value ? { width: figure.width.value, height: figure.height.value } : null,
+  });
+});
+const confetti = computed(() =>
+  pieces.value.map((p) => {
+    const [x, y, w, h] = stains[p.stain]!;
+    const k = p.scale;
+    return {
+      left: `${p.x - (w * k) / 2}px`,
+      top: `${p.y - (h * k) / 2}px`,
+      width: `${w * k}px`,
+      height: `${h * k}px`,
+      backgroundImage: `url("${atlasUrl}")`,
+      backgroundSize: `${atlas.width * k}px ${atlas.height * k}px`,
+      backgroundPosition: `${-x * k}px ${-y * k}px`,
+      rotate: `${p.rotate}deg`,
+    };
+  }),
+);
+
+// Le vol joue une fois par fête, puis les grandes taches flottent quatre fois et se posent.
+// Mouvement réduit : elles sont à leur place d'emblée.
+const spans = useTemplateRef<HTMLElement[]>("spans");
+let flown: string | null = null;
+watch(
+  pieces,
+  (all) => {
+    const id = entry.value?.id ?? null;
+    if (all.length === 0 || flown === id) {
+      if (id === null) flown = null;
+      return;
+    }
+    flown = id;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reach = Math.hypot(zone.width.value, zone.height.value);
+    spans.value?.forEach((el) => {
+      const p = all[Number(el.dataset.piece)];
+      if (!p) return;
+      const { frames, delay, duration } = confettiFlight(p, mode.value, reach);
+      el.animate(frames, { delay, duration, fill: "backwards" });
+      const drift = confettiDrift(p);
+      if (drift)
+        el.animate(
+          { transform: drift.transform },
+          {
+            delay: delay + duration,
+            duration: drift.duration,
+            iterations: 4,
+            direction: "alternate",
+            easing: "ease-in-out",
+          },
+        );
+    });
+  },
+  { flush: "post" },
+);
 
 const noteOpen = ref(false);
 const open = computed({
@@ -77,18 +148,24 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
         class="relative flex min-h-0 w-full flex-1 items-center justify-center"
         aria-hidden="true"
       >
-        <img
-          v-for="place in DABS"
-          :key="place"
-          :src="dabs"
-          alt=""
-          :class="['celebrate-dabs absolute bottom-1/2 h-1/2 w-auto origin-bottom', place]"
-        />
+        <!-- Jusqu'aux bords de l'écran : la zone reprend la marge de la feuille. -->
+        <div ref="zone" class="absolute -inset-x-6 -top-6 bottom-0">
+          <span
+            v-for="(style, i) in confetti"
+            :key="i"
+            ref="spans"
+            :data-piece="i"
+            data-testid="confetti"
+            class="absolute"
+            :style="style"
+          />
+        </div>
         <img
           v-if="cover"
+          ref="figure"
           :src="cover"
           alt=""
-          class="celebrate-cover relative max-h-[60%] w-auto max-w-[80%]"
+          class="celebrate-cover relative -top-3 max-h-[60%] w-auto max-w-[80%]"
         />
       </div>
       <div class="celebrate-text flex w-full shrink-0 flex-col items-center gap-1 pt-4">
