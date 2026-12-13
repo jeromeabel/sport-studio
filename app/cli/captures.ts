@@ -428,10 +428,13 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await shot("jour-passe");
     });
 
-    // Détail d'une entrée : le titre de la carte d'un jour passé et fait y mène.
+    // Détail d'une entrée : la carte d'un jour passé ouvre la fiche, sa ligne « Faite » mène à l'entrée.
     await step("détail d'une entrée", async () => {
       await go("/jour/2026-11-30");
-      await page.getByTestId("card-title").click();
+      // Sur l'image, pas sur le titre : toute la carte ouvre la fiche.
+      const image = (await page.getByTestId("card-cover").boundingBox())!;
+      await page.mouse.click(image.x + image.width * 0.85, image.y + image.height * 0.35);
+      await page.getByTestId("seance-logged").click();
       await page.waitForURL(/\/entree\//, { timeout: 5000 });
       await shot("entree");
     });

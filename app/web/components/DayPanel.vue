@@ -105,30 +105,12 @@ const cardEntry = computed(() => {
   return c.state === "done" || c.state === "stopped" ? entryById(c.entryId) : undefined;
 });
 const declared = computed(() => card.value.state === "done" && card.value.declared);
-/** Séance faite au lecteur avec ses exercices : « Voir » ouvre le détail de l'entrée. */
-const viewable = computed(() => {
-  const e = cardEntry.value;
-  return e?.kind === "seance" && e.status !== "declared" && e.steps.length > 0;
-});
-
 /** La carte montre-t-elle déjà la séance en cours (ou sa reprise) ? */
 const cardHoldsSession = computed(
   () =>
     card.value.state === "running" ||
     (card.value.state === "stopped" && card.value.resumeAt !== undefined),
 );
-
-/** Séance en cours d'une autre séance (aujourd'hui) : bloc à part, « Reprendre ». */
-const session = computed(() => {
-  const row = store.session;
-  if (!isToday.value || !row || !isSessionActive(row) || cardHoldsSession.value) return null;
-  return {
-    slug: row.seance,
-    title: titleOf(row.seance),
-    progress: `Exercice ${Math.min(row.state.stepIndex + 1, row.plan.length)} sur ${row.plan.length}`,
-    started: startedLabel(dateOfMs(row.state.startedAt), today.value),
-  };
-});
 
 /** Éléments du jour vu (programme ou décalés), hors programme : aucun. */
 const items = computed(() => {
@@ -141,6 +123,35 @@ const mainItem = computed(() => principalItem({ items: items.value }));
 const mainSlug = computed(() =>
   mainItem.value && "seance" in mainItem.value ? mainItem.value.seance : undefined,
 );
+
+/**
+ * Séance du jour arrêtée, puis changée, reportée ou retirée : on ne repropose pas de la reprendre.
+ * « Modifier » la remet sur la carte, avec son « Reprendre ».
+ */
+const leftBehind = computed(() => {
+  const slug = store.session?.seance;
+  return (
+    slug !== undefined &&
+    slug === mainSlug.value &&
+    store.journal.some(
+      (e) =>
+        e.kind === "seance" && e.date === props.date && e.seance === slug && e.status === "stopped",
+    )
+  );
+});
+
+/** Séance en cours d'une autre séance (aujourd'hui) : bloc à part, « Reprendre ». */
+const session = computed(() => {
+  const row = store.session;
+  if (!isToday.value || !row || !isSessionActive(row) || cardHoldsSession.value) return null;
+  if (leftBehind.value) return null;
+  return {
+    slug: row.seance,
+    title: titleOf(row.seance),
+    progress: `Exercice ${Math.min(row.state.stepIndex + 1, row.plan.length)} sur ${row.plan.length}`,
+    started: startedLabel(dateOfMs(row.state.startedAt), today.value),
+  };
+});
 
 const ctx = (seance: string) => {
   const week = pw.value?.week;
@@ -299,13 +310,9 @@ function onResume(): void {
   if (row) void goPlayer(row.seance);
 }
 
-/** Carte faite ou arrêtée au lecteur, jour passé : détail de l'entrée ; sinon la séance. */
+/** Le titre et l'image ouvrent la fiche, dans tous les états ; elle mène au détail de ce qui est fait. */
 function onView(): void {
   const c = card.value;
-  if ((c.state === "done" || c.state === "stopped") && viewable.value) {
-    void router.push({ name: "entry", params: { date: props.date, id: c.entryId } });
-    return;
-  }
   if (c.state === "empty" || c.subject.kind !== "seance") return;
   const replaces = c.state === "planned" ? c.replaces?.slug : undefined;
   void goSeance(c.subject.slug, replaces);
@@ -334,7 +341,7 @@ const modifySlug = computed(() => {
 const choices = computed<ModifyChoice[]>(() => {
   const b = bundle.value;
   const { state } = card.value;
-  if (!b || state === "empty" || state === "running" || state === "stopped") return [];
+  if (!b || state === "empty" || state === "running") return [];
   const seance = modifySlug.value;
   const to =
     seance !== undefined
@@ -581,8 +588,6 @@ function onUndoDeclared(): void {
       :card="card"
       :mode="mode"
       :secondary="session !== null"
-      :declared="declared"
-      :viewable="viewable"
       :modifiable="choices.length > 0"
       v-bind="cardNote ? { note: cardNote } : {}"
       @start="onStart"

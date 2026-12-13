@@ -4,8 +4,8 @@ import { ChevronLeft } from "@lucide/vue";
 import { useBack } from "../composables/useBack";
 
 /**
- * Le seul contrôle de retour de l'appli (lot 14d) : bouton d'icône de 48 px, à contour ; rond
- * plein quand il est posé sur une plaque papier (`plate`). Le nom de la page visée reste dit
+ * Le seul contrôle de retour de l'appli (lot 14d) : rond plein de 48 px, le même partout ;
+ * `plate` : posé sur une plaque papier, la flèche en prend la couleur. Le nom de la page visée reste dit
  * aux lecteurs d'écran.
  */
 const props = defineProps<{ fallback?: RouteLocationRaw; plate?: boolean }>();
@@ -16,12 +16,8 @@ const { label, to, go } = useBack(props.fallback);
   <RouterLink
     :to="to"
     data-testid="back"
-    class="flex size-12 shrink-0 cursor-pointer items-center justify-center"
-    :class="
-      plate
-        ? 'rounded-full bg-foreground text-plate'
-        : 'hover-tint rounded-lg border border-border-strong'
-    "
+    class="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground"
+    :class="plate ? 'text-plate' : 'text-background'"
     @click.prevent="go"
   >
     <ChevronLeft class="size-6" aria-hidden="true" />

@@ -69,11 +69,11 @@ const planned = computed<
       ? { kind: "activity", activity: main.activity, label: main.label }
       : undefined;
   }
-  // Retirée : « Changer de séance » reste possible, le choix prend sa place.
-  if ((c.state !== "planned" && c.state !== "dropped") || c.subject.kind !== "seance")
-    return undefined;
+  // Retirée ou arrêtée : « Changer de séance » reste possible, le choix prend sa place.
+  const replaceable = c.state === "planned" || c.state === "dropped" || c.state === "stopped";
+  if (!replaceable || c.subject.kind !== "seance") return undefined;
   // Déjà remplacée (imprévu `replaced`) : on remplace toujours la séance d'origine.
-  if (c.state === "dropped" || !c.replaces) {
+  if (c.state !== "planned" || !c.replaces) {
     const { slug, title, minutes } = c.subject;
     return { kind: "seance", slug, title, minutes: minutes ?? lastSeanceMinutes(slug) };
   }
@@ -82,7 +82,7 @@ const planned = computed<
     store.bundle.seances.find((s) => s.slug === slug)?.minutes ?? lastSeanceMinutes(slug);
   return { kind: "seance", slug, title, minutes };
 });
-/** Jour d'activité principale (faite ou non) : deux sections, « Ajouter » et « À la place de ». */
+/** Jour d'activité principale (faite ou non) : deux sections, « Ajouter » et « Remplacer … ». */
 const activityDay = computed(() => mainActivity.value !== undefined);
 const replacesKey = computed(() => {
   const p = planned.value;
@@ -146,7 +146,7 @@ const groups = computed<Group[]>(() => {
   if (p?.kind === "activity")
     out.push({
       id: "replace",
-      title: `À la place de ${p.label}`,
+      title: `Remplacer ${p.label}`,
       replaces: p.activity,
       lists: listsFor(mode.value === "future", p.activity),
     });
@@ -166,7 +166,7 @@ const nothing = computed(() => mode.value === "future" && !planned.value && !act
 const context = computed(() => {
   const p = planned.value;
   return p?.kind === "seance"
-    ? `${dayHeading(date.value, store.today)}, à la place de ${p.title}${
+    ? `${dayHeading(date.value, store.today)}, remplace ${p.title}${
         p.minutes !== undefined ? ` (${p.minutes} min)` : ""
       }`
     : null;

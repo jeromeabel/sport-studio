@@ -3,12 +3,13 @@ import ViewHeader from "@/components/ViewHeader.vue";
 import { returnTo } from "../composables/useBack";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Backpack, Play, Printer, Star } from "@lucide/vue";
+import { Backpack, ListChecks, Play, Printer, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
 import { pickAdjustment, plannedDose } from "../../domain/dose-view";
 import { seanceDayState } from "../../domain/day-extras";
 import { isSessionActive } from "../../domain/home";
+import type { SeanceEntry } from "../../domain/journal";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
@@ -20,6 +21,7 @@ import ConseilList from "@/components/ConseilList.vue";
 import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import FactTiles from "@/components/FactTiles.vue";
+import ListLink from "@/components/ListLink.vue";
 import SeanceCover from "@/components/SeanceCover.vue";
 import StepCard from "@/components/StepCard.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
@@ -230,6 +232,25 @@ function declare(): Promise<void> {
   });
 }
 
+/** Faite ou arrêtée au lecteur le jour vu : la fiche mène au détail (exercices, note, douleur). */
+const logged = computed(() => {
+  const e = store.journal.findLast(
+    (x): x is SeanceEntry =>
+      x.kind === "seance" &&
+      x.date === date.value &&
+      x.seance === slug.value &&
+      x.status !== "declared" &&
+      x.steps.length > 0,
+  );
+  if (!e) return null;
+  const minutes = Math.round(e.durationSec / 60);
+  return {
+    title: e.status === "stopped" ? "Arrêtée" : "Faite",
+    sub: [minutes > 0 && `${minutes} min`, "voir le détail"].filter(Boolean).join(" · "),
+    to: { name: "entry", params: { date: e.date, id: e.id } },
+  };
+});
+
 /** Séance en cours de cette séance, vue à sa propre date (un autre jour n'en a pas). */
 const inProgress = computed(
   () =>
@@ -339,6 +360,14 @@ async function resetAdjust(): Promise<void> {
         </div>
       </ViewHeader>
       <FactTiles :facts="facts" />
+      <ListLink
+        v-if="logged"
+        data-testid="seance-logged"
+        :to="logged.to"
+        :title="logged.title"
+        :sub="logged.sub"
+        :icon="ListChecks"
+      />
       <p v-if="kitLine" data-testid="kit" class="flex items-center gap-2 text-muted-foreground">
         <Backpack class="size-4 shrink-0" role="img" aria-label="À prévoir" />
         <span>À prévoir : {{ kitLine }}</span>

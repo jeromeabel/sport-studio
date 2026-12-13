@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
-import { cardReplaces, cardSession, dayCard, cardSummary, type DayCard } from "./day-card.ts";
+import {
+  cardReplaces,
+  cardStatus,
+  cardSession,
+  dayCard,
+  cardSummary,
+  type DayCard,
+} from "./day-card.ts";
 import { buildPlan } from "./player.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
@@ -172,7 +179,7 @@ describe("dayCard", () => {
   });
 
   // Lot 14d : la carte illustrée (`short`) dit l'exercice de reprise et « 4 exercices sur 9 ».
-  test("résumé court : reprise dans le résumé, « n exercices sur N », « à la place de » à part", () => {
+  test("résumé court : reprise dans le résumé, durée seule, séance remplacée à part", () => {
     const stopped = seanceEntry({
       status: "stopped",
       plannedSteps: 9,
@@ -185,8 +192,8 @@ describe("dayCard", () => {
       plan: [],
       state: { stepIndex: 3, finished: false },
     };
-    expect(cardSummary(card([stopped], { session }), "today", true)).toBe("Arrêtée · 4 sur 9");
-    expect(cardSummary(card([stopped]), "today", true)).toBe("Arrêtée · 12 min");
+    expect(cardSummary(card([stopped], { session }), "today", true)).toBe("Exercice 4 sur 9");
+    expect(cardSummary(card([stopped]), "today", true)).toBe("12 min");
     const done = seanceEntry({
       steps: steps(9).map((s, i) => ({
         id: s.id,
@@ -194,7 +201,7 @@ describe("dayCard", () => {
         state: i < 4 ? "done" : "skipped",
       })),
     });
-    expect(cardSummary(card([done]), "today", true)).toBe("Faite · 32 min");
+    expect(cardSummary(card([done]), "today", true)).toBe("32 min");
     expect(cardSummary(card([done]))).toBe("Faite · 32 min · 4 exercices sur 9");
     const replaced: DayCard = {
       state: "done",
@@ -204,9 +211,9 @@ describe("dayCard", () => {
       declared: false,
       replaces: { slug: "renfo", title: "Renfo" },
     };
-    expect(cardSummary(replaced, "today", true)).toBe("Fait · 40 min");
-    expect(cardSummary(replaced)).toBe("Fait · 40 min · à la place de Renfo");
-    expect(cardReplaces(replaced)).toBe("à la place de Renfo");
+    expect(cardSummary(replaced, "today", true)).toBe("40 min");
+    expect(cardSummary(replaced)).toBe("Fait · 40 min · remplace Renfo");
+    expect(cardReplaces(replaced)).toBe("Renfo");
     expect(cardReplaces({ state: "empty" })).toBeNull();
   });
 
@@ -258,7 +265,7 @@ describe("dayCard", () => {
       subject: { kind: "activity" },
       replaces: { slug: "renfo", title: "Renfo" },
     });
-    expect(cardSummary(c)).toBe("Fait · 40 min · à la place de Renfo");
+    expect(cardSummary(c)).toBe("Fait · 40 min · remplace Renfo");
   });
 
   test("remplacée par une séance", () => {
@@ -266,7 +273,7 @@ describe("dayCard", () => {
       seanceEntry({ seance: "legere", replaces: "renfo", durationSec: 600, steps: [] }),
     ]);
     expect(c).toMatchObject({ replaces: { slug: "renfo", title: "Renfo" } });
-    expect(cardSummary(c)).toBe("Faite · 10 min · à la place de Renfo");
+    expect(cardSummary(c)).toBe("Faite · 10 min · remplace Renfo");
   });
 
   test("dropped et moved", () => {
@@ -279,6 +286,53 @@ describe("dayCard", () => {
     const m = card([imprevu({ choice: "moved", to: MAR })]);
     expect(m).toMatchObject({ state: "moved", to: MAR });
     expect(cardSummary(m)).toBe("Mise à mardi");
+    // Carte : l'état est dans `cardStatus`, le résumé garde le reste.
+    expect(cardSummary(d, "today", true)).toBe("35 min · matelas");
+    expect(cardSummary(m, "today", true)).toBe("À mardi");
+  });
+
+  test("état du jour : rien à faire, sinon un mot", () => {
+    const label = (c: DayCard, mode: "today" | "past" | "future" = "today") =>
+      cardStatus(c, mode)?.label ?? null;
+    expect(label({ state: "empty" })).toBeNull();
+    expect(label(card([]))).toBeNull();
+    expect(label(card([]), "future")).toBeNull();
+    expect(label(card([]), "past")).toBe("Pas notée");
+    expect(cardStatus(card([seanceEntry()]), "today")).toEqual({ label: "Faite", tone: "done" });
+    expect(label(card([activityEntry({ replaces: "renfo" })]))).toBe("Fait");
+    expect(cardStatus(card([seanceEntry({ status: "stopped" })]), "today")).toEqual({
+      label: "Arrêtée",
+      tone: "open",
+    });
+    expect(label(card([imprevu({ choice: "dropped" })]), "past")).toBe("Pas faite");
+    expect(label(card([imprevu({ choice: "moved", to: MAR })]))).toBe("Reportée");
+  });
+
+  describe("arrêtée, puis un autre choix", () => {
+    const stopped = seanceEntry({
+      status: "stopped",
+      plannedSteps: 9,
+      steps: [],
+      updatedAt: `${LUN}T08:12:00.000Z`,
+    });
+    const later = `${LUN}T09:00:00.000Z`;
+
+    test("le choix fait après l'arrêt l'emporte", () => {
+      expect(card([stopped, imprevu({ choice: "dropped", updatedAt: later })]).state).toBe(
+        "dropped",
+      );
+      expect(card([stopped, imprevu({ choice: "moved", to: MAR, updatedAt: later })]).state).toBe(
+        "moved",
+      );
+      expect(
+        card([stopped, imprevu({ choice: "replaced", replacement: "legere", updatedAt: later })]),
+      ).toMatchObject({ state: "planned", subject: { slug: "legere" } });
+    });
+
+    test("un choix d'avant l'arrêt ne le cache pas", () => {
+      const before = imprevu({ choice: "dropped", updatedAt: `${LUN}T07:00:00.000Z` });
+      expect(card([stopped, before]).state).toBe("stopped");
+    });
   });
 
   test("replaced : planned avec la remplaçante", () => {
@@ -288,7 +342,7 @@ describe("dayCard", () => {
       subject: { slug: "legere" },
       replaces: { slug: "renfo", title: "Renfo" },
     });
-    expect(cardSummary(c)).toMatch(/ · à la place de Renfo$/);
+    expect(cardSummary(c)).toMatch(/ · remplace Renfo$/);
   });
 
   test("running (aujourd'hui seulement) ; finie = plus en cours", () => {

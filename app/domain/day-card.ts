@@ -75,6 +75,10 @@ export function cardSession(row: CardSession | null | undefined): CardSession | 
   };
 }
 
+/** L'instant `at` vient-il après l'arrêt de cette séance ? */
+const isAfter = (at: string, stopped: SeanceEntry): boolean =>
+  Date.parse(at) > Date.parse(stopped.updatedAt ?? stopped.startedAt);
+
 export function dayCard(a: {
   bundle: Bundle;
   entries: JournalEntry[];
@@ -193,7 +197,12 @@ export function dayCard(a: {
   const same = entries.filter(
     (e): e is SeanceEntry => e.kind === "seance" && e.date === a.date && e.seance === slug,
   );
-  const stopped = same.findLast((e) => e.status === "stopped");
+  const lastStopped = same.findLast((e) => e.status === "stopped");
+  // Arrêtée, puis « Modifier » : le choix fait après l'arrêt l'emporte (reporter, changer, retirer).
+  const stopped =
+    lastStopped && imprevu?.updatedAt !== undefined && isAfter(imprevu.updatedAt, lastStopped)
+      ? undefined
+      : lastStopped;
 
   // 1. Séance en cours, aujourd'hui seulement (une séance finie est déjà au journal). Une séance
   // arrêtée l'emporte sur sa propre reprise, pas sur une autre séance choisie pour la remplacer.
@@ -204,7 +213,7 @@ export function dayCard(a: {
     s.state.stepIndex < s.plan.length &&
     a.date === a.today &&
     s.date === a.date &&
-    (s.seance === slug ? !stopped : s.seance === replacement)
+    (s.seance === slug ? !lastStopped : s.seance === replacement)
   ) {
     const subject = seanceSubject(s.seance);
     return { state: "running", subject, at: s.state.stepIndex + 1, of: s.plan.length };
@@ -273,55 +282,91 @@ export const DROP_LABEL: Record<DayMode, string> = {
   future: "Pas ce jour-là",
 };
 
-/** « à la place de … » : l'élément prévu remplacé, sur sa propre ligne de la carte. */
+/**
+ * État du jour, à droite du surtitre de la carte : toujours à la même place, en toutes lettres.
+ * Rien pour une séance encore à faire (aujourd'hui ou à venir).
+ */
+export function cardStatus(
+  card: DayCard,
+  mode: DayMode,
+): { label: string; tone: "done" | "open" } | null {
+  switch (card.state) {
+    case "empty":
+      return null;
+    case "planned":
+      // Jour passé sans nouvelle : ni faite ni « pas faite », on ne sait pas.
+      return mode === "past" ? { label: "Pas notée", tone: "open" } : null;
+    case "running":
+      return { label: "En cours", tone: "open" };
+    case "done":
+      return { label: card.subject.kind === "activity" ? "Fait" : "Faite", tone: "done" };
+    case "stopped":
+      return { label: "Arrêtée", tone: "open" };
+    case "dropped":
+      return { label: DROP_LABEL[mode], tone: "open" };
+    case "moved":
+      return { label: "Reportée", tone: "open" };
+  }
+}
+
+/** Titre de l'élément prévu remplacé : « Remplace … », barré, sur sa propre ligne de la carte. */
 export function cardReplaces(card: DayCard): string | null {
   return (card.state === "planned" || card.state === "done") && card.replaces !== undefined
-    ? `à la place de ${card.replaces.title}`
+    ? card.replaces.title
     : null;
 }
 
+const duration = (card: DayCard): string | false =>
+  card.state !== "empty" &&
+  card.subject.kind === "seance" &&
+  card.subject.minutes !== undefined &&
+  `${card.subject.minutes} min`;
+
 /**
- * Ligne de résumé, sous le titre de la carte. `short` (carte illustrée du jour, lots 14a et
- * 14d) : « durée · matériel », sans le nombre d'exercices, que la fiche donne déjà ; faite =
- * « 4 exercices sur 5 » (un seul format partout) ; arrêtée avec reprise = « Arrêtée · exercice 2 sur 5 » ; « à la place
- * de … » passe sur sa ligne (`cardReplaces`).
+ * Ligne de résumé, sous le titre. `short` (carte du jour) : seulement ce que l'état (`cardStatus`)
+ * et la ligne « Remplace … » (`cardReplaces`) ne disent pas déjà. Sinon (calendrier) : tout sur une
+ * ligne, état compris.
  */
 export function cardSummary(card: DayCard, mode: DayMode = "today", short = false): string {
   switch (card.state) {
     case "empty":
       return "Rien de prévu";
     case "dropped":
-      return DROP_LABEL[mode];
-    case "moved":
-      return `Mise à ${DAY_NAMES[dayOf(card.to)].toLowerCase()}`;
+      return short
+        ? join([duration(card), card.subject.kind === "seance" && card.subject.kit])
+        : DROP_LABEL[mode];
+    case "moved": {
+      const day = DAY_NAMES[dayOf(card.to)].toLowerCase();
+      return short ? `À ${day}` : `Mise à ${day}`;
+    }
     case "running":
       return `Exercice ${card.at} sur ${card.of}`;
     case "planned": {
       const s = card.subject;
       return join([
-        // Jour passé sans nouvelle : ni faite ni « pas faite », on ne sait pas.
-        mode === "past" && "Pas notée",
-        s.kind === "seance" && s.minutes !== undefined && `${s.minutes} min`,
+        !short && mode === "past" && "Pas notée",
+        duration(card),
         !short && s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
-        !short && card.replaces !== undefined && `à la place de ${card.replaces.title}`,
+        !short && card.replaces !== undefined && `remplace ${card.replaces.title}`,
       ]);
     }
     case "done":
       return join([
-        card.subject.kind === "activity" ? "Fait" : "Faite",
+        !short && (card.subject.kind === "activity" ? "Fait" : "Faite"),
         card.minutes !== undefined && `${card.minutes} min`,
         // Court : la durée suffit ; sans durée, le compte seul.
         card.done !== undefined &&
           card.of !== undefined &&
-          (!short
-            ? doneOf(card.done, card.of)
-            : card.minutes === undefined && `${card.done} sur ${card.of}`),
-        !short && card.replaces !== undefined && `à la place de ${card.replaces.title}`,
+          (!short || card.minutes === undefined) &&
+          doneOf(card.done, card.of),
+        !short && card.replaces !== undefined && `remplace ${card.replaces.title}`,
       ]);
     case "stopped":
-      if (short && card.resumeAt !== undefined)
-        return join(["Arrêtée", `${card.resumeAt} sur ${card.of}`]);
-      return join(["Arrêtée", `${card.minutes} min`, !short && doneOf(card.done, card.of)]);
+      if (short)
+        return card.resumeAt !== undefined
+          ? `Exercice ${card.resumeAt} sur ${card.of}`
+          : `${card.minutes} min`;
+      return join(["Arrêtée", `${card.minutes} min`, doneOf(card.done, card.of)]);
   }
 }

@@ -72,6 +72,24 @@ describe("SeanceView", () => {
     expect(startButtons(await mountSeance("/seance/renfo"))).toHaveLength(1);
   });
 
+  test("jour où la séance est au journal : rangée vers ce qui a été fait", async () => {
+    const entry: JournalEntry = {
+      kind: "seance",
+      id: "s1",
+      date: "2026-11-23",
+      startedAt: "2026-11-23T08:00:00",
+      seance: "renfo",
+      durationSec: 600,
+      note: "",
+      steps: [{ id: "pompe", label: "Pompe", state: "done" }],
+    };
+    const w = await mountSeance("/seance/renfo?date=2026-11-23", [], "2026-11-23", [entry]);
+    const row = w.get("[data-testid=seance-logged]");
+    expect(row.attributes("href")).toBe("/jour/2026-11-23/entree/s1");
+    const other = await mountSeance("/seance/renfo?date=2026-11-30", [], "2026-11-23", [entry]);
+    expect(other.find("[data-testid=seance-logged]").exists()).toBe(false);
+  });
+
   test("ouverte du programme (`lire=1`) : fiche à relire, pas de Commencer", async () => {
     const w = await mountSeance("/seance/renfo?lire=1");
     expect(startButtons(w)).toHaveLength(0);

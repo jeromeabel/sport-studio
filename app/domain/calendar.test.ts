@@ -198,7 +198,7 @@ describe("dayDone", () => {
     });
     expect(l[0]).toMatchObject({
       kind: "activity",
-      sub: "40 min · à la place de Renfo",
+      sub: "40 min · remplace Renfo",
       detail: false,
     });
     expect(

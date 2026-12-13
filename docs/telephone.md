@@ -32,16 +32,18 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 En haut, la date et un bouton « Calendrier », puis la bande de la semaine (une icône de type par jour, le jour
 choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; le bouton en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
 du jour (illustration, nom, « 35 min · matelas »). Elle n'a qu'un bouton plein, orange, et garde
-la même forme une fois la séance faite ou arrêtée.
+la même forme et la même hauteur une fois la séance faite ou arrêtée : l'état se lit à côté de
+« Séance du jour ». Un tap sur la carte, image comprise, ouvre la fiche de la séance. En haut à
+droite, le carnet ouvre la note ; un point dessus dit qu'il y en a déjà une.
 
 | État de la carte | Bouton plein | Gestes dessous |
 | --- | --- | --- |
-| Prévue | « Commencer » : ouvre la fiche de la séance, d'où on la lance (activité : « C'est fait ») | ⇄ « Modifier » (le titre de la carte, avec un chevron, ouvre aussi la séance) |
+| Prévue | « Commencer » : ouvre la fiche de la séance, d'où on la lance (activité : « C'est fait ») | ⇄ « Modifier » |
 | En cours | « Reprendre » | |
-| Faite : « Faite · 32 min » | | « Ajouter une note » |
-| Arrêtée : « Arrêtée · 4 sur 9 » | « Reprendre » | « Ajouter une note » |
+| Faite : « Faite », puis « 32 min » | | le carnet |
+| Arrêtée : « Arrêtée », puis « Exercice 4 sur 9 » | « Reprendre » | ⇄ « Modifier », le carnet |
 | Pas aujourd'hui ou reportée (atténuée) | | ⇄ « Modifier » |
-| Activité (« Footing · Fait · 40 min · à la place de Renfo ») | | « Ajouter une note » |
+| Activité : « Fait », « 40 min », « Remplace ~~Renfo~~ » | | le carnet |
 | Rien de prévu | | « Autre chose » |
 
 **Modifier** (⇄) est le seul bouton pour changer d'avis. Il ouvre une feuille de trois choix : « Reporter à demain » (ou « Reporter à <jour> » : le premier jour libre de la semaine ; absent s'il n'y en a pas), « Changer de séance » (la liste « Autre chose ») et « Pas aujourd'hui ». Sur une séance retirée ou reportée, la même feuille propose « Remettre aujourd'hui » à la place de « Pas aujourd'hui ».
@@ -51,8 +53,8 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 - **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, atténuée ; « Modifier » →
   « Remettre aujourd'hui » efface le geste, « Reporter à <jour> » la place au premier jour libre de
   la semaine. Le jour n'est jamais « manqué ».
-- **Titre de la carte** (avec un chevron) : ouvre la séance du jour, d'où l'on commence. Le bouton « Calendrier » est en tête de l'accueil.
-- **Ajouter une note** : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
+- Le bouton « Calendrier » est en tête de l'accueil.
+- **Note** (le carnet) : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
 - Sous la carte : « Aussi au programme » (éléments secondaires du jour) et « Petits plus » (séances
   marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
@@ -81,7 +83,7 @@ existe), **Récents et favoris**, **Tout** (séances et activités mêlées), et
 activité**. La puce **★ Favoris** filtre.
 
 - Une séance choisie ouvre la séance ; on la commence de là. Faite à la place de la séance prévue,
-  elle s'inscrit « à la place de <titre> ».
+  elle s'inscrit « remplace <titre> ».
 - Une activité ouvre une feuille : durée (pré-remplie avec la dernière valeur), un mot
   facultatif, « C'est fait ». Pour une activité inconnue : « Ajouter une activité », son nom, puis
   la même feuille.
@@ -125,7 +127,7 @@ l'accueil, avec les gestes qui ont du sens pour ce jour.
 | --- | --- |
 | Passé, prévu | « Faite » (déclarée à cette date), « Pas faite », « Autre chose » ; une note reste possible sans séance faite |
 | À venir, prévu | « Modifier » : « Reporter… », « Changer de séance », « Pas ce jour-là » (« Ne change que ce jour. ») ; pas de « Commencer » |
-| Fait | « Ajouter une note » ; le titre de la carte ouvre le détail de l'entrée ; pour une séance déclarée, « Modifier » : « Marquer non faite » |
+| Fait | le carnet pour la note ; la carte ouvre la fiche de la séance, dont la première rangée mène au détail ; pour une séance déclarée, « Modifier » : « Marquer non faite » |
 | Pas ce jour-là | « Modifier » : « Reporter… » (jour à venir), « Changer de séance », « Remettre ce jour-là » |
 
 Le bouton « Imprimer » de ce jour est une option : Paramètres → Impression → « Bouton « Imprimer »
@@ -134,7 +136,7 @@ sur chaque jour » (décoché par défaut).
 Sous la carte, « Aussi ce jour-là » : les autres séances et activités faites ce jour. Hors
 programme (avant le début, après la fin), la page ne montre que ce qui a été fait.
 
-**Détail d'une entrée** : Le titre de la carte d'un jour fait ouvre le titre, « 40 min · douleur 2/10 · 7
+**Détail d'une entrée** : depuis la fiche de la séance d'un jour fait, on lit le titre, « 40 min · douleur 2/10 · 7
 faites, 1 passée », la note, puis les exercices et ce qui a été fait, avec, sous un exercice, sa
 douleur (« douleur 3/10 ») et sa note s'il y en a. Un exercice passé sans raison dit seulement
 « passée ». C'est l'ancien Journal, rangé par jour.

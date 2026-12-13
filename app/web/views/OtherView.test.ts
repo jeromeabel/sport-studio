@@ -69,7 +69,7 @@ describe("OtherView", () => {
   test("titre, contexte, sections et bouton", async () => {
     const { w } = await mountView();
     expect(w.get("h1").text()).toBe("Faire autre chose");
-    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, remplace Renfo (30 min)");
     const heads = w.findAll("h2").map((h) => h.text());
     // Lot 14d : une section vide ne garde pas son titre (« Récents et favoris » sans rien dessous).
     expect(heads).toEqual(["Plus court", "Tout"]);
@@ -141,7 +141,7 @@ describe("OtherView", () => {
     const db = makeDb(crypto.randomUUID());
     await db.journal.put(replacedByMixte);
     const { w, store, router } = await mountView("2026-11-23", bundle, db);
-    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, remplace Renfo (30 min)");
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     [...document.body.querySelectorAll("button")]
@@ -164,7 +164,7 @@ describe("OtherView", () => {
     };
     await db.journal.put(dropped);
     const { w } = await mountView("2026-11-23", bundle, db);
-    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, remplace Renfo (30 min)");
   });
 
   test("durée de la séance remplacée absente du bundle : la dernière durée du journal", async () => {
@@ -182,7 +182,7 @@ describe("OtherView", () => {
       const db = makeDb(crypto.randomUUID());
       await db.journal.bulkPut([past, ...extra]);
       const { w } = await mountView("2026-11-23", bundleFixture, db);
-      expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, à la place de Renfo (25 min)");
+      expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, remplace Renfo (25 min)");
       w.unmount();
     }
   });
@@ -248,9 +248,9 @@ describe("OtherView", () => {
     expect(w.find("[data-testid=free-error]").exists()).toBe(false);
   });
 
-  test("jour passé : contexte « Lundi 23, à la place de Renfo »", async () => {
+  test("jour passé : contexte « Lundi 23, remplace Renfo »", async () => {
     const { w } = await mountView("2026-11-26", bundle, undefined, "/autre?date=2026-11-23");
-    expect(w.get("[data-testid=sub]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Lundi 23, remplace Renfo (30 min)");
   });
 
   test("jour passé : activité enregistrée datée du jour vu avec replaces, retour /jour/:date", async () => {
@@ -279,7 +279,7 @@ describe("OtherView", () => {
 
   test("jour à venir : aucune activité proposée", async () => {
     const { w } = await mountView("2026-11-17", bundle, undefined, "/autre?date=2026-11-23");
-    expect(w.get("[data-testid=sub]").text()).toBe("Lundi 23, à la place de Renfo (30 min)");
+    expect(w.get("[data-testid=sub]").text()).toBe("Lundi 23, remplace Renfo (30 min)");
     const names = w.findAll("[data-testid=choice]").map((c) => c.text());
     expect(names.length).toBeGreaterThan(0);
     expect(names.some((n) => n.includes("Marche"))).toBe(false);
@@ -355,9 +355,9 @@ describe("OtherView", () => {
       await flushPromises();
     }
 
-    test("aujourd'hui : sections Ajouter puis À la place de Karaté, pas de « rien »", async () => {
+    test("aujourd'hui : sections Ajouter puis Remplacer Karaté, pas de « rien »", async () => {
       const { w } = await mountView(WED, karate);
-      expect(w.findAll("h2").map((h) => h.text())).toEqual(["Ajouter", "À la place de Karaté"]);
+      expect(w.findAll("h2").map((h) => h.text())).toEqual(["Ajouter", "Remplacer Karaté"]);
       expect(w.find("[data-testid=nothing]").exists()).toBe(false);
       expect(w.find("[data-testid=chip-favoris]").exists()).toBe(true);
       expect(w.text()).toContain("Ajouter une activité");
@@ -376,9 +376,9 @@ describe("OtherView", () => {
       expect("replaces" in store.journal[0]!).toBe(false);
     });
 
-    test("À la place → Vélo : entrée replaces = « karate »", async () => {
+    test("Remplacer → Vélo : entrée replaces = « karate »", async () => {
       const { w, store } = await mountView(WED, karate);
-      const rep = group(w, "À la place de Karaté");
+      const rep = group(w, "Remplacer Karaté");
       const names = rep.findAll("[data-testid=choice]").map((c) => c.text());
       expect(names.some((n) => n.includes("Karaté"))).toBe(false);
       await rep
@@ -403,9 +403,9 @@ describe("OtherView", () => {
       expect("replaces" in store.journal[0]!).toBe(false);
     });
 
-    test("À la place → séance : /seance/x?replaces=karate", async () => {
+    test("Remplacer → séance : /seance/x?replaces=karate", async () => {
       const { w, router } = await mountView(WED, karate);
-      const rep = group(w, "À la place de Karaté");
+      const rep = group(w, "Remplacer Karaté");
       await rep
         .findAll("[data-testid=choice]")
         .find((c) => c.text().includes("Mixte"))!
@@ -433,9 +433,9 @@ describe("OtherView", () => {
       expect(w.findAll("h2").map((h) => h.text())).toEqual(["Ajouter"]);
     });
 
-    test("karaté à venir : séances seulement, sous À la place", async () => {
+    test("karaté à venir : séances seulement, sous Remplacer", async () => {
       const { w } = await mountView("2026-11-23", karate, undefined, `/autre?date=${WED}`);
-      expect(w.findAll("h2").map((h) => h.text())).toEqual(["À la place de Karaté"]);
+      expect(w.findAll("h2").map((h) => h.text())).toEqual(["Remplacer Karaté"]);
       const names = w.findAll("[data-testid=choice]").map((c) => c.text());
       expect(names.length).toBeGreaterThan(0);
       expect(names.some((n) => n.includes("Marche"))).toBe(false);

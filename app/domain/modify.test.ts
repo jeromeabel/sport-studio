@@ -76,6 +76,16 @@ describe("modifyChoices", () => {
     ]);
   });
 
+  test("arrêtée : les mêmes choix qu'une séance prévue", () => {
+    const base = { state: "stopped", today, seance: true, moveTo: "2026-12-01" } as const;
+    expect(labels({ ...base, mode: "today" })).toEqual([
+      "Reporter à demain",
+      "Changer de séance",
+      "Pas aujourd'hui",
+    ]);
+    expect(labels({ ...base, mode: "past" })).toEqual(["J'ai fait autre chose", "Pas faite"]);
+  });
+
   test("décalée : seulement remettre", () => {
     expect(
       modifyChoices({ state: "moved", mode: "today", today, seance: true, moveTo: "2026-12-01" }),

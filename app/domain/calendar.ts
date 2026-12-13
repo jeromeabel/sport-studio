@@ -46,7 +46,7 @@ export function dayDone(a: { date: string; entries: JournalEntry[]; bundle: Bund
     if (e.date !== a.date) continue;
     const suffix =
       (e.kind === "seance" || e.kind === "activity") && e.replaces !== undefined
-        ? ` · à la place de ${titleOf(a.bundle, e.replaces)}`
+        ? ` · remplace ${titleOf(a.bundle, e.replaces)}`
         : "";
     if (e.kind === "activity") {
       lines.push({

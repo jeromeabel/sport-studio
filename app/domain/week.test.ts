@@ -252,6 +252,13 @@ describe("effectiveItems", () => {
     ]);
   });
 
+  test("séance seulement arrêtée au jour d'origine : la décalée arrive quand même", () => {
+    const stopped = { ...seanceEntry("2026-11-23"), status: "stopped" } as JournalEntry;
+    expect(effectiveItems(undefined, "2026-11-26", [stopped, moved], bundleFixture)).toEqual([
+      { seance: "renfo", main: true, movedFrom: "2026-11-23" },
+    ]);
+  });
+
   test("autre jour, autre choix, séance absente du bundle ou bundle nul : ignorée", () => {
     const gone = imprevu({
       date: "2026-11-23",

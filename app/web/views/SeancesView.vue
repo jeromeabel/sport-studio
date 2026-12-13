@@ -50,7 +50,7 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
       v-if="programme"
       :to="{ name: 'programme' }"
       data-testid="programme-link"
-      class="hover-tint -mx-2 -my-3 flex min-h-12 items-center gap-2 rounded-xl px-2"
+      class="hover-tint flex min-h-14 items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3"
     >
       <CalendarDays class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span class="font-semibold">Programme</span>
@@ -64,9 +64,9 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
         v-if="filters.length"
         role="group"
         aria-label="Type de séance"
-        class="flex flex-wrap gap-x-2 gap-y-1"
+        class="-my-1 flex flex-wrap gap-x-2 gap-y-0"
       >
-        <!-- Cible de 48 px, puce de 36 : les types tiennent sans rangée coupée. -->
+        <!-- Cible de 48 px, puce de 36 : l'écart entre deux rangées est celui des cibles. Les types tiennent sans rangée coupée. -->
         <button
           v-for="f in filters"
           :key="f"

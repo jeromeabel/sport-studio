@@ -361,13 +361,11 @@ describe("DayView", () => {
     expect(router.currentRoute.value.query).toEqual({ date: "2026-12-03" });
   });
 
-  test("jour passé fait au lecteur : le titre ouvre le détail de l'entrée", async () => {
+  test("jour passé fait au lecteur : le titre ouvre la fiche de la séance", async () => {
     const { w, router } = await mountDay("2026-11-30", [seanceEntry("2026-11-30", "renfo")]);
     expect(card(w).attributes("data-state")).toBe("done");
     await w.get("[data-testid=card-title]").trigger("click");
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
-    );
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/seance/renfo"));
   });
 
   test("jour passé : Aussi ce jour-là liste une activité non principale", async () => {
@@ -391,15 +389,13 @@ describe("DayView", () => {
     );
   });
 
-  test("jour passé arrêté : le titre ouvre le détail de l'entrée arrêtée", async () => {
+  test("jour passé arrêté : le titre ouvre la fiche de la séance", async () => {
     const { w, router } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
     ]);
     expect(card(w).attributes("data-state")).toBe("stopped");
     await w.get("[data-testid=card-title]").trigger("click");
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-renfo"),
-    );
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/seance/renfo"));
   });
 
   test("jour passé arrêté : Je l'ai faite déclare la séance, « Marquer non faite » revient à arrêtée", async () => {
@@ -559,7 +555,7 @@ describe("DayView", () => {
     });
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("dropped");
-    expect(w.get("[data-testid=card-note-text]").text()).toBe("trop de vent");
+    expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);
     expect(w.get("[data-testid=card-note]").text()).toBe("Modifier la note");
     await write("");
     await vi.waitFor(() => expect(store.journal[0]).not.toHaveProperty("note"));

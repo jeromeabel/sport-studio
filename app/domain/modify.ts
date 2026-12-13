@@ -11,7 +11,7 @@ export type ModifyChoice =
   | { id: "undeclare"; label: string };
 
 /** États de la carte où « Modifier » a un sens. */
-export type ModifiableState = "planned" | "dropped" | "moved" | "done";
+export type ModifiableState = "planned" | "stopped" | "dropped" | "moved" | "done";
 
 const nextDay = (date: string): string => {
   const d = new Date(`${date}T00:00:00Z`);
@@ -30,6 +30,7 @@ export function moveLabel(to: string, today: string): string {
  * Choix de « Modifier » selon l'état de la carte, dans l'ordre : reporter (séance, premier jour
  * libre `moveTo`, jamais au passé), changer de séance, puis retirer ou remettre.
  * - prévue : reporter, changer, retirer (une activité : seulement changer) ;
+ * - arrêtée : comme prévue, le reste de la séance peut encore changer ;
  * - retirée : reporter, changer, remettre ; décalée : remettre ;
  * - faite : reporter la séance qu'une activité a remplacée (`moveTo`), défaire une déclaration
  *   (`declared`) ; souvent rien.
@@ -45,12 +46,13 @@ export function modifyChoices(a: {
   const out: ModifyChoice[] = [];
   if (a.state !== "moved" && a.seance && a.mode !== "past" && a.moveTo !== undefined)
     out.push({ id: "move", label: moveLabel(a.moveTo, a.today), to: a.moveTo });
-  if (a.state === "planned" || a.state === "dropped")
+  if (a.state === "planned" || a.state === "stopped" || a.state === "dropped")
     out.push({
       id: "change",
       label: a.mode === "past" ? "J'ai fait autre chose" : "Changer de séance",
     });
-  if (a.state === "planned" && a.seance) out.push({ id: "drop", label: DROP_LABEL[a.mode] });
+  if ((a.state === "planned" || a.state === "stopped") && a.seance)
+    out.push({ id: "drop", label: DROP_LABEL[a.mode] });
   if (a.state === "dropped" || a.state === "moved")
     out.push({
       id: "restore",
