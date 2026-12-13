@@ -82,7 +82,8 @@ components:
 Des tons de terre chauds, une seule teinte d'accent (abricot en sombre, rouille en clair), des
 encres franches. L'écran de séance se lit à 2 m, téléphone posé au sol, mains occupées : gros
 minuteur, une seule action principale, contraste fort. Le studio (ordinateur) reprend les mêmes
-jetons avec plus de densité. Cadre produit : `PRODUCT.md`.
+jetons avec plus de densité. Cadre produit : `PRODUCT.md`. Raisons et références de chaque choix :
+`design/decisions-ux.md`.
 
 Sombre par défaut, clair au choix (`data-mode`) ou selon le système. Aucun autre thème.
 
@@ -163,7 +164,8 @@ Trois graisses seulement : 400, 600, 700.
 
 Mobile d'abord (captures à 360×640 et 412×915). Une colonne, marges latérales 16 px, une pile
 verticale d'actions de pleine largeur. Cibles tactiles ≥ 48 px. Au lecteur, le minuteur et
-l'action principale sont en bas, à portée ; le haut porte l'étape et la dose. Pas de barre du bas.
+l'action principale sont en bas, à portée ; le haut porte l'étape et la dose. La navigation du bas
+(`BottomNav`) n'existe que sur les pages de premier niveau, jamais au lecteur.
 
 ## Elevation & Depth
 
