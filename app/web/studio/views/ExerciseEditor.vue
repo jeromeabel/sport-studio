@@ -18,13 +18,24 @@ import {
   type RouteLocationNormalized,
 } from "vue-router";
 import { Button } from "@/components/ui/button";
+import { JOINT_LABELS, MOVEMENT_LABELS, MUSCLE_LABELS } from "../../../domain/body";
 import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../../domain/kit";
-import { EQUIPMENT, EXERCISE_TYPES, PLACES, type Exercise } from "../../../domain/schema";
+import {
+  EQUIPMENT,
+  EXERCISE_TYPES,
+  JOINTS,
+  MAX_AIDE,
+  MAX_PRINCIPAL,
+  MOVEMENTS,
+  MUSCLES,
+  PLACES,
+  type Exercise,
+} from "../../../domain/schema";
 import { nextImageName, slugify } from "../../../domain/studio-edit";
 import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
 import { dropSeanceDraft, hasSeanceDraft } from "../draft";
 import { deepEqual } from "../equal";
-import { exerciseChanges, missingImage, type ExerciseForm } from "../exercise";
+import { bodyData, exerciseChanges, missingImage, type ExerciseForm } from "../exercise";
 import type { PhoneTarget } from "../phone";
 import { previewExercise } from "../preview";
 import { useStudioStore } from "../store";
@@ -65,6 +76,10 @@ const form = reactive<ExerciseForm>({
   slug: "",
   type: "renfo",
   zones: [],
+  movement: "",
+  principal: [],
+  aide: [],
+  joints: [],
   equipment: [],
   place: "",
   dose: undefined,
@@ -109,6 +124,7 @@ function payload() {
       name: form.name,
       type: form.type,
       zones,
+      ...bodyData(form),
       equipment: EQUIPMENT.filter((e) => form.equipment.includes(e)),
       ...(form.place ? { place: form.place } : {}),
       ...(form.dose ? { dose: form.dose } : {}),
@@ -248,6 +264,21 @@ const noImage = computed(
     (!creating.value &&
       missingImage(store.state?.errors ?? [], { slug: form.slug, private: form.private })),
 );
+/** Les deux choix de muscles : un muscle n'est que d'un côté, chaque côté a son maximum. */
+const MUSCLE_FIELDS = [
+  {
+    key: "principal",
+    other: "aide",
+    max: MAX_PRINCIPAL,
+    legend: `Muscles principaux (1 à ${MAX_PRINCIPAL})`,
+  },
+  {
+    key: "aide",
+    other: "principal",
+    max: MAX_AIDE,
+    legend: `Muscles en aide (${MAX_AIDE} au plus)`,
+  },
+] as const;
 /** « Annuler les modifications » de la barre : le formulaire reprend la note. */
 function cancel(): void {
   resetErrors();
@@ -261,6 +292,10 @@ function fill(e: Exercise): void {
     slug: e.slug,
     type: e.type,
     zones: [...e.zones],
+    movement: e.movement ?? "",
+    principal: [...(e.muscles?.principal ?? [])],
+    aide: [...(e.muscles?.aide ?? [])],
+    joints: [...(e.joints ?? [])],
     equipment: [...e.equipment],
     place: e.place ?? "",
     dose: e.dose ? { ...e.dose } : undefined,
@@ -310,6 +345,9 @@ const KNOWN = [
   "name",
   "type",
   "zones",
+  "movement",
+  "muscles",
+  "joints",
   "equipment",
   "place",
   "dose",
@@ -535,6 +573,53 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
         <section class="flex flex-col gap-4" aria-labelledby="ex-corps">
           <h2 id="ex-corps" :class="h2">Corps</h2>
           <ListEditor v-model="form.zones" label="Zones" :suggestions="zoneSuggestions" />
+          <div v-if="form.type === 'renfo'" class="flex flex-col items-start gap-1">
+            <label for="ex-movement" :class="lab">Geste</label>
+            <select id="ex-movement" v-model="form.movement" data-field="movement" :class="field">
+              <option value="">aucun</option>
+              <option v-for="m in MOVEMENTS" :key="m" :value="m">{{ MOVEMENT_LABELS[m] }}</option>
+            </select>
+            <p v-if="fieldError('movement')" class="text-sm text-destructive">
+              {{ fieldError("movement") }}
+            </p>
+          </div>
+          <fieldset
+            v-for="f in MUSCLE_FIELDS"
+            :key="f.key"
+            :data-field="f.key"
+            class="flex flex-wrap gap-x-4 gap-y-1"
+          >
+            <legend :class="['mb-1', lab]">{{ f.legend }}</legend>
+            <label
+              v-for="m in MUSCLES"
+              :key="m"
+              class="flex items-center gap-1 text-sm has-disabled:text-muted-foreground"
+            >
+              <input
+                v-model="form[f.key]"
+                type="checkbox"
+                :value="m"
+                :disabled="
+                  !form[f.key].includes(m) &&
+                  (form[f.other].includes(m) || form[f.key].length >= f.max)
+                "
+              />
+              {{ MUSCLE_LABELS[m] }}
+            </label>
+          </fieldset>
+          <p v-if="fieldError('muscles')" data-error="muscles" class="text-sm text-destructive">
+            {{ fieldError("muscles") }}
+          </p>
+          <fieldset data-field="joints" class="flex flex-wrap gap-x-4 gap-y-1">
+            <legend :class="['mb-1', lab]">Articulations</legend>
+            <label v-for="j in JOINTS" :key="j" class="flex items-center gap-1 text-sm">
+              <input v-model="form.joints" type="checkbox" :value="j" />
+              {{ JOINT_LABELS[j] }}
+            </label>
+          </fieldset>
+          <p v-if="fieldError('joints')" class="text-sm text-destructive">
+            {{ fieldError("joints") }}
+          </p>
           <fieldset class="flex flex-wrap gap-x-4 gap-y-1">
             <legend :class="['mb-1', lab]">Matériel</legend>
             <label v-for="e in EQUIPMENT" :key="e" class="flex items-center gap-1 text-sm">

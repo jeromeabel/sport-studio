@@ -1,9 +1,15 @@
+import { JOINT_LABELS, MOVEMENT_LABELS, MUSCLE_LABELS } from "../../domain/body";
 import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../domain/kit";
 import {
   EXERCISE_TYPES,
+  JOINTS,
+  MUSCLES,
   type Dose,
   type Equipment,
   type Exercise,
+  type Joint,
+  type Movement,
+  type Muscle,
   type Place,
 } from "../../domain/schema";
 import { exercisePath, TYPE_LABELS } from "./catalogue";
@@ -19,6 +25,11 @@ export type ExerciseForm = {
   slug: string;
   type: (typeof EXERCISE_TYPES)[number];
   zones: string[];
+  movement: Movement | "";
+  /** Muscles principaux et en aide, à plat pour les cases à cocher. */
+  principal: Muscle[];
+  aide: Muscle[];
+  joints: Joint[];
   equipment: Equipment[];
   place: Place | "";
   dose: Dose | undefined;
@@ -29,6 +40,24 @@ export type ExerciseForm = {
   notes: string;
   private: boolean;
 };
+
+type BodyForm = Pick<ExerciseForm, "type" | "movement" | "principal" | "aide" | "joints">;
+
+/**
+ * Geste, muscles et articulations écrits dans la note : le geste seulement en renfo, les listes
+ * dans l'ordre du schéma, rien pour un champ vide. Des muscles en aide sans principal partent tels
+ * quels : le schéma les refuse avec un message, plutôt que de les perdre.
+ */
+export function bodyData(form: BodyForm): Pick<Exercise, "movement" | "muscles" | "joints"> {
+  const principal = MUSCLES.filter((m) => form.principal.includes(m));
+  const aide = MUSCLES.filter((m) => form.aide.includes(m));
+  const joints = JOINTS.filter((j) => form.joints.includes(j));
+  return {
+    ...(form.type === "renfo" && form.movement ? { movement: form.movement } : {}),
+    ...(principal.length || aide.length ? { muscles: { principal, aide } } : {}),
+    ...(joints.length ? { joints } : {}),
+  };
+}
 
 /** Lignes non vides, sans espaces autour : ce que l'enregistrement écrit. */
 export const cleanLines = (xs: string[]): string[] =>
@@ -70,6 +99,14 @@ export function exerciseChanges(before: ExerciseForm, after: ExerciseForm): stri
   pair("Partage", before.private ? "privé" : "public", after.private ? "privé" : "public");
   pair("Lieu", place(before.place), place(after.place));
   pair("Zones", names(cleanLines(before.zones)), names(cleanLines(after.zones)));
+  const [was, now] = [bodyData(before), bodyData(after)];
+  const movement = (m?: Movement) => (m ? MOVEMENT_LABELS[m] : "aucun");
+  const muscles = (xs: Muscle[] = []) => names(xs.map((m) => MUSCLE_LABELS[m]));
+  const joints = (xs: Joint[] = []) => names(xs.map((j) => JOINT_LABELS[j]));
+  pair("Geste", movement(was.movement), movement(now.movement));
+  pair("Muscles principaux", muscles(was.muscles?.principal), muscles(now.muscles?.principal));
+  pair("Muscles en aide", muscles(was.muscles?.aide), muscles(now.muscles?.aide));
+  pair("Articulations", joints(was.joints), joints(now.joints));
   pair("Matériel", kit(before.equipment), kit(after.equipment));
   out.push(...doseChanges("Dose", before.dose, after.dose));
   if (before.doseNote.trim() !== after.doseNote.trim()) out.push("note de dose modifiée");

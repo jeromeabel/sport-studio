@@ -239,6 +239,34 @@ describe("PUT note", () => {
     );
   });
 
+  it("exercice : geste, muscles et articulations écrits puis relus", async () => {
+    const s = await state();
+    const body = {
+      movement: "tronc-face",
+      muscles: { principal: ["ventre"], aide: ["epaules"] },
+      joints: ["epaules"],
+    };
+    const r = await call(
+      req("PUT", "/api/studio/note", {
+        kind: "exercise",
+        slug: "planche",
+        base: s.versions["catalogue/planche.md"],
+        data: exerciseData({
+          name: "Planche",
+          ...body,
+          postures: [{ image: "planche.png", label: "Tenue" }],
+          private: false,
+        }),
+        cues: [],
+        notes: "",
+      }),
+    );
+    expect(r.status).toBe(200);
+    expect(parseNote(await read("catalogue/planche.md")).data).toMatchObject(body);
+    const after = (await state()).studio.exercises.find((e) => e.slug === "planche");
+    expect(after).toMatchObject(body);
+  });
+
   it("exercice public avec champ perso → 422 (schéma strict), fichier inchangé", async () => {
     const s = await state();
     const before = await read("catalogue/planche.md");

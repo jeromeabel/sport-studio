@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bodyFields } from "./body.ts";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
 import { Repere } from "./reperes.ts";
 import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
@@ -9,6 +10,9 @@ import {
   Dose,
   EXERCISE_TYPES,
   EquipmentList,
+  Joints,
+  MOVEMENTS,
+  Muscles,
   PLACES,
   SEANCE_TYPES,
   Step,
@@ -47,6 +51,10 @@ const BundleExercise = z.object({
   name: z.string(),
   type: z.enum(EXERCISE_TYPES),
   zones: z.array(z.string()),
+  /** Geste, muscles, articulations (lot 16) ; facultatifs : un bundle plus ancien se lit. */
+  movement: z.enum(MOVEMENTS).optional(),
+  muscles: Muscles.optional(),
+  joints: Joints.optional(),
   equipment: EquipmentList,
   place: z.enum(PLACES).optional(),
   dose: Dose.optional(),
@@ -119,6 +127,7 @@ const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   name: e.name,
   type: e.type,
   zones: e.zones,
+  ...bodyFields(e),
   equipment: e.equipment,
   ...(e.place !== undefined && { place: e.place }),
   ...(e.dose !== undefined && { dose: e.dose }),

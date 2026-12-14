@@ -78,12 +78,89 @@ export const EquipmentList = z
     if (dup !== undefined) ctx.addIssue({ code: "custom", message: `matériel en double : ${dup}` });
   });
 
+/**
+ * Geste de renfo (`movement`, « geste » à l'écran) : ce qui se compte en séries par semaine.
+ * Libellés dans `body.ts`.
+ */
+export const MOVEMENTS = [
+  "pousser",
+  "tirer",
+  "cuisses",
+  "arriere-hanches",
+  "tronc-face",
+  "tronc-cote",
+  "tronc-rotation",
+  "mollets",
+] as const;
+export type Movement = (typeof MOVEMENTS)[number];
+
+export const MUSCLES = [
+  "poitrine",
+  "haut-du-dos",
+  "epaules",
+  "bras",
+  "ventre",
+  "flancs",
+  "bas-du-dos",
+  "fessiers",
+  "avant-cuisses",
+  "ischios",
+  "adducteurs",
+  "flechisseurs-hanche",
+  "mollets",
+  "nuque",
+] as const;
+export type Muscle = (typeof MUSCLES)[number];
+
+export const MAX_PRINCIPAL = 3;
+export const MAX_AIDE = 4;
+
+/** Articulations qui bougent ou portent nettement. */
+export const JOINTS = [
+  "nuque",
+  "epaules",
+  "coudes",
+  "poignets",
+  "colonne",
+  "hanches",
+  "genoux",
+  "chevilles",
+] as const;
+export type Joint = (typeof JOINTS)[number];
+
+/** Muscles travaillés (souplesse : étirés) ; un muscle n'est que d'un côté. */
+export const Muscles = z
+  .object({
+    principal: z
+      .array(z.enum(MUSCLES))
+      .min(1, "au moins un muscle principal")
+      .max(MAX_PRINCIPAL, `${MAX_PRINCIPAL} muscles principaux au plus`),
+    aide: z.array(z.enum(MUSCLES)).max(MAX_AIDE, `${MAX_AIDE} muscles en aide au plus`).default([]),
+  })
+  .strict()
+  .superRefine(({ principal, aide }, ctx) => {
+    const all = [...principal, ...aide];
+    const dup = all.find((m, i) => all.indexOf(m) !== i);
+    if (dup !== undefined) ctx.addIssue({ code: "custom", message: `muscle en double : ${dup}` });
+  });
+export type Muscles = z.infer<typeof Muscles>;
+
+export const Joints = z.array(z.enum(JOINTS)).superRefine((items, ctx) => {
+  const dup = items.find((item, i) => items.indexOf(item) !== i);
+  if (dup !== undefined)
+    ctx.addIssue({ code: "custom", message: `articulation en double : ${dup}` });
+});
+
 /** Frontmatter d'un exercice. Strict : une clé inconnue (champ perso) est refusée. */
 export const ExerciseFrontmatter = z
   .object({
     name: z.string(),
     type: z.enum(EXERCISE_TYPES),
     zones: z.array(z.string()).default([]),
+    /** Renfo seulement. */
+    movement: z.enum(MOVEMENTS).optional(),
+    muscles: Muscles.optional(),
+    joints: Joints.optional(),
     equipment: EquipmentList,
     place: z.enum(PLACES).optional(),
     dose: Dose.optional(),
@@ -93,7 +170,11 @@ export const ExerciseFrontmatter = z
     postures: z.array(z.object({ image: z.string(), label: z.string() })).default([]),
     private: z.boolean(),
   })
-  .strict();
+  .strict()
+  .refine((e) => e.movement === undefined || e.type === "renfo", {
+    message: "geste réservé au renfo",
+    path: ["movement"],
+  });
 export type ExerciseFrontmatter = z.infer<typeof ExerciseFrontmatter>;
 export type Exercise = ExerciseFrontmatter & { slug: string; cues: string[]; notes: string };
 

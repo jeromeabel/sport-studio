@@ -23,8 +23,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 
 ## Mode nouveau (« ajoute un exercice … »)
 
-1. Proposer **en une fois** : slug (`a-z`, `0-9`, `-`), `name`, `type`, `zones[]`, `equipment[]`,
-   `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 2 à 4
+1. Proposer **en une fois** : slug (`a-z`, `0-9`, `-`), `name`, `type`, `zones[]`, `movement` (renfo
+   seulement), `muscles`, `joints[]` (voir « Geste, muscles, articulations »), `equipment[]`, `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 2 à 4
    consignes courtes, `gaps[]` pour un étirement ou une posture tenue (2 à 4 écarts de forme
    visibles, en deux ou trois mots : « Dos rond » ; ce qu'on voit, jamais une sensation ni une
    douleur ; pas plus qu'utile), et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
@@ -40,7 +40,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 ### Depuis une fiche (« ajoute <exercice> de la source <id> »)
 
 Même déroulé que ci-dessus, mais la fiche **pré-remplit** la proposition (slug dérivé du nom,
-`name`, `type`, `zones[]`, `equipment[]`, dose, consignes) ; l'utilisateur corrige. Dose
+`name`, `type`, `zones[]`, `equipment[]`, dose, consignes) ; geste, muscles et articulations ne
+sont pas dans la fiche : les proposer ici. L'utilisateur corrige. Dose
 générique, jamais celle de l'utilisateur. La note **ne cite pas la source** (ni nom, ni URL,
 ni id). Si la source montre la posture, utiliser le prompt « avec image modèle » (voir plus
 bas). PNG pas encore fait : la note s'écrit avec `postures: []` (valide, l'exercice s'affiche
@@ -51,7 +52,8 @@ note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
 
 ## Mode reprise (« reprends <slug> »), un exercice à la fois
 
-1. Lire la note et son image. Dire ce qui manque : zones vides, une seule consigne, image opaque
+1. Lire la note et son image. Dire ce qui manque : zones vides, geste (renfo),
+   muscles ou articulations absents, une seule consigne, image opaque
    ou hétérogène. Pour l'image, donner le prompt si l'utilisateur veut la refaire.
 2. Proposer un **avant / après** du frontmatter et des consignes : ajouts et corrections seulement.
    Aucune consigne n'est effacée ni réécrite sans accord explicite sur cette consigne. Le reste
@@ -66,6 +68,21 @@ note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
 
 `pnpm exo:image` n'écrit que l'image, jamais la note : ajouter ou modifier `{image, label}` dans
 `postures[]` se fait ici, avec accord, dans le même pas que l'écriture de la note.
+
+## Geste, muscles, articulations
+
+À remplir pour **toute nouvelle note** ; valeurs fermées dans `app/domain/schema.ts` (`MOVEMENTS`,
+`MUSCLES`, `JOINTS`), jamais une valeur inventée.
+
+- `movement` : un seul, **renfo seulement** (refusé ailleurs). Aucun ne convient : le laisser
+  absent et dire pourquoi dans la proposition.
+- `muscles: { principal, aide }` : 1 à 3 principaux (ceux qui font le geste), 0 à 4 en aide, sans
+  doublon entre les deux. Souplesse : le muscle **étiré** en principal.
+- `joints` : celles qui bougent ou portent nettement, pas toutes celles du corps.
+- `zones[]` reste rempli comme avant (recherche, règle des 48 h).
+
+C'est une lecture du geste d'après la posture et les consignes, pas une mesure : signaler un doute,
+n'en déduire rien de médical.
 
 ## Règles communes
 

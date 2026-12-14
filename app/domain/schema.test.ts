@@ -221,6 +221,61 @@ describe("matériel et lieu", () => {
   });
 });
 
+describe("geste, muscles, articulations", () => {
+  const parse = (over: object) => ExerciseFrontmatter.safeParse({ ...exercise, ...over });
+  it("facultatifs : absents d'une note plus ancienne", () => {
+    const e = ExerciseFrontmatter.parse(exercise);
+    expect(e.movement).toBeUndefined();
+    expect(e.muscles).toBeUndefined();
+    expect(e.joints).toBeUndefined();
+  });
+  it("accepte les valeurs des listes ; `aide` vide par défaut", () => {
+    const e = ExerciseFrontmatter.parse({
+      ...exercise,
+      movement: "pousser",
+      muscles: { principal: ["poitrine"] },
+      joints: ["epaules", "coudes"],
+    });
+    expect(e.movement).toBe("pousser");
+    expect(e.muscles).toEqual({ principal: ["poitrine"], aide: [] });
+    expect(e.joints).toEqual(["epaules", "coudes"]);
+  });
+  it("refuse une valeur hors liste", () => {
+    expect(parse({ movement: "sauter" }).success).toBe(false);
+    expect(parse({ muscles: { principal: ["pectoraux"] } }).success).toBe(false);
+    expect(parse({ muscles: { principal: ["bras"], aide: ["dos"] } }).success).toBe(false);
+    expect(parse({ muscles: { principal: ["bras"], autre: [] } }).success).toBe(false);
+    expect(parse({ joints: ["orteils"] }).success).toBe(false);
+  });
+  it("muscles : 1 à 3 principaux, 4 en aide au plus", () => {
+    expect(parse({ muscles: { principal: [] } }).success).toBe(false);
+    const three = ["poitrine", "epaules", "bras"];
+    expect(parse({ muscles: { principal: three } }).success).toBe(true);
+    expect(parse({ muscles: { principal: [...three, "ventre"] } }).success).toBe(false);
+    const four = ["ventre", "flancs", "nuque", "mollets"];
+    expect(parse({ muscles: { principal: ["bras"], aide: four } }).success).toBe(true);
+    expect(parse({ muscles: { principal: ["bras"], aide: [...four, "ischios"] } }).success).toBe(
+      false,
+    );
+  });
+  it("refuse un doublon, aussi entre principal et aide", () => {
+    expect(messages(parse({ muscles: { principal: ["bras", "bras"] } }))).toContain(
+      "muscle en double : bras",
+    );
+    expect(messages(parse({ muscles: { principal: ["bras"], aide: ["bras"] } }))).toContain(
+      "muscle en double : bras",
+    );
+    expect(messages(parse({ joints: ["genoux", "genoux"] }))).toContain(
+      "articulation en double : genoux",
+    );
+  });
+  it("geste : renfo seulement", () => {
+    const r = parse({ type: "mobilite", movement: "tirer" });
+    expect(messages(r)).toContain("geste réservé au renfo");
+    expect(r.error?.issues[0]?.path).toEqual(["movement"]);
+  });
+});
+
 describe("SeanceFrontmatter : type et variantOf", () => {
   it("accepte type et variantOf", () => {
     const r = SeanceFrontmatter.safeParse({

@@ -138,7 +138,8 @@ n'existe pas.
 Le skill Claude Code `catalogue` prépare la fiche d'un exercice et nettoie son image. Il n'écrit
 que dans `catalogue/` et `data/catalogue/`, propose avant d'écrire, et ne publie jamais.
 
-- **Nouveau** (« ajoute un exercice … ») : le skill propose slug, nom, type, zones, matériel,
+- **Nouveau** (« ajoute un exercice … ») : le skill propose slug, nom, type, zones, geste (renfo),
+  muscles, articulations, matériel,
   dose générique, consignes et postures prévues. Il donne ensuite le prompt Gemini, une copie par
   posture. Vous générez l'image dans Gemini et donnez le chemin du PNG ; le skill lance
   `pnpm exo:image`, écrit la note (privée, dans `data/catalogue/`) après accord, puis

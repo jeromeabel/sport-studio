@@ -9,6 +9,9 @@ views:
       - name
       - type
       - zones
+      - movement
+      - muscles
+      - joints
       - equipment
       - place
       - private

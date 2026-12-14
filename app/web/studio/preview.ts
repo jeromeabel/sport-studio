@@ -1,3 +1,4 @@
+import { bodyFields } from "../../domain/body";
 import { conseilLines } from "../../domain/conseil-lines";
 import { doseText, formatDose } from "../../domain/dose-view";
 import { formatKit } from "../../domain/kit";
@@ -127,6 +128,7 @@ const bundleExo = (e: Exercise, withPostures: boolean): NonNullable<PlanStep["ex
   name: e.name,
   type: e.type,
   zones: e.zones,
+  ...bodyFields(e),
   equipment: e.equipment,
   ...(e.place !== undefined && { place: e.place }),
   ...(e.dose !== undefined && { dose: e.dose }),

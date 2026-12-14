@@ -196,6 +196,30 @@ describe("buildBundle", () => {
     expect(parsed.exos[0]?.place).toBeUndefined();
   });
 
+  it("geste, muscles et articulations recopiés ; absents, pas de clé et bundle lisible", async () => {
+    const studio = await load();
+    const body = {
+      movement: "tronc-face" as const,
+      muscles: { principal: ["ventre" as const], aide: ["epaules" as const] },
+      joints: ["epaules" as const],
+    };
+    const exercises = studio.exercises.map((e) => (e.slug === "planche" ? { ...e, ...body } : e));
+    const r = buildBundle({ ...studio, exercises }, "2026-11-26", NOW);
+    const exos = parse(r.files, "exos.json") as Record<string, unknown>[];
+    expect(exos.find((e) => e.slug === "planche")).toMatchObject(body);
+    const pont = exos.find((e) => e.slug === "pont-fessier");
+    for (const key of ["movement", "muscles", "joints"]) expect(pont).not.toHaveProperty(key);
+    const read = BundleSchema.parse({
+      manifest: parse(r.files, "manifest.json"),
+      exos,
+      seances: [],
+      programme: null,
+      conseils: [],
+    });
+    expect(read.exos.find((e) => e.slug === "planche")).toMatchObject(body);
+    expect(read.exos.find((e) => e.slug === "pont-fessier")?.muscles).toBeUndefined();
+  });
+
   it("aucun programme : programme.json vaut null, sans erreur", async () => {
     const studio = { ...(await load()), programmes: [] };
     const r = buildBundle(studio, "2026-11-26", NOW);

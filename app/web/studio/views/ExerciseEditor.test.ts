@@ -178,6 +178,91 @@ describe("ExerciseEditor", () => {
   });
 });
 
+describe("ExerciseEditor : geste, muscles, articulations", () => {
+  type Wrapper = Awaited<ReturnType<typeof mountEditor>>["w"];
+  const box = (w: Wrapper, field: string, value: string) =>
+    w.get<HTMLInputElement>(`[data-field=${field}] input[value=${value}]`);
+  const rich = () => {
+    const s = structuredClone(state);
+    Object.assign(s.studio.exercises[0]!, {
+      movement: "tronc-face",
+      muscles: { principal: ["ventre"], aide: ["epaules"] },
+      joints: ["epaules"],
+    });
+    return s;
+  };
+  async function saved(w: Wrapper) {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: structuredClone(state) });
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    return vi.mocked(api.saveNote).mock.calls.at(-1)![0] as { data: Record<string, unknown> };
+  }
+
+  test("note enrichie : champs repris, et gardés quand on change autre chose", async () => {
+    const { w } = await mountEditor("planche", rich());
+    expect(w.text()).toContain("Aucune modification");
+    expect(w.get<HTMLSelectElement>("[data-field=movement]").element.value).toBe("tronc-face");
+    expect(box(w, "principal", "ventre").element.checked).toBe(true);
+    await w.get("[data-field=name]").setValue("Planche haute");
+    expect((await saved(w)).data).toMatchObject({
+      movement: "tronc-face",
+      muscles: { principal: ["ventre"], aide: ["epaules"] },
+      joints: ["epaules"],
+    });
+  });
+
+  test("note sans ces champs : rien n'est écrit", async () => {
+    const { w } = await mountEditor("planche");
+    await w.get("[data-field=name]").setValue("Planche haute");
+    const { data } = await saved(w);
+    for (const key of ["movement", "muscles", "joints"]) expect(data).not.toHaveProperty(key);
+  });
+
+  test("saisie des trois choix", async () => {
+    const { w } = await mountEditor("planche");
+    await w.get("[data-field=movement]").setValue("tronc-face");
+    await box(w, "principal", "ventre").setValue(true);
+    await box(w, "aide", "bras").setValue(true);
+    await box(w, "joints", "poignets").setValue(true);
+    expect((await saved(w)).data).toMatchObject({
+      movement: "tronc-face",
+      muscles: { principal: ["ventre"], aide: ["bras"] },
+      joints: ["poignets"],
+    });
+  });
+
+  test("un muscle d'un côté est désactivé de l'autre ; 3 principaux au plus", async () => {
+    const { w } = await mountEditor("planche");
+    await box(w, "principal", "ventre").setValue(true);
+    expect(box(w, "aide", "ventre").element.disabled).toBe(true);
+    await box(w, "principal", "bras").setValue(true);
+    await box(w, "principal", "epaules").setValue(true);
+    expect(box(w, "principal", "flancs").element.disabled).toBe(true);
+    expect(box(w, "principal", "bras").element.disabled).toBe(false);
+  });
+
+  test("geste : caché et non écrit hors renfo", async () => {
+    const { w } = await mountEditor("planche", rich());
+    await w.get("#ex-type").setValue("mobilite");
+    expect(w.find("[data-field=movement]").exists()).toBe(false);
+    expect((await saved(w)).data).not.toHaveProperty("movement");
+  });
+
+  test("422 sur les muscles : erreur sous le champ", async () => {
+    const { w } = await mountEditor("planche");
+    await box(w, "aide", "bras").setValue(true);
+    vi.mocked(api.saveNote).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: "note invalide",
+      fields: { "muscles.principal": "au moins un muscle principal" },
+    });
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.get("[data-error=muscles]").text()).toContain("au moins un muscle principal");
+  });
+});
+
 describe("ExerciseEditor : fiche", () => {
   const demoState: StudioState = {
     ...state,

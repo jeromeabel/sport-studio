@@ -7,6 +7,10 @@ const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   slug: "planche",
   type: "renfo",
   zones: ["abdominaux"],
+  movement: "",
+  principal: [],
+  aide: [],
+  joints: [],
   equipment: ["matelas"],
   place: "",
   dose: { sets: 3, hold: 30 },
@@ -60,6 +64,26 @@ describe("exerciseChanges", () => {
     expect(
       exerciseChanges(form(), form({ zones: ["abdominaux", "dos", ""], equipment: [] })),
     ).toEqual(["Zones : abdominaux → abdominaux, dos", "Matériel : matelas → aucun"]);
+  });
+
+  test("geste, muscles, articulations : libellés avant / après", () => {
+    expect(
+      exerciseChanges(
+        form({ joints: ["epaules"] }),
+        form({ movement: "tronc-face", principal: ["ventre"], aide: ["bras", "epaules"] }),
+      ),
+    ).toEqual([
+      "Geste : aucun → Tronc de face",
+      "Muscles principaux : aucun → ventre",
+      "Muscles en aide : aucun → épaules, bras",
+      "Articulations : épaules → aucun",
+    ]);
+  });
+
+  test("geste ôté quand le type quitte le renfo", () => {
+    expect(
+      exerciseChanges(form({ movement: "tirer" }), form({ movement: "tirer", type: "mobilite" })),
+    ).toEqual(["Type : Renfo → Mobilité", "Geste : Tirer → aucun"]);
   });
 
   test("dose : champ par champ ; postures ; textes", () => {

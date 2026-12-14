@@ -21,8 +21,27 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
-Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
+Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `movement`, `muscles` et `joints` (facultatifs, voir plus bas), `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
 vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des repères (cues), puis des notes.
+
+**Geste, muscles, articulations.** Trois champs facultatifs, en listes fermées (`app/domain/schema.ts`,
+libellés dans `app/domain/body.ts`). C'est une lecture du geste, pas une mesure.
+
+```yaml
+movement: tirer
+muscles: { principal: [haut-du-dos], aide: [bras, epaules] }
+joints: [epaules, coudes, poignets]
+```
+
+- `movement` (« geste » à l'écran), **renfo seulement** : `pousser`, `tirer`, `cuisses`,
+  `arriere-hanches`, `tronc-face`, `tronc-cote`, `tronc-rotation`, `mollets`.
+- `muscles.principal` (1 à 3) et `muscles.aide` (0 à 4), sans doublon entre les deux : `poitrine`,
+  `haut-du-dos`, `epaules`, `bras`, `ventre`, `flancs`, `bas-du-dos`, `fessiers`, `avant-cuisses`,
+  `ischios`, `adducteurs`, `flechisseurs-hanche`, `mollets`, `nuque`. Souplesse : le muscle étiré.
+- `joints`, celles qui bougent ou portent nettement : `nuque`, `epaules`, `coudes`, `poignets`,
+  `colonne`, `hanches`, `genoux`, `chevilles`.
+
+`zones` reste libre : recherche, et règle des 48 h sur les jambes.
 
 **Type et famille.** Le type dit la nature de l'exercice ; il range l'exercice dans une des quatre
 familles d'activité des repères de santé publique (OMS, Santé publique France, NHS). La famille se
@@ -151,7 +170,7 @@ blocks:
 | Fichier          | Contenu                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
-| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `cues`, `postures` |
+| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `movement?`, `muscles?`, `joints?`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `cues`, `postures` |
 | `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
