@@ -13,7 +13,7 @@
       "capture": "accueil-avant",
       "figma": { "sombre": "146:740", "clair": "162:4974" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:740 (sombre), 118:1455 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:740 (sombre), 118:1455 (clair)."
     },
     {
       "name": "Accueil — faite",
@@ -21,7 +21,7 @@
       "capture": "accueil-faite",
       "figma": { "sombre": "146:957", "clair": "162:4999" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:743 (sombre), 118:1458 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:743 (sombre), 118:1458 (clair)."
     },
     {
       "name": "Accueil — arrêtée",
@@ -29,7 +29,7 @@
       "capture": "accueil-arretee",
       "figma": { "sombre": "146:1147", "clair": "162:5024" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:746 (sombre), 118:1461 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:746 (sombre), 118:1461 (clair)."
     },
     {
       "name": "Accueil — pas aujourd'hui",
@@ -37,7 +37,7 @@
       "capture": "accueil-pas-aujourdhui",
       "figma": { "sombre": "146:1320", "clair": "162:5049" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 132:2155 (sombre), 132:2161 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 132:2155 (sombre), 132:2161 (clair)."
     },
     {
       "name": "Feuille Modifier",
@@ -45,7 +45,7 @@
       "capture": "accueil-modifier",
       "figma": { "sombre": "146:1485", "clair": "162:5074" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:749 (sombre), 118:1464 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:749 (sombre), 118:1464 (clair)."
     },
     {
       "name": "Fiche séance",
@@ -53,7 +53,7 @@
       "capture": "seance-renfo-demo",
       "figma": { "sombre": "146:1662", "clair": "162:5111" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:752 (sombre), 118:1467 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:752 (sombre), 118:1467 (clair)."
     },
     {
       "name": "Séance rapide",
@@ -61,7 +61,7 @@
       "capture": "seance-pause-bureau",
       "figma": { "sombre": "146:1758", "clair": "162:5134" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:755 (sombre), 118:1470 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:755 (sombre), 118:1470 (clair)."
     },
     {
       "name": "Exercices",
@@ -69,7 +69,7 @@
       "capture": "exercices",
       "figma": { "sombre": "146:1800", "clair": "162:5151" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:758 (sombre), 118:1473 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:758 (sombre), 118:1473 (clair)."
     },
     {
       "name": "Exercice",
@@ -77,7 +77,7 @@
       "capture": "exercice",
       "figma": { "sombre": "146:1956", "clair": "162:5191" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:761 (sombre), 118:1476 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:761 (sombre), 118:1476 (clair)."
     },
     {
       "name": "Jour — passé",
@@ -85,7 +85,7 @@
       "capture": "jour-passe",
       "figma": { "sombre": "146:1979", "clair": "162:5212" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:764 (sombre), 118:1479 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:764 (sombre), 118:1479 (clair)."
     },
     {
       "name": "Jour — à venir",
@@ -93,7 +93,7 @@
       "capture": "jour-futur",
       "figma": { "sombre": "146:2109", "clair": "162:5234" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:767 (sombre), 118:1482 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:767 (sombre), 118:1482 (clair)."
     },
     {
       "name": "Calendrier",
@@ -101,7 +101,7 @@
       "capture": "calendrier",
       "figma": { "sombre": "146:2228", "clair": "162:5256" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:770 (sombre), 118:1485 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:770 (sombre), 118:1485 (clair)."
     },
     {
       "name": "Paramètres",
@@ -109,7 +109,7 @@
       "capture": "parametres",
       "figma": { "sombre": "146:2559", "clair": "162:5426" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:773 (sombre), 118:1488 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:773 (sombre), 118:1488 (clair)."
     },
     {
       "name": "Autre chose",
@@ -117,7 +117,7 @@
       "capture": "autre-chose",
       "figma": { "sombre": "146:2705", "clair": "162:5504" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:776 (sombre), 118:1491 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:776 (sombre), 118:1491 (clair)."
     },
     {
       "name": "Programme",
@@ -125,7 +125,7 @@
       "capture": "programme",
       "figma": { "sombre": "146:2822", "clair": "162:5527" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:779 (sombre), 118:1494 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:779 (sombre), 118:1494 (clair)."
     },
     {
       "name": "Lecteur — prêt",
@@ -133,7 +133,7 @@
       "capture": "lecteur-debut",
       "figma": { "sombre": "146:2921", "clair": "162:5598" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:782 (sombre), 118:1497 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:782 (sombre), 118:1497 (clair)."
     },
     {
       "name": "Lecteur — tenir",
@@ -141,7 +141,7 @@
       "capture": "lecteur-6",
       "figma": { "sombre": "146:2970", "clair": "162:5624" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:785 (sombre), 118:1500 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:785 (sombre), 118:1500 (clair)."
     },
     {
       "name": "Lecteur — séries",
@@ -149,7 +149,7 @@
       "capture": "lecteur-7",
       "figma": { "sombre": "146:3026", "clair": "162:5657" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:788 (sombre), 118:1503 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:788 (sombre), 118:1503 (clair)."
     },
     {
       "name": "Lecteur — repos",
@@ -157,7 +157,7 @@
       "capture": "lecteur-3",
       "figma": { "sombre": "146:3080", "clair": "162:5690" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:791 (sombre), 118:1506 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:791 (sombre), 118:1506 (clair)."
     },
     {
       "name": "Lecteur — anneau",
@@ -165,7 +165,15 @@
       "capture": "lecteur-anneau",
       "figma": { "sombre": "146:3141", "clair": "162:5725" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:794 (sombre), 118:1509 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:794 (sombre), 118:1509 (clair)."
+    },
+    {
+      "name": "Lecteur — ajouter une note",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-note",
+      "figma": { "sombre": "184:3566", "clair": "184:3748" },
+      "status": "livré",
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Détail d'une entrée",
@@ -173,7 +181,7 @@
       "capture": "entree",
       "figma": { "sombre": "146:3199", "clair": "162:5755" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:797 (sombre), 118:1512 (clair)."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:797 (sombre), 118:1512 (clair)."
     },
     {
       "name": "Accueil — activité prévue",
@@ -181,7 +189,7 @@
       "capture": "accueil-activite-prevue",
       "figma": { "sombre": "162:4797", "clair": "162:5865" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Pas de capture de référence dans Figma."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Fin de séance",
@@ -189,7 +197,7 @@
       "capture": "fin-de-seance",
       "figma": { "sombre": "162:2525", "clair": "162:5838" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Pas de capture de référence dans Figma."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Mes repères",
@@ -197,7 +205,15 @@
       "capture": "reperes",
       "figma": { "sombre": "162:2316", "clair": "162:5783" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Pas de capture de référence dans Figma."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+    },
+    {
+      "name": "Mes repères — après",
+      "route": "/reperes",
+      "capture": "reperes-apres",
+      "figma": { "sombre": "184:3485", "clair": "184:3671" },
+      "status": "livré",
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Noter un repère",
@@ -205,7 +221,7 @@
       "capture": "repere-noter",
       "figma": { "sombre": "162:2429", "clair": "162:5800" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Pas de capture de référence dans Figma."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Nouveau palier",
@@ -213,7 +229,7 @@
       "capture": "repere-palier",
       "figma": { "sombre": "162:2585", "clair": "162:5852" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 15) »). Pas de capture de référence dans Figma."
+      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     }
   ],
   "components": [
@@ -482,10 +498,22 @@
       "note": "Chiffres au centre, réglage « Anneau »."
     },
     {
-      "figma": { "name": "Carte de repère", "node": "161:2687", "page": "composants" },
+      "figma": { "name": "Carte de repère", "node": "181:699", "page": "composants" },
       "vue": "app/web/components/RepereCard.vue",
       "status": "livré",
-      "note": "Un repère, ses paliers et « Noter », dans « Mes repères »."
+      "note": "Deux états : À essayer (« Noter ») et Relevé, avec les paliers."
+    },
+    {
+      "figma": { "name": "Silhouette", "node": "181:614", "page": "composants" },
+      "vue": "app/web/components/BodyMap.vue",
+      "status": "livré",
+      "note": "Face et dos : muscles principaux pleins, muscles d'aide à 35 %."
+    },
+    {
+      "figma": { "name": "Actions de feuille", "node": "181:700", "page": "composants" },
+      "vue": "app/web/components/SheetActions.vue",
+      "status": "livré",
+      "note": "« Annuler » et l'action sur une rangée, au pied d'une feuille à saisie."
     }
   ]
 }
