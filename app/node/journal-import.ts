@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { JournalExport, type JournalEntry } from "../domain/journal.ts";
+import { JournalExport, liveEntries, type JournalEntry } from "../domain/journal.ts";
 import { entryToNote, mergeJournal, noteFileName, noteToEntry } from "../domain/journal-note.ts";
 import { writeFileAtomic } from "./write.ts";
 
@@ -45,7 +45,7 @@ export async function loadNotes(dir: string): Promise<{ name: string; entry: Jou
 
 /** Entrées de journal des notes de `dir`, triées par nom ; lève sur une note illisible. */
 export async function loadEntries(dir: string): Promise<JournalEntry[]> {
-  return (await loadNotes(dir)).map((n) => n.entry);
+  return liveEntries((await loadNotes(dir)).map((n) => n.entry));
 }
 
 /** `x.md`, sinon `x-2.md`, `x-3.md`… : deux id assainis pareil ne s'écrasent pas. */

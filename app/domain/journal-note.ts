@@ -1,6 +1,6 @@
 import { formatDose } from "./dose-view.ts";
 import { imprevuLine } from "./imprevu.ts";
-import { JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
+import { isLive, JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
 import { parseNote, serializeNote } from "./note.ts";
 
 const safe = (s: string) =>
@@ -11,6 +11,7 @@ const safe = (s: string) =>
 
 /** `<date>-<seance|activité>-<id>.md`, segments réduits à `[a-z0-9-]` ; préfixe déjà dans l'id non répété. */
 export function noteFileName(e: JournalEntry): string {
+  if (e.kind === "note") return `${safe(e.date) || "sans-date"}-note.md`;
   const what =
     e.kind === "activity"
       ? safe(e.activity ?? e.label) || "activite"
@@ -61,13 +62,17 @@ const noteLine = (n?: string) => (n?.trim() ? `\n\n${n.trim()}` : "");
 /** Note de journal : frontmatter = l'entrée telle quelle ; corps régénéré, jamais relu. */
 export function entryToNote(e: JournalEntry): string {
   const body =
-    e.kind === "seance"
-      ? seanceBody(e)
-      : e.kind === "imprevu"
-        ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
-        : e.kind === "releve"
-          ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
-          : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
+    (e.kind === "note" || e.kind === "releve") && e.removed
+      ? `# ${e.kind === "note" ? "Note du jour" : e.label} — ${e.date}\n\n(effacé)\n`
+      : e.kind === "note"
+        ? `# Note du jour — ${e.date}\n\n${e.text}\n`
+        : e.kind === "seance"
+          ? seanceBody(e)
+          : e.kind === "imprevu"
+            ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
+            : e.kind === "releve"
+              ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
+              : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
   return serializeNote(e, `\n${body}`);
 }
 
@@ -106,7 +111,11 @@ export function mergeJournal(existing: JournalEntry[], incoming: JournalEntry[])
       known.set(e.id, e);
     } else if (canonical(prev) === canonical(e)) {
       r.same++;
-    } else if ((e.updatedAt ?? "") > (prev.updatedAt ?? "")) {
+    } else if (
+      (e.updatedAt ?? "") > (prev.updatedAt ?? "") ||
+      // Même âge : l'effacement l'emporte.
+      (e.updatedAt === prev.updatedAt && isLive(prev) && !isLive(e))
+    ) {
       const i = r.added.findIndex((a) => a.id === e.id);
       if (i >= 0) r.added[i] = e;
       else {

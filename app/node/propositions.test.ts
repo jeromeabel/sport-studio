@@ -78,6 +78,29 @@ describe("loadJournalIndex", () => {
   });
 });
 
+describe("loadJournalIndex, notes", () => {
+  it("indexe une note du jour, ignore une entrée effacée", async () => {
+    const dir = join(root, "data/journal");
+    await mkdir(dir, { recursive: true });
+    const note = { kind: "note", id: "note-2026-12-03", date: "2026-12-03", text: "ok" } as const;
+    await writeFile(join(dir, "n.md"), entryToNote({ ...note, updatedAt: "2026-12-03T08:00:00Z" }));
+    await writeFile(
+      join(dir, "g.md"),
+      entryToNote({
+        ...note,
+        id: "note-2026-12-04",
+        date: "2026-12-04",
+        text: "",
+        updatedAt: "2026-12-04T08:00:00Z",
+        removed: true,
+      }),
+    );
+    expect(await loadJournalIndex(root)).toEqual([
+      { id: "note-2026-12-03", date: "2026-12-03", seance: null, label: "Note du jour" },
+    ]);
+  });
+});
+
 describe("loadSavoirErrors", () => {
   it("fixture valide : aucune erreur", async () => {
     expect(await loadSavoirErrors(root)).toEqual([]);

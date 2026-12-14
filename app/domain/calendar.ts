@@ -130,7 +130,11 @@ export function calendarRange(a: { bundle: Bundle; entries: JournalEntry[]; toda
 } {
   const p = a.bundle.programme;
   const currentMonday = mondayOf(a.today);
-  const starts = [a.today, ...(p ? [p.start] : []), ...a.entries.map((e) => e.date)];
+  const starts = [
+    a.today,
+    ...(p ? [p.start] : []),
+    ...a.entries.filter((e) => e.kind !== "note").map((e) => e.date),
+  ];
   const earliest = starts.reduce((x, y) => (y < x ? y : x));
   const from = [mondayOf(earliest), addDays(currentMonday, -84)].reduce((x, y) => (y > x ? y : x));
   const ends = [

@@ -33,7 +33,7 @@ export function useSync() {
       }
       const r = await syncFolder(dir, {
         compiledAt: store.bundle?.manifest.compiledAt ?? null,
-        journal: store.journal,
+        journal: await store.exportEntries(),
         today: store.today,
         now: new Date().toISOString(),
         importFile: store.importFile,

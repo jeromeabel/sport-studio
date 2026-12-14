@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
+import { isLive } from "../domain/journal.ts";
 import { noteToEntry } from "../domain/journal-note.ts";
 import { crossCheckProgrammes, type ObjectifsState } from "../domain/programme-proposition.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
@@ -93,10 +94,13 @@ export async function loadJournalIndex(root: string): Promise<JournalRef[]> {
   for (const name of await noteNames(join(root, JOURNAL_DIR))) {
     try {
       const e = noteToEntry(await readFile(join(root, JOURNAL_DIR, name), "utf8"));
+      if (!isLive(e)) continue;
       refs.push(
-        e.kind === "activity" || e.kind === "releve"
-          ? { id: e.id, date: e.date, seance: null, label: e.label }
-          : { id: e.id, date: e.date, seance: e.seance, label: "" },
+        e.kind === "note"
+          ? { id: e.id, date: e.date, seance: null, label: "Note du jour" }
+          : e.kind === "activity" || e.kind === "releve"
+            ? { id: e.id, date: e.date, seance: null, label: e.label }
+            : { id: e.id, date: e.date, seance: e.seance, label: "" },
       );
     } catch {
       continue;

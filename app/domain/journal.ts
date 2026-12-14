@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REPERE_KINDS } from "./repere-kind.ts";
 import { ACTIVITIES, Dose, type Range } from "./schema.ts";
 
 export const SKIP_REASONS = ["pain", "time", "other"] as const;
@@ -132,19 +133,45 @@ export const ReleveEntry = z
     label: z.string().trim().min(1),
     value: z.number().min(0),
     text: z.string(),
+    /** Nature du test à la saisie (= `kind` du repère) ; absent sur les anciens relevés. */
+    unit: z.enum(REPERE_KINDS).optional(),
     note: z.string().optional(),
     updatedAt: z.string().optional(),
+    /** Effacé : l'entrée reste pour que l'effacement se propage à la fusion. */
+    removed: z.literal(true).optional(),
   })
   .strict();
 export type ReleveEntry = z.infer<typeof ReleveEntry>;
+
+/** Note du jour (lot 17) : une par jour, `id` = `note-<date>` ; vider = `removed`. */
+export const NoteEntry = z
+  .object({
+    kind: z.literal("note"),
+    id: z.string(),
+    date: z.string(),
+    text: z.string(),
+    updatedAt: z.string(),
+    removed: z.literal(true).optional(),
+  })
+  .strict();
+export type NoteEntry = z.infer<typeof NoteEntry>;
 
 export const JournalEntry = z.discriminatedUnion("kind", [
   SeanceEntry,
   ActivityEntry,
   ImprevuEntry,
   ReleveEntry,
+  NoteEntry,
 ]);
 export type JournalEntry = z.infer<typeof JournalEntry>;
+
+/** Seules une note et un relevé s'effacent par `removed`. */
+export const isLive = (e: JournalEntry): boolean =>
+  !((e.kind === "note" || e.kind === "releve") && e.removed === true);
+
+/** Le seul filtre des entrées effacées : à poser à l'entrée de toute lecture. */
+export const liveEntries = (entries: readonly JournalEntry[]): JournalEntry[] =>
+  entries.filter(isLive);
 
 export const JOURNAL_FORMAT = 2;
 

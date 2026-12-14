@@ -7,8 +7,7 @@ import { mondayOf } from "./week.ts";
  * Repères (lot 15) : de petits tests choisis par l'utilisateur, chacun avec son chemin de paliers.
  * Un palier atteint reste atteint ; jamais de série, de badge, de retard ni de comparaison.
  */
-export const REPERE_KINDS = ["nombre", "temps", "distance", "poids", "palier"] as const;
-export type RepereKind = (typeof REPERE_KINDS)[number];
+export { REPERE_KINDS, type RepereKind } from "./repere-kind.ts";
 
 const common = {
   label: z.string().trim().min(1),
@@ -109,6 +108,7 @@ export function releveEntry(a: {
     label: a.repere.label,
     value: a.value,
     text: valueText(a.repere, a.value),
+    unit: a.repere.kind,
     ...(note && { note }),
     updatedAt: a.now,
   };

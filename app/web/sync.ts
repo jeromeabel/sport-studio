@@ -1,4 +1,4 @@
-import { buildJournalExport, type JournalEntry } from "../domain/journal";
+import { buildJournalExport, liveEntries, type JournalEntry } from "../domain/journal";
 import { readBundle } from "../domain/read-bundle";
 import type { ImportResult } from "./db";
 
@@ -103,15 +103,16 @@ export async function syncFolder(
     importFile: (f: Blob) => Promise<ImportResult>;
   },
 ): Promise<SyncResult> {
-  // Le journal d'abord : il n'existe que sur ce téléphone.
+  // Le journal d'abord : il n'existe que sur ce téléphone. Les comptes ne disent que les entrées vives.
+  const count = liveEntries(o.journal).length;
   if (o.journal.length > 0) await writeJournal(dir, o);
   const found = await readNewer(dir, o.compiledAt);
   if (found && fromFuture(found.compiledAt, o.now)) {
-    return { imported: { ok: false, errors: [FUTURE] }, exported: o.journal.length };
+    return { imported: { ok: false, errors: [FUTURE] }, exported: count };
   }
   return {
     imported: found ? await o.importFile(found.file) : null,
-    exported: o.journal.length,
+    exported: count,
   };
 }
 

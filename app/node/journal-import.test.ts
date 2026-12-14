@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ActivityEntry } from "../domain/journal.ts";
-import { importJournal, importSummary } from "./journal-import.ts";
+import { importJournal, importSummary, loadEntries } from "./journal-import.ts";
 
 const entry = (id: string, date = "2026-11-20"): ActivityEntry => ({
   kind: "activity",
@@ -172,5 +172,28 @@ describe("importJournal", () => {
       conflicts: [],
     });
     expect(await files()).toHaveLength(4);
+  });
+});
+
+describe("effacement", () => {
+  const note = { kind: "note", id: "note-2026-11-20", date: "2026-11-20", text: "a" } as const;
+  const live = { ...note, updatedAt: "2026-11-20T08:00:00Z" };
+  const gone = { ...note, text: "", updatedAt: "2026-11-20T09:00:00Z", removed: true };
+  const send = (e: object) =>
+    JSON.stringify({ format: 2, exportedAt: "2026-11-27T10:00:00Z", entries: [e] });
+
+  it("l'effacement remplace la note, garde le fichier, sort des lectures", async () => {
+    await importJournal(root, send(live));
+    const r = await importJournal(root, send(gone));
+    expect(r.updated).toBe(1);
+    expect(await files()).toEqual(["2026-11-20-note.md"]);
+    expect(await loadEntries(join(root, "data/journal"))).toEqual([]);
+  });
+
+  it("un vieil export ne la fait pas revenir", async () => {
+    await importJournal(root, send(gone));
+    const r = await importJournal(root, send(live));
+    expect(r.updated).toBe(0);
+    expect(await loadEntries(join(root, "data/journal"))).toEqual([]);
   });
 });

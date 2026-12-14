@@ -246,3 +246,32 @@ describe("store : séance réglée au chargement", () => {
     expect(store.journal[0]).toMatchObject({ date: "2026-11-23", status: "stopped" });
   });
 });
+
+describe("store : entrées effacées", () => {
+  const live = {
+    kind: "note",
+    id: "note-2026-11-23",
+    date: "2026-11-23",
+    text: "a",
+    updatedAt: "2026-11-23T08:00:00.000Z",
+  } as const;
+  const gone = { ...live, text: "", updatedAt: "2026-11-23T09:00:00.000Z", removed: true } as const;
+
+  test("disparaît de journal, reste dans l'export", async () => {
+    const db = makeDb(crypto.randomUUID());
+    appDeps.db = db;
+    appDeps.today = () => "2026-11-23";
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.load();
+    await store.saveEntries([live]);
+    expect(store.journal).toEqual([live]);
+    await store.saveEntries([gone]);
+    expect(store.journal).toEqual([]);
+    expect(await store.exportEntries()).toEqual([gone]);
+    await store.load();
+    expect(store.journal).toEqual([]);
+    await store.addEntry({ ...live, updatedAt: "2026-11-23T10:00:00.000Z" });
+    expect(store.journal).toHaveLength(1);
+  });
+});

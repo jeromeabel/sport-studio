@@ -2,7 +2,7 @@ import type { Bundle } from "./bundle.ts";
 import { gestureText, weekCoverage } from "./coverage.ts";
 import { isHeldDay } from "./held.ts";
 import { imprevuLine } from "./imprevu.ts";
-import type { ImprevuEntry, JournalEntry } from "./journal.ts";
+import { liveEntries, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { addWeeks } from "./programme.ts";
 import { mondayOf } from "./week.ts";
 
@@ -77,7 +77,8 @@ export function buildReview(a: {
   const { from, to } = a.period;
   const dates: string[] = [];
   for (let d = from; d <= to; d = shift(d, 1)) dates.push(d);
-  const inside = a.entries
+  const live = liveEntries(a.entries);
+  const inside = live
     .filter((e) => e.date >= from && e.date <= to)
     .sort((x, y) => x.date.localeCompare(y.date));
   const quick = new Set(a.bundle?.seances.filter((s) => s.quick).map((s) => s.slug));
@@ -85,7 +86,7 @@ export function buildReview(a: {
   const r: Review = {
     period: a.period,
     days: dates.length,
-    held: dates.filter((d) => isHeldDay(d, a.entries, a.bundle)).length,
+    held: dates.filter((d) => isHeldDay(d, live, a.bundle)).length,
     seances: { done: 0, light: 0, stopped: 0, declared: 0 },
     activities: { done: 0, replacing: 0 },
     imprevus: [],
@@ -105,6 +106,8 @@ export function buildReview(a: {
     } else if (e.kind === "imprevu") {
       r.imprevus.push(e);
       note(e.date, e.seance, e.note);
+    } else if (e.kind === "note") {
+      note(e.date, "Note du jour", e.text);
     } else if (e.kind === "releve") {
       r.releves.push({ date: e.date, label: e.label, text: e.text });
       note(e.date, e.label, e.note);

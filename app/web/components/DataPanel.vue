@@ -7,7 +7,12 @@ import { readBundle, summarize, type BundleSummary } from "../../domain/read-bun
 import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
 import { useStorage } from "@vueuse/core";
-import { buildJournalExport, toVaultLine, type SeanceEntry } from "../../domain/journal";
+import {
+  buildJournalExport,
+  toVaultLine,
+  type JournalEntry,
+  type SeanceEntry,
+} from "../../domain/journal";
 import { ddmm } from "../../domain/home";
 import { allowed, writeJournal } from "../sync";
 import { useSync } from "../composables/useSync";
@@ -127,13 +132,13 @@ async function copyLines() {
 }
 
 /** Dossier déjà choisi : le journal y est écrit, sans passer par un téléchargement. */
-async function writeToFolder(now: Date): Promise<boolean> {
+async function writeToFolder(now: Date, all: JournalEntry[]): Promise<boolean> {
   const dir = folder.value;
   if (!dir) return false;
   try {
     if (!(await allowed(dir, true))) return false;
     await writeJournal(dir, {
-      journal: store.journal,
+      journal: all,
       today: store.today,
       now: now.toISOString(),
     });
@@ -147,13 +152,15 @@ async function exportJournal() {
   exportError.value = null;
   exportedTo.value = null;
   const now = new Date();
-  if (await writeToFolder(now)) {
+  // Fichier complet, effacements compris : sans eux, l'ordinateur garderait une note effacée.
+  const all = await store.exportEntries();
+  if (await writeToFolder(now, all)) {
     exportedTo.value = `dans le dossier ${folder.value?.name}`;
     lastExportAt.value = store.today;
     exported.value = store.journal.length;
     return;
   }
-  const data = buildJournalExport(store.journal, now.toISOString());
+  const data = buildJournalExport(all, now.toISOString());
   // L'heure dans le nom : un deuxième export du jour ne fait pas demander « télécharger à nouveau ? ».
   const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
     .map((n) => String(n).padStart(2, "0"))

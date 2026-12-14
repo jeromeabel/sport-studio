@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef, toRaw } from "vue";
 import { BundleSchema, type Bundle } from "../../domain/bundle";
 import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
-import type { JournalEntry, SeanceEntry } from "../../domain/journal";
+import { liveEntries, type JournalEntry, type SeanceEntry } from "../../domain/journal";
 import { settle } from "../../domain/settle";
 import { programmeWeek } from "../../domain/week";
 import {
@@ -120,6 +120,11 @@ export const useAppStore = defineStore("app", () => {
     }
   }
 
+  /** Seul point de filtre des entrées effacées. */
+  async function readJournal(db: SportDb = appDeps.db): Promise<JournalEntry[]> {
+    return liveEntries(await db.journal.orderBy("date").toArray());
+  }
+
   async function load(): Promise<void> {
     const { db } = appDeps;
     try {
@@ -127,7 +132,7 @@ export const useAppStore = defineStore("app", () => {
       const row = await db.bundle.get("current");
       bundle.value = row ? normalize(row.bundle) : null;
       importedAt.value = row?.importedAt ?? null;
-      journal.value = await db.journal.orderBy("date").toArray();
+      journal.value = await readJournal(db);
       adjustments.value = await pruneStale(await db.adjustments.toArray());
       session.value = (await db.session.get("current")) ?? null;
       loadError.value = null;
@@ -158,7 +163,18 @@ export const useAppStore = defineStore("app", () => {
 
   async function addEntry(e: JournalEntry): Promise<void> {
     await appDeps.db.journal.put(e);
-    journal.value = await appDeps.db.journal.orderBy("date").toArray();
+    journal.value = await readJournal();
+  }
+
+  /** Plusieurs entrées d'un coup (une transaction), puis relecture. */
+  async function saveEntries(entries: JournalEntry[]): Promise<void> {
+    await appDeps.db.journal.bulkPut(entries);
+    journal.value = await readJournal();
+  }
+
+  /** Tout le journal, effacements compris : pour l'export et le dossier de synchronisation. */
+  function exportEntries(): Promise<JournalEntry[]> {
+    return appDeps.db.journal.orderBy("date").toArray();
   }
 
   async function removeEntry(id: string): Promise<void> {
@@ -200,6 +216,8 @@ export const useAppStore = defineStore("app", () => {
     refreshToday,
     importFile,
     addEntry,
+    saveEntries,
+    exportEntries,
     saveSessionEntry,
     removeEntry,
     setAdjustment,

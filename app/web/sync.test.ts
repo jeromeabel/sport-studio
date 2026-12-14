@@ -96,3 +96,18 @@ test("choix fermé : `null`, pas d'erreur", async () => {
   expect(await pickFolder()).toBeNull();
   syncDeps.picker = picker;
 });
+
+test("le fichier garde les effacements, le compte ne dit que les entrées vives", async () => {
+  const gone: JournalEntry = {
+    kind: "note",
+    id: "note-2026-11-25",
+    date: "2026-11-25",
+    text: "",
+    updatedAt: "2026-11-25T09:00:00.000Z",
+    removed: true,
+  };
+  const { dir, written } = folder({});
+  const { r } = await run(dir, { journal: [entry, gone] });
+  expect(JSON.parse(written["journal-2026-11-26.json"]!).entries).toHaveLength(2);
+  expect(r.exported).toBe(1);
+});

@@ -182,3 +182,8 @@ describe("bundle et journal", () => {
     expect(isHeldDay("2026-11-02", [at(pompes, "2026-11-02", 7)], null)).toBe(false);
   });
 });
+
+test("releveEntry garde la nature du test à la saisie", () => {
+  expect(at(pompes, "2026-11-03", 8)).toMatchObject({ unit: "nombre" });
+  expect(at(marche, "2026-11-03", 1)).toMatchObject({ unit: "palier" });
+});

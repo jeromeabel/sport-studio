@@ -1,6 +1,14 @@
 import type { Bundle } from "./bundle.ts";
 import { buildImprevuEntry, moveTargets } from "./imprevu.ts";
-import type { ActivityEntry, ImprevuEntry, JournalEntry, Pain, SeanceEntry } from "./journal.ts";
+import type {
+  ActivityEntry,
+  ImprevuEntry,
+  JournalEntry,
+  NoteEntry,
+  Pain,
+  ReleveEntry,
+  SeanceEntry,
+} from "./journal.ts";
 import type { Activity } from "./schema.ts";
 
 type Ctx = { date: string; seance: string; programme?: string; week?: number; now?: string };
@@ -122,4 +130,25 @@ export function withImprevuNote(e: ImprevuEntry, note: string, now: string): Imp
 /** Pauses du jour : entrées de séance de ce slug, tout statut. */
 export function pauseCount(entries: JournalEntry[], date: string, slug: string): number {
   return entries.filter((e) => e.kind === "seance" && e.date === date && e.seance === slug).length;
+}
+
+/** Une note du jour par date : réécrire le même `id` fait revivre une note effacée. */
+export const dayNoteId = (date: string): string => `note-${date}`;
+
+/** Note du jour ; texte vide = effacement. */
+export function dayNoteEntry(a: { date: string; text: string; now: string }): NoteEntry {
+  const text = a.text.trim();
+  return {
+    kind: "note",
+    id: dayNoteId(a.date),
+    date: a.date,
+    text,
+    updatedAt: a.now,
+    ...(text === "" && { removed: true as const }),
+  };
+}
+
+/** Même entrée, effacée : la fusion propage l'effacement. */
+export function markRemoved<T extends NoteEntry | ReleveEntry>(entry: T, now: string): T {
+  return { ...entry, removed: true, updatedAt: now };
 }
