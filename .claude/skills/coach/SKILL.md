@@ -67,6 +67,42 @@ proposition de programme ; l'écrire seulement après son accord, puis `pnpm coa
 - Séries : finir avec 1 à 2 répétitions en réserve ; repos ~60 s.
 - 48 h entre deux jours de charge dure sur les jambes.
 
+## Grille de qualité (avant chaque proposition de séance ou de programme)
+
+Relire le brouillon avec cette grille avant `coach:check`. Un critère manqué : corriger, ou dire
+pourquoi dans le corps de la proposition. Jamais de note ni de score.
+
+**Séance**
+
+1. Un but, en une phrase : première ligne du corps de la proposition.
+2. Échauffement de 6 min ou plus, en mouvement, qui prépare les gestes du corps de séance ; plus
+   court : le dire et le justifier.
+3. Le plus important ou le plus technique en premier dans le corps.
+4. Haut et bas alternés quand la séance travaille les deux.
+5. Renfo : 2 ou 3 séries de 8 à 12 ; trop facile : variante plus dure plutôt que séries plus longues.
+6. 1 à 2 répétitions en réserve, repos ~60 s.
+7. Le retour au calme étire ce qui vient de travailler.
+8. Chaque geste de renfo a un plus facile et un plus dur (note d'exercice, sinon le dire).
+9. La durée annoncée est la vraie : estimation de l'appli, plus les changements de position.
+
+**Programme**
+
+1. Chaque objectif est travaillé chaque semaine.
+2. Les grands groupes musculaires passent deux jours par semaine ; sinon, dire lequel manque.
+3. Équilibre : compter les séries par semaine pour pousser / tirer, cuisses / arrière des hanches,
+   tronc de face / de côté. Un côté à zéro se voit et se dit.
+4. Articulations : repérer celles qui reviennent chaque jour et celles qui ne bougent jamais. Les
+   ménager est une décision de l'utilisateur ou d'un soignant, jamais une déduction du coach.
+5. 48 h entre deux jours durs pour les jambes ; un jour sans course entre deux footings.
+6. Une seule chose monte à la fois, et la condition pour monter est écrite.
+7. Le bloc commence et finit par le même repère (`data/reperes/`), choisi pour l'objectif.
+8. Court : on remplace, on n'empile pas.
+9. Chaque séance dit pourquoi elle est là.
+
+**Lire un repère.** Un test sert à décider. Dire le fait (valeur et date), puis ce que ça change :
+monter, tenir, redescendre, ou rien. Jamais réussi / échoué, jamais une norme de santé, jamais une
+cause. Un palier atteint le reste.
+
 ## Mode séance
 
 Déclencheur : « fais-moi une séance … ».
@@ -111,7 +147,7 @@ Déclencheur : « fais-moi une séance … ».
 
    `sources` : une ligne par choix notable ; `step` (facultatif) vise un id du brouillon.
    `ref` (facultatif) : note, entrée de journal ou règle.
-6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
+6. Passer la « Grille de qualité », puis lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
 7. Montrer le `summary`, rien d'autre. Le studio ouvre le brouillon dans l'éditeur.
 
    Un brouillon peut joindre une proposition `conseil` séparée (mode conseil), par exemple pour
@@ -402,7 +438,7 @@ Déclencheur : « fais-moi un programme », « bloc suivant », « suite du prog
    automatiquement. La suite **remplace** les blocs pas encore commencés ; la semaine en cours et
    le passé restent. Sur un programme pas encore commencé, le premier bloc proposé n'a pas de
    `changes`. Un `change` vise une séance et un `id` d'étape, jamais un index.
-6. Lancer `pnpm coach:check` (sans argument : les contrôles croisés voient aussi les propositions
+6. Passer la « Grille de qualité », puis lancer `pnpm coach:check` (sans argument : les contrôles croisés voient aussi les propositions
    de séance citées) ; corriger jusqu'à `0 erreur(s)`.
 7. Montrer le `summary` et la semaine type, rien d'autre. Dans le studio, la proposition s'ouvre
    dans l'éditeur de programme ; « Accepter » reste bloqué tant qu'une séance citée n'est pas
