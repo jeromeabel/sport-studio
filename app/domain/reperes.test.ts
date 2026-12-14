@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { zipSync } from "fflate";
 import { buildBundle } from "./bundle";
+import { bundleFixture } from "../test/fixtures/bundle";
 import { isHeldDay } from "./held";
 import { entryToNote, noteFileName, noteToEntry } from "./journal-note";
 import { readBundle } from "./read-bundle";
@@ -14,6 +15,7 @@ import {
   RepereFrontmatter,
   imageOf,
   releveAt,
+  relevesOf,
   releveChanges,
   isOldMeasure,
   repereQuestion,
@@ -21,7 +23,9 @@ import {
   repereViews,
   reperePart,
   valueText,
-  weeklyTest,
+  weekTest,
+  repereGroups,
+  palierDates,
   type Repere,
 } from "./reperes";
 
@@ -115,7 +119,8 @@ describe("chemin", () => {
 
 describe("test de la semaine", () => {
   const pick = (j: JournalEntry[], today: string, all = [pompes, marche, pesee, pause]) =>
-    weeklyTest(repereViews(all, j, today), today)?.repere.slug ?? null;
+    weekTest({ bundle: { ...bundleFixture, reperes: all }, entries: j, today })?.repere.slug ??
+    null;
 
   test("un seul, dans l'ordre des notes ; puis la pesée ; puis rien", () => {
     const j: JournalEntry[] = [];
@@ -310,5 +315,42 @@ describe("saisie d'un résultat", () => {
   test("releveAt ne regarde que ce test", () => {
     expect(releveAt([old], "lacets", old.date)).toBeUndefined();
     expect(releveAt([old], "pompes", old.date)).toBe(old);
+  });
+});
+
+describe("Mes tests par partie", () => {
+  const views = (all: Repere[]) => repereViews(all, [], "2026-11-02");
+  const titles = (all: Repere[]) => repereGroups(views(all)).map((g) => g.title);
+
+  test("ordre fixe, groupe vide absent", () => {
+    const force = make("f", { kind: "nombre", paliers: [1], part: "force" });
+    const souple = make("s", { kind: "temps", paliers: [10], part: "souplesse" });
+    const geste = make("g", { kind: "palier", paliers: ["A"], part: "geste" });
+    expect(titles([souple, force])).toEqual(["Force", "Souplesse"]);
+    expect(titles([souple, geste, force])).toEqual(["Force", "Gestes", "Souplesse"]);
+  });
+
+  test("sans partie : Mesures ; en pause : à part", () => {
+    expect(titles([pompes, pause])).toEqual(["Mesures"]);
+    expect(repereGroups(views([pompes, pause]))[0]!.views.map((v) => v.repere.slug)).toEqual([
+      "pompes",
+    ]);
+  });
+});
+
+describe("date de chaque palier", () => {
+  test("la première date où il est atteint ; jamais repris, ancienne mesure ignorée", () => {
+    const j = [
+      at(pompes, "2026-11-02", 6),
+      at(pompes, "2026-11-09", 4),
+      at(pompes, "2026-11-16", 11),
+    ];
+    expect(palierDates(pompes, relevesOf(j, "pompes"))).toEqual([
+      "2026-11-02",
+      "2026-11-16",
+      undefined,
+    ]);
+    const old = { ...at(pompes, "2026-10-01", 15), unit: "temps" } as ReleveEntry;
+    expect(palierDates(pompes, [old])).toEqual([undefined, undefined, undefined]);
   });
 });

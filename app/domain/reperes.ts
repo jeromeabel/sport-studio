@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Bundle } from "./bundle.ts";
 import type { JournalEntry, ReleveEntry } from "./journal.ts";
 import { markRemoved } from "./gestures.ts";
 import { MOVEMENTS } from "./schema.ts";
@@ -198,6 +199,16 @@ function reachedCount(r: Repere, all: readonly ReleveEntry[]): number {
   return r.paliers.filter((p) => Math.round(p * 10) <= best).length;
 }
 
+/** Date où chaque palier du chemin a été atteint la première fois ; `undefined` : pas encore. */
+export function palierDates(r: Repere, releves: readonly ReleveEntry[]): (string | undefined)[] {
+  const dates: (string | undefined)[] = r.paliers.map(() => undefined);
+  releves.forEach((e, i) => {
+    const count = reachedCount(r, releves.slice(0, i + 1));
+    for (let k = 0; k < count; k++) dates[k] ??= e.date;
+  });
+  return dates;
+}
+
 export type RepereView = {
   repere: Repere;
   releves: ReleveEntry[];
@@ -251,7 +262,7 @@ const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
  * Ce que l'accueil propose : une chose au plus. Un seul test par semaine (celui qui attend depuis
  * le plus longtemps), la pesée à part ; elle passe devant le jour de la semaine de la dernière.
  */
-export function weeklyTest(views: readonly RepereView[], today: string): RepereView | null {
+function weeklyTest(views: readonly RepereView[], today: string): RepereView | null {
   const weight = views.find((v) => v.repere.kind === "poids" && v.due);
   if (weight?.last && weekday(weight.last.date) === weekday(today)) return weight;
   const tests = views.filter((v) => v.repere.kind !== "poids");
@@ -261,6 +272,33 @@ export function weeklyTest(views: readonly RepereView[], today: string): RepereV
   // Tri stable : à attente égale, l'ordre des notes ; jamais fait d'abord.
   const test = [...due].sort((a, b) => (dueMonday(a) ?? "").localeCompare(dueMonday(b) ?? ""))[0];
   return test ?? weight ?? null;
+}
+
+/** Le test que l'accueil et Suivi proposent : la seule porte vers `weeklyTest`. */
+export function weekTest(a: {
+  bundle: Bundle | null;
+  entries: readonly JournalEntry[];
+  today: string;
+}): RepereView | undefined {
+  return weeklyTest(repereViews(a.bundle?.reperes ?? [], a.entries, a.today), a.today) ?? undefined;
+}
+
+const GROUP_TITLES: Record<ReperePart, string> = {
+  force: "Force",
+  geste: "Gestes",
+  souplesse: "Souplesse",
+  mesure: "Mesures",
+};
+
+/** Mes tests par partie, dans l'ordre de `REPERE_PARTS` ; groupe vide absent, tests en pause exclus. */
+export function repereGroups(
+  views: readonly RepereView[],
+): { part: ReperePart; title: string; views: RepereView[] }[] {
+  return REPERE_PARTS.map((part) => ({
+    part,
+    title: GROUP_TITLES[part],
+    views: views.filter((v) => !v.paused && reperePart(v.repere) === part),
+  })).filter((g) => g.views.length > 0);
 }
 
 /** Palier franchi par ce relevé (le plus haut) ; `null` si rien de neuf. */

@@ -4,10 +4,11 @@ import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import DayHead from "@/components/DayHead.vue";
 import DayPanel from "@/components/DayPanel.vue";
-import ListLink from "@/components/ListLink.vue";
+import ReleveSheet from "@/components/ReleveSheet.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
-import { Footprints } from "@lucide/vue";
-import { repereViews, weeklyTest } from "../../domain/reperes";
+import { ChevronRight, Footprints } from "@lucide/vue";
+import { weekTest } from "../../domain/reperes";
+import { useReleve } from "../composables/useReleve";
 import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
@@ -19,10 +20,17 @@ const today = computed(() => store.today);
 
 const stripDays = useWeekStrip(today);
 
-/** Repères (lot 15) : une seule proposition, dans la semaine ; rien quand elle est faite. */
+/** Test de la semaine (lot 15) : une seule proposition, dans la semaine ; rien quand elle est faite. */
 const test = computed(() =>
-  weeklyTest(repereViews(bundle.value?.reperes ?? [], store.journal, today.value), today.value),
+  weekTest({ bundle: bundle.value, entries: store.journal, today: today.value }),
 );
+const releve = useReleve();
+const sheetOpen = computed({
+  get: () => !!releve.view.value,
+  set: (o) => {
+    if (!o) releve.close();
+  },
+});
 
 /** Aujourd'hui : rien (c'est l'accueil) ; un autre jour : sa page. */
 function onSelect(date: string): void {
@@ -31,7 +39,7 @@ function onSelect(date: string): void {
 /** Espace insécable entre le nombre et son unité : « 20 s » ne se coupe pas. */
 const testLine = computed(() => {
   const next = test.value?.next?.replace(/(\d) /g, "$1\u00a0");
-  return next ? `Le test de la semaine · palier : ${next}` : "Le test de la semaine";
+  return next ? `Prochain palier : ${next}` : "Une minute, sans forcer";
 });
 </script>
 
@@ -58,13 +66,30 @@ const testLine = computed(() => {
 
       <DayPanel :date="today" />
 
-      <ListLink
-        v-if="test"
-        data-testid="weekly-test"
-        :to="{ name: 'tests' }"
-        :icon="Footprints"
-        :title="test.repere.label"
-        :sub="testLine"
+      <section v-if="test" class="flex flex-col gap-2">
+        <h2 class="section-label">Le test de la semaine</h2>
+        <button
+          type="button"
+          data-testid="weekly-test"
+          class="hover-tint flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left"
+          @click="releve.open(test)"
+        >
+          <Footprints class="size-6 shrink-0" aria-hidden="true" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-lg font-semibold">{{ test.repere.label }}</span>
+            <span class="block text-sm text-muted-foreground">{{ testLine }}</span>
+          </span>
+          <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+        </button>
+      </section>
+      <ReleveSheet
+        v-if="releve.view.value"
+        v-model:open="sheetOpen"
+        :view="releve.view.value"
+        :today="today"
+        v-bind="releve.editing.value ? { editing: releve.editing.value } : {}"
+        @save="releve.save"
+        @remove="releve.remove"
       />
     </template>
   </section>

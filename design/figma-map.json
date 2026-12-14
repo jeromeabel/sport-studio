@@ -499,7 +499,7 @@
     },
     {
       "figma": { "name": "Carte de repère", "node": "181:699", "page": "composants" },
-      "vue": "app/web/components/RepereCard.vue",
+      "vue": "app/web/components/TestRow.vue",
       "status": "livré",
       "note": "Deux états : À essayer (« Noter ») et Relevé, avec les paliers."
     },

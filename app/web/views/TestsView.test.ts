@@ -1,0 +1,212 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createMemoryHistory } from "vue-router";
+import type { Bundle } from "../../domain/bundle";
+import type { JournalEntry } from "../../domain/journal";
+import { releveEntry, type Repere } from "../../domain/reperes";
+import { bundleFixture } from "../../test/fixtures/bundle";
+import { makeDb } from "../db";
+import { makeRouter } from "../router";
+import { appDeps, useAppStore } from "../stores/app";
+import { useCelebrationStore } from "../stores/celebration";
+import HomeView from "./HomeView.vue";
+import TestsView from "./TestsView.vue";
+import TestView from "./TestView.vue";
+
+const TODAY = "2026-12-02";
+const pompes: Repere = {
+  slug: "pompes",
+  kind: "nombre",
+  label: "Pompes",
+  how: ["Après un échauffement."],
+  paliers: [5, 10, 15],
+  decides: "En hausse : variante plus dure.",
+  every: 1,
+  order: 1,
+  part: "force",
+};
+const lacets: Repere = {
+  slug: "lacets",
+  kind: "palier",
+  label: "Lacets",
+  how: [],
+  paliers: ["Assis", "Debout"],
+  every: 1,
+  order: 2,
+  part: "geste",
+  images: ["a.png", "b.png"],
+};
+const enPause: Repere = {
+  ...pompes,
+  slug: "saut",
+  label: "Saut",
+  order: 3,
+  status: "paused",
+  statusNote: "Avec le soignant.",
+};
+const bundle: Bundle = { ...bundleFixture, reperes: [pompes, lacets, enPause] };
+const releve = (repere: Repere, date: string, value: number): JournalEntry =>
+  releveEntry({ repere, date, value, now: `${date}T08:00:00.000Z` });
+
+let w: VueWrapper;
+async function open(
+  component: typeof TestsView | typeof TestView | typeof HomeView,
+  path: string,
+  journal: JournalEntry[] = [],
+) {
+  const db = makeDb(crypto.randomUUID());
+  appDeps.db = db;
+  appDeps.today = () => TODAY;
+  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  if (journal.length) await db.journal.bulkPut(journal);
+  await useAppStore().load();
+  const router = makeRouter(createMemoryHistory());
+  await router.push(path);
+  w = mount(component, { global: { plugins: [router] }, attachTo: document.body });
+  await flushPromises();
+  return router;
+}
+const q = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+const click = async (text: string, inside = "body") => {
+  const b = [...document.querySelectorAll<HTMLButtonElement>(`${inside} button`)].find(
+    (x) => x.textContent?.trim() === text,
+  )!;
+  b.click();
+  await flushPromises();
+};
+const type = async (v: string) => {
+  const input = q<HTMLInputElement>('[data-testid="releve-value"]');
+  input.value = v;
+  input.dispatchEvent(new Event("input"));
+  await flushPromises();
+};
+const save = () => click("Enregistrer", '[data-testid="releve-sheet"]');
+
+beforeEach(() => setActivePinia(createPinia()));
+afterEach(() => w.unmount());
+
+describe("Mes tests", () => {
+  test("cette semaine, groupes par partie, puis ceux en pause sans « Noter »", async () => {
+    await open(TestsView, "/suivi/tests");
+    expect(w.get('[data-testid="tests-week"]').text()).toContain("Pompes");
+    expect(w.get('[data-testid="tests-force"]').text()).toContain("Pompes");
+    expect(w.get('[data-testid="tests-geste"]').text()).toContain("Lacets");
+    expect(w.get('[data-testid="tests-geste"]').text()).toContain("Pas encore fait");
+    expect(w.find('[data-testid="tests-souplesse"]').exists()).toBe(false);
+    const paused = w.get('[data-testid="tests-paused"]').text();
+    expect(paused).toContain("Saut");
+    expect(paused).toContain("Avec le soignant.");
+    expect(paused).not.toContain("Noter");
+  });
+
+  test("dernier résultat et date ; toucher une ligne ouvre la fiche", async () => {
+    const router = await open(TestsView, "/suivi/tests", [releve(pompes, "2026-11-25", 12)]);
+    expect(w.get('[data-testid="test-pompes"]').text()).toContain("12 fois · 25 nov.");
+    await w.get('[data-testid="test-pompes"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("test");
+    expect(router.currentRoute.value.params.slug).toBe("pompes");
+  });
+
+  test("noter : relevé écrit, palier franchi → fête", async () => {
+    await open(TestsView, "/suivi/tests");
+    await click("Noter", '[data-testid="tests-week"]');
+    await type("11");
+    await save();
+    await vi.waitFor(() =>
+      expect(useAppStore().journal).toMatchObject([
+        { kind: "releve", repere: "pompes", date: TODAY, value: 11, text: "11 fois" },
+      ]),
+    );
+    expect(useCelebrationStore().entryId).toBe(`releve-${TODAY}-pompes`);
+  });
+});
+
+describe("fiche d'un test", () => {
+  test("jamais fait : paliers sans date, ce que ça change, comment faire, pas d'historique", async () => {
+    await open(TestView, "/suivi/tests/pompes");
+    expect(w.get("h1").text()).toBe("Pompes");
+    expect(w.get('[data-testid="test-paliers"]').text()).toContain("5 fois");
+    expect(w.get('[data-testid="test-paliers"]').text()).not.toContain("atteint le");
+    expect(w.get('[data-testid="test-decides"]').text()).toContain("En hausse");
+    expect(w.get('[data-testid="test-how"]').text()).toContain("Après un échauffement.");
+    expect(w.find('[data-testid="test-history"]').exists()).toBe(false);
+    expect(w.find('[data-testid="test-note"]').exists()).toBe(true);
+  });
+
+  test("palier atteint : sa date ; corriger depuis l'historique", async () => {
+    await open(TestView, "/suivi/tests/pompes", [releve(pompes, "2026-11-25", 6)]);
+    expect(w.get('[data-testid="test-paliers"]').text()).toContain("atteint le 25 nov.");
+    await w.get('[data-testid="history-row"]').trigger("click");
+    await flushPromises();
+    expect(q("[data-testid=releve-remove]")).toBeTruthy();
+    await type("12");
+    await save();
+    await vi.waitFor(() => expect(useAppStore().journal).toMatchObject([{ value: 12 }]));
+    expect(useAppStore().journal).toHaveLength(1);
+    expect(useCelebrationStore().entryId).toBeNull();
+  });
+
+  test("effacer le dernier résultat : le précédent redevient le dernier", async () => {
+    await open(TestView, "/suivi/tests/pompes", [
+      releve(pompes, "2026-11-18", 6),
+      releve(pompes, "2026-11-25", 12),
+    ]);
+    const rows = w.findAll('[data-testid="history-row"]');
+    expect(rows[0]!.text()).toContain("12 fois");
+    await rows[0]!.trigger("click");
+    await flushPromises();
+    await click("Effacer", '[data-testid="releve-sheet"]');
+    await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(1));
+    expect(w.findAll('[data-testid="history-row"]')).toHaveLength(1);
+    expect(w.get('[data-testid="history-row"]').text()).toContain("6 fois");
+  });
+
+  test("ancienne mesure : texte d'origine, effaçable, pas corrigeable", async () => {
+    const old = releve(lacets, "2026-11-20", 1);
+    const oldText = { ...old, text: "25 s", unit: "temps" } as JournalEntry;
+    await open(TestView, "/suivi/tests/lacets", [oldText]);
+    const row = w.get('[data-testid="history-old"]');
+    expect(row.text()).toContain("25 s");
+    expect(row.text()).toContain("(ancienne mesure)");
+    expect(w.find('[data-testid="history-row"]').exists()).toBe(false);
+    expect(w.get('[data-testid="test-paliers"]').text()).not.toContain("atteint le");
+    await click("Effacer", '[data-testid="history-old"]');
+    await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(0));
+  });
+
+  test("en pause : la raison, sans « Noter »", async () => {
+    await open(TestView, "/suivi/tests/saut");
+    expect(w.get('[data-testid="test-paused"]').text()).toBe("Avec le soignant.");
+    expect(w.find('[data-testid="test-note"]').exists()).toBe(false);
+  });
+
+  test("slug inconnu : message", async () => {
+    await open(TestView, "/suivi/tests/nope");
+    expect(w.find('[data-testid="test-unknown"]').exists()).toBe(true);
+  });
+});
+
+describe("accueil", () => {
+  test("un toucher ouvre la feuille ; la rangée part une fois noté", async () => {
+    const router = await open(HomeView, "/");
+    expect(w.get('[data-testid="weekly-test"]').text()).toContain("Pompes");
+    await w.get('[data-testid="weekly-test"]').trigger("click");
+    await flushPromises();
+    expect(q('[data-testid="releve-sheet"]')).toBeTruthy();
+    expect(router.currentRoute.value.name).toBe("home");
+    await type("6");
+    await save();
+    await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(1));
+    await flushPromises();
+    expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
+  });
+
+  test("rien si le test de la semaine est fait", async () => {
+    await open(HomeView, "/", [releve(pompes, TODAY, 6)]);
+    expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
+  });
+});

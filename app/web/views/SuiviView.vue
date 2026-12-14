@@ -11,7 +11,7 @@ import { heldMonth, heldMonthText, heldWeek } from "../../domain/held";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
-import { repereViews, weeklyTest } from "../../domain/reperes";
+import { weekTest } from "../../domain/reperes";
 import { DAYS } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
 import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
@@ -72,10 +72,7 @@ const monthText = computed(() =>
 
 /** « Cette semaine : <test> » quand un test est à faire ; sinon la rangée n'a pas de ligne. */
 const testSub = computed(() => {
-  const t = weeklyTest(
-    repereViews(store.bundle?.reperes ?? [], store.journal, today.value),
-    today.value,
-  );
+  const t = weekTest({ bundle: store.bundle, entries: store.journal, today: today.value });
   return t ? `Cette semaine : ${t.repere.label}` : undefined;
 });
 

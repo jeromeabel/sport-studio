@@ -22,6 +22,8 @@ export function parentOf(
     case "tests":
     case "notes":
       return { name: "suivi" };
+    case "test":
+      return { name: "tests" };
     case "entry":
       return { name: "day", params: { date: String(route.params.date) } };
     case "seance":
@@ -40,6 +42,7 @@ const LABELS: Record<string, string> = {
   home: "Accueil",
   suivi: "Suivi",
   tests: "Mes tests",
+  test: "Test",
   notes: "Mes notes",
   seances: "Séances",
   programme: "Programme",
