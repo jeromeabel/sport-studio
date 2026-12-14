@@ -1,22 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import {
-  newPalier,
-  releveEntry,
-  repereViews,
-  weeklyTest,
-  type RepereView,
-} from "../../domain/reperes";
+import { computed } from "vue";
+import { repereViews, weeklyTest } from "../../domain/reperes";
 import { MONTHS_FR } from "../../domain/print";
 import RepereCard from "@/components/RepereCard.vue";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { useAppStore } from "../stores/app";
-import { useCelebrationStore } from "../stores/celebration";
+import { useReleve } from "../composables/useReleve";
 
 /** Mes repères (lot 15) : le test de la semaine en tête, puis tous les chemins. */
 const store = useAppStore();
-const celebration = useCelebrationStore();
+const releve = useReleve();
 
 const views = computed(() => repereViews(store.bundle?.reperes ?? [], store.journal, store.today));
 const week = computed(() => weeklyTest(views.value, store.today));
@@ -37,19 +31,12 @@ const dateText = (date: string): string =>
     ? "aujourd'hui"
     : `${Number(date.slice(8, 10))} ${MONTHS_FR[Number(date.slice(5, 7)) - 1] ?? ""}`;
 
-const current = ref<RepereView | null>(null);
-const open = ref(false);
-function onNote(v: RepereView): void {
-  current.value = v;
-  open.value = true;
-}
-async function save(r: { value: number; note?: string }): Promise<void> {
-  const repere = current.value?.repere;
-  if (!repere) return;
-  const e = releveEntry({ repere, date: store.today, ...r, now: new Date().toISOString() });
-  await store.addEntry(e);
-  if (newPalier(repere, store.journal, e.id)) celebration.show(e.id);
-}
+const sheetOpen = computed({
+  get: () => !!releve.view.value,
+  set: (o) => {
+    if (!o) releve.close();
+  },
+});
 </script>
 
 <template>
@@ -72,15 +59,17 @@ async function save(r: { value: number; note?: string }): Promise<void> {
         :view="v"
         :today="v.last?.date === store.today"
         v-bind="v.last ? { lastDate: dateText(v.last.date) } : {}"
-        @note="onNote(v)"
+        @note="releve.open(v)"
       />
     </section>
     <ReleveSheet
-      v-if="current"
-      v-model:open="open"
-      :view="current"
-      :editing="current.last?.date === store.today"
-      @save="save"
+      v-if="releve.view.value"
+      v-model:open="sheetOpen"
+      :view="releve.view.value"
+      :today="store.today"
+      v-bind="releve.editing.value ? { editing: releve.editing.value } : {}"
+      @save="releve.save"
+      @remove="releve.remove"
     />
   </section>
 </template>

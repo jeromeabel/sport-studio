@@ -13,6 +13,8 @@ import {
   releveEntry,
   RepereFrontmatter,
   imageOf,
+  releveAt,
+  releveChanges,
   isOldMeasure,
   repereQuestion,
   repereView,
@@ -262,5 +264,51 @@ describe("partie, images et question", () => {
     expect(v.releves).toHaveLength(2);
     expect(newPalier(marche, j, j[1]!.id)).toBe("Assis");
     expect(repereView(marche, [old], "2026-11-09").reached).toBe(0);
+  });
+});
+
+describe("saisie d'un résultat", () => {
+  const now = "2026-12-10T09:00:00.000Z";
+  const mk = (date: string, value: number) =>
+    releveEntry({ repere: pompes, date, value, now: `${date}T10:00:00.000Z` });
+  const old = mk("2026-12-05", 8);
+
+  test("même date : une seule entrée", () => {
+    const out = releveChanges({ repere: pompes, date: "2026-12-05", value: 9, editing: old, now });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ id: old.id, value: 9, updatedAt: now });
+  });
+
+  test("date changée : la nouvelle, puis l'ancienne effacée", () => {
+    const out = releveChanges({ repere: pompes, date: "2026-12-07", value: 8, editing: old, now });
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ id: "releve-2026-12-07-pompes", value: 8 });
+    expect(out[1]).toMatchObject({ id: old.id, removed: true, updatedAt: now });
+  });
+
+  test("date occupée : même id, remplacé", () => {
+    const other = mk("2026-12-07", 4);
+    const out = releveChanges({ repere: pompes, date: "2026-12-07", value: 8, editing: old, now });
+    expect(out[0]!.id).toBe(other.id);
+    expect(releveAt([old, other], "pompes", "2026-12-07")).toBe(other);
+  });
+
+  test("une nouvelle saisie sans correction n'efface rien", () => {
+    const out = releveChanges({ repere: pompes, date: "2026-12-07", value: 8, now });
+    expect(out).toHaveLength(1);
+    expect(out[0]).not.toHaveProperty("removed");
+  });
+
+  test("effacé puis renoté le même jour : revit", () => {
+    const gone = { ...old, removed: true as const };
+    expect(releveAt([gone], "pompes", old.date)).toBeUndefined();
+    const out = releveChanges({ repere: pompes, date: old.date, value: 6, now });
+    expect(out[0]).not.toHaveProperty("removed");
+    expect(out[0]!.id).toBe(old.id);
+  });
+
+  test("releveAt ne regarde que ce test", () => {
+    expect(releveAt([old], "lacets", old.date)).toBeUndefined();
+    expect(releveAt([old], "pompes", old.date)).toBe(old);
   });
 });

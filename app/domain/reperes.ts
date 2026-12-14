@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { JournalEntry, ReleveEntry } from "./journal.ts";
+import { markRemoved } from "./gestures.ts";
 import { MOVEMENTS } from "./schema.ts";
 import { mondayOf } from "./week.ts";
 
@@ -122,6 +123,34 @@ export function releveEntry(a: {
     updatedAt: a.now,
   };
 }
+
+/**
+ * Écritures d'une saisie, à passer d'un coup à `saveEntries`. Date changée en correction :
+ * l'ancien résultat est effacé (la fusion propage). Un résultat déjà à la nouvelle date est remplacé.
+ */
+export function releveChanges(a: {
+  repere: Repere;
+  date: string;
+  value: number;
+  note?: string;
+  editing?: ReleveEntry;
+  now: string;
+}): ReleveEntry[] {
+  const entry = releveEntry(a);
+  const { editing } = a;
+  return editing && editing.id !== entry.id ? [entry, markRemoved(editing, a.now)] : [entry];
+}
+
+/** Résultat vivant d'un test à une date. */
+export const releveAt = (
+  entries: readonly JournalEntry[],
+  repere: string,
+  date: string,
+): ReleveEntry | undefined =>
+  entries.find(
+    (e): e is ReleveEntry =>
+      e.kind === "releve" && e.repere === repere && e.date === date && !e.removed,
+  );
 
 export const repereQuestion = (r: Repere): string => r.question ?? r.label;
 export const reperePart = (r: Repere): ReperePart => r.part ?? "mesure";

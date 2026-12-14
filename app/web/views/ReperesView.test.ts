@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
@@ -92,7 +92,7 @@ describe("Mes repères", () => {
     input.value = "11";
     input.dispatchEvent(new Event("input"));
     await flushPromises();
-    await click("Noter", '[data-testid="releve-sheet"]');
+    await click("Enregistrer", '[data-testid="releve-sheet"]');
     await written();
     expect(useAppStore().journal).toMatchObject([
       { kind: "releve", repere: "pompes", date: TODAY, value: 11, text: "11 fois" },
@@ -124,10 +124,68 @@ describe("Mes repères", () => {
     expect(radios).toHaveLength(3);
     radios[0]!.click();
     await flushPromises();
-    await click("Noter", '[data-testid="releve-sheet"]');
+    await click("Enregistrer", '[data-testid="releve-sheet"]');
     await written();
     expect(useAppStore().journal).toMatchObject([{ value: 0, text: "Pas encore" }]);
     expect(useCelebrationStore().entryId).toBeNull();
+  });
+});
+
+describe("saisie : correction et effacement", () => {
+  const save = () => click("Enregistrer", '[data-testid="releve-sheet"]');
+  const type = async (v: string) => {
+    const input = q<HTMLInputElement>('[data-testid="releve-value"]');
+    input.value = v;
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+  };
+
+  test("un résultat existe aujourd'hui : la feuille s'ouvre en correction, sans fête", async () => {
+    await open(ReperesView, [releve(pompes, TODAY, 6)]);
+    await click("Corriger", '[data-testid="repere-pompes"]');
+    await type("12");
+    await save();
+    await vi.waitFor(() => expect(useAppStore().journal).toMatchObject([{ value: 12 }]));
+    expect(useAppStore().journal).toHaveLength(1);
+    expect(useCelebrationStore().entryId).toBeNull();
+  });
+
+  test("date changée : une seule écriture, l'ancien résultat effacé", async () => {
+    await open(ReperesView, [releve(pompes, TODAY, 6)]);
+    await click("Corriger", '[data-testid="repere-pompes"]');
+    const date = q<HTMLInputElement>('[data-testid="releve-date"]');
+    date.value = "2026-11-30";
+    date.dispatchEvent(new Event("input"));
+    await flushPromises();
+    await save();
+    await vi.waitFor(() =>
+      expect(useAppStore().journal).toMatchObject([{ date: "2026-11-30", value: 6 }]),
+    );
+    const all = await useAppStore().exportEntries();
+    expect(all.find((e) => e.id === `releve-${TODAY}-pompes`)).toMatchObject({ removed: true });
+  });
+
+  test("résultat d'un autre jour : fête seulement s'il est d'aujourd'hui", async () => {
+    await open(ReperesView);
+    await click("Noter", '[data-testid="repere-pompes"]');
+    await type("11");
+    const date = q<HTMLInputElement>('[data-testid="releve-date"]');
+    date.value = "2026-11-30";
+    date.dispatchEvent(new Event("input"));
+    await flushPromises();
+    await save();
+    await written();
+    expect(useAppStore().journal).toMatchObject([{ date: "2026-11-30", value: 11 }]);
+    expect(useCelebrationStore().entryId).toBeNull();
+  });
+
+  test("« Effacer » : immédiat, le résultat disparaît de la liste", async () => {
+    await open(ReperesView, [releve(pompes, TODAY, 6)]);
+    await click("Corriger", '[data-testid="repere-pompes"]');
+    await click("Effacer", '[data-testid="releve-sheet"]');
+    await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(0));
+    expect((await useAppStore().exportEntries())[0]).toMatchObject({ removed: true });
+    expect(w.get('[data-testid="repere-pompes"]').text()).toContain("Noter");
   });
 });
 

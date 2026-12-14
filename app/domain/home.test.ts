@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   dateOfMs,
   dayHeading,
+  dayMonth,
   dayRelation,
   ddmm,
   headDate,
@@ -59,4 +60,9 @@ describe("headDate", () => {
     expect(headDate("2026-12-12")).toBe("Samedi 12 déc.");
     expect(headDate("2026-05-31")).toBe("Dimanche 31 mai");
   });
+});
+
+test("dayMonth : numéro et mois abrégé", () => {
+  expect(dayMonth("2026-12-05")).toBe("5 déc.");
+  expect(dayMonth("2026-05-12")).toBe("12 mai");
 });
