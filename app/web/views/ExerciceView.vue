@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import BodyMap from "@/components/BodyMap.vue";
 import PostureFigure from "@/components/PostureFigure.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
+import { JOINT_LABELS, MUSCLE_LABELS } from "../../domain/body";
 import { formatDose } from "../../domain/dose-view";
 import { formatKit } from "../../domain/kit";
+import type { MuscleRoles } from "../lib/body-map";
 import { SEANCE_TYPE_LABEL } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
@@ -22,6 +25,21 @@ const dose = computed(() => {
   return e.doseNote ?? (e.dose ? formatDose(e.dose) : "");
 });
 const kit = computed(() => (exo.value ? formatKit(exo.value.equipment, exo.value.place) : ""));
+const muscles = computed(() => {
+  const m = exo.value?.muscles;
+  return {
+    principal: (m?.principal ?? []).map((x) => MUSCLE_LABELS[x]).join(", "),
+    aide: (m?.aide ?? []).map((x) => MUSCLE_LABELS[x]).join(", "),
+  };
+});
+const roles = computed((): MuscleRoles => {
+  const m = exo.value?.muscles;
+  return Object.fromEntries([
+    ...(m?.aide ?? []).map((x) => [x, "aide"]),
+    ...(m?.principal ?? []).map((x) => [x, "principal"]),
+  ]);
+});
+const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[j]).join(", "));
 </script>
 
 <template>
@@ -51,7 +69,10 @@ const kit = computed(() => (exo.value ? formatKit(exo.value.equipment, exo.value
         </ul>
       </section>
 
-      <dl v-if="dose || kit" class="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+      <dl
+        v-if="dose || kit || muscles.principal || muscles.aide || joints"
+        class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
+      >
         <div v-if="dose" data-testid="exo-dose">
           <dt class="text-sm text-muted-foreground">Dose de départ</dt>
           <dd class="text-lg font-semibold first-letter:uppercase">{{ dose }}</dd>
@@ -59,6 +80,18 @@ const kit = computed(() => (exo.value ? formatKit(exo.value.equipment, exo.value
         <div v-if="kit" data-testid="exo-kit">
           <dt class="text-sm text-muted-foreground">À prévoir</dt>
           <dd class="text-lg first-letter:uppercase">{{ kit }}</dd>
+        </div>
+        <div v-if="muscles.principal || muscles.aide" data-testid="exo-muscles">
+          <dt class="text-sm text-muted-foreground">Muscles</dt>
+          <dd v-if="muscles.principal" class="text-lg first-letter:uppercase">
+            {{ muscles.principal }}
+          </dd>
+          <dd v-if="muscles.aide" class="text-muted-foreground">En aide : {{ muscles.aide }}</dd>
+          <dd class="-mx-2 mt-3"><BodyMap :roles="roles" /></dd>
+        </div>
+        <div v-if="joints" data-testid="exo-joints">
+          <dt class="text-sm text-muted-foreground">Articulations</dt>
+          <dd class="text-lg first-letter:uppercase">{{ joints }}</dd>
         </div>
       </dl>
     </template>

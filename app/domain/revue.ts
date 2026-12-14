@@ -1,7 +1,9 @@
 import type { Bundle } from "./bundle.ts";
+import { gestureText, weekCoverage } from "./coverage.ts";
 import { isHeldDay } from "./held.ts";
 import { imprevuLine } from "./imprevu.ts";
 import type { ImprevuEntry, JournalEntry } from "./journal.ts";
+import { addWeeks } from "./programme.ts";
 import { mondayOf } from "./week.ts";
 
 export type PeriodKind = "semaine" | "mois";
@@ -47,10 +49,24 @@ export type Review = {
   pains: ReviewPain[];
   releves: { date: string; label: string; text: string }[];
   notes: { date: string; what: string; note: string }[];
+  /** Séries prévues par semaine, une ligne par bloc du programme actif présent dans la période. */
+  planned: { block: number; text: string }[];
 };
 
 /** Douleur de séance au-delà de laquelle on arrête l'exercice. */
 const END_PAIN = 3;
+
+function plannedSets(bundle: Bundle | null, { from, to }: Period): Review["planned"] {
+  const p = bundle?.programme;
+  if (!p) return [];
+  const out: Review["planned"] = [];
+  for (const w of p.schedule) {
+    const monday = addWeeks(p.start, w.week - 1);
+    if (monday > to || shift(monday, 6) < from || out.some((x) => x.block === w.block)) continue;
+    out.push({ block: w.block, text: gestureText(weekCoverage(w, bundle.seances, bundle.exos)) });
+  }
+  return out;
+}
 
 /** Faits d'une période, tirés du journal : rien d'interprété, aucune tendance. */
 export function buildReview(a: {
@@ -76,6 +92,7 @@ export function buildReview(a: {
     pains: [],
     releves: [],
     notes: [],
+    planned: plannedSets(a.bundle, a.period),
   };
   const note = (date: string, what: string, text: string | undefined) => {
     if (text?.trim()) r.notes.push({ date, what, note: text.trim() });
@@ -152,6 +169,7 @@ export function reviewText(r: Review, titleOf: (slug: string) => string): string
           ...r.releves.map((x) => `- ${x.date} ${x.label} : ${x.text}`),
         ]
       : []),
+    ...r.planned.map((x) => `Prévu par semaine, bloc ${x.block} : ${x.text}`),
     `Notes : ${r.notes.length}`,
     ...r.notes.map(
       (x) =>

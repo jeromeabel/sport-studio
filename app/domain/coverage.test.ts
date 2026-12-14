@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { gestureText, weekCoverage, weekRoles } from "./coverage.ts";
+import type { DayPlan, Dose, Exercise, Seance, Step } from "./schema.ts";
+
+const exo = (slug: string, over: Partial<Exercise> = {}): Exercise => ({
+  slug,
+  name: slug,
+  type: "renfo",
+  zones: [],
+  equipment: [],
+  postures: [],
+  private: false,
+  cues: [],
+  notes: "",
+  ...over,
+});
+const exercises = [
+  exo("pompes", {
+    movement: "pousser",
+    muscles: { principal: ["poitrine"], aide: ["bras"] },
+    joints: ["epaules", "coudes"],
+  }),
+  exo("tirage", {
+    movement: "tirer",
+    muscles: { principal: ["haut-du-dos", "bras"], aide: [] },
+    joints: ["epaules"],
+  }),
+  exo("coquillage", { muscles: { principal: ["fessiers"], aide: [] } }),
+  exo("pigeon", {
+    type: "souplesse",
+    muscles: { principal: ["fessiers"], aide: ["bras"] },
+    joints: ["hanches"],
+  }),
+];
+
+const step = (id: string, slug: string, over: Partial<Step> = {}): Step => ({
+  id,
+  slug,
+  label: id,
+  ...over,
+});
+const seance = (steps: Step[], slug = "s", title = "Corps"): Seance => ({
+  slug,
+  title: slug,
+  notes: "",
+  phases: [{ title, steps }],
+});
+const key = (s: string): DayPlan => ({ items: [{ seance: s, main: true }] });
+const cover = (
+  seances: Seance[],
+  days: Record<string, DayPlan>,
+  doses: Record<string, Record<string, Dose>> = {},
+) => weekCoverage({ days, doses }, seances, exercises);
+const gesture = (c: ReturnType<typeof cover>, m: string) =>
+  c.gestures.find((g) => g.movement === m)!;
+
+describe("weekCoverage : séries par geste", () => {
+  it("additionne la dose résolue de la semaine, jour par jour ; les autres gestes restent à 0", () => {
+    const c = cover(
+      [seance([step("p1", "pompes", { dose: { sets: 2 } }), step("p2", "pompes")])],
+      { mar: key("s"), sam: key("s") },
+      { s: { p1: { sets: 3, reps: 8 }, p2: { reps: 8 } } },
+    );
+    expect(gesture(c, "pousser")).toEqual({
+      movement: "pousser",
+      sets: { mar: 4, sam: 4 },
+      total: 8,
+    });
+    expect(gesture(c, "tirer")).toEqual({ movement: "tirer", sets: {}, total: 0 });
+    expect(c.gestures).toHaveLength(8);
+  });
+
+  it("borne basse d'un intervalle ; deux côtés = une série", () => {
+    const c = cover(
+      [seance([step("p1", "pompes")])],
+      { lun: key("s") },
+      {
+        s: { p1: { sets: [2, 4], side: true } },
+      },
+    );
+    expect(gesture(c, "pousser").total).toBe(2);
+  });
+
+  it("exclut pause, jour filtré, échauffement et étape sans exercice", () => {
+    const c = cover(
+      [
+        seance([
+          step("p1", "pompes", { status: "paused" }),
+          step("p2", "pompes", { days: ["sam"] }),
+          step("p3", "inconnu"),
+          { id: "texte", label: "Texte" },
+        ]),
+        seance([step("p4", "pompes")], "e", "Échauffement"),
+      ],
+      { mar: { items: [{ seance: "s" }, { seance: "e" }, { activity: "velo", label: "Vélo" }] } },
+    );
+    expect(gesture(c, "pousser").total).toBe(0);
+    expect(c.muscles.every((m) => Object.keys(m.days).length === 0)).toBe(true);
+    expect(c.joints.every((j) => j.days.length === 0)).toBe(true);
+  });
+
+  it("renfo sans geste : nommé une fois, pas compté ; la souplesse n'y est pas", () => {
+    const c = cover([seance([step("coquillage", "coquillage"), step("pig", "pigeon")])], {
+      lun: key("s"),
+      mer: key("s"),
+    });
+    expect(c.unsorted).toEqual(["coquillage"]);
+    expect(c.gestures.every((g) => g.total === 0)).toBe(true);
+  });
+});
+
+describe("weekCoverage : muscles et articulations", () => {
+  it("par jour : principal l'emporte sur aide, aide sur souplesse", () => {
+    const c = cover(
+      [
+        seance([step("p1", "pompes"), step("t1", "tirage"), step("pig", "pigeon")]),
+        seance([step("p1", "pompes"), step("pig", "pigeon")], "t"),
+      ],
+      { lun: key("s"), mer: key("t") },
+    );
+    const days = (m: string) => c.muscles.find((x) => x.muscle === m)!.days;
+    expect(days("bras")).toEqual({ lun: "principal", mer: "aide" });
+    expect(days("fessiers")).toEqual({ lun: "souplesse", mer: "souplesse" });
+    expect(days("mollets")).toEqual({});
+    expect(c.joints.find((j) => j.joint === "epaules")!.days).toEqual(["lun", "mer"]);
+  });
+
+  it("weekRoles : la place la plus forte de la semaine, muscles non travaillés absents", () => {
+    const muscles = [
+      { muscle: "bras" as const, days: { lun: "aide" as const, mer: "principal" as const } },
+      { muscle: "fessiers" as const, days: { lun: "souplesse" as const, mar: "aide" as const } },
+      { muscle: "mollets" as const, days: {} },
+    ];
+    expect(weekRoles({ muscles })).toEqual({ bras: "principal", fessiers: "aide" });
+  });
+});
+
+describe("gestureText", () => {
+  it("un fait : séries par geste, puis les zéros nommés et les étapes non comptées", () => {
+    const c = cover(
+      [seance([step("p1", "pompes"), step("t1", "tirage"), step("coquillage", "coquillage")])],
+      { lun: key("s") },
+      { s: { p1: { sets: 6 }, t1: { sets: 1 } } },
+    );
+    expect(gestureText(c)).toBe(
+      "Pousser 6 séries, tirer 1. À zéro : cuisses, arrière des hanches, tronc de face, tronc de côté, tronc en rotation, mollets. Sans geste, non comptées : coquillage.",
+    );
+  });
+
+  it("une seule série au singulier ; rien de prévu : une phrase", () => {
+    const one = cover([seance([step("p1", "pompes")])], { lun: key("s") });
+    expect(gestureText(one)).toMatch(/^Pousser 1 série\. /);
+    expect(gestureText(cover([], {}))).toBe("Aucune série de renfo prévue.");
+  });
+});

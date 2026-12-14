@@ -1,0 +1,141 @@
+import { MOVEMENT_LABELS } from "./body.ts";
+import { low } from "./journal.ts";
+import type { ResolvedWeek } from "./programme.ts";
+import { phaseRole } from "./rules.ts";
+import {
+  DAYS,
+  JOINTS,
+  MOVEMENTS,
+  MUSCLES,
+  type Day,
+  type Exercise,
+  type Joint,
+  type Movement,
+  type Muscle,
+  type SeanceFrontmatter,
+} from "./schema.ts";
+
+/** Place d'un muscle un jour donné ; `souplesse` : étiré ou mobilisé seulement. */
+export type MuscleRole = "principal" | "aide" | "souplesse";
+
+export type GestureRow = { movement: Movement; sets: Partial<Record<Day, number>>; total: number };
+
+export type Coverage = {
+  /** Tous les gestes, dans l'ordre de la liste ; `total` 0 = rien de prévu. */
+  gestures: GestureRow[];
+  muscles: { muscle: Muscle; days: Partial<Record<Day, MuscleRole>> }[];
+  joints: { joint: Joint; days: Day[] }[];
+  /** Étapes de renfo dont l'exercice n'a pas de geste : nommées, pas comptées. */
+  unsorted: string[];
+};
+
+type CoveredSeance = Pick<SeanceFrontmatter, "phases"> & { slug: string };
+type CoveredExercise = Pick<Exercise, "slug" | "type" | "movement" | "muscles" | "joints">;
+
+const RANK: Record<MuscleRole, number> = { souplesse: 0, aide: 1, principal: 2 };
+
+/**
+ * Ce que travaille une semaine résolue, éléments facultatifs compris : séries de renfo par geste,
+ * muscles et articulations par jour. Hors compte : échauffement, étapes `paused` ou d'un autre
+ * jour, activités et étapes sans exercice. Intervalle de séries : borne basse ; deux côtés = une
+ * série ; sans nombre de séries : une. Une lecture des gestes, pas une mesure.
+ */
+export function weekCoverage(
+  week: Pick<ResolvedWeek, "days" | "doses">,
+  seances: readonly CoveredSeance[],
+  exercises: readonly CoveredExercise[],
+): Coverage {
+  const seanceOf = new Map(seances.map((s) => [s.slug, s]));
+  const exoOf = new Map(exercises.map((e) => [e.slug, e]));
+  const worked = DAYS.flatMap((day) =>
+    (week.days[day]?.items ?? []).flatMap((item) => {
+      if (!("seance" in item)) return [];
+      return (seanceOf.get(item.seance)?.phases ?? [])
+        .filter((ph) => phaseRole(ph.title) !== "warmup")
+        .flatMap((ph) => ph.steps)
+        .filter((st) => st.status !== "paused" && (!st.days || st.days.includes(day)))
+        .flatMap((st) => {
+          const exo = st.slug === undefined ? undefined : exoOf.get(st.slug);
+          if (!exo) return [];
+          const sets = week.doses[item.seance]?.[st.id]?.sets;
+          return [{ day, label: st.label, exo, sets: sets === undefined ? 1 : low(sets) }];
+        });
+    }),
+  );
+
+  const roleIn = (exo: CoveredExercise, muscle: Muscle): MuscleRole | null => {
+    const role = exo.muscles?.principal.includes(muscle)
+      ? "principal"
+      : exo.muscles?.aide.includes(muscle)
+        ? "aide"
+        : null;
+    return role && (exo.type === "souplesse" || exo.type === "mobilite") ? "souplesse" : role;
+  };
+
+  return {
+    gestures: MOVEMENTS.map((movement) => {
+      const sets: GestureRow["sets"] = {};
+      let total = 0;
+      for (const w of worked) {
+        if (w.exo.movement !== movement) continue;
+        sets[w.day] = (sets[w.day] ?? 0) + w.sets;
+        total += w.sets;
+      }
+      return { movement, sets, total };
+    }),
+    muscles: MUSCLES.map((muscle) => {
+      const days: Partial<Record<Day, MuscleRole>> = {};
+      for (const w of worked) {
+        const role = roleIn(w.exo, muscle);
+        const known = days[w.day];
+        if (role && (!known || RANK[role] > RANK[known])) days[w.day] = role;
+      }
+      return { muscle, days };
+    }),
+    joints: JOINTS.map((joint) => ({
+      joint,
+      days: DAYS.filter((d) => worked.some((w) => w.day === d && w.exo.joints?.includes(joint))),
+    })),
+    unsorted: [
+      ...new Set(
+        worked.filter((w) => w.exo.type === "renfo" && !w.exo.movement).map((w) => w.label),
+      ),
+    ],
+  };
+}
+
+/** Place la plus forte de chaque muscle sur la semaine ; un muscle absent n'est pas travaillé. */
+export function weekRoles(c: Pick<Coverage, "muscles">): Partial<Record<Muscle, MuscleRole>> {
+  return Object.fromEntries(
+    c.muscles.flatMap(({ muscle, days }) => {
+      const best = Object.values(days).sort((a, b) => RANK[b] - RANK[a])[0];
+      return best ? [[muscle, best]] : [];
+    }),
+  );
+}
+
+const upperFirst = (s: string): string => s.charAt(0).toLocaleUpperCase("fr") + s.slice(1);
+
+/** « À zéro : mollets. » et « Sans geste, non comptées : … » ; vide s'il n'y a rien à nommer. */
+export function gestureGaps(c: Coverage): string[] {
+  const zeros = c.gestures
+    .filter((g) => g.total === 0)
+    .map((g) => MOVEMENT_LABELS[g.movement].toLowerCase());
+  return [
+    ...(zeros.length ? [`À zéro : ${zeros.join(", ")}.`] : []),
+    ...(c.unsorted.length ? [`Sans geste, non comptées : ${c.unsorted.join(", ")}.`] : []),
+  ];
+}
+
+/** « Pousser 6 séries, tirer 4. À zéro : mollets. » : un fait, aucune note. */
+export function gestureText(c: Coverage): string {
+  const counted = c.gestures.filter((g) => g.total > 0);
+  if (counted.length === 0 && c.unsorted.length === 0) return "Aucune série de renfo prévue.";
+  const parts = counted.map((g, i) => {
+    const unit = i > 0 ? "" : g.total > 1 ? " séries" : " série";
+    return `${MOVEMENT_LABELS[g.movement].toLowerCase()} ${g.total}${unit}`;
+  });
+  return [...(parts.length ? [`${upperFirst(parts.join(", "))}.`] : []), ...gestureGaps(c)].join(
+    " ",
+  );
+}

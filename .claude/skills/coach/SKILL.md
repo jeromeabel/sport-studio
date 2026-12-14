@@ -210,7 +210,9 @@ But : une séance courte, à ranger dans la bibliothèque, que l'imprévu « sé
 Déclencheur : « revue de la semaine », « revue du mois », « comment s'est passé le mois ».
 
 1. Lancer `pnpm coach:revue semaine` (ou `mois`, et une date `AAAA-MM-JJ` pour une période
-   passée). Ce sont **les faits** : ne rien recompter à la main, ne rien ajouter.
+   passée). Ce sont **les faits** : ne rien recompter à la main, ne rien ajouter. La ligne
+   « Prévu par semaine » donne les séries de renfo **prévues** par geste, pas celles faites : un
+   geste à zéro est un fait à citer si c'est utile, jamais un manque à rattraper.
 2. Garde-fous d'abord : signal d'alerte dans une note → « consulter », rien d'autre. Une même
    étape douloureuse deux fois, ou une douleur dite dans les notes à répétition → « voir avec le
    soignant », sans autre suite sur cette étape. Les raisons d'imprévu ne sont plus saisies : lire

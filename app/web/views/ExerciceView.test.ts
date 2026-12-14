@@ -16,7 +16,13 @@ const bundle: Bundle = {
   exos: bundleFixture.exos.map((e) =>
     e.slug === "etirement"
       ? { ...e, doseNote: "30 s par côté", cues: [], zones: ["jambes", "dos"] }
-      : { ...e },
+      : e.slug === "pompe"
+        ? {
+            ...e,
+            muscles: { principal: ["poitrine"], aide: ["epaules", "bras"] },
+            joints: ["epaules", "coudes"],
+          }
+        : { ...e },
   ),
 };
 
@@ -59,6 +65,25 @@ describe("ExerciceView", () => {
     expect(w.find("[data-testid=cues]").exists()).toBe(false);
     const mur = await mountAt("chaise-murale");
     expect(mur.get("[data-testid=exo-kit]").text()).toContain("mur");
+  });
+
+  test("muscles (principal, puis en aide) et articulations en toutes lettres ; absents : rien", async () => {
+    const w = await mountAt("pompe");
+    expect(
+      w
+        .findAll("[data-testid=exo-muscles] dd")
+        .map((d) => d.text())
+        .slice(0, 2),
+    ).toEqual(["poitrine", "En aide : épaules, bras"]);
+    expect(w.findAll("[data-label]").map((l) => [l.text(), l.attributes("data-role")])).toEqual([
+      ["épaules", "aide"],
+      ["poitrine", "principal"],
+      ["bras", "aide"],
+    ]);
+    expect(w.get("[data-testid=exo-joints] dd").text()).toBe("épaules, coudes");
+    const sans = await mountAt("etirement");
+    expect(sans.find("[data-testid=exo-muscles]").exists()).toBe(false);
+    expect(sans.find("[data-testid=exo-joints]").exists()).toBe(false);
   });
 
   test("slug inconnu : message, pas de fiche", async () => {

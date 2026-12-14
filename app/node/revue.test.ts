@@ -35,11 +35,21 @@ describe("revueLines", () => {
     expect(r.text).toContain("Revue semaine du 2026-11-30 au 2026-12-02 (3 jours)");
     expect(r.text).toContain("Jours tenus : 1 / 3");
     expect(r.text).toContain("Séances faites : 1");
+    expect(r.text).toMatch(/^Prévu par semaine, bloc 1 : /m);
+    expect(r.text).not.toContain("bloc 2");
   });
 
   it("période à venir : refusée", async () => {
     const r = await revueLines(root, "mois", "2027-01-10", new Date("2026-12-02T12:00:00"));
     expect(r).toEqual({ ok: false, errors: ["période à venir (2027-01-01)"] });
+  });
+
+  it("mois à cheval sur deux blocs : une ligne par bloc ; avant le programme : aucune", async () => {
+    const now = new Date("2026-12-28T12:00:00");
+    const month = await revueLines(root, "mois", "2026-12-10", now);
+    expect(month.ok && month.text.match(/^Prévu par semaine/gm)).toHaveLength(2);
+    const before = await revueLines(root, "semaine", "2026-11-10", now);
+    expect(before.ok && before.text).not.toContain("Prévu par semaine");
   });
 
   it("journal absent : comptes à zéro", async () => {

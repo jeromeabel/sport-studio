@@ -82,7 +82,11 @@ ne joue rien : ni minuteur, ni son, ni bouton actif. « Ouvrir dans l'appli » m
 création. La grille vient en tête : semaines × jours, groupées par bloc, avec la séance de chaque
 jour, « changé » quand un bloc modifie une dose, aujourd'hui surligné. Aujourd'hui s'ouvre d'office
 dans le panneau de droite (s'il tombe dans le programme) ; cliquer une case ouvre ce jour. Sous la
-grille, les blocs : semaine type, changements, nombre de semaines.
+grille, « Séries par geste » : les séries de renfo prévues dans la semaine, par geste et par jour,
+pour le bloc du jour ouvert (sinon celui de la semaine en cours). Les gestes à zéro et les étapes
+sans geste sont nommés ; l'échauffement, les étapes en pause et les activités ne comptent pas. C'est
+un relevé, pas un objectif. Dessous, une silhouette face / dos montre les muscles de la semaine :
+plein = principal, clair = en aide, pointillé = souplesse ou mobilité seulement. Puis les blocs : semaine type, changements, nombre de semaines.
 
 ### Conseils, Propositions
 

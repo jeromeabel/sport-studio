@@ -93,7 +93,8 @@ activité**. La puce **★ Favoris** filtre.
 Onglet « Exercices » : la rangée **Programme** (s'il y en a un), puis les **Séances** en grille
 illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
 viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
-par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ), en lecture seule.
+par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ, muscles avec
+leur silhouette face / dos, articulations), en lecture seule.
 
 La fiche d'une séance montre sa couverture, trois repères (durée, exercices, matériel), les étapes
 par phase et « Commencer ». Ouverte depuis un autre jour qu'aujourd'hui, elle se lit sans

@@ -64,6 +64,7 @@ import RulesEditor from "../components/RulesEditor.vue";
 import SaveBar from "../components/SaveBar.vue";
 import StudioDayPanel from "../components/StudioDayPanel.vue";
 import StudioPage from "../components/StudioPage.vue";
+import WeekCoverage from "../components/WeekCoverage.vue";
 
 /**
  * Page d'un programme : grille en tête (un clic ouvre le jour dans le panneau de droite), blocs et
@@ -583,6 +584,14 @@ function cancel(): void {
         :open="openDate ?? undefined"
         :from-week="filled?.fromWeek"
         @open="openDate = $event"
+      />
+
+      <WeekCoverage
+        :programme="preview"
+        :seances="seances"
+        :exercises="exercises"
+        :today="today"
+        :block="panel?.blockIndex"
       />
 
       <section class="flex flex-col gap-3" data-testid="blocks" aria-labelledby="pr-blocks">

@@ -2,6 +2,9 @@
 name: Pont fessier
 type: renfo
 zones: [fessiers]
+movement: arriere-hanches
+muscles: { principal: [fessiers], aide: [ischios] }
+joints: [hanches]
 dose: { sets: 3, reps: 12, rest: 60 }
 gaps:
   - Dos creux

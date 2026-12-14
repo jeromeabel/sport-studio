@@ -213,6 +213,7 @@ describe("reviewText", () => {
         "Douleurs : 2",
         "- 2026-11-23 Renfo : douleur de séance 4/10",
         "- 2026-11-23 Renfo : Fente passée (douleur)",
+        "Prévu par semaine, bloc 1 : À zéro : pousser, tirer, cuisses, arrière des hanches, tronc de face, tronc de côté, tronc en rotation, mollets. Sans geste, non comptées : Pompes, Pompes lentes.",
         "Notes : 1",
         "- 2026-11-23 Renfo : « fatigué »",
         "",

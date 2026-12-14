@@ -2,6 +2,9 @@
 name: Planche
 type: renfo
 zones: [abdominaux]
+movement: tronc-face
+muscles: { principal: [ventre], aide: [epaules, fessiers] }
+joints: [epaules, colonne]
 equipment: [matelas]
 dose: { sets: 3, hold: 30, rest: 60 }
 gaps:
