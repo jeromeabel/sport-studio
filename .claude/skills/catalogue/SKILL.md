@@ -113,6 +113,11 @@ avant** la ligne `Posture :`, la ligne exacte :
 Reprendre uniquement la posture de la 2e image jointe ; ignorer ses couleurs, son style, son texte, ses flèches, son logo.
 ```
 
+**L'image modèle l'emporte sur le texte** : Gemini recopie sa posture. La choisir déjà dans la
+posture voulue (une photo réelle de préférence), et n'écrire à la ligne `Posture :` que ce qu'elle
+montre. Jamais « comme le modèle, mais … » : ni angle différent, ni mur ou matériel absent du
+modèle. Posture différente = autre image modèle, ou pas de modèle.
+
 Le reste du prompt et `pnpm exo:image` sont inchangés. Posture absente de la source : prompt
 sans image modèle.
 
