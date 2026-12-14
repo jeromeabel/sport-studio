@@ -115,14 +115,21 @@ describe("SuiviView", () => {
     expect(w.find("[data-testid=back]").exists()).toBe(false);
   });
 
-  test("ordre de la page : cap, mois, grille, légende, Programme, Mes tests ; aucune liste", async () => {
+  test("ordre de la page : cap, mois, grille, légende, Programme, Mes tests, Mes notes ; aucune liste", async () => {
     const { w } = await mountCal({ b: withTests });
     const order = w
       .findAll(
-        "[data-testid=week-cap], [data-testid=cal-month], [data-testid=legend], [data-testid=programme-row], [data-testid=tests-row]",
+        "[data-testid=week-cap], [data-testid=cal-month], [data-testid=legend], [data-testid=programme-row], [data-testid=tests-row], [data-testid=notes-row]",
       )
       .map((x) => x.attributes("data-testid"));
-    expect(order).toEqual(["week-cap", "cal-month", "legend", "programme-row", "tests-row"]);
+    expect(order).toEqual([
+      "week-cap",
+      "cal-month",
+      "legend",
+      "programme-row",
+      "tests-row",
+      "notes-row",
+    ]);
     expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
     expect(w.find("[data-testid=list-done]").exists()).toBe(false);
     expect(w.find("[data-testid=held-line]").exists()).toBe(false);

@@ -34,6 +34,13 @@ const MONTHS = [
   ["décembre", "déc."],
 ] as const;
 
+/** « mar. 15 déc. » (jour abrégé, numéro, mois abrégé). */
+export function shortDate(date: string): string {
+  const day = DAY_NAMES[dayOf(date)].slice(0, 3).toLowerCase();
+  const short = MONTHS[Number(date.slice(5, 7)) - 1]?.[1] ?? "";
+  return `${day}. ${Number(date.slice(8, 10))} ${short}`;
+}
+
 /** Au-delà, la date ne tient plus sur une ligne au palier Headline à 360 px (mesuré : 268 px). */
 const HEAD_DATE_MAX = 17;
 

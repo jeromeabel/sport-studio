@@ -215,6 +215,7 @@ function open(date: string): void {
         title="Mes tests"
         :sub="testSub"
       />
+      <ListLink data-testid="notes-row" :to="{ name: 'notes' }" title="Mes notes" />
     </template>
   </section>
 </template>

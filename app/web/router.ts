@@ -4,6 +4,7 @@ import DayView from "@/views/DayView.vue";
 import SuiviView from "@/views/SuiviView.vue";
 import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
+import NotesView from "@/views/NotesView.vue";
 import ReperesView from "@/views/ReperesView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
@@ -46,6 +47,7 @@ export function makeRouter(history: RouterHistory): Router {
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
       { path: "/suivi", name: "suivi", component: SuiviView, meta: { nav: true } },
       { path: "/suivi/tests", name: "tests", component: ReperesView },
+      { path: "/suivi/notes", name: "notes", component: NotesView },
       // Le calendrier est devenu la page Suivi : le mois demandé (`?mois=`) suit.
       { path: "/calendrier", redirect: (to) => ({ name: "suivi", query: to.query }) },
       { path: "/autre", name: "autre", component: OtherView },
