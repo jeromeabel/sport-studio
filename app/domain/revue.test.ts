@@ -70,7 +70,7 @@ describe("buildReview", () => {
     ];
     const r = buildReview({ entries, bundle: b, period });
     expect(r.days).toBe(7);
-    expect(r.held).toBe(3);
+    expect([r.held, r.heldPlanned, r.heldExtra]).toEqual([2, 2, 1]);
     expect(r.seances).toEqual({ done: 2, light: 1, stopped: 0, declared: 0 });
     expect(r.activities).toEqual({ done: 1, replacing: 0 });
   });
@@ -205,7 +205,7 @@ describe("reviewText", () => {
     expect(text).toBe(
       [
         "Revue semaine du 2026-11-23 au 2026-11-29 (7 jours)",
-        "Jours tenus : 1 / 7",
+        "Jours tenus : 1 jour tenu sur 2 prévus",
         "Séances faites : 1",
         "Activités : 0",
         "Imprévus : 1",

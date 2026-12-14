@@ -9,12 +9,11 @@ import WeekCap from "@/components/WeekCap.vue";
 import {
   calendarList,
   calendarMonth,
-  weekCap,
   type CalDay,
   type ListRow,
   type MarkSubject,
 } from "../../domain/calendar";
-import { heldCounts, heldLineFor, heldMonthText } from "../../domain/held";
+import { heldMonth, heldMonthText, heldWeek } from "../../domain/held";
 import { DAY_NAMES } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
@@ -27,7 +26,7 @@ import { useAppStore } from "../stores/app";
 
 /**
  * Calendrier (lots 14d et 15), une seule page : le mois (‹ ›), sa grille aux codes de la bande de la
- * semaine, la légende, le suivi en une ligne, le programme, puis « À venir » et « Fait ».
+ * semaine, la légende, le cap de la semaine, le programme, puis « À venir » et « Fait ».
  * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
  */
 const store = useAppStore();
@@ -58,27 +57,20 @@ const programme = computed(() => {
 });
 
 /** Cap de la semaine en cours, quel que soit le mois affiché : la page ne saute pas aux ‹ ›. */
-const cap = computed(() => (input.value ? weekCap(input.value) : null));
-const capMonth = computed(() =>
-  heldMonthText(
-    heldCounts({ bundle: store.bundle, entries: store.journal, today: today.value }).month,
-    today.value,
-  ),
+const week = computed(() =>
+  heldWeek({ bundle: store.bundle, entries: store.journal, date: today.value, today: today.value }),
 );
-
-/**
- * Régularité : un fait, en texte ; jamais de série ni de badge. Au mois courant, le cap de la
- * semaine la dit déjà ; elle reste pour un mois passé, ou sans rien de prévu cette semaine.
- */
-const held = computed(() =>
-  cap.value && month.value?.month === today.value.slice(0, 7)
-    ? null
-    : heldLineFor({
+const showCap = computed(() => week.value.planned !== null || week.value.held > 0);
+const capMonth = computed(
+  () =>
+    `${heldMonthText(
+      heldMonth({
         bundle: store.bundle,
         entries: store.journal,
+        month: today.value.slice(0, 7),
         today: today.value,
-        month: month.value?.month,
       }),
+    )} ce mois`,
 );
 
 /** « À venir » et « Fait » suivent le mois affiché. */
@@ -218,8 +210,7 @@ function open(date: string): void {
         </p>
       </div>
 
-      <WeekCap v-if="cap" :cap="cap" :month-text="capMonth" />
-      <p v-if="held" data-testid="held-line" class="text-muted-foreground">{{ held }}</p>
+      <WeekCap v-if="showCap" :week="week" :month-text="capMonth" />
       <ListLink
         v-if="programme !== null"
         data-testid="programme-banner"

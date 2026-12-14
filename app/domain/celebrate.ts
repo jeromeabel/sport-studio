@@ -1,5 +1,5 @@
 import type { Bundle } from "./bundle.ts";
-import { heldCounts } from "./held.ts";
+import { heldWeek, heldWeekText } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
 import { newPalier, repereView } from "./reperes.ts";
 
@@ -75,8 +75,8 @@ export function celebrationOf(a: {
     title = e.label;
     if (e.durationMin !== undefined) facts.push(`${e.durationMin} min`);
   }
-  const { week } = heldCounts({ bundle: a.bundle, entries: a.entries, today: a.today });
-  if (week > 0) facts.push(`${week} ${week > 1 ? "jours tenus" : "jour tenu"} cette semaine`);
+  const week = heldWeek({ bundle: a.bundle, entries: a.entries, date: a.today, today: a.today });
+  if (week.held > 0) facts.push(`${heldWeekText(week)} cette semaine`);
   const { text, author } = celebratePhrase(e.date);
   return { phrase: text, ...(author !== undefined && { author }), title, facts };
 }

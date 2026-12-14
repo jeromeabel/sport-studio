@@ -1,6 +1,6 @@
 import type { Bundle } from "./bundle.ts";
 import { gestureText, weekCoverage } from "./coverage.ts";
-import { isHeldDay } from "./held.ts";
+import { heldExtraText, heldMonth, heldMonthText, heldWeek, heldWeekText } from "./held.ts";
 import { imprevuLine } from "./imprevu.ts";
 import { liveEntries, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { addWeeks } from "./programme.ts";
@@ -42,7 +42,10 @@ export type ReviewPain =
 export type Review = {
   period: Period;
   days: number;
+  /** Semaine : jours prévus tenus (`planned` null sans prévu, alors tous). Mois : tous les tenus. */
   held: number;
+  heldPlanned: number | null;
+  heldExtra: number;
   seances: { done: number; light: number; stopped: number; declared: number };
   activities: { done: number; replacing: number };
   imprevus: ImprevuEntry[];
@@ -81,12 +84,22 @@ export function buildReview(a: {
   const inside = live
     .filter((e) => e.date >= from && e.date <= to)
     .sort((x, y) => x.date.localeCompare(y.date));
+  const held =
+    a.period.kind === "semaine"
+      ? heldWeek({ bundle: a.bundle, entries: live, date: from, today: to })
+      : {
+          held: heldMonth({ bundle: a.bundle, entries: live, month: from.slice(0, 7), today: to }),
+          planned: null,
+          extra: 0,
+        };
   const quick = new Set(a.bundle?.seances.filter((s) => s.quick).map((s) => s.slug));
 
   const r: Review = {
     period: a.period,
     days: dates.length,
-    held: dates.filter((d) => isHeldDay(d, live, a.bundle)).length,
+    held: held.held,
+    heldPlanned: held.planned,
+    heldExtra: held.extra,
     seances: { done: 0, light: 0, stopped: 0, declared: 0 },
     activities: { done: 0, replacing: 0 },
     imprevus: [],
@@ -157,9 +170,14 @@ export function reviewText(r: Review, titleOf: (slug: string) => string): string
   const activities = withParts(
     r.activities.replacing > 0 ? [`${r.activities.replacing} à la place d'une séance prévue`] : [],
   );
+  const week = { held: r.held, planned: r.heldPlanned, extra: r.heldExtra };
+  const heldLine =
+    r.period.kind === "mois"
+      ? heldMonthText(r.held)
+      : [heldWeekText(week), heldExtraText(week)].filter(Boolean).join(". ");
   const lines = [
     `Revue ${r.period.kind} du ${r.period.from} au ${r.period.to} (${r.days} jours)`,
-    `Jours tenus : ${r.held} / ${r.days}`,
+    `Jours tenus : ${heldLine}`,
     `Séances faites : ${s.done}${seances}`,
     `Activités : ${r.activities.done}${activities}`,
     `Imprévus : ${r.imprevus.length}`,

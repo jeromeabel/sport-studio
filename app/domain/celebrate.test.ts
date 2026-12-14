@@ -35,7 +35,7 @@ describe("celebrate", () => {
   test("durée, exercices faits (les passés ne comptent pas), jours tenus", () => {
     const c = celebrationOf(at)!;
     expect(c.facts[0]).toBe("42 min · 2 exercices");
-    expect(c.facts.at(-1)).toBe("1 jour tenu cette semaine");
+    expect(c.facts.at(-1)).toBe("1 jour tenu sur 2 prévus cette semaine");
   });
 
   test("déclarée : pas de durée inventée", () => {

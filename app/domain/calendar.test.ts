@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
-import {
-  calendarList,
-  calendarMonth,
-  calendarRange,
-  dayDone,
-  dayMark,
-  weekCap,
-} from "./calendar.ts";
+import { calendarList, calendarMonth, calendarRange, dayDone, dayMark } from "./calendar.ts";
 import type { DayCard } from "./day-card.ts";
 import { imprevuId, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
@@ -306,60 +299,5 @@ describe("calendarMonth", () => {
     const m = calendarMonth(input(withProgramme("2026-11-02"), [seance("2026-11-02")]));
     const day = m.weeks.flatMap((w) => w.days).find((d) => d.date === "2026-11-02")!;
     expect(day.mark).toBe("done");
-  });
-});
-
-describe("weekCap", () => {
-  // Semaine du lundi 30 novembre : lundi renfo, mardi karaté prévus.
-  const bundle = withProgramme("2026-11-30");
-  const imprevu = (over: Record<string, unknown>): JournalEntry =>
-    ({
-      kind: "imprevu",
-      id: imprevuId("2026-11-30", "renfo"),
-      date: "2026-11-30",
-      seance: "renfo",
-      ...over,
-    }) as JournalEntry;
-
-  test("jours tenus sur les jours prévus par le programme, futurs compris", () => {
-    expect(weekCap(input(bundle))).toEqual({ held: 0, planned: 2, extra: 0 });
-    expect(weekCap(input(bundle, [seance("2026-11-30")]))).toEqual({
-      held: 1,
-      planned: 2,
-      extra: 0,
-    });
-  });
-
-  test("séance arrêtée : prévue, pas tenue", () => {
-    const e = seance("2026-11-30", { status: "stopped", plannedSteps: 3 });
-    expect(weekCap(input(bundle, [e]))).toEqual({ held: 0, planned: 2, extra: 0 });
-  });
-
-  test("« Pas aujourd'hui » : le jour n'est plus prévu", () => {
-    expect(weekCap(input(bundle, [imprevu({ choice: "dropped" })]))).toEqual({
-      held: 0,
-      planned: 1,
-      extra: 0,
-    });
-  });
-
-  test("séance reportée à un jour libre : le compte prévu ne bouge pas ; faite, elle compte", () => {
-    const moved = imprevu({ choice: "moved", to: "2026-12-02" });
-    expect(weekCap(input(bundle, [moved]))).toEqual({ held: 0, planned: 2, extra: 0 });
-    expect(weekCap(input(bundle, [moved, seance("2026-12-02")], "2026-12-02"))).toEqual({
-      held: 1,
-      planned: 2,
-      extra: 0,
-    });
-  });
-
-  test("jour libre tenu : en plus, jamais dans le compte prévu", () => {
-    const a = input(bundle, [seance("2026-11-30"), activity("2026-12-02")], "2026-12-02");
-    expect(weekCap(a)).toEqual({ held: 1, planned: 2, extra: 1 });
-  });
-
-  test("sans programme, ou hors de ses semaines : rien", () => {
-    expect(weekCap(input(noProgramme, [seance("2026-11-30")]))).toBeNull();
-    expect(weekCap(input(withProgramme("2026-12-07")))).toBeNull();
   });
 });

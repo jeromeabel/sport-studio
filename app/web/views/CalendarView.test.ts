@@ -156,30 +156,27 @@ describe("CalendarView", () => {
     expect(planned).toBeGreaterThan(1);
     expect(cap.get("[data-testid=cap-title]").text()).toBe(`1 jour tenu sur ${planned} prévus`);
     expect(cap.findAll("[data-held]")).toHaveLength(1);
-    expect(cap.get("[data-testid=cap-month]").text()).toBe("Décembre : 0 jour tenu");
+    expect(cap.get("[data-testid=cap-month]").text()).toBe("0 jour tenu ce mois");
     expect(cap.find("[data-testid=cap-extra]").exists()).toBe(false);
-    expect(w.find("[data-testid=held-line]").exists()).toBe(false);
   });
 
-  test("cap : rien sans programme, la régularité reste en texte ; absente à zéro", async () => {
+  test("cap sans programme : jours tenus seuls, sans barre ; absent à zéro", async () => {
     const sans = { ...bundle, programme: null };
     const { w } = await mountCal({ b: sans });
-    expect(w.find("[data-testid=week-cap]").exists()).toBe(false);
-    expect(w.get("[data-testid=held-line]").text()).toBe(
-      "1 jour tenu cette semaine · 0 en décembre",
-    );
+    expect(w.get("[data-testid=cap-title]").text()).toBe("1 jour tenu");
+    expect(w.findAll("[data-testid=cap-segment]")).toHaveLength(0);
     w.unmount();
     const vide = await mountCal({ b: sans, journal: [] });
-    expect(vide.w.find("[data-testid=held-line]").exists()).toBe(false);
+    expect(vide.w.find("[data-testid=week-cap]").exists()).toBe(false);
   });
 
-  test("autre mois : « À venir », « Fait » et la régularité suivent le mois affiché", async () => {
+  test("autre mois : « À venir », « Fait » et suivent le mois affiché", async () => {
     const { w } = await mountCal({ path: "/calendrier?mois=2026-11" });
     expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
     const done = w.get("[data-testid=list-done]");
     expect(done.findAll("[data-testid^=row-2026-11]").length).toBeGreaterThan(0);
     expect(done.findAll("[data-testid^=row-2026-12]")).toHaveLength(0);
-    expect(w.get("[data-testid=held-line]").text()).toMatch(/^\d+ jours? tenus? en novembre$/);
+    expect(w.find("[data-testid=held-line]").exists()).toBe(false);
   });
 
   test("titre du mois à gauche, ‹ › groupés à droite ; même graisse pour « À venir » et « Fait »", async () => {

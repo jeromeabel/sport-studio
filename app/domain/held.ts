@@ -1,5 +1,6 @@
 import type { Bundle } from "./bundle.ts";
-import type { JournalEntry } from "./journal.ts";
+import { dayCard } from "./day-card.ts";
+import { liveEntries, type JournalEntry } from "./journal.ts";
 import { dayOf, dayStatus, programmeWeek, weekDates } from "./week.ts";
 
 /**
@@ -28,75 +29,82 @@ function datesBetween(from: string, to: string): string[] {
   return out;
 }
 
-export type HeldCounts = { week: number; month: number };
+export interface HeldWeek {
+  held: number;
+  planned: number | null;
+  extra: number;
+}
 
-/** Jours tenus de lundi à aujourd'hui, et du 1er du mois à aujourd'hui ; jamais le futur. */
-export function heldCounts(a: {
+/**
+ * Jours tenus d'une semaine (celle de `date`), le seul calcul : écran, fin de séance, `coach:revue`.
+ * Prévu = jour avec un élément principal effectif (séance décalée : jour d'arrivée ; « Pas
+ * aujourd'hui » : sorti du prévu), jours à venir compris ; `held` = prévus tenus ; `extra` = jours
+ * tenus sans rien de prévu. Sans programme ou sans rien de prévu : `planned` à `null`, `held` =
+ * tous les jours tenus. Jamais un jour après `today`.
+ */
+export function heldWeek(a: {
   bundle: Bundle | null;
-  entries: JournalEntry[];
+  entries: readonly JournalEntry[];
+  date: string;
   today: string;
-}): HeldCounts {
-  const count = (dates: string[]) => dates.filter((d) => isHeldDay(d, a.entries, a.bundle)).length;
+}): HeldWeek {
+  const entries = liveEntries(a.entries);
+  const dates = weekDates(a.date);
+  const held = (d: string) => d <= a.today && isHeldDay(d, entries, a.bundle);
+  const cards = a.bundle
+    ? dates.map((date) => {
+        const p = a.bundle!.programme;
+        const pw = p ? programmeWeek(p, date) : null;
+        return dayCard({
+          bundle: a.bundle!,
+          entries,
+          adjustments: [],
+          date,
+          today: a.today,
+          week: pw?.phase === "during" ? pw.week : null,
+          session: null,
+        }).state;
+      })
+    : [];
+  const isPlanned = (i: number) => {
+    const s = cards[i];
+    return s !== undefined && s !== "empty" && s !== "dropped" && s !== "moved";
+  };
+  const planned = dates.filter((_, i) => isPlanned(i)).length;
+  if (planned === 0) return { held: dates.filter(held).length, planned: null, extra: 0 };
   return {
-    week: count(weekDates(a.today).filter((d) => d <= a.today)),
-    month: count(datesBetween(`${a.today.slice(0, 8)}01`, a.today)),
+    held: dates.filter((d, i) => isPlanned(i) && cards[i] === "done" && d <= a.today).length,
+    planned,
+    extra: dates.filter((d, i) => !isPlanned(i) && held(d)).length,
   };
 }
 
-const MONTH_NAMES = [
-  "janvier",
-  "février",
-  "mars",
-  "avril",
-  "mai",
-  "juin",
-  "juillet",
-  "août",
-  "septembre",
-  "octobre",
-  "novembre",
-  "décembre",
-];
-const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? "";
+/** Jours tenus du mois (`AAAA-MM`), du 1er à `today` : tous, « en plus » compris. */
+export function heldMonth(a: {
+  bundle: Bundle | null;
+  entries: readonly JournalEntry[];
+  month: string;
+  today: string;
+}): number {
+  const entries = liveEntries(a.entries);
+  const end = shift(`${shift(`${a.month}-01`, 31).slice(0, 8)}01`, -1);
+  const last = end < a.today ? end : a.today;
+  return datesBetween(`${a.month}-01`, last).filter((d) => isHeldDay(d, entries, a.bundle)).length;
+}
+
 const daysHeld = (n: number) => `${n} ${n > 1 ? "jours tenus" : "jour tenu"}`;
 
-/**
- * « 3 jours tenus cette semaine · 11 en décembre » : un fait, sans comparaison ; rien si tout est
- * à 0. `month` (`AAAA-MM`) nomme le mois compté.
- */
-export function heldLine(c: HeldCounts, month: string): string | null {
-  if (c.week === 0 && c.month === 0) return null;
-  return `${daysHeld(c.week)} cette semaine · ${c.month} en ${monthName(month)}`;
+/** « 3 jours tenus sur 4 prévus », ou « 3 jours tenus » sans prévu. */
+export function heldWeekText(w: HeldWeek): string {
+  return w.planned === null
+    ? daysHeld(w.held)
+    : `${daysHeld(w.held)} sur ${w.planned} prévu${w.planned > 1 ? "s" : ""}`;
 }
 
-/**
- * Ligne de régularité du mois affiché au calendrier : le mois courant (ou aucun) → semaine et
- * mois ; un mois passé → ce mois seul (« 5 jours tenus en novembre ») ; un mois à venir → rien.
- */
-export function heldLineFor(a: {
-  bundle: Bundle | null;
-  entries: JournalEntry[];
-  today: string;
-  month?: string;
-}): string | null {
-  const current = a.today.slice(0, 7);
-  const month = a.month ?? current;
-  if (month === current) return heldLine(heldCounts(a), current);
-  if (month > current) return null;
-  const n = a.entries.length
-    ? datesBetween(`${month}-01`, `${month}-31`).filter(
-        (d) => d.slice(0, 7) === month && isHeldDay(d, a.entries, a.bundle),
-      ).length
-    : 0;
-  return n === 0 ? null : `${daysHeld(n)} en ${monthName(month)}`;
+/** « Et 2 jours en plus », `null` sans jour en plus. */
+export function heldExtraText(w: HeldWeek): string | null {
+  return w.extra > 0 ? `Et ${w.extra} jour${w.extra > 1 ? "s" : ""} en plus` : null;
 }
 
-/** « 2 jours tenus sur 4 » : le cap de la semaine, en un fait. */
-export const capText = (c: { held: number; planned: number }): string =>
-  `${daysHeld(c.held)} sur ${c.planned}`;
-
-/** « Décembre : 5 jours tenus », compté du 1er à aujourd'hui. */
-export function heldMonthText(month: number, date: string): string {
-  const name = monthName(date.slice(0, 7));
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} : ${daysHeld(month)}`;
-}
+/** « 6 jours tenus » : le mois ne dit pas « prévus » (le bundle ne porte que le programme actif). */
+export const heldMonthText = daysHeld;

@@ -2,7 +2,16 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
-import { capText, heldCounts, heldLine, heldLineFor, heldMonthText, isHeldDay } from "./held.ts";
+import { celebrationOf } from "./celebrate.ts";
+import { buildReview, reviewPeriod } from "./revue.ts";
+import {
+  heldExtraText,
+  heldMonth,
+  heldMonthText,
+  heldWeek,
+  heldWeekText,
+  isHeldDay,
+} from "./held.ts";
 
 // Programme de la fixture : du lundi 2026-11-02, 4 semaines ; lun = renfo (clé), mer = marche.
 const b = bundleFixture;
@@ -66,7 +75,9 @@ describe("isHeldDay", () => {
   test("séance arrêtée seule : le jour n'est pas tenu", () => {
     const stopped = { ...seance("2026-11-23"), status: "stopped", plannedSteps: 9 } as JournalEntry;
     expect(isHeldDay("2026-11-23", [stopped], b)).toBe(false);
-    expect(heldCounts({ bundle: b, entries: [stopped], today: "2026-11-25" }).week).toBe(0);
+    expect(
+      heldWeek({ bundle: b, entries: [stopped], date: "2026-11-25", today: "2026-11-25" }).held,
+    ).toBe(0);
   });
 
   test("séance `daily` seule un jour sans élément principal → tenu ; `quick` seule → non", () => {
@@ -120,79 +131,147 @@ describe("isHeldDay", () => {
   });
 });
 
-describe("heldCounts", () => {
-  test("semaine de lundi à aujourd'hui, mois du 1er à aujourd'hui", () => {
+// Programme à deux jours prévus : lundi renfo, mardi karaté, 4 semaines.
+const withProgramme = (start: string, weeks = 4): Bundle => ({
+  ...b,
+  programme: {
+    ...programmeFixture,
+    start,
+    weeks,
+    schedule: programmeFixture.schedule
+      .filter((w) => w.week <= weeks)
+      .map((w) => ({
+        ...w,
+        days: {
+          lun: { items: [{ seance: "renfo", main: true }] },
+          mar: { items: [{ activity: "karate", label: "Karaté", main: true }] },
+        },
+      })),
+  },
+});
+const karate = (date: string): JournalEntry => ({
+  kind: "activity",
+  id: `k${n++}`,
+  date,
+  activity: "karate",
+  label: "Karaté",
+});
+
+describe("heldWeek", () => {
+  // Semaine du lundi 30 novembre.
+  const bundle = withProgramme("2026-11-30");
+  const week = (entries: JournalEntry[] = [], today = "2026-11-30", date = today) =>
+    heldWeek({ bundle, entries, date, today });
+  const move = (to: string): ImprevuEntry =>
+    imprevu("2026-11-30", { reason: "time", choice: "moved", to });
+
+  test("jours tenus sur prévus, jours à venir compris", () => {
+    expect(week()).toEqual({ held: 0, planned: 2, extra: 0 });
+    expect(week([seance("2026-11-30")])).toEqual({ held: 1, planned: 2, extra: 0 });
+  });
+
+  test("n'importe quel jour de la semaine donne la même semaine", () => {
+    const entries = [seance("2026-11-30")];
+    expect(week(entries, "2026-12-03", "2026-12-06")).toEqual(week(entries, "2026-12-03"));
+  });
+
+  test("séance arrêtée : prévue, pas tenue", () => {
+    const stopped = { ...seance("2026-11-30"), status: "stopped", plannedSteps: 3 } as JournalEntry;
+    expect(week([stopped])).toEqual({ held: 0, planned: 2, extra: 0 });
+  });
+
+  test("« Pas aujourd'hui » sort le jour du prévu", () => {
+    const dropped = imprevu("2026-11-30", { reason: "time", choice: "dropped" });
+    expect(week([dropped])).toEqual({ held: 0, planned: 1, extra: 0 });
+  });
+
+  test("séance décalée du lundi au mercredi : prévue une fois, tenue au jour d'arrivée", () => {
+    expect(week([move("2026-12-02")])).toEqual({ held: 0, planned: 2, extra: 0 });
+    const done = week([move("2026-12-02"), seance("2026-12-02")], "2026-12-02");
+    expect(done).toEqual({ held: 1, planned: 2, extra: 0 });
+  });
+
+  test("séance décalée à la semaine suivante : ne compte plus dans celle-ci", () => {
+    expect(week([move("2026-12-09")])).toEqual({ held: 0, planned: 1, extra: 0 });
+    const next = heldWeek({
+      bundle,
+      entries: [move("2026-12-09")],
+      date: "2026-12-09",
+      today: "2026-12-09",
+    });
+    expect(next.planned).toBe(3);
+  });
+
+  test("jour libre tenu : en plus, jamais dans le compte prévu", () => {
+    const entries = [seance("2026-11-30"), seance("2026-12-02", "mixte")];
+    expect(week(entries, "2026-12-02")).toEqual({ held: 1, planned: 2, extra: 1 });
+  });
+
+  test("aucun jour futur n'est tenu", () => {
+    const entries = [seance("2026-11-30"), karate("2026-12-01"), marche("2026-12-03")];
+    expect(week(entries, "2026-11-30")).toEqual({ held: 1, planned: 2, extra: 0 });
+  });
+
+  test("sans programme (ou hors de ses semaines) : planned null, tous les jours tenus", () => {
+    const none: Bundle = { ...b, programme: null };
+    const entries = [seance("2026-11-30"), marche("2026-12-02")];
+    expect(heldWeek({ bundle: none, entries, date: "2026-12-02", today: "2026-12-02" })).toEqual({
+      held: 2,
+      planned: null,
+      extra: 0,
+    });
+    expect(
+      heldWeek({ bundle: null, entries, date: "2026-12-02", today: "2026-12-02" }).planned,
+    ).toBeNull();
+    const late = withProgramme("2026-12-07");
+    expect(heldWeek({ bundle: late, entries, date: "2026-12-02", today: "2026-12-02" })).toEqual({
+      held: 2,
+      planned: null,
+      extra: 0,
+    });
+  });
+
+  test("semaine à cheval sur deux mois", () => {
+    const entries = [seance("2026-11-30"), karate("2026-12-01")];
+    expect(week(entries, "2026-12-01")).toEqual({ held: 2, planned: 2, extra: 0 });
+  });
+
+  test("même chiffre à l'écran, en fin de séance et dans la revue", () => {
+    const entries = [seance("2026-11-30"), seance("2026-12-02", "mixte")];
+    const today = "2026-12-02";
+    const w = week(entries, today);
+    const r = buildReview({ entries, bundle, period: reviewPeriod("semaine", today, today) });
+    expect([r.held, r.heldPlanned, r.heldExtra]).toEqual([w.held, w.planned, w.extra]);
+    const c = celebrationOf({ bundle, entries, today, id: entries[1]!.id })!;
+    expect(c.facts.at(-1)).toBe(`${heldWeekText(w)} cette semaine`);
+  });
+});
+
+describe("heldMonth", () => {
+  test("tous les jours tenus du 1er à aujourd'hui, sans futur ni autre mois", () => {
     const entries = [
       seance("2026-11-02"),
       marche("2026-11-04"),
       seance("2026-11-16"),
       seance("2026-11-23"),
       marche("2026-11-25"),
-      seance("2026-10-26"), // mois précédent
+      seance("2026-10-26"),
     ];
-    expect(heldCounts({ bundle: b, entries, today: "2026-11-25" })).toEqual({
-      week: 2,
-      month: 5,
-    });
-  });
-
-  test("les jours après aujourd'hui ne comptent jamais", () => {
-    const entries = [seance("2026-11-23"), marche("2026-11-25")];
-    expect(heldCounts({ bundle: b, entries, today: "2026-11-24" })).toEqual({
-      week: 1,
-      month: 1,
-    });
-  });
-
-  test("semaine à cheval sur deux mois", () => {
-    // Mardi 1er décembre : la semaine commence le lundi 30 novembre (programme fini : dernière semaine).
-    // Mardi = repos : la séance « mixte » y compte.
-    const entries = [seance("2026-11-30"), seance("2026-12-01", "mixte")];
-    expect(heldCounts({ bundle: b, entries, today: "2026-12-01" })).toEqual({
-      week: 2,
-      month: 1,
-    });
+    const a = { bundle: b, entries, month: "2026-11" };
+    expect(heldMonth({ ...a, today: "2026-11-25" })).toBe(5);
+    expect(heldMonth({ ...a, today: "2026-11-24" })).toBe(4);
+    expect(heldMonth({ ...a, today: "2026-12-20" })).toBe(5);
+    expect(heldMonth({ ...a, month: "2026-10", today: "2026-12-20" })).toBe(1);
   });
 });
 
-describe("heldLine", () => {
-  test("pluriel, singulier, rien si tout est à zéro ; le mois est nommé", () => {
-    expect(heldLine({ week: 3, month: 11 }, "2026-12")).toBe(
-      "3 jours tenus cette semaine · 11 en décembre",
-    );
-    expect(heldLine({ week: 1, month: 1 }, "2026-11")).toBe(
-      "1 jour tenu cette semaine · 1 en novembre",
-    );
-    expect(heldLine({ week: 0, month: 4 }, "2026-08")).toBe(
-      "0 jour tenu cette semaine · 4 en août",
-    );
-    expect(heldLine({ week: 0, month: 0 }, "2026-12")).toBeNull();
-  });
-});
-
-describe("heldLineFor", () => {
-  const entries = [
-    seance("2026-11-02"),
-    marche("2026-11-04"),
-    seance("2026-12-01", "mixte"),
-    marche("2026-12-09"),
-  ];
-  const a = { bundle: b, entries, today: "2026-12-10" };
-  test("mois courant (ou aucun) : la semaine et le mois", () => {
-    expect(heldLineFor(a)).toBe("1 jour tenu cette semaine · 2 en décembre");
-    expect(heldLineFor({ ...a, month: "2026-12" })).toBe(heldLineFor(a));
-  });
-  test("mois passé : ce mois seul ; rien s'il est vide", () => {
-    expect(heldLineFor({ ...a, month: "2026-11" })).toBe("2 jours tenus en novembre");
-    expect(heldLineFor({ ...a, month: "2026-10" })).toBeNull();
-  });
-  test("mois à venir : rien", () => {
-    expect(heldLineFor({ ...a, month: "2027-01" })).toBeNull();
-  });
-});
-
-test("cap de la semaine et mois en toutes lettres", () => {
-  expect(capText({ held: 0, planned: 4 })).toBe("0 jour tenu sur 4");
-  expect(capText({ held: 2, planned: 4 })).toBe("2 jours tenus sur 4");
-  expect(heldMonthText(5, "2026-12-10")).toBe("Décembre : 5 jours tenus");
+test("textes : pluriel, singulier, sans prévu, en plus, mois", () => {
+  expect(heldWeekText({ held: 1, planned: 4, extra: 0 })).toBe("1 jour tenu sur 4 prévus");
+  expect(heldWeekText({ held: 2, planned: 1, extra: 0 })).toBe("2 jours tenus sur 1 prévu");
+  expect(heldWeekText({ held: 3, planned: null, extra: 0 })).toBe("3 jours tenus");
+  expect(heldExtraText({ held: 1, planned: 2, extra: 2 })).toBe("Et 2 jours en plus");
+  expect(heldExtraText({ held: 1, planned: 2, extra: 1 })).toBe("Et 1 jour en plus");
+  expect(heldExtraText({ held: 1, planned: 2, extra: 0 })).toBeNull();
+  expect(heldMonthText(6)).toBe("6 jours tenus");
+  expect(heldMonthText(1)).toBe("1 jour tenu");
 });
