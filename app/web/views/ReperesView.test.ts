@@ -12,6 +12,7 @@ import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
+import CelebrationOverlay from "@/components/CelebrationOverlay.vue";
 import HomeView from "./HomeView.vue";
 import ReperesView from "./ReperesView.vue";
 
@@ -40,7 +41,10 @@ const releve = (repere: Repere, date: string, value: number): JournalEntry =>
   releveEntry({ repere, date, value, now: `${date}T08:00:00.000Z` });
 
 let w: VueWrapper;
-async function open(component: typeof ReperesView | typeof HomeView, journal: JournalEntry[] = []) {
+async function open(
+  component: typeof ReperesView | typeof HomeView | typeof CelebrationOverlay,
+  journal: JournalEntry[] = [],
+) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
@@ -126,5 +130,30 @@ describe("accueil", () => {
     setActivePinia(createPinia());
     await open(HomeView, [releve(pompes, TODAY, 6)]);
     expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
+  });
+
+  test("les autres repères restent à un tap, test de la semaine fait ou non", async () => {
+    await open(HomeView);
+    const link = w.get('[data-testid="other-repere"]');
+    expect(link.text()).toBe("Noter un autre repère");
+    expect(link.attributes("href")).toContain("/reperes");
+    w.unmount();
+    setActivePinia(createPinia());
+    await open(HomeView, [releve(pompes, TODAY, 6)]);
+    expect(w.get('[data-testid="other-repere"]').text()).toBe("Noter un repère");
+  });
+});
+
+describe("fête", () => {
+  test("« Ajouter une note » : la feuille est montée après la fête, donc au-dessus", async () => {
+    const e = releve(pompes, TODAY, 12);
+    await open(CelebrationOverlay, [e]);
+    useCelebrationStore().show(e.id);
+    await flushPromises();
+    await click("Ajouter une note", '[data-testid="celebration"]');
+    const order = q('[data-testid="celebration"]').compareDocumentPosition(
+      q('[data-testid="note-sheet"]'),
+    );
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

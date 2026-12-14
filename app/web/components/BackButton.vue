@@ -16,8 +16,8 @@ const { label, to, go } = useBack(props.fallback);
   <RouterLink
     :to="to"
     data-testid="back"
-    class="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground"
-    :class="plate ? 'text-plate' : 'text-background'"
+    class="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full"
+    :class="plate ? 'bg-foreground text-plate' : 'hover-tint bg-surface text-foreground'"
     @click.prevent="go"
   >
     <ChevronLeft class="size-6" aria-hidden="true" />

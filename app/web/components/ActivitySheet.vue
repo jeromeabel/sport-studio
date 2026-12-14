@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SheetActions from "@/components/SheetActions.vue";
 import SheetHandle from "@/components/SheetHandle.vue";
 import { ref, watch, type Component } from "vue";
 import Stepper from "./Stepper.vue";
@@ -53,19 +54,17 @@ function save(): void {
           class="rounded-lg border border-border bg-background p-2 text-base"
         />
       </label>
-      <Button type="button" variant="default" size="primary-action" @click="save">
-        {{ editing ? "Enregistrer" : "C'est fait" }}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="xl"
-        class="self-center"
-        data-testid="sheet-cancel"
-        @click="open = false"
-      >
-        Annuler
-      </Button>
+      <SheetActions @cancel="open = false">
+        <Button
+          type="button"
+          variant="default"
+          size="primary-action"
+          class="w-auto min-w-0 flex-1"
+          @click="save"
+        >
+          {{ editing ? "Enregistrer" : "C'est fait" }}
+        </Button>
+      </SheetActions>
     </DialogContent>
   </Dialog>
 </template>

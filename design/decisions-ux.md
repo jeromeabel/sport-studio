@@ -21,7 +21,7 @@ Liens contrôlés le 2026-12-13 (SAP, Contentful et PubMed refusent le contrôle
 | Plein, contour, texte : trois niveaux, même hauteur | Le style dit l'importance ; deux tailles côte à côte lisent comme une incohérence | Source : [Apple, Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [NN/g](https://www.nngroup.com/articles/button-states-communicate-interaction/) |
 | Chevron = on change d'écran ; bord = on agit ; rien = on lit | Savoir ce qui se touche sans essayer | Maison |
 | L'essentiel d'abord, le reste à un tap | Ce qui est sur le premier écran est perçu comme important ; trop d'options l'affaiblit. Deux niveaux au plus | Source : [NN/g, divulgation progressive](https://www.nngroup.com/articles/progressive-disclosure/) |
-| Cibles d'au moins 48 px | Mains occupées, téléphone au sol | Source : [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) (24 px), Apple (44 pt). 48 px : marge maison |
+| Cibles d'au moins 48 px | Mains occupées, téléphone au sol | Source : [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) (24 px), Apple (44 pt). 48 px : marge maison. Exception : les jours de la semaine et du calendrier font 45 px de large à 360 px, pour s'aligner sur les cartes |
 | L'appli propose un choix déjà fait, modifiable | La plupart des gens gardent la valeur par défaut : elle doit être la plus probable | Source : [NN/g, valeurs par défaut](https://www.nngroup.com/articles/the-power-of-defaults/) |
 
 ## 2. Accueil et carte du jour
@@ -114,7 +114,7 @@ Liens contrôlés le 2026-12-13 (SAP, Contentful et PubMed refusent le contrôle
 | Grille illustrée, filtres par type, favorites d'abord | On reconnaît une séance à son image ; on réduit vite la liste | Demande. Exemple pour les filtres : [Hevy](https://www.hevyapp.com/features/exercise-library/) |
 | Lien « Programme » sur un fond plus marqué | On ne voyait pas que c'était un lien | Demande |
 | Filtres resserrés entre deux lignes | Proches, ils se lisent comme un seul groupe | Demande. Source : [NN/g, proximité](https://www.nngroup.com/articles/gestalt-proximity/) |
-| Retour rond et plein, le même partout | Un seul geste à reconnaître, lisible sur une image | Demande |
+| Retour rond partout ; discret dans un en-tête simple, plein sur une image | Un seul geste à reconnaître ; plein, il attirait l'œil plus que le titre et le bouton principal | Demande (2026-12-14) |
 | « Commencer » ouvre la fiche, la séance part de là | Voir durée et matériel avant de s'y mettre | Maison |
 | Durée, exercices, matériel en trois tuiles | Les trois questions avant de commencer | Maison |
 

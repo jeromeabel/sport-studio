@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { Minus, Plus } from "@lucide/vue";
 import { parseValue, valueText, type Repere, type RepereView } from "../../domain/reperes";
+import SheetActions from "@/components/SheetActions.vue";
 import SheetHandle from "@/components/SheetHandle.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -143,10 +144,16 @@ function save(): void {
           class="rounded-lg border border-border bg-background p-2 text-base"
         />
       </label>
-      <Button type="button" size="primary-action" :disabled="!valid" @click="save">Noter</Button>
-      <Button type="button" variant="ghost" size="xl" class="self-center" @click="open = false">
-        Annuler
-      </Button>
+      <SheetActions @cancel="open = false">
+        <Button
+          type="button"
+          size="primary-action"
+          class="w-auto min-w-0 flex-1"
+          :disabled="!valid"
+          @click="save"
+          >Noter</Button
+        >
+      </SheetActions>
     </DialogContent>
   </Dialog>
 </template>

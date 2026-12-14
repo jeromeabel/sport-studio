@@ -27,10 +27,10 @@ const textOf = (d: StripDay): string =>
     aujourd'hui = jour en gras et point orange posé dans l'arrondi en haut à droite,
     le même orange que la tuile soit inversée ou non (`--plate-action`, ≥ 3:1 sur les deux) ; les
     textes gardent leur encre.
-    ≥ 48 px par jour à 360 px : l'accueil a p-4 (328 px utiles) ; la bande déborde de 10 px de
-    chaque côté (348 px) et l'écart tombe à 2 px : (348 − 6 × 2) / 7 = 48 px.
+    Même largeur que la carte du jour (retour du 2026-12-14) : à 360 px une tuile fait 45 px de large
+    sur 80 px de haut ((328 − 6 × 2) / 7), 48 px dès 380 px d'écran.
   -->
-  <ul data-testid="week-strip" class="-mx-2.5 grid grid-cols-7 gap-0.5">
+  <ul data-testid="week-strip" class="grid grid-cols-7 gap-0.5">
     <li v-for="d in days" :key="d.date">
       <button
         type="button"

@@ -347,13 +347,13 @@
       "figma": { "name": "Tuile du jour", "node": "122:191", "page": "composants" },
       "vue": "app/web/components/WeekStrip.vue",
       "status": "livré",
-      "note": "Tuile de 80 px, écart de 2 px, point de 24 px avec icône de type, aujourd'hui en gras (12 px gras, sans style de texte) avec un point de 6 px `plate/action` ancré au coin haut droit (4 px / 10 px). L'essai « Calendrier / Jour v2 » est dépassé."
+      "note": "Tuile de 80 px, écart de 2 px, bande à la largeur de la carte (380 px sur un écran de 412), point de 24 px avec icône de type, aujourd'hui en gras (12 px gras, sans style de texte) avec un point de 6 px `plate/action` ancré au coin haut droit (4 px / 10 px). L'essai « Calendrier / Jour v2 » est dépassé."
     },
     {
       "figma": { "name": "Bouton retour", "node": "122:199", "page": "composants" },
       "vue": "app/web/components/BackButton.vue",
       "status": "livré",
-      "note": "Rond plein de 48 px sur les deux fonds : page et plaque."
+      "note": "Rond de 48 px : Fond=Page discret (`bg/surface`, chevron `text/foreground`), Fond=Plaque plein (`plate/foreground`, chevron `plate/background`)."
     },
     {
       "figma": { "name": "Rangée à bascule", "node": "122:211", "page": "composants" },

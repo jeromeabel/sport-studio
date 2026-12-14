@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import DayHead from "@/components/DayHead.vue";
 import DayPanel from "@/components/DayPanel.vue";
@@ -23,6 +23,9 @@ const stripDays = useWeekStrip(today);
 const test = computed(() =>
   weeklyTest(repereViews(bundle.value?.reperes ?? [], store.journal, today.value), today.value),
 );
+
+/** Au moins un repère à noter (pas tous en pause). */
+const canNote = computed(() => (bundle.value?.reperes ?? []).some((r) => r.status !== "paused"));
 
 /** Aujourd'hui : rien (c'est l'accueil) ; un autre jour : sa page. */
 function onSelect(date: string): void {
@@ -66,6 +69,15 @@ const testLine = computed(() => {
         :title="test.repere.label"
         :sub="testLine"
       />
+      <!-- Le test proposé n'oblige à rien : les autres se notent le jour qu'on veut. -->
+      <RouterLink
+        v-if="canNote"
+        :to="{ name: 'reperes' }"
+        data-testid="other-repere"
+        class="-mt-2 flex min-h-12 items-center self-start text-base underline underline-offset-4"
+      >
+        {{ test ? "Noter un autre repère" : "Noter un repère" }}
+      </RouterLink>
     </template>
   </section>
 </template>

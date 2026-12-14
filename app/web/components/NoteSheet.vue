@@ -6,6 +6,7 @@ import { HEALTH_LINE } from "../../domain/imprevu";
 import PainScale from "./PainScale.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import SheetActions from "./SheetActions.vue";
 import SheetHandle from "./SheetHandle.vue";
 
 const open = defineModel<boolean>("open", { required: true });
@@ -81,7 +82,7 @@ function saveAndSkip(): void {
         <span class="text-base">Un mot (facultatif)</span>
         <textarea
           v-model="text"
-          rows="3"
+          rows="2"
           class="rounded-lg border border-border bg-background p-2 text-base"
         />
       </label>
@@ -106,15 +107,29 @@ function saveAndSkip(): void {
         Au-delà de 3, on arrête l'exercice, pas la séance.
       </p>
       <p v-if="pain !== null && pain > 3" class="text-muted-foreground">{{ HEALTH_LINE }}</p>
-      <template v-if="stopHere">
-        <Button type="button" variant="default" size="primary-action" @click="saveAndSkip"
+      <div v-if="stopHere" class="flex items-center gap-2">
+        <Button type="button" variant="outline" size="xl" class="shrink-0" @click="save"
+          >Enregistrer</Button
+        >
+        <Button
+          type="button"
+          variant="default"
+          size="primary-action"
+          class="w-auto min-w-0 flex-1 px-2"
+          @click="saveAndSkip"
           >Passer cet exercice</Button
         >
-        <Button type="button" variant="outline" size="xl" @click="save">Enregistrer</Button>
-      </template>
-      <Button v-else type="button" variant="default" size="primary-action" @click="save"
-        >Enregistrer</Button
-      >
+      </div>
+      <SheetActions v-else @cancel="open = false">
+        <Button
+          type="button"
+          variant="default"
+          size="primary-action"
+          class="w-auto min-w-0 flex-1"
+          @click="save"
+          >Enregistrer</Button
+        >
+      </SheetActions>
     </DialogContent>
   </Dialog>
 </template>

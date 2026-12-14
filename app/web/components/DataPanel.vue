@@ -9,6 +9,7 @@ import { useAppStore } from "../stores/app";
 import { useStorage } from "@vueuse/core";
 import { buildJournalExport, toVaultLine, type SeanceEntry } from "../../domain/journal";
 import { ddmm } from "../../domain/home";
+import { allowed, writeJournal } from "../sync";
 import { useSync } from "../composables/useSync";
 
 /**
@@ -98,6 +99,8 @@ function cancelImport() {
 
 const lastExportAt = useStorage<string | null>("lastExportAt", null);
 const exported = ref<number | null>(null);
+/** Où est parti le fichier ; rien à dire quand c'est la feuille de partage qui l'a pris. */
+const exportedTo = ref<string | null>(null);
 const exportError = ref<string | null>(null);
 
 const lastExportText = computed(() =>
@@ -123,11 +126,39 @@ async function copyLines() {
   }
 }
 
+/** Dossier déjà choisi : le journal y est écrit, sans passer par un téléchargement. */
+async function writeToFolder(now: Date): Promise<boolean> {
+  const dir = folder.value;
+  if (!dir) return false;
+  try {
+    if (!(await allowed(dir, true))) return false;
+    await writeJournal(dir, {
+      journal: store.journal,
+      today: store.today,
+      now: now.toISOString(),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function exportJournal() {
   exportError.value = null;
+  exportedTo.value = null;
   const now = new Date();
+  if (await writeToFolder(now)) {
+    exportedTo.value = `dans le dossier ${folder.value?.name}`;
+    lastExportAt.value = store.today;
+    exported.value = store.journal.length;
+    return;
+  }
   const data = buildJournalExport(store.journal, now.toISOString());
-  const name = `journal-${store.today}.json`;
+  // L'heure dans le nom : un deuxième export du jour ne fait pas demander « télécharger à nouveau ? ».
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("");
+  const name = `journal-${store.today}-${time}.json`;
   const file = new File([JSON.stringify(data, null, 2)], name, { type: "application/json" });
   const download = () => {
     const url = URL.createObjectURL(file);
@@ -135,6 +166,7 @@ async function exportJournal() {
     a.href = url;
     a.download = name;
     a.click();
+    exportedTo.value = "dans Téléchargements";
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   try {
@@ -324,7 +356,9 @@ async function onPick(e: Event) {
       <p v-if="copied" role="status">Copié</p>
       <p v-if="copyFailed" role="alert">Copie impossible.</p>
       <p v-if="exported !== null" role="status" data-testid="exported">
-        Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}).
+        Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}){{
+          exportedTo ? ` ${exportedTo}` : ""
+        }}.
       </p>
       <p v-if="exportError" role="alert">{{ exportError }}</p>
     </template>

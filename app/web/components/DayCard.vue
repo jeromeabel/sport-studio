@@ -247,7 +247,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           <p
             v-if="summary"
             data-testid="card-summary"
-            class="mt-0.5 text-sm"
+            class="mt-0.5 text-sm first-letter:uppercase"
             :class="fullInk ? '' : 'text-muted-foreground'"
           >
             {{ summary }}

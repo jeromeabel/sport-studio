@@ -337,8 +337,9 @@ concerne: [planche, gainage]
 ## Journal (téléphone)
 
 Le journal vit dans le téléphone (IndexedDB) ; il n'en sort que par l'export, à la demande.
-Bouton « Exporter le journal » (écran Données) : fichier `journal-AAAA-MM-JJ.json`, partagé
-(*Partager*) si le navigateur le permet, sinon téléchargé.
+Bouton « Exporter le journal » (écran Données) : écrit `journal-AAAA-MM-JJ.json` dans le dossier
+de synchronisation s'il est choisi ; sinon `journal-AAAA-MM-JJ-HHMMSS.json`, partagé (*Partager*)
+si le navigateur le permet, sinon téléchargé.
 
 ```json
 { "format": 2, "exportedAt": "…", "entries": [ … ] }

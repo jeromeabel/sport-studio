@@ -165,9 +165,9 @@ function open(date: string): void {
         <!--
           Mêmes codes que la bande de la semaine : tuile `surface`, numéro sur deux chiffres, marque
           dessous ; aujourd'hui = tuile inversée ; jour d'un mois voisin = sans tuile, atténué.
-          Même calcul : la grille déborde de 10 px de chaque côté, écart de 2 px (48 px par jour).
+          Même largeur que le reste de la page, écart de 2 px.
         -->
-        <div class="-mx-2.5 flex flex-col gap-0.5">
+        <div class="flex flex-col gap-0.5">
           <div
             class="grid grid-cols-7 gap-0.5 pb-1 text-center text-xs text-muted-foreground uppercase"
             aria-hidden="true"
@@ -258,9 +258,11 @@ function open(date: string): void {
                 <span data-testid="row-title" class="line-clamp-2 font-semibold">{{
                   rowTitle(r)
                 }}</span>
-                <span v-if="r.sub" class="line-clamp-2 text-sm text-muted-foreground">{{
-                  r.sub
-                }}</span>
+                <span
+                  v-if="r.sub"
+                  class="line-clamp-2 text-sm first-letter:uppercase text-muted-foreground"
+                  >{{ r.sub }}</span
+                >
               </span>
             </button>
           </li>

@@ -35,7 +35,7 @@ const kit = computed(() =>
     />
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
       <p class="text-lg font-medium">{{ item.step.label }}</p>
-      <p class="text-muted-foreground">
+      <p class="text-muted-foreground first-letter:uppercase">
         <DoseText
           :detail="item.step.detail"
           :dose="item.dose"
@@ -43,7 +43,13 @@ const kit = computed(() =>
           :adjusted="item.adjusted"
         />
       </p>
-      <p v-if="kit" class="text-sm text-muted-foreground" data-testid="step-kit">{{ kit }}</p>
+      <p
+        v-if="kit"
+        class="text-sm text-muted-foreground first-letter:uppercase"
+        data-testid="step-kit"
+      >
+        {{ kit }}
+      </p>
       <p
         v-if="item.caution"
         class="flex items-center gap-2 text-sm font-medium text-state-caution"

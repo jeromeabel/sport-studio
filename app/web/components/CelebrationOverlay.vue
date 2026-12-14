@@ -46,18 +46,18 @@ const cover = computed(() => {
 });
 
 // Confettis : semés une fois la zone et la couverture mesurées, pour ne jamais toucher la figure.
-const zone = useElementSize(useTemplateRef<HTMLElement>("zone"));
-const figure = useElementSize(useTemplateRef<HTMLElement>("figure"));
+const zoneSize = useElementSize(useTemplateRef<HTMLElement>("zone"));
+const figureSize = useElementSize(useTemplateRef<HTMLElement>("figure"));
 const mode = computed(() => confettiMode(store.journal.length));
 const pieces = computed(() => {
   const id = entry.value?.id;
-  if (!id || (cover.value && figure.height.value === 0)) return [];
+  if (!id || (cover.value && figureSize.height.value === 0)) return [];
   return scatterConfetti({
     mode: mode.value,
     seed: id,
     stains,
-    zone: { width: zone.width.value, height: zone.height.value },
-    hole: cover.value ? { width: figure.width.value, height: figure.height.value } : null,
+    zone: { width: zoneSize.width.value, height: zoneSize.height.value },
+    hole: cover.value ? { width: figureSize.width.value, height: figureSize.height.value } : null,
   });
 });
 const confetti = computed(() =>
@@ -91,7 +91,7 @@ watch(
     }
     flown = id;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const reach = Math.hypot(zone.width.value, zone.height.value);
+    const reach = Math.hypot(zoneSize.width.value, zoneSize.height.value);
     spans.value?.forEach((el) => {
       const p = all[Number(el.dataset.piece)];
       if (!p) return;
@@ -188,13 +188,14 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
           {{ entry?.note ? "Modifier la note" : "Ajouter une note" }}
         </Button>
       </div>
+      <!-- Dans la fête : montée après elle, la feuille passe au-dessus (dehors, elle restait dessous). -->
+      <NoteSheet
+        v-model:open="noteOpen"
+        :note="entry?.note ?? ''"
+        :pain="entry?.kind === 'seance' ? entry.pain : undefined"
+        :hide-pain="entry?.kind !== 'seance'"
+        @save="saveNote"
+      />
     </DialogContent>
   </Dialog>
-  <NoteSheet
-    v-model:open="noteOpen"
-    :note="entry?.note ?? ''"
-    :pain="entry?.kind === 'seance' ? entry.pain : undefined"
-    :hide-pain="entry?.kind !== 'seance'"
-    @save="saveNote"
-  />
 </template>

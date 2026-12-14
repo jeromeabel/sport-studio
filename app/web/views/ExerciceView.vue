@@ -54,11 +54,11 @@ const kit = computed(() => (exo.value ? formatKit(exo.value.equipment, exo.value
       <dl v-if="dose || kit" class="flex flex-col gap-3 rounded-2xl bg-surface p-4">
         <div v-if="dose" data-testid="exo-dose">
           <dt class="text-sm text-muted-foreground">Dose de départ</dt>
-          <dd class="text-lg font-semibold">{{ dose }}</dd>
+          <dd class="text-lg font-semibold first-letter:uppercase">{{ dose }}</dd>
         </div>
         <div v-if="kit" data-testid="exo-kit">
           <dt class="text-sm text-muted-foreground">À prévoir</dt>
-          <dd class="text-lg">{{ kit }}</dd>
+          <dd class="text-lg first-letter:uppercase">{{ kit }}</dd>
         </div>
       </dl>
     </template>

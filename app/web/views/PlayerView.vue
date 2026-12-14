@@ -560,12 +560,16 @@ onMounted(async () => {
             </h1>
             <p
               v-if="resting && next"
-              class="text-lg text-muted-foreground"
+              class="text-lg text-muted-foreground first-letter:uppercase"
               data-testid="upcoming-dose"
             >
               {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
             </p>
-            <p v-else class="text-lg text-muted-foreground" data-testid="dose">
+            <p
+              v-else
+              class="text-lg text-muted-foreground first-letter:uppercase"
+              data-testid="dose"
+            >
               <DoseText
                 :detail="item?.step.detail"
                 :dose="item?.dose"

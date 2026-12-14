@@ -82,7 +82,11 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
             <span
               >{{ s.label }}<template v-if="stepText(s)"> : {{ stepText(s) }}</template></span
             >
-            <p v-if="stepDetail(s)" data-testid="step-detail" class="text-sm text-muted-foreground">
+            <p
+              v-if="stepDetail(s)"
+              data-testid="step-detail"
+              class="text-sm text-muted-foreground first-letter:uppercase"
+            >
               {{ stepDetail(s) }}
             </p>
           </li>

@@ -258,6 +258,14 @@ describe("Données : synchroniser", () => {
     expect(w.get("[data-testid=sync-message]").text()).toContain("Nouvelles séances importées");
     expect(written).toEqual(["journal-2026-11-10.json"]);
     expect(w.get("[data-testid=sync]").text()).toContain("Dossier SportStudio");
+    // Dossier connu : exporter y écrit aussi, sans téléchargement.
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click");
+    await w.get("[data-testid=export]").trigger("click");
+    await vi.waitFor(() => expect(w.find("[data-testid=exported]").exists()).toBe(true));
+    expect(w.get("[data-testid=exported]").text()).toContain("dans le dossier SportStudio");
+    expect(written).toHaveLength(2);
+    expect(clicked).not.toHaveBeenCalled();
+    clicked.mockRestore();
     await w.get("[data-testid=forget-folder]").trigger("click");
     await flushPromises();
     expect(w.get("[data-testid=sync]").text()).toContain("Choisir une fois");
@@ -295,10 +303,12 @@ describe("Données : journal", () => {
     const w = await setup([seance("s1", "2026-11-24")]);
     await w.get("[data-testid=export]").trigger("click");
     await flushPromises();
-    expect(name).toBe("journal-2026-11-26.json");
+    expect(name).toMatch(/^journal-2026-11-26-\d{6}\.json$/);
     const parsed = JournalExport.parse(JSON.parse(await blob!.text()));
     expect(parsed.entries).toHaveLength(1);
-    expect(w.get("[data-testid=exported]").text()).toBe("Journal exporté (1 entrée).");
+    expect(w.get("[data-testid=exported]").text()).toBe(
+      "Journal exporté (1 entrée) dans Téléchargements.",
+    );
   });
 
   test("dernier export affiché après un export réussi", async () => {
@@ -355,7 +365,7 @@ describe("Données : journal", () => {
     const w = await setup([seance("s1", "2026-11-24")]);
     await w.get("[data-testid=export]").trigger("click");
     await flushPromises();
-    expect(name).toBe("journal-2026-11-26.json");
+    expect(name).toMatch(/^journal-2026-11-26-\d{6}\.json$/);
     expect(w.find("[role=alert]").exists()).toBe(false);
     expect(w.find("[data-testid=exported]").exists()).toBe(true);
     Reflect.deleteProperty(navigator, "canShare");

@@ -79,6 +79,18 @@ async function readNewer(dir: SyncDir, than: string | null): Promise<Found | nul
   return than === null || compiledAt > than ? { file, compiledAt } : null;
 }
 
+/** Écrit le journal du jour dans le dossier (le même fichier est remplacé dans la journée). */
+export async function writeJournal(
+  dir: SyncDir,
+  o: { journal: JournalEntry[]; today: string; now: string },
+): Promise<void> {
+  const data = buildJournalExport(o.journal, o.now);
+  const handle = await dir.getFileHandle(`journal-${o.today}.json`, { create: true });
+  const out = await handle.createWritable();
+  await out.write(JSON.stringify(data, null, 2));
+  await out.close();
+}
+
 export type SyncResult = { imported: ImportResult | null; exported: number };
 
 export async function syncFolder(
@@ -92,13 +104,7 @@ export async function syncFolder(
   },
 ): Promise<SyncResult> {
   // Le journal d'abord : il n'existe que sur ce téléphone.
-  if (o.journal.length > 0) {
-    const data = buildJournalExport(o.journal, o.now);
-    const handle = await dir.getFileHandle(`journal-${o.today}.json`, { create: true });
-    const out = await handle.createWritable();
-    await out.write(JSON.stringify(data, null, 2));
-    await out.close();
-  }
+  if (o.journal.length > 0) await writeJournal(dir, o);
   const found = await readNewer(dir, o.compiledAt);
   if (found && fromFuture(found.compiledAt, o.now)) {
     return { imported: { ok: false, errors: [FUTURE] }, exported: o.journal.length };
