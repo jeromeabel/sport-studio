@@ -268,6 +268,9 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `every` | toutes les n semaines (1 par défaut) |
 | `order` | ordre de passage (100 par défaut) |
 | `status`, `statusNote` | `paused` et sa raison : montré, jamais proposé |
+| `decides` | ce que le résultat change, en une phrase (facultatif) ; montrée au téléphone le jour du relevé |
+| `movements` | gestes de renfo mesurés (facultatif), mêmes valeurs que `movement` du catalogue |
+| `objectifs` | `id` d'objectifs du profil servis (facultatif) ; vérifiés par `coach:check`, jamais dans le bundle |
 
 ## Objectifs (`data/profil/objectifs.md`)
 

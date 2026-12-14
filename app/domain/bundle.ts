@@ -225,7 +225,12 @@ export function buildBundle(
     [BUNDLE_FILES.programme]: encode(programme),
     [BUNDLE_FILES.conseils]: encode(studio.conseils.filter((c) => c.active).map(toConseil)),
     ...(studio.reperes?.length && {
-      [BUNDLE_FILES.reperes]: encode([...studio.reperes].sort((a, b) => a.order - b.order)),
+      [BUNDLE_FILES.reperes]: encode(
+        [...studio.reperes]
+          .sort((a, b) => a.order - b.order)
+          // Le profil n'entre jamais dans le bundle.
+          .map((r) => ({ ...r, objectifs: undefined })),
+      ),
     }),
   };
   return { files, postures, errors: [], warnings };

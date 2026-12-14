@@ -125,6 +125,23 @@ describe("coachCheckLines", () => {
   });
 });
 
+describe("repères", () => {
+  it("objectif inconnu ou note invalide : erreurs comptées", async () => {
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(
+      join(root, "data/reperes/pompes.md"),
+      "---\nlabel: Pompes\nkind: nombre\npaliers: [5]\nobjectifs: [force]\n---\n",
+    );
+    await writeFile(join(root, "data/reperes/abime.md"), "---\nlabel: x\nkind: zut\n---\n");
+    const { lines, errorCount } = await coachCheckLines(root, []);
+    expect(lines).toContain(
+      "data/reperes/pompes.md : objectif « force » absent de data/profil/objectifs.md",
+    );
+    expect(lines.some((l) => l.startsWith("data/reperes/abime.md"))).toBe(true);
+    expect(errorCount).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe("objectifs du profil", () => {
   it("fichier absent : aucune ligne d'objectifs", async () => {
     expect(await loadObjectifs(root)).toEqual({ objectifs: null, state: null, errors: [] });

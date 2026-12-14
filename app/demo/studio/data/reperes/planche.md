@@ -7,4 +7,6 @@ how:
 paliers: [20, 30, 45, 60, 90]
 every: 2
 order: 1
+movements: [tronc-face]
+decides: En hausse, une variante plus dure plutôt que plus long ; sinon on garde la même.
 ---

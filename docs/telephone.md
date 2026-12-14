@@ -213,6 +213,8 @@ paliers. L'accueil propose celui de la semaine ; la page « Mes repères » les 
   chaud, sans forcer ; si ça fait mal, on ne le fait pas.
 - Un palier atteint le reste, même après une moins bonne semaine. Un test non fait revient
   simplement plus tard : jamais « en retard ».
+- Le jour du relevé, la carte dit ce que le résultat décide (« Ce que ça change : … »). Rien ne change
+  tout seul : la décision se prend avec le coach, dans le studio.
 - Le poids se note en kilos ; le chemin compte ce qui est parti depuis le premier relevé.
 - Un repère en pause est montré avec sa raison et n'est jamais proposé.
 

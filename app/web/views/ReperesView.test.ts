@@ -23,6 +23,7 @@ const pompes: Repere = {
   label: "Pompes",
   how: ["Après un échauffement."],
   paliers: [5, 10, 15],
+  decides: "En hausse : variante plus dure.",
   every: 1,
   order: 1,
 };
@@ -98,6 +99,9 @@ describe("Mes repères", () => {
     ]);
     expect(useCelebrationStore().entryId).toBe(`releve-${TODAY}-pompes`);
     expect(w.get('[data-testid="repere-pompes"]').text()).toContain("Prochain palier : 15 fois");
+    expect(w.get('[data-testid="repere-decides"]').text()).toBe(
+      "Ce que ça change : En hausse : variante plus dure.",
+    );
   });
 
   test("moins que la dernière fois : palier gardé, pas de fête, rien de signalé", async () => {
@@ -106,6 +110,11 @@ describe("Mes repères", () => {
     expect(card.get('[role="img"]').attributes("aria-label")).toBe("2 paliers atteints sur 3");
     expect(card.text()).toContain("Corriger");
     expect(useCelebrationStore().entryId).toBeNull();
+  });
+
+  test("ce que le test décide : seulement le jour du relevé", async () => {
+    await open(ReperesView, [releve(pompes, "2026-11-25", 12)]);
+    expect(w.find('[data-testid="repere-decides"]').exists()).toBe(false);
   });
 
   test("paliers en lettres : un choix", async () => {

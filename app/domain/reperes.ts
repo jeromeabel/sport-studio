@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { JournalEntry, ReleveEntry } from "./journal.ts";
+import { MOVEMENTS } from "./schema.ts";
 import { mondayOf } from "./week.ts";
 
 /**
@@ -18,6 +19,12 @@ const common = {
   /** En pause (décidé par l'utilisateur ou un soignant) : montré, jamais proposé. */
   status: z.literal("paused").optional(),
   statusNote: z.string().optional(),
+  /** Ce que le résultat change, en une phrase ; montrée au téléphone après un relevé (lot 16d). */
+  decides: z.string().trim().min(1).optional(),
+  /** Gestes de renfo que le test mesure. */
+  movements: z.array(z.enum(MOVEMENTS)).min(1).optional(),
+  /** Objectifs du profil servis (`id`) : pour le coach seulement, jamais dans le bundle. */
+  objectifs: z.array(z.string().trim().min(1)).min(1).optional(),
 };
 
 const ascending = (p: number[]) => p.every((x, i) => i === 0 || x > p[i - 1]!);

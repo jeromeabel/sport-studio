@@ -256,9 +256,12 @@ dans le studio, écran **Propositions**.
   au calme, 48 h entre deux jours de jambes). Ils n'empêchent jamais d'enregistrer.
 
 **Revue** (« revue de la semaine », « revue du mois ») : le coach lit `pnpm coach:revue
-[semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus, douleurs, notes, en
-faits), répond en quelques lignes et ne propose au plus que trois suites (séance légère, point,
+[semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus, douleurs, notes et
+état des repères, en faits), répond en quelques lignes et ne propose au plus que trois suites (séance légère, point,
 conseil), écrites seulement après accord. La revue ne s'écrit pas en proposition.
+
+**Repères** : chaque proposition cite les tests utilisés et ce qu'ils décident (champ `decides` de la
+note). Un test aide à choisir une variante ou un exercice ; seul, il ne monte jamais une dose.
 
 **Programme** (« fais-moi un programme », « bloc suivant ») : le coach lit vos objectifs
 (`data/profil/objectifs.md`, écrit avec vous), montre d'abord la semaine type dans la conversation,

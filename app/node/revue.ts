@@ -1,11 +1,13 @@
 import { join } from "node:path";
 import { strFromU8 } from "fflate";
 import { BUNDLE_FILES, BundleSchema, buildBundle, type Bundle } from "../domain/bundle.ts";
+import { repereLines } from "../domain/repere-facts.ts";
 import { buildReview, reviewPeriod, reviewText, type PeriodKind } from "../domain/revue.ts";
 import { checkStudio } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
 import { JOURNAL_DIR, loadEntries } from "./journal-import.ts";
 import { loadStudioFiles } from "./load.ts";
+import { loadObjectifs } from "./propositions.ts";
 
 export type RevueResult = { ok: true; text: string } | { ok: false; errors: string[] };
 
@@ -55,5 +57,12 @@ async function revue(
   const entries = await loadEntries(join(root, JOURNAL_DIR));
   const review = buildReview({ entries, bundle: bundleOf(built.files), period });
   const titleOf = (slug: string) => studio.seances.find((s) => s.slug === slug)?.title ?? slug;
-  return { ok: true, text: reviewText(review, titleOf) };
+  const { objectifs } = await loadObjectifs(root);
+  const tests = repereLines({
+    reperes: studio.reperes ?? [],
+    entries,
+    objectifs: objectifs?.map((o) => o.id) ?? [],
+    date: period.to,
+  });
+  return { ok: true, text: reviewText(review, titleOf) + tests.map((l) => `${l}\n`).join("") };
 }

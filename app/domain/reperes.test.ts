@@ -147,6 +147,18 @@ describe("bundle et journal", () => {
     expect(read.ok && read.bundle.reperes).toMatchObject([{ slug: "pompes", paliers: [5, 10] }]);
   });
 
+  test("objectifs servis : jamais dans le bundle ; gestes et décision, oui", () => {
+    const extra = "decides: Plus dur ensuite.\nmovements: [pousser]\nobjectifs: [force]\n---\n";
+    const { studio, errors } = files([{ ...note, text: note.text.replace(/---\n$/, extra) }]);
+    expect(errors).toEqual([]);
+    expect(studio.reperes?.[0]?.objectifs).toEqual(["force"]);
+    const built = buildBundle(studio, "2026-11-02", "2026-11-02T08:00:00.000Z");
+    const read = readBundle(zipSync(built.files));
+    const r = read.ok ? read.bundle.reperes?.[0] : undefined;
+    expect(r).toMatchObject({ decides: "Plus dur ensuite.", movements: ["pousser"] });
+    expect(r).not.toHaveProperty("objectifs");
+  });
+
   test("studio sans repère : bundle lisible, sans la clé", () => {
     const built = buildBundle(files([]).studio, "2026-11-02", "2026-11-02T08:00:00.000Z");
     expect(Object.keys(built.files)).not.toContain("reperes.json");

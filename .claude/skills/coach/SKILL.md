@@ -32,6 +32,11 @@ Source la plus fiable d'abord : `soignant` > `vault` > `web` > idée d'une fiche
 avis de soignant est **cité tel quel** (daté, jamais reformulé) et l'emporte. Conflit entre deux
 sources : le dire, ne pas trancher.
 
+8. Modes séance, programme, point et revue : les **repères** (`data/reperes/*.md`) et leur état,
+   donné par la fin de `pnpm coach:revue` (« Repères suivis » : dernière valeur, précédente,
+   prochain palier, objectifs, gestes, ce que le test décide ; « Objectifs sans repère actif »).
+   Voir « Lire un repère ».
+
 Les **fiches de source** sont des idées : rang le plus bas, jamais citées comme un fait, jamais
 sur un point médical. Une idée utile se vérifie dans le savoir ou le catalogue avant d'entrer dans
 une proposition.
@@ -95,13 +100,25 @@ pourquoi dans le corps de la proposition. Jamais de note ni de score.
    ménager est une décision de l'utilisateur ou d'un soignant, jamais une déduction du coach.
 5. 48 h entre deux jours durs pour les jambes ; un jour sans course entre deux footings.
 6. Une seule chose monte à la fois, et la condition pour monter est écrite.
-7. Le bloc commence et finit par le même repère (`data/reperes/`), choisi pour l'objectif.
+7. Le bloc commence et finit par le même repère (`data/reperes/`), choisi pour l'objectif ; un
+   repère « jamais mesuré » se mesure en première semaine, un par jour au plus.
 8. Court : on remplace, on n'empile pas.
 9. Chaque séance dit pourquoi elle est là.
 
 **Lire un repère.** Un test sert à décider. Dire le fait (valeur et date), puis ce que ça change :
 monter, tenir, redescendre, ou rien. Jamais réussi / échoué, jamais une norme de santé, jamais une
 cause. Un palier atteint le reste.
+
+- Le champ `decides` de la note dit d'avance ce que le résultat change : s'y tenir. Il manque :
+  proposer une phrase à l'utilisateur, ne pas l'inventer dans la proposition.
+- Un test **choisit** (la variante, l'exercice, la place dans la semaine) ; il ne remplace jamais la
+  règle des deux séances propres pour monter une dose, ni un garde-fou.
+- `movements` relie le test au tableau « Prévu par semaine » : un test qui ne bouge pas et un geste
+  peu travaillé sont deux faits à citer ensemble, jamais une cause.
+- Une seule valeur, ou aucune : pas de comparaison. Le dire, et proposer de mesurer.
+- Toute proposition de séance, de programme ou de point porte dans son corps une partie
+  « Repères » : une ligne par test utilisé (« pompes, 12 fois le 07/12 → variante au sol gardée »),
+  ou « Repères : aucun relevé utile ». Jamais de valeur dans la séance elle-même.
 
 ## Mode séance
 
@@ -110,7 +127,8 @@ Déclencheur : « fais-moi une séance … ».
 1. Durée ou lieu manquent : **une seule question**, jamais plus. Sinon, aucune.
 2. Choisir **uniquement des exercices du catalogue** (`slug` existant). Chaque phase respecte
    l'ordre ci-dessus ; titres de phase `Échauffement`, `Corps`, `Retour au calme`.
-3. Doser au palier courant connu (journal, sinon programme, sinon dose par défaut du catalogue).
+3. Doser au palier courant connu (journal, sinon programme, sinon dose par défaut du catalogue) ;
+   choisir la variante d'après le repère du même geste, s'il est relevé.
    Chaque étape sert au moins un objectif de `objectifs.md` : le dire en prose dans le corps de la
    proposition (« pont fessier : souplesse-hanches »), jamais dans la séance. Si
    `data/profil/objectifs.md` manque, l'écrire d'abord avec l'utilisateur (voir « Objectifs ») ou,
@@ -212,7 +230,8 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
 1. Lancer `pnpm coach:revue semaine` (ou `mois`, et une date `AAAA-MM-JJ` pour une période
    passée). Ce sont **les faits** : ne rien recompter à la main, ne rien ajouter. La ligne
    « Prévu par semaine » donne les séries de renfo **prévues** par geste, pas celles faites : un
-   geste à zéro est un fait à citer si c'est utile, jamais un manque à rattraper.
+   geste à zéro est un fait à citer si c'est utile, jamais un manque à rattraper. « Repères
+   suivis » donne l'état des tests à la fin de la période.
 2. Garde-fous d'abord : signal d'alerte dans une note → « consulter », rien d'autre. Une même
    étape douloureuse deux fois, ou une douleur dite dans les notes à répétition → « voir avec le
    soignant », sans autre suite sur cette étape. Les raisons d'imprévu ne sont plus saisies : lire
@@ -220,13 +239,14 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
    lit « rien signalé ».
 3. Répondre en **5 lignes au plus** : jours tenus (un fait, jamais un reproche, jamais de série
    ni de comparaison avec une autre période), ce qui a sauté et ce que les notes en disent
-   (telles quelles), les douleurs datées. Un imprévu, un « pas aujourd'hui » ne sont jamais un échec.
+   (telles quelles), les douleurs datées, un repère relevé et ce qu'il décide. Un imprévu, un « pas aujourd'hui » ne sont jamais un échec.
 4. Puis **au plus trois suites**, chacune existante, à écrire seulement après un oui :
    - même séance sautée deux fois ou plus (imprévus), sans douleur en cause, et pas de séance
      légère qui la remplace → mode légère ;
    - assez de séances notées pour décider d'un palier → mode point ;
    - consigne qui manque sur une étape souvent passée → mode conseil.
-   - un objectif de `data/profil/objectifs.md` sans repère actif dans `data/reperes/`, ou un repère
+   - repère « jamais mesuré » qui sert un objectif prioritaire → le proposer pour la semaine ;
+   - un objectif sans repère actif (dernière ligne de la revue), ou un repère
      actif qui ne sert plus aucun objectif → proposer le test à ajouter ou à mettre en pause (un
      test simple, sans matériel, mesurable ; jamais une mesure de santé : s'il n'y en a pas, le
      dire). À regarder aussi dès que les objectifs changent.
@@ -262,6 +282,8 @@ Déclencheur : « point », « bilan ».
      n'est pas un `down` : `hold`, et proposer la variante « Plus facile » ou l'appui de la note
      d'exercice (mode conseil).
    - **`soignant`** : étape `paused` / `caution`. Sans `to`, aucune dose.
+   - Un repère relevé du même geste éclaire le choix (il est cité dans `why`, avec sa date) ; seul,
+     il ne donne ni `up` ni `down`.
    - Données insuffisantes partout : écrire `hold` ou ne rien écrire, le dire.
 4. `from` = dose **résolue à la semaine suivant l'écriture** (programme : base + changements
    cumulés). `to` seulement pour `up` / `down`, différent de `from`. `why` : une phrase, avec les
@@ -353,11 +375,12 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
 Déclencheur : « fais-moi un programme », « bloc suivant », « suite du programme ».
 
 1. Lire : `objectifs.md` (le faire écrire avec l'utilisateur s'il manque), le programme actif et sa
-   semaine en cours, `pnpm coach:revue mois` pour les faits récents, le catalogue, le savoir, les
+   semaine en cours, `pnpm coach:revue mois` pour les faits récents et l'état des repères, le catalogue, le savoir, les
    idées des fiches de source. Signal d'alerte : « consulter », rien d'autre.
 2. **Montrer d'abord la semaine type**, dans la conversation, en tableau : jours × séances ou
    activités, avec l'objectif servi par chacune et les semaines du bloc. Pas d'écriture. L'utilisateur
-   corrige ; reprendre le tableau jusqu'à son accord.
+   corrige ; reprendre le tableau jusqu'à son accord. Sous le tableau, les repères de début et de
+   fin de bloc, et ce que chacun décidera.
 3. **Règle d'équilibre.** Chaque semaine type couvre **tous** les objectifs. Les `prioritaire` ont
    plus de place (fréquence, et en tête de séance quand l'ordre d'échauffement le permet) ; les
    `general` sont en entretien. Une ligne par objectif dans le corps de la proposition : où il est

@@ -5,6 +5,7 @@ import { noteToEntry } from "../domain/journal-note.ts";
 import { crossCheckProgrammes, type ObjectifsState } from "../domain/programme-proposition.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
 import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
+import { unknownObjectifs } from "../domain/repere-facts.ts";
 import { checkSavoirNote } from "../domain/savoir.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
@@ -136,9 +137,16 @@ export async function coachCheckLines(
   }
   const savoir = await loadSavoirErrors(root);
   const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
-  const { errors: objectifs } = await loadObjectifs(root);
-  lines.push(...savoir, ...objectifs, ...conseils, ...conseilWarnings(studio));
-  errorCount += savoir.length + objectifs.length + conseils.length;
+  const { errors: objectifs, state } = await loadObjectifs(root);
+  const reperes = [
+    ...errors.filter((e) => e.startsWith("data/reperes/")),
+    // Objectifs invalides : leur propre erreur suffit.
+    ...(state === "invalides"
+      ? []
+      : unknownObjectifs(studio.reperes ?? [], state?.map((o) => o.id) ?? [])),
+  ];
+  lines.push(...savoir, ...objectifs, ...reperes, ...conseils, ...conseilWarnings(studio));
+  errorCount += savoir.length + objectifs.length + reperes.length + conseils.length;
   lines.push(`${count} proposition(s), ${errorCount} erreur(s)`);
   return { lines, errorCount };
 }

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Un repère (lot 15) : son chemin de paliers (plein = atteint, le prochain en contour franc), le
- * dernier relevé, ce qui vient. Jamais de retard ni de baisse signalée.
+ * dernier relevé, ce qui vient ; le jour du relevé, ce que le test décide. Jamais de retard ni de baisse signalée.
  */
 const props = defineProps<{ view: RepereView; lastDate?: string; today: boolean }>();
 const emit = defineEmits<{ note: [] }>();
@@ -79,6 +79,13 @@ const pathText = computed(
       <p data-testid="repere-next" class="text-base">
         <template v-if="view.next">Prochain palier : {{ view.next }}</template>
         <template v-else>Tout le chemin est fait.</template>
+      </p>
+      <p
+        v-if="today && view.repere.decides"
+        data-testid="repere-decides"
+        class="text-base text-muted-foreground"
+      >
+        Ce que ça change : {{ view.repere.decides }}
       </p>
     </template>
   </article>

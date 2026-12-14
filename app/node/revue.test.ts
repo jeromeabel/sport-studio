@@ -39,6 +39,18 @@ describe("revueLines", () => {
     expect(r.text).not.toContain("bloc 2");
   });
 
+  it("repères : état à la fin de la période, objectif sans repère actif nommé", async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(
+      join(root, "data/profil/objectifs.md"),
+      "---\nobjectifs:\n  - { id: equilibre, texte: x, rang: general }\n---\n",
+    );
+    const r = await revueLines(root, "semaine", "2026-11-30", new Date("2026-12-02T12:00:00"));
+    expect(r.ok && r.text).toContain("Repères suivis au 2026-12-02 : 2");
+    expect(r.ok && r.text).toMatch(/^- Tenir la planche : jamais mesuré/m);
+    expect(r.ok && r.text).toContain("Objectifs sans repère actif : equilibre");
+  });
+
   it("période à venir : refusée", async () => {
     const r = await revueLines(root, "mois", "2027-01-10", new Date("2026-12-02T12:00:00"));
     expect(r).toEqual({ ok: false, errors: ["période à venir (2027-01-01)"] });
