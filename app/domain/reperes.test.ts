@@ -5,15 +5,19 @@ import { isHeldDay } from "./held";
 import { entryToNote, noteFileName, noteToEntry } from "./journal-note";
 import { readBundle } from "./read-bundle";
 import { checkStudio } from "./studio";
-import type { JournalEntry } from "./journal";
+import type { JournalEntry, ReleveEntry } from "./journal";
 import { JournalEntry as Entry } from "./journal";
 import {
   newPalier,
   parseValue,
   releveEntry,
   RepereFrontmatter,
+  imageOf,
+  isOldMeasure,
+  repereQuestion,
   repereView,
   repereViews,
+  reperePart,
   valueText,
   weeklyTest,
   type Repere,
@@ -186,4 +190,77 @@ describe("bundle et journal", () => {
 test("releveEntry garde la nature du test à la saisie", () => {
   expect(at(pompes, "2026-11-03", 8)).toMatchObject({ unit: "nombre" });
   expect(at(marche, "2026-11-03", 1)).toMatchObject({ unit: "palier" });
+});
+
+describe("partie, images et question", () => {
+  const base = { label: "x", kind: "palier", paliers: ["a", "b"] };
+
+  test("note sans les trois champs : inchangée ; avec : lue", () => {
+    const old = RepereFrontmatter.parse(base);
+    expect(old).not.toHaveProperty("part");
+    expect(old).not.toHaveProperty("images");
+    const r = RepereFrontmatter.parse({
+      ...base,
+      part: "force",
+      images: ["a.png", null],
+      question: "Où en es-tu ?",
+    });
+    expect(r).toMatchObject({ part: "force", images: ["a.png", null], question: "Où en es-tu ?" });
+  });
+
+  test("partie inconnue, images vides, question vide : refusées", () => {
+    expect(RepereFrontmatter.safeParse({ ...base, part: "cardio" }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, images: [] }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, images: [""] }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, question: " " }).success).toBe(false);
+  });
+
+  test("question et partie par défaut", () => {
+    expect(repereQuestion(marche)).toBe("marche");
+    expect(repereQuestion({ ...marche, question: "Jusqu'où ?" })).toBe("Jusqu'où ?");
+    expect(reperePart(marche)).toBe("mesure");
+    expect(reperePart({ ...marche, part: "geste" })).toBe("geste");
+  });
+
+  test("image du palier atteint : rang à partir de 1, 0 = aucun", () => {
+    const r: Repere = { ...marche, images: ["a.png", null] };
+    expect([0, 1, 2, 3].map((v) => imageOf(r, v))).toEqual([null, "a.png", null, null]);
+    expect(imageOf(marche, 1)).toBeNull();
+  });
+
+  test("image d'un test chiffré : palier atteint par la valeur", () => {
+    const r: Repere = { ...pompes, images: ["p5.png", "p10.png", "p15.png"] };
+    expect([0, 4, 5, 12, 20].map((v) => imageOf(r, v))).toEqual([
+      null,
+      null,
+      "p5.png",
+      "p10.png",
+      "p15.png",
+    ]);
+  });
+
+  test("ancienne mesure : quatre cas", () => {
+    const rel = (r: Repere, over: object): ReleveEntry =>
+      ({ ...at(r, "2026-11-02", 1), ...over }) as ReleveEntry;
+    // unité présente : différente du type du test
+    expect(isOldMeasure(marche, rel(marche, { unit: "temps" }))).toBe(true);
+    expect(isOldMeasure(marche, rel(marche, { unit: "palier" }))).toBe(false);
+    // unité absente : seulement pour un palier dont le texte n'est celui d'aucun palier
+    const bare = (r: Repere, text: string) => {
+      return { ...at(r, "2026-11-02", 1), unit: undefined, text } as ReleveEntry;
+    };
+    expect(isOldMeasure(marche, bare(marche, "45 s"))).toBe(true);
+    expect(isOldMeasure(marche, bare(marche, "Assis"))).toBe(false);
+    expect(isOldMeasure(pompes, bare(pompes, "45 s"))).toBe(false);
+  });
+
+  test("une ancienne mesure plus haute ne compte pas comme palier atteint", () => {
+    const old = { ...at(marche, "2026-11-02", 9), unit: "temps" } as ReleveEntry;
+    const j = [old, at(marche, "2026-11-09", 1)];
+    const v = repereView(marche, j, "2026-11-09");
+    expect(v.reached).toBe(1);
+    expect(v.releves).toHaveLength(2);
+    expect(newPalier(marche, j, j[1]!.id)).toBe("Assis");
+    expect(repereView(marche, [old], "2026-11-09").reached).toBe(0);
+  });
 });

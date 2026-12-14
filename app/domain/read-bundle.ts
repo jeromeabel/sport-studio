@@ -69,7 +69,11 @@ export function readBundle(zip: Uint8Array): ReadResult {
   const bundle = out as Bundle;
 
   const postures: Record<string, Uint8Array> = {};
-  for (const path of new Set(bundle.exos.flatMap((e) => e.postures.map((p) => p.image)))) {
+  const images = [
+    ...bundle.exos.flatMap((e) => e.postures.map((p) => p.image)),
+    ...(bundle.reperes ?? []).flatMap((r) => r.images ?? []).filter((i): i is string => i !== null),
+  ];
+  for (const path of new Set(images)) {
     const bytes = files[path];
     if (!bytes) errors.push(`${path} : image absente du fichier`);
     else postures[path] = bytes;

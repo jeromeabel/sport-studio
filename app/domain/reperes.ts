@@ -9,6 +9,9 @@ import { mondayOf } from "./week.ts";
  */
 export { REPERE_KINDS, type RepereKind } from "./repere-kind.ts";
 
+export const REPERE_PARTS = ["force", "geste", "souplesse", "mesure"] as const;
+export type ReperePart = (typeof REPERE_PARTS)[number];
+
 const common = {
   label: z.string().trim().min(1),
   how: z.array(z.string().trim().min(1)).default([]),
@@ -24,6 +27,12 @@ const common = {
   movements: z.array(z.enum(MOVEMENTS)).min(1).optional(),
   /** Objectifs du profil servis (`id`) : pour le coach seulement, jamais dans le bundle. */
   objectifs: z.array(z.string().trim().min(1)).min(1).optional(),
+  /** Rangement dans Mes tests (lot 17) ; absent : « mesure ». */
+  part: z.enum(REPERE_PARTS).optional(),
+  /** Une image par palier (nom de PNG du catalogue) ; `null` : texte seul. Longueur vérifiée à la compilation. */
+  images: z.array(z.string().trim().min(1).nullable()).min(1).optional(),
+  /** Titre de l'écran du bilan ; absent : `label`. */
+  question: z.string().trim().min(1).optional(),
 };
 
 const ascending = (p: number[]) => p.every((x, i) => i === 0 || x > p[i - 1]!);
@@ -114,6 +123,31 @@ export function releveEntry(a: {
   };
 }
 
+export const repereQuestion = (r: Repere): string => r.question ?? r.label;
+export const reperePart = (r: Repere): ReperePart => r.part ?? "mesure";
+
+/**
+ * Relevé fait quand le test mesurait autre chose : gardé à l'historique, jamais compté comme palier.
+ * Sans `unit` (relevé d'avant le lot 17), seul un test à marches le reconnaît, à son texte.
+ */
+export function isOldMeasure(r: Repere, e: ReleveEntry): boolean {
+  if (e.unit !== undefined) return e.unit !== r.kind;
+  return r.kind === "palier" && !r.paliers.includes(e.text);
+}
+
+/** Rang (à partir de 1, 0 = aucun) du palier atteint par une valeur. */
+const rankOf = (r: Repere, value: number): number =>
+  r.kind === "palier"
+    ? value
+    : r.paliers.filter((p) => Math.round(p * 10) <= Math.round(value * 10)).length;
+
+/** Image du palier atteint ; `null` : aucune, ou texte seul. Pas d'image pour une pesée. */
+export function imageOf(r: Repere, value: number): string | null {
+  if (r.kind === "poids") return null;
+  const rank = rankOf(r, value);
+  return rank > 0 ? (r.images?.[rank - 1] ?? null) : null;
+}
+
 /** Relevés d'un repère, du plus ancien au plus récent. */
 export const relevesOf = (entries: readonly JournalEntry[], slug: string): ReleveEntry[] =>
   entries
@@ -121,7 +155,8 @@ export const relevesOf = (entries: readonly JournalEntry[], slug: string): Relev
     .sort((a, b) => a.date.localeCompare(b.date));
 
 /** Paliers atteints à la meilleure valeur connue : jamais repris. */
-function reachedCount(r: Repere, releves: readonly ReleveEntry[]): number {
+function reachedCount(r: Repere, all: readonly ReleveEntry[]): number {
+  const releves = all.filter((e) => !isOldMeasure(r, e));
   if (releves.length === 0) return 0;
   if (r.kind === "palier")
     return Math.min(r.paliers.length, Math.max(...releves.map((e) => e.value)));

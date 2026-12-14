@@ -198,9 +198,21 @@ export function buildBundle(
         [postureFile(p.image), `${e.private ? "data/catalogue" : "catalogue"}/${p.image}`] as const,
     ),
   );
+  // Les images des tests sont des postures du catalogue : même table, même référence.
+  const sources = new Map(entries.map(([target, source]) => [target, source]));
+  const reperes = (studio.reperes ?? []).map((r) => ({
+    ...r,
+    images: r.images?.map((i) => (i === null ? null : postureFile(i))),
+  }));
+  const testEntries = reperes.flatMap((r) =>
+    (r.images ?? []).flatMap((target) => {
+      const source = target === null ? undefined : sources.get(target);
+      return target !== null && source !== undefined ? [[target, source] as const] : [];
+    }),
+  );
   const postures: Record<string, string> = {};
   const errors: string[] = [];
-  for (const [target, source] of entries) {
+  for (const [target, source] of [...entries, ...testEntries]) {
     const first = postures[target];
     if (first !== undefined && first !== source) {
       errors.push(`${target} : deux sources différentes : ${first} et ${source}`);
@@ -224,9 +236,9 @@ export function buildBundle(
     [BUNDLE_FILES.seances]: encode(studio.seances.map(toSeance)),
     [BUNDLE_FILES.programme]: encode(programme),
     [BUNDLE_FILES.conseils]: encode(studio.conseils.filter((c) => c.active).map(toConseil)),
-    ...(studio.reperes?.length && {
+    ...(reperes.length > 0 && {
       [BUNDLE_FILES.reperes]: encode(
-        [...studio.reperes]
+        reperes
           .sort((a, b) => a.order - b.order)
           // Le profil n'entre jamais dans le bundle.
           .map((r) => ({ ...r, objectifs: undefined })),

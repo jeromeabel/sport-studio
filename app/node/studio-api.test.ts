@@ -365,6 +365,17 @@ describe("PUT note", () => {
       expect(existsSync(join(root, "data/catalogue/fente-2.png"))).toBe(true);
     });
 
+    it("retirer une posture qui sert un test : refusé, PNG gardé", async () => {
+      await mkdir(join(root, "data/reperes"), { recursive: true });
+      await writeFile(
+        join(root, "data/reperes/mon-test.md"),
+        "---\nlabel: Mon test\nkind: palier\npaliers: [a]\nimages: [fente-2.png]\n---\n",
+      );
+      const r = await putFente([two[0]]);
+      expect(r.status).toBe(422);
+      expect(existsSync(join(root, "data/catalogue/fente-2.png"))).toBe(true);
+    });
+
     it("refus (422) : aucun PNG supprimé", async () => {
       const r = await putFente([{ image: "absent.png", label: "x" }]);
       expect(r.status).toBe(422);
@@ -653,6 +664,26 @@ describe("DELETE note", () => {
     expect(r.status).toBe(422);
     expect((r.body as { error: string }).error).toContain("renfo-base");
     expect(existsSync(join(root, "catalogue/planche.md"))).toBe(true);
+  });
+
+  it("exercice dont une image sert un test → 422 qui nomme le test", async () => {
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(
+      join(root, "data/reperes/mon-test.md"),
+      "---\nlabel: Mon test\nkind: palier\npaliers: [a]\nimages: [fente.png]\n---\n",
+    );
+    await create();
+    const s = await state();
+    const r = await call(
+      req("DELETE", "/api/studio/note", {
+        kind: "exercise",
+        slug: "fente",
+        base: s.versions["data/catalogue/fente.md"],
+      }),
+    );
+    expect(r.status).toBe(422);
+    expect((r.body as { error: string }).error).toContain("Mon test");
+    expect(existsSync(join(root, "data/catalogue/fente.png"))).toBe(true);
   });
 
   it("exercice libre : note et PNG retirés", async () => {

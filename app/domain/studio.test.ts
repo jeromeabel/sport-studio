@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conseilWarnings } from "./conseil.ts";
-import { checkStudio, usedBy, type StudioFiles } from "./studio.ts";
+import { checkStudio, testsUsing, usedBy, type StudioFiles } from "./studio.ts";
 
 const exo = (name: string, image: string, priv = false) =>
   `---\nname: ${name}\ntype: renfo\npostures: [{ image: ${image}, label: Pose }]\nprivate: ${priv}\n---\n- un repère\n\nNotes.\n`;
@@ -258,5 +258,39 @@ describe("checkStudio : lot 8", () => {
       const errors = run("data/seances/v.md", hard);
       expect(errors.every((e) => e.startsWith("data/seances/v.md : "))).toBe(true);
     });
+  });
+});
+
+describe("images des tests", () => {
+  const test = (images: string, paliers = "[a, b]") =>
+    `---\nlabel: Mon test\nkind: palier\npaliers: ${paliers}\nimages: ${images}\n---\n`;
+  const run = (text: string) => checkStudio(withNote(base(), "data/reperes/t.md", text));
+
+  it("images publiques, privées et texte seul : aucune erreur", () => {
+    const r = run(test("[planche.png, x.png]"));
+    expect(r.errors).toEqual([]);
+    expect(run(test("[planche.png, null]")).errors).toEqual([]);
+  });
+
+  it("nombre d'images différent du nombre de paliers", () => {
+    expect(run(test("[planche.png]")).errors).toEqual([
+      expect.stringContaining("data/reperes/t.md : 1 image pour 2 paliers"),
+    ]);
+    expect(run(test("[planche.png, pont-2.png, x.png]")).errors).toEqual([
+      expect.stringContaining("3 images pour 2 paliers"),
+    ]);
+  });
+
+  it("image introuvable : le message nomme l'image", () => {
+    const errors = run(test("[planche.png, absente.png]")).errors;
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("data/reperes/t.md");
+    expect(errors[0]).toContain("absente.png");
+  });
+
+  it("testsUsing : libellés des tests dont une image est à l'exercice", () => {
+    const { studio } = run(test("[planche.png, null]"));
+    expect(testsUsing(studio, "planche")).toEqual(["Mon test"]);
+    expect(testsUsing(studio, "pont")).toEqual([]);
   });
 });

@@ -7,6 +7,8 @@ how:
 paliers: [20, 30, 45, 60, 90]
 every: 2
 order: 1
+part: force
+question: Combien de temps tiens-tu la planche ?
 movements: [tronc-face]
 decides: En hausse, une variante plus dure plutôt que plus long ; sinon on garde la même.
 ---

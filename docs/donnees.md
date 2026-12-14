@@ -271,6 +271,9 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `decides` | ce que le résultat change, en une phrase (facultatif) ; montrée au téléphone le jour du relevé |
 | `movements` | gestes de renfo mesurés (facultatif), mêmes valeurs que `movement` du catalogue |
 | `objectifs` | `id` d'objectifs du profil servis (facultatif) ; vérifiés par `coach:check`, jamais dans le bundle |
+| `part` | rangement dans Mes tests : `force`, `geste`, `souplesse` ou `mesure` (facultatif ; absent : `mesure`) |
+| `images` | une par palier, même nombre que `paliers` (facultatif) : nom d'un PNG du catalogue (public ou privé), ou `null` pour un palier sans image ; une image introuvable ou un nombre faux arrête la compilation, et un exercice dont une image sert un test ne peut pas être supprimé |
+| `question` | titre de l'écran du bilan (facultatif ; absent : `label`) |
 
 ## Objectifs (`data/profil/objectifs.md`)
 

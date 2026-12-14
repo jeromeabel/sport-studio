@@ -65,6 +65,16 @@ export function usedBy(studio: Studio, slug: string): string[] {
     .map((s) => s.slug);
 }
 
+/** Libellés des tests dont une image est une posture de l'exercice. */
+export function testsUsing(studio: Studio, slug: string): string[] {
+  const images = new Set(
+    studio.exercises.find((e) => e.slug === slug)?.postures.map((p) => p.image),
+  );
+  return (studio.reperes ?? [])
+    .filter((r) => r.images?.some((i) => i !== null && images.has(i)))
+    .map((r) => r.label);
+}
+
 /** Lit chaque note selon son dossier, puis contrôle placement, doublons, images et références. */
 export function checkStudio(files: StudioFiles): { studio: Studio; errors: string[] } {
   const errors: string[] = [];
@@ -155,6 +165,22 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       const r = parseWith(path, text, ProgrammeFrontmatter);
       if (!r.ok) errors.push(...r.errors);
       else studio.programmes.push({ ...r.value.data, slug, notes: r.value.body });
+    }
+  }
+
+  for (const r of studio.reperes ?? []) {
+    if (!r.images) continue;
+    const at = `data/reperes/${r.slug}.md : `;
+    if (r.images.length !== r.paliers.length) {
+      const n = r.images.length;
+      errors.push(
+        `${at}${n} image${n > 1 ? "s" : ""} pour ${r.paliers.length} palier${r.paliers.length > 1 ? "s" : ""}`,
+      );
+    }
+    for (const [i, image] of r.images.entries()) {
+      if (image !== null && !imageOwners.has(image)) {
+        errors.push(`${at}images.${i} : « ${image} » introuvable dans le catalogue`);
+      }
     }
   }
 

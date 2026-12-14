@@ -6,4 +6,6 @@ how:
 paliers: [Les genoux, Le milieu des tibias, Les chevilles, Le sol]
 every: 2
 order: 2
+part: souplesse
+images: [gainage-lateral.png, null, gainage-lateral-2.png, gainage-lateral.png]
 ---

@@ -33,7 +33,7 @@ import {
   type Programme,
 } from "../domain/schema.ts";
 import { nextImageName } from "../domain/studio-edit.ts";
-import { checkStudio, usedBy, type StudioFiles } from "../domain/studio.ts";
+import { checkStudio, testsUsing, usedBy, type StudioFiles } from "../domain/studio.ts";
 import { compileToDisk, localDate } from "./compile-disk.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadObjectifs, loadParsedPropositions, loadPropositions } from "./propositions.ts";
@@ -400,6 +400,10 @@ async function deleteNote(root: string, input: Json) {
     const users = usedBy(studio, slug);
     if (users.length > 0) {
       throw new HttpError(422, `exercice utilisé par : ${users.join(", ")}`, { usedBy: users });
+    }
+    const tests = testsUsing(studio, slug);
+    if (tests.length > 0) {
+      throw new HttpError(422, `image utilisée par les tests : ${tests.join(", ")}`);
     }
     const dir = dirname(path);
     const exercise = studio.exercises.find((e) => notePath("exercise", e.slug, e.private) === path);

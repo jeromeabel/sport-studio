@@ -337,3 +337,32 @@ it("BundleSchema : date de conseil non ISO refusée", () => {
   const r = BundleSchema.safeParse({ ...bundleFixture, conseils: [c] });
   expect(r.success).toBe(false);
 });
+
+describe("images des tests", () => {
+  const NOTE =
+    "---\nlabel: Mon test\nkind: palier\npaliers: [a, b]\nimages: [solo.png, planche.png]\n---\n";
+  const exo = (slug: string, priv: boolean) =>
+    `---\nname: ${slug}\ntype: renfo\npostures: [{ image: ${slug}.png, label: P }]\nprivate: ${priv}\n---\n`;
+  const files = {
+    notes: [
+      { path: "data/catalogue/solo.md", text: exo("solo", true) },
+      { path: "catalogue/planche.md", text: exo("planche", false) },
+      { path: "data/reperes/t.md", text: NOTE },
+    ],
+    images: new Set(["data/catalogue/solo.png", "catalogue/planche.png"]),
+  };
+
+  it("images ajoutées aux postures, sans double, et références au format du bundle", () => {
+    const { studio, errors } = checkStudio(files);
+    expect(errors).toEqual([]);
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    expect(r.postures).toEqual({
+      "postures/solo.png": "data/catalogue/solo.png",
+      "postures/planche.png": "catalogue/planche.png",
+    });
+    expect(parse(r.files, "reperes.json")).toMatchObject([
+      { images: ["postures/solo.png", "postures/planche.png"] },
+    ]);
+  });
+});

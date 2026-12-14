@@ -174,3 +174,39 @@ describe("summarize", () => {
     expect(s.text).toBe("0 exercice, 1 séance, aucun programme");
   });
 });
+
+describe("readBundle : images des tests", () => {
+  const repere = {
+    slug: "t",
+    label: "T",
+    kind: "palier" as const,
+    how: [],
+    every: 1,
+    order: 1,
+    paliers: ["a", "b"],
+    images: ["postures/seule.png", null],
+  };
+  const files = {
+    ...validFiles,
+    "reperes.json": json([repere]),
+    "postures/seule.png": PNG,
+  };
+
+  test("image qui ne sert qu'à un test : chargée", () => {
+    const r = readBundle(zipOf(files));
+    expect(r.ok && Object.keys(r.postures).sort()).toEqual([
+      "postures/pompe.png",
+      "postures/seule.png",
+    ]);
+  });
+
+  test("image absente du fichier : erreur qui la nomme", () => {
+    const r = readBundle(zipOf(omit(files, "postures/seule.png")));
+    expect(!r.ok && r.errors.join()).toContain("postures/seule.png");
+  });
+
+  test("ancien bundle sans les champs : lu", () => {
+    const old = { ...repere, images: undefined };
+    expect(readBundle(zipOf({ ...validFiles, "reperes.json": json([old]) })).ok).toBe(true);
+  });
+});
