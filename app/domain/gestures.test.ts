@@ -6,8 +6,12 @@ import {
   dropEntry,
   moveEntry,
   firstFreeDay,
+  dayNoteEntry,
+  dayNoteOf,
+  noteTarget,
   pauseCount,
   planReplacementEntry,
+  withImprevuNote,
   withNote,
 } from "./gestures.ts";
 import {
@@ -213,5 +217,56 @@ describe("pauses", () => {
       activityEntry({ date: LUN, label: "pause", now: NOW }),
     ];
     expect(pauseCount(entries, LUN, "pause")).toBe(2);
+  });
+});
+
+describe("noteTarget", () => {
+  const done = SeanceEntry.parse({
+    kind: "seance",
+    id: "s-2026-11-23-renfo",
+    date: "2026-11-23",
+    startedAt: "2026-11-23T10:00:00.000Z",
+    seance: "renfo",
+    durationSec: 600,
+    note: "",
+    steps: [],
+  });
+  const stopped = { ...done, status: "stopped" as const, plannedSteps: 3 };
+  const act = ActivityEntry.parse({
+    kind: "activity",
+    id: "a-2026-11-23-velo",
+    date: "2026-11-23",
+    activity: "velo",
+    label: "Vélo",
+    updatedAt: "2026-11-23T18:00:00.000Z",
+  });
+  const drop = dropEntry({ date: "2026-11-23", seance: "renfo", now: "2026-11-23T08:00:00.000Z" });
+  const date = "2026-11-23";
+
+  test("séance faite, arrêtée ou activité : son entrée", () => {
+    expect(noteTarget({ date, entry: done })).toEqual({ kind: "entry", entry: done });
+    expect(noteTarget({ date, entry: stopped })).toEqual({ kind: "entry", entry: stopped });
+    expect(noteTarget({ date, entry: act })).toEqual({ kind: "entry", entry: act });
+  });
+  test("imprévu qui porte déjà une note : l'imprévu", () => {
+    const noted = withImprevuNote(drop, "trop de vent", "2026-11-23T09:00:00.000Z");
+    expect(noteTarget({ date, imprevu: noted })).toEqual({ kind: "imprevu", entry: noted });
+  });
+  test("imprévu sans note, ou rien : la note du jour", () => {
+    expect(noteTarget({ date, imprevu: drop })).toEqual({ kind: "day", date });
+    expect(noteTarget({ date })).toEqual({ kind: "day", date });
+  });
+});
+
+describe("dayNoteOf", () => {
+  test("la note du jour parmi les entrées, absente sinon", () => {
+    const n = dayNoteEntry({ date: "2026-11-23", text: "mot", now: "2026-11-23T20:00:00.000Z" });
+    expect(dayNoteOf([n], "2026-11-23")).toEqual(n);
+    expect(dayNoteOf([n], "2026-11-24")).toBeUndefined();
+    expect(dayNoteOf([], "2026-11-23")).toBeUndefined();
+  });
+  test("une note effacée ne compte pas", () => {
+    const gone = dayNoteEntry({ date: "2026-11-23", text: "", now: "2026-11-23T20:00:00.000Z" });
+    expect(dayNoteOf([gone], "2026-11-23")).toBeUndefined();
   });
 });

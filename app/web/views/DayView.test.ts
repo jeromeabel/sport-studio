@@ -528,9 +528,8 @@ describe("DayView", () => {
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
   });
 
-  test("jour passé prévu, pas fait : la note crée un « Pas faite » qui la porte, puis se modifie", async () => {
-    const { w, store } = await mountDay("2026-11-30");
-    const write = async (text: string) => {
+  describe("carnet de la carte", () => {
+    const write = async (w: VueWrapper, text: string) => {
       await w.get("[data-testid=card-note]").trigger("click");
       await flushPromises();
       const sheet = document.querySelector("[data-testid=note-sheet]")!;
@@ -543,23 +542,97 @@ describe("DayView", () => {
         .click();
       await flushPromises();
     };
-    expect(w.get("[data-testid=card-note]").text()).toBe("Ajouter une note");
-    await write("trop de vent");
-    await vi.waitFor(() => expect(store.journal).toHaveLength(1));
-    expect(store.journal[0]).toMatchObject({
-      kind: "imprevu",
-      choice: "dropped",
+    const dayNote = (text: string): JournalEntry => ({
+      kind: "note",
+      id: "note-2026-11-30",
       date: "2026-11-30",
-      seance: "renfo",
-      note: "trop de vent",
+      text,
+      updatedAt: "2026-11-30T20:00:00.000Z",
     });
-    await flushPromises();
-    expect(card(w).attributes("data-state")).toBe("dropped");
-    expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);
-    expect(w.get("[data-testid=card-note]").text()).toBe("Modifier la note");
-    await write("");
-    await vi.waitFor(() => expect(store.journal[0]).not.toHaveProperty("note"));
-    expect(store.journal).toHaveLength(1);
+
+    test("jour passé prévu, pas fait : la note du jour s'écrit, sans imprévu, la carte reste à faire", async () => {
+      const { w, store } = await mountDay("2026-11-30");
+      expect(w.get("[data-testid=card-note]").text()).toBe("Ajouter une note");
+      const state = card(w).attributes("data-state");
+      await write(w, "trop de vent");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect(store.journal[0]).toMatchObject({
+        kind: "note",
+        id: "note-2026-11-30",
+        date: "2026-11-30",
+        text: "trop de vent",
+      });
+      await flushPromises();
+      expect(store.journal.some((e) => e.kind === "imprevu")).toBe(false);
+      expect(card(w).attributes("data-state")).toBe(state);
+      expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);
+      expect(w.get("[data-testid=card-note]").text()).toBe("Modifier la note");
+    });
+
+    test("vider la note du jour éteint le point et efface l'entrée", async () => {
+      const { w, store } = await mountDay("2026-11-30", [dayNote("trop de vent")]);
+      expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);
+      await write(w, "");
+      await vi.waitFor(() => expect(store.journal).toHaveLength(0));
+      expect(w.find("[data-testid=card-note-dot]").exists()).toBe(false);
+      const all = await store.exportEntries();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({ kind: "note", id: "note-2026-11-30", removed: true });
+    });
+
+    test("note vide sur un jour sans note : rien n'est écrit", async () => {
+      const { w, store } = await mountDay("2026-11-30");
+      await write(w, "");
+      expect(await store.exportEntries()).toHaveLength(0);
+    });
+
+    test("séance faite et note du jour : point allumé, note du jour en texte, la feuille écrit la séance", async () => {
+      const { w, store } = await mountDay("2026-11-30", [
+        seanceEntry("2026-11-30", "renfo"),
+        dayNote("jambes lourdes"),
+      ]);
+      expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);
+      await w.get("[data-testid=card-note]").trigger("click");
+      await flushPromises();
+      const sheet = document.querySelector("[data-testid=note-sheet]")!;
+      expect(sheet.querySelector("[data-testid=note-day]")?.textContent).toContain(
+        "jambes lourdes",
+      );
+      expect(sheet.querySelector("textarea")!.value).toBe("");
+      const area = sheet.querySelector("textarea")!;
+      area.value = "bien passée";
+      area.dispatchEvent(new Event("input"));
+      [...sheet.querySelectorAll("button")]
+        .find((b) => b.textContent?.trim() === "Enregistrer")!
+        .click();
+      await flushPromises();
+      await vi.waitFor(() =>
+        expect(store.journal.find((e) => e.kind === "seance")).toMatchObject({
+          note: "bien passée",
+        }),
+      );
+      expect(store.journal.find((e) => e.kind === "note")).toMatchObject({
+        text: "jambes lourdes",
+      });
+    });
+
+    test("ancien imprévu avec note : toujours modifiable, sans note du jour créée", async () => {
+      const old: JournalEntry = {
+        kind: "imprevu",
+        id: "imprevu-2026-11-30-renfo",
+        date: "2026-11-30",
+        seance: "renfo",
+        choice: "dropped",
+        note: "trop de vent",
+        updatedAt: "2026-11-30T08:00:00.000Z",
+      } as JournalEntry;
+      const { w, store } = await mountDay("2026-11-30", [old]);
+      expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);
+      await write(w, "");
+      await vi.waitFor(() => expect(store.journal[0]).not.toHaveProperty("note"));
+      expect(store.journal).toHaveLength(1);
+      expect(store.journal[0]!.kind).toBe("imprevu");
+    });
   });
 
   test("« Petits plus » : la séance daily y est, avec son lien", async () => {

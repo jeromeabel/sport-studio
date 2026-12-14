@@ -17,6 +17,8 @@ const props = defineProps<{
   offerSkip?: boolean;
   /** Séance pas faite : pas de douleur à noter. */
   hidePain?: boolean;
+  /** Note du jour, en texte, quand la feuille écrit une autre note. */
+  dayNote?: string;
   /** Écarts de forme de l'exercice : un tap les écrit dans la note. */
   gaps?: string[];
 }>();
@@ -77,6 +79,10 @@ function saveAndSkip(): void {
             <Check v-if="hasGap(text, g)" aria-hidden="true" />{{ g }}
           </Button>
         </div>
+      </div>
+      <div v-if="dayNote" data-testid="note-day" class="flex flex-col gap-1">
+        <p class="section-label">Note du jour</p>
+        <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
       </div>
       <label class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>

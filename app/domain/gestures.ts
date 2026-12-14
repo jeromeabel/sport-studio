@@ -152,3 +152,25 @@ export function dayNoteEntry(a: { date: string; text: string; now: string }): No
 export function markRemoved<T extends NoteEntry | ReleveEntry>(entry: T, now: string): T {
   return { ...entry, removed: true, updatedAt: now };
 }
+
+export type NoteTarget =
+  | { kind: "entry"; entry: SeanceEntry | ActivityEntry }
+  | { kind: "imprevu"; entry: ImprevuEntry }
+  | { kind: "day"; date: string };
+
+/** Où va la note du carnet : ce qui a été fait, un imprévu déjà annoté, sinon le jour. */
+export function noteTarget(a: {
+  date: string;
+  entry?: SeanceEntry | ActivityEntry;
+  imprevu?: ImprevuEntry;
+}): NoteTarget {
+  if (a.entry) return { kind: "entry", entry: a.entry };
+  if (a.imprevu?.note) return { kind: "imprevu", entry: a.imprevu };
+  return { kind: "day", date: a.date };
+}
+
+export function dayNoteOf(entries: readonly JournalEntry[], date: string): NoteEntry | undefined {
+  const id = dayNoteId(date);
+  const e = entries.find((x) => x.kind === "note" && x.id === id && !x.removed);
+  return e?.kind === "note" ? e : undefined;
+}

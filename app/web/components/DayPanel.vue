@@ -9,6 +9,9 @@ import {
   firstFreeDay,
   moveEntry,
   withImprevuNote,
+  dayNoteEntry,
+  dayNoteOf,
+  noteTarget,
   withNote,
 } from "../../domain/gestures";
 import {
@@ -455,33 +458,42 @@ const cardImprevu = computed(() => {
   const e = entryById(c.imprevuId);
   return e?.kind === "imprevu" ? e : undefined;
 });
-const cardNote = computed(() => {
+const target = computed(() => {
   const e = cardEntry.value;
-  if (e?.kind === "seance" || e?.kind === "activity") return e.note || undefined;
-  return cardImprevu.value?.note;
+  return noteTarget({
+    date: props.date,
+    ...((e?.kind === "seance" || e?.kind === "activity") && { entry: e }),
+    ...(cardImprevu.value && { imprevu: cardImprevu.value }),
+  });
 });
+const dayNote = computed(() => dayNoteOf(store.journal, props.date)?.text);
+/** Note du carnet : celle de sa cible ; le point s'allume aussi pour la note du jour. */
+const targetNote = computed(() => {
+  const t = target.value;
+  return t.kind === "day" ? dayNote.value : t.entry.note || undefined;
+});
+const cardNote = computed(() => targetNote.value || dayNote.value);
+/** Note du jour montrée en texte quand la feuille en écrit une autre. */
+const otherDayNote = computed(() => (target.value.kind === "day" ? undefined : dayNote.value));
 const dayNoteOpen = ref(false);
 
 function onNote(): void {
-  const e = cardEntry.value;
-  if (e?.kind === "seance" || e?.kind === "activity") noteEntry.value = e;
+  const t = target.value;
+  if (t.kind === "entry") noteEntry.value = t.entry;
   else dayNoteOpen.value = true;
 }
 
-/** Note d'une séance pas faite : portée par son imprévu, créé (« Pas faite ») s'il n'y en a pas. */
+/** Note d'un imprévu qui en porte déjà une, sinon note du jour ; jamais un nouvel imprévu. */
 function saveDayNote(n: { note: string }): void {
-  const c = card.value;
-  const known = cardImprevu.value && toRaw(cardImprevu.value);
-  if (known) {
+  const t = target.value;
+  if (t.kind === "imprevu") {
+    const known = toRaw(t.entry);
     void once(() => store.addEntry(withImprevuNote(known, n.note, now())));
     return;
   }
-  // Séance choisie à la place d'une autre : l'imprévu vise la séance prévue par le programme.
-  const slug = mainSlug.value;
-  if (c.state !== "planned" || slug === undefined || n.note === "") return;
-  void once(() =>
-    store.addEntry(withImprevuNote(dropEntry({ ...ctx(slug), now: now() }), n.note, now())),
-  );
+  if (n.note === "" && dayNote.value === undefined) return;
+  const entry = dayNoteEntry({ date: props.date, text: n.note, now: now() });
+  void once(() => store.saveEntries([entry]));
 }
 
 function saveSeanceNote(n: { note: string; pain?: number }): void {
@@ -674,9 +686,16 @@ function onUndoDeclared(): void {
       v-model:open="noteOpen"
       :note="seanceNote?.note ?? ''"
       :pain="seanceNote?.pain"
+      :day-note="otherDayNote"
       @save="saveSeanceNote"
     />
-    <NoteSheet v-model:open="dayNoteOpen" :note="cardNote ?? ''" hide-pain @save="saveDayNote" />
+    <NoteSheet
+      v-model:open="dayNoteOpen"
+      :note="targetNote ?? ''"
+      :day-note="otherDayNote"
+      hide-pain
+      @save="saveDayNote"
+    />
     <ActivitySheet
       v-model:open="activityOpen"
       editing
