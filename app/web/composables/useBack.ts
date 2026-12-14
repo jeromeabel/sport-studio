@@ -19,8 +19,8 @@ export function parentOf(
   today: string,
 ): RouteLocationRaw {
   switch (route.name) {
-    case "day":
-      return { name: "calendar" };
+    case "tests":
+      return { name: "suivi" };
     case "entry":
       return { name: "day", params: { date: String(route.params.date) } };
     case "seance":
@@ -37,8 +37,9 @@ export function parentOf(
 
 const LABELS: Record<string, string> = {
   home: "Accueil",
-  calendar: "Calendrier",
-  seances: "Exercices",
+  suivi: "Suivi",
+  tests: "Mes tests",
+  seances: "Séances",
   programme: "Programme",
   settings: "Paramètres",
   seance: "Séance",

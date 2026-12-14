@@ -1,6 +1,6 @@
 import type { Bundle } from "./bundle.ts";
 import type { Adjustment } from "./dose-view.ts";
-import { cardSummary, dayCard, type CardSubject, type DayCard } from "./day-card.ts";
+import { dayCard, type CardSubject, type DayCard } from "./day-card.ts";
 import { isHeldDay } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
 import { MONTHS_FR } from "./print.ts";
@@ -221,50 +221,4 @@ export function calendarMonth(a: CalInput, asked?: string): CalMonth {
     next: month < max ? shiftMonth(month, 1) : null,
     weeks,
   };
-}
-
-export type ListRow = { date: string; title: string; sub: string; subject: MarkSubject | null };
-
-/**
- * Listes du calendrier. Sans `month` (ou au mois courant) : « À venir » = les 13 jours après
- * aujourd'hui, « Fait » = tout le passé de la plage. Mois passé : rien à venir, « Fait » de ce mois
- * seul. Mois à venir : rien de fait, les jours prévus de ce mois.
- */
-export function calendarList(
-  a: CalInput,
-  month?: string,
-): {
-  upcoming: ListRow[];
-  today: ListRow | null;
-  done: ListRow[];
-} {
-  /** Ligne d'un jour si sa marque est `want` (aujourd'hui : toute marque) ; une seule `dayCell`. */
-  const row = (date: string, want?: Mark): ListRow | null => {
-    const c = dayCell(a, date);
-    if (want !== undefined && c.mark !== want) return null;
-    if (c.card.state === "empty") {
-      const line = c.held ? dayDone({ date, entries: a.entries, bundle: a.bundle })[0] : undefined;
-      return line ? { date, title: line.title, sub: line.sub, subject: line.subject } : null;
-    }
-    const s = "subject" in c.card ? c.card.subject : undefined;
-    const title = !s ? "" : s.kind === "seance" ? s.title : s.label;
-    return { date, title, sub: cardSummary(c.card), subject: c.subject };
-  };
-  const rows = (dates: string[], want: Mark): ListRow[] =>
-    dates.map((d) => row(d, want)).filter((r): r is ListRow => r !== null);
-  const current = a.today.slice(0, 7);
-  if (month !== undefined && month !== current) {
-    const days: string[] = [];
-    const end = addDays(`${shiftMonth(month, 1)}-01`, -1);
-    for (let d = `${month}-01`; d <= end; d = addDays(d, 1)) days.push(d);
-    return month < current
-      ? { upcoming: [], today: null, done: rows(days.reverse(), "done") }
-      : { upcoming: rows(days, "planned"), today: null, done: [] };
-  }
-  const upcoming: string[] = [];
-  for (let i = 1; i <= 13; i++) upcoming.push(addDays(a.today, i));
-  const { from } = calendarRange(a);
-  const done: string[] = [];
-  for (let date = addDays(a.today, -1); date >= from; date = addDays(date, -1)) done.push(date);
-  return { upcoming: rows(upcoming, "planned"), today: row(a.today), done: rows(done, "done") };
 }

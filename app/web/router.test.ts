@@ -18,3 +18,10 @@ test("/donnees?shared=abc redirige vers /parametres?shared=abc", async () => {
   expect(router.currentRoute.value.fullPath).toBe("/parametres?shared=abc");
   expect(router.currentRoute.value.name).toBe("settings");
 });
+
+test("le mois demandé suit /calendrier vers /suivi", async () => {
+  const router = makeRouter(createMemoryHistory());
+  await router.push("/calendrier?mois=2026-11");
+  expect(router.currentRoute.value.name).toBe("suivi");
+  expect(router.currentRoute.value.query.mois).toBe("2026-11");
+});

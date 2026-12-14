@@ -26,7 +26,7 @@ test("lien nommé, titre, sous-titre, contenu ; fallback sans historique", async
   });
   await flushPromises();
   const back = w.get("[data-testid=back]");
-  expect(back.text()).toBe("Exercices"); // lot 14a : la page des séances est l'onglet « Exercices »
+  expect(back.text()).toBe("Séances"); // lot 17a : l'onglet de la page des séances
   expect(back.classes()).toContain("size-12"); // lot 14d : bouton d'icône de 48 px, libellé en sr-only
   expect(back.get("span").classes()).toContain("sr-only");
   expect(back.classes()).not.toContain("underline");

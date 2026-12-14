@@ -1,21 +1,28 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink, useRoute } from "vue-router";
-import { Dumbbell, House, Settings } from "@lucide/vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { previous } from "@/composables/useBack";
+import { CalendarCheck, Dumbbell, House, Settings } from "@lucide/vue";
 
 /**
- * Navigation du bas (lot 14a) : les trois pages de premier niveau. Rendue par `App.vue` sur les
+ * Navigation du bas (lot 14a) : les quatre pages de premier niveau. Rendue par `App.vue` sur les
  * routes `meta.nav` seulement, jamais sur une page de détail ni sur un écran immersif.
  */
 const TABS = [
   { name: "home", label: "Accueil", icon: House },
-  { name: "seances", label: "Exercices", icon: Dumbbell },
+  { name: "seances", label: "Séances", icon: Dumbbell },
+  { name: "suivi", label: "Suivi", icon: CalendarCheck },
   { name: "settings", label: "Paramètres", icon: Settings },
 ] as const;
 
 const route = useRoute();
-/** Un jour passé ou à venir se lit comme l'accueil : même onglet. */
-const current = computed(() => (route.name === "day" ? "home" : route.name));
+const router = useRouter();
+/** Un jour passé ou à venir se lit comme l'accueil, sauf s'il est ouvert depuis Suivi. */
+const current = computed(() => {
+  if (route.name !== "day") return route.name;
+  void route.fullPath;
+  return previous(router)?.startsWith("/suivi") ? "suivi" : "home";
+});
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 import { createRouter, type Router, type RouterHistory } from "vue-router";
 import HomeView from "@/views/HomeView.vue";
 import DayView from "@/views/DayView.vue";
-import CalendarView from "@/views/CalendarView.vue";
+import SuiviView from "@/views/SuiviView.vue";
 import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
 import ReperesView from "@/views/ReperesView.vue";
@@ -24,7 +24,7 @@ export function makeRouter(history: RouterHistory): Router {
   const router = createRouter({
     history,
     // Une nouvelle page s'ouvre en haut ; un retour retrouve sa place ; la même page (mois du
-    // calendrier, filtre) ne bouge pas.
+    // de Suivi, filtre) ne bouge pas.
     scrollBehavior: (to, from, saved) =>
       saved ?? (to.path === from.path ? false : { left: 0, top: 0 }),
     routes: [
@@ -44,14 +44,17 @@ export function makeRouter(history: RouterHistory): Router {
         meta: { nav: true },
       },
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
-      { path: "/calendrier", name: "calendar", component: CalendarView },
+      { path: "/suivi", name: "suivi", component: SuiviView, meta: { nav: true } },
+      { path: "/suivi/tests", name: "tests", component: ReperesView },
+      // Le calendrier est devenu la page Suivi : le mois demandé (`?mois=`) suit.
+      { path: "/calendrier", redirect: (to) => ({ name: "suivi", query: to.query }) },
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/exercices", name: "seances", component: SeancesView, meta: { nav: true } },
       { path: "/seances", redirect: { name: "seances" } },
       { path: "/exercice/:slug", name: "exercice", component: ExerciceView },
       { path: "/programme", name: "programme", component: ProgrammeView },
-      { path: "/reperes", name: "reperes", component: ReperesView },
-      { path: "/journal", redirect: { name: "calendar" } },
+      { path: "/reperes", redirect: { name: "tests" } },
+      { path: "/journal", redirect: { name: "suivi" } },
       { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
       // Lots 14d et 15 : réglages, impression et données tiennent dans l'écran Paramètres.
       { path: "/parametres/reglages", redirect: { name: "settings" } },

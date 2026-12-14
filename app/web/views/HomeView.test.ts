@@ -158,10 +158,10 @@ describe("HomeView", () => {
     }
   });
 
-  // Lot 14a : la date n'est plus un lien souligné à chevron ; « Aujourd'hui » en surtitre, la date
-  // au palier Headline, et un bouton d'icône de 48 px (« Calendrier ») ouvre le calendrier.
-  test("en-tête : « Aujourd'hui », « Lundi 23 novembre » en titre, bouton d'icône Calendrier", async () => {
-    const { w, router } = await mountHome({ today: "2026-11-23" });
+  // « Aujourd'hui » en surtitre, la date au palier Headline ; plus de bouton « Calendrier » (lot 17a :
+  // l'onglet Suivi le remplace).
+  test("en-tête : « Aujourd'hui », « Lundi 23 novembre » en titre, sans bouton Calendrier", async () => {
+    const { w } = await mountHome({ today: "2026-11-23" });
     const head = w.get("[data-testid=home-head]");
     expect(head.text()).toContain("Aujourd'hui");
     const date = w.get("[data-testid=today-date]");
@@ -169,19 +169,11 @@ describe("HomeView", () => {
     expect(date.classes()).toEqual(expect.arrayContaining(["text-xl", "font-bold"]));
     expect(date.classes()).not.toContain("underline");
     expect(date.find("svg").exists()).toBe(false);
-    const link = w.get("[data-testid=month]");
-    expect(link.attributes("aria-label")).toBe("Calendrier");
-    expect(link.text()).toBe("");
-    expect(link.classes()).toEqual(
-      expect.arrayContaining(["size-12", "border", "border-border-strong"]),
-    );
-    expect(link.find("svg").exists()).toBe(true);
+    expect(w.find("[data-testid=month]").exists()).toBe(false);
     expect(w.text()).not.toContain("lundi 23");
-    await link.trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("calendar"));
   });
 
-  test("date longue (« Mercredi 30 septembre ») : une seule ligne, mois abrégé, bouton fixe en haut", async () => {
+  test("date longue (« Mercredi 30 septembre ») : une seule ligne, mois abrégé", async () => {
     const { w } = await mountHome({ today: "2026-09-30" });
     const date = w.get("[data-testid=today-date]");
     expect(date.text()).toBe("Mercredi 30 sept.");
@@ -191,9 +183,6 @@ describe("HomeView", () => {
       expect(date.classes()).not.toContain(c);
     expect(date.element.parentElement!.classList.contains("min-w-0")).toBe(true);
     expect(w.get("[data-testid=home-head]").classes()).toContain("items-start");
-    const link = w.get("[data-testid=month]");
-    expect(link.classes()).toEqual(expect.arrayContaining(["size-12", "shrink-0"]));
-    expect(link.attributes("aria-label")).toBe("Calendrier");
   });
 
   test("accueil du jour : mois, date, une carte, un seul bouton plein, gestes et pied", async () => {
@@ -807,17 +796,6 @@ describe("HomeView", () => {
       await w.get("[data-testid=day-lun]").trigger("click");
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("day"));
       expect(router.currentRoute.value.params.date).toBe("2026-11-02");
-    });
-
-    test("le mois en tête ouvre /calendrier", async () => {
-      const { w, router } = await mountHome({ today: "2026-11-04" });
-      await w.get("[data-testid=month]").trigger("click");
-      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
-    });
-
-    test("le lien du mois porte ?mois=AAAA-MM", async () => {
-      const { w } = await mountHome({ today: "2026-11-04" });
-      expect(w.get("[data-testid=month]").attributes("href")).toBe("/calendrier?mois=2026-11");
     });
 
     test("jour changé, appli ouverte : la carte suit le nouveau jour", async () => {

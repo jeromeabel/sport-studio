@@ -97,7 +97,7 @@
     },
     {
       "name": "Calendrier",
-      "route": "/calendrier",
+      "route": "/suivi",
       "capture": "calendrier",
       "figma": { "sombre": "146:2228", "clair": "162:5256" },
       "status": "livré",
@@ -201,7 +201,7 @@
     },
     {
       "name": "Mes repères",
-      "route": "/reperes",
+      "route": "/suivi/tests",
       "capture": "reperes",
       "figma": { "sombre": "162:2316", "clair": "162:5783" },
       "status": "livré",
@@ -209,7 +209,7 @@
     },
     {
       "name": "Mes repères — après",
-      "route": "/reperes",
+      "route": "/suivi/tests",
       "capture": "reperes-apres",
       "figma": { "sombre": "184:3485", "clair": "184:3671" },
       "status": "livré",
@@ -217,7 +217,7 @@
     },
     {
       "name": "Noter un repère",
-      "route": "/reperes",
+      "route": "/suivi/tests",
       "capture": "repere-noter",
       "figma": { "sombre": "162:2429", "clair": "162:5800" },
       "status": "livré",
@@ -225,7 +225,7 @@
     },
     {
       "name": "Nouveau palier",
-      "route": "/reperes",
+      "route": "/suivi/tests",
       "capture": "repere-palier",
       "figma": { "sombre": "162:2585", "clair": "162:5852" },
       "status": "livré",

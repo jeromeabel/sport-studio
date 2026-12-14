@@ -6,11 +6,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
+import { releveEntry, type Repere } from "../../domain/reperes";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
-import CalendarView from "./CalendarView.vue";
+import SuiviView from "./SuiviView.vue";
 
 /** Programme de 4 semaines depuis le lundi 2026-11-30 : lun Renfo, mer Marche, jeu Renfo. */
 const bundle: Bundle = {
@@ -30,6 +31,17 @@ const bundle: Bundle = {
 };
 
 const TODAY = "2026-12-02"; // mercredi, semaine 1
+
+const pompes: Repere = {
+  slug: "pompes",
+  kind: "nombre",
+  label: "Pompes",
+  how: ["Après un échauffement."],
+  paliers: [5, 10, 15],
+  every: 1,
+  order: 1,
+};
+const withTests: Bundle = { ...bundle, reperes: [pompes] };
 
 const renfo = (date: string): JournalEntry =>
   ({
@@ -77,9 +89,9 @@ async function mountCal(opts: { b?: Bundle; journal?: JournalEntry[]; path?: str
   const store = useAppStore();
   await store.load();
   const router = makeRouter(createMemoryHistory());
-  await router.push(opts.path ?? "/calendrier");
+  await router.push(opts.path ?? "/suivi");
   await router.isReady();
-  const w = mount(CalendarView, { global: { plugins: [router] }, attachTo: document.body });
+  const w = mount(SuiviView, { global: { plugins: [router] }, attachTo: document.body });
   await flushPromises();
   return { w, store, router };
 }
@@ -96,42 +108,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("CalendarView", () => {
-  test("titre « Calendrier »", async () => {
+describe("SuiviView", () => {
+  test("titre « Suivi », premier niveau : pas de retour", async () => {
     const { w } = await mountCal();
-    expect(w.get("h1").text()).toBe("Calendrier");
+    expect(w.get("h1").text()).toBe("Suivi");
+    expect(w.find("[data-testid=back]").exists()).toBe(false);
   });
 
-  // Lot 14d : plus de bascule Mois / Liste ni de vue mémorisée, une seule page.
-  test("une seule page : pas de bascule Mois / Liste, `?vue=liste` sans effet", async () => {
-    localStorage.setItem("calendrier-vue", "liste");
-    const { w } = await mountCal({ path: "/calendrier?vue=liste" });
-    expect(w.find("[data-testid=seg-mois]").exists()).toBe(false);
-    expect(w.find("[data-testid=seg-liste]").exists()).toBe(false);
-    expect(w.findAll("[data-testid=cal-week]").length).toBeGreaterThan(0);
-    expect(w.find("[data-testid=list-upcoming]").exists()).toBe(true);
-  });
-
-  test("ordre de la page : mois, grille, légende, cap, programme, À venir, Fait", async () => {
-    const { w } = await mountCal();
+  test("ordre de la page : cap, mois, grille, légende, Programme, Mes tests ; aucune liste", async () => {
+    const { w } = await mountCal({ b: withTests });
     const order = w
       .findAll(
-        "[data-testid=week-cap], [data-testid=cal-month], [data-testid=legend], [data-testid=list-upcoming], [data-testid=list-done], [data-testid=held-line], [data-testid=programme-banner]",
+        "[data-testid=week-cap], [data-testid=cal-month], [data-testid=legend], [data-testid=programme-row], [data-testid=tests-row]",
       )
       .map((x) => x.attributes("data-testid"));
-    expect(order).toEqual([
-      "cal-month",
-      "legend",
-      "week-cap",
-      "programme-banner",
-      "list-upcoming",
-      "list-done",
-    ]);
+    expect(order).toEqual(["week-cap", "cal-month", "legend", "programme-row", "tests-row"]);
+    expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
+    expect(w.find("[data-testid=list-done]").exists()).toBe(false);
+    expect(w.find("[data-testid=held-line]").exists()).toBe(false);
   });
 
   test("rangée « Programme » : « Semaine 1 sur 4 · objectif », mène à /programme", async () => {
     const { w, router } = await mountCal();
-    const banner = w.get("[data-testid=programme-banner]");
+    const banner = w.get("[data-testid=programme-row]");
     expect(norm(banner.text())).toContain("Programme");
     expect(norm(banner.text())).toContain("Semaine 1 sur 4 · Régularité");
     expect(banner.attributes("href")).toBe("/programme");
@@ -142,22 +141,52 @@ describe("CalendarView", () => {
 
   test("lien du programme : absent sans programme ; « Terminé » après la fin", async () => {
     const sans = await mountCal({ b: { ...bundle, programme: null } });
-    expect(sans.w.find("[data-testid=programme-banner]").exists()).toBe(false);
+    expect(sans.w.find("[data-testid=programme-row]").exists()).toBe(false);
     sans.w.unmount();
     // Programme de la fixture : fini le 29 novembre. Lot 14d : le lien reste, il dit « Terminé ».
     const fini = await mountCal({ b: bundleFixture });
-    expect(norm(fini.w.get("[data-testid=programme-banner]").text())).toContain("Terminé");
+    expect(norm(fini.w.get("[data-testid=programme-row]").text())).toContain("Terminé");
   });
 
-  test("cap de la semaine : jours tenus sur prévus, mois en second ; pas de ligne en double", async () => {
+  test("cap de la semaine : jours tenus sur prévus, une barre par jour prévu", async () => {
     const { w } = await mountCal();
     const cap = w.get("[data-testid=week-cap]");
     const planned = cap.findAll("[data-testid=cap-segment]").length;
     expect(planned).toBeGreaterThan(1);
     expect(cap.get("[data-testid=cap-title]").text()).toBe(`1 jour tenu sur ${planned} prévus`);
     expect(cap.findAll("[data-held]")).toHaveLength(1);
-    expect(cap.get("[data-testid=cap-month]").text()).toBe("0 jour tenu ce mois");
     expect(cap.find("[data-testid=cap-extra]").exists()).toBe(false);
+  });
+
+  test("jours tenus du mois : ceux du mois affiché, pas du mois en cours", async () => {
+    const { w } = await mountCal();
+    expect(w.get("[data-testid=month-held]").text()).toBe("0 jour tenu"); // le 30 novembre est au mois d'avant
+    await w.get("[data-testid=month-prev]").trigger("click");
+    await vi.waitFor(() => expect(w.get("[data-testid=cal-month]").text()).toBe("Novembre 2026"));
+    expect(w.get("[data-testid=month-held]").text()).toBe("2 jours tenus"); // le vélo du 20 et le 30
+    // Le cap reste celui de la semaine d'aujourd'hui.
+    expect(w.get("[data-testid=cap-title]").text()).toContain("1 jour tenu sur");
+  });
+
+  test("rangée « Mes tests » : « Cette semaine : <test> » s'il y en a un, sinon sans ligne", async () => {
+    const { w, router } = await mountCal({ b: withTests });
+    const row = w.get("[data-testid=tests-row]");
+    expect(norm(row.text())).toBe("Mes testsCette semaine : Pompes");
+    expect(row.attributes("href")).toBe("/suivi/tests");
+    await row.trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("tests"));
+    w.unmount();
+    const fait = await mountCal({
+      b: withTests,
+      journal: [
+        ...JOURNAL,
+        releveEntry({ repere: pompes, date: TODAY, value: 6, now: `${TODAY}T08:00:00.000Z` }),
+      ],
+    });
+    expect(norm(fait.w.get("[data-testid=tests-row]").text())).toBe("Mes tests");
+    fait.w.unmount();
+    const sans = await mountCal();
+    expect(sans.w.find("[data-testid=tests-row]").exists()).toBe(false);
   });
 
   test("cap sans programme : jours tenus seuls, sans barre ; absent à zéro", async () => {
@@ -170,26 +199,23 @@ describe("CalendarView", () => {
     expect(vide.w.find("[data-testid=week-cap]").exists()).toBe(false);
   });
 
-  test("autre mois : « À venir », « Fait » et suivent le mois affiché", async () => {
-    const { w } = await mountCal({ path: "/calendrier?mois=2026-11" });
+  test("autre mois : ni liste ni cap du mois, la semaine reste celle d'aujourd'hui", async () => {
+    const { w } = await mountCal({ path: "/suivi?mois=2026-11" });
     expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
-    const done = w.get("[data-testid=list-done]");
-    expect(done.findAll("[data-testid^=row-2026-11]").length).toBeGreaterThan(0);
-    expect(done.findAll("[data-testid^=row-2026-12]")).toHaveLength(0);
-    expect(w.find("[data-testid=held-line]").exists()).toBe(false);
+    expect(w.find("[data-testid=list-done]").exists()).toBe(false);
+    expect(w.find("[data-testid=week-cap]").exists()).toBe(true);
   });
 
-  test("titre du mois à gauche, ‹ › groupés à droite ; même graisse pour « À venir » et « Fait »", async () => {
+  test("titre du mois à gauche, jours tenus, ‹ › groupés à droite", async () => {
     const { w } = await mountCal();
     const head = w.get("[data-testid=cal-month]").element.parentElement!;
     expect([...head.children].map((c) => c.getAttribute("data-testid"))).toEqual([
       "cal-month",
+      "month-held",
       "month-prev",
       "month-next",
     ]);
     expect(w.get("[data-testid=cal-month]").classes()).not.toContain("text-center");
-    for (const t of w.findAll("[data-testid=row-title]"))
-      expect(t.classes()).toContain("font-semibold");
   });
 
   test("grille du mois courant : une ligne par semaine, un seul titre, aujourd'hui aria-current=date", async () => {
@@ -261,7 +287,7 @@ describe("CalendarView", () => {
     expect(w.text()).not.toContain("manqué");
     w.unmount();
     // Vélo hors programme (novembre) : jour tenu → fait.
-    const nov = await mountCal({ path: "/calendrier?mois=2026-11" });
+    const nov = await mountCal({ path: "/suivi?mois=2026-11" });
     const velo = cell(nov.w, "2026-11-20").get("[data-mark]");
     expect(velo.attributes("data-mark")).toBe("done");
     expect(velo.find("svg").exists()).toBe(true);
@@ -276,11 +302,11 @@ describe("CalendarView", () => {
     const { w, router } = await mountCal();
     await cell(w, "2026-11-30").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-11-30"));
-    await router.push("/calendrier");
+    await router.push("/suivi");
     await flushPromises();
     await cell(w, "2026-12-10").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-12-10"));
-    await router.push("/calendrier");
+    await router.push("/suivi");
     await flushPromises();
     await cell(w, TODAY).trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
@@ -297,29 +323,25 @@ describe("CalendarView", () => {
     expect(marks[2]!.classes()).toContain("border-dashed");
   });
 
-  test("retour : place toujours tenue, nommé vers l'accueil", async () => {
-    const { w, router } = await mountCal();
-    const back = w.get("[data-testid=back]");
-    expect(back.text()).toBe("Accueil");
-    expect(back.attributes("href")).toBe("/");
-    await back.trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+  test("lien « Calendrier » retiré de la page", async () => {
+    const { w } = await mountCal();
+    expect(w.text()).not.toContain("Calendrier");
   });
 
   test("?mois=2026-11 (autre mois) : Novembre affiché", async () => {
-    const { w } = await mountCal({ path: "/calendrier?mois=2026-11" });
+    const { w } = await mountCal({ path: "/suivi?mois=2026-11" });
     expect(w.get("[data-testid=cal-month]").attributes("data-month")).toBe("2026-11");
     expect(w.find('[data-testid="cal-2026-11-20"]').exists()).toBe(true);
   });
 
   test("?mois absent de la plage : le mois courant", async () => {
-    const { w } = await mountCal({ path: "/calendrier?mois=2030-01" });
+    const { w } = await mountCal({ path: "/suivi?mois=2030-01" });
     expect(w.get("[data-testid=cal-month]").attributes("data-month")).toBe("2026-12");
   });
 
   test("retour arrière depuis un jour garde le mois affiché", async () => {
-    const { w, router } = await mountCal({ path: "/calendrier?mois=2026-11" });
-    await w.get('[data-testid="row-2026-11-30"]').trigger("click");
+    const { w, router } = await mountCal({ path: "/suivi?mois=2026-11" });
+    await cell(w, "2026-11-30").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/jour/2026-11-30"));
     router.back();
     await vi.waitFor(() => expect(router.currentRoute.value.query.mois).toBe("2026-11"));
@@ -327,105 +349,13 @@ describe("CalendarView", () => {
     expect(w.get("[data-testid=cal-month]").text()).toBe("Novembre 2026");
   });
 
-  test("lignes de la liste : line-clamp-2 sans block", async () => {
-    const { w } = await mountCal();
-    const spans = w.findAll("[data-testid^=list-] span.line-clamp-2");
-    expect(spans.length).toBeGreaterThan(0);
-    for (const s of spans) expect(s.classes()).not.toContain("block");
-  });
-
-  test("sections À venir puis Fait ; aujourd'hui dans la grille ; jamais « manqué »", async () => {
-    const { w, router } = await mountCal();
-    expect(w.findAll("section[data-testid^=list-] h2").map((h) => h.text())).toEqual([
-      "À venir",
-      "Fait",
-    ]);
-    const rows = (section: string) =>
-      w
-        .get(`[data-testid=list-${section}]`)
-        .findAll("[data-testid=row-title]")
-        .map((r) => norm(r.text()));
-    expect(rows("upcoming")[0]).toBe("Jeu 3 · Renfo");
-    // Lot 14d : plus de section « Aujourd'hui » dans la liste, le jour est dans la grille.
-    expect(w.find("[data-testid=list-today]").exists()).toBe(false);
-    // Du plus récent au plus ancien ; mardi 1 (rien) n'apparaît pas.
-    expect(rows("done")).toEqual(["Lun 30 · Renfo", "Ven 20 · Vélo"]);
-    expect(w.find('[data-testid="row-2026-12-01"]').exists()).toBe(false);
-    expect(w.text()).not.toContain("manqué");
-    await cell(w, TODAY).trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
-  });
-
-  /** Renfo les jours donnés, chaque semaine : sur les 13 jours de la liste, de quoi remplir « À venir ». */
-  const joursBundle = (days: ("lun" | "mar" | "mer" | "jeu" | "ven" | "sam")[]): Bundle => ({
-    ...bundle,
-    programme: {
-      ...programmeFixture,
-      start: "2026-11-30",
-      schedule: programmeFixture.schedule.map((w) => ({
-        ...w,
-        days: Object.fromEntries(
-          days.map((d) => [d, { items: [{ seance: "renfo", main: true }] }]),
-        ),
-      })),
-    },
-  });
-  const upcomingRows = (w: VueWrapper) =>
-    w.get("[data-testid=list-upcoming]").findAll("[data-testid=row-title]");
-  const more = (w: VueWrapper) => w.find("[data-testid=list-more]");
-
-  test("ordre des sections : À venir, Fait", async () => {
-    const { w } = await mountCal();
-    const keys = w.findAll("section[data-testid^=list-]").map((s) => s.attributes("data-testid"));
-    expect(keys).toEqual(["list-upcoming", "list-done"]);
-  });
-
-  test("À venir : 7 lignes puis « Voir la suite » ; au clic, toutes", async () => {
-    const b = joursBundle(["lun", "mer", "jeu", "ven", "sam"]);
-    const { w } = await mountCal({ b });
-    expect(upcomingRows(w)).toHaveLength(7);
-    const btn = more(w);
-    expect(btn.text()).toBe("Voir la suite");
-    // Bouton à contour : jamais un second bouton plein.
-    expect(btn.classes()).not.toContain("bg-primary");
-    await btn.trigger("click");
-    await vi.waitFor(() => expect(upcomingRows(w).length).toBeGreaterThan(7));
-    expect(more(w).exists()).toBe(false);
-  });
-
-  test("« Voir la suite » s'écrit dans l'URL (?suite=1, replace) et se relit ; ?mois est gardé", async () => {
-    const b = joursBundle(["lun", "mer", "jeu", "ven", "sam"]);
-    const { w, router } = await mountCal({ b, path: "/calendrier?mois=2026-12" });
-    const replace = vi.spyOn(router, "replace");
-    await more(w).trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.query.suite).toBe("1"));
-    expect(router.currentRoute.value.query.mois).toBe("2026-12");
-    expect(replace).toHaveBeenCalled();
-    const again = await mountCal({ b, path: "/calendrier?suite=1" });
-    expect(upcomingRows(again.w).length).toBeGreaterThan(7);
-    expect(more(again.w).exists()).toBe(false);
-  });
-
-  test("7 lignes exactement : pas de « Voir la suite »", async () => {
-    const b = joursBundle(["lun", "mer", "jeu", "ven"]);
-    const { w } = await mountCal({ b });
-    expect(upcomingRows(w)).toHaveLength(7);
-    expect(more(w).exists()).toBe(false);
-  });
-
   test("aucun bouton plein sur la page", async () => {
     const { w } = await mountCal();
     expect(w.find('[data-variant="default"]').exists()).toBe(false);
   });
 
-  test("titre de ligne et lien du programme sans truncate", async () => {
+  test("la rangée Programme sans truncate", async () => {
     const { w } = await mountCal();
-    const titles = w.findAll("[data-testid=row-title]");
-    expect(titles.length).toBeGreaterThan(0);
-    for (const t of titles) {
-      expect(t.classes()).not.toContain("truncate");
-      expect(t.classes()).toContain("line-clamp-2");
-    }
-    expect(w.get("[data-testid=programme-banner]").html()).not.toContain("truncate");
+    expect(w.get("[data-testid=programme-row]").html()).not.toContain("truncate");
   });
 });

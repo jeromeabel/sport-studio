@@ -53,15 +53,12 @@ describe("Vue Programme", () => {
     expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "false", "false", "false"]);
   });
 
-  test("Semaine 2 sur 4 et Calendrier mène à /calendrier", async () => {
-    const { w, router } = await mountProgramme("2026-11-11");
+  test("Semaine 2 sur 4, sans lien vers le calendrier", async () => {
+    const { w } = await mountProgramme("2026-11-11");
     expect(w.text()).toContain("Semaine 2 sur 4");
     const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
     expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "true", "false", "false"]);
-    const link = w.findAll("a").find((a) => a.text().includes("Calendrier"))!;
-    await link.trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.path).toBe("/calendrier");
+    expect(w.text()).not.toContain("Calendrier");
   });
 
   test("Chaque semaine : séance avec jours et durée, lien vers la séance", async () => {

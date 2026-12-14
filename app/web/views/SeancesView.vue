@@ -3,25 +3,17 @@ import ExoThumb from "@/components/ExoThumb.vue";
 import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed, ref } from "vue";
-import { RouterLink } from "vue-router";
-import { CalendarDays, ChevronRight } from "@lucide/vue";
-import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
 import { exoGroups, hubFilters, hubSeances, seanceCardSub, type HubFilter } from "../../domain/hub";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
 import { seanceCover } from "../lib/covers";
 import { useFavorites } from "../composables/useFavorites";
 import { useAppStore } from "../stores/app";
 
-/** Page « Exercices » (lot 14b) : les séances en grille illustrée, le catalogue ; le programme tient sur une ligne. */
+/** Page « Séances » (lots 14b, 17a) : les séances en grille illustrée, puis le catalogue. */
 const store = useAppStore();
 const { favorites } = useFavorites();
 const filter = ref<HubFilter>("toutes");
-const programme = computed(() => store.bundle?.programme ?? null);
 const seances = computed(() => store.bundle?.seances ?? []);
-const programmeSub = computed(() => {
-  const s = store.bundle ? programmeSummary({ bundle: store.bundle, today: store.today }) : null;
-  return s ? programmeLinkSub(s) : "";
-});
 
 const filterLabel = (f: HubFilter): string =>
   f === "toutes" ? "Toutes" : f === "autres" ? OTHER_GROUP_LABEL : SEANCE_TYPE_LABEL[f];
@@ -45,21 +37,9 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-6 p-4">
-    <ViewHeader title="Exercices" root />
-    <RouterLink
-      v-if="programme"
-      :to="{ name: 'programme' }"
-      data-testid="programme-link"
-      class="hover-tint flex min-h-14 items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3"
-    >
-      <CalendarDays class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span class="font-semibold">Programme</span>
-      <span class="min-w-0 flex-1 truncate text-sm text-muted-foreground">{{ programmeSub }}</span>
-      <ChevronRight class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-    </RouterLink>
+    <ViewHeader title="Séances" root />
 
     <section v-if="seances.length" data-testid="hub-seances" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">Séances</h2>
       <div
         v-if="filters.length"
         role="group"

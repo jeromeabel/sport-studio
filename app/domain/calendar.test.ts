@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
-import { calendarList, calendarMonth, calendarRange, dayDone, dayMark } from "./calendar.ts";
+import { calendarMonth, calendarRange, dayDone, dayMark } from "./calendar.ts";
 import type { DayCard } from "./day-card.ts";
 import { imprevuId, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
@@ -197,56 +197,6 @@ describe("dayDone", () => {
     expect(
       dayDone({ date: "2026-11-02", entries: [activity("2026-11-02")], bundle: b })[0]!.sub,
     ).toBe("Fait");
-  });
-});
-
-describe("calendarList", () => {
-  const b = withProgramme(TODAY);
-  test("à venir : jours prévus après aujourd'hui, 13 jours au plus", () => {
-    const { upcoming, today } = calendarList(input(b));
-    expect(upcoming.map((r) => r.date)).toEqual(["2026-12-01", "2026-12-07", "2026-12-08"]);
-    expect(today?.title).toBe("Renfo");
-    expect(today?.sub).toContain("exercice");
-  });
-  test("fait : du plus récent au plus ancien ; passé prévu sans entrée absent", () => {
-    const entries = [
-      seance("2026-11-03", { id: "x" }),
-      activity("2026-11-10"),
-      seance("2026-11-20"),
-    ];
-    const { done } = calendarList(input(b, entries, "2026-12-01"));
-    expect(done.map((r) => r.date)).toEqual(["2026-11-20", "2026-11-10", "2026-11-03"]);
-    const all = calendarList(input(b, [], "2026-12-01"));
-    expect(all.done).toEqual([]);
-    expect(all.today?.title).toBe("Karaté");
-  });
-  test("mois passé : rien à venir, « Fait » de ce mois seul", () => {
-    const entries = [seance("2026-10-27", { id: "o" }), seance("2026-11-03", { id: "x" })];
-    const l = calendarList(
-      input(b, [...entries, seance("2026-12-01", { id: "d" })], "2026-12-08"),
-      "2026-11",
-    );
-    expect(l.upcoming).toEqual([]);
-    expect(l.today).toBeNull();
-    expect(l.done.map((r) => r.date)).toEqual(["2026-11-03"]);
-  });
-  test("mois à venir : rien de fait, les jours prévus de ce mois", () => {
-    const l = calendarList(input(b, [seance("2026-11-20")], "2026-11-30"), "2026-12");
-    expect(l.done).toEqual([]);
-    expect(l.upcoming.length).toBeGreaterThan(3);
-    expect(l.upcoming.every((r) => r.date.startsWith("2026-12"))).toBe(true);
-    expect(calendarList(input(b), "2026-11")).toEqual(calendarList(input(b)));
-  });
-  test("aujourd'hui sans élément principal : ligne de l'entrée si tenu, sinon rien", () => {
-    const WED = "2026-12-02";
-    expect(calendarList(input(b, [], WED)).today).toBeNull();
-    const held = calendarList(input(b, [activity(WED, { label: "Vélo", activity: "velo" })], WED));
-    expect(held.today).toEqual({
-      date: WED,
-      title: "Vélo",
-      sub: "Fait",
-      subject: { kind: "activity", activity: "velo" },
-    });
   });
 });
 

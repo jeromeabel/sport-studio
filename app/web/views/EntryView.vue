@@ -100,7 +100,7 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
       />
     </template>
     <template v-else>
-      <ListLink :to="{ name: 'calendar' }" title="Calendrier" />
+      <ListLink :to="{ name: 'suivi' }" title="Suivi" />
     </template>
   </section>
 </template>

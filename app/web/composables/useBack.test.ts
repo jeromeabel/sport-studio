@@ -48,19 +48,26 @@ describe("retour", () => {
     expect(router.currentRoute.value.name).toBe("home");
   });
 
-  test("calendrier → mardi → retour : calendrier (avec ?vue gardé)", async () => {
-    await open("/calendrier?vue=liste", "/jour/2026-12-01");
-    expect(back().text()).toContain("Calendrier");
+  test("Suivi → mardi → retour : Suivi (avec ?mois gardé)", async () => {
+    await open("/suivi?mois=2026-11", "/jour/2026-12-01");
+    expect(back().text()).toContain("Suivi");
     await click();
-    expect(router.currentRoute.value.name).toBe("calendar");
-    expect(router.currentRoute.value.query.vue).toBe("liste");
+    expect(router.currentRoute.value.name).toBe("suivi");
+    expect(router.currentRoute.value.query.mois).toBe("2026-11");
   });
 
-  test("mardi ouvert à froid : « ‹ Calendrier »", async () => {
+  test("mardi ouvert à froid : « ‹ Accueil »", async () => {
     await open("/jour/2026-12-01");
-    expect(back().text()).toContain("Calendrier");
+    expect(back().text()).toContain("Accueil");
     await click();
-    expect(router.currentRoute.value.name).toBe("calendar");
+    expect(router.currentRoute.value.name).toBe("home");
+  });
+
+  test("Mes tests ouvert à froid : « ‹ Suivi »", async () => {
+    await open("/suivi/tests");
+    expect(back().text()).toContain("Suivi");
+    await click();
+    expect(router.currentRoute.value.name).toBe("suivi");
   });
 
   test("entrée ouverte à froid : retour à son jour", async () => {
@@ -82,7 +89,7 @@ test("parentOf et backLabel", () => {
   expect(parentOf(router.resolve("/autre"), TODAY)).toEqual({ name: "home" });
   expect(parentOf(router.resolve("/autre?date=2026-11-30"), TODAY)).toEqual({ name: "home" });
   expect(backLabel(router, { name: "settings" })).toBe("Paramètres");
-  expect(backLabel(router, "/exercices")).toBe("Exercices"); // lot 14a : onglet « Exercices »
+  expect(backLabel(router, "/exercices")).toBe("Séances"); // lot 17a : onglet « Séances »
   expect(backLabel(router, { name: "day", params: { date: "2026-12-01" } })).toBe("Mardi 1");
 });
 
@@ -131,15 +138,15 @@ describe("returnTo", () => {
     }
   });
 
-  test("calendrier → jour → Autre chose → séance → geste : « ‹ Calendrier »", async () => {
-    await router.push("/calendrier");
+  test("Suivi → jour → Autre chose → séance → geste : « ‹ Suivi »", async () => {
+    await router.push("/suivi");
     await router.push("/jour/2026-11-24");
     await router.push("/autre?date=2026-11-24");
     await router.push("/seance/x?date=2026-11-24");
     await returnTo(router, "/jour/2026-11-24");
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("day");
-    expect(backLabel(router, String(previous(router)))).toBe("Calendrier");
+    expect(backLabel(router, String(previous(router)))).toBe("Suivi");
   });
 
   test("libellé d'une entrée : « Entrée »", () => {

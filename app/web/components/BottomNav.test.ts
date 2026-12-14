@@ -15,11 +15,16 @@ async function show(path: string) {
 }
 
 describe("BottomNav", () => {
-  test("trois onglets : Accueil, Exercices, Paramètres, chacun avec icône et libellé", async () => {
+  test("quatre onglets : Accueil, Séances, Suivi, Paramètres, chacun avec icône et libellé", async () => {
     const { w } = await show("/");
     const tabs = w.findAll("a");
-    expect(tabs.map((a) => a.text())).toEqual(["Accueil", "Exercices", "Paramètres"]);
-    expect(tabs.map((a) => a.attributes("href"))).toEqual(["/", "/exercices", "/parametres"]);
+    expect(tabs.map((a) => a.text())).toEqual(["Accueil", "Séances", "Suivi", "Paramètres"]);
+    expect(tabs.map((a) => a.attributes("href"))).toEqual([
+      "/",
+      "/exercices",
+      "/suivi",
+      "/parametres",
+    ]);
     for (const a of tabs) {
       expect(a.find("svg").exists()).toBe(true);
       expect(a.classes()).toContain("min-h-14");

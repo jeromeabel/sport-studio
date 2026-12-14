@@ -29,13 +29,17 @@ describe("App", () => {
     expect(w.find("header").exists()).toBe(false);
   });
 
-  // Lot 14a : la navigation du bas revient, sur les trois pages de premier niveau seulement
-  // (elle reprend les liens de l'ancien pied de l'accueil : Séances → Exercices, Paramètres).
-  test("navigation du bas : à l'accueil, aux exercices et aux paramètres", async () => {
-    for (const path of ["/", "/exercices", "/parametres"]) {
+  // La navigation du bas : les quatre pages de premier niveau seulement (lots 14a, 17a).
+  test("navigation du bas : accueil, séances, suivi et paramètres", async () => {
+    for (const path of ["/", "/exercices", "/suivi", "/parametres"]) {
       const w = await mountAt(path);
       const nav = w.get('nav[aria-label="Navigation principale"]');
-      expect(nav.findAll("a").map((a) => a.text())).toEqual(["Accueil", "Exercices", "Paramètres"]);
+      expect(nav.findAll("a").map((a) => a.text())).toEqual([
+        "Accueil",
+        "Séances",
+        "Suivi",
+        "Paramètres",
+      ]);
       expect(nav.classes()).toEqual(
         expect.arrayContaining(["sticky", "bottom-0", "bg-background"]),
       );
@@ -45,7 +49,7 @@ describe("App", () => {
   });
 
   test("pas de navigation du bas sur une page de détail", async () => {
-    for (const path of ["/calendrier", "/programme", "/autre"]) {
+    for (const path of ["/suivi/tests", "/programme", "/autre"]) {
       const w = await mountAt(path);
       expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
       w.unmount();
@@ -105,10 +109,15 @@ describe("App", () => {
 });
 
 describe("App : routes retirées", () => {
-  test("/journal redirige vers /calendrier", async () => {
+  test("/journal et /calendrier redirigent vers /suivi, /reperes vers /suivi/tests", async () => {
     const router = makeRouter(createMemoryHistory());
     await router.push("/journal");
-    expect(router.currentRoute.value.name).toBe("calendar");
+    expect(router.currentRoute.value.fullPath).toBe("/suivi");
+    await router.push("/calendrier?mois=2026-11");
+    expect(router.currentRoute.value.fullPath).toBe("/suivi?mois=2026-11");
+    await router.push("/reperes");
+    expect(router.currentRoute.value.fullPath).toBe("/suivi/tests");
+    expect(router.currentRoute.value.name).toBe("tests");
   });
 });
 

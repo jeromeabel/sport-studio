@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import ViewHeader from "@/components/ViewHeader.vue";
-import ListLink from "@/components/ListLink.vue";
 import { frenchSpacing } from "../../domain/french-spacing";
 import { programmeSummary, shortDate, type WeeklyLine } from "../../domain/programme-view";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
@@ -120,8 +119,6 @@ const lineIcon = (l: WeeklyLine) =>
           </details>
         </div>
       </section>
-
-      <ListLink :to="{ name: 'calendar' }" title="Calendrier" data-testid="calendar-link" />
     </template>
   </section>
 </template>

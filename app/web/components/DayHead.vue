@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
-import { CalendarDays } from "@lucide/vue";
 import { dayRelation, headDate } from "../../domain/home";
 
 /**
  * Tête d'un jour, la même pour l'accueil et pour tout autre jour : surtitre, date sur une ligne
- * (mois abrégé si elle est longue), bouton « Calendrier » de 48 px au mois du jour montré.
+ * (mois abrégé si elle est longue).
  */
 const props = defineProps<{ date: string; today: string }>();
 
@@ -28,13 +26,5 @@ const title = computed(() => headDate(props.date));
       </p>
       <h1 v-else class="text-xl font-bold whitespace-nowrap">{{ title }}</h1>
     </div>
-    <RouterLink
-      data-testid="month"
-      :to="{ name: 'calendar', query: { mois: date.slice(0, 7) } }"
-      aria-label="Calendrier"
-      class="hover-tint flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong"
-    >
-      <CalendarDays class="size-6" aria-hidden="true" />
-    </RouterLink>
   </div>
 </template>

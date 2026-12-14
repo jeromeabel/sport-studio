@@ -159,14 +159,14 @@ describe("DayView", () => {
     expect(w.get("h1").text()).toBe("Lundi 30 novembre");
   });
 
-  test("tête comme à l'accueil : surtitre (« Hier », « Jour passé », « Jour à venir »), calendrier à droite, pas de retour", async () => {
+  test("tête comme à l'accueil : surtitre (« Hier », « Jour passé », « Jour à venir »), pas de retour ni de bouton Calendrier", async () => {
     expect((await mountDay("2026-11-30")).w.get("[data-testid=day-relation]").text()).toBe(
       "Jour passé",
     );
     const { w } = await mountDay("2026-12-07");
     expect(w.get("[data-testid=day-relation]").text()).toBe("Jour à venir");
     expect(w.find("[data-testid=back]").exists()).toBe(false);
-    expect(w.get("[data-testid=month]").classes()).toContain("size-12");
+    expect(w.find("[data-testid=month]").exists()).toBe(false);
   });
 
   test("lecture seule : jamais de « Commencer », ni passé ni à venir", async () => {
@@ -207,12 +207,6 @@ describe("DayView", () => {
     localStorage.setItem("imprimer-jour", "true");
     expect((await mountDay("2026-12-01")).w.find("[data-testid=print-day]").exists()).toBe(false); // mardi, rien de prévu
     expect((await mountDay("2026-11-23")).w.find("[data-testid=print-day]").exists()).toBe(false); // avant le programme
-  });
-
-  test("le bouton Calendrier mène à /calendrier", async () => {
-    const { w, router } = await mountDay("2026-11-30");
-    await w.get("[data-testid=month]").trigger("click");
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/calendrier"));
   });
 
   test("date invalide : retour à l'accueil, aussi quand seule la date change", async () => {
@@ -805,7 +799,7 @@ describe("DayView", () => {
     });
 
     test("trois jours parcourus par la bande : un seul retour ramène à l'origine", async () => {
-      const { w, router } = await mountDay("2026-12-03", [], bundle, "/calendrier", true);
+      const { w, router } = await mountDay("2026-12-03", [], bundle, "/suivi", true);
       for (const k of ["lun", "ven", "sam"]) {
         await strip(w).get(`[data-testid=day-${k}]`).trigger("click");
         await flushPromises();
@@ -813,7 +807,7 @@ describe("DayView", () => {
       expect(path(router)).toBe("/jour/2026-12-05");
       router.back();
       await flushPromises();
-      expect(path(router)).toBe("/calendrier");
+      expect(path(router)).toBe("/suivi");
     });
   });
 });

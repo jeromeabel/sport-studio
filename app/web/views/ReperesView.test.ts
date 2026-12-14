@@ -53,7 +53,7 @@ async function open(
   if (journal.length) await db.journal.bulkPut(journal);
   await useAppStore().load();
   const router = makeRouter(createMemoryHistory());
-  await router.push("/reperes");
+  await router.push("/suivi/tests");
   w = mount(component, { global: { plugins: [router] }, attachTo: document.body });
   await flushPromises();
 }
@@ -141,15 +141,9 @@ describe("accueil", () => {
     expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
   });
 
-  test("les autres repères restent à un tap, test de la semaine fait ou non", async () => {
+  test("plus de lien « Noter un autre repère » à l'accueil", async () => {
     await open(HomeView);
-    const link = w.get('[data-testid="other-repere"]');
-    expect(link.text()).toBe("Noter un autre repère");
-    expect(link.attributes("href")).toContain("/reperes");
-    w.unmount();
-    setActivePinia(createPinia());
-    await open(HomeView, [releve(pompes, TODAY, 6)]);
-    expect(w.get('[data-testid="other-repere"]').text()).toBe("Noter un repère");
+    expect(w.find('[data-testid="other-repere"]').exists()).toBe(false);
   });
 });
 

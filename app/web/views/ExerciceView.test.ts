@@ -44,13 +44,13 @@ async function mountAt(slug: string, postures: string[] = []) {
 }
 
 describe("ExerciceView", () => {
-  test("nom, type et zones, repères, dose de départ ; retour vers « Exercices »", async () => {
+  test("nom, type et zones, repères, dose de départ ; retour vers « Séances »", async () => {
     const w = await mountAt("pompe");
     expect(w.get("h1").text()).toBe("Pompe");
     expect(w.get("[data-testid=sub]").text()).toBe("Renfo · haut du corps");
     expect(w.get("[data-testid=cues]").text()).toContain("Corps gainé");
     expect(w.get("[data-testid=exo-dose]").text()).toContain("2 × 5 rép.");
-    expect(w.get("[data-testid=back]").text()).toBe("Exercices");
+    expect(w.get("[data-testid=back]").text()).toBe("Séances");
     expect(w.get("[data-testid=back]").attributes("href")).toBe("/exercices");
   });
 

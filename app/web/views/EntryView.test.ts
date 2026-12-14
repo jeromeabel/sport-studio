@@ -121,11 +121,11 @@ describe("EntryView", () => {
     expect(store.journal.find((x) => x.id === "s-1")).toMatchObject({ pain: 2 });
   });
 
-  test("entrée introuvable : message, ‹ Retour vers le jour et lien Calendrier", async () => {
+  test("entrée introuvable : message, ‹ Retour vers le jour et lien Suivi", async () => {
     const { w } = await mountEntry("nope");
     expect(w.text()).toContain("Entrée introuvable.");
     expect(w.get("[data-testid=back]").attributes("href")).toBe(`/jour/${DATE}`);
-    expect(link(w, "Calendrier")!.attributes("href")).toBe("/calendrier");
+    expect(link(w, "Suivi")!.attributes("href")).toBe("/suivi");
   });
 
   test("entrée sans étape : pas de « 0 faite »", async () => {

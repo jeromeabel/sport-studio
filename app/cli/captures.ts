@@ -458,13 +458,8 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   }
 
   await step("calendrier", async () => {
-    await go("/calendrier");
+    await go("/suivi");
     await shot("calendrier");
-    const more = page.getByTestId("list-more");
-    if (await more.isVisible()) {
-      await more.click();
-      await shot("calendrier-suite");
-    }
     const prev = page.getByTestId("month-prev");
     if (await prev.isEnabled()) {
       await prev.click();
@@ -474,7 +469,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
   if (args.demo) {
     await step("mes repères", async () => {
-      await go("/reperes");
+      await go("/suivi/tests");
       await shot("reperes");
       await page.getByTestId("repere-planche").getByRole("button").click();
       await page.getByTestId("releve-value").fill("50");

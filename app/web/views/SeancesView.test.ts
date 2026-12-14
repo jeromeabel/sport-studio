@@ -37,12 +37,12 @@ async function mountView() {
   return w;
 }
 
-describe("SeancesView (page « Exercices »)", () => {
+describe("SeancesView (page « Séances »)", () => {
   beforeEach(() => localStorage.clear());
 
-  test("titre « Exercices » ; séances en grille : titre, durée et nombre d'exos", async () => {
+  test("titre « Séances » ; séances en grille : titre, durée et nombre d'exos", async () => {
     const w = await mountView();
-    expect(w.get("h1").text()).toBe("Exercices");
+    expect(w.get("h1").text()).toBe("Séances");
     const tiles = w.get("[data-testid=hub-seances]").findAll("[data-testid=seance-link]");
     expect(tiles.length).toBe(bundle.seances.length);
     const renfo = tiles.find((t) => t.attributes("href") === "/seance/renfo")!;
@@ -77,15 +77,12 @@ describe("SeancesView (page « Exercices »)", () => {
     );
   });
 
-  test("premier niveau : pas de retour ; « Programme » en tête quand il y en a un", async () => {
+  test("premier niveau : pas de retour ; plus de rangée « Programme »", async () => {
     const w = await mountView();
     expect(w.find("[data-testid=back]").exists()).toBe(false);
-    expect(w.get("[data-testid=programme-link]").attributes("href")).toBe("/programme");
-    // Lot 14d : où on en est, pas « Les semaines à venir » ; la section s'appelle « Catalogue ».
-    expect(w.get("[data-testid=programme-link]").text()).not.toContain("Les semaines à venir");
-    expect(w.get("[data-testid=programme-link]").text()).toMatch(
-      /Semaine \d+ sur \d+|Commence le|Terminé/,
-    );
+    // Lot 17a : la rangée Programme vit sous Suivi ; ici, ni lien ni intertitre « Séances » en double.
+    expect(w.find("[data-testid=programme-link]").exists()).toBe(false);
+    expect(w.findAll("[data-testid=hub-seances] h2")).toHaveLength(0);
     expect(w.get("[data-testid=hub-exos] h2").text()).toBe("Catalogue");
     expect(w.findAll("[data-testid=exo-link] [data-testid=posture-slot]").length).toBeGreaterThan(
       0,

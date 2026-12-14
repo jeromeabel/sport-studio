@@ -6,7 +6,7 @@ import { heldExtraText, heldWeekText, type HeldWeek } from "../../domain/held";
  * Cap de la semaine (lot 14e) : un fait, sans relance ni félicitation ; à 4 sur 4 rien ne change.
  * Le compte prévu vient du programme ; sans prévu, le titre dit les jours tenus seuls. La barre répète le texte, elle est muette pour la synthèse.
  */
-const props = defineProps<{ week: HeldWeek; monthText: string }>();
+const props = defineProps<{ week: HeldWeek }>();
 
 const title = computed(() => heldWeekText(props.week));
 const extra = computed(() => heldExtraText(props.week));
@@ -14,10 +14,7 @@ const extra = computed(() => heldExtraText(props.week));
 
 <template>
   <section data-testid="week-cap" aria-label="Cette semaine" class="flex flex-col gap-2">
-    <p class="flex flex-wrap items-baseline justify-between gap-x-4">
-      <span data-testid="cap-title" class="font-semibold">{{ title }}</span>
-      <span data-testid="cap-month" class="text-sm text-muted-foreground">{{ monthText }}</span>
-    </p>
+    <p data-testid="cap-title" class="font-semibold">{{ title }}</p>
     <div v-if="week.planned !== null" class="flex gap-1.5" aria-hidden="true">
       <span
         v-for="i in week.planned"
