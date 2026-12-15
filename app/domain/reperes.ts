@@ -12,7 +12,7 @@ import { dayOf, mondayOf, programmeWeek } from "./week.ts";
  */
 export { REPERE_KINDS, type RepereKind } from "./repere-kind.ts";
 
-export const REPERE_PARTS = ["force", "geste", "souplesse", "mesure"] as const;
+const REPERE_PARTS = ["force", "geste", "souplesse", "mesure"] as const;
 export type ReperePart = (typeof REPERE_PARTS)[number];
 
 const common = {
@@ -102,7 +102,7 @@ export function palierText(r: Repere, index: number): string {
 }
 
 /** Un relevé par repère et par jour : refaire remplace. */
-export const releveId = (date: string, repere: string): string => `releve-${date}-${repere}`;
+const releveId = (date: string, repere: string): string => `releve-${date}-${repere}`;
 
 export function releveEntry(a: {
   repere: Repere;

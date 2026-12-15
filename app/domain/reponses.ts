@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isoDate } from "./conseil.ts";
 import type { NoteRow } from "./notes.ts";
 
-export const REPONSE_MAX = 400;
+const REPONSE_MAX = 400;
 
 const id = z.string().min(1);
 

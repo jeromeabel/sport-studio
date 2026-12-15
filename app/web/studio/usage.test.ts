@@ -73,8 +73,8 @@ test("seanceUsage : variantes, changement du bloc 2, conseils", () => {
     {
       programme: "demo",
       block: 2,
-      weeks: "semaines 3 et 4",
-      text: "Bloc 2 (semaines 3 et 4) : Planche 2 × 40 s, repos 60 s",
+      weeks: "semaine 3",
+      text: "Bloc 2 (semaine 3) : Planche 2 × 40 s, repos 60 s",
     },
   ]);
   expect(u.programme[0]?.text).toBe("lundi et jeudi, semaines 1 à 4");

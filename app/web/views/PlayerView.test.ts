@@ -793,6 +793,15 @@ describe("bilan : étapes de test", () => {
     expect(where()).toBe("Retour au calme · 5 / 5 · Souffle");
   });
 
+  test("passer l'étape d'avant un test : pas de bandeau « Annuler » sur l'écran du test", async () => {
+    await mountAt("/seance/b/go", "[data-testid=where]", { bundle: bilan });
+    await tap("[data-testid=action-skip]");
+    expect(w.get("[data-testid=where]").text()).toBe("Bilan · Force");
+    expect(w.find("[data-testid=skip-banner]").exists()).toBe(false);
+    await tap("[data-testid=action-skip]");
+    expect(w.find("[data-testid=skip-banner]").exists()).toBe(false);
+  });
+
   /** Joue le bilan jusqu'à l'écran de fin : test 1 validé (haute), test 2 passé. */
   async function playBilan() {
     await mountAt("/seance/b/go", "[data-testid=where]", {

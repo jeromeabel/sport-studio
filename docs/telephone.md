@@ -219,6 +219,15 @@ chemin de paliers. L'accueil propose celui de la semaine ; « Mes tests » les r
 Gestes, Souplesse, Mesures, puis « En pause » avec sa raison). Un tap sur un test ouvre sa fiche : le
 résultat actuel en image, les paliers, ce que le résultat change, comment faire, l'historique.
 
+**Bilan.** Une séance « bilan » enchaîne des tests : un écran par test (vignettes à choisir, chiffre,
+chrono ou mesure), « Je passe » sans rien demander, et une fin de bilan qui résume ce qui a été noté.
+« Mes tests » dit « Prochain bilan » avec sa date. Un test peut aussi être prévu un jour précis du
+programme.
+
+**Réponses du coach.** Sous une note, le coach peut avoir répondu (« Réponse du coach ») ; « Suivi »
+annonce les réponses nouvelles. Si tu as modifié la note depuis, la réponse porte « Avant ta
+modification ». Elles arrivent avec le bundle : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.
+
 - « Noter » : la question, des vignettes à choisir si le test a des images, sinon un nombre ou une
   liste de marches ; la date (aujourd'hui par défaut, jamais le futur) et un mot si on veut. À faire à
   chaud, sans forcer ; si ça fait mal, on ne le fait pas. Un seul résultat par test et par jour : en

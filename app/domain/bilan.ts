@@ -178,7 +178,7 @@ const DAY_MS = 86_400_000;
 const addDays = (date: string, n: number): string =>
   new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
-export type NextBilan = {
+type NextBilan = {
   date: string;
   seance: string;
   title: string;

@@ -90,6 +90,10 @@ Une mise à jour de l'appli arrive seule à la réouverture suivante (service wo
 
 ## Suivi et page d'un jour
 
+Le bilan est une séance de tests (un écran par test) ; « Mes tests » annonce le prochain. Sous une
+note, une « Réponse du coach » peut apparaître. Pour la recevoir : publier l'appli, l'ouvrir une fois,
+puis envoyer le bundle.
+
 L'onglet Suivi tient en une page : la semaine (« 3 jours tenus sur 4 prévus »), le mois (‹ › pour
 changer de mois, « n jours tenus »), la grille des jours en tuiles, puis les rangées Programme, Mes
 tests et Mes notes. La page d'un jour porte en tête

@@ -535,39 +535,55 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("note-today").click();
       await page.getByTestId("note-sheet").waitFor({ timeout: 5000 });
       await shot("notes-noter", false);
-      await page.keyboard.press("Escape");
+      // Note du jour modifiée après la réponse : « Avant ta modification ».
+      await page.getByTestId("note-sheet").locator("textarea").fill("Jambes lourdes, ça va mieux.");
+      await page.getByTestId("note-sheet").getByRole("button", { name: "Enregistrer" }).click();
+      await settle();
+      await shot("notes-reponse-ancienne");
     });
 
-    // Bilan (lot 17b) : deux grandes images et chrono, vignettes, mesure, écran de fin.
+    // Bilan (lot 17b) : le dernier samedi du programme de démo, tests à 2 et 4 images, chrono, mesure.
     await step("bilan", async () => {
-      await go("/seance/tests-demo");
+      await atDay("2026-12-26T09:00:00");
+      await go("/");
+      await shot("accueil-jour-de-bilan");
+      await go("/seance/bilan-demo");
       await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
       const player = page.getByTestId("player");
       await player.waitFor({ timeout: 5000 });
       await page.getByRole("button", { name: "Passer", exact: true }).click();
       await page.getByTestId("choices-pair").waitFor({ timeout: 5000 });
       await shot("lecteur-test-2-images", false);
+      await page.getByTestId("palier-tile").last().click();
+      await shot("lecteur-test-choisi", false);
+      await page.getByTestId("primary").click();
+      // Test chiffré avec prudence : chrono, puis la valeur à la main.
+      await page.getByTestId("chrono-start").waitFor({ timeout: 5000 });
+      await shot("lecteur-test-chiffre-caution", false);
       await page.getByTestId("chrono-start").click();
       await page.clock.runFor(7_000);
       await shot("lecteur-test-chrono", false);
       await page.getByTestId("chrono-stop").click();
-      await page.getByTestId("palier-tile").last().click();
-      await shot("lecteur-test-choisi", false);
+      await page.getByTestId("releve-value").fill("40");
+      await shot("lecteur-test-mesure", false);
       await page.getByTestId("primary").click();
+      // Quatre images, « Pas encore », puis une mesure sans chrono.
       await page.getByTestId("none").waitFor({ timeout: 5000 });
-      await shot("lecteur-test-vignettes", false);
+      await shot("lecteur-test-4-images", false);
       await page.getByTestId("none").click();
       await page.getByTestId("primary").click();
       await page.getByTestId("releve-value").waitFor({ timeout: 5000 });
-      await page.getByTestId("releve-value").fill("40");
-      await shot("lecteur-test-mesure", false);
-      // Jusqu'au bout : écran de fin, puis « Terminer » (sans fête).
+      await page.getByTestId("releve-value").fill("2");
       await page.getByTestId("primary").click();
+      // Retour au calme, puis l'écran de fin, puis « Terminer » (sans fête).
       await page.getByTestId("primary").click();
       await page.getByTestId("bilan-end").waitFor({ timeout: 5000 });
       await shot("lecteur-test-fin", false);
       await page.getByTestId("bilan-done").click();
       await player.waitFor({ state: "detached", timeout: 5000 });
+      // Une note passée avec la réponse du coach, sur sa page d'un jour.
+      await go("/jour/2026-12-03");
+      await shot("jour-reponse");
     });
   }
 

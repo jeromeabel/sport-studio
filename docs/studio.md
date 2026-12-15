@@ -1,6 +1,11 @@
 # Le studio (éditeurs)
 
 Le studio sert à construire sur l'ordinateur : exercices (PNG + métadonnées), séances, programmes.
+
+Lot 17b : une étape de séance peut être un test (champ `repere`, liste des tests du catalogue de
+tests) ; le bilan est une séance faite de telles étapes. Le programme porte aussi `tests` (un test
+prévu un jour, deux par semaine au plus). Les réponses du coach (`data/reponses/`) s'écrivent avec
+le skill `coach`, pas dans le studio.
 Il écrit les mêmes notes que celles décrites dans [donnees.md](donnees.md), sans YAML à la main.
 Gestes du téléphone : [telephone.md](telephone.md).
 

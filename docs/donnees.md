@@ -121,6 +121,10 @@ Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la s
 (exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
 `status?` (`paused` | `caution`).
 
+**Bilan (lot 17b).** Une étape peut porter `repere: <slug>` à la place de `slug` (les deux ensemble sont
+refusés) : c'est un test, un écran du lecteur ; une séance dont les étapes de test dominent est un
+bilan. Le slug doit nommer un test de `data/reperes/`.
+
 ```markdown
 ---
 title: Exemple
@@ -143,6 +147,8 @@ pas de `changes`, les suivants en ont facultativement). Un bloc : `weeks` (rép�
 `{seance, main?}`, soit `{activity, label, main?}` (`karate` | `velo` | `marche` | `footing`) ; au
 plus un `main` par jour. Un changement `{seance, step, dose}` remplace la dose entière de l'étape
 visée (par `id`). Les blocs sont des surcouches cumulatives sur la note de séance.
+`tests?` (lot 17b) : `[{ week, day, repere }]`, un test prévu un jour de la semaine `week` (au plus 2 par
+semaine, 1 par jour, test existant et non en pause) ; l'écran « Mes tests » dit « Prochain bilan ».
 
 ```markdown
 ---

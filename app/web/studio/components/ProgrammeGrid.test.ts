@@ -34,7 +34,8 @@ test("colonnes Lun → Dim, une ligne par semaine avec ses dates, groupées par 
   ]);
   expect(w.findAll("[data-block]").map((b) => b.text())).toEqual([
     "Bloc 1 · semaines 1 et 2",
-    "Bloc 2 · semaines 3 et 4 · 1 changement",
+    "Bloc 2 · semaine 3 · 1 changement",
+    "Bloc 3 · semaine 4",
   ]);
 });
 
@@ -51,7 +52,7 @@ test("marques : aujourd'hui, « changé » (dose changée par le bloc), jour ouv
   expect(cell(w, "2026-12-03").attributes("aria-current")).toBe("date");
   expect(cell(w, "2026-11-30").attributes("aria-current")).toBeUndefined();
   expect(cell(w, "2026-12-14").text()).toContain("changé");
-  expect(cell(w, "2026-12-24").text()).toContain("changé");
+  expect(cell(w, "2026-12-24").text()).not.toContain("changé");
   expect(cell(w, "2026-11-30").text()).not.toContain("changé");
   expect(cell(w, "2026-12-14").attributes("aria-pressed")).toBe("true");
   expect(cell(w, "2026-11-30").attributes("aria-pressed")).toBe("false");

@@ -599,16 +599,7 @@ onMounted(async () => {
         @answer="onAnswer"
         @previous="onPrevious"
         @note="state && openNote(state.stepIndex, false)"
-      >
-        <template #banner>
-          <SkipBanner
-            v-if="player.lastSkip.value"
-            :label="player.lastSkip.value.label"
-            @undo="player.undoSkip()"
-            @note="openNote(player.lastSkip.value.step, false)"
-          />
-        </template>
-      </BilanStep>
+      />
       <template v-else>
         <main
           class="flex min-h-0 flex-1 flex-col justify-center-safe gap-3 overflow-y-auto px-4 pt-3"

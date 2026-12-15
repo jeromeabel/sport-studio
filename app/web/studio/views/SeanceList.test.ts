@@ -120,7 +120,7 @@ describe("détail", () => {
 
     const usage = main.get("[data-testid='usage']");
     expect(usage.text()).toContain("Démo : lundi et jeudi, semaines 1 à 4");
-    expect(usage.text()).toContain("Bloc 2 (semaines 3 et 4) : Planche");
+    expect(usage.text()).toContain("Bloc 2 (semaine 3) : Planche");
     expect(usage.text()).toContain("« Rester régulier compte plus que forcer »");
     expect(usage.text()).toContain("Programme");
     expect(usage.text()).toContain("Changement");

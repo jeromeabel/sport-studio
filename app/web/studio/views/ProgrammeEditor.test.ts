@@ -119,7 +119,7 @@ describe("ProgrammeEditor : page réordonnée", () => {
       "semaines 1 et 2 · semaine type : lundi, mercredi, jeudi, samedi",
     );
     expect(block(w, 1).find("summary").text()).toContain(
-      "semaines 3 et 4 · semaine type : lundi, jeudi · 1 changement",
+      "semaine 3 · semaine type : lundi, jeudi · 1 changement",
     );
     expect(block(w, 1).find('[data-change="renfo-demo/planche"]').text()).toContain(
       "Renfo démo › Planche 2 × 40 s, repos 60 s · avant : 2 × 30 s, repos 60 s",
@@ -189,7 +189,7 @@ describe("ProgrammeEditor : page réordonnée", () => {
     await w.find('[data-testid="grid"] [data-date="2026-12-14"]').trigger("click");
     const panel = w.find("[data-testid=day-panel]");
     expect(panel.text()).toContain("Lundi 14 décembre");
-    expect(panel.text()).toContain("Semaine 3 · bloc 2 (semaines 3 et 4)");
+    expect(panel.text()).toContain("Semaine 3 · bloc 2 (semaine 3)");
     expect(w.find('[data-testid="grid"] [data-date="2026-12-14"]').attributes("aria-pressed")).toBe(
       "true",
     );
@@ -228,9 +228,9 @@ describe("ProgrammeEditor", () => {
     const { w } = await mountEditor("demo");
     expect(w.find("[data-testid=total-weeks]").text()).toContain("4");
     await w.find("[data-action=add-block]").trigger("click");
-    expect(w.findAll("[data-testid=block]")).toHaveLength(3);
+    expect(w.findAll("[data-testid=block]")).toHaveLength(4);
     expect(w.find("[data-testid=total-weeks]").text()).toContain("5");
-    await block(w, 2).find("[data-field=block-weeks]").setValue("3");
+    await block(w, 3).find("[data-field=block-weeks]").setValue("3");
     expect(w.find("[data-testid=total-weeks]").text()).toContain("7");
   });
 
@@ -323,7 +323,7 @@ describe("ProgrammeEditor", () => {
     const { w, router } = await mountEditor(null, "?suite=demo");
     expect((w.find("[data-field=start]").element as HTMLSelectElement).value).toBe("2026-12-28");
     expect(w.findAll("[data-testid=block]")).toHaveLength(1);
-    expect(w.find("[data-testid=total-weeks]").text()).toContain("2");
+    expect(w.find("[data-testid=total-weeks]").text()).toContain("1");
     await w.find("[data-action=carry]").trigger("click");
     await flushPromises();
     expect(api.carryPlan).toHaveBeenCalledWith("demo");

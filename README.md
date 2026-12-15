@@ -53,6 +53,9 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 
 ## État
 
+Lot 17b : bilan (tests enchaînés), tests du programme, réponses du coach sur les notes. Ordre de mise
+en ligne : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.
+
 Lots 1 à 3 faits : formats de données, compilation en bundle, migration, garde anti-fuite, PWA
 téléphone (import, minuteur, journal, export), studio d'édition (dev). À venir : échange USB / wifi, PDF,
 skills du coach.

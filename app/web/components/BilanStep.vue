@@ -195,7 +195,6 @@ function answer(value: number | null): void {
       <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
       <span>Passer à la moindre douleur</span>
     </p>
-    <slot name="banner" />
     <Button
       v-if="chrono.view.value"
       variant="outline"
