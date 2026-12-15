@@ -4,7 +4,14 @@ import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { ChevronRight } from "@lucide/vue";
 import { computed, ref } from "vue";
-import { exoGroups, hubFilters, hubSeances, seanceCardSub, type HubFilter } from "../../domain/hub";
+import {
+  exoGroups,
+  gridSeances,
+  hubFilters,
+  hubSeances,
+  seanceCardSub,
+  type HubFilter,
+} from "../../domain/hub";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
 import { seanceCover } from "../lib/covers";
 import { useFavorites } from "../composables/useFavorites";
@@ -14,7 +21,7 @@ import { useAppStore } from "../stores/app";
 const store = useAppStore();
 const { favorites } = useFavorites();
 const filter = ref<HubFilter>("toutes");
-const seances = computed(() => (store.bundle?.seances ?? []).filter((s) => !s.depart));
+const seances = computed(() => gridSeances(store.bundle?.seances ?? []));
 
 const filterLabel = (f: HubFilter): string =>
   f === "toutes" ? "Toutes" : f === "autres" ? OTHER_GROUP_LABEL : SEANCE_TYPE_LABEL[f];

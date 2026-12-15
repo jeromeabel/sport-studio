@@ -88,9 +88,6 @@ function sourceEntries(section: string): Map<string, string> {
 /** Contrôles propres aux notes `origine: web` (liste blanche, sources, renvois). */
 function checkWebNote(fm: SavoirFrontmatter, body: string, path: string): string[] {
   const errors: string[] = [];
-  if (whitelistKindOf(fm.source) === "communaute" && fm.confiance !== "basse") {
-    errors.push("source communautaire : confiance « basse » attendue");
-  }
   if (!isWhitelistedUrl(fm.source)) {
     errors.push(`source : URL hors liste blanche (${fm.source})`);
   }
@@ -110,8 +107,13 @@ function checkWebNote(fm: SavoirFrontmatter, body: string, path: string): string
   for (const url of extractUrls(rest)) {
     if (!isWhitelistedUrl(url)) errors.push(`corps : URL hors liste blanche (${url})`);
   }
+  const cited = new Set([fm.source, ...urls, ...extractUrls(rest)]);
+  const communaute = [...cited].filter((url) => whitelistKindOf(url) === "communaute");
+  if (communaute.length > 0 && fm.confiance !== "basse") {
+    errors.push(`source communautaire : confiance « basse » attendue (${communaute.join(", ")})`);
+  }
   if (/(^|\/)medical\//.test(path)) {
-    for (const url of new Set([fm.source, ...urls, ...extractUrls(rest)])) {
+    for (const url of cited) {
       if (whitelistKindOf(url) === "communaute") {
         errors.push(`savoir médical : source communautaire refusée (${url})`);
       }

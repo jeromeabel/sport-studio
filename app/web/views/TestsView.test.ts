@@ -243,6 +243,16 @@ describe("fiche d'un test", () => {
     expect(useCelebrationStore().entryId).toBeNull();
   });
 
+  test("historique : un résultat déclaré porte « déclaré »", async () => {
+    await open(TestView, "/suivi/tests/pompes", [
+      releve(pompes, "2026-11-18", 6),
+      { ...releve(pompes, "2026-11-25", 12), mode: "declare" } as JournalEntry,
+    ]);
+    const rows = w.findAll('[data-testid="history-row"]');
+    expect(rows[0]!.find('[data-testid="history-declared"]').text()).toBe("déclaré");
+    expect(rows[1]!.find('[data-testid="history-declared"]').exists()).toBe(false);
+  });
+
   test("effacer le dernier résultat : le précédent redevient le dernier", async () => {
     await open(TestView, "/suivi/tests/pompes", [
       releve(pompes, "2026-11-18", 6),

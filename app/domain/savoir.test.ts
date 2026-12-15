@@ -138,7 +138,14 @@ describe("checkSavoirNote — source communautaire", () => {
     `origine: web\nsource: ${GMB}\ndate: 2026-11-01\nconfiance: ${confiance}\nconcerne: [renfo]`;
   it("confiance moyenne → erreur", () => {
     expect(checkSavoirNote("data/savoir/sport/s.md", note(fm("moyenne"), body))).toEqual([
-      "data/savoir/sport/s.md : source communautaire : confiance « basse » attendue",
+      `data/savoir/sport/s.md : source communautaire : confiance « basse » attendue (${GMB})`,
+    ]);
+  });
+  it("URL communautaire seulement dans ## Sources, confiance moyenne → erreur", () => {
+    const b = `- R. [1] [2]\n\n## Sources\n\n1. A — ${URL_A}\n2. B — ${GMB}\n`;
+    const f = `origine: web\nsource: ${URL_A}\ndate: 2026-11-01\nconfiance: moyenne\nconcerne: [renfo]`;
+    expect(checkSavoirNote("data/savoir/sport/s.md", note(f, b))).toEqual([
+      `data/savoir/sport/s.md : source communautaire : confiance « basse » attendue (${GMB})`,
     ]);
   });
   it("confiance basse → []", () => {

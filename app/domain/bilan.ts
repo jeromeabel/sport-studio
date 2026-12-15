@@ -114,8 +114,18 @@ export function answerTest(a: {
     });
     return { event, write };
   }
-  if (a.depart)
-    return { event, write: releveEntry({ repere, date, value: 0, mode: "passe", now: at }) };
+  if (a.depart) {
+    // La note d'un relevé du jour reste, comme pour une valeur validée.
+    const write = releveEntry({
+      repere,
+      date,
+      value: 0,
+      mode: "passe",
+      ...(current?.note !== undefined && { note: current.note }),
+      now: at,
+    });
+    return { event, write };
+  }
   if (answered === undefined || answered.value === null) return { event, write: null };
   if (before) return { event, write: { ...before, updatedAt: at } };
   const ours = current ?? releveEntry({ repere, date, value: answered.value, now: at });

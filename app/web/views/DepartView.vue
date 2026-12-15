@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { RouterLink } from "vue-router";
 import { departMissing, departParts, departReperes, levels } from "../../domain/depart";
 import { dayOf } from "../../domain/week";
-import { releveAt, releveChanges, type ReleveMode } from "../../domain/reperes";
+import { releveChanges, type ReleveMode } from "../../domain/reperes";
 import BackButton from "@/components/BackButton.vue";
 import DepartDeclareStep from "@/components/DepartDeclareStep.vue";
 import { Button } from "@/components/ui/button";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
+import { useJournalExport } from "../composables/useJournalExport";
 import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
@@ -17,6 +17,7 @@ import { useAppStore } from "../stores/app";
  */
 const store = useAppStore();
 const starter = useStartSession();
+const { exported, exportedTo, exportError, exportJournal } = useJournalExport();
 
 const reperes = computed(() => store.bundle?.reperes ?? []);
 /** Repères de la partie 1, relevés ou non : « Précédent » peut y revenir. */
@@ -32,8 +33,9 @@ const essai = computed(() => departParts(departMissing(reperes.value, store.jour
 const state = computed<"declare" | "essai" | "fini">(() =>
   current.value ? "declare" : essai.value.length ? "essai" : "fini",
 );
+/** Réponse déjà donnée, quel que soit le jour (reprise d'un bilan commencé hier compris). */
 const given = computed(() =>
-  current.value ? releveAt(store.journal, current.value.slug, store.today) : undefined,
+  current.value ? levels([current.value], store.journal)[0]?.releve : undefined,
 );
 const passed = computed(
   () =>
@@ -130,8 +132,12 @@ const startEssai = async (): Promise<void> => {
         </p>
       </main>
       <footer class="flex flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <Button size="primary-action" class="min-h-14" as-child data-testid="export">
-          <RouterLink :to="{ name: 'settings' }">Exporter pour le coach</RouterLink>
+        <p v-if="exported !== null" role="status" data-testid="exported">
+          Journal exporté{{ exportedTo ? ` ${exportedTo}` : "" }}.
+        </p>
+        <p v-if="exportError" role="alert">{{ exportError }}</p>
+        <Button size="primary-action" class="min-h-14" data-testid="export" @click="exportJournal">
+          Exporter pour le coach
         </Button>
       </footer>
     </template>

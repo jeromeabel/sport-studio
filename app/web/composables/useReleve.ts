@@ -35,13 +35,18 @@ export function useReleve() {
     const found = editing.value;
     const correcting = implicit.value && found?.date !== p.date ? undefined : found;
     if (!repere) return;
+    // Corriger garde le mode et la quantité du relevé : un déclaré ne devient pas un palier atteint.
+    // « Je ne sais pas » ou « Passé » corrigé par une vraie valeur : c'est un résultat, sans mode.
+    const mode =
+      correcting?.mode && (correcting.mode === "declare" || p.value === 0)
+        ? correcting.mode
+        : undefined;
     const changes = releveChanges({
       repere,
       ...p,
-      // Corriger garde le mode et la quantité du relevé : un déclaré ne devient pas un palier atteint.
       ...(correcting && {
         editing: correcting,
-        ...(correcting.mode && { mode: correcting.mode }),
+        ...(mode && { mode }),
         ...(correcting.amount !== undefined && { amount: correcting.amount }),
       }),
       now: new Date().toISOString(),

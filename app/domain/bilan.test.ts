@@ -611,6 +611,25 @@ describe("answerTest, départ", () => {
     });
     expect(r.write).toMatchObject({ repere: "planche", value: 0, mode: "passe", date: DATE });
   });
+  it("« Je passe » garde la note déjà écrite ce jour-là", () => {
+    const morning = releveEntry({
+      repere: planche,
+      date: DATE,
+      value: 2,
+      note: "Bras lourds",
+      now: "2026-11-23T07:00:00.000Z",
+    });
+    const r = answerTest({
+      step: plan[1]!,
+      state: atFirstTest(),
+      entries: [morning],
+      date: DATE,
+      value: null,
+      depart: true,
+      now: T0 + 2000,
+    });
+    expect(r.write).toMatchObject({ value: 0, mode: "passe", note: "Bras lourds" });
+  });
   it("hors départ, « Je passe » n'écrit toujours rien", () => {
     const r = answerTest({
       step: plan[1]!,

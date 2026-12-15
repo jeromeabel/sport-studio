@@ -52,3 +52,25 @@ describe("corriger un relevé déclaré (lot 18, P3)", () => {
     expect(repereView(lacets, store.journal, TODAY).reached).toBe(0);
   });
 });
+
+describe("corriger un « je ne sais pas » ou un « je passe » (lot 18)", () => {
+  for (const mode of ["inconnu", "passe"] as const) {
+    test(`${mode} corrigé par une vraie valeur : le mode tombe`, async () => {
+      const store = useAppStore();
+      const first = releveEntry({
+        repere: lacets,
+        date: "2026-11-20",
+        value: 0,
+        mode,
+        now: "2026-11-20T08:00:00.000Z",
+      });
+      await store.saveEntries([first]);
+      const releve = useReleve();
+      releve.open({ repere: lacets } as never, first);
+      await releve.save({ value: 2, date: "2026-11-20", note: "" });
+      const [saved] = relevesOf(store.journal, "lacets");
+      expect(saved).toMatchObject({ value: 2 });
+      expect(saved).not.toHaveProperty("mode");
+    });
+  }
+});

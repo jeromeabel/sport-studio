@@ -127,7 +127,15 @@ const sheetOpen = computed({
             :disabled="view.paused"
             @click="releve.open(view, e)"
           >
-            <span class="text-base">{{ e.text }}</span>
+            <span class="text-base"
+              >{{ e.text
+              }}<template v-if="e.mode === 'declare' && e.value > 0">
+                ·
+                <span data-testid="history-declared" class="text-sm text-muted-foreground"
+                  >déclaré</span
+                ></template
+              ></span
+            >
             <span class="text-sm text-muted-foreground">{{ dayMonth(e.date) }}</span>
           </button>
         </template>

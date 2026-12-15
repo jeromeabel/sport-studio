@@ -205,6 +205,7 @@ describe("bilan de départ, partie déclarée", () => {
     );
     expect(w.text()).toContain("Bilan de départ noté");
     expect(w.text()).toContain("Exporter pour le coach");
+    expect(w.get('[data-testid="export"]').element.tagName).toBe("BUTTON");
     expect(w.get('[data-testid="passed"]').text()).toBe("1 test passé, à revoir avec le coach");
   });
 

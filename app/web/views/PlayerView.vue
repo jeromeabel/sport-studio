@@ -158,10 +158,14 @@ const testAt = computed(() =>
 const testStep = computed(() =>
   item.value?.repere ? { ...item.value, repere: item.value.repere } : null,
 );
-/** Version de la dernière fois pour l'étape de test (hors « Je ne sais pas » / passé : valeur 0). */
+/**
+ * Version de la dernière fois pour l'étape de test (hors « Je ne sais pas » / passé : valeur 0).
+ * Jours d'avant la séance seulement : la réponse de ce bilan, revue par « Précédent », n'en est pas une.
+ */
 const testCurrent = computed(() => {
   const repere = testStep.value?.repere;
-  const level = repere ? levels([repere], store.journal)[0] : undefined;
+  const date = row.value?.date ?? store.today;
+  const level = repere ? levels([repere], store.journal, date)[0] : undefined;
   return level && level.releve.value > 0 ? level.releve.value : null;
 });
 const track = computed(() => {

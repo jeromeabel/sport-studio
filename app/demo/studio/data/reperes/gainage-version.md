@@ -17,7 +17,7 @@ paliers:
   - Sur le côté, genoux au sol
   - Sur le côté, jambes tendues
 images:
-  [pont-fessier.png, pont-fessier.png, planche.png, planche.png, gainage-lateral.png, gainage-lateral-2.png]
+  [null, pont-fessier.png, null, planche.png, gainage-lateral.png, gainage-lateral-2.png]
 every: 4
 order: 20
 movements: [tronc-face]

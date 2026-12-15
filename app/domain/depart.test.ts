@@ -118,6 +118,12 @@ describe("levels", () => {
   test("relevé effacé ignoré", () => {
     expect(levels(all, [releve(version, "2026-12-01", 2, { removed: true })])).toEqual([]);
   });
+
+  test("before : seuls les relevés des jours d'avant comptent", () => {
+    const e = [releve(version, "2026-12-01", 1), releve(version, "2026-12-08", 2)];
+    expect(levels(all, e, "2026-12-08")[0]!.releve.value).toBe(1);
+    expect(levels(all, e, "2026-12-01")).toEqual([]);
+  });
 });
 
 describe("departPlan", () => {
@@ -158,6 +164,34 @@ describe("departPlan", () => {
   test("un test déjà passé n'est plus proposé", () => {
     const e = [releve(souple, "2026-12-01", 0, { mode: "passe" })];
     expect(plan(e).map((s) => s.step.id)).toEqual(["cercles", "depart-demo-hanche"]);
+  });
+
+  test("test sans étape dans la séance : avertissement de prudence", () => {
+    expect(plan([])[1]).toMatchObject({ caution: true });
+  });
+
+  test("étape de la séance qui vise le repère : sa dose et son statut", () => {
+    const withTest = {
+      ...seance,
+      phases: [
+        ...seance.phases,
+        {
+          title: "Tests",
+          steps: [
+            {
+              id: "t-souple",
+              repere: "demo-souplesse",
+              label: "Souplesse",
+              dose: { hold: 20 },
+              status: "caution",
+            },
+          ],
+        },
+      ],
+    };
+    const p = plan([], bundle([withTest]));
+    expect(p.map((s) => s.step.id)).toEqual(["cercles", "t-souple", "depart-demo-hanche"]);
+    expect(p[1]).toMatchObject({ caution: true, step: { dose: { hold: 20 } } });
   });
 
   test("séance absente ou rien à essayer : plan vide", () => {

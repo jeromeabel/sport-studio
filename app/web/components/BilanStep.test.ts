@@ -130,7 +130,7 @@ describe("écran d'un test", () => {
       show({ ...steps(4, img(4)), amount } as Repere);
       expect(w.find("[data-testid=amount]").exists()).toBe(false);
       await w.findAll("[data-testid=ladder-row]")[1]!.trigger("click");
-      const how = w.get("[data-testid=amount]");
+      const how = w.get("footer [data-testid=amount]");
       expect(how.text()).toContain("Combien ?");
       expect(how.text()).toContain(`0 ${unit}`);
       await how.get("button[aria-label^=Augmenter]").trigger("click");

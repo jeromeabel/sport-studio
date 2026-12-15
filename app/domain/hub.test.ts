@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { exoGroups, hubFilters, hubSeances, seanceCardSub } from "./hub";
+import { exoGroups, gridSeances, hubFilters, hubSeances, seanceCardSub } from "./hub";
 
 const s = (slug: string, title: string, type?: "renfo" | "mobilite" | "bureau") => ({
   slug,
@@ -73,11 +73,9 @@ describe("exoGroups", () => {
   });
 });
 
-describe("hubSeances, départ", () => {
+describe("gridSeances, départ", () => {
   test("la séance du bilan de départ n'est pas dans la grille", () => {
     const all = [s("a", "A", "renfo"), { ...s("d", "D"), depart: true as const }];
-    expect(hubSeances(all, { filter: "toutes", favorites: ["d"] }).map((x) => x.slug)).toEqual([
-      "a",
-    ]);
+    expect(gridSeances(all).map((x) => x.slug)).toEqual(["a"]);
   });
 });

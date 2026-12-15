@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Bundle } from "./bundle.ts";
-import { departMissing } from "./depart.ts";
 import { bilansOn, citedTests } from "./bilan-days.ts";
 import { isLive, type JournalEntry, type ReleveEntry, type ReleveMode } from "./journal.ts";
 import { markRemoved } from "./gestures.ts";
@@ -182,6 +181,27 @@ export const releveAt = (
     (e): e is ReleveEntry =>
       e.kind === "releve" && e.repere === repere && e.date === date && !e.removed,
   );
+
+/**
+ * Bilan de départ (lot 18) : les repères marqués `depart`, jamais ceux en pause. Tri par `order`,
+ * puis ordre du fichier (tri stable). Ici et non dans `depart.ts` : `weekTest` en a besoin, et
+ * `depart.ts` lit ce fichier (pas d'import croisé).
+ */
+export const departReperes = (reperes: readonly Repere[]): Repere[] =>
+  reperes
+    .filter((r) => r.depart === true && r.status !== "paused")
+    .sort((a, b) => a.order - b.order);
+
+/** Repères du départ sans aucun relevé vivant (tout `mode`, ancienne mesure comprise). */
+export function departMissing(
+  reperes: readonly Repere[],
+  entries: readonly JournalEntry[],
+): Repere[] {
+  const noted = new Set(
+    entries.filter((e): e is ReleveEntry => e.kind === "releve" && isLive(e)).map((e) => e.repere),
+  );
+  return departReperes(reperes).filter((r) => !noted.has(r.slug));
+}
 
 export const repereQuestion = (r: Repere): string => r.question ?? r.label;
 export const reperePart = (r: Repere): ReperePart => r.part ?? "mesure";

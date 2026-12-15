@@ -182,17 +182,6 @@ function answer(value: number | null): void {
         data-testid="choices"
       />
 
-      <Stepper
-        v-if="counts"
-        v-model="amount"
-        label="Combien ?"
-        :min="0"
-        :step="countStep"
-        :unit="countUnit"
-        class="shrink-0"
-        data-testid="amount"
-      />
-
       <div v-if="mode === 'ladder' || hold" class="grid shrink-0 grid-cols-2 gap-2">
         <Button
           v-if="mode === 'ladder'"
@@ -231,6 +220,17 @@ function answer(value: number | null): void {
       <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
       <span>Passer à la moindre douleur</span>
     </p>
+    <!-- Au pied, avec « Valider » qu'il débloque : il ne défile pas avec l'échelle. -->
+    <Stepper
+      v-if="counts && !chrono.view.value && !showHints"
+      v-model="amount"
+      label="Combien ?"
+      :min="0"
+      :step="countStep"
+      :unit="countUnit"
+      class="shrink-0"
+      data-testid="amount"
+    />
     <Button
       v-if="chrono.view.value"
       variant="outline"
