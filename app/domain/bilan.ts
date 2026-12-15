@@ -1,11 +1,14 @@
 import { markRemoved } from "./gestures.ts";
 import type { JournalEntry, ReleveEntry } from "./journal.ts";
-import type { PlanStep, PlayerEvent, PlayerState } from "./player.ts";
+import type { PlanStep, PlayerEvent, PlayerState, TestState } from "./player.ts";
 import {
+  isOldMeasure,
   isValidValue,
   releveAt,
   releveEntry,
   reperePart,
+  relevesOf,
+  valueText,
   type Repere,
   type ReperePart,
 } from "./reperes.ts";
@@ -117,3 +120,42 @@ export function choiceMode(r: Repere): "pair" | "grid" | "list" | "number" {
 /** « Valider » actif : un choix fait, « Pas encore » (0) compris pour un palier. */
 export const canValidate = (r: Repere, value: number | null): boolean =>
   value !== null && ((r.kind === "palier" && value === 0) || isValidValue(r, value));
+
+export interface BilanResult {
+  changed: { slug: string; label: string; from: string; to: string }[];
+  first: { slug: string; label: string; to: string }[];
+  same: { slug: string; label: string; to: string }[];
+  skipped: { slug: string; label: string }[];
+}
+
+/**
+ * Fin d'un bilan, test par test dans l'ordre du plan. Référence : dernier relevé vivant d'un jour
+ * antérieur à `date` ; une ancienne mesure ne se compare pas (première fois). Un test jamais
+ * atteint (bilan arrêté) n'apparaît nulle part.
+ */
+export function bilanResult(a: {
+  plan: readonly PlanStep[];
+  tests: Record<string, TestState>;
+  entries: readonly JournalEntry[];
+  date: string;
+}): BilanResult {
+  const out: BilanResult = { changed: [], first: [], same: [], skipped: [] };
+  for (const p of a.plan) {
+    const repere = p.repere;
+    const answered = a.tests[p.step.id];
+    if (!repere || !answered) continue;
+    const { slug, label } = repere;
+    if (answered.value === null) {
+      out.skipped.push({ slug, label });
+      continue;
+    }
+    const ref = relevesOf(a.entries, slug)
+      .filter((e) => !e.removed && e.date < a.date)
+      .at(-1);
+    const to = valueText(repere, answered.value);
+    if (!ref || isOldMeasure(repere, ref)) out.first.push({ slug, label, to });
+    else if (ref.value === answered.value) out.same.push({ slug, label, to });
+    else out.changed.push({ slug, label, from: valueText(repere, ref.value), to });
+  }
+  return out;
+}

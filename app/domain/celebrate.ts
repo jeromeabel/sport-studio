@@ -1,3 +1,4 @@
+import { isBilan } from "./bilan.ts";
 import type { Bundle } from "./bundle.ts";
 import { heldExtraText, heldWeek, heldWeekText } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
@@ -63,7 +64,10 @@ export function celebrationOf(a: {
   const facts: string[] = [];
   let title: string;
   if (e.kind === "seance") {
-    title = a.bundle?.seances.find((s) => s.slug === e.seance)?.title ?? e.seance;
+    const seance = a.bundle?.seances.find((s) => s.slug === e.seance);
+    // Un bilan dit ce qui a changé, sans fête.
+    if (seance && isBilan(seance)) return null;
+    title = seance?.title ?? e.seance;
     const done = e.steps.filter((s) => s.state !== "skipped").length;
     const minutes = e.status === "declared" ? 0 : Math.round(e.durationSec / 60);
     const line = [

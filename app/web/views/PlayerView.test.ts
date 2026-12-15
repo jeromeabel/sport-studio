@@ -13,6 +13,7 @@ import PainScale from "../components/PainScale.vue";
 import { makeDb, type SportDb } from "../db";
 import { previous } from "../composables/useBack";
 import { makeRouter } from "../router";
+import { useCelebrationStore } from "../stores/celebration";
 import { appDeps, useAppStore } from "../stores/app";
 import { seedSession } from "../../test/session";
 import { createTrackedHistory } from "../../test/memory-history";
@@ -790,6 +791,63 @@ describe("bilan : étapes de test", () => {
     expect(w.get("[data-testid=primary]").text()).toBe("Fait");
     await tap("[data-testid=primary]");
     expect(where()).toBe("Retour au calme · 5 / 5 · Souffle");
+  });
+
+  /** Joue le bilan jusqu'à l'écran de fin : test 1 validé (haute), test 2 passé. */
+  async function playBilan() {
+    await mountAt("/seance/b/go", "[data-testid=where]", {
+      bundle: bilan,
+      journal: [
+        {
+          kind: "releve",
+          id: "releve-2026-11-16-marches",
+          date: "2026-11-16",
+          repere: "marches",
+          label: "Marches",
+          value: 1,
+          text: "Basse",
+          unit: "palier",
+        },
+      ],
+    });
+    await tap("[data-testid=primary]");
+    await w.findAll("input[type=radio]")[2]!.setValue();
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=action-skip]");
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=primary]");
+    await vi.waitFor(() => expect(w.find("[data-testid=bilan-end]").exists()).toBe(true));
+  }
+
+  test("fin : ce qui a changé et passés, entrée écrite avant « Terminer », pas de fête", async () => {
+    await playBilan();
+    expect(w.get("[data-testid=bilan-changed]").text()).toContain("Basse → Haute");
+    expect(w.get("[data-testid=bilan-skipped]").text()).toContain("Sauts");
+    expect(w.find("[data-testid=bilan-first]").exists()).toBe(false);
+    expect(w.find("[data-testid=bilan-same]").exists()).toBe(false);
+    expect(await seances()).toHaveLength(1);
+    expect(await db.session.get("current")).toBeDefined();
+    await tap("[data-testid=bilan-done]");
+    await vi.waitFor(async () => expect(await db.session.get("current")).toBeUndefined());
+    expect(await seances()).toHaveLength(1);
+    expect(useCelebrationStore().entryId).toBeNull();
+  });
+
+  test("note ajoutée sur l'écran de fin : gardée après « Terminer »", async () => {
+    await playBilan();
+    await tap("[data-testid=bilan-note]");
+    await vi.waitFor(() => expect(document.querySelector("textarea")).not.toBeNull());
+    const area = document.querySelector("textarea")!;
+    area.value = "Fatigué ce matin";
+    area.dispatchEvent(new Event("input"));
+    await click(byText("Enregistrer"));
+    await vi.waitFor(async () =>
+      expect((await seances())[0]).toMatchObject({ note: "Fatigué ce matin" }),
+    );
+    await tap("[data-testid=bilan-done]");
+    await vi.waitFor(async () => expect(await db.session.get("current")).toBeUndefined());
+    expect((await seances())[0]).toMatchObject({ note: "Fatigué ce matin" });
+    expect(await seances()).toHaveLength(1);
   });
 
   test("« Précédent » puis correction : le choix validé est remis, le relevé remplacé", async () => {

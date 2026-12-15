@@ -26,7 +26,9 @@ import {
   type StepNote,
 } from "../../domain/player";
 import type { Dose } from "../../domain/schema";
-import { finishedEntry, stoppedEntry } from "../../domain/settle";
+import { entryIdOf, finishedEntry, stoppedEntry } from "../../domain/settle";
+import { bilanResult } from "../../domain/bilan";
+import { withNote } from "../../domain/gestures";
 import {
   announce,
   formatClock,
@@ -46,6 +48,7 @@ import {
 } from "../../domain/player-view";
 import { Button } from "@/components/ui/button";
 import AdjustDialog from "@/components/AdjustDialog.vue";
+import BilanEnd from "@/components/BilanEnd.vue";
 import BilanStep from "@/components/BilanStep.vue";
 import ConseilList from "@/components/ConseilList.vue";
 import DoseText from "@/components/DoseText.vue";
@@ -339,15 +342,61 @@ const rawRow = () => {
   return r ? toRaw(r) : null;
 };
 
+/** Bilan : l'entrée est écrite à la fin, l'écran reste jusqu'à « Terminer » (ni signal ni fête). */
+const isBilanRun = computed(() => plan.value.some((p) => p.step.repere !== undefined));
+const bilanSaved = ref(false);
+const bilanEntry = computed(() => {
+  const r = row.value;
+  const e = r && bilanSaved.value ? store.journal.find((x) => x.id === entryIdOf(r)) : undefined;
+  return e?.kind === "seance" ? e : undefined;
+});
+const bilanDone = computed(() =>
+  state.value
+    ? bilanResult({
+        plan: plan.value,
+        tests: state.value.tests ?? {},
+        entries: store.journal,
+        date: row.value?.date ?? store.today,
+      })
+    : null,
+);
+
+async function saveBilanNote(n: { note: string; pain?: number }): Promise<void> {
+  const e = bilanEntry.value && toRaw(bilanEntry.value);
+  if (!e) return;
+  const next = withNote(
+    e,
+    { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) },
+    new Date().toISOString(),
+  );
+  await store.addEntry(next);
+}
+
+/** « Terminer » (et le retour d'Android) : la séance se range, sans fête. */
+async function closeBilan(): Promise<void> {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    await player.discard();
+    await leavePlayer(router);
+  } finally {
+    saving.value = false;
+  }
+}
+
 /** Fin : entrée écrite sans douleur ni note, signal, séance jetée, retour à l'accueil. */
 async function finish(): Promise<void> {
   const row = rawRow();
-  if (!row || saving.value) return;
+  if (!row || saving.value || bilanSaved.value) return;
   saving.value = true;
   failed.value = null;
   try {
     const entry = finishedEntry(row, Date.now());
     await store.saveSessionEntry(entry);
+    if (isBilanRun.value) {
+      bilanSaved.value = true;
+      return;
+    }
     // Tout passé : la séance se range sans fête.
     const worked = entry.steps.some((s) => s.state !== "skipped");
     if (worked) signals.finale();
@@ -427,7 +476,9 @@ watch(atEnd, (end) => {
 });
 
 onBeforeRouteLeave(async () => {
-  await player.leave();
+  // Bilan fini : le retour fait comme « Terminer ».
+  if (bilanSaved.value) await player.discard();
+  else await player.leave();
   await wake.release().catch(() => undefined);
 });
 
@@ -471,7 +522,8 @@ onMounted(async () => {
 
     <section
       v-else-if="atEnd"
-      class="mx-auto flex w-full max-w-xl flex-1 flex-col justify-end gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      class="mx-auto flex w-full max-w-xl flex-1 flex-col justify-end gap-3"
+      :class="bilanSaved && !failed ? 'min-h-0' : 'px-4 pb-[max(1rem,env(safe-area-inset-bottom))]'"
       data-testid="saving"
     >
       <template v-if="failed">
@@ -480,6 +532,14 @@ onMounted(async () => {
           Réessayer
         </Button>
       </template>
+      <BilanEnd
+        v-else-if="bilanSaved && bilanDone"
+        :result="bilanDone"
+        :note="bilanEntry?.note ?? ''"
+        :busy="saving"
+        @note="saveBilanNote"
+        @done="closeBilan"
+      />
       <SkipBanner
         v-else-if="player.lastSkip.value"
         :label="player.lastSkip.value.label"

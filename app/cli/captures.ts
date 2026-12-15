@@ -531,7 +531,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.keyboard.press("Escape");
     });
 
-    // Bilan (lot 17b) : deux grandes images et chrono, vignettes, mesure ; arrêté avant la fin.
+    // Bilan (lot 17b) : deux grandes images et chrono, vignettes, mesure, écran de fin.
     await step("bilan", async () => {
       await go("/seance/tests-demo");
       await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
@@ -554,8 +554,12 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("releve-value").waitFor({ timeout: 5000 });
       await page.getByTestId("releve-value").fill("40");
       await shot("lecteur-test-mesure", false);
-      await page.getByRole("button", { name: "Menu de la séance" }).click();
-      await page.getByTestId("menu-stop").click();
+      // Jusqu'au bout : écran de fin, puis « Terminer » (sans fête).
+      await page.getByTestId("primary").click();
+      await page.getByTestId("primary").click();
+      await page.getByTestId("bilan-end").waitFor({ timeout: 5000 });
+      await shot("lecteur-test-fin", false);
+      await page.getByTestId("bilan-done").click();
       await player.waitFor({ state: "detached", timeout: 5000 });
     });
   }

@@ -3,6 +3,7 @@ import { bundleFixture } from "../test/fixtures/bundle.ts";
 import {
   answerTest,
   bilanIssues,
+  bilanResult,
   bilanWhere,
   canValidate,
   choiceMode,
@@ -362,5 +363,90 @@ describe("canValidate", () => {
     expect(canValidate(time, 0)).toBe(true);
     expect(canValidate(time, 35)).toBe(true);
     expect(canValidate(time, -1)).toBe(false);
+  });
+});
+
+describe("bilanResult", () => {
+  const before = (
+    repere: Repere,
+    date: string,
+    value: number,
+    extra: object = {},
+  ): ReleveEntry => ({
+    ...releveEntry({ repere, date, value, now: `${date}T07:00:00.000Z` }),
+    ...extra,
+  });
+  const run = (
+    tests: Record<string, { before: ReleveEntry | null; value: number | null }>,
+    entries: JournalEntry[],
+  ) => bilanResult({ plan, tests, entries, date: DATE });
+
+  it("hausse : ancien → nouveau", () => {
+    const r = run({ t1: { before: null, value: 2 } }, [before(planche, "2026-11-16", 1)]);
+    expect(r.changed).toEqual([{ slug: "planche", label: "planche", from: "Genoux", to: "Pieds" }]);
+    expect(r.first).toEqual([]);
+  });
+
+  it("baisse : même groupe, même forme", () => {
+    const r = run({ t1: { before: null, value: 1 } }, [before(planche, "2026-11-16", 3)]);
+    expect(r.changed).toEqual([
+      { slug: "planche", label: "planche", from: "Une jambe", to: "Genoux" },
+    ]);
+  });
+
+  it("même valeur : pareil", () => {
+    const r = run({ t2: { before: null, value: 10 } }, [before(pompes, "2026-11-16", 10)]);
+    expect(r.same).toEqual([{ slug: "pompes", label: "pompes", to: "10 fois" }]);
+    expect(r.changed).toEqual([]);
+  });
+
+  it("aucun relevé d'un jour antérieur : première fois", () => {
+    const r = run({ t1: { before: null, value: 2 } }, []);
+    expect(r.first).toEqual([{ slug: "planche", label: "planche", to: "Pieds" }]);
+  });
+
+  it("le relevé du matin n'est pas une référence", () => {
+    const r = run({ t1: { before: morning, value: 2 } }, [morning, before(planche, DATE, 2)]);
+    expect(r.first).toHaveLength(1);
+    expect(r.changed).toEqual([]);
+  });
+
+  it("relevé effacé ou d'un autre test : ignoré", () => {
+    const gone = before(planche, "2026-11-16", 1, { removed: true });
+    const other = before(pompes, "2026-11-16", 5);
+    const r = run({ t1: { before: null, value: 2 } }, [gone, other]);
+    expect(r.first).toHaveLength(1);
+  });
+
+  it("la référence est le dernier relevé antérieur", () => {
+    const r = run({ t1: { before: null, value: 3 } }, [
+      before(planche, "2026-11-09", 1),
+      before(planche, "2026-11-16", 2),
+    ]);
+    expect(r.changed[0]).toMatchObject({ from: "Pieds", to: "Une jambe" });
+  });
+
+  it("ancienne mesure : ne se compare pas, première fois", () => {
+    const old = before(planche, "2026-11-16", 1, { unit: "temps", text: "25 s" });
+    const r = run({ t1: { before: null, value: 2 } }, [old]);
+    expect(r.first).toHaveLength(1);
+    expect(r.changed).toEqual([]);
+  });
+
+  it("« Pas encore » est un palier comme un autre", () => {
+    const r = run({ t1: { before: null, value: 0 } }, [before(planche, "2026-11-16", 2)]);
+    expect(r.changed[0]).toMatchObject({ from: "Pieds", to: "Pas encore" });
+  });
+
+  it("passé : listé ; jamais atteint : nulle part", () => {
+    const r = run({ t1: { before: null, value: null } }, []);
+    expect(r.skipped).toEqual([{ slug: "planche", label: "planche" }]);
+    expect(r.first.concat(r.same as never, r.changed as never)).toEqual([]);
+    expect(r.skipped).toHaveLength(1);
+  });
+
+  it("étape ordinaire ignorée, ordre du plan gardé", () => {
+    const r = run({ t1: { before: null, value: 1 }, t2: { before: null, value: 5 } }, []);
+    expect(r.first.map((x) => x.slug)).toEqual(["planche", "pompes"]);
   });
 });

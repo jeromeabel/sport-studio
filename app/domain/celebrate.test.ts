@@ -52,4 +52,17 @@ describe("celebrate", () => {
   test("entrée introuvable (annulée) : rien à montrer", () => {
     expect(celebrationOf({ ...at, id: "x" })).toBeNull();
   });
+
+  test("séance de bilan : pas de fête, même déclarée", () => {
+    const seance = {
+      slug: "bilan",
+      title: "Bilan",
+      phases: [{ name: "Tests", steps: [{ id: "t", label: "Test", repere: "planche" }] }],
+    };
+    const bundle = { ...bundleFixture, seances: [...bundleFixture.seances, seance] };
+    const done = { ...entry, seance: "bilan" } as SeanceEntry;
+    const declared = { ...done, status: "declared", steps: [] } as SeanceEntry;
+    expect(celebrationOf({ ...at, bundle: bundle as never, entries: [done] })).toBeNull();
+    expect(celebrationOf({ ...at, bundle: bundle as never, entries: [declared] })).toBeNull();
+  });
 });
