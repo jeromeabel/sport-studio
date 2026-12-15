@@ -65,6 +65,7 @@ function shift(by: number): void {
   <fieldset
     v-if="repere.kind === 'palier' && illustrated"
     class="grid gap-2"
+    data-stable="image"
     :class="[columns, fill ? 'min-h-0 flex-1 auto-rows-[minmax(0,1fr)]' : '']"
   >
     <legend class="sr-only">Résultat</legend>
@@ -117,6 +118,8 @@ function shift(by: number): void {
     <label class="flex flex-col items-center gap-2">
       <input
         v-model="text"
+        data-stable="chiffre"
+        data-chiffre="mesure"
         data-testid="releve-value"
         inputmode="decimal"
         autocomplete="off"

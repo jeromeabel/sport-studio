@@ -164,3 +164,13 @@ describe("saisie des marches", () => {
     expect(w.emitted("save")![0]![0]).toMatchObject({ value: 2 });
   });
 });
+
+describe("zones stables", () => {
+  test("marque les zones stables", async () => {
+    await show(pompes);
+    const field = q('[data-testid="releve-value"]');
+    expect(field.getAttribute("data-stable")).toBe("chiffre");
+    expect(field.getAttribute("data-chiffre")).toBe("mesure");
+    expect(q("[data-stable=bouton]").textContent?.trim()).toBe("Enregistrer");
+  });
+});

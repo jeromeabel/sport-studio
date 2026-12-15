@@ -251,3 +251,23 @@ describe("chrono d'un test", () => {
     expect(vi.getTimerCount()).toBeLessThanOrEqual(idle);
   });
 });
+
+describe("zones stables", () => {
+  test("marque les zones stables", async () => {
+    show(steps(2, img(2)));
+    await flushPromises();
+    expect(w.get("[data-stable=image]").attributes("data-testid")).toBe("choices-pair");
+    expect(w.get("[data-stable=nom]").element.parentElement).toBe(
+      w.get("[data-stable=info]").element,
+    );
+    expect(w.find("[data-stable=bouton]").exists()).toBe(true);
+    expect(w.find("[data-stable=actions]").exists()).toBe(true);
+    w.unmount();
+    vi.useFakeTimers();
+    show(steps(4, img(4)), { hold: 20 });
+    await flushPromises();
+    await w.get("[data-testid=chrono-start]").trigger("click");
+    expect(w.find("[data-stable=chiffre][data-chiffre=chrono]").exists()).toBe(true);
+    vi.useRealTimers();
+  });
+});

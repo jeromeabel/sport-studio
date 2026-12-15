@@ -86,8 +86,12 @@ function answer(value: number | null): void {
 <template>
   <main class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3" data-testid="stage">
     <div class="flex shrink-0 items-start gap-3">
-      <div class="min-w-0 flex-1">
-        <h1 class="text-2xl leading-tight font-bold text-balance" data-testid="name">
+      <div class="min-w-0 flex-1" data-stable="info">
+        <h1
+          class="text-2xl leading-tight font-bold text-balance"
+          data-stable="nom"
+          data-testid="name"
+        >
           {{ repereQuestion(repere) }}
         </h1>
         <p v-if="how[0] && !showHints" class="mt-1 line-clamp-2 text-base" data-testid="cue">
@@ -136,7 +140,13 @@ function answer(value: number | null): void {
       <p class="text-lg font-semibold tracking-widest">
         {{ chrono.view.value.phase === "prep" ? "PRÊT" : "TENIR" }}
       </p>
-      <p role="timer" class="player-timer" data-testid="chrono-clock">
+      <p
+        role="timer"
+        class="player-timer"
+        data-stable="chiffre"
+        data-chiffre="chrono"
+        data-testid="chrono-clock"
+      >
         {{ formatClock(chrono.view.value.remaining) }}
       </p>
       <TimerBar v-if="chronoFraction !== null" :fraction="chronoFraction" :frozen="false" />
@@ -147,6 +157,7 @@ function answer(value: number | null): void {
       <fieldset
         v-if="mode === 'pair'"
         class="flex min-h-0 flex-1 flex-col gap-2"
+        data-stable="image"
         data-testid="choices-pair"
       >
         <legend class="sr-only">Résultat</legend>
@@ -229,6 +240,8 @@ function answer(value: number | null): void {
       :step="countStep"
       :unit="countUnit"
       class="shrink-0"
+      data-stable="chiffre"
+      data-chiffre="combien"
       data-testid="amount"
     />
     <Button
@@ -246,12 +259,13 @@ function answer(value: number | null): void {
       size="primary-action"
       class="min-h-14"
       :disabled="!ready"
+      data-stable="bouton"
       data-testid="primary"
       @click="answer(choice)"
     >
       Valider
     </Button>
-    <div class="flex justify-between" data-testid="actions">
+    <div class="flex justify-between" data-stable="actions" data-testid="actions">
       <Button
         variant="ghost"
         size="xl"

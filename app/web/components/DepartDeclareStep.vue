@@ -43,8 +43,12 @@ function validate(): void {
 
 <template>
   <main class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3" data-testid="stage">
-    <div class="shrink-0">
-      <h1 class="text-2xl leading-tight font-bold text-balance" data-testid="name">
+    <div class="shrink-0" data-stable="info">
+      <h1
+        class="text-2xl leading-tight font-bold text-balance"
+        data-stable="nom"
+        data-testid="name"
+      >
         {{ repereQuestion(repere) }}
       </h1>
       <p class="mt-1 text-base text-muted-foreground" data-testid="declare-hint">
@@ -67,18 +71,21 @@ function validate(): void {
       :min="0"
       :step="countKind === 'secondes' ? 5 : 1"
       :unit="countKind === 'secondes' ? 's' : 'fois'"
+      data-stable="chiffre"
+      data-chiffre="combien"
       data-testid="amount"
     />
     <Button
       size="primary-action"
       class="min-h-14"
       :disabled="!ready"
+      data-stable="bouton"
       data-testid="primary"
       @click="validate"
     >
       Valider
     </Button>
-    <div class="flex items-center justify-between" data-testid="actions">
+    <div class="flex items-center justify-between" data-stable="actions" data-testid="actions">
       <Button
         variant="ghost"
         size="xl"

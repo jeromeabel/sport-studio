@@ -670,7 +670,12 @@ onMounted(async () => {
             </Button>
           </div>
           <!-- Plaque papier : même hauteur d'un exercice à l'autre ; elle cède la place la première. -->
-          <div v-else-if="showPlate" class="player-plate-box" data-testid="posture">
+          <div
+            v-else-if="showPlate"
+            class="player-plate-box"
+            data-stable="image"
+            data-testid="posture"
+          >
             <div class="plate player-plate flex size-full rounded-lg border border-border p-2">
               <img
                 :src="postureUrl ?? undefined"
@@ -682,12 +687,17 @@ onMounted(async () => {
 
           <!-- Nom, dose et ⓘ : au repos, la même rangée annonce la suite. -->
           <div class="flex shrink-0 items-start gap-3">
-            <div class="min-w-0 flex-1" :data-testid="resting ? 'upcoming' : undefined">
+            <div
+              class="min-w-0 flex-1"
+              data-stable="info"
+              :data-testid="resting ? 'upcoming' : undefined"
+            >
               <p v-if="resting && next" class="section-label">Ensuite</p>
               <!-- Sans plaque, le nom et la dose grandissent : c'est tout ce qu'on lit à 2 m. -->
               <h1
                 class="line-clamp-2 leading-tight font-bold text-balance"
                 :class="showPlate || showHints ? 'text-2xl' : 'text-3xl'"
+                data-stable="nom"
                 data-testid="name"
               >
                 {{ shown ? stepName(shown) : "" }}
@@ -762,6 +772,8 @@ onMounted(async () => {
                   :class="{ 'opacity-40': paused }"
                   :data-wide="clock.length > 2 ? '' : undefined"
                   :data-long="clock.length > 4 ? '' : undefined"
+                  data-stable="chiffre"
+                  data-chiffre="anneau"
                   data-testid="timer"
                 >
                   {{ clock }}
@@ -779,6 +791,8 @@ onMounted(async () => {
                 class="player-timer"
                 :class="{ 'opacity-40': paused }"
                 :data-long="clock.length > 4 ? '' : undefined"
+                data-stable="chiffre"
+                data-chiffre="minuteur"
                 data-testid="timer"
               >
                 {{ clock }}
@@ -793,6 +807,8 @@ onMounted(async () => {
               <p
                 class="player-timer opacity-40"
                 :data-long="startDigits.length > 4 ? '' : undefined"
+                data-stable="chiffre"
+                data-chiffre="avant"
                 data-testid="start-clock"
               >
                 {{ startDigits }}
@@ -800,7 +816,13 @@ onMounted(async () => {
             </div>
             <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
               <p class="text-lg font-semibold tracking-widest">RÉPÉTITIONS</p>
-              <p class="player-timer" :class="{ 'opacity-40': paused }" data-testid="reps">
+              <p
+                class="player-timer"
+                :class="{ 'opacity-40': paused }"
+                data-stable="chiffre"
+                data-chiffre="reps"
+                data-testid="reps"
+              >
                 {{ reps.big }}
               </p>
               <p v-if="reps.range" class="text-lg text-muted-foreground">{{ reps.range }}</p>
@@ -817,6 +839,7 @@ onMounted(async () => {
             <div
               v-if="setTag || side || (next && !resting)"
               class="flex min-h-10 shrink-0 flex-wrap items-center justify-center gap-2"
+              data-stable="pastilles"
             >
               <p
                 v-if="setTag"
@@ -883,11 +906,17 @@ onMounted(async () => {
             @undo="player.undoSkip()"
             @note="openNote(player.lastSkip.value.step, false)"
           />
-          <Button v-if="primary" size="primary-action" data-testid="primary" @click="onPrimary">
+          <Button
+            v-if="primary"
+            size="primary-action"
+            data-stable="bouton"
+            data-testid="primary"
+            @click="onPrimary"
+          >
             {{ primary.text }}
           </Button>
           <!-- Trois actions en texte, un seul motif dans tout le lecteur. -->
-          <div class="flex justify-between" data-testid="actions">
+          <div class="flex justify-between" data-stable="actions" data-testid="actions">
             <Button
               variant="ghost"
               size="xl"

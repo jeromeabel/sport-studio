@@ -236,6 +236,16 @@ describe("lecteur sans séance en cours", () => {
 });
 
 describe("écran du lecteur", () => {
+  test("marque les zones stables d'une étape à répétitions", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    for (const z of ["nom", "info", "bouton", "actions"])
+      expect(w.find(`[data-stable=${z}]`).exists(), z).toBe(true);
+    expect(w.get("[data-stable=chiffre]").attributes("data-chiffre")).toBe("reps");
+    expect(w.get("[data-stable=nom]").element.parentElement).toBe(
+      w.get("[data-stable=info]").element,
+    );
+  });
+
   test("en-tête « Phase · n / N », nom de l'exercice en titre ; « Série n sur N » si plusieurs", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     expect(w.get("[data-testid=where]").text()).toBe("Corps · 1 / 3");

@@ -139,6 +139,7 @@ function remove(): void {
             size="primary-action"
             class="w-auto min-w-0 flex-1"
             :disabled="!valid"
+            data-stable="bouton"
             @click="save"
             >Enregistrer</Button
           >
