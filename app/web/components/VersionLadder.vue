@@ -35,8 +35,10 @@ const chosen = computed(() => (model.value ? entry(model.value - 1) : null));
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-2" data-testid="ladder">
-    <div class="flex min-h-0 flex-1 flex-col">
+  <!-- Jamais sous ses rangées : à l'étroit, l'image cède la première (jusqu'à 6rem, hauteur posée
+       pour que la taille de l'image ne compte pas), puis l'écran défile. -->
+  <div class="flex flex-1 flex-col gap-2" data-testid="ladder">
+    <div class="flex h-24 grow basis-24 flex-col">
       <PalierPlate v-if="chosen" :image="chosen.image" :text="chosen.text" fill />
       <div v-else class="min-h-0 flex-1 rounded-xl bg-surface-2" data-testid="ladder-empty" />
     </div>

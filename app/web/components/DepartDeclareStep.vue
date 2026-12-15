@@ -54,7 +54,12 @@ function validate(): void {
 
     <VersionLadder v-if="ladder" v-model="choice" :repere="ladder" :current="null" />
     <RepereInput v-else v-model="choice" :repere="repere" data-testid="choices" />
+  </main>
 
+  <footer
+    class="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+  >
+    <!-- Au pied, avec « Valider » qu'il débloque : visible même quand l'échelle défile. -->
     <Stepper
       v-if="counts"
       v-model="amount"
@@ -62,14 +67,8 @@ function validate(): void {
       :min="0"
       :step="countKind === 'secondes' ? 5 : 1"
       :unit="countKind === 'secondes' ? 's' : 'fois'"
-      class="shrink-0"
       data-testid="amount"
     />
-  </main>
-
-  <footer
-    class="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-  >
     <Button
       size="primary-action"
       class="min-h-14"
@@ -83,13 +82,15 @@ function validate(): void {
       <Button
         variant="ghost"
         size="xl"
-        class="px-2 text-base"
+        class="min-w-12 px-2 text-base"
         aria-label="Précédent : revenir au repère d'avant"
         :disabled="!canGoBack"
         data-testid="action-back"
         @click="emit('previous')"
       >
-        <ChevronLeft class="size-5" aria-hidden="true" />Précédent
+        <ChevronLeft class="size-5" aria-hidden="true" /><span class="max-[399px]:sr-only"
+          >Précédent</span
+        >
       </Button>
       <Button
         variant="ghost"
