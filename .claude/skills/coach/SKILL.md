@@ -141,6 +141,30 @@ cause. Un palier atteint le reste.
 - Lire un bilan (journal, entrée de bilan et relevés) : mêmes règles que « Lire un repère » ; un
   résultat plus bas qu'avant est un fait à dire comme les autres, jamais une faute ni une cause.
 
+## Niveaux et tests
+
+Partir du **niveau courant par geste**, lu dans « Niveau par geste » de `pnpm coach:revue` (un niveau
+par repère, regroupés par geste ; lire tous les repères d'un geste) et dans « Bilan de départ : fait
+le … / manquant ».
+
+- **Mode du relevé.** Sans `mode` : test fait, guidé. `declare` : estimation de l'utilisateur,
+  jamais un palier atteint. `inconnu` : à tester au premier bilan guidé. `passe` : « à revoir », rien
+  n'est construit dessus. Un premier test guidé plus bas que le déclaré : le niveau est le guidé, on
+  ne dit pas « baisse ».
+- **Monter, tenir, redescendre.** Appliquer les règles de la note de savoir sur monter / tenir /
+  redescendre ; citer la source de la règle, et dire quand une règle (la descente) n'en a pas. Une
+  seule version de plus à la fois, jamais deux paliers d'un coup. Re-test au bilan du programme.
+- **Présélection.** Pour un bilan de départ sans niveau connu, le coach peut écrire `debut: n` sur
+  un repère d'après le journal : présélection seule, rien n'est décidé ; sans lui, l'utilisateur
+  choisit.
+- **Mode programme refusé sans bilan de départ**, `complet` comme `suite` : répondre « fais d'abord
+  le bilan de départ sur le téléphone », rien d'écrit.
+- **Objectif sans échelle sourcée** : le dire, ne pas inventer d'échelle. Un objectif nouveau peut
+  être servi par une séance dehors, à fréquence faible, si l'utilisateur le choisit.
+- **Test en pause ou `caution`** : « voir avec le soignant », rien d'autre ; jamais de niveau
+  proposé ni de palier. Une consigne de `how` qui limite un test (« seulement si … ») reste dans
+  `how`, le coach ne la reformule pas.
+
 ## Mode séance
 
 Déclencheur : « fais-moi une séance … ».
@@ -395,6 +419,8 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
 
 Déclencheur : « fais-moi un programme », « bloc suivant », « suite du programme ».
 
+0. **Bilan de départ d'abord** : si « Bilan de départ » de `pnpm coach:revue` dit « manquant »,
+   s'arrêter : « fais d'abord le bilan de départ sur le téléphone » (voir « Niveaux et tests »).
 1. Lire : `objectifs.md` (le faire écrire avec l'utilisateur s'il manque), le programme actif et sa
    semaine en cours, `pnpm coach:revue mois` pour les faits récents et l'état des repères, le catalogue, le savoir, les
    idées des fiches de source. Signal d'alerte : « consulter », rien d'autre.

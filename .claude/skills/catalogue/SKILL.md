@@ -134,8 +134,18 @@ Reprendre uniquement la posture de la 2e image jointe ; ignorer ses couleurs, so
 
 **L'image modèle l'emporte sur le texte** : Gemini recopie sa posture. La choisir déjà dans la
 posture voulue (une photo réelle de préférence), et n'écrire à la ligne `Posture :` que ce qu'elle
-montre. Jamais « comme le modèle, mais … » : ni angle différent, ni mur ou matériel absent du
-modèle. Posture différente = autre image modèle, ou pas de modèle.
+montre. Une ligne « Différence avec le modèle : … » est permise **seulement** quand elle change un
+appui ou un objet (banc, mur, chaise), jamais la posture du corps ni la vue. Au premier échec, un
+autre modèle. Posture différente = autre image modèle, ou pas de modèle.
+
+**Postures de test (repères)** :
+
+- Image modèle **dès le premier envoi** : sans modèle, le premier envoi rate une posture sur deux
+  environ. Photos de référence dans `postures-modeles/<source>-<réf>.png`, jamais publiées.
+- Source trop petite : recadrage agrandi (suffixe `-grand`). Posture absente des photos : modèle
+  fait main `repere-<nom>.png`.
+- Deux états d'un test (souplesse) : **même cadrage, même vue**, une image par état.
+- Puis `pnpm exo:image --couleur`, puis `pnpm postures:encre`, comme pour tout exercice.
 
 Le reste du prompt et `pnpm exo:image` sont inchangés. Posture absente de la source : prompt
 sans image modèle.
