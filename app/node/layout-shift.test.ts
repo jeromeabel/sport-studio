@@ -93,8 +93,19 @@ test("rapport : écarts d'abord, états relevés, parcours non mesurés", () => 
     ["test (360x640) : délai dépassé"],
   );
   expect(md).toContain("| 360x640 | lecteur | bouton | 2 | 0 | 12 | 0 | 0 |");
-  expect(md.indexOf("bouton")).toBeLessThan(md.indexOf("| nom |"));
+  expect(md.indexOf("| bouton |")).toBeLessThan(md.indexOf("| nom |"));
   expect(md).toContain("## États relevés");
   expect(md).toContain("## Non mesuré");
   expect(md).toContain("délai dépassé");
+});
+
+test("rapport : une police changeante passe avant une ligne sans écart", () => {
+  const md = shiftReport(
+    [
+      sample("a", { nom: box(100), chiffre: box(300, { font: 96 }) }),
+      sample("b", { nom: box(100), chiffre: box(300, { font: 72 }) }),
+    ],
+    [],
+  );
+  expect(md.indexOf("| chiffre |")).toBeLessThan(md.indexOf("| nom |"));
 });
