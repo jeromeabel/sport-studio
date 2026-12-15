@@ -24,6 +24,8 @@ const props = defineProps<{
   value: number | null;
   /** Combien déjà validé dans ce bilan (retour sur l'étape). */
   amount?: number | null;
+  /** Version de la dernière fois (rang à partir de 1) ; absente : première fois. */
+  current?: number | null;
   canGoBack: boolean;
 }>();
 const emit = defineEmits<{
@@ -34,6 +36,7 @@ const emit = defineEmits<{
 
 const repere = computed(() => props.step.repere);
 const mode = computed(() => choiceMode(repere.value));
+// Sans réponse dans ce bilan, l'échelle choisit la version de la dernière fois à son ouverture.
 const choice = ref<number | null>(props.value);
 const amount = ref(props.amount ?? 0);
 /** « Combien ? » : après le choix d'une version, pour un repère qui compte des fois ou des secondes. */
@@ -169,7 +172,7 @@ function answer(value: number | null): void {
         v-else-if="mode === 'ladder' && repere.kind === 'palier'"
         v-model="choice"
         :repere="repere"
-        :current="null"
+        :current="current ?? null"
       />
       <RepereInput
         v-else

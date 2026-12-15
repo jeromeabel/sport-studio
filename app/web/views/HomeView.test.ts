@@ -967,6 +967,17 @@ describe("bilan de départ (lot 18)", () => {
     expect(router.currentRoute.value.name).toBe("depart");
   });
 
+  test("programme null et séance en cours : carte de départ et bandeau « Reprendre » ensemble", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: withDepart(false),
+      session: { stepIndex: 1, startedAt: new Date(2026, 10, 23, 8).getTime() },
+    });
+    expect(w.find("[data-testid=depart-card]").exists()).toBe(true);
+    expect(w.find("[data-testid=day-card]").exists()).toBe(false);
+    expect(w.get("[data-testid=session]").text()).toContain("Mixte");
+  });
+
   test("un relevé départ déjà là : « Reprendre »", async () => {
     const { w } = await mountHome({
       today: "2026-11-23",

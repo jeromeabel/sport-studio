@@ -38,7 +38,12 @@ export function useReleve() {
     const changes = releveChanges({
       repere,
       ...p,
-      ...(correcting && { editing: correcting }),
+      // Corriger garde le mode et la quantité du relevé : un déclaré ne devient pas un palier atteint.
+      ...(correcting && {
+        editing: correcting,
+        ...(correcting.mode && { mode: correcting.mode }),
+        ...(correcting.amount !== undefined && { amount: correcting.amount }),
+      }),
       now: new Date().toISOString(),
     });
     await store.saveEntries(changes);

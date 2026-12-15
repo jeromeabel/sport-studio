@@ -138,11 +138,30 @@ describe("niveau courant (lot 18)", () => {
       }),
     ]);
     const p = w.get('[data-testid="test-pompes"]');
-    expect(p.get('[data-testid="test-level"]').text()).toContain("12 fois");
+    // Même texte que le dernier résultat : pas de ligne « Niveau » en double.
+    expect(p.get('[data-testid="test-last"]').text()).toContain("12 fois");
+    expect(p.find('[data-testid="test-level"]').exists()).toBe(false);
     expect(p.find('[data-testid="test-declared"]').exists()).toBe(false);
     const l = w.get('[data-testid="test-lacets"]');
     expect(l.get('[data-testid="test-declared"]').text()).toBe("déclaré");
     expect(l.get('[data-testid="test-declared"]').classes()).toContain("text-muted-foreground");
+  });
+
+  test("niveau différent du dernier résultat (ancienne mesure plus récente) : « Niveau » reste", async () => {
+    await open(TestsView, "/suivi/tests", [
+      releve(pompes, "2026-11-25", 12),
+      {
+        ...releveEntry({
+          repere: pompes,
+          date: "2026-11-30",
+          value: 3,
+          now: "2026-11-30T08:00:00.000Z",
+        }),
+        unit: "temps",
+      },
+    ]);
+    const p = w.get('[data-testid="test-pompes"]');
+    expect(p.get('[data-testid="test-level"]').text()).toContain("12 fois");
   });
 
   test("sans relevé : aucun niveau", async () => {

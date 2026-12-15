@@ -31,7 +31,13 @@ const img = (n: number) => Array.from({ length: n }, (_, i) => `p${i}.png`);
 let w: VueWrapper;
 function show(
   repere: Repere,
-  o: { value?: number | null; hold?: number; canGoBack?: boolean; caution?: boolean } = {},
+  o: {
+    value?: number | null;
+    current?: number | null;
+    hold?: number;
+    canGoBack?: boolean;
+    caution?: boolean;
+  } = {},
 ) {
   const step: PlanStep & { repere: Repere } = {
     step: { id: "t1", label: "", repere: repere.slug },
@@ -43,7 +49,12 @@ function show(
     segments: [],
   };
   w = mount(BilanStep, {
-    props: { step, value: o.value ?? null, canGoBack: o.canGoBack ?? true },
+    props: {
+      step,
+      value: o.value ?? null,
+      ...(o.current !== undefined && { current: o.current }),
+      canGoBack: o.canGoBack ?? true,
+    },
     attachTo: document.body,
   });
   return w;
@@ -84,6 +95,22 @@ describe("écran d'un test", () => {
     expect(w.get("[data-testid=none]").attributes("aria-pressed")).toBe("true");
     await valider().trigger("click");
     expect(answers()).toEqual([0]);
+  });
+
+  test("version de la dernière fois : marquée, choisie à l'ouverture, « Valider » l'émet", async () => {
+    show(steps(4, img(4)), { current: 3 });
+    await flushPromises();
+    expect(w.get("[data-testid=ladder]").text()).toContain("La dernière fois");
+    expect(w.findAll("[data-testid=ladder-row]")[1]!.attributes("aria-pressed")).toBe("true");
+    expect(valider().element.disabled).toBe(false);
+    await valider().trigger("click");
+    expect(answers()).toEqual([3]);
+  });
+
+  test("réponse déjà donnée dans ce bilan : elle l'emporte sur la dernière fois", async () => {
+    show(steps(4, img(4)), { current: 3, value: 1 });
+    await valider().trigger("click");
+    expect(answers()).toEqual([1]);
   });
 
   test("toucher une version : « Valider » émet son rang", async () => {

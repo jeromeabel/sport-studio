@@ -13,6 +13,7 @@ import {
   X,
 } from "@lucide/vue";
 import { bilanWhere, testPosition } from "../../domain/bilan";
+import { levels } from "../../domain/depart";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
 import { plannedDose } from "../../domain/dose-view";
@@ -61,7 +62,7 @@ import TimerRing from "@/components/TimerRing.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { useTimerPref } from "../composables/useTimerPref";
 import { usePostureUrl } from "../composables/usePostureUrl";
-import { leavePlayer } from "../composables/useBack";
+import { leavePlayer, returnTo } from "../composables/useBack";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { SKIP_END_GRACE_MS, useSessionPlayer } from "../composables/useSessionPlayer";
 import { useSignals } from "../composables/useSignals";
@@ -157,6 +158,12 @@ const testAt = computed(() =>
 const testStep = computed(() =>
   item.value?.repere ? { ...item.value, repere: item.value.repere } : null,
 );
+/** Version de la dernière fois pour l'étape de test (hors « Je ne sais pas » / passé : valeur 0). */
+const testCurrent = computed(() => {
+  const repere = testStep.value?.repere;
+  const level = repere ? levels([repere], store.journal)[0] : undefined;
+  return level && level.releve.value > 0 ? level.releve.value : null;
+});
 const track = computed(() => {
   if (testAt.value) return stepTrack(testAt.value.total, testAt.value.n - 1);
   return state.value ? stepTrack(plan.value.length, state.value.stepIndex) : [];
@@ -410,7 +417,8 @@ async function finish(): Promise<void> {
     if (row.depart) {
       // Partie 2 du bilan de départ : retour au bilan (fin ou reprise), sans fête.
       await player.discard();
-      await router.replace({ name: "depart" });
+      // Retour arrière si l'entrée d'avant est le bilan (pas de doublon), sinon remplacement.
+      await returnTo(router, { name: "depart" });
       return;
     }
     // Tout passé : la séance se range sans fête.
@@ -620,6 +628,7 @@ onMounted(async () => {
         :step="testStep"
         :value="state?.tests?.[testStep.step.id]?.value ?? null"
         :amount="state?.tests?.[testStep.step.id]?.amount ?? null"
+        :current="testCurrent"
         :can-go-back="!first"
         @answer="onAnswer"
         @previous="onPrevious"

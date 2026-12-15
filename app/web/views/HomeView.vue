@@ -78,12 +78,12 @@ const testLine = computed(() => {
 
       <WeekStrip :days="stripDays" :selected="today" @select="onSelect" />
 
-      <DepartCard
-        v-if="departTodo && noProgramme"
-        :resume="departStarted"
-        @start="router.push({ name: 'depart' })"
-      />
-      <DayPanel v-else :date="today" />
+      <!-- Sans programme, la carte du bilan de départ prend la place de la carte du jour seulement. -->
+      <DayPanel :date="today">
+        <template v-if="departTodo && noProgramme" #card>
+          <DepartCard :resume="departStarted" @start="router.push({ name: 'depart' })" />
+        </template>
+      </DayPanel>
 
       <DayRow
         v-if="departTodo && !noProgramme"

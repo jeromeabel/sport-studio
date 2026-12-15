@@ -799,6 +799,33 @@ describe("bilan : étapes de test", () => {
     expect(where()).toBe("Retour au calme · 5 / 5 · Souffle");
   });
 
+  test("échelle des versions : la version de la dernière fois est marquée et choisie", async () => {
+    const echelle = {
+      ...marches,
+      paliers: ["A", "B", "C", "D"],
+      images: ["a.png", "b.png", "c.png", "d.png"],
+    };
+    const b: Bundle = { ...bilan, reperes: [echelle, sauts] };
+    await mountAt("/seance/b/go", "[data-testid=where]", {
+      bundle: b,
+      journal: [
+        {
+          kind: "releve",
+          id: "releve-2026-11-16-marches",
+          date: "2026-11-16",
+          repere: "marches",
+          label: "Marches",
+          value: 3,
+          text: "C",
+          unit: "palier",
+        },
+      ],
+    });
+    await tap("[data-testid=primary]");
+    expect(w.get("[data-testid=ladder]").text()).toContain("La dernière fois");
+    expect(w.get<HTMLButtonElement>("[data-testid=primary]").element.disabled).toBe(false);
+  });
+
   test("passer l'étape d'avant un test : pas de bandeau « Annuler » sur l'écran du test", async () => {
     await mountAt("/seance/b/go", "[data-testid=where]", { bundle: bilan });
     await tap("[data-testid=action-skip]");
@@ -949,6 +976,23 @@ describe("bilan de départ : partie 2", () => {
       expect.objectContaining({ repere: "demo-dos", value: 0, mode: "passe" }),
     );
     expect(await db.session.count()).toBe(0);
+  });
+
+  test("fin lancée depuis le bilan : retour arrière, l'historique n'est pas doublé", async () => {
+    await mountAt("/seance/echauffe/go", "[data-testid=where]", {
+      bundle: bundleDepart,
+      depart: true,
+      before: ["/suivi/depart"],
+    });
+    const back = vi.spyOn(router, "back");
+    const replace = vi.spyOn(router, "replace");
+    await tap("[data-testid=primary]");
+    await w.findAll("input[type=radio]")[1]!.setValue();
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=action-skip]");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("depart"));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
   });
 
   test("« Je passe » : pas de bandeau « Annuler »", async () => {

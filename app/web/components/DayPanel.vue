@@ -596,21 +596,24 @@ function onUndoDeclared(): void {
       >
     </div>
 
-    <DayCard
-      :card="card"
-      :mode="mode"
-      :secondary="session !== null"
-      :modifiable="choices.length > 0"
-      v-bind="cardNote ? { note: cardNote } : {}"
-      @start="onStart"
-      @resume="onResume"
-      @modify="onModify"
-      @view="onView"
-      @other="onOther"
-      @note="onNote"
-      @done-activity="onDoneActivity"
-      @declare="onDeclare"
-    />
+    <!-- Slot « card » : remplace seulement la carte du jour (carte du bilan de départ, lot 18). -->
+    <slot name="card">
+      <DayCard
+        :card="card"
+        :mode="mode"
+        :secondary="session !== null"
+        :modifiable="choices.length > 0"
+        v-bind="cardNote ? { note: cardNote } : {}"
+        @start="onStart"
+        @resume="onResume"
+        @modify="onModify"
+        @view="onView"
+        @other="onOther"
+        @note="onNote"
+        @done-activity="onDoneActivity"
+        @declare="onDeclare"
+      />
+    </slot>
 
     <section v-if="secondaryRows.length" data-testid="secondary" class="flex flex-col gap-2">
       <h2 class="section-label">{{ SECONDARY_LABEL }}</h2>
