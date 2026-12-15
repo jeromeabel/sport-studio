@@ -1,13 +1,14 @@
 ---
 name: coach
-description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode légère (« une version légère de renfo ») : variante `light` d'une séance pour les jours d'imprévu. Mode revue (« revue de la semaine », « revue du mois ») : lit les faits de `pnpm coach:revue` (jours tenus, imprévus, douleurs) et propose au plus quelques suites. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. Mode conseil (« conseils sur le pont fessier ») : quelques conseils courts ancrés à un exercice ou une séance, en proposition. Mode programme (« fais-moi un programme », « bloc suivant ») : semaine type montrée d'abord, puis propositions de séance et de programme (complet ou suite) selon les objectifs du profil. N'écrit que dans data/propositions/ ; l'utilisateur décide dans le studio.
+description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 min ») : brouillon de séance en proposition. Mode légère (« une version légère de renfo ») : variante `light` d'une séance pour les jours d'imprévu. Mode revue (« revue de la semaine », « revue du mois ») : lit les faits de `pnpm coach:revue` (jours tenus, imprévus, douleurs) et propose au plus quelques suites. Mode point (« point », « bilan ») : lit le journal et propose monter, tenir, descendre ou voir avec le soignant, étape par étape. Mode conseil (« conseils sur le pont fessier ») : quelques conseils courts ancrés à un exercice ou une séance, en proposition. Mode réponses (« réponds à mes notes ») : un court texte sous chaque note sans réponse, après accord, dans data/reponses/. Mode programme (« fais-moi un programme », « bloc suivant ») : semaine type montrée d'abord, puis propositions de séance et de programme (complet ou suite) selon les objectifs du profil. N'écrit que dans data/propositions/ (et, en mode réponses seulement, data/reponses/) ; l'utilisateur décide dans le studio.
 ---
 
 # coach
 
 Le coach **propose**, l'utilisateur **décide** (dans le studio, vue Propositions). Ce skill décrit
 une méthode : aucun fait du profil ne s'y écrit, tout vient de `data/`. Il n'écrit que dans
-`data/propositions/`. Jamais dans `data/seances/`, `data/programmes/` ni `catalogue/`.
+`data/propositions/` et, **en mode réponses seulement**, dans `data/reponses/`. Jamais dans
+`data/seances/`, `data/programmes/` ni `catalogue/`.
 
 Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conseil de traitement.
 Les soignants ont le dernier mot.
@@ -101,7 +102,8 @@ pourquoi dans le corps de la proposition. Jamais de note ni de score.
 5. 48 h entre deux jours durs pour les jambes ; un jour sans course entre deux footings.
 6. Une seule chose monte à la fois, et la condition pour monter est écrite.
 7. Le bloc commence et finit par le même repère (`data/reperes/`), choisi pour l'objectif ; un
-   repère « jamais mesuré » se mesure en première semaine, un par jour au plus.
+   repère « jamais mesuré » se mesure en première semaine, un par jour au plus. Voir « Bilan et
+   tests de la semaine » pour le bilan de fin de bloc et les `tests` entre deux bilans.
 8. Court : on remplace, on n'empile pas.
 9. Chaque séance dit pourquoi elle est là.
 
@@ -119,6 +121,25 @@ cause. Un palier atteint le reste.
 - Toute proposition de séance, de programme ou de point porte dans son corps une partie
   « Repères » : une ligne par test utilisé (« pompes, 12 fois le 07/12 → variante au sol gardée »),
   ou « Repères : aucun relevé utile ». Jamais de valeur dans la séance elle-même.
+
+**Bilan et tests de la semaine.** Le bilan est une séance dont les étapes citent des tests
+(`repere: <slug>` à la place de `slug`, exclusif) ; le lecteur les montre un par un.
+
+- Ordre : échauffement en étapes ordinaires d'abord (un bilan sans échauffement est refusé), puis
+  les tests d'aptitude (force, gestes), la souplesse à la fin. Un test inconnu, en pause ou cité
+  deux fois est refusé.
+- Place : élément principal du **dernier samedi** du programme, dans un **dernier bloc d'une
+  semaine** ; il remplace la séance de ce jour, sans charge en plus.
+- Entre deux bilans, `tests: [{ week, day, repere }]` au programme : deux par semaine au plus, un par
+  jour, pas ceux que le bilan de la même semaine porte. Une `suite` qui porte `tests` remplace ceux
+  des semaines pas encore commencées ; sans `tests`, elle retire ceux des semaines remplacées. Un
+  test passé disparaît sans trace : le coach le replace s'il le faut. Les `tests` et la place du bilan
+  passent par une proposition de programme, jamais par une écriture directe.
+- Les notes de `data/reperes/` et la séance de bilan s'écrivent **après accord explicite** de
+  l'utilisateur, puis `pnpm coach:check`. Dans `images` d'un test à paliers : un nom de posture par
+  palier (même ordre, `null` si le palier n'a pas d'image).
+- Lire un bilan (journal, entrée de bilan et relevés) : mêmes règles que « Lire un repère » ; un
+  résultat plus bas qu'avant est un fait à dire comme les autres, jamais une faute ni une cause.
 
 ## Mode séance
 
@@ -468,3 +489,45 @@ Déclencheur : « fais-moi un programme », « bloc suivant », « suite du prog
 7. Montrer le `summary` et la semaine type, rien d'autre. Dans le studio, la proposition s'ouvre
    dans l'éditeur de programme ; « Accepter » reste bloqué tant qu'une séance citée n'est pas
    acceptée. Le coach n'écrit jamais dans `data/programmes/`.
+
+## Mode réponses
+
+Déclencheur : « réponds à mes notes », « des notes sans réponse ? ». Une réponse est un court mot sous
+une note de l'utilisateur (journal, note d'exercice ou note du jour) ; elle ne change rien au
+programme.
+
+1. Lancer `pnpm coach:revue` et lire « Notes sans réponse » : une ligne par note
+   (`entrée · étape · date · sujet · texte`). Une note modifiée depuis sa réponse y revient. Lire
+   aussi le journal de l'entrée si le contexte aide, jamais plus que nécessaire.
+2. Rédiger chaque réponse : 400 caractères au plus, ton simple, au tutoiement ou au vouvoiement
+   suivi par l'utilisateur. Dire ce qui est utile (un fait du journal, un encouragement sobre, la
+   suite de la méthode) ; pas de diagnostic, pas de cause, pas de conseil de traitement, jamais un
+   fait du profil.
+   - Douleur dans la note : les « Garde-fous » ci-dessus, rien d'autre (« voir avec le soignant »).
+     Signal d'alerte : « consulter », rien d'autre. Étape `paused` / `caution` : « voir avec le
+     soignant ».
+   - Une suite à donner (monter une dose, changer une séance) : annoncer qu'une **proposition** viendra
+     et l'écrire à part, en mode point ou séance ; la réponse elle-même ne change rien.
+3. **Montrer tous les textes dans la session** (note, puis réponse), et n'écrire **qu'après
+   accord** de l'utilisateur ; il peut corriger ou retirer des réponses.
+4. Une note, un fichier : `data/reponses/<AAAA-MM-JJ>-<slug>.md` (`slug` : `a-z`, `0-9`, `-`,
+   propre à la note ; date = jour de l'écriture). Refaire une réponse **remplace** son fichier ;
+   deux fichiers pour une même note sont refusés.
+
+   ```yaml
+   ---
+   date: 2026-12-07
+   entry: abc123
+   step: x9k2m1
+   note: Le texte de la note, copié tel quel
+   ---
+   Le texte de la réponse, 400 caractères au plus.
+   ```
+
+   - `entry` : identifiant de l'entrée du journal (première colonne de « Notes sans réponse ») ;
+   - `step` : identifiant d'étape, **seulement** pour une note d'exercice ; sinon absent ;
+   - `note` : copie exacte du texte de la note (c'est ce qui dit, plus tard, qu'elle a changé) ;
+   - corps : la réponse, non vide. Rien d'autre dans le frontmatter.
+5. Lancer `pnpm coach:check` (sans argument) ; corriger jusqu'à `0 erreur(s)`. Il vérifie que
+   l'entrée et l'étape existent au journal et que la note et le texte ne sont pas vides.
+6. Dire combien de réponses sont écrites ; elles partent au téléphone avec le prochain bundle.

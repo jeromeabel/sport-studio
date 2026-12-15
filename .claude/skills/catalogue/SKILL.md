@@ -28,6 +28,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
    consignes courtes, `gaps[]` pour un étirement ou une posture tenue (2 à 4 écarts de forme
    visibles, en deux ou trois mots : « Dos rond » ; ce qu'on voit, jamais une sensation ni une
    douleur ; pas plus qu'utile), et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
+   Pour un test à paliers (`data/reperes/`), `images` liste une posture par palier, dans l'ordre, ou
+   `null` quand un palier n'en a pas ; la posture montre le résultat à reconnaître.
 2. Donner le prompt Gemini ci-dessous : une copie par posture, seule la dernière ligne change.
 3. L'utilisateur dépose le PNG (chemin donné dans la conversation) : lancer
    `pnpm exo:image <png> <slug> --couleur` (`--posture <n>` pour la 2e image et suivantes, n ≥ 2). En cas
