@@ -3,7 +3,7 @@ import { strFromU8 } from "fflate";
 import { BUNDLE_FILES, BundleSchema, buildBundle, type Bundle } from "../domain/bundle.ts";
 import { allNotes } from "../domain/notes.ts";
 import { unansweredLines, unansweredNotes } from "../domain/reponses.ts";
-import { repereLines } from "../domain/repere-facts.ts";
+import { departLines, repereLines } from "../domain/repere-facts.ts";
 import { buildReview, reviewPeriod, reviewText, type PeriodKind } from "../domain/revue.ts";
 import { checkStudio } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
@@ -69,6 +69,10 @@ async function revue(
     objectifs: objectifs?.map((o) => o.id) ?? [],
     date: period.to,
   });
+  const depart = departLines(
+    studio.reperes ?? [],
+    entries.filter((e) => e.date <= period.to),
+  );
   const waiting = unansweredLines(
     unansweredNotes(allNotes(bundle, entries), bundle.reponses ?? []),
   );
@@ -77,6 +81,7 @@ async function revue(
     text:
       reviewText(review, titleOf) +
       tests.map((l) => `${l}\n`).join("") +
+      depart.map((l) => `${l}\n`).join("") +
       waiting.map((l) => `${l}\n`).join(""),
   };
 }

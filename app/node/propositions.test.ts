@@ -316,4 +316,24 @@ describe("proposition de programme", () => {
     expect(lines).toContain(`${path} : objectifs invalides : corriger data/profil/objectifs.md`);
     expect(lines.some((l) => l.includes("objectifs absents"))).toBe(false);
   });
+
+  const DEPART =
+    "---\nlabel: Départ\nkind: nombre\npaliers: [5]\nimages: [null]\ndepart: true\n---\n";
+  const WARNING =
+    "bilan de départ absent du journal du poste (le téléphone est peut-être en avance)";
+
+  it("départ non fait au journal du poste : avertissement, pas d'erreur", async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(join(root, "data/profil/objectifs.md"), OBJECTIFS);
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(join(root, "data/reperes/depart.md"), DEPART);
+    const { lines, errorCount } = await coachCheckLines(root, []);
+    expect(lines.some((l) => l.includes(WARNING))).toBe(true);
+    expect(errorCount).toBe(0);
+  });
+
+  it("sans repère de départ : pas d'avertissement", async () => {
+    const { lines } = await coachCheckLines(root, []);
+    expect(lines.some((l) => l.includes(WARNING))).toBe(false);
+  });
 });

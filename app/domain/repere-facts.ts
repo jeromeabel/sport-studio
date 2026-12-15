@@ -1,6 +1,7 @@
 import { MOVEMENT_LABELS } from "./body.ts";
-import type { JournalEntry } from "./journal.ts";
-import { repereViews, type Repere, type RepereView } from "./reperes.ts";
+import { departMissing, departReperes, levels } from "./depart.ts";
+import { isLive, type JournalEntry, type ReleveEntry } from "./journal.ts";
+import { GROUP_TITLES, repereViews, reperePart, type Repere, type RepereView } from "./reperes.ts";
 import { OBJECTIFS_PATH } from "./profil.ts";
 
 /** Un repère actif en une ligne : dernière valeur, précédente, suite du chemin, ce qu'il décide. */
@@ -54,3 +55,51 @@ export const unknownObjectifs = (
       .filter((id) => !objectifs.includes(id))
       .map((id) => `data/reperes/${r.slug}.md : objectif « ${id} » absent de ${OBJECTIFS_PATH}`),
   );
+
+const MODE_SUFFIX = { declare: " (déclaré)", inconnu: " (à tester)", passe: " (passé, à revoir)" };
+
+/**
+ * Bilan de départ pour le coach (lot 18) : fait (date où il s'est complété) ou manquant, puis le
+ * niveau courant de chaque repère, groupé par geste (sans geste : sous sa partie). `[]` sans
+ * repère de départ.
+ */
+export function departLines(
+  reperes: readonly Repere[],
+  entries: readonly JournalEntry[],
+): string[] {
+  const required = departReperes(reperes);
+  if (required.length === 0) return [];
+  const missing = departMissing(reperes, entries);
+  const live = entries.filter((e): e is ReleveEntry => e.kind === "releve" && isLive(e));
+  const doneOn = required
+    .map(
+      (r) =>
+        live
+          .filter((e) => e.repere === r.slug)
+          .map((e) => e.date)
+          .sort()[0]!,
+    )
+    .sort()
+    .at(-1);
+  const head =
+    missing.length === 0
+      ? `Bilan de départ : fait le ${doneOn}`
+      : `Bilan de départ : manquant (${missing.length} tests)`;
+
+  const groups = new Map<string, string[]>();
+  const sorted = levels(reperes, entries).sort((a, b) => a.repere.order - b.repere.order);
+  for (const l of sorted) {
+    const mode = l.releve.mode;
+    const text = mode && l.releve.value === 0 ? l.releve.text : l.text;
+    const item = `${l.repere.label} ${text}${mode ? MODE_SUFFIX[mode] : ""}`;
+    const titles = l.repere.movements?.length
+      ? l.repere.movements.map((m) => MOVEMENT_LABELS[m])
+      : [GROUP_TITLES[reperePart(l.repere)]];
+    for (const t of titles) groups.set(t, [...(groups.get(t) ?? []), item]);
+  }
+  return [
+    head,
+    ...(groups.size > 0 ? ["Niveau par geste"] : []),
+    ...[...groups].map(([title, items]) => `- ${title} : ${items.join(" ; ")}`),
+  ];
+}

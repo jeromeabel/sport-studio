@@ -108,4 +108,34 @@ describe("revueLines", () => {
     expect(r.ok).toBe(false);
     expect(!r.ok && r.errors.join("\n")).toMatch(/abime\.md/);
   });
+
+  it("bilan de départ : manquant puis fait, avec niveaux", async () => {
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(
+      join(root, "data/reperes/depart-test.md"),
+      "---\nlabel: Test de départ\nkind: nombre\npaliers: [5, 10]\nimages: [null, null]\ndepart: true\nmovements: [pousser]\n---\n",
+    );
+    const now = new Date("2026-12-02T12:00:00");
+    const before = await revueLines(root, "semaine", "2026-11-30", now);
+    expect(before.ok && before.text).toContain("Bilan de départ : manquant (1 tests)");
+    await mkdir(join(root, "data/journal"), { recursive: true });
+    await writeFile(
+      join(root, "data/journal/2026-12-01-releve.md"),
+      entryToNote({
+        kind: "releve",
+        id: "releve-2026-12-01-depart-test",
+        date: "2026-12-01",
+        repere: "depart-test",
+        label: "Test de départ",
+        value: 7,
+        text: "7 fois",
+        unit: "nombre",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      }),
+    );
+    const after = await revueLines(root, "semaine", "2026-11-30", now);
+    expect(after.ok && after.text).toContain("Bilan de départ : fait le 2026-12-01");
+    expect(after.ok && after.text).toContain("Niveau par geste");
+    expect(after.ok && after.text).toMatch(/^- Pousser : Test de départ 7 fois$/m);
+  });
 });

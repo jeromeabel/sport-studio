@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
+import { departDone } from "../domain/depart.ts";
 import { isLive } from "../domain/journal.ts";
 import { noteToEntry } from "../domain/journal-note.ts";
 import { crossCheckProgrammes, type ObjectifsState } from "../domain/programme-proposition.ts";
@@ -127,6 +128,21 @@ export async function reponseIssues(root: string, studio: Studio): Promise<strin
   return out;
 }
 
+/**
+ * Avertissement (jamais une erreur) : une proposition de programme existe alors que le journal du
+ * poste n'a pas fini le bilan de départ (le téléphone peut avoir de l'avance, journal pas encore tiré).
+ */
+async function departWarnings(
+  root: string,
+  studio: Studio,
+  notes: readonly PropositionNote[],
+): Promise<string[]> {
+  if (!notes.some((n) => n.proposition?.kind === "programme")) return [];
+  const entries = await loadEntries(join(root, JOURNAL_DIR)).catch(() => []);
+  if (departDone(studio.reperes ?? [], entries)) return [];
+  return ["bilan de départ absent du journal du poste (le téléphone est peut-être en avance)"];
+}
+
 /** Lignes et nombre d'erreurs de `coach:check` ; les avertissements de prudence ne comptent pas. */
 export async function coachCheckLines(
   root: string,
@@ -157,6 +173,7 @@ export async function coachCheckLines(
       errorCount += note.errors.length;
     }
   }
+  const departWarning = await departWarnings(root, studio, all);
   const savoir = await loadSavoirErrors(root);
   const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
   const seances = errors.filter((e) => e.startsWith("data/seances/"));
@@ -180,6 +197,7 @@ export async function coachCheckLines(
     ...seances,
     ...conseils,
     ...conseilWarnings(studio),
+    ...departWarning,
   );
   errorCount +=
     savoir.length +

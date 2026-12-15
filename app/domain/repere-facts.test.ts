@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { JournalEntry } from "./journal";
-import { repereLines, unknownObjectifs } from "./repere-facts";
+import { departLines, repereLines, unknownObjectifs } from "./repere-facts";
 import { releveEntry, RepereFrontmatter, type Repere } from "./reperes";
 
 const make = (slug: string, data: object): Repere => ({
@@ -56,5 +56,57 @@ describe("état des repères pour le coach", () => {
       "data/reperes/pompes.md : objectif « force » absent de data/profil/objectifs.md",
     ]);
     expect(unknownObjectifs([pompes], ["force"])).toEqual([]);
+  });
+});
+
+describe("bilan de départ pour le coach", () => {
+  const dep = (slug: string, data: object): Repere =>
+    make(slug, { kind: "nombre", paliers: [5, 10], depart: true, ...data });
+  const squat = dep("squat", { order: 1, part: "force", movements: ["pousser", "tirer"] });
+  const equi = dep("equi", { order: 2, part: "geste" });
+  const hors = make("hors", { kind: "nombre", paliers: [1], order: 3, movements: ["pousser"] });
+  const rel = (
+    repere: Repere,
+    date: string,
+    value: number,
+    mode?: "declare" | "inconnu" | "passe",
+  ): JournalEntry => releveEntry({ repere, date, value, mode, now: `${date}T10:00:00.000Z` });
+
+  test("sans repère de départ : rien", () => {
+    expect(departLines([hors], [rel(hors, "2026-12-01", 3)])).toEqual([]);
+  });
+
+  test("manquant : le nombre de tests", () => {
+    expect(departLines([squat, equi, hors], [rel(squat, "2026-12-01", 6)])[0]).toBe(
+      "Bilan de départ : manquant (1 tests)",
+    );
+  });
+
+  test("fait : date du relevé qui l'a complété, niveaux groupés par geste, suffixes", () => {
+    const lines = departLines(
+      [squat, equi, hors],
+      [
+        rel(squat, "2026-12-01", 6, "declare"),
+        rel(squat, "2026-12-09", 8),
+        rel(equi, "2026-12-03", 0, "inconnu"),
+        rel(hors, "2026-12-02", 2),
+      ],
+    );
+    expect(lines[0]).toBe("Bilan de départ : fait le 2026-12-03");
+    expect(lines[1]).toBe("Niveau par geste");
+    expect(lines.slice(2)).toEqual([
+      "- Pousser : squat 8 fois ; hors 2 fois",
+      "- Tirer : squat 8 fois",
+      "- Gestes : equi Je ne sais pas (à tester)",
+    ]);
+  });
+
+  test("suffixes déclaré et passé", () => {
+    const lines = departLines(
+      [squat, equi],
+      [rel(squat, "2026-12-01", 6, "declare"), rel(equi, "2026-12-02", 0, "passe")],
+    );
+    expect(lines.join("\n")).toContain("(déclaré)");
+    expect(lines.join("\n")).toContain("(passé, à revoir)");
   });
 });

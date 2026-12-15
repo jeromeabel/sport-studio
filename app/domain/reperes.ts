@@ -367,7 +367,7 @@ export function weekTest(a: {
   return weeklyTest(views, a.today, plan, citedTests(a.bundle)) ?? undefined;
 }
 
-const GROUP_TITLES: Record<ReperePart, string> = {
+export const GROUP_TITLES: Record<ReperePart, string> = {
   force: "Force",
   geste: "Gestes",
   souplesse: "Souplesse",
