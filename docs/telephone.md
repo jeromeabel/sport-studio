@@ -29,8 +29,8 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 
 ## L'accueil : une carte pour le jour
 
-En haut, la date et un bouton « Calendrier », puis la bande de la semaine (une icône de type par jour, le jour
-choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; le bouton en tête ouvre le **calendrier**. Dessous, **une carte** : l'élément principal
+En haut, la date, puis la bande de la semaine (une icône de type par jour, le jour
+choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; l'onglet **Suivi** ouvre le calendrier. Dessous, **une carte** : l'élément principal
 du jour (illustration, nom, « 35 min · matelas »). Elle n'a qu'un bouton plein, orange, et garde
 la même forme et la même hauteur une fois la séance faite ou arrêtée : l'état se lit à côté de
 « Séance du jour ». Un tap sur la carte, image comprise, ouvre la fiche de la séance. En haut à
@@ -53,7 +53,6 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
 - **Pas aujourd'hui** (dans « Modifier ») : aucune question. La carte reste, atténuée ; « Modifier » →
   « Remettre aujourd'hui » efface le geste, « Reporter à <jour> » la place au premier jour libre de
   la semaine. Le jour n'est jamais « manqué ».
-- Le bouton « Calendrier » est en tête de l'accueil.
 - **Note** (le carnet) : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
 - Sous la carte : « Aussi au programme » (éléments secondaires du jour) et « Petits plus » (séances
@@ -64,8 +63,8 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
   Puis la **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), ▶ vers
   sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour. Elle ne se montre pas le week-end.
-- Tout en bas, **le test de la semaine** s'il y en a un (voir « Mes repères »).
-- Navigation du bas : **Accueil**, **Exercices** et **Paramètres** (un seul écran en groupes :
+- Tout en bas, **le test de la semaine** s'il y en a un : un tap ouvre directement la saisie (voir « Mes tests »).
+- Navigation du bas : **Accueil**, **Séances**, **Suivi** et **Paramètres** (un seul écran en groupes :
   **Téléphone** — synchroniser, importer, exporter, sur place ; **Séance** — son, vibration, minuteur,
   ajuster les doses, conseils ; **Affichage** — thème ; **Impression** — fiches séance, calendrier
   du mois, fiche du jour). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
@@ -90,7 +89,7 @@ activité**. La puce **★ Favoris** filtre.
 
 ## Les séances
 
-Onglet « Exercices » : la rangée **Programme** (s'il y en a un), puis les **Séances** en grille
+Onglet « Séances » : les **Séances** en grille
 illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
 viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
 par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ, muscles avec
@@ -140,7 +139,7 @@ programme (avant le début, après la fin), la page ne montre que ce qui a été
 **Détail d'une entrée** : depuis la fiche de la séance d'un jour fait, on lit le titre, « 40 min · douleur 2/10 · 7
 faites, 1 passée », la note, puis les exercices et ce qui a été fait, avec, sous un exercice, sa
 douleur (« douleur 3/10 ») et sa note s'il y en a. Un exercice passé sans raison dit seulement
-« passée ». C'est l'ancien Journal, rangé par jour.
+« passée ». C'est l'ancien Journal, rangé par jour dans le Suivi.
 
 ## Le programme
 
@@ -204,19 +203,36 @@ d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup
 minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
 restent toujours affichés.
 
-## Mes repères
+## Suivi, notes et tests
 
-De petits tests choisis à l'ordinateur (`data/reperes/`), un par semaine, chacun avec son chemin de
-paliers. L'accueil propose celui de la semaine ; la page « Mes repères » les montre tous.
+L'onglet **Suivi** montre la semaine (« 3 jours tenus sur 4 prévus », « Et 1 jour en plus » pour un jour
+tenu hors programme) et le mois (« 6 jours tenus », ‹ › pour changer de mois ; toucher un jour ouvre sa
+page, aujourd'hui ramène à l'accueil). Dessous, trois rangées : **Programme**, **Mes tests**, **Mes notes**.
+Jamais de série ni de badge.
 
-- « Noter » : la consigne, un nombre (ou une marche à choisir) et un mot si on veut. À faire à
-  chaud, sans forcer ; si ça fait mal, on ne le fait pas.
+**Notes.** Le carnet de la carte écrit la note du jour, sans rien changer à l'état du jour (pas d'imprévu) ;
+sur une séance faite, il garde la note de la séance. « Mes notes » les liste toutes, de la plus récente
+à la plus ancienne ; un tap ouvre la page du jour ; « Noter pour aujourd'hui » en ajoute une.
+
+**Mes tests.** De petits tests choisis à l'ordinateur (`data/reperes/`), un par semaine, chacun avec son
+chemin de paliers. L'accueil propose celui de la semaine ; « Mes tests » les range par partie (Force,
+Gestes, Souplesse, Mesures, puis « En pause » avec sa raison). Un tap sur un test ouvre sa fiche : le
+résultat actuel en image, les paliers, ce que le résultat change, comment faire, l'historique.
+
+- « Noter » : la question, des vignettes à choisir si le test a des images, sinon un nombre ou une
+  liste de marches ; la date (aujourd'hui par défaut, jamais le futur) et un mot si on veut. À faire à
+  chaud, sans forcer ; si ça fait mal, on ne le fait pas. Un seul résultat par test et par jour : en
+  prendre un autre ce jour-là le remplace (la feuille le dit).
+- Toucher une ligne de l'historique la corrige (valeur, date) ou l'efface ; l'effacement part aussi à
+  l'ordinateur à la prochaine synchronisation.
+- Un résultat noté quand le test était d'une autre nature s'affiche avec son texte d'origine et
+  « (ancienne mesure) » ; il ne compte pas comme palier atteint.
 - Un palier atteint le reste, même après une moins bonne semaine. Un test non fait revient
   simplement plus tard : jamais « en retard ».
 - Le jour du relevé, la carte dit ce que le résultat décide (« Ce que ça change : … »). Rien ne change
   tout seul : la décision se prend avec le coach, dans le studio.
 - Le poids se note en kilos ; le chemin compte ce qui est parti depuis le premier relevé.
-- Un repère en pause est montré avec sa raison et n'est jamais proposé.
+- Un test en pause est montré avec sa raison et n'est jamais proposé.
 
 ## Exporter le journal
 

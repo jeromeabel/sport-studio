@@ -209,6 +209,11 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await shot("parametres");
   });
 
+  await step("mes notes, vide", async () => {
+    await go("/suivi/notes");
+    await shot("notes-vide");
+  });
+
   await step("accueil, avant", async () => {
     await go("/");
     await shot("accueil-avant");
@@ -457,29 +462,73 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     });
   }
 
-  await step("calendrier", async () => {
+  await step("suivi", async () => {
     await go("/suivi");
-    await shot("calendrier");
+    await shot("suivi");
     const prev = page.getByTestId("month-prev");
     if (await prev.isEnabled()) {
       await prev.click();
-      await shot("calendrier-mois-precedent");
+      await shot("suivi-mois-precedent");
     }
   });
 
   if (args.demo) {
-    await step("mes repères", async () => {
+    await step("mes tests", async () => {
       await go("/suivi/tests");
-      await shot("reperes");
-      await page.getByTestId("repere-planche").getByRole("button").click();
+      await shot("tests");
+      // Test à paliers illustrés : fiche, puis saisie à 2 images.
+      await go("/suivi/tests/appui-lateral");
+      await shot("test-palier");
+      await page.getByTestId("test-note").click();
+      await page.getByTestId("releve-sheet").waitFor({ timeout: 5000 });
+      await shot("test-saisie-2-images", false);
+      await page.keyboard.press("Escape");
+      // Saisie à 4 images.
+      await go("/suivi/tests/orteils");
+      await page.getByTestId("test-note").click();
+      await page.getByTestId("releve-sheet").waitFor({ timeout: 5000 });
+      await shot("test-saisie-4-images", false);
+      await page.keyboard.press("Escape");
+      // Test chiffré : fiche, saisie, enregistrement et fête.
+      await go("/suivi/tests/planche");
+      await shot("test-chiffre");
+      await page.getByTestId("test-note").click();
       await page.getByTestId("releve-value").fill("50");
-      await shot("repere-noter", false);
-      await page.getByTestId("releve-sheet").getByRole("button", { name: "Noter" }).click();
+      await shot("test-noter", false);
+      await page.getByTestId("releve-sheet").getByRole("button", { name: "Enregistrer" }).click();
       await page.getByTestId("celebration").waitFor({ timeout: 5000 });
       await page.waitForTimeout(1200);
-      await shot("repere-palier", false);
+      await shot("test-palier-atteint", false);
       await page.getByTestId("celebration-close").click();
-      await shot("reperes-apres");
+      await shot("tests-apres");
+      // Correction : même résultat, date reculée d'un jour.
+      await go("/suivi/tests/planche");
+      await page.getByTestId("history-row").first().click();
+      const date = page.getByTestId("releve-date");
+      await date.waitFor({ timeout: 5000 });
+      const before = new Date(`${await date.inputValue()}T12:00:00Z`);
+      before.setUTCDate(before.getUTCDate() - 1);
+      await date.fill(before.toISOString().slice(0, 10));
+      await shot("test-corriger", false);
+      await page.getByTestId("releve-sheet").getByRole("button", { name: "Enregistrer" }).click();
+      await page.getByTestId("test-history").waitFor({ timeout: 5000 });
+      await shot("test-corrige");
+    });
+
+    await step("mes notes", async () => {
+      // La note du jour s'écrit depuis la page Notes, sans créer d'imprévu.
+      await go("/suivi/notes");
+      await page.getByTestId("note-today").click();
+      await page.getByTestId("note-sheet").waitFor({ timeout: 5000 });
+      await page.getByTestId("note-sheet").locator("textarea").fill("Jambes lourdes ce matin.");
+      await page.getByTestId("note-sheet").getByRole("button", { name: "Enregistrer" }).click();
+      await settle();
+      await go("/suivi/notes");
+      await shot("notes");
+      await page.getByTestId("note-today").click();
+      await page.getByTestId("note-sheet").waitFor({ timeout: 5000 });
+      await shot("notes-noter", false);
+      await page.keyboard.press("Escape");
     });
   }
 

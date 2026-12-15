@@ -38,7 +38,7 @@ const sheetOpen = computed({
       <div class="flex items-center gap-3 rounded-2xl bg-surface p-3 pl-4">
         <RouterLink
           :to="{ name: 'test', params: { slug: week.repere.slug } }"
-          class="min-w-0 flex-1"
+          class="min-h-12 min-w-0 flex-1"
         >
           <p class="text-lg leading-tight font-semibold">{{ week.repere.label }}</p>
           <p class="text-sm text-muted-foreground">

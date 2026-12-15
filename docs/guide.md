@@ -88,11 +88,11 @@ y touche.
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
 
-## Calendrier et page d'un jour
+## Suivi et page d'un jour
 
-Le calendrier tient en une page : le mois (‹ › pour changer de mois), la grille des jours en
-tuiles, puis « À venir » (sept lignes ; « Voir la suite » montre le reste), « Fait », la ligne de
-régularité et le lien « Voir le programme ». La page d'un jour porte en tête
+L'onglet Suivi tient en une page : la semaine (« 3 jours tenus sur 4 prévus »), le mois (‹ › pour
+changer de mois, « n jours tenus »), la grille des jours en tuiles, puis les rangées Programme, Mes
+tests et Mes notes. La page d'un jour porte en tête
 la bande de la semaine : le jour affiché a un contour épais, aujourd'hui un contour franc. Toucher
 un autre jour remplace la page (un seul « retour » ramène d'où l'on vient) ; toucher aujourd'hui
 ramène à l'accueil.

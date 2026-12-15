@@ -20,7 +20,7 @@ const image = computed(() => {
   <RouterLink
     :to="{ name: 'test', params: { slug: view.repere.slug } }"
     :data-testid="`test-${view.repere.slug}`"
-    class="hover-tint flex min-h-12 items-center gap-3 rounded-2xl py-2"
+    class="hover-tint flex min-h-14 items-center gap-3 rounded-2xl py-2"
   >
     <ExoThumb v-if="image" :image="image" small />
     <div class="min-w-0 flex-1">

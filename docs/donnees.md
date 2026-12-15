@@ -390,8 +390,14 @@ Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible t
   `replaced` | `rest` | `dropped`), `to?` (date cible, si `moved`), `replacement?` (séance légère,
   si `replaced`), `progress?` (`{ done, of }`, si le choix vient en cours de séance), `pain?`
   (douleur la plus forte d'une étape passée pour douleur), `note?`, `updatedAt?`.
-- `releve` : le relevé d'un repère : `id`, `date`, `repere` (slug), `label`, `value` (pour `palier`,
-  le rang de la marche, 0 = aucune), `text` (la valeur en clair), `note?`, `updatedAt?`. Il ne tient pas le jour.
+- `releve` : le relevé d'un repère : `id` (`releve-<date>-<slug>` : un par test et par jour), `date`, `repere` (slug), `label`, `value` (pour `palier`,
+  le rang de la marche, 0 = aucune), `text` (la valeur en clair), `unit?` (`kind` du test à la saisie : sert à
+  reconnaître une ancienne mesure), `note?`, `updatedAt?`, `removed?` (effacé : même entrée, `removed: true` et
+  un `updatedAt` neuf, que la fusion propage ; toute lecture l'ignore). Il ne tient pas le jour. Corriger la
+  date écrit le nouvel `id` et marque l'ancien `removed`.
+- `note` : la note d'un jour, sans séance : `id` (`note-<date>`, une par jour), `date`, `text`, `updatedAt`,
+  `removed?`. Elle ne change ni l'état du jour, ni les jours tenus, ni la fête ; écrire une note ne crée
+  jamais d'imprévu. Notes Markdown du journal : `<date>-note.md` (`(effacé)` si effacée).
 
 Une étape : `id` (stable), `slug?`, `label` (libellé au moment de la séance), `state` (`done` |
 `skipped`), `planned?` et `done?` (doses), `adjusted?` (`true` si ajustée sur le téléphone),

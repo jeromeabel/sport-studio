@@ -44,7 +44,7 @@ automatique.
 ## Capabilities and Constraints
 
 - Parcours téléphone : accueil (la semaine, la séance du jour, un seul bouton plein), écran de
-  séance avec minuteur, calendrier (passé et avenir), notes d'écart.
+  séance avec minuteur, Suivi (calendrier passé et avenir, notes, tests), notes d'écart.
 - Vocabulaire : séance, phase, exercice (« étape » dans le code et les notes), série, répétition,
   tenu, repos, côté, palier, bloc, programme. UI en français.
 - Ordre d'une séance : échauffement en mouvement → corps → retour au calme ; jamais réordonné.

@@ -96,9 +96,9 @@
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:767 (sombre), 118:1482 (clair)."
     },
     {
-      "name": "Calendrier",
+      "name": "Suivi",
       "route": "/suivi",
-      "capture": "calendrier",
+      "capture": "suivi",
       "figma": { "sombre": "146:2228", "clair": "162:5256" },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:770 (sombre), 118:1485 (clair)."
@@ -200,33 +200,33 @@
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
-      "name": "Mes repères",
+      "name": "Mes tests",
       "route": "/suivi/tests",
-      "capture": "reperes",
+      "capture": "tests",
       "figma": { "sombre": "162:2316", "clair": "162:5783" },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
-      "name": "Mes repères — après",
+      "name": "Mes tests — après",
       "route": "/suivi/tests",
-      "capture": "reperes-apres",
+      "capture": "tests-apres",
       "figma": { "sombre": "184:3485", "clair": "184:3671" },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
-      "name": "Noter un repère",
-      "route": "/suivi/tests",
-      "capture": "repere-noter",
+      "name": "Noter un test",
+      "route": "/suivi/tests/:slug",
+      "capture": "test-noter",
       "figma": { "sombre": "162:2429", "clair": "162:5800" },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Nouveau palier",
-      "route": "/suivi/tests",
-      "capture": "repere-palier",
+      "route": "/suivi/tests/:slug",
+      "capture": "test-palier-atteint",
       "figma": { "sombre": "162:2585", "clair": "162:5852" },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
@@ -501,7 +501,7 @@
       "figma": { "name": "Carte de repère", "node": "181:699", "page": "composants" },
       "vue": "app/web/components/TestRow.vue",
       "status": "livré",
-      "note": "Deux états : À essayer (« Noter ») et Relevé, avec les paliers."
+      "note": "Ligne de Mes tests (`TestRow`, vue `TestsView`) : vignette, nom, dernier résultat et sa date, ou « Pas encore fait » ; elle ouvre la fiche `/suivi/tests/:slug` (`TestView`). Le dessin Figma garde l'ancienne carte (bouton « Noter », paliers) : à refaire."
     },
     {
       "figma": { "name": "Silhouette", "node": "181:614", "page": "composants" },

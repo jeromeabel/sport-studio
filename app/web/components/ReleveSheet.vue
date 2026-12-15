@@ -121,16 +121,18 @@ function remove(): void {
         @click="remove"
         >Effacer</Button
       >
-      <SheetActions @cancel="open = false">
-        <Button
-          type="button"
-          size="primary-action"
-          class="w-auto min-w-0 flex-1"
-          :disabled="!valid"
-          @click="save"
-          >Enregistrer</Button
-        >
-      </SheetActions>
+      <div class="sticky bottom-0 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4">
+        <SheetActions @cancel="open = false">
+          <Button
+            type="button"
+            size="primary-action"
+            class="w-auto min-w-0 flex-1"
+            :disabled="!valid"
+            @click="save"
+            >Enregistrer</Button
+          >
+        </SheetActions>
+      </div>
     </DialogContent>
   </Dialog>
 </template>

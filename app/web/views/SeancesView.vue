@@ -2,6 +2,7 @@
 import ExoThumb from "@/components/ExoThumb.vue";
 import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
+import { ChevronRight } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { exoGroups, hubFilters, hubSeances, seanceCardSub, type HubFilter } from "../../domain/hub";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
