@@ -341,18 +341,41 @@ describe("bilanWhere", () => {
   });
 });
 
+describe("answerTest, combien", () => {
+  it("`amount` est passé au relevé et à l'événement", () => {
+    const state = atFirstTest();
+    const step = plan[state.stepIndex]!;
+    const r = answerTest({
+      step,
+      state,
+      entries: [],
+      date: DATE,
+      value: 2,
+      amount: 8,
+      now: T0 + 2000,
+    });
+    expect(r.write).toMatchObject({ value: 2, amount: 8 });
+    expect(r.event).toMatchObject({ type: "test", amount: 8 });
+    expect(reducePlayer(plan, state, r.event).tests?.[step.step.id]?.amount).toBe(8);
+  });
+});
+
 describe("choiceMode", () => {
   const steps = (paliers: string[], images?: (string | null)[]) =>
     make("t", { kind: "palier", paliers, ...(images && { images }) });
   it("deux paliers, deux images : deux grandes images", () => {
     expect(choiceMode(steps(["a", "b"], ["a.png", "b.png"]))).toBe("pair");
   });
-  it("deux paliers dont un sans image : vignettes", () => {
-    expect(choiceMode(steps(["a", "b"], ["a.png", null]))).toBe("grid");
+  it("deux paliers dont un sans image : échelle", () => {
+    expect(choiceMode(steps(["a", "b"], ["a.png", null]))).toBe("ladder");
   });
-  it("quatre ou six paliers illustrés : vignettes", () => {
-    expect(choiceMode(steps(["a", "b", "c", "d"], ["a.png", "b.png", null, "d.png"]))).toBe("grid");
-    expect(choiceMode(steps(["a", "b", "c", "d", "e", "f"], Array(6).fill("x.png")))).toBe("grid");
+  it("quatre ou six paliers illustrés : échelle", () => {
+    expect(choiceMode(steps(["a", "b", "c", "d"], ["a.png", "b.png", null, "d.png"]))).toBe(
+      "ladder",
+    );
+    expect(choiceMode(steps(["a", "b", "c", "d", "e", "f"], Array(6).fill("x.png")))).toBe(
+      "ladder",
+    );
   });
   it("paliers sans image : liste", () => {
     expect(choiceMode(steps(["a", "b", "c"]))).toBe("list");

@@ -82,6 +82,7 @@ export function answerTest(a: {
   entries: readonly JournalEntry[];
   date: string;
   value: number | null;
+  amount?: number;
   now: number;
 }): { event: PlayerEvent; write: ReleveEntry | null } {
   const { step, value, date } = a;
@@ -91,13 +92,21 @@ export function answerTest(a: {
   const answered = a.state.tests?.[id];
   const current = repere ? releveAt(a.entries, repere.slug, date) : undefined;
   const before = answered ? answered.before : (current ?? null);
-  const event: PlayerEvent = { type: "test", now: a.now, id, before, value };
+  const event: PlayerEvent = {
+    type: "test",
+    now: a.now,
+    id,
+    before,
+    value,
+    ...(a.amount !== undefined && { amount: a.amount }),
+  };
   if (!repere) return { event, write: null };
   if (value !== null) {
     const write = releveEntry({
       repere,
       date,
       value,
+      ...(a.amount !== undefined && { amount: a.amount }),
       ...(current?.note !== undefined && { note: current.note }),
       now: at,
     });
@@ -120,15 +129,15 @@ const PART_LABEL: Record<ReperePart, string> = {
 export const bilanWhere = (r: Repere): string => `Bilan · ${PART_LABEL[reperePart(r)]}`;
 
 /**
- * Forme des choix d'un test : `pair` deux paliers à deux images (deux grandes images), `grid`
- * vignettes (au moins une image), `list` marches en lettres, `number` saisie d'une mesure.
+ * Forme des choix d'un test : `pair` deux paliers à deux images (deux grandes images), `ladder`
+ * échelle des versions (au moins une image), `list` marches en lettres, `number` saisie d'une mesure.
  */
-export function choiceMode(r: Repere): "pair" | "grid" | "list" | "number" {
+export function choiceMode(r: Repere): "pair" | "ladder" | "list" | "number" {
   if (r.kind !== "palier") return "number";
   const images = r.images ?? [];
   if (r.paliers.length === 2 && images.length === 2 && images.every((i) => i !== null))
     return "pair";
-  return images.some((i) => i !== null) ? "grid" : "list";
+  return images.some((i) => i !== null) ? "ladder" : "list";
 }
 
 /** « Valider » actif : un choix fait, « Pas encore » (0) compris pour un palier. */

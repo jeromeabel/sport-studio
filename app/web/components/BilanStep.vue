@@ -8,7 +8,9 @@ import { repereQuestion, valueText, type Repere } from "../../domain/reperes";
 import { Button } from "@/components/ui/button";
 import PalierPlate from "./PalierPlate.vue";
 import RepereInput from "./RepereInput.vue";
+import Stepper from "./Stepper.vue";
 import TimerBar from "./TimerBar.vue";
+import VersionLadder from "./VersionLadder.vue";
 import { useChrono } from "../composables/useChrono";
 import { useSignals } from "../composables/useSignals";
 
@@ -20,13 +22,27 @@ import { useSignals } from "../composables/useSignals";
 const props = defineProps<{
   step: PlanStep & { repere: Repere };
   value: number | null;
+  /** Combien déjà validé dans ce bilan (retour sur l'étape). */
+  amount?: number | null;
   canGoBack: boolean;
 }>();
-const emit = defineEmits<{ answer: [value: number | null]; previous: []; note: [] }>();
+const emit = defineEmits<{
+  answer: [value: number | null, amount?: number];
+  previous: [];
+  note: [];
+}>();
 
 const repere = computed(() => props.step.repere);
 const mode = computed(() => choiceMode(repere.value));
 const choice = ref<number | null>(props.value);
+const amount = ref(props.amount ?? 0);
+/** « Combien ? » : après le choix d'une version, pour un repère qui compte des fois ou des secondes. */
+const countKind = computed(() =>
+  repere.value.kind === "palier" ? repere.value.amount : undefined,
+);
+const counts = computed(() => countKind.value !== undefined && (choice.value ?? 0) > 0);
+const countStep = computed(() => (countKind.value === "secondes" ? 5 : 1));
+const countUnit = computed(() => (countKind.value === "secondes" ? "s" : "fois"));
 const ready = computed(() => canValidate(repere.value, choice.value));
 const how = computed(() => repere.value.how);
 const pairs = computed(() =>
@@ -59,7 +75,8 @@ const chronoFraction = computed(() => {
 
 function answer(value: number | null): void {
   chrono.stop();
-  emit("answer", value);
+  if (value !== null && counts.value) emit("answer", value, amount.value);
+  else emit("answer", value);
 }
 </script>
 
@@ -148,18 +165,34 @@ function answer(value: number | null): void {
           <span class="text-center text-sm">{{ c.text }}</span>
         </label>
       </fieldset>
+      <VersionLadder
+        v-else-if="mode === 'ladder' && repere.kind === 'palier'"
+        v-model="choice"
+        :repere="repere"
+        :current="null"
+      />
       <RepereInput
         v-else
         v-model="choice"
         :repere="repere"
         :allow-none="mode === 'list'"
-        :fill="mode === 'grid'"
         data-testid="choices"
       />
 
-      <div v-if="mode === 'grid' || hold" class="grid shrink-0 grid-cols-2 gap-2">
+      <Stepper
+        v-if="counts"
+        v-model="amount"
+        label="Combien ?"
+        :min="0"
+        :step="countStep"
+        :unit="countUnit"
+        class="shrink-0"
+        data-testid="amount"
+      />
+
+      <div v-if="mode === 'ladder' || hold" class="grid shrink-0 grid-cols-2 gap-2">
         <Button
-          v-if="mode === 'grid'"
+          v-if="mode === 'ladder'"
           variant="outline"
           size="xl"
           :class="{ 'border-2 border-accent': choice === 0 }"
@@ -174,7 +207,7 @@ function answer(value: number | null): void {
           variant="outline"
           size="xl"
           class="tabular-nums"
-          :class="{ 'col-span-2': mode !== 'grid' }"
+          :class="{ 'col-span-2': mode !== 'ladder' }"
           data-testid="chrono-start"
           @click="startChrono"
         >

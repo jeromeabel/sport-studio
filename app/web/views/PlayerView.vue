@@ -312,11 +312,11 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
 const answerFailed = ref(false);
 
 /** « Valider » (valeur) ou « Je passe » (`null`) sur un test : relevé écrit aussitôt. */
-async function onAnswer(value: number | null): Promise<void> {
+async function onAnswer(value: number | null, amount?: number): Promise<void> {
   void gesture();
   answerFailed.value = false;
   try {
-    await player.answerTest(value);
+    await player.answerTest(value, amount);
   } catch {
     // Écriture refusée : on reste sur le test, « Valider » réessaie.
     answerFailed.value = true;
@@ -611,6 +611,7 @@ onMounted(async () => {
         :key="testStep.step.id"
         :step="testStep"
         :value="state?.tests?.[testStep.step.id]?.value ?? null"
+        :amount="state?.tests?.[testStep.step.id]?.amount ?? null"
         :can-go-back="!first"
         @answer="onAnswer"
         @previous="onPrevious"

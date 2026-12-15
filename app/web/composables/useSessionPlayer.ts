@@ -184,7 +184,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
    * relevé écrits dans une même transaction, puis journal relu. Pas de bandeau « Annuler » :
    * « Précédent » suffit.
    */
-  async function answerTest(value: number | null): Promise<void> {
+  async function answerTest(value: number | null, amount?: number): Promise<void> {
     const row = session.value;
     if (!row) return;
     const at = now();
@@ -199,6 +199,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
       entries: store.journal,
       date: row.date,
       value,
+      ...(amount !== undefined && { amount }),
       now: at,
     });
     // Instantané : `before` vient du journal du store (proxy réactif), IndexedDB ne le clone pas.

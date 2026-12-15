@@ -184,6 +184,8 @@ export type StepNote = { note?: string; pain?: Pain };
 export interface TestState {
   before: ReleveEntry | null;
   value: number | null;
+  /** Combien de fois / de secondes avec la version choisie (lot 18). */
+  amount?: number;
 }
 
 export type PlayerState = {
@@ -223,7 +225,14 @@ export type PlayerEvent =
   | { type: "restDelta"; now: number; seconds: number }
   | { type: "note"; now: number; step: number; note: StepNote }
   /** Réponse à l'étape de test en cours : valeur (faite) ou `null` (passée). */
-  | { type: "test"; now: number; id: string; before: ReleveEntry | null; value: number | null };
+  | {
+      type: "test";
+      now: number;
+      id: string;
+      before: ReleveEntry | null;
+      value: number | null;
+      amount?: number;
+    };
 
 export function isAtEnd(plan: PlanStep[], s: PlayerState): boolean {
   return s.stepIndex >= plan.length;
@@ -425,7 +434,11 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
       const first = s.tests?.[e.id];
       const tests = {
         ...s.tests,
-        [e.id]: { before: first ? first.before : e.before, value: e.value },
+        [e.id]: {
+          before: first ? first.before : e.before,
+          value: e.value,
+          ...(e.amount !== undefined && { amount: e.amount }),
+        },
       };
       const i = s.stepIndex;
       const next = {

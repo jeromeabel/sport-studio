@@ -76,26 +76,53 @@ describe("écran d'un test", () => {
     expect(answers()).toEqual([2]);
   });
 
-  test("quatre images : vignettes en deux colonnes et « Pas encore » = 0", async () => {
+  test("quatre images : l'échelle des versions et « Pas encore » = 0", async () => {
     show(steps(4, img(4)));
-    expect(w.findAll("[data-testid=palier-tile]")).toHaveLength(4);
-    expect(w.find("fieldset").classes()).toContain("grid-cols-2");
-    // Les vignettes se partagent la hauteur : l'écran tient sans défiler.
-    expect(w.find("fieldset").classes()).toContain("flex-1");
-    expect(w.html()).not.toContain("aspect-[4/3]");
+    expect(w.find("[data-testid=ladder]").exists()).toBe(true);
+    expect(w.findAll("[data-testid=ladder-row]")).toHaveLength(4);
     await w.get("[data-testid=none]").trigger("click");
     expect(w.get("[data-testid=none]").attributes("aria-pressed")).toBe("true");
     await valider().trigger("click");
     expect(answers()).toEqual([0]);
   });
 
-  test("six images : trois colonnes", () => {
-    show(steps(6, img(6)));
-    expect(w.find("fieldset").classes()).toContain("grid-cols-3");
+  test("toucher une version : « Valider » émet son rang", async () => {
+    show(steps(4, img(4)));
+    await w.findAll("[data-testid=ladder-row]")[0]!.trigger("click");
+    await valider().trigger("click");
+    expect(answers()).toEqual([4]);
+    expect(w.emitted<[number, number?]>("answer")![0]).toEqual([4]);
   });
 
-  test("une image absente : le texte du palier sur la plaque", () => {
+  test.each([
+    ["fois", 1, "fois"],
+    ["secondes", 5, "s"],
+  ] as const)(
+    "repère en %s : « Combien ? » après le choix, émis avec la valeur",
+    async (amount, step, unit) => {
+      show({ ...steps(4, img(4)), amount } as Repere);
+      expect(w.find("[data-testid=amount]").exists()).toBe(false);
+      await w.findAll("[data-testid=ladder-row]")[1]!.trigger("click");
+      const how = w.get("[data-testid=amount]");
+      expect(how.text()).toContain("Combien ?");
+      expect(how.text()).toContain(`0 ${unit}`);
+      await how.get("button[aria-label^=Augmenter]").trigger("click");
+      await valider().trigger("click");
+      expect(w.emitted("answer")![0]).toEqual([3, step]);
+    },
+  );
+
+  test("« Pas encore » avec un repère à combien : pas de « Combien ? », valeur seule", async () => {
+    show({ ...steps(4, img(4)), amount: "fois" } as Repere);
+    await w.get("[data-testid=none]").trigger("click");
+    expect(w.find("[data-testid=amount]").exists()).toBe(false);
+    await valider().trigger("click");
+    expect(w.emitted("answer")![0]).toEqual([0]);
+  });
+
+  test("une image absente : le texte du palier sur la grande plaque une fois choisi", async () => {
     show(steps(4, ["a.png", null, "c.png", "d.png"]));
+    await w.findAll("[data-testid=ladder-row]")[2]!.trigger("click");
     expect(w.findAll("[data-testid=palier-text]").map((t) => t.text())).toEqual(["Marche 2"]);
   });
 
@@ -118,7 +145,7 @@ describe("écran d'un test", () => {
 
   test("retour sur un test validé dans ce bilan : le choix est remis", () => {
     show(steps(4, img(4)), { value: 3 });
-    expect((w.findAll("input[type=radio]")[2]!.element as HTMLInputElement).checked).toBe(true);
+    expect(w.findAll("[data-testid=ladder-row]")[1]!.attributes("aria-pressed")).toBe("true");
     expect(valider().element.disabled).toBe(false);
   });
 
@@ -181,7 +208,7 @@ describe("chrono d'un test", () => {
     await vi.advanceTimersByTimeAsync(7_000);
     await w.get("[data-testid=chrono-stop]").trigger("click");
     expect(w.find("[data-testid=chrono]").exists()).toBe(false);
-    expect(w.findAll("[data-testid=palier-tile]")).toHaveLength(4);
+    expect(w.findAll("[data-testid=ladder-row]")).toHaveLength(4);
     expect(vi.getTimerCount()).toBe(idle);
   });
 
