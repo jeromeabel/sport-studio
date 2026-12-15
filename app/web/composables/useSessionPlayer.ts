@@ -1,4 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type Ref } from "vue";
+import { answerTest as answerTestOf } from "../../domain/bilan";
 import {
   createPlayer,
   isAtEnd,
@@ -178,6 +179,48 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     await commit({ ...saved.state, timer }, at);
   }
 
+  /**
+   * « Valider » (valeur) ou « Je passe » (`null`) sur l'étape de test en cours : état du lecteur et
+   * relevé écrits dans une même transaction, puis journal relu. Pas de bandeau « Annuler » :
+   * « Précédent » suffit.
+   */
+  async function answerTest(value: number | null): Promise<void> {
+    const row = session.value;
+    if (!row) return;
+    const at = now();
+    const ticked = tickOf(row.plan, row.state, at);
+    if (ticked !== row.state) segmentEnds.value++;
+    const step = row.plan[ticked.stepIndex];
+    if (!step?.repere) return;
+    clearSkip();
+    const { event, write } = answerTestOf({
+      step,
+      state: ticked,
+      entries: store.journal,
+      date: row.date,
+      value,
+      now: at,
+    });
+    // Instantané : `before` vient du journal du store (proxy réactif), IndexedDB ne le clone pas.
+    const state = snapshot(reducePlayer(row.plan, ticked, event));
+    const next = { ...row, state, lastSeenAt: at };
+    const entry = write && snapshot(write);
+    session.value = next;
+    store.session = next;
+    lastWrite = at;
+    nowMs.value = at;
+    writes = writes
+      .then(() =>
+        db.transaction("rw", db.session, db.journal, async () => {
+          await db.session.put(next);
+          if (entry) await db.journal.put(entry);
+        }),
+      )
+      .catch(() => undefined);
+    await writes;
+    if (entry) await store.refreshJournal(db);
+  }
+
   /** Plan et état remplacés d'un bloc (ajustement en cours d'étape). */
   async function replace(plan: PlanStep[], state: PlayerState): Promise<void> {
     const row = session.value;
@@ -279,6 +322,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     segmentEnds,
     start,
     send,
+    answerTest,
     undoSkip,
     replace,
     resume,

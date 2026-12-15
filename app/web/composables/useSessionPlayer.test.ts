@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { effectScope, type EffectScope } from "vue";
 import { buildPlan, buildSegments, currentSegment, type PlanStep } from "../../domain/player";
+import { RepereFrontmatter, releveEntry } from "../../domain/reperes";
 import type { Dose } from "../../domain/schema";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import { importBundle, makeDb, type SportDb } from "../db";
@@ -385,5 +386,98 @@ describe("useSessionPlayer", () => {
     await p.send({ type: "finish" });
     expect(p.session.value!.state.finished).toBe(true);
     expect((await stored()).state.finished).toBe(true);
+  });
+});
+
+describe("useSessionPlayer : tests d'un bilan", () => {
+  const repere = RepereFrontmatter.parse({
+    label: "Planche",
+    kind: "palier",
+    paliers: ["Genoux", "Pieds"],
+  });
+  const planche = { ...repere, slug: "planche" };
+  const bilanPlan = (): PlanStep[] => [
+    planOf(undefined)[0]!,
+    {
+      step: { id: "t1", label: "", repere: "planche" },
+      phase: "Bilan",
+      repere: planche,
+      adjusted: false,
+      caution: false,
+      segments: buildSegments(undefined),
+    },
+  ];
+  const morning = releveEntry({
+    repere: planche,
+    date: "2026-11-23",
+    value: 1,
+    note: "Matin",
+    now: "2026-11-23T07:00:00.000Z",
+  });
+  const releves = async () => (await db.journal.toArray()).filter((e) => e.kind === "releve");
+
+  async function atTest() {
+    const p = player();
+    await p.start(startArgs(bilanPlan()));
+    await p.send({ type: "primary" });
+    return p;
+  }
+
+  test("valider : état et relevé en base, journal du store relu", async () => {
+    const store = useAppStore();
+    const p = await atTest();
+    await p.answerTest(2);
+    expect((await stored()).state.tests?.t1).toEqual({ before: null, value: 2 });
+    expect(await releves()).toMatchObject([{ repere: "planche", value: 2, date: "2026-11-23" }]);
+    expect(store.journal).toMatchObject([{ kind: "releve", value: 2 }]);
+    expect(p.lastSkip.value).toBeNull();
+  });
+
+  test("passer d'emblée : relevé du matin intact, pas de bandeau « Annuler »", async () => {
+    const store = useAppStore();
+    await store.saveEntries([morning]);
+    const p = await atTest();
+    await p.answerTest(null);
+    expect(await releves()).toEqual([morning]);
+    expect((await stored()).state.skipped[1]).toEqual({});
+    expect(p.lastSkip.value).toBeNull();
+  });
+
+  test("valider → précédent → passer : relevé du matin rétabli ; discard le laisse", async () => {
+    const store = useAppStore();
+    await store.saveEntries([morning]);
+    const p = await atTest();
+    clock = 5 * SEC;
+    await p.answerTest(2);
+    await p.send({ type: "previous" });
+    clock = 9 * SEC;
+    await p.answerTest(null);
+    expect(await releves()).toEqual([{ ...morning, updatedAt: new Date(9 * SEC).toISOString() }]);
+    await p.discard();
+    expect(await releves()).toHaveLength(1);
+  });
+
+  test("reprise après fermeture : `before` gardé, passer efface le relevé du bilan", async () => {
+    const p = await atTest();
+    await p.answerTest(2);
+    await p.send({ type: "previous" });
+    reload();
+    const store = useAppStore();
+    await store.refreshJournal(db);
+    const q = player();
+    expect(await q.resume()).toBe(true);
+    expect(q.session.value!.state.tests?.t1).toEqual({ before: null, value: 2 });
+    await q.answerTest(null);
+    expect(await releves()).toMatchObject([{ removed: true }]);
+    expect(store.journal.filter((e) => e.kind === "releve")).toEqual([]);
+  });
+
+  test("hors étape de test : rien ne se passe", async () => {
+    const p = player();
+    await p.start(startArgs(bilanPlan()));
+    const before = await stored();
+    await p.answerTest(1);
+    expect(await stored()).toEqual(before);
+    expect(await releves()).toEqual([]);
   });
 });

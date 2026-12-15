@@ -1,3 +1,8 @@
+import { markRemoved } from "./gestures.ts";
+import type { JournalEntry, ReleveEntry } from "./journal.ts";
+import type { PlanStep, PlayerEvent, PlayerState } from "./player.ts";
+import { releveAt, releveEntry } from "./reperes.ts";
+
 type StepLike = { id: string; label: string; repere?: string };
 type SeanceLike = { phases: { steps: StepLike[] }[] };
 
@@ -29,4 +34,53 @@ export function bilanIssues(
       issues.push(`${at} : test avant tout échauffement (une étape ordinaire d'abord)`);
   }
   return issues;
+}
+
+/** Rang d'un test parmi les tests du plan (« 2 / 12 ») ; `null` hors étape de test. */
+export function testPosition(
+  plan: readonly PlanStep[],
+  stepIndex: number,
+): { n: number; total: number } | null {
+  if (!plan[stepIndex]?.repere) return null;
+  const tests = plan.filter((p) => p.repere);
+  return { n: plan.slice(0, stepIndex + 1).filter((p) => p.repere).length, total: tests.length };
+}
+
+/**
+ * « Valider » (valeur) ou « Je passe » (`null`) sur l'étape de test en cours : l'événement du
+ * lecteur et le relevé à écrire avec lui. Passer après une valeur validée dans ce bilan rétablit
+ * le relevé d'avant le bilan (ou efface le nôtre) ; sinon passer n'écrit rien, un résultat noté
+ * plus tôt reste tel quel. `date` : jour de la séance en cours.
+ */
+export function answerTest(a: {
+  step: PlanStep;
+  state: PlayerState;
+  entries: readonly JournalEntry[];
+  date: string;
+  value: number | null;
+  now: number;
+}): { event: PlayerEvent; write: ReleveEntry | null } {
+  const { step, value, date } = a;
+  const id = step.step.id;
+  const repere = step.repere;
+  const at = new Date(a.now).toISOString();
+  const answered = a.state.tests?.[id];
+  const current = repere ? releveAt(a.entries, repere.slug, date) : undefined;
+  const before = answered ? answered.before : (current ?? null);
+  const event: PlayerEvent = { type: "test", now: a.now, id, before, value };
+  if (!repere) return { event, write: null };
+  if (value !== null) {
+    const write = releveEntry({
+      repere,
+      date,
+      value,
+      ...(current?.note !== undefined && { note: current.note }),
+      now: at,
+    });
+    return { event, write };
+  }
+  if (answered === undefined || answered.value === null) return { event, write: null };
+  if (before) return { event, write: { ...before, updatedAt: at } };
+  const ours = current ?? releveEntry({ repere, date, value: answered.value, now: at });
+  return { event, write: markRemoved(ours, at) };
 }

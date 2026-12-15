@@ -14,6 +14,8 @@ export const StepLog = z
   .object({
     id: z.string(),
     slug: z.string().optional(),
+    /** Test visé par l'étape d'un bilan (lot 17b) ; son résultat est un relevé à part. */
+    repere: z.string().optional(),
     label: z.string(),
     state: z.enum(["done", "skipped"]),
     planned: Dose.optional(),
@@ -195,7 +197,8 @@ const CLEAN_END_PAIN = 3;
 /** Étape propre : faite à la dose prévue, sans douleur signalée, douleur de fin absente ou ≤ 3. */
 export function isCleanStep(step: StepLog, entry: SeanceEntry): boolean {
   const endPainOk = entry.pain === undefined || entry.pain <= CLEAN_END_PAIN;
-  if (step.state !== "done" || step.pain !== undefined || !endPainOk) return false;
+  if (step.state !== "done" || step.repere !== undefined || step.pain !== undefined || !endPainOk)
+    return false;
   const { planned, done } = step;
   if (!planned) return true;
   return COMPARED.every((k) => {

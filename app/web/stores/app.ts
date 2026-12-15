@@ -172,6 +172,11 @@ export const useAppStore = defineStore("app", () => {
     journal.value = await readJournal();
   }
 
+  /** Relecture après une écriture faite ailleurs (bilan : séance et relevé d'une transaction). */
+  async function refreshJournal(db: SportDb = appDeps.db): Promise<void> {
+    journal.value = await readJournal(db);
+  }
+
   /** Tout le journal, effacements compris : pour l'export et le dossier de synchronisation. */
   function exportEntries(): Promise<JournalEntry[]> {
     return appDeps.db.journal.orderBy("date").toArray();
@@ -217,6 +222,7 @@ export const useAppStore = defineStore("app", () => {
     importFile,
     addEntry,
     saveEntries,
+    refreshJournal,
     exportEntries,
     saveSessionEntry,
     removeEntry,

@@ -1,6 +1,13 @@
 import type { Bundle } from "./bundle.ts";
 import { effectiveDose, pickAdjustment, plannedDose, type Adjustment } from "./dose-view.ts";
-import { low, type Pain, type SeanceEntry, type SkipReason, type StepLog } from "./journal.ts";
+import {
+  low,
+  type Pain,
+  type ReleveEntry,
+  type SeanceEntry,
+  type SkipReason,
+  type StepLog,
+} from "./journal.ts";
 import type { Repere } from "./reperes.ts";
 import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema.ts";
 
@@ -73,6 +80,10 @@ export function buildSegments(dose: Dose | undefined): Segment[] {
   return out;
 }
 
+/** Une étape de test n'a qu'un segment manuel, quelle que soit sa dose (le chrono est à l'écran). */
+const segmentsOf = (step: Pick<Step, "repere">, dose: Dose | undefined): Segment[] =>
+  buildSegments(step.repere === undefined ? dose : undefined);
+
 /** `caution` : afficher « Passer à la moindre douleur » ; `phase` : titre de la phase. */
 export type PlanStep = {
   step: Step;
@@ -129,7 +140,7 @@ export function buildPlan(a: {
           ...(dose ? { dose } : {}),
           adjusted,
           caution: step.status === "caution",
-          segments: buildSegments(dose),
+          segments: segmentsOf(step, dose),
         };
       }),
   );
@@ -166,6 +177,15 @@ export type Timer = { endsAt: number } | { remainingMs: number };
 /** Note posée sur un exercice pendant la séance (texte, douleur 0–10 facultative). */
 export type StepNote = { note?: string; pain?: Pain };
 
+/**
+ * Test du bilan : `before` = relevé du même jour qui existait avant le bilan (écrit à la première
+ * réponse, jamais changé) ; `value` = dernière réponse, `null` = passé.
+ */
+export interface TestState {
+  before: ReleveEntry | null;
+  value: number | null;
+}
+
 export type PlayerState = {
   stepIndex: number;
   segmentIndex: number;
@@ -175,6 +195,8 @@ export type PlayerState = {
   skipped: ({ reason?: SkipReason; pain?: number } | null)[];
   /** Absent sur un état enregistré avant le lot 11c. */
   notes?: (StepNote | null)[];
+  /** Par id d'étape ; absent sur un état d'avant le lot 17b. */
+  tests?: Record<string, TestState>;
   finished: boolean;
   startedAt: number;
   pausedAt: number | null;
@@ -199,7 +221,9 @@ export type PlayerEvent =
   /** `reason` / `pain` : lecteur d'avant 11c ; « Passer » n'en envoie plus. */
   | { type: "skip"; now: number; reason?: SkipReason; pain?: number }
   | { type: "restDelta"; now: number; seconds: number }
-  | { type: "note"; now: number; step: number; note: StepNote };
+  | { type: "note"; now: number; step: number; note: StepNote }
+  /** Réponse à l'étape de test en cours : valeur (faite) ou `null` (passée). */
+  | { type: "test"; now: number; id: string; before: ReleveEntry | null; value: number | null };
 
 export function isAtEnd(plan: PlanStep[], s: PlayerState): boolean {
   return s.stepIndex >= plan.length;
@@ -249,7 +273,7 @@ export function adjustStep(
   const i = s.stepIndex;
   const cur = plan[i];
   if (!cur) return { plan, state: s };
-  const segments = buildSegments(dose);
+  const segments = segmentsOf(cur.step, dose);
   const nextPlan = plan.map((p, j) => (j === i ? { ...p, dose, adjusted: true, segments } : p));
   const k = s.setsDone[i] ?? 0;
   let at = 0;
@@ -323,7 +347,11 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
     }
     // « Passer », « Retour » et « Refaire » restent possibles : la pause est close, puis
     // l'événement s'applique normalement.
-    if ((e.type === "skip" && !isAtEnd(plan, s)) || e.type === "previous" || e.type === "restart") {
+    if (
+      ((e.type === "skip" || e.type === "test") && !isAtEnd(plan, s)) ||
+      e.type === "previous" ||
+      e.type === "restart"
+    ) {
       const unpaused = { ...s, pausedAt: null, pausedMs: s.pausedMs + (e.now - s.pausedAt) };
       return reducePlayer(plan, unpaused, e);
     }
@@ -387,6 +415,25 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
       if (seg?.kind !== "rest" || !s.timer || !("endsAt" in s.timer)) return s;
       const endsAt = s.timer.endsAt + e.seconds * 1000;
       return endsAt <= e.now ? advance(plan, s, e.now) : { ...s, timer: { endsAt } };
+    }
+    case "test": {
+      const p = plan[s.stepIndex];
+      if (atEnd || !p || p.step.id !== e.id || p.step.repere === undefined) return s;
+      const first = s.tests?.[e.id];
+      const tests = {
+        ...s.tests,
+        [e.id]: { before: first ? first.before : e.before, value: e.value },
+      };
+      const i = s.stepIndex;
+      const next = {
+        ...s,
+        tests,
+        stepIndex: i + 1,
+        segmentIndex: 0,
+        setsDone: s.setsDone.map((n, k) => (k === i ? (e.value === null ? 0 : 1) : n)),
+        skipped: s.skipped.map((x, k) => (k === i ? (e.value === null ? {} : null) : x)),
+      };
+      return enter(plan, next, e.now);
     }
     case "skip": {
       if (atEnd) return s;
@@ -487,6 +534,7 @@ export function toSeanceEntry(
     const base: StepLog = {
       id: p.step.id,
       ...(p.step.slug !== undefined ? { slug: p.step.slug } : {}),
+      ...(p.step.repere !== undefined ? { repere: p.step.repere } : {}),
       label: p.step.label,
       state: "skipped",
       ...(p.dose ? { planned: p.dose } : {}),
@@ -495,7 +543,8 @@ export function toSeanceEntry(
     const skip = s.skipped[i];
     if (skip) return withNote({ ...base, ...skip }, i);
     if (!isStepDone(s, i)) return withNote(base, i);
-    const dose = doneDose(p, s.setsDone[i] ?? 0);
+    // Un test fait n'a pas de dose faite : son résultat est un relevé.
+    const dose = p.step.repere === undefined ? doneDose(p, s.setsDone[i] ?? 0) : undefined;
     return withNote({ ...base, state: "done", ...(dose ? { done: dose } : {}) }, i);
   });
   const steps = a.stopped ? all.filter((_, i) => isReached(s, i)) : all;
