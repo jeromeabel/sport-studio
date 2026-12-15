@@ -122,6 +122,10 @@ export const ImprevuEntry = z
   });
 export type ImprevuEntry = z.infer<typeof ImprevuEntry>;
 
+/** Réponse d'un bilan de départ : déclarée, « je ne sais pas », passée. Absent : test fait. */
+export const RELEVE_MODES = ["declare", "inconnu", "passe"] as const;
+export type ReleveMode = (typeof RELEVE_MODES)[number];
+
 /**
  * Relevé d'un repère (lot 15) : `text` et `label` sont des instantanés, le journal reste lisible
  * quand les repères changent. Ne compte ni comme séance ni comme jour tenu.
@@ -137,6 +141,10 @@ export const ReleveEntry = z
     text: z.string(),
     /** Nature du test à la saisie (= `kind` du repère) ; absent sur les anciens relevés. */
     unit: z.enum(REPERE_KINDS).optional(),
+    /** Quantité (fois ou secondes) avec la marche, bilan de départ (lot 18). */
+    amount: z.number().int().min(0).optional(),
+    /** Réponse de départ, jamais un test fait : ne compte pas comme palier atteint. */
+    mode: z.enum(RELEVE_MODES).optional(),
     note: z.string().optional(),
     updatedAt: z.string().optional(),
     /** Effacé : l'entrée reste pour que l'effacement se propage à la fusion. */

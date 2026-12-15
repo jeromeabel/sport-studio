@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Bundle } from "./bundle.ts";
 import { bilansOn, citedTests } from "./bilan-days.ts";
-import { isLive, type JournalEntry, type ReleveEntry } from "./journal.ts";
+import { isLive, type JournalEntry, type ReleveEntry, type ReleveMode } from "./journal.ts";
 import { markRemoved } from "./gestures.ts";
 import { DAYS, MOVEMENTS, type Day } from "./schema.ts";
 import { dayOf, mondayOf, programmeWeek } from "./week.ts";
@@ -36,6 +36,8 @@ const common = {
   images: z.array(z.string().trim().min(1).nullable()).min(1).optional(),
   /** Titre de l'écran du bilan ; absent : `label`. */
   question: z.string().trim().min(1).optional(),
+  /** Fait partie du bilan de départ (lot 18) ; exige `images`, vérifié à la compilation. */
+  depart: z.literal(true).optional(),
 };
 
 const ascending = (p: number[]) => p.every((x, i) => i === 0 || x > p[i - 1]!);
@@ -56,6 +58,10 @@ const Steps = z
     kind: z.literal("palier"),
     ...common,
     paliers: z.array(z.string().trim().min(1)).min(1),
+    /** Ce que le test compte avec la marche : des fois ou des secondes (lot 18). */
+    amount: z.enum(["fois", "secondes"]).optional(),
+    /** Première marche proposée au bilan de départ (rang à partir de 1). */
+    debut: z.number().int().min(1).optional(),
   })
   .strict();
 
@@ -77,8 +83,19 @@ const seconds = (s: number) => {
   return `${Math.floor(s / 60)} min${rest ? ` ${String(rest).padStart(2, "0")}` : ""}`;
 };
 
-/** Valeur relevée, en texte ; pour des marches, la dernière atteinte (0 : aucune encore). */
-export function valueText(r: Repere, value: number): string {
+export { RELEVE_MODES, type ReleveMode } from "./journal.ts";
+
+const MODE_TEXT: Record<ReleveMode, string> = {
+  declare: "Jamais essayé",
+  inconnu: "Je ne sais pas",
+  passe: "Passé",
+};
+
+/**
+ * Valeur relevée, en texte ; pour des marches, la dernière atteinte (0 : aucune encore),
+ * suivie de la quantité (« Complètes, 15 fois ») si elle est connue.
+ */
+export function valueText(r: Repere, value: number, amount?: number): string {
   switch (r.kind) {
     case "nombre":
       return `${num(value)} fois`;
@@ -88,8 +105,12 @@ export function valueText(r: Repere, value: number): string {
       return `${num(value)} km`;
     case "poids":
       return `${num(value)} kg`;
-    case "palier":
-      return value > 0 ? (r.paliers[value - 1] ?? r.paliers.at(-1)!) : "Pas encore";
+    case "palier": {
+      if (value <= 0) return "Pas encore";
+      const name = r.paliers[value - 1] ?? r.paliers.at(-1)!;
+      if (amount === undefined || !r.amount) return name;
+      return `${name}, ${amount}${r.amount === "fois" ? " fois" : " s"}`;
+    }
   }
 }
 
@@ -108,10 +129,13 @@ export function releveEntry(a: {
   repere: Repere;
   date: string;
   value: number;
+  amount?: number;
+  mode?: ReleveMode;
   note?: string;
   now: string;
 }): ReleveEntry {
   const note = a.note?.trim();
+  const text = a.mode && a.value === 0 ? MODE_TEXT[a.mode] : valueText(a.repere, a.value, a.amount);
   return {
     kind: "releve",
     id: releveId(a.date, a.repere.slug),
@@ -119,8 +143,10 @@ export function releveEntry(a: {
     repere: a.repere.slug,
     label: a.repere.label,
     value: a.value,
-    text: valueText(a.repere, a.value),
+    text,
     unit: a.repere.kind,
+    ...(a.amount !== undefined && { amount: a.amount }),
+    ...(a.mode && { mode: a.mode }),
     ...(note && { note }),
     updatedAt: a.now,
   };
@@ -134,6 +160,8 @@ export function releveChanges(a: {
   repere: Repere;
   date: string;
   value: number;
+  amount?: number;
+  mode?: ReleveMode;
   note?: string;
   editing?: ReleveEntry;
   now: string;
@@ -166,10 +194,10 @@ export function isOldMeasure(r: Repere, e: ReleveEntry): boolean {
   return r.kind === "palier" && !r.paliers.includes(e.text);
 }
 
-/** Valeur qu'un relevé peut porter : une marche existante pour un palier, un poids non nul. */
-export function isValidValue(r: Repere, value: number): boolean {
+/** Valeur qu'un relevé peut porter : une marche existante pour un palier (0 avec un mode), un poids non nul. */
+export function isValidValue(r: Repere, value: number, mode?: ReleveMode): boolean {
   if (r.kind === "palier")
-    return Number.isInteger(value) && value >= 1 && value <= r.paliers.length;
+    return Number.isInteger(value) && value >= (mode ? 0 : 1) && value <= r.paliers.length;
   return r.kind === "poids" ? value > 0 : value >= 0;
 }
 

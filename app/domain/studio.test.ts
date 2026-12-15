@@ -295,6 +295,26 @@ describe("images des tests", () => {
   });
 });
 
+describe("repères : départ et début", () => {
+  const note = (extra: string) =>
+    `---\nlabel: Demo\nkind: palier\npaliers: [a, b, c]\n${extra}---\n`;
+  const run = (text: string) => checkStudio(withNote(base(), "data/reperes/t.md", text)).errors;
+
+  it("debut au-delà des paliers : erreur", () => {
+    expect(run(note("amount: fois\ndebut: 4\n"))).toEqual([
+      "data/reperes/t.md : debut : 4 pour 3 paliers",
+    ]);
+    expect(run(note("amount: fois\ndebut: 3\n"))).toEqual([]);
+  });
+
+  it("depart sans images : erreur ; avec images : valide", () => {
+    expect(run(note("depart: true\n"))).toEqual([
+      "data/reperes/t.md : depart : images attendues (null pour un palier sans image)",
+    ]);
+    expect(run(note("depart: true\nimages: [planche.png, null, null]\n"))).toEqual([]);
+  });
+});
+
 describe("checkStudio : séance de bilan", () => {
   const test = (status = "") => `---\nlabel: Planche\nkind: nombre\npaliers: [10]\n${status}---\n`;
   const bilan = (...steps: string[]) =>

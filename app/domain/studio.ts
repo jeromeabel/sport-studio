@@ -191,8 +191,12 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   }
 
   for (const r of studio.reperes ?? []) {
-    if (!r.images) continue;
     const at = `data/reperes/${r.slug}.md : `;
+    if (r.kind === "palier" && r.debut !== undefined && r.debut > r.paliers.length)
+      errors.push(`${at}debut : ${r.debut} pour ${r.paliers.length} paliers`);
+    if (r.depart && !r.images)
+      errors.push(`${at}depart : images attendues (null pour un palier sans image)`);
+    if (!r.images) continue;
     if (r.images.length !== r.paliers.length) {
       const n = r.images.length;
       errors.push(

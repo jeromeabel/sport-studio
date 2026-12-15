@@ -478,3 +478,76 @@ describe("date de chaque palier", () => {
     expect(palierDates(pompes, [old])).toEqual([undefined, undefined, undefined]);
   });
 });
+
+describe("départ : depart, amount, debut, mode", () => {
+  const base = { label: "x", kind: "palier", paliers: ["Genoux", "Complètes", "Lestées"] };
+  const demo = make("demo-version", { ...base, amount: "fois" });
+
+  test("repère palier : champs lus ; refusés ailleurs", () => {
+    expect(
+      RepereFrontmatter.parse({ ...base, depart: true, amount: "fois", debut: 2 }),
+    ).toMatchObject({ depart: true, amount: "fois", debut: 2 });
+    expect(RepereFrontmatter.parse({ ...base, amount: "secondes" })).toMatchObject({
+      amount: "secondes",
+    });
+    expect(
+      RepereFrontmatter.safeParse({ label: "x", kind: "nombre", paliers: [5], amount: "fois" })
+        .success,
+    ).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, debut: 0 }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, amount: "km" }).success).toBe(false);
+    expect(RepereFrontmatter.parse(base)).not.toHaveProperty("depart");
+  });
+
+  test("relevé : mode et amount lus, mode inconnu refusé", () => {
+    const e = { ...at(demo, "2026-11-02", 1), mode: "passe", amount: 15 };
+    expect(Entry.parse(e)).toMatchObject({ mode: "passe", amount: 15 });
+    expect(Entry.safeParse({ ...e, mode: "autre" }).success).toBe(false);
+    expect(Entry.safeParse({ ...e, amount: -1 }).success).toBe(false);
+  });
+
+  test("0 accepté pour un palier seulement avec un mode", () => {
+    expect(isValidValue(demo, 0)).toBe(false);
+    expect(isValidValue(demo, 0, "passe")).toBe(true);
+    expect(isValidValue(demo, 4, "declare")).toBe(false);
+  });
+
+  test("releveEntry : amount et mode, texte du niveau", () => {
+    const e = releveEntry({
+      repere: demo,
+      date: "2026-11-02",
+      value: 2,
+      amount: 15,
+      mode: "declare",
+      now: "2026-11-02T10:00:00.000Z",
+    });
+    expect(e).toMatchObject({ text: "Complètes, 15 fois", mode: "declare", amount: 15 });
+    const t = make("demo-tenue", { ...base, amount: "secondes" });
+    expect(valueText(t, 1, 30)).toBe("Genoux, 30 s");
+    expect(valueText(demo, 2)).toBe("Complètes");
+  });
+
+  test("0 avec un mode : texte du mode ; sans mode : inchangé", () => {
+    const text = (mode: "declare" | "inconnu" | "passe") =>
+      releveEntry({ repere: demo, date: "2026-11-02", value: 0, mode, now: "x" }).text;
+    expect([text("declare"), text("inconnu"), text("passe")]).toEqual([
+      "Jamais essayé",
+      "Je ne sais pas",
+      "Passé",
+    ]);
+    expect(at(demo, "2026-11-02", 0)).not.toHaveProperty("mode");
+    expect(at(demo, "2026-11-02", 0)).toMatchObject({ text: "Pas encore" });
+  });
+
+  test("releveChanges passe amount et mode", () => {
+    const [e] = releveChanges({
+      repere: demo,
+      date: "2026-11-02",
+      value: 1,
+      amount: 10,
+      mode: "declare",
+      now: "x",
+    });
+    expect(e).toMatchObject({ amount: 10, mode: "declare" });
+  });
+});
