@@ -530,6 +530,34 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await shot("notes-noter", false);
       await page.keyboard.press("Escape");
     });
+
+    // Bilan (lot 17b) : deux grandes images et chrono, vignettes, mesure ; arrêté avant la fin.
+    await step("bilan", async () => {
+      await go("/seance/tests-demo");
+      await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
+      const player = page.getByTestId("player");
+      await player.waitFor({ timeout: 5000 });
+      await page.getByRole("button", { name: "Passer", exact: true }).click();
+      await page.getByTestId("choices-pair").waitFor({ timeout: 5000 });
+      await shot("lecteur-test-2-images", false);
+      await page.getByTestId("chrono-start").click();
+      await page.clock.runFor(7_000);
+      await shot("lecteur-test-chrono", false);
+      await page.getByTestId("chrono-stop").click();
+      await page.getByTestId("palier-tile").last().click();
+      await shot("lecteur-test-choisi", false);
+      await page.getByTestId("primary").click();
+      await page.getByTestId("none").waitFor({ timeout: 5000 });
+      await shot("lecteur-test-vignettes", false);
+      await page.getByTestId("none").click();
+      await page.getByTestId("primary").click();
+      await page.getByTestId("releve-value").waitFor({ timeout: 5000 });
+      await page.getByTestId("releve-value").fill("40");
+      await shot("lecteur-test-mesure", false);
+      await page.getByRole("button", { name: "Menu de la séance" }).click();
+      await page.getByTestId("menu-stop").click();
+      await player.waitFor({ state: "detached", timeout: 5000 });
+    });
   }
 
   await step("données après séance", async () => {

@@ -714,3 +714,110 @@ describe("conseils au lecteur", () => {
     expect(timer.element.parentElement?.classList.contains("shrink-0")).toBe(true);
   });
 });
+
+describe("bilan : étapes de test", () => {
+  const marches = {
+    slug: "marches",
+    kind: "palier" as const,
+    label: "Marches",
+    question: "Quelle marche ?",
+    how: ["Une seule fois."],
+    every: 1,
+    order: 1,
+    part: "force" as const,
+    paliers: ["Basse", "Haute"],
+  };
+  const sauts = {
+    slug: "sauts",
+    kind: "nombre" as const,
+    label: "Sauts",
+    how: [],
+    every: 1,
+    order: 2,
+    paliers: [5, 10],
+  };
+  const bilan: Bundle = {
+    ...bundle,
+    reperes: [marches, sauts],
+    seances: [
+      {
+        slug: "b",
+        title: "Bilan",
+        phases: [
+          {
+            title: "Échauffement",
+            steps: [{ id: "cercles", label: "Cercles", dose: { reps: 5 } }],
+          },
+          {
+            title: "Tests",
+            steps: [
+              { id: "t-marches", label: "", repere: "marches", dose: { hold: 20 } },
+              { id: "t-sauts", label: "", repere: "sauts", status: "caution" },
+              { id: "t-absent", label: "Absent", repere: "inconnu" },
+            ],
+          },
+          {
+            title: "Retour au calme",
+            steps: [{ id: "souffle", label: "Souffle", dose: { reps: 3 } }],
+          },
+        ],
+      },
+    ],
+  };
+  const releves = async () =>
+    (await db.journal.toArray()).filter((e) => e.kind === "releve" && !e.removed);
+
+  test("échauffement → test → étape ordinaire : en-tête du bilan, relevé écrit", async () => {
+    await mountAt("/seance/b/go", "[data-testid=where]", { bundle: bilan });
+    expect(where()).toBe("Échauffement · 1 / 5 · Cercles");
+    await tap("[data-testid=primary]");
+    expect(w.get("[data-testid=where]").text()).toBe("Bilan · Force");
+    expect(w.get("[data-testid=test-position]").text()).toBe("1 / 2");
+    expect(w.findAll("[data-testid=track] li")).toHaveLength(2);
+    expect(w.get("[data-testid=name]").text()).toBe("Quelle marche ?");
+    expect(w.get<HTMLButtonElement>("[data-testid=primary]").element.disabled).toBe(true);
+    expect(w.find("[data-testid=chrono-start]").exists()).toBe(true);
+    await w.findAll("input[type=radio]")[2]!.setValue();
+    await tap("[data-testid=primary]");
+    await vi.waitFor(async () =>
+      expect(await releves()).toMatchObject([{ repere: "marches", value: 2 }]),
+    );
+    expect(w.get("[data-testid=test-position]").text()).toBe("2 / 2");
+    // Test chiffré : « Je passe », puis le test absent du bundle se joue comme une étape « Fait ».
+    await tap("[data-testid=action-skip]");
+    expect(w.find("[data-testid=test-position]").exists()).toBe(false);
+    expect(where()).toBe("Tests · 4 / 5 · Absent");
+    expect(w.get("[data-testid=primary]").text()).toBe("Fait");
+    await tap("[data-testid=primary]");
+    expect(where()).toBe("Retour au calme · 5 / 5 · Souffle");
+  });
+
+  test("« Précédent » puis correction : le choix validé est remis, le relevé remplacé", async () => {
+    await mountAt("/seance/b/go", "[data-testid=where]", { bundle: bilan });
+    await tap("[data-testid=primary]");
+    await w.findAll("input[type=radio]")[1]!.setValue();
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=action-back]");
+    expect(w.get("[data-testid=test-position]").text()).toBe("1 / 2");
+    const radios = w.findAll<HTMLInputElement>("input[type=radio]");
+    expect(radios[1]!.element.checked).toBe(true);
+    await radios[2]!.setValue();
+    await tap("[data-testid=primary]");
+    await vi.waitFor(async () =>
+      expect(await releves()).toMatchObject([{ repere: "marches", value: 2 }]),
+    );
+  });
+
+  test("`caution` sur un test : l'avertissement dans le pied ; menu sans « Ajuster la dose »", async () => {
+    localStorage.setItem("ajuster-doses", "true");
+    await mountAt("/seance/b/go", "[data-testid=where]", { bundle: bilan });
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=action-skip]");
+    expect(w.get("footer [data-testid=caution]").text()).toContain("Passer à la moindre douleur");
+    await tap("[aria-label='Menu de la séance']");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=player-menu]")).not.toBeNull(),
+    );
+    expect(byText("Ajuster la dose")).toBeUndefined();
+  });
+});

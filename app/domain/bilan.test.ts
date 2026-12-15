@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { bundleFixture } from "../test/fixtures/bundle.ts";
-import { answerTest, bilanIssues, isBilan, testPosition } from "./bilan.ts";
+import {
+  answerTest,
+  bilanIssues,
+  bilanWhere,
+  canValidate,
+  choiceMode,
+  isBilan,
+  testPosition,
+} from "./bilan.ts";
 import { isHeldDay } from "./held.ts";
 import { SeanceEntry, isCleanStep, type JournalEntry, type ReleveEntry } from "./journal.ts";
 import {
@@ -300,5 +308,59 @@ describe("bilan au journal", () => {
     const entries = [...a.entries, entry!];
     expect(isHeldDay(DATE, entries, null)).toBe(false);
     expect(releveAt(entries, "planche", DATE)).toMatchObject({ value: 2 });
+  });
+});
+
+describe("bilanWhere", () => {
+  it("« Bilan · » et la partie du test, « Mesure » sans partie", () => {
+    expect(bilanWhere(make("a", { kind: "temps", paliers: [10], part: "force" }))).toBe(
+      "Bilan · Force",
+    );
+    expect(bilanWhere(make("b", { kind: "palier", paliers: ["x"], part: "geste" }))).toBe(
+      "Bilan · Geste",
+    );
+    expect(bilanWhere(make("c", { kind: "nombre", paliers: [1] }))).toBe("Bilan · Mesure");
+  });
+});
+
+describe("choiceMode", () => {
+  const steps = (paliers: string[], images?: (string | null)[]) =>
+    make("t", { kind: "palier", paliers, ...(images && { images }) });
+  it("deux paliers, deux images : deux grandes images", () => {
+    expect(choiceMode(steps(["a", "b"], ["a.png", "b.png"]))).toBe("pair");
+  });
+  it("deux paliers dont un sans image : vignettes", () => {
+    expect(choiceMode(steps(["a", "b"], ["a.png", null]))).toBe("grid");
+  });
+  it("quatre ou six paliers illustrés : vignettes", () => {
+    expect(choiceMode(steps(["a", "b", "c", "d"], ["a.png", "b.png", null, "d.png"]))).toBe("grid");
+    expect(choiceMode(steps(["a", "b", "c", "d", "e", "f"], Array(6).fill("x.png")))).toBe("grid");
+  });
+  it("paliers sans image : liste", () => {
+    expect(choiceMode(steps(["a", "b", "c"]))).toBe("list");
+    expect(choiceMode(steps(["a", "b"], [null, null]))).toBe("list");
+  });
+  it("nombre, temps : saisie", () => {
+    expect(choiceMode(make("n", { kind: "nombre", paliers: [5] }))).toBe("number");
+    expect(choiceMode(make("s", { kind: "temps", paliers: [20] }))).toBe("number");
+  });
+});
+
+describe("canValidate", () => {
+  const steps = make("t", { kind: "palier", paliers: ["a", "b"] });
+  const time = make("s", { kind: "temps", paliers: [20] });
+  it("rien de choisi : non", () => {
+    expect(canValidate(steps, null)).toBe(false);
+    expect(canValidate(time, null)).toBe(false);
+  });
+  it("« Pas encore » (0) vaut un choix pour un palier", () => {
+    expect(canValidate(steps, 0)).toBe(true);
+    expect(canValidate(steps, 2)).toBe(true);
+    expect(canValidate(steps, 3)).toBe(false);
+  });
+  it("une mesure : une valeur positive ou nulle", () => {
+    expect(canValidate(time, 0)).toBe(true);
+    expect(canValidate(time, 35)).toBe(true);
+    expect(canValidate(time, -1)).toBe(false);
   });
 });

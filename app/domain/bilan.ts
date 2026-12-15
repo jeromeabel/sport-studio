@@ -1,7 +1,14 @@
 import { markRemoved } from "./gestures.ts";
 import type { JournalEntry, ReleveEntry } from "./journal.ts";
 import type { PlanStep, PlayerEvent, PlayerState } from "./player.ts";
-import { releveAt, releveEntry } from "./reperes.ts";
+import {
+  isValidValue,
+  releveAt,
+  releveEntry,
+  reperePart,
+  type Repere,
+  type ReperePart,
+} from "./reperes.ts";
 
 type StepLike = { id: string; label: string; repere?: string };
 type SeanceLike = { phases: { steps: StepLike[] }[] };
@@ -84,3 +91,29 @@ export function answerTest(a: {
   const ours = current ?? releveEntry({ repere, date, value: answered.value, now: at });
   return { event, write: markRemoved(ours, at) };
 }
+
+const PART_LABEL: Record<ReperePart, string> = {
+  force: "Force",
+  geste: "Geste",
+  souplesse: "Souplesse",
+  mesure: "Mesure",
+};
+
+/** En-tête d'un écran de test : « Bilan · Force ». */
+export const bilanWhere = (r: Repere): string => `Bilan · ${PART_LABEL[reperePart(r)]}`;
+
+/**
+ * Forme des choix d'un test : `pair` deux paliers à deux images (deux grandes images), `grid`
+ * vignettes (au moins une image), `list` marches en lettres, `number` saisie d'une mesure.
+ */
+export function choiceMode(r: Repere): "pair" | "grid" | "list" | "number" {
+  if (r.kind !== "palier") return "number";
+  const images = r.images ?? [];
+  if (r.paliers.length === 2 && images.length === 2 && images.every((i) => i !== null))
+    return "pair";
+  return images.some((i) => i !== null) ? "grid" : "list";
+}
+
+/** « Valider » actif : un choix fait, « Pas encore » (0) compris pour un palier. */
+export const canValidate = (r: Repere, value: number | null): boolean =>
+  value !== null && ((r.kind === "palier" && value === 0) || isValidValue(r, value));

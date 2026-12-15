@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 /**
  * Saisie du résultat d'un test (lot 17) : marches illustrées, marches en lettres ou nombre.
  * Partagée par la feuille « Noter » et l'écran du bilan. `allowNone` : « Pas encore » (valeur 0).
+ * `fill` : les vignettes se partagent la hauteur donnée (écran du bilan, sans défiler).
  */
 const model = defineModel<number | null>({ required: true });
-const props = defineProps<{ repere: Repere; allowNone?: boolean }>();
+const props = defineProps<{ repere: Repere; allowNone?: boolean; fill?: boolean }>();
 
 const STEP: Record<Repere["kind"], number> = {
   nombre: 1,
@@ -61,13 +62,18 @@ function shift(by: number): void {
 </script>
 
 <template>
-  <fieldset v-if="repere.kind === 'palier' && illustrated" class="grid gap-2" :class="columns">
+  <fieldset
+    v-if="repere.kind === 'palier' && illustrated"
+    class="grid gap-2"
+    :class="[columns, fill ? 'min-h-0 flex-1 auto-rows-[minmax(0,1fr)]' : '']"
+  >
     <legend class="sr-only">Résultat</legend>
     <label
       v-for="c in choices"
       :key="c.value"
       data-testid="palier-tile"
       class="flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-transparent p-0.5 has-checked:border-accent has-focus-visible:ring-2 has-focus-visible:ring-ring"
+      :class="{ 'min-h-0': fill }"
     >
       <input
         v-model="model"
@@ -77,7 +83,7 @@ function shift(by: number): void {
         :aria-label="c.text"
         class="sr-only"
       />
-      <PalierPlate :image="c.image" :text="c.text" />
+      <PalierPlate :image="c.image" :text="c.text" :fill="fill" />
       <span v-if="c.image" class="text-center text-sm">{{ c.text }}</span>
     </label>
   </fieldset>
