@@ -7,27 +7,33 @@ import { useCelebrationStore } from "../stores/celebration";
 
 /**
  * Noter, corriger ou effacer le résultat d'un test (lot 17) : seul endroit qui l'enregistre.
- * Un résultat existe déjà aujourd'hui : une nouvelle saisie s'ouvre en correction de celui-ci.
+ * Un résultat existe déjà aujourd'hui : « Noter » s'ouvre en correction de celui-ci, tant que la date
+ * reste la sienne ; une autre date ajoute un résultat. Toucher une ligne d'historique le déplace.
  */
 export function useReleve() {
   const store = useAppStore();
   const celebration = useCelebrationStore();
   const view = ref<RepereView>();
   const editing = ref<ReleveEntry>();
+  // Trouvé tout seul à l'ouverture, pas choisi dans l'historique.
+  const implicit = ref(false);
 
   function open(v: RepereView, e?: ReleveEntry): void {
     view.value = v;
     editing.value = e ?? releveAt(store.journal, v.repere.slug, store.today);
+    implicit.value = !e && !!editing.value;
   }
   function close(): void {
     view.value = undefined;
     editing.value = undefined;
+    implicit.value = false;
   }
 
   async function save(p: { value: number; date: string; note?: string }): Promise<void> {
     const repere = view.value?.repere;
     // La feuille se ferme dès l'émission : lire l'état avant l'attente.
-    const correcting = editing.value;
+    const found = editing.value;
+    const correcting = implicit.value && found?.date !== p.date ? undefined : found;
     if (!repere) return;
     const changes = releveChanges({
       repere,

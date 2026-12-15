@@ -105,17 +105,17 @@ function open(date: string): void {
       <div class="flex flex-col gap-3">
         <!-- Titre du mois à gauche, ‹ › groupés à droite en icônes discrètes (48 px). -->
         <div class="flex items-center gap-1">
-          <h2
-            data-testid="cal-month"
-            :data-month="month.month"
-            class="min-w-0 flex-1 text-xl font-semibold"
-            aria-live="polite"
-          >
-            {{ month.label }}
-          </h2>
-          <span data-testid="month-held" class="shrink-0 text-sm text-muted-foreground">{{
-            monthText
-          }}</span>
+          <div class="min-w-0 flex-1">
+            <h2
+              data-testid="cal-month"
+              :data-month="month.month"
+              class="truncate text-xl font-semibold"
+              aria-live="polite"
+            >
+              {{ month.label }}
+            </h2>
+            <p data-testid="month-held" class="text-sm text-muted-foreground">{{ monthText }}</p>
+          </div>
           <Button
             type="button"
             variant="ghost"

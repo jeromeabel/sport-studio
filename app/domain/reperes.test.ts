@@ -18,6 +18,7 @@ import {
   relevesOf,
   releveChanges,
   isOldMeasure,
+  isValidValue,
   repereQuestion,
   repereView,
   repereViews,
@@ -135,6 +136,20 @@ describe("test de la semaine", () => {
     const j = [at(pompes, "2026-11-02", 5), at(pesee, "2026-11-03", 60)];
     expect(pick(j, "2026-11-09")).toBe("marche");
     expect(pick(j, "2026-11-10")).toBe("pesee");
+  });
+
+  test("une ancienne mesure ne compte pas : le test converti est à refaire", () => {
+    const old = { ...at(marche, "2026-11-02", 1), unit: "temps", text: "25 s" } as ReleveEntry;
+    expect(repereView(marche, [old], "2026-11-02").due).toBe(true);
+    expect(pick([old], "2026-11-02", [marche])).toBe("marche");
+  });
+
+  test("valeur permise : une marche existante, un poids non nul", () => {
+    expect(isValidValue(marche, 2)).toBe(true);
+    expect(isValidValue(marche, 3)).toBe(false);
+    expect(isValidValue(marche, 0)).toBe(false);
+    expect(isValidValue(pesee, 0)).toBe(false);
+    expect(isValidValue(pompes, 0)).toBe(true);
   });
 
   test("jamais un repère en pause", () => {

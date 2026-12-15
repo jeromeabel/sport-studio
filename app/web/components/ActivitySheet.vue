@@ -12,6 +12,8 @@ const props = defineProps<{
   icon: Component;
   minutes?: number;
   note?: string;
+  /** Note du jour, en texte, quand la feuille écrit la note de l'activité. */
+  dayNote?: string;
   /** Entrée déjà écrite : elle s'enregistre ; une nouvelle « est faite ». */
   editing?: boolean;
 }>();
@@ -45,6 +47,10 @@ function save(): void {
         {{ label }}
       </DialogTitle>
       <DialogDescription class="sr-only">Durée et un mot, puis c'est fait.</DialogDescription>
+      <div v-if="dayNote" data-testid="note-day" class="flex flex-col gap-1">
+        <p class="section-label">Note du jour</p>
+        <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
+      </div>
       <Stepper v-model="minutes" label="Durée" unit="min" :step="5" :min="5" />
       <label class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>

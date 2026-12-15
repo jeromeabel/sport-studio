@@ -38,6 +38,12 @@ describe("celebrate", () => {
     expect(c.facts.at(-1)).toBe("1 jour tenu sur 2 prévus cette semaine");
   });
 
+  test("seul un jour non prévu tenu : « Et 1 jour en plus »", () => {
+    const off = { ...entry, id: "e2", date: "2026-11-26" };
+    const c = celebrationOf({ ...at, entries: [off], id: "e2", today: "2026-11-26" })!;
+    expect(c.facts.at(-1)).toBe("Et 1 jour en plus");
+  });
+
   test("déclarée : pas de durée inventée", () => {
     const declared = { ...entry, status: "declared", steps: [] } as SeanceEntry;
     expect(celebrationOf({ ...at, entries: [declared] })!.facts.join()).not.toContain("min");

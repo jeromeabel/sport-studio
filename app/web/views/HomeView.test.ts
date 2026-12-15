@@ -574,6 +574,30 @@ describe("HomeView", () => {
     });
   });
 
+  test("activité faite et note du jour : la feuille de l'activité la montre", async () => {
+    const act = {
+      kind: "activity",
+      id: "a-2026-11-04-marche",
+      date: "2026-11-04",
+      activity: "marche",
+      label: "Marche",
+      updatedAt: "2026-11-04T10:00:00.000Z",
+    } as JournalEntry;
+    const note = {
+      kind: "note",
+      id: "note-2026-11-04",
+      date: "2026-11-04",
+      text: "jambes lourdes",
+      updatedAt: "2026-11-04T20:00:00.000Z",
+    } as JournalEntry;
+    const { w } = await mountHome({ today: "2026-11-04", journal: [act, note] });
+    await w.get("[data-testid=card-note]").trigger("click");
+    await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
+    expect(sheet("activity-sheet")!.querySelector("[data-testid=note-day]")?.textContent).toContain(
+      "jambes lourdes",
+    );
+  });
+
   test("élément secondaire : rangée, « Fait » déclare la séance", async () => {
     const days: Days = { lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] } };
     const { w, store } = await mountHome({

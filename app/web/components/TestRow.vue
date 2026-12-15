@@ -26,7 +26,12 @@ const image = computed(() => {
     <div class="min-w-0 flex-1">
       <p class="text-lg leading-tight font-semibold">{{ view.repere.label }}</p>
       <p data-testid="test-last" class="text-sm text-muted-foreground">
-        <template v-if="view.last">{{ view.last.text }} · {{ dayMonth(view.last.date) }}</template>
+        <template v-if="view.last"
+          >{{ view.last.text }} · {{ dayMonth(view.last.date)
+          }}<template v-if="isOldMeasure(view.repere, view.last)">
+            (ancienne mesure)</template
+          ></template
+        >
         <template v-else>Pas encore fait</template>
       </p>
     </div>

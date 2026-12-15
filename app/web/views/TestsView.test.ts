@@ -125,6 +125,54 @@ describe("Mes tests", () => {
   });
 });
 
+describe("noter avec un résultat déjà là aujourd'hui", () => {
+  const setDate = async (d: string) => {
+    const input = q<HTMLInputElement>('[data-testid="releve-date"]');
+    input.value = d;
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+  };
+
+  test("« Fait le » plus tôt : un résultat s'ajoute, celui d'aujourd'hui reste", async () => {
+    await open(TestView, "/suivi/tests/pompes", [releve(pompes, TODAY, 8)]);
+    await click("Noter");
+    await setDate("2026-11-30");
+    await type("6");
+    await save();
+    await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(2));
+    const live = useAppStore().journal.filter((e) => !("removed" in e && e.removed));
+    expect(live).toHaveLength(2);
+    expect(live.map((e) => (e as { value: number }).value).sort()).toEqual([6, 8]);
+  });
+
+  test("même date : corrige celui d'aujourd'hui", async () => {
+    await open(TestView, "/suivi/tests/pompes", [releve(pompes, TODAY, 8)]);
+    await click("Noter");
+    await type("9");
+    await save();
+    await vi.waitFor(() => expect(useAppStore().journal).toMatchObject([{ value: 9 }]));
+    expect(useAppStore().journal).toHaveLength(1);
+  });
+});
+
+describe("test dont la mesure a changé", () => {
+  test("la feuille s'ouvre vide, « Enregistrer » inactif ; fiche et ligne disent « ancienne mesure »", async () => {
+    const old = { ...releve(lacets, "2026-11-20", 1), text: "25 s", unit: "temps" } as JournalEntry;
+    await open(TestsView, "/suivi/tests", [old]);
+    expect(w.get('[data-testid="test-lacets"]').text()).toContain("(ancienne mesure)");
+    w.unmount();
+    await open(TestView, "/suivi/tests/lacets", [old]);
+    await click("Noter");
+    expect(q('[data-testid="releve-sheet"]').querySelector("input:checked")).toBeNull();
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('[data-testid="releve-sheet"] button')].find(
+        (b) => b.textContent?.trim() === "Enregistrer",
+      )!.disabled,
+    ).toBe(true);
+    expect(q('[data-testid="releve-sheet"]').textContent).not.toContain("Pas encore");
+  });
+});
+
 describe("fiche d'un test", () => {
   test("jamais fait : paliers sans date, ce que ça change, comment faire, pas d'historique", async () => {
     await open(TestView, "/suivi/tests/pompes");

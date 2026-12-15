@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { dayMonth } from "../../domain/home";
 import type { ReleveEntry } from "../../domain/journal";
-import { repereQuestion, type RepereView } from "../../domain/reperes";
+import { isOldMeasure, isValidValue, repereQuestion, type RepereView } from "../../domain/reperes";
 import RepereInput from "./RepereInput.vue";
 import SheetActions from "@/components/SheetActions.vue";
 import SheetHandle from "@/components/SheetHandle.vue";
@@ -30,7 +30,11 @@ watch(
   (o) => {
     if (!o) return;
     const from = props.editing ?? props.view.last;
-    value.value = from?.value ?? null;
+    // Une ancienne mesure (autre unité) n'est pas une valeur de ce test.
+    value.value =
+      from && !isOldMeasure(repere.value, from) && isValidValue(repere.value, from.value)
+        ? from.value
+        : null;
     date.value = props.editing?.date ?? props.today;
     note.value = props.editing?.note ?? "";
     noteOpen.value = !!note.value;
@@ -38,11 +42,13 @@ watch(
   { immediate: true },
 );
 
+const illustrated = computed(
+  () => repere.value.kind === "palier" && !!repere.value.images?.some((i) => i),
+);
 const dateOk = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(date.value) && date.value <= props.today);
 /** Un poids à zéro serait une faute de frappe. */
 const valid = computed(
-  () =>
-    dateOk.value && value.value !== null && !(repere.value.kind === "poids" && value.value === 0),
+  () => dateOk.value && value.value !== null && isValidValue(repere.value, value.value),
 );
 /** Un autre résultat déjà à cette date : il sera remplacé. */
 const replaced = computed(() =>
@@ -71,12 +77,17 @@ function remove(): void {
     >
       <SheetHandle />
       <DialogTitle>{{ repereQuestion(repere) }}</DialogTitle>
-      <DialogDescription class="text-base text-muted-foreground">
-        {{ repere.how[0] ?? "Note ce que tu as fait, sans forcer." }}
-      </DialogDescription>
+      <DialogDescription class="sr-only">Note ce que tu as fait, sans forcer.</DialogDescription>
+      <details v-if="repere.how.length" data-testid="releve-how" class="-mt-2 text-base">
+        <summary class="min-h-12 cursor-pointer py-3 underline">Comment faire</summary>
+        <ul class="flex flex-col gap-1 pb-2 text-muted-foreground">
+          <li v-for="(line, i) in repere.how" :key="i">{{ line }}</li>
+        </ul>
+      </details>
 
-      <div @keydown.enter="save">
-        <RepereInput v-model="value" :repere="repere" allow-none />
+      <!-- Grille illustrée : sa dernière rangée passe au-dessus de la barre collée (hauteur de la barre). -->
+      <div :class="illustrated && 'pb-[4.5rem]'" @keydown.enter="save">
+        <RepereInput v-model="value" :repere="repere" />
       </div>
 
       <div class="flex items-center justify-between gap-3">

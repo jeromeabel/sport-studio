@@ -243,7 +243,7 @@ describe("heldWeek", () => {
     const r = buildReview({ entries, bundle, period: reviewPeriod("semaine", today, today) });
     expect([r.held, r.heldPlanned, r.heldExtra]).toEqual([w.held, w.planned, w.extra]);
     const c = celebrationOf({ bundle, entries, today, id: entries[1]!.id })!;
-    expect(c.facts.at(-1)).toBe(`${heldWeekText(w)} cette semaine`);
+    expect(c.facts.at(-1)).toBe(`${heldWeekText(w)} cette semaine. ${heldExtraText(w)}`);
   });
 });
 

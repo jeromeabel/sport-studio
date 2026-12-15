@@ -128,8 +128,12 @@ function onSide(s: Side): void {
   if (s.event === "modify") emit("modify");
   else emit("other");
 }
-/** Une note se pose sur un jour qui a quelque chose à raconter ; à venir, seulement si elle existe. */
+/**
+ * Une note se pose sur un jour qui a quelque chose à raconter ; à venir, seulement si elle existe.
+ * Une note déjà écrite (du jour, par « Mes notes ») reste toujours ouvrable, quel que soit l'état.
+ */
 const showNote = computed(() => {
+  if (props.note) return true;
   const { state } = props.card;
   if (state === "empty" || state === "running") return false;
   if (isFuture.value) return !!props.note;
@@ -170,6 +174,24 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
     </div>
 
     <template v-if="card.state === 'empty'">
+      <!-- La note a sa place à part, en haut à droite ; le point dit qu'il y en a déjà une. -->
+      <button
+        v-if="note"
+        type="button"
+        data-testid="card-note"
+        class="absolute top-2 right-2 z-10 flex size-12 items-center justify-center rounded-full border border-border-strong"
+        :class="cover ? 'bg-plate' : 'bg-surface-2'"
+        @click="emit('note')"
+      >
+        <NotebookPen class="size-5" aria-hidden="true" />
+        <span
+          v-if="note"
+          data-testid="card-note-dot"
+          class="absolute top-2 right-2 size-2.5 rounded-full bg-accent"
+          aria-hidden="true"
+        />
+        <span class="sr-only">{{ note ? "Modifier la note" : "Ajouter une note" }}</span>
+      </button>
       <div :class="cover ? 'plate-halo max-w-[68%] text-balance' : ''">
         <p class="text-xl font-bold">{{ summary }}</p>
         <p v-if="!isPast" class="max-w-[10rem] text-sm">Profite, ou bouge comme tu veux.</p>

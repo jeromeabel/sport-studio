@@ -563,6 +563,13 @@ describe("DayView", () => {
       expect(w.get("[data-testid=card-note]").text()).toBe("Modifier la note");
     });
 
+    test("note du jour déjà écrite sur un jour sans rien de prévu : le carnet reste là", async () => {
+      const free = await mountDay("2026-11-23", [
+        { ...dayNote("avant"), id: "note-2026-11-23", date: "2026-11-23" },
+      ]);
+      expect(free.w.find("[data-testid=card-note-dot]").exists()).toBe(true);
+    });
+
     test("vider la note du jour éteint le point et efface l'entrée", async () => {
       const { w, store } = await mountDay("2026-11-30", [dayNote("trop de vent")]);
       expect(w.find("[data-testid=card-note-dot]").exists()).toBe(true);

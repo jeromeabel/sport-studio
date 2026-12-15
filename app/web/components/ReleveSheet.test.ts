@@ -130,7 +130,7 @@ describe("saisie des marches", () => {
   ])("%i paliers avec images : grille, %s", async (n, cls) => {
     const images = Array.from({ length: n }, (_, i) => `postures/p${i}.png`);
     await show(lacets(n, images));
-    expect(all('[data-testid="palier-tile"]')).toHaveLength(n + 1);
+    expect(all('[data-testid="palier-tile"]')).toHaveLength(n);
     expect(cols()).toContain(cls);
   });
 
@@ -140,13 +140,24 @@ describe("saisie des marches", () => {
     w.unmount();
     await show(lacets(2));
     expect(all('[data-testid="palier-tile"]')).toHaveLength(0);
-    expect(all('input[type="radio"]')).toHaveLength(3);
+    expect(all('input[type="radio"]')).toHaveLength(2);
+  });
+
+  test("toutes les consignes sous « Comment faire »", async () => {
+    await show({ ...lacets(2), how: ["Première.", "Seconde."] });
+    const how = q('[data-testid="releve-how"]');
+    expect(how.querySelector("summary")!.textContent).toBe("Comment faire");
+    expect(how.textContent).toContain("Première.");
+    expect(how.textContent).toContain("Seconde.");
+    expect(how.hasAttribute("open")).toBe(false);
   });
 
   test("choisir une marche active « Enregistrer »", async () => {
     await show(lacets(2, ["postures/a.png", "postures/b.png"]));
     expect(saveButton().disabled).toBe(true);
-    all('input[type="radio"]')[2]!.click();
+    expect(q('[data-testid="releve-sheet"]').textContent).not.toContain("Pas encore");
+    expect(all('input[type="radio"]:checked')).toHaveLength(0);
+    all('input[type="radio"]')[1]!.click();
     await flushPromises();
     saveButton().click();
     await flushPromises();

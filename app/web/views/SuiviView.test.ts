@@ -215,13 +215,17 @@ describe("SuiviView", () => {
 
   test("titre du mois à gauche, jours tenus, ‹ › groupés à droite", async () => {
     const { w } = await mountCal();
-    const head = w.get("[data-testid=cal-month]").element.parentElement!;
-    expect([...head.children].map((c) => c.getAttribute("data-testid"))).toEqual([
+    const title = w.get("[data-testid=cal-month]").element.parentElement!;
+    expect([...title.children].map((c) => c.getAttribute("data-testid"))).toEqual([
       "cal-month",
       "month-held",
+    ]);
+    expect([...title.parentElement!.children].map((c) => c.getAttribute("data-testid"))).toEqual([
+      null,
       "month-prev",
       "month-next",
     ]);
+    expect(w.get("[data-testid=cal-month]").classes()).toContain("truncate");
     expect(w.get("[data-testid=cal-month]").classes()).not.toContain("text-center");
   });
 

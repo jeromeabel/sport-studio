@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { dayMonth } from "../../domain/home";
-import { repereGroups, repereViews, weekTest } from "../../domain/reperes";
+import { isOldMeasure, repereGroups, repereViews, weekTest } from "../../domain/reperes";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import TestRow from "@/components/TestRow.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
@@ -43,7 +43,10 @@ const sheetOpen = computed({
           <p class="text-lg leading-tight font-semibold">{{ week.repere.label }}</p>
           <p class="text-sm text-muted-foreground">
             <template v-if="week.last"
-              >{{ week.last.text }} · {{ dayMonth(week.last.date) }}</template
+              >{{ week.last.text }} · {{ dayMonth(week.last.date)
+              }}<template v-if="isOldMeasure(week.repere, week.last)">
+                (ancienne mesure)</template
+              ></template
             >
             <template v-else>Pas encore fait</template>
           </p>

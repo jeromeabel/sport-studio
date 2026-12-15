@@ -703,6 +703,7 @@ function onUndoDeclared(): void {
       :icon="activityIcon(activityNote?.activity)"
       :minutes="activityNote?.durationMin"
       :note="activityNote?.note"
+      :day-note="otherDayNote"
       @save="saveActivityNote"
     />
     <ModifySheet

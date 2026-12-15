@@ -165,6 +165,13 @@ export function isOldMeasure(r: Repere, e: ReleveEntry): boolean {
   return r.kind === "palier" && !r.paliers.includes(e.text);
 }
 
+/** Valeur qu'un relevé peut porter : une marche existante pour un palier, un poids non nul. */
+export function isValidValue(r: Repere, value: number): boolean {
+  if (r.kind === "palier")
+    return Number.isInteger(value) && value >= 1 && value <= r.paliers.length;
+  return r.kind === "poids" ? value > 0 : value >= 0;
+}
+
 /** Rang (à partir de 1, 0 = aucun) du palier atteint par une valeur. */
 const rankOf = (r: Repere, value: number): number =>
   r.kind === "palier"
@@ -224,9 +231,14 @@ export type RepereView = {
 const addWeeks = (monday: string, n: number): string =>
   new Date(Date.parse(`${monday}T00:00:00Z`) + n * 7 * 86_400_000).toISOString().slice(0, 10);
 
-/** Lundi de la semaine où le test revient ; `undefined` : jamais fait. */
-const dueMonday = (v: RepereView): string | undefined =>
-  v.last ? addWeeks(mondayOf(v.last.date), v.repere.every) : undefined;
+/**
+ * Lundi de la semaine où le test revient ; `undefined` : jamais fait. Une ancienne mesure ne compte
+ * pas : un test converti est à refaire.
+ */
+const dueMonday = (v: RepereView): string | undefined => {
+  const last = v.releves.filter((e) => !isOldMeasure(v.repere, e)).at(-1);
+  return last ? addWeeks(mondayOf(last.date), v.repere.every) : undefined;
+};
 
 export function repereView(
   repere: Repere,
@@ -267,7 +279,9 @@ function weeklyTest(views: readonly RepereView[], today: string): RepereView | n
   if (weight?.last && weekday(weight.last.date) === weekday(today)) return weight;
   const tests = views.filter((v) => v.repere.kind !== "poids");
   const monday = mondayOf(today);
-  const doneThisWeek = tests.some((v) => v.last && mondayOf(v.last.date) === monday);
+  const doneThisWeek = tests.some((v) =>
+    v.releves.some((e) => !isOldMeasure(v.repere, e) && mondayOf(e.date) === monday),
+  );
   const due = doneThisWeek ? [] : tests.filter((v) => v.due);
   // Tri stable : à attente égale, l'ordre des notes ; jamais fait d'abord.
   const test = [...due].sort((a, b) => (dueMonday(a) ?? "").localeCompare(dueMonday(b) ?? ""))[0];
