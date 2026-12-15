@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { NoteError, parseNote } from "./note.ts";
-import { isWhitelistedUrl } from "./savoir-sources.ts";
+import { isWhitelistedUrl, whitelistKindOf } from "./savoir-sources.ts";
 import { formatZodError } from "./schema.ts";
 
 export const SavoirFrontmatter = z
@@ -86,8 +86,11 @@ function sourceEntries(section: string): Map<string, string> {
 }
 
 /** Contrôles propres aux notes `origine: web` (liste blanche, sources, renvois). */
-function checkWebNote(fm: SavoirFrontmatter, body: string): string[] {
+function checkWebNote(fm: SavoirFrontmatter, body: string, path: string): string[] {
   const errors: string[] = [];
+  if (whitelistKindOf(fm.source) === "communaute" && fm.confiance !== "basse") {
+    errors.push("source communautaire : confiance « basse » attendue");
+  }
   if (!isWhitelistedUrl(fm.source)) {
     errors.push(`source : URL hors liste blanche (${fm.source})`);
   }
@@ -106,6 +109,13 @@ function checkWebNote(fm: SavoirFrontmatter, body: string): string[] {
   }
   for (const url of extractUrls(rest)) {
     if (!isWhitelistedUrl(url)) errors.push(`corps : URL hors liste blanche (${url})`);
+  }
+  if (/(^|\/)medical\//.test(path)) {
+    for (const url of new Set([fm.source, ...urls, ...extractUrls(rest)])) {
+      if (whitelistKindOf(url) === "communaute") {
+        errors.push(`savoir médical : source communautaire refusée (${url})`);
+      }
+    }
   }
   const entries = sourceEntries(section);
   if (urls.length > 0) {
@@ -130,7 +140,7 @@ export function checkSavoirNote(path: string, text: string): string[] {
     const r = SavoirFrontmatter.safeParse(data);
     if (!r.success) return formatZodError(path, r.error);
     if (r.data.origine !== "web") return [];
-    return checkWebNote(r.data, body).map((e) => `${path} : ${e}`);
+    return checkWebNote(r.data, body, path).map((e) => `${path} : ${e}`);
   } catch (e) {
     if (e instanceof NoteError) return [`${path} : ${e.message}`];
     throw e;

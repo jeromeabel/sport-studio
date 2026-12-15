@@ -2,8 +2,10 @@
  * Liste blanche des sources de savoir (`origine: web`). La liste fait foi : le skill `savoir` la
  * lit, `coach:check` la vérifie.
  */
-export type WhitelistKind = "sante-publique" | "societe-savante" | "synthese";
-export type WhitelistEntry = { domain: string; name: string; kind: WhitelistKind };
+export type WhitelistKind =
+  "sante-publique" | "societe-savante" | "synthese" | "etude" | "communaute";
+/** `path` : préfixe de chemin exigé, pour ne pas ouvrir tout un site. */
+export type WhitelistEntry = { domain: string; name: string; kind: WhitelistKind; path?: string };
 
 export const SAVOIR_WHITELIST: readonly WhitelistEntry[] = [
   { domain: "has-sante.fr", name: "Haute Autorité de santé (HAS)", kind: "sante-publique" },
@@ -27,17 +29,39 @@ export const SAVOIR_WHITELIST: readonly WhitelistEntry[] = [
     name: "Journal of Orthopaedic & Sports Physical Therapy (JOSPT)",
     kind: "synthese",
   },
+  {
+    domain: "nsca.com",
+    name: "National Strength and Conditioning Association (NSCA)",
+    kind: "societe-savante",
+  },
+  { domain: "pubmed.ncbi.nlm.nih.gov", name: "PubMed", kind: "etude" },
+  { domain: "gmb.io", name: "GMB Fitness", kind: "communaute" },
+  {
+    domain: "reddit.com",
+    name: "r/bodyweightfitness",
+    kind: "communaute",
+    path: "/r/bodyweightfitness",
+  },
 ];
 
-/** true si l'URL est en https et son hôte est un domaine de la liste ou un de ses sous-domaines. */
-export function isWhitelistedUrl(url: string): boolean {
+/** Genre de la source si l'URL est en https, sur un domaine de la liste (ou un sous-domaine) et sous le `path` exigé ; sinon `null`. */
+export function whitelistKindOf(url: string): WhitelistKind | null {
   let u: URL;
   try {
     u = new URL(url);
   } catch {
-    return false;
+    return null;
   }
-  if (u.protocol !== "https:") return false;
+  if (u.protocol !== "https:") return null;
   const host = u.hostname;
-  return SAVOIR_WHITELIST.some((e) => host === e.domain || host.endsWith(`.${e.domain}`));
+  const entry = SAVOIR_WHITELIST.find(
+    (e) =>
+      (host === e.domain || host.endsWith(`.${e.domain}`)) &&
+      (e.path === undefined || u.pathname === e.path || u.pathname.startsWith(`${e.path}/`)),
+  );
+  return entry?.kind ?? null;
+}
+
+export function isWhitelistedUrl(url: string): boolean {
+  return whitelistKindOf(url) !== null;
 }

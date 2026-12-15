@@ -130,3 +130,30 @@ describe("extractUrls", () => {
     ]);
   });
 });
+
+describe("checkSavoirNote — source communautaire", () => {
+  const GMB = "https://gmb.io/x";
+  const body = `- Règle. [1]\n\n## Sources\n\n1. Titre — GMB — ${GMB} — consulté le 2026-11-01\n`;
+  const fm = (confiance: string) =>
+    `origine: web\nsource: ${GMB}\ndate: 2026-11-01\nconfiance: ${confiance}\nconcerne: [renfo]`;
+  it("confiance moyenne → erreur", () => {
+    expect(checkSavoirNote("data/savoir/sport/s.md", note(fm("moyenne"), body))).toEqual([
+      "data/savoir/sport/s.md : source communautaire : confiance « basse » attendue",
+    ]);
+  });
+  it("confiance basse → []", () => {
+    expect(checkSavoirNote("data/savoir/sport/s.md", note(fm("basse"), body))).toEqual([]);
+  });
+  it("sous medical → refusée", () => {
+    const e = checkSavoirNote("data/savoir/medical/s.md", note(fm("basse"), body));
+    expect(e).toEqual([
+      `data/savoir/medical/s.md : savoir médical : source communautaire refusée (${GMB})`,
+    ]);
+  });
+  it("sous medical, une URL communautaire parmi d'autres → refusée", () => {
+    const b = `- R. [1]\n\n## Sources\n\n1. A — ${URL_A}\n2. B — ${GMB}\n`;
+    const f = `origine: web\nsource: ${URL_A}\ndate: 2026-11-01\nconfiance: moyenne\nconcerne: [renfo]`;
+    const e = checkSavoirNote("data/savoir/medical/s.md", note(f, b));
+    expect(e.join()).toContain("savoir médical : source communautaire refusée (https://gmb.io/x)");
+  });
+});
