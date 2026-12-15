@@ -70,7 +70,7 @@ const IMAGE = /^[a-z0-9-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3})$/;
 /** Les repères s'écrivent à la main ou avec le coach : pas d'éditeur au studio (lot 15). */
-type EditKind = Exclude<Kind, "repere">;
+type EditKind = Exclude<Kind, "repere" | "reponse">;
 const KINDS: readonly EditKind[] = ["exercise", "seance", "programme", "conseil"];
 const SCHEMAS = {
   exercise: ExerciseFrontmatter,

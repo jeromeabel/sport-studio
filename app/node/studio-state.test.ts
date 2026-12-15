@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -48,6 +48,21 @@ describe("notePath", () => {
 });
 
 describe("readState", () => {
+  it("classe une réponse modifiée à part dans les changements du bundle", async () => {
+    await mkdir(join(root, "data/build"), { recursive: true });
+    await mkdir(join(root, "data/reponses"), { recursive: true });
+    const old = new Date(Date.now() - 60_000);
+    await writeFile(join(root, "data/build/bundle.zip"), "x");
+    await utimes(join(root, "data/build/bundle.zip"), old, old);
+    await writeFile(
+      join(root, "data/reponses/2026-01-06-note.md"),
+      "---\ndate: 2026-01-06\nentry: e1\nnote: Genou raide\n---\nMerci.\n",
+    );
+    const state = await readState(root);
+    const c = state.bundle?.changed.find((x) => x.path === "data/reponses/2026-01-06-note.md");
+    expect(c?.kind).toBe("reponse");
+  });
+
   it("rend les versions et l'indicateur de commentaires de chaque note", async () => {
     const state = await readState(root);
     const f = await loadStudioFiles(root);

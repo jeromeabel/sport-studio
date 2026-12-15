@@ -166,6 +166,7 @@ const KIND_NAMES = {
   programme: "Programme",
   conseil: "Conseil",
   repere: "Repère",
+  reponse: "Réponse",
 } as const;
 
 const clip = (s: string, n = 40): string => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
@@ -201,10 +202,12 @@ export function changedRows(
             ? studio.programmes.find((x) => x.slug === c.slug)?.name
             : c.kind === "repere"
               ? studio.reperes?.find((x) => x.slug === c.slug)?.label
-              : (() => {
-                  const text = studio.conseils.find((x) => x.slug === c.slug)?.text;
-                  return text ? `« ${clip(text)} »` : undefined;
-                })();
+              : c.kind === "reponse"
+                ? undefined
+                : (() => {
+                    const text = studio.conseils.find((x) => x.slug === c.slug)?.text;
+                    return text ? `« ${clip(text)} »` : undefined;
+                  })();
     const shown = deleted ? `${c.slug} (supprimée)` : (name ?? c.slug);
     return { path: c.path, kind: KIND_NAMES[c.kind], name: shown };
   });

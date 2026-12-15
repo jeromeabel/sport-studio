@@ -3,6 +3,9 @@ import {
   BundleReponse,
   ReponseFrontmatter,
   reponseKey,
+  reponseSeenId,
+  unreadReponses,
+  unreadText,
   reponseTo,
   unansweredLines,
   unansweredNotes,
@@ -78,5 +81,47 @@ describe("unansweredLines", () => {
     expect(unansweredLines([row({ step: "s1" })])).toContain(
       "- e1 · s1 · 2026-01-05 · Séance A · Genou raide",
     );
+  });
+});
+
+describe("réponses non lues", () => {
+  it("identifiant : clé, date et texte", () => {
+    const a = reponseSeenId(rep());
+    expect(reponseSeenId(rep())).toBe(a);
+    expect(reponseSeenId(rep({ date: "2026-01-07" }))).not.toBe(a);
+    expect(reponseSeenId(rep({ text: "Autre." }))).not.toBe(a);
+    expect(reponseSeenId(rep({ step: "s1" }))).not.toBe(a);
+  });
+  it("non lue tant que pas vue, lue après", () => {
+    const r = rep();
+    expect(unreadReponses([row()], [r], new Set())).toEqual([r]);
+    expect(unreadReponses([row()], [r], new Set([reponseSeenId(r)]))).toEqual([]);
+  });
+  it("refaite : redevient non lue", () => {
+    const seen = new Set([reponseSeenId(rep())]);
+    const again = rep({ text: "Plus précis." });
+    expect(unreadReponses([row()], [again], seen)).toEqual([again]);
+  });
+  it("note effacée : rien", () => {
+    expect(unreadReponses([], [rep()], new Set())).toEqual([]);
+  });
+  it("note modifiée : encore comptée", () => {
+    expect(unreadReponses([row({ text: "Genou mieux" })], [rep()], new Set())).toHaveLength(1);
+  });
+  it("note d'étape", () => {
+    const r = rep({ step: "s1" });
+    expect(unreadReponses([row()], [r], new Set())).toEqual([]);
+    expect(unreadReponses([row({ step: "s1" })], [r], new Set())).toEqual([r]);
+  });
+  it("sans réponses", () => {
+    expect(unreadReponses([row()], [], new Set())).toEqual([]);
+  });
+});
+
+describe("texte du lien", () => {
+  it("singulier, pluriel, rien", () => {
+    expect(unreadText(0)).toBeNull();
+    expect(unreadText(1)).toBe("1 réponse du coach");
+    expect(unreadText(2)).toBe("2 réponses du coach");
   });
 });

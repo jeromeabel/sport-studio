@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import NoteSheet from "@/components/NoteSheet.vue";
+import CoachReponse from "@/components/CoachReponse.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { dayNoteEntry, dayNoteOf } from "../../domain/gestures";
 import { shortDate } from "../../domain/home";
 import { allNotes } from "../../domain/notes";
+import { reponseTo } from "../../domain/reponses";
+import { useReponses } from "../composables/useReponses";
 import { useAppStore } from "../stores/app";
 
 /** Mes notes (lot 17a) : toutes les notes du journal, de la plus récente à la plus ancienne. */
@@ -14,6 +17,10 @@ const store = useAppStore();
 const router = useRouter();
 
 const rows = computed(() => allNotes(store.bundle, store.journal));
+const { reponses, markAllSeen } = useReponses();
+const answerOf = (r: (typeof rows.value)[number]) => reponseTo(r, reponses.value);
+// Afficher la page, c'est lire les réponses.
+onMounted(markAllSeen);
 const todayNote = computed(() => dayNoteOf(store.journal, store.today)?.text ?? "");
 const sheet = ref(false);
 
@@ -46,7 +53,11 @@ function open(date: string): void {
       Aucune note pour l'instant.
     </p>
     <ul v-else class="flex flex-col gap-2">
-      <li v-for="(r, i) in rows" :key="`${r.entryId}-${r.step ?? ''}-${i}`">
+      <li
+        v-for="(r, i) in rows"
+        :key="`${r.entryId}-${r.step ?? ''}-${i}`"
+        class="flex flex-col gap-2"
+      >
         <button
           type="button"
           data-testid="note-row"
@@ -56,6 +67,13 @@ function open(date: string): void {
           <span class="section-label">{{ shortDate(r.date) }} · {{ r.subject }}</span>
           <span class="text-base whitespace-pre-line">{{ r.text }}</span>
         </button>
+        <CoachReponse
+          v-if="answerOf(r)"
+          class="ml-3"
+          :date="answerOf(r)!.reponse.date"
+          :text="answerOf(r)!.reponse.text"
+          :stale="answerOf(r)!.stale"
+        />
       </li>
     </ul>
     <NoteSheet v-model:open="sheet" :note="todayNote" hide-pain @save="saveToday" />

@@ -12,6 +12,8 @@ import { DAY_NAMES, fullDay } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
 import { nextBilan } from "../../domain/bilan";
+import { unreadText } from "../../domain/reponses";
+import { useReponses } from "../composables/useReponses";
 import { weekTest } from "../../domain/reperes";
 import { DAYS } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
@@ -30,6 +32,8 @@ const route = useRoute();
 const router = useRouter();
 
 const today = computed(() => store.today);
+const { unread } = useReponses();
+const notesSub = computed(() => unreadText(unread.value.length) ?? undefined);
 
 const input = useCalendarInput();
 
@@ -216,7 +220,7 @@ function open(date: string): void {
         title="Mes tests"
         :sub="testSub"
       />
-      <ListLink data-testid="notes-row" :to="{ name: 'notes' }" title="Mes notes" />
+      <ListLink data-testid="notes-row" :to="{ name: 'notes' }" title="Mes notes" :sub="notesSub" />
     </template>
   </section>
 </template>

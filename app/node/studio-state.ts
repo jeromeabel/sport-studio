@@ -10,7 +10,7 @@ import type { PropositionNote } from "../domain/proposition.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions.ts";
 
-export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere";
+export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere" | "reponse";
 
 export type BundleState = {
   builtAt: string;
@@ -46,6 +46,7 @@ export function notePath(kind: Kind, slug: string, priv = false): string {
     programme: "data/programmes",
     conseil: "data/conseils",
     repere: "data/reperes",
+    reponse: "data/reponses",
   }[kind];
   return `${dir}/${slug}.md`;
 }
@@ -69,7 +70,9 @@ const kindOfPath = (path: string): Kind =>
         ? "conseil"
         : path.startsWith("data/reperes/")
           ? "repere"
-          : "exercise";
+          : path.startsWith("data/reponses/")
+            ? "reponse"
+            : "exercise";
 
 const mtimeOf = (file: string) =>
   stat(file).then(

@@ -523,6 +523,13 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("note-sheet").locator("textarea").fill("Jambes lourdes ce matin.");
       await page.getByTestId("note-sheet").getByRole("button", { name: "Enregistrer" }).click();
       await settle();
+      // Réponse du coach (démo) : non lue à Suivi, puis lue en ouvrant Mes notes.
+      await go("/suivi");
+      await shot("suivi-reponse");
+      await go("/suivi/notes");
+      await shot("notes-reponse");
+      await go("/suivi");
+      await shot("suivi-reponse-lue");
       await go("/suivi/notes");
       await shot("notes");
       await page.getByTestId("note-today").click();

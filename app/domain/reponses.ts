@@ -71,3 +71,23 @@ export function unansweredLines(rows: readonly NoteRow[]): string[] {
     "",
   ];
 }
+
+/** Identité d'une réponse pour « lue » : refaite (date ou texte), elle redevient non lue. */
+export const reponseSeenId = (r: BundleReponse): string => `${reponseKey(r)}|${r.date}|${r.text}`;
+
+/** Réponses pas encore vues dans Mes notes, dont la note existe encore. */
+export function unreadReponses(
+  rows: readonly NoteRow[],
+  reponses: readonly BundleReponse[],
+  seen: ReadonlySet<string>,
+): BundleReponse[] {
+  const keys = new Set(
+    rows.map((r) =>
+      reponseKey({ entry: r.entryId, ...(r.step !== undefined && { step: r.step }) }),
+    ),
+  );
+  return reponses.filter((r) => keys.has(reponseKey(r)) && !seen.has(reponseSeenId(r)));
+}
+
+export const unreadText = (n: number): string | null =>
+  n === 0 ? null : `${n} ${n > 1 ? "réponses" : "réponse"} du coach`;
