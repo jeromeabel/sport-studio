@@ -63,6 +63,7 @@ const previous = () => (index.value = Math.max(0, index.value - 1));
  * La partie 2 : échauffement de la séance `depart` puis les tests qui manquent. Séance encore
  * ouverte → reprise ; autre séance en cours → confirmation (comme « Commencer » ailleurs).
  */
+const hasSeance = computed(() => !!store.bundle?.seances.some((s) => s.depart));
 const startEssai = async (): Promise<void> => {
   const seance = store.bundle?.seances.find((s) => s.depart);
   if (!seance) return;
@@ -96,7 +97,16 @@ const startEssai = async (): Promise<void> => {
         </p>
       </main>
       <footer class="flex flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <Button size="primary-action" class="min-h-14" data-testid="primary" @click="startEssai">
+        <p v-if="!hasSeance" class="text-base text-muted-foreground" data-testid="essai-absent">
+          Le bilan guidé n'est pas encore sur ce téléphone, réimporte le bundle.
+        </p>
+        <Button
+          v-else
+          size="primary-action"
+          class="min-h-14"
+          data-testid="primary"
+          @click="startEssai"
+        >
           Commencer
         </Button>
         <Button

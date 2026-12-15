@@ -49,7 +49,7 @@ const souple: Repere = {
 };
 
 let w: VueWrapper;
-async function open(reperes: Repere[], journal: JournalEntry[] = []) {
+async function open(reperes: Repere[], journal: JournalEntry[] = [], withSeance = true) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
@@ -64,7 +64,7 @@ async function open(reperes: Repere[], journal: JournalEntry[] = []) {
   const bundle: Bundle = {
     ...bundleFixture,
     reperes,
-    seances: [...bundleFixture.seances, echauffe],
+    seances: withSeance ? [...bundleFixture.seances, echauffe] : bundleFixture.seances,
   };
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
   if (journal.length) await db.journal.bulkPut(journal);
@@ -179,6 +179,13 @@ describe("bilan de départ, partie déclarée", () => {
     const row = await appDeps.db.session.get("current");
     expect(row?.depart).toBe(true);
     expect(row?.plan.map((p) => p.step.id)).toEqual(["cercles", "depart-demo-souple"]);
+  });
+
+  test("sans séance de départ dans le bundle : pas de « Commencer », un message", async () => {
+    await open([version, souple], [done(version, { mode: "declare" })], false);
+    expect(w.find('[data-testid="essai"]').exists()).toBe(true);
+    expect(w.find('[data-testid="primary"]').exists()).toBe(false);
+    expect(w.get('[data-testid="essai-absent"]').text()).toContain("pas encore sur ce téléphone");
   });
 
   test("session de départ encore ouverte : reprise, pas de nouveau plan", async () => {
