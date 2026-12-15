@@ -50,7 +50,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm covers:detour <dossier> [--gap 6]` | Couvertures en trait → PNG transparents (`transparent/` aplats gardés, `transparent-traits/` traits seuls), via `uv` (`tools/covers-detour.py`) |
 | `pnpm covers:lavis <dossier> [nom …]` | Couvertures au lavis → PNG transparents teintés `-creme` (fond sombre) et `-encre` (fond clair ou plaque papier) dans `<dossier>/teinte/` |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
-| `pnpm captures [--demo] [--clair] [--rapide]` | Captures sombres (clair en plus avec `--clair`, téléphone 360×640 seul avec `--rapide`) × 360×640 / 412×915 / 1440×900 → `data/captures/` (skill `captures`) |
+| `pnpm captures [--demo] [--clair] [--rapide] [--sauts]` | Captures sombres (clair en plus avec `--clair`, téléphone 360×640 seul avec `--rapide`) × 360×640 / 412×915 / 1440×900 → `data/captures/` (skill `captures`) ; `--sauts` (démo seulement) : zones du lecteur et de la saisie de test mesurées d'un état à l'autre → `rapport.md` + `sauts.json`, pas de PNG |
 | `pnpm figma:tokens [--stdout]` | Jetons de `app/web/style.css` (deux thèmes en hexadécimal, px) → `data/figma/code-tokens.json` |
 | `pnpm figma:diff [export.json] [--tolerance n]` | Écarts de jetons code ↔ export Figma (`data/figma/export.json`, table `design/figma-token-map.json`) ; sortie ≠ 0 s'il y en a (skill `figma`) |
 | `pnpm coach:check [fichier]` | Valide les propositions du coach (toutes sans argument), le savoir et `data/conseils/` |

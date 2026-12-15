@@ -5,6 +5,8 @@
  *   pnpm captures --demo     studio fictif (app/demo/studio), lundi 2026-11-30
  *   pnpm captures --clair    le thème clair en plus (les deux thèmes)
  *   pnpm captures --rapide   360×640 sombre seulement, pour itérer sur un écran
+ *   pnpm captures --demo --sauts   zones du lecteur et de la saisie mesurées d'un état à l'autre
+ *                            (360×640 et 412×915 sombres), rapport.md + sauts.json, pas de PNG
  *   pnpm captures --bundle chemin.zip --date 2026-12-01T09:00 --url http://127.0.0.1:4173/sport-studio/
  *
  * Sortie : data/captures/<horodatage>/ (gitignoré : les captures montrent des données perso),
@@ -17,24 +19,43 @@ import { parseArgs } from "node:util";
 import { chromium, type Page } from "playwright";
 import { captureCombos, type CaptureCombo } from "../node/capture-combos.ts";
 import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver.ts";
+import {
+  shiftReport,
+  stateKey,
+  type Box,
+  type ShiftSample,
+  type StateFlags,
+} from "../node/layout-shift.ts";
 
 const DEMO_DATE = "2026-11-30T09:00:00"; // lundi, semaine 1 du programme de démonstration
 const MAX_PLAYER_SHOTS = 16;
 const MAX_PLAYER_ACTIONS = 60;
+/** Séances de la démo parcourues par `--sauts` : séries, tenues, côtés, circuit long. */
+const SAUTS_SEANCES = ["renfo-demo", "mobilite-demo", "circuit-demo-long"];
 
 const { values: args } = parseArgs({
   options: {
     demo: { type: "boolean", default: false },
     clair: { type: "boolean", default: false },
     rapide: { type: "boolean", default: false },
+    sauts: { type: "boolean", default: false },
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
   },
 });
 
+if (args.sauts && !args.demo) {
+  console.error("--sauts ne tourne que sur la démo (--demo).");
+  process.exit(1);
+}
+
 const allCombos = captureCombos({ light: args.clair });
-const combos = args.rapide ? allCombos.slice(0, 1) : allCombos;
+const combos = args.sauts
+  ? allCombos.filter((c) => c.mobile && c.scheme === "dark")
+  : args.rapide
+    ? allCombos.slice(0, 1)
+    : allCombos;
 const root = process.cwd();
 
 const zip = await loadBundleZip({
@@ -49,7 +70,11 @@ const seances = (
 const clockTime = new Date(args.date ?? (args.demo ? DEMO_DATE : Date.now()));
 
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-const outDir = join(root, "data/captures", `${args.demo ? "demo-" : ""}${stamp}`);
+const outDir = join(
+  root,
+  "data/captures",
+  `${args.demo ? "demo-" : ""}${args.sauts ? "sauts-" : ""}${stamp}`,
+);
 
 const app = await startApp(args.url);
 const url = (path: string) => hashUrl(app.baseUrl, path);
@@ -639,6 +664,242 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   console.log(`${combo} : ${n} captures`);
 }
 
+const samples: ShiftSample[] = [];
+const notMeasured: string[] = [];
+
+/**
+ * Parcours du mode `--sauts` : pas de capture, une mesure des zones `data-stable` à chaque état
+ * du lecteur, du bilan de départ, de la saisie d'un test et d'un bilan (lot 19a).
+ */
+async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCombo) {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: 2,
+    isMobile: mobile,
+    hasTouch: mobile,
+    colorScheme: scheme,
+    locale: "fr-FR",
+    timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  const page = await context.newPage();
+  await page.clock.install({ time: clockTime });
+  page.on("pageerror", (e) => findings.push(`- **${combo}** — erreur JS : ${e.message}`));
+
+  const settle = async () => {
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(250);
+  };
+  const go = async (path: string) => {
+    await page.goto(url(path));
+    await settle();
+  };
+  const atDay = async (iso: string) => {
+    await page.clock.setSystemTime(new Date(iso));
+    await page.reload();
+    await settle();
+  };
+  const closeParty = async () => {
+    const close = page.getByTestId("celebration-close");
+    if (!(await close.isVisible())) return;
+    await page.clock.runFor(1_500);
+    await close.click();
+    await close.waitFor({ state: "detached", timeout: 5000 });
+  };
+
+  /** Relève les zones visibles de l'écran et en pousse un échantillon. */
+  const measure = async (parcours: string) => {
+    await settle();
+    // Pas de fonction nommée ici : le code passé au navigateur n'a pas les aides du compilateur.
+    const read = await page.evaluate(() => {
+      const boxes: Record<string, { x: number; y: number; w: number; h: number; font?: number }> =
+        {};
+      for (const el of document.querySelectorAll<HTMLElement>("[data-stable]")) {
+        const name = el.dataset.stable ?? "";
+        const r = el.getBoundingClientRect();
+        if (name in boxes) continue;
+        if (getComputedStyle(el).display === "none" || r.width <= 0 || r.height <= 0) continue;
+        boxes[name] = { x: r.x, y: r.y, w: r.width, h: r.height };
+        if (name === "chiffre") boxes[name].font = parseFloat(getComputedStyle(el).fontSize);
+      }
+      let vignettes = 0;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-testid=palier-tile]")) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none") vignettes++;
+      }
+      const chiffre = document.querySelector<HTMLElement>("[data-stable=chiffre]");
+      const side = document.querySelector<HTMLElement>("[data-testid=side]");
+      const sideText = side?.firstChild?.textContent ?? "";
+      return {
+        boxes,
+        posture:
+          "image" in boxes &&
+          !!document.querySelector(
+            "[data-testid=posture][data-stable=image], [data-testid=posture] [data-stable=image]",
+          ),
+        vignettes,
+        chiffre: "chiffre" in boxes ? (chiffre?.dataset.chiffre ?? null) : null,
+        repos: !!document.querySelector("[data-stable=info][data-testid=upcoming]"),
+        cote: /gauche/i.test(sideText) ? "G" : /droit/i.test(sideText) ? "D" : null,
+      };
+    });
+    if (Object.keys(read.boxes).length === 0) return;
+    const flags: StateFlags = {
+      posture: read.posture,
+      vignettes: read.vignettes,
+      chiffre: read.chiffre,
+      repos: read.repos,
+      cote: read.cote as StateFlags["cote"],
+    };
+    const boxes: Record<string, Box> = read.boxes;
+    const sample: ShiftSample = { combo, parcours, state: stateKey(flags), boxes };
+    const twin = samples.some(
+      (o) =>
+        o.combo === combo &&
+        o.parcours === parcours &&
+        o.state === sample.state &&
+        JSON.stringify(o.boxes) === JSON.stringify(boxes),
+    );
+    if (!twin) samples.push(sample);
+  };
+
+  /** Un parcours qui casse est noté « non mesuré » ; le suivant continue. */
+  const step = async (name: string, fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      notMeasured.push(`${name} (${combo}) : ${(e as Error).message.split("\n")[0].trim()}`);
+    }
+  };
+
+  await step("import du bundle", async () => {
+    await importInPage(page, url, zip);
+  });
+
+  await step("depart", async () => {
+    const p = "depart";
+    await go("/suivi/depart");
+    await page.getByTestId("ladder").waitFor({ timeout: 5000 });
+    await measure(p);
+    await page.getByTestId("ladder-row").first().click();
+    await page.getByRole("button", { name: "Augmenter : Combien ?" }).click();
+    await measure(p);
+    await page.getByTestId("primary").click();
+    await page.getByTestId("essai").waitFor({ timeout: 5000 });
+    await measure(p);
+    await page.getByTestId("primary").click();
+    await page.getByTestId("player").waitFor({ timeout: 5000 });
+    await measure(p);
+    const pair = page.getByTestId("choices-pair");
+    for (let i = 0; i < 10 && !(await pair.isVisible()); i++) {
+      await page.getByRole("button", { name: "Passer", exact: true }).click();
+      await settle();
+    }
+    await measure(p);
+    await page.getByTestId("palier-tile").last().click();
+    await page.getByTestId("primary").click();
+    await page.getByTestId("fini").waitFor({ timeout: 5000 });
+    await measure(p);
+    await go("/");
+  });
+
+  for (const timer of [null, "anneau"]) {
+    for (const slug of SAUTS_SEANCES) {
+      await step(`lecteur ${slug}${timer ? ` (${timer})` : ""}`, async () => {
+        const p = "lecteur";
+        await go("/");
+        await page.evaluate((v) => {
+          if (v) localStorage.setItem("minuteur", v);
+          else localStorage.removeItem("minuteur");
+        }, timer);
+        await go(`/seance/${slug}`);
+        await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
+        const player = page.getByTestId("player");
+        await player.waitFor({ timeout: 5000 });
+        const primary = page.getByTestId("primary");
+        for (let i = 0; i < MAX_PLAYER_ACTIONS && (await player.isVisible()); i++) {
+          const text = (await primary.isVisible())
+            ? ((await primary.textContent())?.trim() ?? "")
+            : "";
+          await measure(p);
+          if (text === "Démarrer") {
+            await primary.click();
+            await page.clock.runFor(3_000);
+            await measure(p);
+            continue;
+          }
+          // Un tenu par côté : 65 s sauteraient le côté droit, on avance côté par côté.
+          const sideNow =
+            text === "Pause"
+              ? ((await page
+                  .getByTestId("side")
+                  .first()
+                  .textContent({ timeout: 500 })
+                  .catch(() => "")) ?? "")
+              : "";
+          if (/gauche/i.test(sideNow)) await page.clock.runFor(11_000);
+          else if (text === "Pause") await page.clock.runFor(65_000);
+          else if (text) await primary.click();
+          else await page.clock.runFor(1_000);
+          await page.waitForTimeout(50);
+        }
+        await closeParty();
+      });
+    }
+  }
+  // Le réglage remis : la suite part du minuteur en chiffres.
+  await page.evaluate(() => localStorage.removeItem("minuteur")).catch(() => {});
+
+  await step("saisie", async () => {
+    for (const slug of ["appui-lateral", "orteils", "planche"]) {
+      await go(`/suivi/tests/${slug}`);
+      await page.getByTestId("test-note").click();
+      await page.getByTestId("releve-sheet").waitFor({ timeout: 5000 });
+      await measure("saisie");
+      await page.keyboard.press("Escape");
+      await settle();
+    }
+  });
+
+  await step("test", async () => {
+    const p = "test";
+    await atDay("2026-12-26T09:00:00");
+    await go("/seance/bilan-demo");
+    await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
+    const player = page.getByTestId("player");
+    await player.waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+    await page.getByTestId("choices-pair").waitFor({ timeout: 5000 });
+    await measure(p);
+    await page.getByTestId("palier-tile").last().click();
+    await measure(p);
+    await page.getByTestId("primary").click();
+    await page.getByTestId("chrono-start").waitFor({ timeout: 5000 });
+    await measure(p);
+    await page.getByTestId("chrono-start").click();
+    await page.clock.runFor(7_000);
+    await measure(p);
+    await page.getByTestId("chrono-stop").click();
+    await page.getByTestId("releve-value").fill("40");
+    await measure(p);
+    await page.getByTestId("primary").click();
+    await page.getByTestId("none").waitFor({ timeout: 5000 });
+    await measure(p);
+    await page.getByTestId("none").click();
+    await page.getByTestId("primary").click();
+    await page.getByTestId("releve-value").waitFor({ timeout: 5000 });
+    await page.getByTestId("releve-value").fill("2");
+    await measure(p);
+    await page.getByTestId("primary").click();
+    await page.getByTestId("primary").click();
+    await page.getByTestId("bilan-end").waitFor({ timeout: 5000 });
+    await measure(p);
+  });
+
+  await browser.close();
+  console.log(`${combo} : ${samples.filter((x) => x.combo === combo).length} états relevés`);
+}
+
 /** Planche HTML : une ligne par écran, une colonne par format, pour comparer d'un coup d'œil. */
 function sheet(): string {
   const combos = [...new Set(shots.map((s) => s.combo))];
@@ -662,16 +923,27 @@ ${names.map((n) => `<tr><th>${n}</th>${combos.map((c) => cell(c, n)).join("")}</
 }
 
 try {
-  for (const combo of combos) await runCombo(combo);
-  await writeFile(join(outDir, "index.html"), sheet());
-  await writeFile(
-    join(outDir, "rapport.md"),
-    `# Captures ${stamp}\n\nBundle : ${args.demo ? "démo" : (args.bundle ?? "data/build/bundle.zip")}, ` +
-      `date simulée ${clockTime.toISOString()}, ${shots.length} captures.\n\n` +
-      `## À vérifier\n\n${findings.length ? findings.join("\n") : "Rien de détecté automatiquement."}\n`,
-  );
-  console.log(`\n${relative(root, outDir)}/index.html`);
-  console.log(`${relative(root, outDir)}/rapport.md : ${findings.length} point(s) à vérifier`);
+  if (args.sauts) {
+    for (const combo of combos) await runSauts(combo);
+    await mkdir(outDir, { recursive: true });
+    await writeFile(join(outDir, "sauts.json"), JSON.stringify(samples, null, 2));
+    await writeFile(
+      join(outDir, "rapport.md"),
+      `${shiftReport(samples, notMeasured)}\n## À vérifier\n\n${findings.length ? findings.join("\n") : "Rien de détecté automatiquement."}\n`,
+    );
+    console.log(`\n${relative(root, outDir)}/rapport.md : ${samples.length} échantillon(s)`);
+  } else {
+    for (const combo of combos) await runCombo(combo);
+    await writeFile(join(outDir, "index.html"), sheet());
+    await writeFile(
+      join(outDir, "rapport.md"),
+      `# Captures ${stamp}\n\nBundle : ${args.demo ? "démo" : (args.bundle ?? "data/build/bundle.zip")}, ` +
+        `date simulée ${clockTime.toISOString()}, ${shots.length} captures.\n\n` +
+        `## À vérifier\n\n${findings.length ? findings.join("\n") : "Rien de détecté automatiquement."}\n`,
+    );
+    console.log(`\n${relative(root, outDir)}/index.html`);
+    console.log(`${relative(root, outDir)}/rapport.md : ${findings.length} point(s) à vérifier`);
+  }
 } finally {
   await app.close();
 }
