@@ -224,6 +224,12 @@ chrono ou mesure), « Je passe » sans rien demander, et une fin de bilan qui r�
 « Mes tests » dit « Prochain bilan » avec sa date. Un test peut aussi être prévu un jour précis du
 programme.
 
+**Bilan de départ.** Tant qu'il manque, l'accueil le propose (« Bilan de départ » · 25 min ; sans
+programme, à la place de la carte du jour) et aucun test de la semaine n'est proposé. D'abord ce que tu
+fais d'habitude, sans essayer : une version par exercice (et combien), « Jamais essayé » ou « Je ne sais
+pas ». Puis quelques essais : un échauffement en mouvement, puis chaque test sur place. « Mes tests »
+montre ensuite ton niveau par exercice.
+
 **Réponses du coach.** Sous une note, le coach peut avoir répondu (« Réponse du coach ») ; « Suivi »
 annonce les réponses nouvelles. Si tu as modifié la note depuis, la réponse porte « Avant ta
 modification ». Elles arrivent avec le bundle : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.

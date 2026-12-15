@@ -90,7 +90,8 @@ Une mise à jour de l'appli arrive seule à la réouverture suivante (service wo
 
 ## Suivi et page d'un jour
 
-Le bilan est une séance de tests (un écran par test) ; « Mes tests » annonce le prochain. Sous une
+Le bilan est une séance de tests (un écran par test) ; « Mes tests » annonce le prochain. Le bilan
+de départ (une fois, au début) se lance depuis l'accueil. Sous une
 note, une « Réponse du coach » peut apparaître. Pour la recevoir : publier l'appli, l'ouvrir une fois,
 puis envoyer le bundle.
 

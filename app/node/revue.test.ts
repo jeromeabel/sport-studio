@@ -46,7 +46,7 @@ describe("revueLines", () => {
       "---\nobjectifs:\n  - { id: equilibre, texte: x, rang: general }\n---\n",
     );
     const r = await revueLines(root, "semaine", "2026-11-30", new Date("2026-12-02T12:00:00"));
-    expect(r.ok && r.text).toContain("Repères suivis au 2026-12-02 : 4");
+    expect(r.ok && r.text).toContain("Repères suivis au 2026-12-02 : 6");
     expect(r.ok && r.text).toMatch(/^- Tenir la planche : jamais mesuré/m);
     expect(r.ok && r.text).toContain("Objectifs sans repère actif : equilibre");
   });
@@ -110,7 +110,8 @@ describe("revueLines", () => {
   });
 
   it("bilan de départ : manquant puis fait, avec niveaux", async () => {
-    await mkdir(join(root, "data/reperes"), { recursive: true });
+    // Seul repère de départ : ceux de la démo retirés.
+    for (const f of ["gainage-version", "mains-dos"]) await rm(join(root, `data/reperes/${f}.md`));
     await writeFile(
       join(root, "data/reperes/depart-test.md"),
       "---\nlabel: Test de départ\nkind: nombre\npaliers: [5, 10]\nimages: [null, null]\ndepart: true\nmovements: [pousser]\n---\n",

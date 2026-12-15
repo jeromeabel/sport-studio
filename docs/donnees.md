@@ -125,6 +125,10 @@ Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la s
 refusés) : c'est un test, un écran du lecteur ; une séance dont les étapes de test dominent est un
 bilan. Le slug doit nommer un test de `data/reperes/`.
 
+**Départ (lot 18).** `depart: true` : la séance d'échauffement du bilan de départ (une seule ;
+ni `quick`, ni `daily`, ni étape `repere:`, jamais citée par un programme). Le téléphone la lance
+avant les essais du départ.
+
 ```markdown
 ---
 title: Exemple
@@ -281,6 +285,9 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `part` | rangement dans Mes tests : `force`, `geste`, `souplesse` ou `mesure` (facultatif ; absent : `mesure`) |
 | `images` | une par palier, même nombre que `paliers` (facultatif) : nom d'un PNG du catalogue (public ou privé), ou `null` pour un palier sans image ; une image introuvable ou un nombre faux arrête la compilation, et un exercice dont une image sert un test ne peut pas être supprimé |
 | `question` | titre de l'écran du bilan (facultatif ; absent : `label`) |
+| `depart` | `true` : fait partie du bilan de départ (exige `images`) ; force et gestes sont déclarés, les autres essayés après l'échauffement |
+| `amount` | pour `palier` : `fois` ou `secondes`, la quantité demandée avec la version (facultatif) |
+| `debut` | pour `palier` : version proposée d'abord au départ (rang à partir de 1, facultatif) |
 
 ## Réponse du coach (`data/reponses/<date>-<slug>.md`)
 
@@ -421,7 +428,8 @@ Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible t
 - `releve` : le relevé d'un repère : `id` (`releve-<date>-<slug>` : un par test et par jour), `date`, `repere` (slug), `label`, `value` (pour `palier`,
   le rang de la marche, 0 = aucune), `text` (la valeur en clair), `unit?` (`kind` du test à la saisie : sert à
   reconnaître une ancienne mesure), `note?`, `updatedAt?`, `removed?` (effacé : même entrée, `removed: true` et
-  un `updatedAt` neuf, que la fusion propage ; toute lecture l'ignore). Il ne tient pas le jour. Corriger la
+  un `updatedAt` neuf, que la fusion propage ; toute lecture l'ignore), `amount?` (combien, avec une version), `mode?` (`declare` : dit sans essayer,
+  jamais un palier atteint ; `inconnu` : « Je ne sais pas » ; `passe` : passé pendant l'essai). Il ne tient pas le jour. Corriger la
   date écrit le nouvel `id` et marque l'ancien `removed`.
 - `note` : la note d'un jour, sans séance : `id` (`note-<date>`, une par jour), `date`, `text`, `updatedAt`,
   `removed?`. Elle ne change ni l'état du jour, ni les jours tenus, ni la fête ; écrire une note ne crée

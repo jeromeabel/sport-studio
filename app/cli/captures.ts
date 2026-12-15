@@ -219,6 +219,40 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await shot("accueil-avant");
   });
 
+  // Bilan de départ (lot 18) : échelle à six versions, combien, essais, puis la fin. Fait en
+  // entier ici : tant qu'il manque, l'accueil et Mes tests ne proposent pas de test de la semaine.
+  if (args.demo) {
+    await step("bilan de départ", async () => {
+      // La rangée vient après les sections du jour : capture à l'écran, défilée jusqu'à elle.
+      await page.getByTestId("depart-row").evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await shot("accueil-depart", false);
+      await go("/suivi/depart");
+      await page.getByTestId("ladder").waitFor({ timeout: 5000 });
+      await shot("depart-echelle", false);
+      await page.getByTestId("ladder-row").first().click();
+      await page.getByRole("button", { name: "Augmenter : Combien ?" }).click();
+      await shot("depart-combien", false);
+      await page.getByTestId("primary").click();
+      await page.getByTestId("essai").waitFor({ timeout: 5000 });
+      await shot("depart-essais", false);
+      await page.getByTestId("primary").click();
+      await page.getByTestId("player").waitFor({ timeout: 5000 });
+      await shot("depart-lecteur", false);
+      // L'échauffement passé, puis l'essai de souplesse à deux images.
+      const pair = page.getByTestId("choices-pair");
+      for (let i = 0; i < 10 && !(await pair.isVisible()); i++) {
+        await page.getByRole("button", { name: "Passer", exact: true }).click();
+        await settle();
+      }
+      await shot("depart-essai-souplesse", false);
+      await page.getByTestId("palier-tile").last().click();
+      await page.getByTestId("primary").click();
+      await page.getByTestId("fini").waitFor({ timeout: 5000 });
+      await shot("depart-fini", false);
+      await go("/");
+    });
+  }
+
   await step("accueil, pas aujourd'hui", async () => {
     // Lot 14b : un seul contrôle « Modifier » (⇄), les choix en feuille.
     await page.getByTestId("card-modify").click();
