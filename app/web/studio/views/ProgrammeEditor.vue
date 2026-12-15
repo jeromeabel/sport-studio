@@ -7,6 +7,7 @@ import {
   doseAtBlock,
   nextProgramme,
   removeBlock,
+  setBlockWeeks,
   setMain,
 } from "../../../domain/programme-edit";
 import type { Day, Programme, ProgrammeFrontmatter } from "../../../domain/schema";
@@ -336,6 +337,8 @@ function setWeeks(bi: number, raw: string): void {
     return;
   }
   invalid.delete(key);
+  // Les blocs restent en place (la saisie garde le focus) ; seuls les tests suivent leurs blocs.
+  form.tests = setBlockWeeks(frontmatter(), bi, n).tests ?? [];
   form.blocks[bi]!.weeks = n;
 }
 

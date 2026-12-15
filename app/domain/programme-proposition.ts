@@ -12,7 +12,7 @@ import { checkProgramme, checkSeance } from "./rules.ts";
 import {
   DAYS,
   type Block,
-  type ProgrammeFrontmatter,
+  ProgrammeFrontmatter,
   type ProgrammeTest,
   type Seance,
 } from "./schema.ts";
@@ -234,6 +234,15 @@ function programmeErrors(
   } else {
     const r = proposedProgramme(p, studio, today);
     if (!r.ok) out.push(r.reason);
+    else {
+      // Mêmes limites de tests que l'acceptation (schéma du programme fusionné).
+      const merged = ProgrammeFrontmatter.safeParse(r.programme);
+      if (!merged.success) {
+        for (const i of merged.error.issues) {
+          if (i.path[0] === "tests") out.push(`tests.${i.path.slice(1).join(".")} : ${i.message}`);
+        }
+      }
+    }
   }
 
   // Règles sur les blocs proposés seulement : les blocs gardés ne sont pas l'objet de la proposition.

@@ -325,6 +325,29 @@ describe("crossCheckProgrammes", () => {
     );
   });
 
+  it("suite : plus de deux tests par semaine ou deux le même jour, comme à l'acceptation", () => {
+    const reperes = [
+      { slug: "planche", label: "P", kind: "nombre", paliers: [10] },
+    ] as unknown as Studio["reperes"];
+    const st = studio({ reperes });
+    const suite = (tests: { week: number; day: "lun" | "mar" | "mer"; repere: string }[]) =>
+      progProp({
+        complet: undefined,
+        programme: "automne",
+        suite: { blocks: [block({ lun: day("mobilite-a") }, 2)], tests },
+      });
+    const t = (day: "lun" | "mar" | "mer") => ({ week: 6, day, repere: "planche" });
+    expect(errorsOf(suite([t("lun"), t("mar"), t("mer")]), [], objectifs, st).join("\n")).toContain(
+      "au plus deux tests par semaine (semaine 6)",
+    );
+    expect(errorsOf(suite([t("lun"), t("lun")]), [], objectifs, st).join("\n")).toContain(
+      "un seul test par jour (semaine 6, lun)",
+    );
+    expect(errorsOf(suite([t("lun"), t("mar")]), [], objectifs, st).join("\n")).not.toContain(
+      "au plus deux",
+    );
+  });
+
   it("erreurs préfixées, dans errors et blocking", () => {
     const n = check(progProp(), [], null);
     expect(n.errors).toEqual([

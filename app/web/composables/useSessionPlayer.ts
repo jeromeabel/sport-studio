@@ -209,15 +209,24 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     store.session = next;
     lastWrite = at;
     nowMs.value = at;
-    writes = writes
-      .then(() =>
-        db.transaction("rw", db.session, db.journal, async () => {
-          await db.session.put(next);
-          if (entry) await db.journal.put(entry);
-        }),
-      )
-      .catch(() => undefined);
-    await writes;
+    const attempt = writes.then(() =>
+      db.transaction("rw", db.session, db.journal, async () => {
+        await db.session.put(next);
+        if (entry) await db.journal.put(entry);
+      }),
+    );
+    writes = attempt.then(
+      () => undefined,
+      () => undefined,
+    );
+    try {
+      await attempt;
+    } catch (error) {
+      // Rien n'est écrit : on reste sur l'étape, « Valider » réessaie ; l'appelant le signale.
+      session.value = row;
+      store.session = row;
+      throw error;
+    }
     if (entry) await store.refreshJournal(db);
   }
 

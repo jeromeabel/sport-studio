@@ -7,6 +7,7 @@ import {
   nextProgramme,
   planCarryLevels,
   removeBlock,
+  setBlockWeeks,
   setMain,
   withTotalWeeks,
 } from "./programme-edit.ts";
@@ -208,6 +209,41 @@ describe("blocs", () => {
     expect(next.blocks).toHaveLength(1);
     expect(next.weeks).toBe(2);
     expect(removeBlock(next, 0)).toBe(next);
+  });
+
+  const withTests = (): Programme => ({
+    ...twoBlocks(),
+    blocks: [
+      { weeks: 2, days, changes: [] },
+      { weeks: 2, days, changes: [] },
+      { weeks: 1, days, changes: [] },
+    ],
+    weeks: 5,
+    tests: [
+      { week: 1, day: "lun", repere: "a" },
+      { week: 3, day: "lun", repere: "b" },
+      { week: 5, day: "lun", repere: "c" },
+    ],
+  });
+
+  it("removeBlock au milieu : tests du bloc retiré tombés, suivants décalés", () => {
+    const next = removeBlock(withTests(), 1);
+    expect(next.weeks).toBe(3);
+    expect(next.tests).toEqual([
+      { week: 1, day: "lun", repere: "a" },
+      { week: 3, day: "lun", repere: "c" },
+    ]);
+  });
+
+  it("setBlockWeeks : allonger décale les tests d'après, raccourcir fait tomber ceux coupés", () => {
+    const longer = setBlockWeeks(withTests(), 0, 3);
+    expect(longer.weeks).toBe(6);
+    expect(longer.tests?.map((t) => t.week)).toEqual([1, 4, 6]);
+    const shorter = setBlockWeeks(withTests(), 1, 1);
+    expect(shorter.weeks).toBe(4);
+    expect(shorter.tests?.map((t) => t.week)).toEqual([1, 3, 4]);
+    const cut = setBlockWeeks(withTests(), 0, 1);
+    expect(cut.tests?.map((t) => t.week)).toEqual([1, 2, 4]);
   });
 });
 

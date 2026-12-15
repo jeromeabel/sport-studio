@@ -383,7 +383,10 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
     case "previous": {
       if (plan.length === 0) return s;
       const to = s.stepIndex === 0 ? 0 : Math.min(s.stepIndex, plan.length) - 1;
-      const clear = (i: number) => i === to || i === s.stepIndex;
+      // Un test déjà répondu garde sa réponse (état de l'étape comme relevé) : un arrêt ensuite
+      // n'écrit pas « pas fait » à côté d'un relevé resté au journal.
+      const clear = (i: number) =>
+        (i === to || i === s.stepIndex) && s.tests?.[plan[i]?.step.id ?? ""] === undefined;
       return enter(
         plan,
         {
@@ -535,7 +538,7 @@ export function toSeanceEntry(
       id: p.step.id,
       ...(p.step.slug !== undefined ? { slug: p.step.slug } : {}),
       ...(p.step.repere !== undefined ? { repere: p.step.repere } : {}),
-      label: p.step.label,
+      label: stepName(p),
       state: "skipped",
       ...(p.dose ? { planned: p.dose } : {}),
       ...(p.adjusted ? { adjusted: true as const } : {}),

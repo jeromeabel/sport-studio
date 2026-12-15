@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { RouterLink } from "vue-router";
 import { TriangleAlert } from "@lucide/vue";
 import { formatKit } from "../../domain/kit";
 import { repereImage, stepName, type PlanStep } from "../../domain/player";
@@ -34,17 +35,16 @@ const kit = computed(() =>
       :alt="posture?.label"
       :type="item.exo?.type"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <p class="text-lg font-medium">
-        <RouterLink
-          v-if="item.repere"
-          :to="{ name: 'test', params: { slug: item.repere.slug } }"
-          class="underline-offset-4 hover:underline"
-          data-testid="step-test"
-        >
-          {{ stepName(item) }}
-        </RouterLink>
-        <template v-else>{{ stepName(item) }}</template>
+    <!-- Un test : toute la colonne du nom est le lien (48 px au moins), pas seulement le mot. -->
+    <component
+      :is="item.repere ? RouterLink : 'div'"
+      :to="item.repere ? { name: 'test', params: { slug: item.repere.slug } } : undefined"
+      class="flex min-w-0 flex-1 flex-col gap-0.5"
+      :class="{ '-my-3 min-h-12 justify-center py-3': item.repere }"
+      :data-testid="item.repere ? 'step-test' : undefined"
+    >
+      <p class="text-lg font-medium" :class="{ 'underline-offset-4': item.repere }">
+        {{ stepName(item) }}
       </p>
       <p v-if="item.repere" class="text-muted-foreground">Test</p>
       <p v-else class="text-muted-foreground first-letter:uppercase">
@@ -70,7 +70,7 @@ const kit = computed(() =>
         <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />
         <span>Passer à la moindre douleur</span>
       </p>
-    </div>
+    </component>
     <Button
       v-if="adjustable && !item.caution && item.dose"
       variant="outline"

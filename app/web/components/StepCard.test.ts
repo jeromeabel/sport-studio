@@ -55,7 +55,10 @@ test("étape qui vise un test : nom du test, « Test » à la place de la dose, 
     props: { item: test1, adjustable: true },
     global: { stubs: { RouterLink: { template: "<a data-testid='step-test'><slot /></a>" } } },
   });
-  expect(w.get("[data-testid=step-test]").text()).toBe("Planche");
-  expect(w.text()).toContain("Test");
+  const link = w.get("[data-testid=step-test]");
+  expect(link.text()).toContain("Planche");
+  // Toute la colonne du nom est le lien, d'au moins 48 px.
+  expect(link.text()).toContain("Test");
+  expect(link.classes()).toContain("min-h-12");
   expect(w.find("[data-testid=adjust]").exists()).toBe(false);
 });

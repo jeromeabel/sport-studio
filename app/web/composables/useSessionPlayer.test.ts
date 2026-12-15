@@ -472,6 +472,19 @@ describe("useSessionPlayer : tests d'un bilan", () => {
     expect(store.journal.filter((e) => e.kind === "releve")).toEqual([]);
   });
 
+  test("écriture refusée : l'erreur remonte, l'état reste, on peut réessayer", async () => {
+    const p = await atTest();
+    const before = await stored();
+    const spy = vi.spyOn(db.session, "put").mockRejectedValueOnce(new Error("quota"));
+    await expect(p.answerTest(2)).rejects.toThrow("quota");
+    spy.mockRestore();
+    expect(p.session.value!.state.tests).toBeUndefined();
+    expect(await stored()).toEqual(before);
+    await p.answerTest(2);
+    expect((await stored()).state.tests?.t1).toEqual({ before: null, value: 2 });
+    expect(await releves()).toHaveLength(1);
+  });
+
   test("hors étape de test : rien ne se passe", async () => {
     const p = player();
     await p.start(startArgs(bilanPlan()));

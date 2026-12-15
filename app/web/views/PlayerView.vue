@@ -309,10 +309,18 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
   else await store.setAdjustment({ seance: r.seance, step: p.step.id, basedOn: t.planned, dose });
 }
 
+const answerFailed = ref(false);
+
 /** « Valider » (valeur) ou « Je passe » (`null`) sur un test : relevé écrit aussitôt. */
 async function onAnswer(value: number | null): Promise<void> {
   void gesture();
-  await player.answerTest(value);
+  answerFailed.value = false;
+  try {
+    await player.answerTest(value);
+  } catch {
+    // Écriture refusée : on reste sur le test, « Valider » réessaie.
+    answerFailed.value = true;
+  }
 }
 
 async function onPrevious(): Promise<void> {
@@ -590,6 +598,14 @@ onMounted(async () => {
         </ol>
       </div>
 
+      <p
+        v-if="testStep && answerFailed"
+        role="alert"
+        class="px-4 text-lg font-semibold"
+        data-testid="answer-failed"
+      >
+        Enregistrement impossible. Touchez « Valider » pour réessayer.
+      </p>
       <BilanStep
         v-if="testStep"
         :key="testStep.step.id"

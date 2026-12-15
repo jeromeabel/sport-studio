@@ -827,3 +827,44 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     expect(hasProgress(reducePlayer(plan, s0, { type: "skip", now: 1 }))).toBe(true);
   });
 });
+
+describe("étape de test (lot 17b, relectures)", () => {
+  const repere = { slug: "t", kind: "nombre", label: "Mon test", paliers: [5] } as never;
+  const plan = (): PlanStep[] => [
+    ...planOf({ reps: 10 }),
+    {
+      step: { id: "test-1", label: "", repere: "t" },
+      phase: "Bilan",
+      repere,
+      adjusted: false,
+      caution: false,
+      segments: buildSegments(undefined),
+    },
+  ];
+
+  test("journal : une étape de test porte le nom du test, jamais un libellé vide", () => {
+    const p = plan();
+    const s = run(p, createPlayer(p, 0), [{ type: "primary", now: 1 }]);
+    const steps = toSeanceEntry(p, s, entryArgs(10 * SEC)).steps;
+    expect(steps[1]!.label).toBe("Mon test");
+  });
+
+  test("previous sur un test répondu garde sa réponse : l'arrêt le compte fait, le relevé reste cohérent", () => {
+    const p = plan();
+    let s = run(p, createPlayer(p, 0), [{ type: "primary", now: 1 }]);
+    s = reducePlayer(p, s, { type: "test", now: 2, id: "test-1", before: null, value: 3 });
+    s = reducePlayer(p, s, { type: "previous", now: 3 });
+    expect(s.stepIndex).toBe(1);
+    const e = toSeanceEntry(p, s, { ...entryArgs(10 * SEC), stopped: true });
+    expect(e.steps[1]).toMatchObject({ id: "test-1", state: "done" });
+  });
+
+  test("previous sur un test passé garde « passé »", () => {
+    const p = plan();
+    let s = run(p, createPlayer(p, 0), [{ type: "primary", now: 1 }]);
+    s = reducePlayer(p, s, { type: "test", now: 2, id: "test-1", before: null, value: null });
+    s = reducePlayer(p, s, { type: "previous", now: 3 });
+    const e = toSeanceEntry(p, s, { ...entryArgs(10 * SEC), stopped: true });
+    expect(e.steps[1]).toMatchObject({ state: "skipped" });
+  });
+});

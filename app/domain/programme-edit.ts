@@ -24,10 +24,47 @@ export function addBlock<P extends ProgrammeFrontmatter>(p: P): P {
   return withTotalWeeks({ ...p, blocks: [...p.blocks, { weeks: 1, days, changes: [] }] });
 }
 
-/** Retire le bloc `bi` ; refusé (rend `p`) s'il n'en reste qu'un. */
+/**
+ * Les tests (semaines absolues) suivent leurs blocs. Le bloc qui commence à la semaine `start`
+ * passe de `from` à `to` semaines : les tests de ses semaines retirées tombent, ceux d'après
+ * se décalent.
+ */
+function resizeTests<P extends ProgrammeFrontmatter>(
+  p: P,
+  start: number,
+  from: number,
+  to: number,
+): P {
+  if (!p.tests) return p;
+  const tests = p.tests
+    .filter((t) => t.week < start + to || t.week >= start + from)
+    .map((t) => (t.week >= start + from ? { ...t, week: t.week + to - from } : t));
+  const rest: Partial<P> = { ...p };
+  delete rest.tests;
+  return { ...rest, ...(tests.length > 0 ? { tests } : {}) } as P;
+}
+
+const startOf = (p: ProgrammeFrontmatter, bi: number): number =>
+  1 + p.blocks.slice(0, bi).reduce((sum, b) => sum + b.weeks, 0);
+
+/** Retire le bloc `bi` ; refusé (rend `p`) s'il n'en reste qu'un. Les tests suivent leurs blocs. */
 export function removeBlock<P extends ProgrammeFrontmatter>(p: P, bi: number): P {
-  if (p.blocks.length <= 1 || !p.blocks[bi]) return p;
-  return withTotalWeeks({ ...p, blocks: p.blocks.filter((_, i) => i !== bi) });
+  const block = p.blocks[bi];
+  if (p.blocks.length <= 1 || !block) return p;
+  return withTotalWeeks({
+    ...resizeTests(p, startOf(p, bi), block.weeks, 0),
+    blocks: p.blocks.filter((_, i) => i !== bi),
+  });
+}
+
+/** Change la durée du bloc `bi` ; les tests suivent leurs blocs. */
+export function setBlockWeeks<P extends ProgrammeFrontmatter>(p: P, bi: number, weeks: number): P {
+  const block = p.blocks[bi];
+  if (!block || weeks === block.weeks) return p;
+  return withTotalWeeks({
+    ...resizeTests(p, startOf(p, bi), block.weeks, weeks),
+    blocks: p.blocks.map((b, i) => (i === bi ? { ...b, weeks } : b)),
+  });
 }
 
 /** Marque l'élément `index` du jour comme principal (au plus un) ; recliquer le retire. */
