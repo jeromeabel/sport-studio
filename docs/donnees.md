@@ -175,6 +175,7 @@ blocks:
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `reperes.json`   | repères : `slug` et les champs de la note (absent d'un bundle plus ancien : aucun) |
+| `reponses.json`  | réponses du coach : `date`, `entry`, `step?`, `note`, `text` (absent d'un bundle plus ancien ou sans réponse) |
 | `postures/`      | les PNG des exercices                                                      |
 
 `doses` donne, pour chaque semaine, la dose résolue par séance puis par `id` d'étape ; `changed`
@@ -274,6 +275,27 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `part` | rangement dans Mes tests : `force`, `geste`, `souplesse` ou `mesure` (facultatif ; absent : `mesure`) |
 | `images` | une par palier, même nombre que `paliers` (facultatif) : nom d'un PNG du catalogue (public ou privé), ou `null` pour un palier sans image ; une image introuvable ou un nombre faux arrête la compilation, et un exercice dont une image sert un test ne peut pas être supprimé |
 | `question` | titre de l'écran du bilan (facultatif ; absent : `label`) |
+
+## Réponse du coach (`data/reponses/<date>-<slug>.md`)
+
+Réponse à une note du journal (lot 17b), écrite par le skill `coach` après accord. Une réponse par
+note ; refaire remplace.
+
+```yaml
+---
+date: 2026-12-02
+entry: <id de l'entrée du journal>
+step: <id d'étape, pour une note d'exercice>   # facultatif
+note: <texte exact de la note à laquelle on répond>
+---
+Texte de la réponse, 400 caractères au plus.
+```
+
+La clé d'une réponse est `entry` (plus `step`) : deux réponses pour la même clé sont refusées. Si la
+note change ensuite (aux espaces près), elle redevient « sans réponse » pour le coach ; la réponse
+reste visible. `pnpm coach:check` vérifie que l'entrée existe au journal (non effacée), que l'étape
+y existe, que la note n'est pas vide et la longueur ; une réponse orpheline n'empêche pas la
+compilation, le téléphone ne la montre pas. `pnpm coach:revue` liste les notes sans réponse.
 
 ## Objectifs (`data/profil/objectifs.md`)
 

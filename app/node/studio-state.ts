@@ -128,6 +128,7 @@ export async function readState(root: string): Promise<StudioState> {
     ...studio.programmes.map((x) => notePath("programme", x.slug)),
     ...studio.conseils.map((x) => notePath("conseil", x.slug)),
     ...(studio.reperes ?? []).map((x) => notePath("repere", x.slug)),
+    ...(studio.reponses ?? []).map((x) => `data/reponses/${x.slug}.md`),
   ]);
   for (const note of files.notes) {
     versions[note.path] = sha256(note.text);

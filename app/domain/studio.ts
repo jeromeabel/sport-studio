@@ -1,6 +1,7 @@
 import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
 import { variantIssues } from "./variant.ts";
 import { bilanIssues, programmeTestIssues } from "./bilan.ts";
+import { BundleReponse, ReponseFrontmatter, reponseKey } from "./reponses.ts";
 import { RepereFrontmatter, type Repere } from "./reperes.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
@@ -20,6 +21,8 @@ export type Studio = {
   programmes: Programme[];
   conseils: Conseil[];
   reperes?: Repere[];
+  /** Réponses du coach (lot 17b) ; `slug` = nom du fichier, hors bundle. */
+  reponses?: (BundleReponse & { slug: string })[];
 };
 
 export const FOLDERS = [
@@ -29,6 +32,7 @@ export const FOLDERS = [
   "data/programmes",
   "data/conseils",
   "data/reperes",
+  "data/reponses",
 ] as const;
 type Folder = (typeof FOLDERS)[number];
 
@@ -158,6 +162,23 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       const r = parseWith(path, text, ConseilFrontmatter);
       if (!r.ok) errors.push(...r.errors);
       else studio.conseils.push({ ...r.value.data, slug, notes: r.value.body });
+    } else if (folder === "data/reponses") {
+      const r = parseWith(path, text, ReponseFrontmatter);
+      if (!r.ok) {
+        errors.push(...r.errors);
+        continue;
+      }
+      const reponse = BundleReponse.safeParse({ ...r.value.data, text: r.value.body.trim() });
+      if (!reponse.success) {
+        errors.push(...formatZodError(path, reponse.error));
+        continue;
+      }
+      const twin = (studio.reponses ?? []).find((o) => reponseKey(o) === reponseKey(reponse.data));
+      if (twin)
+        errors.push(
+          `${path} : déjà répondu par data/reponses/${twin.slug}.md (une réponse par note)`,
+        );
+      else (studio.reponses ??= []).push({ ...reponse.data, slug });
     } else if (folder === "data/reperes") {
       const r = parseWith(path, text, RepereFrontmatter);
       if (!r.ok) errors.push(...r.errors);

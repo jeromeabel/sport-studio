@@ -117,6 +117,53 @@ describe("loadSavoirErrors", () => {
   });
 });
 
+describe("coachCheckLines : réponses", () => {
+  const journal = (id: string, stepId = "s1") =>
+    entryToNote({
+      kind: "seance",
+      id,
+      date: "2026-12-01",
+      startedAt: "2026-12-01T08:00:00Z",
+      seance: "renfo-base",
+      durationSec: 60,
+      pain: 0,
+      note: "Genou raide",
+      steps: [{ id: stepId, label: "Planche", state: "done", note: "dur" }],
+    });
+  const reponse = (entry: string, extra = "") =>
+    `---\ndate: 2026-12-02\nentry: ${entry}\n${extra}note: Genou raide\n---\nMerci.\n`;
+
+  beforeEach(async () => {
+    await mkdir(join(root, "data/journal"), { recursive: true });
+    await mkdir(join(root, "data/reponses"), { recursive: true });
+    await writeFile(join(root, "data/journal/2026-12-01-e1.md"), journal("e1"));
+  });
+
+  it("bonne réponse : aucune erreur", async () => {
+    await writeFile(join(root, "data/reponses/a.md"), reponse("e1", "step: s1\n"));
+    expect((await coachCheckLines(root, [])).errorCount).toBe(0);
+  });
+  it("entrée ou étape inconnue : erreur", async () => {
+    await writeFile(join(root, "data/reponses/a.md"), reponse("zz"));
+    await writeFile(join(root, "data/reponses/b.md"), reponse("e1", "step: nope\n"));
+    const r = await coachCheckLines(root, []);
+    expect(r.errorCount).toBe(2);
+    expect(r.lines.some((l) => l.includes("data/reponses/a.md") && l.includes("zz"))).toBe(true);
+    expect(r.lines.some((l) => l.includes("data/reponses/b.md") && l.includes("nope"))).toBe(true);
+  });
+  it("note vide ou corps trop long : erreur", async () => {
+    await writeFile(
+      join(root, "data/reponses/a.md"),
+      "---\ndate: 2026-12-02\nentry: e1\nnote: ' '\n---\nx\n",
+    );
+    await writeFile(
+      join(root, "data/reponses/b.md"),
+      reponse("e1", "step: s1\n").replace("Merci.", "a".repeat(401)),
+    );
+    expect((await coachCheckLines(root, [])).errorCount).toBe(2);
+  });
+});
+
 describe("coachCheckLines", () => {
   it("fixtures valides : aucune erreur", async () => {
     const r = await coachCheckLines(root, []);

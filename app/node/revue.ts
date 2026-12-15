@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import { strFromU8 } from "fflate";
 import { BUNDLE_FILES, BundleSchema, buildBundle, type Bundle } from "../domain/bundle.ts";
+import { allNotes } from "../domain/notes.ts";
+import { unansweredLines, unansweredNotes } from "../domain/reponses.ts";
 import { repereLines } from "../domain/repere-facts.ts";
 import { buildReview, reviewPeriod, reviewText, type PeriodKind } from "../domain/revue.ts";
 import { checkStudio } from "../domain/studio.ts";
@@ -20,6 +22,8 @@ function bundleOf(files: Record<string, Uint8Array>): Bundle {
     seances: json(BUNDLE_FILES.seances),
     programme: json(BUNDLE_FILES.programme),
     conseils: json(BUNDLE_FILES.conseils),
+    ...(files[BUNDLE_FILES.reperes] && { reperes: json(BUNDLE_FILES.reperes) }),
+    ...(files[BUNDLE_FILES.reponses] && { reponses: json(BUNDLE_FILES.reponses) }),
   });
 }
 
@@ -55,7 +59,8 @@ async function revue(
   const period = reviewPeriod(kind, date, today);
   if (period.from > today) return { ok: false, errors: [`période à venir (${period.from})`] };
   const entries = await loadEntries(join(root, JOURNAL_DIR));
-  const review = buildReview({ entries, bundle: bundleOf(built.files), period });
+  const bundle = bundleOf(built.files);
+  const review = buildReview({ entries, bundle, period });
   const titleOf = (slug: string) => studio.seances.find((s) => s.slug === slug)?.title ?? slug;
   const { objectifs } = await loadObjectifs(root);
   const tests = repereLines({
@@ -64,5 +69,14 @@ async function revue(
     objectifs: objectifs?.map((o) => o.id) ?? [],
     date: period.to,
   });
-  return { ok: true, text: reviewText(review, titleOf) + tests.map((l) => `${l}\n`).join("") };
+  const waiting = unansweredLines(
+    unansweredNotes(allNotes(bundle, entries), bundle.reponses ?? []),
+  );
+  return {
+    ok: true,
+    text:
+      reviewText(review, titleOf) +
+      tests.map((l) => `${l}\n`).join("") +
+      waiting.map((l) => `${l}\n`).join(""),
+  };
 }

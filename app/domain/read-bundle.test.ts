@@ -175,6 +175,22 @@ describe("summarize", () => {
   });
 });
 
+describe("readBundle : réponses", () => {
+  const reponse = { date: "2026-12-02", entry: "e1", note: "n", text: "Merci." };
+  test("ancien bundle sans reponses.json : lu", () => {
+    const r = readBundle(zipOf(validFiles));
+    expect(r.ok && r.bundle.reponses).toBeUndefined();
+  });
+  test("reponses.json lu, invalide refusé", () => {
+    const ok = readBundle(zipOf({ ...validFiles, "reponses.json": json([reponse]) }));
+    expect(ok.ok && ok.bundle.reponses).toEqual([reponse]);
+    const bad = readBundle(
+      zipOf({ ...validFiles, "reponses.json": json([{ ...reponse, text: "" }]) }),
+    );
+    expect(bad.ok).toBe(false);
+  });
+});
+
 describe("readBundle : images des tests", () => {
   const repere = {
     slug: "t",

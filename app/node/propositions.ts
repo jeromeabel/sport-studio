@@ -10,7 +10,7 @@ import { unknownObjectifs } from "../domain/repere-facts.ts";
 import { checkSavoirNote } from "../domain/savoir.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
-import { JOURNAL_DIR } from "./journal-import.ts";
+import { JOURNAL_DIR, loadEntries } from "./journal-import.ts";
 import { loadStudioFiles } from "./load.ts";
 
 export const PROPOSITIONS_DIR = "data/propositions";
@@ -109,6 +109,24 @@ export async function loadJournalIndex(root: string): Promise<JournalRef[]> {
   return refs;
 }
 
+/** Réponses du coach : l'entrée citée existe au journal (non effacée), l'étape y existe. */
+export async function reponseIssues(root: string, studio: Studio): Promise<string[]> {
+  if ((studio.reponses ?? []).length === 0) return [];
+  const entries = await loadEntries(join(root, JOURNAL_DIR)).catch(() => null);
+  if (entries === null) return ["data/journal/ : une note illisible, réponses non vérifiées"];
+  const out: string[] = [];
+  for (const r of studio.reponses ?? []) {
+    const at = `data/reponses/${r.slug}.md : `;
+    const entry = entries.find((e) => e.id === r.entry);
+    if (!entry) out.push(`${at}entry : « ${r.entry} » introuvable au journal`);
+    else if (r.step !== undefined) {
+      const known = entry.kind === "seance" && entry.steps.some((s) => s.id === r.step);
+      if (!known) out.push(`${at}step : « ${r.step} » introuvable dans l'entrée « ${r.entry} »`);
+    }
+  }
+  return out;
+}
+
 /** Lignes et nombre d'erreurs de `coach:check` ; les avertissements de prudence ne comptent pas. */
 export async function coachCheckLines(
   root: string,
@@ -142,6 +160,10 @@ export async function coachCheckLines(
   const savoir = await loadSavoirErrors(root);
   const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
   const seances = errors.filter((e) => e.startsWith("data/seances/"));
+  const reponses = [
+    ...errors.filter((e) => e.startsWith("data/reponses/")),
+    ...(await reponseIssues(root, studio)),
+  ];
   const { errors: objectifs, state } = await loadObjectifs(root);
   const reperes = [
     ...errors.filter((e) => e.startsWith("data/reperes/")),
@@ -154,12 +176,18 @@ export async function coachCheckLines(
     ...savoir,
     ...objectifs,
     ...reperes,
+    ...reponses,
     ...seances,
     ...conseils,
     ...conseilWarnings(studio),
   );
   errorCount +=
-    savoir.length + objectifs.length + reperes.length + seances.length + conseils.length;
+    savoir.length +
+    objectifs.length +
+    reperes.length +
+    reponses.length +
+    seances.length +
+    conseils.length;
   lines.push(`${count} proposition(s), ${errorCount} erreur(s)`);
   return { lines, errorCount };
 }

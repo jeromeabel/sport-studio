@@ -65,6 +65,16 @@ export function readBundle(zip: Uint8Array): ReadResult {
       errors.push(`${BUNDLE_FILES.reperes} : JSON invalide`);
     }
   }
+  const reponses = files[BUNDLE_FILES.reponses];
+  if (reponses) {
+    try {
+      const r = BundleSchema.shape.reponses.safeParse(JSON.parse(strFromU8(reponses)));
+      if (r.success) out.reponses = r.data;
+      else errors.push(...formatZodError(BUNDLE_FILES.reponses, r.error));
+    } catch {
+      errors.push(`${BUNDLE_FILES.reponses} : JSON invalide`);
+    }
+  }
   if (errors.length > 0) return { ok: false, errors };
   const bundle = out as Bundle;
 

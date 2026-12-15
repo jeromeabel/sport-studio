@@ -346,3 +346,42 @@ describe("checkStudio : tests du programme", () => {
     expect(errorsOf("planche", rep("status: paused\n"))[0]).toContain("en pause");
   });
 });
+
+describe("réponses du coach", () => {
+  const rep = (note = "Genou raide", body = "Merci, noté.\n", extra = "") =>
+    `---\ndate: 2026-12-02\nentry: e1\n${extra}note: ${note}\n---\n${body}`;
+  const run = (...notes: { path: string; text: string }[]) =>
+    checkStudio({ ...base(), notes: [...base().notes, ...notes] });
+
+  it("une réponse valide entre au studio avec son texte", () => {
+    const r = run({ path: "data/reponses/2026-12-02-a.md", text: rep() });
+    expect(r.errors).toEqual([]);
+    expect(r.studio.reponses).toEqual([
+      {
+        date: "2026-12-02",
+        entry: "e1",
+        note: "Genou raide",
+        text: "Merci, noté.",
+        slug: "2026-12-02-a",
+      },
+    ]);
+  });
+  it("corps vide, trop long, champ inconnu : erreurs", () => {
+    expect(run({ path: "data/reponses/a.md", text: rep("x", "") }).errors[0]).toContain(
+      "data/reponses/a.md",
+    );
+    expect(
+      run({ path: "data/reponses/a.md", text: rep("x", "a".repeat(401)) }).errors,
+    ).toHaveLength(1);
+    expect(
+      run({ path: "data/reponses/a.md", text: rep("x", "ok", "extra: 1\n") }).errors,
+    ).toHaveLength(1);
+  });
+  it("deux réponses pour la même clé : erreur ; étape différente : permis", () => {
+    const a = { path: "data/reponses/a.md", text: rep() };
+    expect(run(a, { path: "data/reponses/b.md", text: rep() }).errors[0]).toContain("déjà répondu");
+    expect(
+      run(a, { path: "data/reponses/b.md", text: rep("x", "ok", "step: s1\n") }).errors,
+    ).toEqual([]);
+  });
+});

@@ -367,6 +367,25 @@ describe("images des tests", () => {
   });
 });
 
+describe("réponses du coach", () => {
+  it("reponses.json écrit sans le nom de fichier, absent sans réponse, lu après zip", () => {
+    const notes = [
+      {
+        path: "data/reponses/a.md",
+        text: "---\ndate: 2026-12-02\nentry: e1\nnote: Genou raide\n---\nMerci.\n",
+      },
+    ];
+    const none = checkStudio({ notes: [], images: new Set() });
+    expect(buildBundle(none.studio, "2026-11-26", NOW).files["reponses.json"]).toBeUndefined();
+    const { studio, errors } = checkStudio({ notes, images: new Set() });
+    expect(errors).toEqual([]);
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(parse(r.files, "reponses.json")).toEqual([
+      { date: "2026-12-02", entry: "e1", note: "Genou raide", text: "Merci." },
+    ]);
+  });
+});
+
 describe("étape qui vise un test", () => {
   it("repere survit à la compilation et à la relecture du bundle", () => {
     const { studio, errors } = checkStudio({

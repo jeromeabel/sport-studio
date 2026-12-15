@@ -51,6 +51,38 @@ describe("revueLines", () => {
     expect(r.ok && r.text).toContain("Objectifs sans repère actif : equilibre");
   });
 
+  it("notes sans réponse : section présente avec une note en attente, absente sinon", async () => {
+    await mkdir(join(root, "data/journal"), { recursive: true });
+    const note = entryToNote({
+      kind: "seance",
+      id: "renfo-demo-1",
+      date: "2026-11-30",
+      startedAt: "2026-11-30T08:00:00Z",
+      seance: "renfo-demo",
+      durationSec: 600,
+      pain: 0,
+      note: "Bien passé",
+      steps: [],
+    });
+    const file = join(root, "data/journal/2026-11-30-renfo-demo-1.md");
+    const now = new Date("2026-12-02T12:00:00");
+    const before = await revueLines(root, "semaine", "2026-11-30", now);
+    expect(before.ok && before.text).not.toContain("Notes sans réponse");
+    await writeFile(file, note);
+    const waiting = await revueLines(root, "semaine", "2026-11-30", now);
+    expect(waiting.ok && waiting.text).toContain("## Notes sans réponse");
+    expect(waiting.ok && waiting.text).toMatch(
+      /^- renfo-demo-1 · - · 2026-11-30 · .* · Bien passé$/m,
+    );
+    await mkdir(join(root, "data/reponses"), { recursive: true });
+    await writeFile(
+      join(root, "data/reponses/2026-12-01-a.md"),
+      "---\ndate: 2026-12-01\nentry: renfo-demo-1\nnote: Bien passé\n---\nMerci.\n",
+    );
+    const answered = await revueLines(root, "semaine", "2026-11-30", now);
+    expect(answered.ok && answered.text).not.toContain("Notes sans réponse");
+  });
+
   it("période à venir : refusée", async () => {
     const r = await revueLines(root, "mois", "2027-01-10", new Date("2026-12-02T12:00:00"));
     expect(r).toEqual({ ok: false, errors: ["période à venir (2027-01-01)"] });

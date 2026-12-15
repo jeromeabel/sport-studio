@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { bodyFields } from "./body.ts";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
+import { BundleReponse } from "./reponses.ts";
 import { Repere } from "./reperes.ts";
 import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
 import { estimateMinutes } from "./minutes.ts";
@@ -32,6 +33,7 @@ export const BUNDLE_FILES = {
   programme: "programme.json",
   conseils: "conseils.json",
   reperes: "reperes.json",
+  reponses: "reponses.json",
 } as const;
 
 const ManifestSchema = z.object({
@@ -119,6 +121,8 @@ export const BundleSchema = z.object({
   conseils: z.array(BundleConseil),
   /** Repères (lot 15) ; facultatif : un bundle plus ancien se lit. */
   reperes: z.array(Repere).optional(),
+  /** Réponses du coach (lot 17b) ; facultatif. */
+  reponses: z.array(BundleReponse).optional(),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
 
@@ -239,6 +243,13 @@ export function buildBundle(
     [BUNDLE_FILES.seances]: encode(studio.seances.map(toSeance)),
     [BUNDLE_FILES.programme]: encode(programme),
     [BUNDLE_FILES.conseils]: encode(studio.conseils.filter((c) => c.active).map(toConseil)),
+    ...((studio.reponses ?? []).length > 0 && {
+      [BUNDLE_FILES.reponses]: encode(
+        [...(studio.reponses ?? [])]
+          .sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug))
+          .map((r) => ({ date: r.date, entry: r.entry, step: r.step, note: r.note, text: r.text })),
+      ),
+    }),
     ...(reperes.length > 0 && {
       [BUNDLE_FILES.reperes]: encode(
         reperes

@@ -1,0 +1,73 @@
+import { z } from "zod";
+import { isoDate } from "./conseil.ts";
+import type { NoteRow } from "./notes.ts";
+
+export const REPONSE_MAX = 400;
+
+const id = z.string().min(1);
+
+/** `data/reponses/<date>-<slug>.md` : `note` = texte exact auquel on répond. */
+export const ReponseFrontmatter = z
+  .object({ date: isoDate, entry: id, step: id.optional(), note: z.string().trim().min(1) })
+  .strict();
+
+/** Ce que le téléphone reçoit ; `text` = corps de la note, 1 à 400 caractères. */
+export const BundleReponse = z
+  .object({
+    date: isoDate,
+    entry: id,
+    step: id.optional(),
+    note: z.string(),
+    text: z.string().min(1).max(REPONSE_MAX),
+  })
+  .strict();
+export type BundleReponse = z.infer<typeof BundleReponse>;
+
+export const reponseKey = (r: { entry: string; step?: string }): string =>
+  r.step === undefined ? r.entry : `${r.entry}#${r.step}`;
+
+const squash = (s: string): string => s.replace(/\s+/g, " ").trim();
+
+/** La réponse à une note ; `stale` = la note a changé depuis (aux espaces près). */
+export function reponseTo(
+  row: NoteRow,
+  reponses: readonly BundleReponse[],
+): { reponse: BundleReponse; stale: boolean } | null {
+  const key = reponseKey({ entry: row.entryId, ...(row.step !== undefined && { step: row.step }) });
+  const reponse = reponses.find((r) => reponseKey(r) === key);
+  return reponse ? { reponse, stale: squash(reponse.note) !== squash(row.text) } : null;
+}
+
+/** Notes sans réponse, ou dont la réponse date d'avant leur modification. */
+export function unansweredNotes(
+  rows: readonly NoteRow[],
+  reponses: readonly BundleReponse[],
+): NoteRow[] {
+  return rows.filter((r) => {
+    const a = reponseTo(r, reponses);
+    return a === null || a.stale;
+  });
+}
+
+const SHOWN = 20;
+const LINE_MAX = 120;
+
+/** Section « Notes sans réponse » de `coach:revue` ; vide s'il n'y en a pas. */
+export function unansweredLines(rows: readonly NoteRow[]): string[] {
+  if (rows.length === 0) return [];
+  const cut = (t: string) => {
+    const one = squash(t);
+    return one.length > LINE_MAX ? `${one.slice(0, LINE_MAX - 1)}…` : one;
+  };
+  const lines = rows
+    .slice(0, SHOWN)
+    .map((r) => `- ${r.entryId} · ${r.step ?? "-"} · ${r.date} · ${r.subject} · ${cut(r.text)}`);
+  const more = rows.length - SHOWN;
+  return [
+    "",
+    "## Notes sans réponse",
+    ...lines,
+    ...(more > 0 ? [`- et ${more} plus ${more > 1 ? "anciennes" : "ancienne"}`] : []),
+    "",
+  ];
+}
