@@ -597,7 +597,7 @@ function onUndoDeclared(): void {
     </div>
 
     <!-- Slot « card » : remplace seulement la carte du jour (carte du bilan de départ, lot 18). -->
-    <slot name="card">
+    <slot name="card" :session-shown="session !== null">
       <DayCard
         :card="card"
         :mode="mode"

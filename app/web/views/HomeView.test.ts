@@ -976,6 +976,9 @@ describe("bilan de départ (lot 18)", () => {
     expect(w.find("[data-testid=depart-card]").exists()).toBe(true);
     expect(w.find("[data-testid=day-card]").exists()).toBe(false);
     expect(w.get("[data-testid=session]").text()).toContain("Mixte");
+    expect(full(w)).toHaveLength(1);
+    expect(full(w)[0]!.text()).toBe("Reprendre");
+    expect(w.get("[data-testid=depart-card] button").attributes("data-variant")).toBe("outline");
   });
 
   test("un relevé départ déjà là : « Reprendre »", async () => {
