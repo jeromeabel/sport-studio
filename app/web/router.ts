@@ -7,6 +7,7 @@ import OtherView from "@/views/OtherView.vue";
 import NotesView from "@/views/NotesView.vue";
 import TestsView from "@/views/TestsView.vue";
 import TestView from "@/views/TestView.vue";
+import DepartView from "@/views/DepartView.vue";
 import SeancesView from "@/views/SeancesView.vue";
 import SeanceView from "@/views/SeanceView.vue";
 import ExerciceView from "@/views/ExerciceView.vue";
@@ -47,6 +48,7 @@ export function makeRouter(history: RouterHistory): Router {
       },
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
       { path: "/suivi", name: "suivi", component: SuiviView, meta: { nav: true } },
+      { path: "/suivi/depart", name: "depart", component: DepartView },
       { path: "/suivi/tests", name: "tests", component: TestsView },
       { path: "/suivi/tests/:slug", name: "test", component: TestView },
       { path: "/suivi/notes", name: "notes", component: NotesView },
