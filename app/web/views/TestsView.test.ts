@@ -125,6 +125,32 @@ describe("Mes tests", () => {
   });
 });
 
+describe("niveau courant (lot 18)", () => {
+  test("niveau par repère, « déclaré » en atténué, rien sans relevé", async () => {
+    await open(TestsView, "/suivi/tests", [
+      releve(pompes, "2026-11-25", 12),
+      releveEntry({
+        repere: lacets,
+        date: "2026-11-26",
+        value: 2,
+        mode: "declare",
+        now: "2026-11-26T08:00:00.000Z",
+      }),
+    ]);
+    const p = w.get('[data-testid="test-pompes"]');
+    expect(p.get('[data-testid="test-level"]').text()).toContain("12 fois");
+    expect(p.find('[data-testid="test-declared"]').exists()).toBe(false);
+    const l = w.get('[data-testid="test-lacets"]');
+    expect(l.get('[data-testid="test-declared"]').text()).toBe("déclaré");
+    expect(l.get('[data-testid="test-declared"]').classes()).toContain("text-muted-foreground");
+  });
+
+  test("sans relevé : aucun niveau", async () => {
+    await open(TestsView, "/suivi/tests");
+    expect(w.find('[data-testid="test-level"]').exists()).toBe(false);
+  });
+});
+
 describe("noter avec un résultat déjà là aujourd'hui", () => {
   const setDate = async (d: string) => {
     const input = q<HTMLInputElement>('[data-testid="releve-date"]');

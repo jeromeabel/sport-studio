@@ -2,11 +2,12 @@
 import { computed } from "vue";
 import { ChevronRight } from "@lucide/vue";
 import { dayMonth } from "../../domain/home";
+import type { Level } from "../../domain/depart";
 import { imageOf, isOldMeasure, type RepereView } from "../../domain/reperes";
 import ExoThumb from "./ExoThumb.vue";
 
 /** Une ligne de Mes tests : vignette, nom, dernier résultat et sa date ; toucher ouvre la fiche. */
-const props = defineProps<{ view: RepereView }>();
+const props = defineProps<{ view: RepereView; level?: Level }>();
 
 /** Image du dernier résultat, sinon la première du test ; rien si le test n'en a pas. */
 const image = computed(() => {
@@ -33,6 +34,13 @@ const image = computed(() => {
           ></template
         >
         <template v-else>Pas encore fait</template>
+      </p>
+      <p v-if="level" data-testid="test-level" class="text-sm">
+        Niveau : {{ level.text
+        }}<template v-if="level.declared">
+          ·
+          <span data-testid="test-declared" class="text-muted-foreground">déclaré</span></template
+        >
       </p>
     </div>
     <ChevronRight class="size-5 shrink-0" aria-hidden="true" />

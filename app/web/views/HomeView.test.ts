@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import { imprevuId, type JournalEntry } from "../../domain/journal";
+import { releveEntry, type Repere } from "../../domain/reperes";
 import type { PlayerState } from "../../domain/player";
 import type { DayPlan } from "../../domain/schema";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
@@ -916,5 +917,75 @@ describe("HomeView", () => {
       expect(w.get("[data-testid=session]").text()).toContain("disparue");
       expect(buttons(w, "Reprendre")).toHaveLength(1);
     });
+  });
+});
+
+describe("bilan de départ (lot 18)", () => {
+  const dep = (slug: string, order: number): Repere => ({
+    slug,
+    kind: "nombre",
+    label: slug,
+    how: [],
+    paliers: [5, 10],
+    every: 1,
+    order,
+    part: "force",
+    depart: true,
+  });
+  const a = dep("pompes", 1);
+  const b = dep("tractions", 2);
+  const withDepart = (programme: boolean): Bundle => {
+    const base = { ...bundleWith(), reperes: [a, b] };
+    if (programme) return base;
+    delete (base as { programme?: unknown }).programme;
+    return base;
+  };
+  const noted = (r: Repere): JournalEntry =>
+    releveEntry({ repere: r, date: "2026-11-20", value: 6, now: "2026-11-20T08:00:00.000Z" });
+
+  test("départ manquant, programme présent : rangée sous la carte, pas de test de la semaine", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-23", bundle: withDepart(true) });
+    expect(w.find("[data-testid=day-card]").exists()).toBe(true);
+    const row = w.get("[data-testid=depart-row]");
+    expect(row.text()).toContain("Bilan de départ");
+    expect(row.get("[data-testid=row-sub]").text()).toBe("25 min");
+    expect(w.text()).not.toContain("Le test de la semaine");
+    await row.get("a").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("depart");
+  });
+
+  test("programme null : la carte de départ remplace la carte du jour", async () => {
+    const { w, router } = await mountHome({ today: "2026-11-23", bundle: withDepart(false) });
+    expect(w.find("[data-testid=day-card]").exists()).toBe(false);
+    expect(w.find("[data-testid=depart-row]").exists()).toBe(false);
+    const c = w.get("[data-testid=depart-card]");
+    expect(full(w)).toHaveLength(1);
+    expect(c.get("[data-variant=default]").text()).toBe("Commencer");
+    await c.get("[data-variant=default]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("depart");
+  });
+
+  test("un relevé départ déjà là : « Reprendre »", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: withDepart(false),
+      journal: [noted(a)],
+    });
+    expect(w.get("[data-testid=depart-card] [data-variant=default]").text()).toBe("Reprendre");
+  });
+
+  test("départ fait ou aucun repère départ : ni rangée ni carte", async () => {
+    const done = await mountHome({
+      today: "2026-11-23",
+      bundle: withDepart(false),
+      journal: [noted(a), noted(b)],
+    });
+    expect(done.w.find("[data-testid=depart-card]").exists()).toBe(false);
+    expect(done.w.find("[data-testid=depart-row]").exists()).toBe(false);
+    const none = await mountHome({ today: "2026-11-23", bundle: bundleWith() });
+    expect(none.w.find("[data-testid=depart-card]").exists()).toBe(false);
+    expect(none.w.find("[data-testid=depart-row]").exists()).toBe(false);
   });
 });

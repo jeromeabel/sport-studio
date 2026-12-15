@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { dayMonth, fullDay } from "../../domain/home";
+import { levels } from "../../domain/depart";
 import { nextBilan } from "../../domain/bilan";
 import { isOldMeasure, repereGroups, repereViews, weekTest } from "../../domain/reperes";
 import ReleveSheet from "@/components/ReleveSheet.vue";
@@ -29,6 +30,9 @@ const bilanSub = computed(() => {
   if (b.minutes !== null) parts.push(`${b.minutes} min`);
   return parts.join(" · ");
 });
+const levelOf = computed(
+  () => new Map(levels(store.bundle?.reperes ?? [], store.journal).map((l) => [l.repere.slug, l])),
+);
 const groups = computed(() => repereGroups(views.value));
 const paused = computed(() => views.value.filter((v) => v.paused));
 
@@ -98,7 +102,12 @@ const sheetOpen = computed({
       class="flex flex-col"
     >
       <h2 class="section-label">{{ g.title }}</h2>
-      <TestRow v-for="v in g.views" :key="v.repere.slug" :view="v" />
+      <TestRow
+        v-for="v in g.views"
+        :key="v.repere.slug"
+        :view="v"
+        v-bind="levelOf.get(v.repere.slug) ? { level: levelOf.get(v.repere.slug)! } : {}"
+      />
     </section>
 
     <section v-if="paused.length" data-testid="tests-paused" class="flex flex-col gap-2">

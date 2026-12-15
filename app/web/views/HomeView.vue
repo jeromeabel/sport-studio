@@ -4,9 +4,12 @@ import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import DayHead from "@/components/DayHead.vue";
 import DayPanel from "@/components/DayPanel.vue";
+import DepartCard from "@/components/DepartCard.vue";
+import DayRow from "@/components/DayRow.vue";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
-import { ChevronRight, Footprints } from "@lucide/vue";
+import { ChevronRight, ClipboardList, Footprints } from "@lucide/vue";
+import { DEPART_LABEL, DEPART_MINUTES, departMissing, departReperes } from "../../domain/depart";
 import { weekTest } from "../../domain/reperes";
 import { useReleve } from "../composables/useReleve";
 import { useWeekStrip } from "../composables/useWeekStrip";
@@ -17,6 +20,17 @@ const router = useRouter();
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
+
+/** Bilan de départ (lot 18) : repères sans relevé ; « Reprendre » si certains en ont un. */
+const departTodo = computed(
+  () => departMissing(bundle.value?.reperes ?? [], store.journal).length > 0,
+);
+const departStarted = computed(
+  () =>
+    departMissing(bundle.value?.reperes ?? [], store.journal).length <
+    departReperes(bundle.value?.reperes ?? []).length,
+);
+const noProgramme = computed(() => !bundle.value?.programme);
 
 const stripDays = useWeekStrip(today);
 
@@ -64,7 +78,24 @@ const testLine = computed(() => {
 
       <WeekStrip :days="stripDays" :selected="today" @select="onSelect" />
 
-      <DayPanel :date="today" />
+      <DepartCard
+        v-if="departTodo && noProgramme"
+        :resume="departStarted"
+        @start="router.push({ name: 'depart' })"
+      />
+      <DayPanel v-else :date="today" />
+
+      <DayRow
+        v-if="departTodo && !noProgramme"
+        data-testid="depart-row"
+        :title="DEPART_LABEL"
+        :icon="ClipboardList"
+        :done="false"
+        :can-toggle="false"
+        :sub="`${DEPART_MINUTES} min`"
+        :to="{ name: 'depart' }"
+        play
+      />
 
       <section v-if="test" class="flex flex-col gap-2">
         <h2 class="section-label">Le test de la semaine</h2>

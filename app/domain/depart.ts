@@ -13,6 +13,10 @@ export const departReperes = (reperes: readonly Repere[]): Repere[] =>
     .filter((r) => r.depart === true && r.status !== "paused")
     .sort((a, b) => a.order - b.order);
 
+/** Libellé et durée annoncée du bilan de départ, à l'accueil (rangée et carte). */
+export const DEPART_LABEL = "Bilan de départ";
+export const DEPART_MINUTES = 25;
+
 const liveReleves = (entries: readonly JournalEntry[]): ReleveEntry[] =>
   entries.filter((e): e is ReleveEntry => e.kind === "releve" && isLive(e));
 
