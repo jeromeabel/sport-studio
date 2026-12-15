@@ -137,7 +137,8 @@ async function departWarnings(
   studio: Studio,
   notes: readonly PropositionNote[],
 ): Promise<string[]> {
-  if (!notes.some((n) => n.proposition?.kind === "programme")) return [];
+  if (!notes.some((n) => n.proposition?.kind === "programme" && n.proposition.status === "open"))
+    return [];
   const entries = await loadEntries(join(root, JOURNAL_DIR)).catch(() => []);
   if (departDone(studio.reperes ?? [], entries)) return [];
   return ["bilan de départ absent du journal du poste (le téléphone est peut-être en avance)"];

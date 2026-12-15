@@ -118,7 +118,7 @@ describe("revueLines", () => {
     );
     const now = new Date("2026-12-02T12:00:00");
     const before = await revueLines(root, "semaine", "2026-11-30", now);
-    expect(before.ok && before.text).toContain("Bilan de départ : manquant (1 tests)");
+    expect(before.ok && before.text).toContain("Bilan de départ : manquant (1 test)");
     await mkdir(join(root, "data/journal"), { recursive: true });
     await writeFile(
       join(root, "data/journal/2026-12-01-releve.md"),

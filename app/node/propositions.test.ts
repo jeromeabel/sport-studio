@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkStudio } from "../domain/studio.ts";
 import { entryToNote } from "../domain/journal-note.ts";
+import { releveEntry, RepereFrontmatter } from "../domain/reperes.ts";
 import { loadStudioFiles } from "./load.ts";
 import {
   coachCheckLines,
@@ -330,6 +331,32 @@ describe("proposition de programme", () => {
     const { lines, errorCount } = await coachCheckLines(root, []);
     expect(lines.some((l) => l.includes(WARNING))).toBe(true);
     expect(errorCount).toBe(0);
+  });
+
+  it("départ fait : pas d'avertissement", async () => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(join(root, "data/profil/objectifs.md"), OBJECTIFS);
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(join(root, "data/reperes/depart.md"), DEPART);
+    await mkdir(join(root, "data/journal"), { recursive: true });
+    const r = RepereFrontmatter.parse({ label: "Départ", kind: "nombre", paliers: [5] });
+    const e = releveEntry({
+      repere: { ...r, slug: "depart" },
+      date: "2026-12-01",
+      value: 3,
+      now: "2026-12-01T10:00:00.000Z",
+    });
+    await writeFile(join(root, "data/journal/releve.md"), entryToNote(e));
+    const { lines } = await coachCheckLines(root, []);
+    expect(lines.some((l) => l.includes(WARNING))).toBe(false);
+  });
+
+  it("proposition de programme traitée : pas d'avertissement", async () => {
+    await writeFile(join(root, path), PROG.replace("status: open", "status: done"));
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(join(root, "data/reperes/depart.md"), DEPART);
+    const { lines } = await coachCheckLines(root, []);
+    expect(lines.some((l) => l.includes(WARNING))).toBe(false);
   });
 
   it("sans repère de départ : pas d'avertissement", async () => {

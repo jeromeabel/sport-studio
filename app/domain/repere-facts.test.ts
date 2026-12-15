@@ -78,8 +78,9 @@ describe("bilan de départ pour le coach", () => {
 
   test("manquant : le nombre de tests", () => {
     expect(departLines([squat, equi, hors], [rel(squat, "2026-12-01", 6)])[0]).toBe(
-      "Bilan de départ : manquant (1 tests)",
+      "Bilan de départ : manquant (1 test)",
     );
+    expect(departLines([squat, equi, hors], [])[0]).toBe("Bilan de départ : manquant (2 tests)");
   });
 
   test("fait : date du relevé qui l'a complété, niveaux groupés par geste, suffixes", () => {
@@ -99,6 +100,17 @@ describe("bilan de départ pour le coach", () => {
       "- Tirer : squat 8 fois",
       "- Gestes : equi Je ne sais pas (à tester)",
     ]);
+  });
+
+  test("repereLine : le dernier résultat et « avant » portent leur suffixe de mode", () => {
+    const lines = repereLines({
+      reperes: [squat],
+      entries: [rel(squat, "2026-12-01", 6, "declare"), rel(squat, "2026-12-09", 0, "inconnu")],
+      objectifs: [],
+      date: "2026-12-10",
+    });
+    expect(lines.join("\n")).toContain("Je ne sais pas (à tester) le 2026-12-09");
+    expect(lines.join("\n")).toContain("avant : 6 fois (déclaré) le 2026-12-01");
   });
 
   test("suffixes déclaré et passé", () => {

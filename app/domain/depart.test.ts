@@ -102,6 +102,19 @@ describe("levels", () => {
     expect(level).toMatchObject({ declared: true, text: "Dur" });
   });
 
+  test("un relevé à mode et valeur 0 garde son propre texte", () => {
+    const [level] = levels(all, [
+      releveEntry({
+        repere: version,
+        date: "2026-12-01",
+        value: 0,
+        mode: "inconnu",
+        now: "2026-12-01T10:00:00.000Z",
+      }),
+    ]);
+    expect(level!.text).toBe("Je ne sais pas");
+  });
+
   test("relevé effacé ignoré", () => {
     expect(levels(all, [releve(version, "2026-12-01", 2, { removed: true })])).toEqual([]);
   });

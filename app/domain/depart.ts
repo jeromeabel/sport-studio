@@ -53,7 +53,11 @@ export function levels(reperes: readonly Repere[], entries: readonly JournalEntr
           {
             repere,
             releve,
-            text: valueText(repere, releve.value, releve.amount),
+            // Un mode à 0 (« Je ne sais pas », « Passé ») garde son propre texte.
+            text:
+              releve.mode && releve.value === 0
+                ? releve.text
+                : valueText(repere, releve.value, releve.amount),
             declared: releve.mode === "declare",
           },
         ]
