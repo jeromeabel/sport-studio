@@ -1,0 +1,100 @@
+import { expect, test } from "vitest";
+import { shiftReport, shiftRows, stateKey, type Box, type ShiftSample } from "./layout-shift";
+
+const box = (y = 0, extra: Partial<Box> = {}): Box => ({ x: 0, y, w: 100, h: 50, ...extra });
+const sample = (state: string, boxes: Record<string, Box>, combo = "360x640"): ShiftSample => ({
+  combo,
+  parcours: "lecteur",
+  state,
+  boxes,
+});
+
+test("stateKey", () => {
+  expect(stateKey({ posture: true, vignettes: 0, chiffre: "reps", repos: false, cote: "G" })).toBe(
+    "posture · reps · côté G",
+  );
+  expect(
+    stateKey({ posture: false, vignettes: 0, chiffre: "minuteur", repos: true, cote: null }),
+  ).toBe("sans posture · minuteur · repos");
+  expect(
+    stateKey({ posture: true, vignettes: 4, chiffre: "mesure", repos: false, cote: null }),
+  ).toBe("4 vignettes · mesure");
+});
+
+test("boîtes identiques : aucun écart", () => {
+  const rows = shiftRows([sample("a", { bouton: box(500) }), sample("b", { bouton: box(500) })]);
+  expect(rows).toEqual([
+    expect.objectContaining({
+      element: "bouton",
+      states: 2,
+      dx: 0,
+      dy: 0,
+      dw: 0,
+      dh: 0,
+      worst: null,
+      absentIn: [],
+    }),
+  ]);
+});
+
+test("le bouton descend de 12 px dans un état", () => {
+  const [row] = shiftRows([sample("a", { bouton: box(500) }), sample("b", { bouton: box(512.4) })]);
+  expect(row).toMatchObject({ dy: 12, worst: "b" });
+});
+
+test("zone absente ou de taille nulle : listée, pas comptée", () => {
+  const rows = shiftRows([
+    sample("a", { image: box(80), bouton: box(500) }),
+    sample("b", { bouton: box(500) }),
+    sample("c", { image: box(80, { h: 0 }), bouton: box(500) }),
+  ]);
+  expect(rows.find((r) => r.element === "image")).toMatchObject({
+    states: 1,
+    absentIn: ["b", "c"],
+    dy: 0,
+  });
+});
+
+test("zone cachée (largeur 0) : absente", () => {
+  const rows = shiftRows([
+    sample("a", { pastilles: box(80) }),
+    sample("b", { pastilles: box(80, { w: 0 }) }),
+  ]);
+  expect(rows[0]).toMatchObject({ states: 1, absentIn: ["b"] });
+});
+
+test("police du chiffre qui change", () => {
+  const [row] = shiftRows([
+    sample("a", { chiffre: box(300, { font: 96 }) }),
+    sample("b", { chiffre: box(300, { font: 72.2 }) }),
+  ]);
+  expect(row.fonts).toEqual([72, 96]);
+});
+
+test("deux formats ne sont jamais comparés", () => {
+  const rows = shiftRows([
+    sample("a", { bouton: box(500) }, "360x640"),
+    sample("a", { bouton: box(800) }, "412x915"),
+  ]);
+  expect(rows.map((r) => r.dy)).toEqual([0, 0]);
+});
+
+test("doublon d'état : le premier gagne", () => {
+  const [row] = shiftRows([sample("a", { bouton: box(500) }), sample("a", { bouton: box(600) })]);
+  expect(row).toMatchObject({ states: 1, dy: 0 });
+});
+
+test("rapport : écarts d'abord, états relevés, parcours non mesurés", () => {
+  const md = shiftReport(
+    [
+      sample("a", { bouton: box(500), nom: box(100) }),
+      sample("b", { bouton: box(512), nom: box(100) }),
+    ],
+    ["test (360x640) : délai dépassé"],
+  );
+  expect(md).toContain("| 360x640 | lecteur | bouton | 2 | 0 | 12 | 0 | 0 |");
+  expect(md.indexOf("bouton")).toBeLessThan(md.indexOf("| nom |"));
+  expect(md).toContain("## États relevés");
+  expect(md).toContain("## Non mesuré");
+  expect(md).toContain("délai dépassé");
+});
