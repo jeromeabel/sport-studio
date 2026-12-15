@@ -201,6 +201,8 @@ export const SeanceFrontmatter = z
     quick: z.boolean().optional(),
     /** Séance « chaque jour » (lot 13a) ; incompatible avec `quick`. */
     daily: z.boolean().optional(),
+    /** Échauffement du bilan de départ (lot 18) : une seule séance, jamais citée par un programme. */
+    depart: z.literal(true).optional(),
     light: z.boolean().optional(),
     type: z.enum(SEANCE_TYPES).optional(),
     /** Variante d'une séance de base (slug) ; contrôlée par `checkStudio`. */

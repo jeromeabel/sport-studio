@@ -72,3 +72,12 @@ describe("exoGroups", () => {
     ]);
   });
 });
+
+describe("hubSeances, départ", () => {
+  test("la séance du bilan de départ n'est pas dans la grille", () => {
+    const all = [s("a", "A", "renfo"), { ...s("d", "D"), depart: true as const }];
+    expect(hubSeances(all, { filter: "toutes", favorites: ["d"] }).map((x) => x.slug)).toEqual([
+      "a",
+    ]);
+  });
+});

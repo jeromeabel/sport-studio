@@ -14,7 +14,7 @@ import { useAppStore } from "../stores/app";
 const store = useAppStore();
 const { favorites } = useFavorites();
 const filter = ref<HubFilter>("toutes");
-const seances = computed(() => store.bundle?.seances ?? []);
+const seances = computed(() => (store.bundle?.seances ?? []).filter((s) => !s.depart));
 
 const filterLabel = (f: HubFilter): string =>
   f === "toutes" ? "Toutes" : f === "autres" ? OTHER_GROUP_LABEL : SEANCE_TYPE_LABEL[f];

@@ -18,6 +18,7 @@ const bundle = {
     seance("mobilite", { type: "mobilite" }),
     seance("bureau", { quick: true }),
     seance("etire"),
+    seance("echauffe-depart", { depart: true }),
   ],
 } as unknown as Bundle;
 

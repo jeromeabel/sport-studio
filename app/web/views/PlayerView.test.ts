@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
+import { departPlan } from "../../domain/depart";
 import { buildPlan } from "../../domain/player";
 import { bundleFixture } from "../../test/fixtures/bundle";
 import App from "../App.vue";
@@ -127,6 +128,8 @@ async function mountAt(
     today?: string;
     journal?: JournalEntry[];
     replaces?: string;
+    /** Session de la partie 2 du bilan de départ (plan = `departPlan`). */
+    depart?: boolean;
     /** Pages ouvertes avant le lecteur (historique suivi, `state.back`). */
     before?: string[];
   } = {},
@@ -144,6 +147,9 @@ async function mountAt(
       day: "lun",
       date: "2026-11-23",
       ...(o.replaces !== undefined && { replaces: o.replaces }),
+      ...(o.depart && {
+        depart: departPlan({ bundle: b, entries: o.journal ?? [], day: "lun" }),
+      }),
     });
   }
   router = makeRouter(o.before ? createTrackedHistory() : createMemoryHistory());
@@ -886,5 +892,69 @@ describe("bilan : étapes de test", () => {
       expect(document.querySelector("[data-testid=player-menu]")).not.toBeNull(),
     );
     expect(byText("Ajuster la dose")).toBeUndefined();
+  });
+});
+
+describe("bilan de départ : partie 2", () => {
+  const base = { how: [], every: 1, depart: true as const, part: "souplesse" as const };
+  const bundleDepart: Bundle = {
+    ...bundle,
+    reperes: [
+      {
+        ...base,
+        slug: "demo-genou",
+        kind: "palier",
+        label: "Genou",
+        order: 1,
+        paliers: ["A", "B"],
+      },
+      { ...base, slug: "demo-dos", kind: "nombre", label: "Dos", order: 2, paliers: [5, 10] },
+    ],
+    seances: [
+      ...bundle.seances,
+      {
+        slug: "echauffe",
+        title: "Échauffement",
+        depart: true,
+        phases: [
+          {
+            title: "Échauffement",
+            steps: [{ id: "cercles", label: "Cercles", dose: { reps: 5 } }],
+          },
+        ],
+      },
+    ],
+  };
+  const play = () =>
+    mountAt("/seance/echauffe/go", "[data-testid=where]", {
+      bundle: bundleDepart,
+      depart: true,
+    });
+
+  test("échauffement, un test fait, un test passé : relevés écrits, retour au bilan, sans fin de bilan", async () => {
+    await play();
+    expect(where()).toBe("Échauffement · 1 / 3 · Cercles");
+    await tap("[data-testid=primary]");
+    expect(w.get("[data-testid=where]").text()).toBe("Bilan · Souplesse");
+    await w.findAll("input[type=radio]")[1]!.setValue();
+    await tap("[data-testid=primary]");
+    // « Je passe » : aucun bandeau « Annuler », mais un relevé « passé ».
+    await tap("[data-testid=action-skip]");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("depart"));
+    expect(w.find("[data-testid=bilan-end]").exists()).toBe(false);
+    const written = (await db.journal.toArray()).filter((e) => e.kind === "releve" && !e.removed);
+    expect(written).toHaveLength(2);
+    expect(written).toContainEqual(expect.objectContaining({ repere: "demo-genou", value: 1 }));
+    expect(written).toContainEqual(
+      expect.objectContaining({ repere: "demo-dos", value: 0, mode: "passe" }),
+    );
+    expect(await db.session.count()).toBe(0);
+  });
+
+  test("« Je passe » : pas de bandeau « Annuler »", async () => {
+    await play();
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=action-skip]");
+    expect(w.find("[data-testid=skip-banner]").exists()).toBe(false);
   });
 });

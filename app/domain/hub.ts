@@ -6,7 +6,7 @@ import { EXERCISE_TYPES, SEANCE_TYPES, type ExerciseType, type SeanceType } from
  */
 export type HubFilter = "toutes" | SeanceType | "autres";
 
-type HubSeance = { slug: string; type?: SeanceType | undefined };
+type HubSeance = { slug: string; type?: SeanceType | undefined; depart?: true | undefined };
 
 const groupOf = (s: HubSeance): SeanceType | "autres" => s.type ?? "autres";
 
@@ -26,7 +26,9 @@ export function hubSeances<T extends HubSeance>(
   seances: readonly T[],
   opts: { filter: HubFilter; favorites: readonly string[] },
 ): T[] {
-  const shown = seances.filter((s) => opts.filter === "toutes" || groupOf(s) === opts.filter);
+  const shown = seances
+    .filter((s) => !s.depart)
+    .filter((s) => opts.filter === "toutes" || groupOf(s) === opts.filter);
   const fav = new Set(opts.favorites);
   return [...shown.filter((s) => fav.has(s.slug)), ...shown.filter((s) => !fav.has(s.slug))];
 }

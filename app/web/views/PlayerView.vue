@@ -351,7 +351,9 @@ const rawRow = () => {
 };
 
 /** Bilan : l'entrée est écrite à la fin, l'écran reste jusqu'à « Terminer » (ni signal ni fête). */
-const isBilanRun = computed(() => plan.value.some((p) => p.step.repere !== undefined));
+const isBilanRun = computed(
+  () => !row.value?.depart && plan.value.some((p) => p.step.repere !== undefined),
+);
 const bilanSaved = ref(false);
 const bilanEntry = computed(() => {
   const r = row.value;
@@ -403,6 +405,12 @@ async function finish(): Promise<void> {
     await store.saveSessionEntry(entry);
     if (isBilanRun.value) {
       bilanSaved.value = true;
+      return;
+    }
+    if (row.depart) {
+      // Partie 2 du bilan de départ : retour au bilan (fin ou reprise), sans fête.
+      await player.discard();
+      await router.replace({ name: "depart" });
       return;
     }
     // Tout passé : la séance se range sans fête.

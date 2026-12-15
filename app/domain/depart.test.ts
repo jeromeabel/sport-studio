@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { departDone, departMissing, departParts, departReperes, levels } from "./depart";
+import {
+  departDone,
+  departMissing,
+  departParts,
+  departPlan,
+  departReperes,
+  levels,
+} from "./depart";
+import type { Bundle } from "./bundle";
 import type { JournalEntry } from "./journal";
 import { releveEntry, RepereFrontmatter, type Repere } from "./reperes";
 
@@ -96,5 +104,52 @@ describe("levels", () => {
 
   test("relevé effacé ignoré", () => {
     expect(levels(all, [releve(version, "2026-12-01", 2, { removed: true })])).toEqual([]);
+  });
+});
+
+describe("departPlan", () => {
+  const seance = {
+    slug: "demo-echauffement",
+    title: "Échauffement",
+    depart: true as const,
+    phases: [
+      { title: "Échauffement", steps: [{ id: "cercles", label: "Cercles", dose: { reps: 5 } }] },
+    ],
+  };
+  const hanche = make("demo-hanche", {
+    kind: "temps",
+    paliers: [5],
+    depart: true,
+    part: "souplesse",
+    order: 5,
+  });
+  const bundle = (seances: unknown[] = [seance]): Bundle =>
+    ({ seances, exos: [], reperes: [version, souple, hanche, libre] }) as unknown as Bundle;
+  const plan = (entries: JournalEntry[], b = bundle()) =>
+    departPlan({ bundle: b, entries, day: "lun" });
+
+  test("échauffement, puis les tests manquants dans l'ordre order", () => {
+    const p = plan([]);
+    expect(p.map((s) => s.step.id)).toEqual([
+      "cercles",
+      "depart-demo-souplesse",
+      "depart-demo-hanche",
+    ]);
+    expect(p[1]).toMatchObject({
+      phase: "Tests",
+      repere: souple,
+      step: { label: "demo-souplesse", repere: "demo-souplesse" },
+    });
+  });
+
+  test("un test déjà passé n'est plus proposé", () => {
+    const e = [releve(souple, "2026-12-01", 0, { mode: "passe" })];
+    expect(plan(e).map((s) => s.step.id)).toEqual(["cercles", "depart-demo-hanche"]);
+  });
+
+  test("séance absente ou rien à essayer : plan vide", () => {
+    expect(plan([], bundle([]))).toEqual([]);
+    const all = [releve(souple, "2026-12-01", 5), releve(hanche, "2026-12-01", 5)];
+    expect(plan(all)).toEqual([]);
   });
 });

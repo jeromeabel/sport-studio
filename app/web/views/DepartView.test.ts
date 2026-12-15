@@ -53,7 +53,19 @@ async function open(reperes: Repere[], journal: JournalEntry[] = []) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
-  const bundle: Bundle = { ...bundleFixture, reperes };
+  const echauffe = {
+    slug: "demo-echauffe",
+    title: "Échauffement",
+    depart: true as const,
+    phases: [
+      { title: "Échauffement", steps: [{ id: "cercles", label: "Cercles", dose: { reps: 5 } }] },
+    ],
+  };
+  const bundle: Bundle = {
+    ...bundleFixture,
+    reperes,
+    seances: [...bundleFixture.seances, echauffe],
+  };
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
   if (journal.length) await db.journal.bulkPut(journal);
   const store = useAppStore();
@@ -162,8 +174,21 @@ describe("bilan de départ, partie déclarée", () => {
     const { router } = await open([version, souple], [done(version, { mode: "declare" })]);
     expect(w.find('[data-testid="essai"]').exists()).toBe(true);
     await w.get('[data-testid="primary"]').trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
+    expect(router.currentRoute.value.params.slug).toBe("demo-echauffe");
+    const row = await appDeps.db.session.get("current");
+    expect(row?.depart).toBe(true);
+    expect(row?.plan.map((p) => p.step.id)).toEqual(["cercles", "depart-demo-souple"]);
+  });
+
+  test("session de départ encore ouverte : reprise, pas de nouveau plan", async () => {
+    const { router } = await open([version, souple], [done(version, { mode: "declare" })]);
+    await w.get('[data-testid="primary"]').trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe("player");
+    await router.push("/suivi/depart");
+    await w.get('[data-testid="primary"]').trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("player"));
+    expect(await appDeps.db.session.count()).toBe(1);
   });
 
   test("tout relevé : fin, export, tests passés", async () => {

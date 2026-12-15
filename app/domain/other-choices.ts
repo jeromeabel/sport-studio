@@ -73,7 +73,7 @@ export function otherChoices(a: {
     planned !== undefined && s.variantOf === planned;
   // Une version courte est déjà en tête, sous « Plus court » : pas deux fois à l'écran.
   const offered = (s: Bundle["seances"][number]): boolean =>
-    !s.quick && s.slug !== planned && !isShorter(s);
+    !s.quick && !s.depart && s.slug !== planned && !isShorter(s);
   const bySlug = new Map(bundle.seances.map((s) => [s.slug, s]));
 
   const shorter = bundle.seances.filter(isShorter).map(seanceChoice).filter(keep);

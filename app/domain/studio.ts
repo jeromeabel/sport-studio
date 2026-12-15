@@ -242,12 +242,32 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       errors.push(...variantIssues(v, base).map((m) => `data/seances/${v.slug}.md : ${m}`));
     }
   }
+  const departs = studio.seances.filter((v) => v.depart);
+  if (departs.length > 1) {
+    errors.push(
+      `une seule séance « depart » est permise : ${departs.map((v) => `data/seances/${v.slug}.md`).join(", ")}`,
+    );
+  }
+  for (const v of departs) {
+    const at = `data/seances/${v.slug}.md : `;
+    if (v.quick) errors.push(`${at}« depart » et « quick » ne vont pas ensemble`);
+    if (v.daily) errors.push(`${at}« depart » et « daily » ne vont pas ensemble`);
+    if (v.phases.some((ph) => ph.steps.some((st) => st.repere !== undefined))) {
+      errors.push(`${at}le bilan de départ n'a pas d'étape de test (l'appli les ajoute)`);
+    }
+  }
+  const departSlugs = new Set(departs.map((v) => v.slug));
   for (const p of studio.programmes) {
     for (const m of programmeTestIssues(p.tests, testMap))
       errors.push(`data/programmes/${p.slug}.md : ${m}`);
     p.blocks.forEach((block, bi) => {
       for (const [day, plan] of Object.entries(block.days)) {
         for (const item of plan?.items ?? []) {
+          if ("seance" in item && departSlugs.has(item.seance)) {
+            errors.push(
+              `data/programmes/${p.slug}.md : blocks.${bi}.days.${day} : séance « ${item.seance} » est le bilan de départ, aucun programme ne la cite`,
+            );
+          }
           if (
             "seance" in item &&
             !seanceSlugs.has(item.seance) &&

@@ -405,3 +405,43 @@ describe("réponses du coach", () => {
     ).toEqual([]);
   });
 });
+
+describe("checkStudio : séance de départ", () => {
+  const dep = (extra = "") =>
+    `---\ntitle: Dép\ndepart: true\n${extra}phases:\n  - title: Corps\n    steps:\n      - { id: etape-1, slug: planche, label: E }\n---\n`;
+  const errorsOf = (f: StudioFiles) => checkStudio(f).errors;
+  it("une seule séance depart, valide", () => {
+    expect(errorsOf(withNote(base(), "data/seances/d.md", dep()))).toEqual([]);
+  });
+  it("deux séances depart", () => {
+    const f = withNote(withNote(base(), "data/seances/d.md", dep()), "data/seances/e.md", dep());
+    expect(errorsOf(f).join("\n")).toContain("une seule séance « depart »");
+  });
+  it("depart avec quick ou daily", () => {
+    const q = withNote(base(), "data/seances/d.md", dep("quick: true\n"));
+    expect(errorsOf(q).join("\n")).toContain("« depart » et « quick »");
+    const d = withNote(base(), "data/seances/d.md", dep("daily: true\n"));
+    expect(errorsOf(d).join("\n")).toContain("« depart » et « daily »");
+  });
+  it("depart avec une étape de test", () => {
+    const text = dep().replace("slug: planche", "repere: planche");
+    const f = withNote(
+      withNote(
+        base(),
+        "data/reperes/planche.md",
+        "---\nlabel: P\nkind: nombre\npaliers: [5]\n---\n",
+      ),
+      "data/seances/d.md",
+      text,
+    );
+    expect(errorsOf(f).join("\n")).toContain("pas d'étape de test");
+  });
+  it("programme qui la cite", () => {
+    const f = withNote(
+      withNote(base(), "data/seances/d.md", dep()),
+      "data/programmes/p.md",
+      programme("d"),
+    );
+    expect(errorsOf(f).join("\n")).toContain("séance « d » est le bilan de départ");
+  });
+});

@@ -23,6 +23,8 @@ export type SessionRow = {
   programme?: string;
   /** Séance prévue que celle-ci remplace (imprévu « séance légère »). */
   replaces?: string;
+  /** Partie 2 du bilan de départ (lot 18) : à la fin, retour au bilan, pas de fête. */
+  depart?: true;
   plan: PlanStep[];
   state: PlayerState;
   lastSeenAt: number;

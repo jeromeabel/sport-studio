@@ -1,3 +1,6 @@
+import type { Bundle } from "./bundle.ts";
+import { buildPlan, buildSegments, type PlanStep } from "./player.ts";
+import type { Day } from "./schema.ts";
 import { isLive, type JournalEntry, type ReleveEntry } from "./journal.ts";
 import { isOldMeasure, reperePart, valueText, type Repere } from "./reperes.ts";
 
@@ -52,4 +55,34 @@ export function levels(reperes: readonly Repere[], entries: readonly JournalEntr
         ]
       : [];
   });
+}
+
+/**
+ * Plan de la partie 2 (lot 18) : l'échauffement de la séance `depart` du bundle, puis une étape de
+ * test par repère à essayer qui n'a encore aucun relevé. `[]` sans séance `depart` ni test à faire.
+ */
+export function departPlan(a: {
+  bundle: Bundle;
+  entries: readonly JournalEntry[];
+  day: Day;
+}): PlanStep[] {
+  const seance = a.bundle.seances.find((s) => s.depart);
+  const { essai } = departParts(departMissing(a.bundle.reperes ?? [], a.entries));
+  if (!seance || essai.length === 0) return [];
+  const warmUp = buildPlan({
+    bundle: a.bundle,
+    seance: seance.slug,
+    day: a.day,
+    week: null,
+    adjustments: [],
+  });
+  const tests = essai.map((repere): PlanStep => ({
+    step: { id: `depart-${repere.slug}`, repere: repere.slug, label: repere.label },
+    phase: "Tests",
+    repere,
+    adjusted: false,
+    caution: false,
+    segments: buildSegments(undefined),
+  }));
+  return [...warmUp, ...tests];
 }

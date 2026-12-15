@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { RouterLink } from "vue-router";
 import { departMissing, departParts, departReperes, levels } from "../../domain/depart";
+import { dayOf } from "../../domain/week";
 import { releveAt, releveChanges, type ReleveMode } from "../../domain/reperes";
 import BackButton from "@/components/BackButton.vue";
 import DepartDeclareStep from "@/components/DepartDeclareStep.vue";
 import { Button } from "@/components/ui/button";
+import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
+import { useStartSession } from "../composables/useStartSession";
 import { useAppStore } from "../stores/app";
 
 /**
@@ -13,7 +16,7 @@ import { useAppStore } from "../stores/app";
  * essayer. On reprend au premier repère sans relevé ; la partie 2 (essais guidés) vient après.
  */
 const store = useAppStore();
-const router = useRouter();
+const starter = useStartSession();
 
 const reperes = computed(() => store.bundle?.reperes ?? []);
 /** Repères de la partie 1, relevés ou non : « Précédent » peut y revenir. */
@@ -56,8 +59,15 @@ async function answer(value: number, amount: number | undefined, mode: ReleveMod
 }
 const previous = () => (index.value = Math.max(0, index.value - 1));
 
-/** La partie 2 est la séance de bilan du départ. */
-const startEssai = () => router.push({ name: "player", params: { slug: "depart" } });
+/**
+ * La partie 2 : échauffement de la séance `depart` puis les tests qui manquent. Séance encore
+ * ouverte → reprise ; autre séance en cours → confirmation (comme « Commencer » ailleurs).
+ */
+const startEssai = async (): Promise<void> => {
+  const seance = store.bundle?.seances.find((s) => s.depart);
+  if (!seance) return;
+  await starter.request(seance.slug, dayOf(store.today), { depart: true });
+};
 </script>
 
 <template>
@@ -115,5 +125,11 @@ const startEssai = () => router.push({ name: "player", params: { slug: "depart" 
         </Button>
       </footer>
     </template>
+
+    <ReplaceSessionDialog
+      :title="starter.pending.value?.title ?? null"
+      @confirm="starter.confirm"
+      @cancel="starter.cancel"
+    />
   </div>
 </template>

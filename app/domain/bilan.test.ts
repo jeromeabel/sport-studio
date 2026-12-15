@@ -597,3 +597,29 @@ describe("nextBilan", () => {
     ).toBeNull();
   });
 });
+
+describe("answerTest, départ", () => {
+  it("« Je passe » écrit un relevé passé à 0", () => {
+    const r = answerTest({
+      step: plan[1]!,
+      state: atFirstTest(),
+      entries: [],
+      date: DATE,
+      value: null,
+      depart: true,
+      now: T0 + 2000,
+    });
+    expect(r.write).toMatchObject({ repere: "planche", value: 0, mode: "passe", date: DATE });
+  });
+  it("hors départ, « Je passe » n'écrit toujours rien", () => {
+    const r = answerTest({
+      step: plan[1]!,
+      state: atFirstTest(),
+      entries: [],
+      date: DATE,
+      value: null,
+      now: T0 + 2000,
+    });
+    expect(r.write).toBeNull();
+  });
+});

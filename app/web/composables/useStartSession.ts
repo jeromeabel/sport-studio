@@ -1,13 +1,17 @@
 import { ref, toRaw } from "vue";
 import { useRouter } from "vue-router";
+import { departPlan } from "../../domain/depart";
 import { buildPlan } from "../../domain/player";
 import { stoppedEntry } from "../../domain/settle";
 import type { Day } from "../../domain/schema";
 import { appDeps, useAppStore } from "../stores/app";
 import { useSessionPlayer } from "./useSessionPlayer";
 
-/** `replaces` : séance prévue que la séance lancée remplace (imprévu). */
-type StartOpts = { replaces?: string };
+/**
+ * `replaces` : séance prévue que la séance lancée remplace (imprévu) ; `depart` : partie 2 du
+ * bilan de départ (`slug` = séance `depart`, plan = échauffement + tests manquants).
+ */
+type StartOpts = { replaces?: string; depart?: true };
 
 /**
  * « Commencer » depuis l'accueil ou l'aperçu : même séance en cours → on la reprend ; autre
@@ -32,14 +36,16 @@ export function useStartSession() {
     const bundle = store.bundle;
     if (!bundle) return;
     const week = store.currentWeek;
-    const plan = buildPlan({
-      bundle,
-      seance: slug,
-      day,
-      week,
-      adjustments: store.adjustments,
-      today: store.today,
-    });
+    const plan = opts.depart
+      ? departPlan({ bundle, entries: store.journal, day })
+      : buildPlan({
+          bundle,
+          seance: slug,
+          day,
+          week,
+          adjustments: store.adjustments,
+          today: store.today,
+        });
     if (plan.length === 0) return;
     await player.start({
       seance: slug,
@@ -48,6 +54,7 @@ export function useStartSession() {
       week,
       ...(week !== null && bundle.programme ? { programme: bundle.programme.slug } : {}),
       ...(opts.replaces !== undefined ? { replaces: opts.replaces } : {}),
+      ...(opts.depart ? { depart: true as const } : {}),
     });
     await router.push({ name: "player", params: { slug } });
   }

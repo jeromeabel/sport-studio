@@ -83,6 +83,8 @@ export function answerTest(a: {
   date: string;
   value: number | null;
   amount?: number;
+  /** Bilan de départ : « Je passe » est noté (`mode: "passe"`), pas laissé sans relevé. */
+  depart?: boolean;
   now: number;
 }): { event: PlayerEvent; write: ReleveEntry | null } {
   const { step, value, date } = a;
@@ -112,6 +114,8 @@ export function answerTest(a: {
     });
     return { event, write };
   }
+  if (a.depart)
+    return { event, write: releveEntry({ repere, date, value: 0, mode: "passe", now: at }) };
   if (answered === undefined || answered.value === null) return { event, write: null };
   if (before) return { event, write: { ...before, updatedAt: at } };
   const ours = current ?? releveEntry({ repere, date, value: answered.value, now: at });

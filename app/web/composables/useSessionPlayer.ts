@@ -33,6 +33,7 @@ export type SessionStart = {
   week: number | null;
   programme?: string;
   replaces?: string;
+  depart?: true;
 };
 
 const running = (s: PlayerState): boolean =>
@@ -143,6 +144,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
       week: a.week,
       ...(a.programme !== undefined ? { programme: a.programme } : {}),
       ...(a.replaces !== undefined ? { replaces: a.replaces } : {}),
+      ...(a.depart ? { depart: true as const } : {}),
       plan,
       state: createPlayer(plan, at),
       lastSeenAt: at,
@@ -200,6 +202,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
       date: row.date,
       value,
       ...(amount !== undefined && { amount }),
+      ...(row.depart && { depart: true }),
       now: at,
     });
     // Instantané : `before` vient du journal du store (proxy réactif), IndexedDB ne le clone pas.

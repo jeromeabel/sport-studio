@@ -62,6 +62,19 @@ describe("buildBundle", () => {
     expect(others.every((s) => !("daily" in s))).toBe(true);
   });
 
+  it("depart passe de la note au bundle", async () => {
+    const base = await load();
+    const studio = {
+      ...base,
+      seances: base.seances.map((s, i) => (i === 0 ? { ...s, depart: true as const } : s)),
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    const seances = parse(r.files, "seances.json") as { depart?: boolean }[];
+    expect(seances[0]?.depart).toBe(true);
+    expect(seances.slice(1).every((s) => !("depart" in s))).toBe(true);
+  });
+
   it("daily et quick ensemble : compilation refusée", async () => {
     const base = await load();
     const first = base.seances[0]!;
