@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Bundle } from "./bundle.ts";
+import { departMissing } from "./depart.ts";
 import { bilansOn, citedTests } from "./bilan-days.ts";
 import { isLive, type JournalEntry, type ReleveEntry, type ReleveMode } from "./journal.ts";
 import { markRemoved } from "./gestures.ts";
@@ -222,7 +223,8 @@ export const relevesOf = (entries: readonly JournalEntry[], slug: string): Relev
 
 /** Paliers atteints à la meilleure valeur connue : jamais repris. */
 function reachedCount(r: Repere, all: readonly ReleveEntry[]): number {
-  const releves = all.filter((e) => !isOldMeasure(r, e));
+  // Un relevé déclaré, inconnu ou passé donne le niveau, jamais un palier atteint (lot 18).
+  const releves = all.filter((e) => e.mode === undefined && !isOldMeasure(r, e));
   if (releves.length === 0) return 0;
   if (r.kind === "palier")
     return Math.min(r.paliers.length, Math.max(...releves.map((e) => e.value)));
@@ -355,6 +357,8 @@ export function weekTest(a: {
 }): RepereView | undefined {
   if (bilansOn({ bundle: a.bundle, entries: a.entries, date: a.today }).length > 0)
     return undefined;
+  // Tant que le bilan de départ manque, pas de test de la semaine (lot 18).
+  if (departMissing(a.bundle?.reperes ?? [], a.entries).length > 0) return undefined;
   const programme = a.bundle?.programme;
   const w = programme && programmeWeek(programme, a.today);
   const plan =

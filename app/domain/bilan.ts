@@ -167,7 +167,9 @@ export function bilanResult(a: {
       .filter((e) => !e.removed && e.date < a.date)
       .at(-1);
     const to = valueText(repere, answered.value);
-    if (!ref || isOldMeasure(repere, ref)) out.first.push({ slug, label, to });
+    // Une référence déclarée ou passée n'est pas un test : pas de comparaison (lot 18).
+    if (!ref || ref.mode !== undefined || isOldMeasure(repere, ref))
+      out.first.push({ slug, label, to });
     else if (ref.value === answered.value) out.same.push({ slug, label, to });
     else out.changed.push({ slug, label, from: valueText(repere, ref.value), to });
   }

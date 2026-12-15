@@ -551,3 +551,48 @@ describe("départ : depart, amount, debut, mode", () => {
     expect(e).toMatchObject({ amount: 10, mode: "declare" });
   });
 });
+
+describe("déclaré n'est jamais acquis (lot 18)", () => {
+  const declared = (repere: Repere, date: string, value: number): JournalEntry => ({
+    ...releveEntry({ repere, date, value, now: `${date}T10:00:00.000Z` }),
+    mode: "declare",
+  });
+  const decl = [declared(marche, "2026-11-02", 2)];
+
+  test("palier : reached 0, aucune date, aucun palier neuf", () => {
+    expect(repereView(marche, decl, "2026-11-03").reached).toBe(0);
+    expect(palierDates(marche, relevesOf(decl, "marche"))).toEqual([undefined, undefined]);
+    expect(newPalier(marche, decl, decl[0]!.id)).toBeNull();
+  });
+
+  test("un test guidé ensuite compte", () => {
+    const j = [...decl, at(marche, "2026-11-09", 1)];
+    expect(repereView(marche, j, "2026-11-10").reached).toBe(1);
+  });
+});
+
+describe("test de la semaine et départ manquant (lot 18)", () => {
+  const dep = make("dep", { kind: "nombre", paliers: [5], depart: true });
+  const bundle = { ...bundleFixture, reperes: [dep, pompes] };
+  const pick = (entries: JournalEntry[]) =>
+    weekTest({ bundle, entries, today: "2026-11-02" })?.repere.slug ?? null;
+
+  test("départ sans relevé : pas de test", () => {
+    expect(pick([])).toBeNull();
+  });
+
+  test("départ relevé, même passé : comportement d'avant", () => {
+    const passe = { ...at(dep, "2026-11-01", 0), mode: "passe" } as JournalEntry;
+    expect(pick([passe])).toBe("pompes");
+  });
+
+  test("sans repère depart : inchangé", () => {
+    expect(
+      weekTest({
+        bundle: { ...bundleFixture, reperes: [pompes] },
+        entries: [],
+        today: "2026-11-02",
+      })?.repere.slug,
+    ).toBe("pompes");
+  });
+});

@@ -450,6 +450,16 @@ describe("bilanResult", () => {
     expect(r.changed).toEqual([]);
   });
 
+  it("référence déclarée ou passée : première fois, jamais « de … à … »", () => {
+    for (const mode of ["declare", "inconnu", "passe"]) {
+      const r = run({ t1: { before: null, value: 1 } }, [
+        before(planche, "2026-11-16", 3, { mode }),
+      ]);
+      expect(r.first).toHaveLength(1);
+      expect(r.changed).toEqual([]);
+    }
+  });
+
   it("« Pas encore » est un palier comme un autre", () => {
     const r = run({ t1: { before: null, value: 0 } }, [before(planche, "2026-11-16", 2)]);
     expect(r.changed[0]).toMatchObject({ from: "Pieds", to: "Pas encore" });
