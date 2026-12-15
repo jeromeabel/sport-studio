@@ -85,10 +85,14 @@ export function previewSeance(
         const dose = resolved ? resolved.doses[seance.slug]?.[step.id] : step.dose;
         const exo = step.slug ? studio.exercises.find((e) => e.slug === step.slug) : undefined;
         const posture = exo ? postureUrl(errors, exo) : undefined;
+        const repere = step.repere
+          ? studio.reperes?.find((r) => r.slug === step.repere)
+          : undefined;
         plan.push({
           step,
           phase: phase.title,
           ...(exo ? { exo: bundleExo(exo, posture !== undefined) } : {}),
+          ...(repere ? { repere } : {}),
           ...(dose ? { dose } : {}),
           adjusted: false,
           caution: step.status === "caution",
@@ -96,7 +100,7 @@ export function previewSeance(
         });
         return {
           id: step.id,
-          label: step.label,
+          label: step.label || repere?.label || "",
           dose: doseText({ detail: step.detail, dose, base: step.dose, adjusted: false }),
           caution: step.status === "caution",
           ...(step.slug ? { exo: step.slug } : {}),

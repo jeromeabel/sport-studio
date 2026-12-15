@@ -1,5 +1,6 @@
 import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
 import { variantIssues } from "./variant.ts";
+import { bilanIssues } from "./bilan.ts";
 import { RepereFrontmatter, type Repere } from "./reperes.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
@@ -185,7 +186,10 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   }
 
   const known = new Set(studio.exercises.map((e) => e.slug));
+  const testMap = new Map((studio.reperes ?? []).map((r) => [r.slug, r]));
   for (const s of studio.seances) {
+    for (const issue of bilanIssues(s, testMap))
+      errors.push(`data/seances/${s.slug}.md : ${issue}`);
     for (const phase of s.phases) {
       for (const step of phase.steps) {
         if (step.slug !== undefined && !known.has(step.slug) && !unreadable.has(step.slug)) {

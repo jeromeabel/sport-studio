@@ -543,3 +543,27 @@ describe("proposition de programme", () => {
     expect(KIND_LABELS.programme).toBe("programme");
   });
 });
+
+describe("checkRefIssues : séance de bilan", () => {
+  const studio = { exercises: [], seances: [], reperes: [{ slug: "planche", kind: "nombre" }] };
+  const bilan = (steps: object[]) =>
+    SeanceProposition.parse({
+      kind: "seance",
+      date: "2026-12-07",
+      status: "open",
+      summary: "s",
+      slug: "bilan",
+      seance: { title: "Bilan", phases: [{ title: "Tout", steps }] },
+      sources: [],
+    });
+  const check = (steps: object[]) => checkRefIssues(bilan(steps), studio as unknown as Studio);
+  const warm = { id: "echauf-1", label: "Marche" };
+  const test = (id: string, repere = "planche") => ({ id, repere, label: "Test" });
+
+  it("valide : rien", () => expect(check([warm, test("test-1")])).toEqual([]));
+  it("test inconnu, double, avant l'échauffement", () => {
+    expect(check([warm, test("test-1", "nope")])[0]!.message).toContain("introuvable");
+    expect(check([warm, test("test-1"), test("test-2")])[0]!.message).toContain("deux fois");
+    expect(check([test("test-1"), warm])[0]!.message).toContain("échauffement");
+  });
+});

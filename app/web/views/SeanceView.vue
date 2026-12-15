@@ -12,7 +12,13 @@ import { isSessionActive } from "../../domain/home";
 import type { SeanceEntry } from "../../domain/journal";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
-import { buildPlan, planEquipment, planPlace, type PlanStep } from "../../domain/player";
+import {
+  buildPlan,
+  planEquipment,
+  planPlace,
+  repereImage,
+  type PlanStep,
+} from "../../domain/player";
 import { isActivityId, type Day, type Dose } from "../../domain/schema";
 import { offersAlreadyDone, seanceFacts } from "../../domain/seance-facts";
 import { dayOf, effectiveItems, principalItem, programmeWeek, weekAt } from "../../domain/week";
@@ -72,7 +78,8 @@ const cover = computed(() => (seance.value ? seanceCover(seance.value) : null));
 const facts = computed(() =>
   seanceFacts({
     minutes: seance.value?.minutes,
-    steps: plan.value.length,
+    steps: plan.value.filter((p) => !p.step.repere).length,
+    tests: plan.value.filter((p) => p.step.repere).length,
     equipment: planEquipment(plan.value),
   }),
 );
@@ -143,7 +150,9 @@ const plannedThere = computed(() =>
 );
 const { isFavorite, toggle } = useFavorites();
 /** Une posture au moins dans la séance : toutes les rangées gardent la place de la vignette. */
-const reserveImage = computed(() => plan.value.some((p) => p.exo?.postures[0] !== undefined));
+const reserveImage = computed(() =>
+  plan.value.some((p) => p.exo?.postures[0] !== undefined || repereImage(p.repere) !== undefined),
+);
 
 const gestureCtx = () => ({
   date: date.value,

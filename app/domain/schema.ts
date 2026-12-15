@@ -184,6 +184,8 @@ export const Step = z
       .string()
       .regex(/^[a-z0-9-]{3,}$/, "identifiant invalide (a-z, 0-9, -, 3 caractères min.)"),
     slug: z.string().optional(),
+    /** Étape qui vise un test (slug d'un repère), exclusive avec `slug` (lot 17b). */
+    repere: z.string().min(1).optional(),
     label: z.string(),
     detail: z.string().optional(),
     dose: Dose.optional(),
@@ -230,6 +232,13 @@ export const SeanceFrontmatter = z
           });
         }
         seen.add(step.id);
+        if (step.repere !== undefined && step.slug !== undefined) {
+          ctx.addIssue({
+            code: "custom",
+            message: `étape ${step.id} : « slug » et « repere » ne vont pas ensemble`,
+            path: ["phases", pi, "steps", si, "repere"],
+          });
+        }
       }),
     );
   });

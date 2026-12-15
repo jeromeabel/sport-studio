@@ -43,6 +43,7 @@ const copyDose = (d: Dose): Dose =>
 function cleanStep(st: Step): Step {
   const out: Step = { id: st.id, label: st.label };
   if (st.slug) out.slug = st.slug;
+  if (st.repere) out.repere = st.repere;
   if (st.detail) out.detail = st.detail;
   if (st.dose) out.dose = copyDose(st.dose);
   if (st.days?.length) out.days = sortDays(st.days);

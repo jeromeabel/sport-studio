@@ -294,3 +294,16 @@ describe("SeanceFrontmatter : type et variantOf", () => {
     ).toBe(false);
   });
 });
+
+describe("étape qui vise un test", () => {
+  it("accepte repere seul", () => {
+    expect(SeanceFrontmatter.safeParse(seance([step("abc123", { repere: "t" })])).success).toBe(
+      true,
+    );
+  });
+  it("refuse slug et repere ensemble", () => {
+    const r = SeanceFrontmatter.safeParse(seance([step("abc123", { repere: "t", slug: "x" })]));
+    expect(r.success).toBe(false);
+    expect(messages(r)).toContain("ne vont pas ensemble");
+  });
+});

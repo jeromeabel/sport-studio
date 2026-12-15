@@ -141,6 +141,7 @@ export async function coachCheckLines(
   }
   const savoir = await loadSavoirErrors(root);
   const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
+  const seances = errors.filter((e) => e.startsWith("data/seances/"));
   const { errors: objectifs, state } = await loadObjectifs(root);
   const reperes = [
     ...errors.filter((e) => e.startsWith("data/reperes/")),
@@ -149,8 +150,16 @@ export async function coachCheckLines(
       ? []
       : unknownObjectifs(studio.reperes ?? [], state?.map((o) => o.id) ?? [])),
   ];
-  lines.push(...savoir, ...objectifs, ...reperes, ...conseils, ...conseilWarnings(studio));
-  errorCount += savoir.length + objectifs.length + reperes.length + conseils.length;
+  lines.push(
+    ...savoir,
+    ...objectifs,
+    ...reperes,
+    ...seances,
+    ...conseils,
+    ...conseilWarnings(studio),
+  );
+  errorCount +=
+    savoir.length + objectifs.length + reperes.length + seances.length + conseils.length;
   lines.push(`${count} proposition(s), ${errorCount} erreur(s)`);
   return { lines, errorCount };
 }

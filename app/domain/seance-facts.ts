@@ -2,7 +2,11 @@ import { EQUIPMENT_LABELS } from "./kit.ts";
 import { EQUIPMENT, type Equipment } from "./schema.ts";
 
 /** Une tuile de la fiche séance : valeur en gras, libellé court dessous. */
-export type SeanceFact = { id: "duree" | "exercices" | "materiel"; value: string; label: string };
+export type SeanceFact = {
+  id: "duree" | "exercices" | "tests" | "materiel";
+  value: string;
+  label: string;
+};
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -13,7 +17,9 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
  */
 export function seanceFacts(a: {
   minutes?: number | undefined;
+  /** Étapes qui ne sont pas des tests. */
   steps: number;
+  tests?: number;
   equipment: Equipment[];
 }): SeanceFact[] {
   const out: SeanceFact[] = [];
@@ -23,6 +29,12 @@ export function seanceFacts(a: {
       id: "exercices",
       value: String(a.steps),
       label: a.steps > 1 ? "Exercices" : "Exercice",
+    });
+  if (a.tests)
+    out.push({
+      id: "tests",
+      value: String(a.tests),
+      label: a.tests > 1 ? "Tests" : "Test",
     });
   const kit = EQUIPMENT.filter((e) => a.equipment.includes(e));
   const first = kit[0];

@@ -1,6 +1,7 @@
 import type { Bundle } from "./bundle.ts";
 import { effectiveDose, pickAdjustment, plannedDose, type Adjustment } from "./dose-view.ts";
 import { low, type Pain, type SeanceEntry, type SkipReason, type StepLog } from "./journal.ts";
+import type { Repere } from "./reperes.ts";
 import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema.ts";
 
 /** Temps de mise en place avant un tenu, et entre deux tenus sans repos. */
@@ -77,6 +78,8 @@ export type PlanStep = {
   step: Step;
   phase: string;
   exo?: Bundle["exos"][number];
+  /** Test visé par l'étape (lot 17b) ; absent si l'étape n'en vise pas ou si le bundle ne l'a plus. */
+  repere?: Repere;
   dose?: Dose;
   adjusted: boolean;
   caution: boolean;
@@ -114,10 +117,15 @@ export function buildPlan(a: {
         );
         const exo =
           step.slug === undefined ? undefined : a.bundle.exos.find((e) => e.slug === step.slug);
+        const repere =
+          step.repere === undefined
+            ? undefined
+            : a.bundle.reperes?.find((r) => r.slug === step.repere);
         return {
           step,
           phase: phase.title,
           ...(exo ? { exo } : {}),
+          ...(repere ? { repere } : {}),
           ...(dose ? { dose } : {}),
           adjusted,
           caution: step.status === "caution",
@@ -126,6 +134,14 @@ export function buildPlan(a: {
       }),
   );
 }
+
+/** Nom affiché d'une étape : son `label`, sinon le libellé du test visé. */
+export const stepName = (p: Pick<PlanStep, "step" | "repere">): string =>
+  p.step.label || p.repere?.label || "";
+
+/** Première image du test (vignette d'une étape qui le vise). */
+export const repereImage = (r: Repere | undefined): string | undefined =>
+  r?.images?.find((i): i is string => i !== null);
 
 /** Matériel de la séance : union sans doublon, dans l'ordre de EQUIPMENT. */
 export function planEquipment(plan: PlanStep[]): Equipment[] {

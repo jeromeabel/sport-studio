@@ -41,3 +41,21 @@ test("sans reserveImage et sans posture : pas d'emplacement", () => {
   const w = mount(StepCard, { props: { item } });
   expect(w.find("[data-testid=posture-slot]").exists()).toBe(false);
 });
+
+test("étape qui vise un test : nom du test, « Test » à la place de la dose, lien vers sa fiche", () => {
+  const test1: PlanStep = {
+    step: { id: "test-1", repere: "planche", label: "" },
+    phase: "Force",
+    repere: { slug: "planche", kind: "nombre", label: "Planche", paliers: [10] } as never,
+    adjusted: false,
+    caution: false,
+    segments: [],
+  };
+  const w = mount(StepCard, {
+    props: { item: test1, adjustable: true },
+    global: { stubs: { RouterLink: { template: "<a data-testid='step-test'><slot /></a>" } } },
+  });
+  expect(w.get("[data-testid=step-test]").text()).toBe("Planche");
+  expect(w.text()).toContain("Test");
+  expect(w.find("[data-testid=adjust]").exists()).toBe(false);
+});

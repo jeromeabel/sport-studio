@@ -1,5 +1,6 @@
 import type { Bundle } from "./bundle.ts";
 import { doseText, effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
+import { repereImage } from "./player.ts";
 import { addWeeks } from "./programme.ts";
 import { DAY_NAMES } from "./home.ts";
 import { DAYS, type Activity, type Day, type SeanceType } from "./schema.ts";
@@ -11,6 +12,9 @@ import {
   weekDates,
   type BundleProgramme,
 } from "./week.ts";
+
+/** Place pour écrire le résultat d'un test sur la feuille. */
+export const TEST_BLANK = "Résultat : ____________";
 
 export type SheetStep = {
   id: string;
@@ -82,13 +86,16 @@ function buildSheet(
           );
           const { dose, adjusted } = effectiveDose(plannedDose(bundle, s.slug, st.id, week), adj);
           const exo = st.slug ? bundle.exos.find((e) => e.slug === st.slug) : undefined;
+          const test = st.repere ? bundle.reperes?.find((r) => r.slug === st.repere) : undefined;
           const followsSeance =
             !st.days || (planned.length > 0 && planned.every((d) => st.days!.includes(d)));
           return {
             id: st.id,
-            label: st.label,
-            text: doseText({ detail: st.detail, dose, base: st.dose, adjusted }),
-            image: exo?.postures[0]?.image ?? null,
+            label: st.label || test?.label || "",
+            text: test
+              ? TEST_BLANK
+              : doseText({ detail: st.detail, dose, base: st.dose, adjusted }),
+            image: exo?.postures[0]?.image ?? repereImage(test) ?? null,
             days: followsSeance ? [] : (st.days ?? []),
             caution: st.status === "caution",
           };

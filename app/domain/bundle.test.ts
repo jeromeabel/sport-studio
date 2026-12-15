@@ -366,3 +366,27 @@ describe("images des tests", () => {
     ]);
   });
 });
+
+describe("étape qui vise un test", () => {
+  it("repere survit à la compilation et à la relecture du bundle", () => {
+    const { studio, errors } = checkStudio({
+      notes: [
+        {
+          path: "data/reperes/t.md",
+          text: "---\nlabel: Mon test\nkind: nombre\npaliers: [5]\n---\n",
+        },
+        {
+          path: "data/seances/bilan.md",
+          text: "---\ntitle: Bilan\nphases:\n  - title: Tout\n    steps:\n      - { id: echauf-1, label: Marche }\n      - { id: test-1, repere: t, label: Mon test }\n---\n",
+        },
+      ],
+      images: new Set(),
+    });
+    expect(errors).toEqual([]);
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    expect(r.errors).toEqual([]);
+    const seances = parse(r.files, "seances.json") as { phases: { steps: object[] }[] }[];
+    expect(seances[0]!.phases[0]!.steps[1]).toMatchObject({ id: "test-1", repere: "t" });
+    expect(BundleSchema.safeParse({ ...bundleFixture, seances }).success).toBe(true);
+  });
+});

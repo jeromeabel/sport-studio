@@ -148,6 +148,20 @@ describe("coachCheckLines", () => {
   });
 });
 
+describe("séance de bilan", () => {
+  it("test inconnu dans une séance : erreur comptée", async () => {
+    await writeFile(
+      join(root, "data/seances/bilan.md"),
+      "---\ntitle: Bilan\nphases:\n  - title: Tout\n    steps:\n      - { id: echauf-1, label: Marche }\n      - { id: test-1, repere: nope, label: Test }\n---\n",
+    );
+    const { lines, errorCount } = await coachCheckLines(root, []);
+    expect(lines.some((l) => l.startsWith("data/seances/bilan.md") && l.includes("nope"))).toBe(
+      true,
+    );
+    expect(errorCount).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe("repères", () => {
   it("objectif inconnu ou note invalide : erreurs comptées", async () => {
     await mkdir(join(root, "data/reperes"), { recursive: true });

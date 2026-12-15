@@ -76,6 +76,16 @@ describe("seancePayload", () => {
     expect(data.phases[0].steps[1].days).toEqual(["lun", "jeu"]);
   });
 
+  test("une étape qui vise un test garde repere", () => {
+    const f = form();
+    f.phases[0].steps[1] = { id: "c3d4", label: "Test", repere: "planche-test" };
+    expect(seancePayload(f).data.phases[0].steps[1]).toEqual({
+      id: "c3d4",
+      label: "Test",
+      repere: "planche-test",
+    });
+  });
+
   test("type et variantOf écrits, absents si vides ou indéfinis", () => {
     expect("type" in seancePayload(form()).data).toBe(false);
     expect("variantOf" in seancePayload(form()).data).toBe(false);

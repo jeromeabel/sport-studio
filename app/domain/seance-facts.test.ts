@@ -36,3 +36,13 @@ describe("offersAlreadyDone", () => {
     expect(offersAlreadyDone(no)).toBe(false);
   });
 });
+
+test("tests comptés à part, après les exercices", () => {
+  expect(seanceFacts({ steps: 3, tests: 2, equipment: [] })).toEqual([
+    { id: "exercices", value: "3", label: "Exercices" },
+    { id: "tests", value: "2", label: "Tests" },
+  ]);
+  expect(seanceFacts({ steps: 0, tests: 1, equipment: [] })).toEqual([
+    { id: "tests", value: "1", label: "Test" },
+  ]);
+});

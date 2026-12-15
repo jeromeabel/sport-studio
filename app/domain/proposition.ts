@@ -1,3 +1,4 @@
+import { bilanIssues } from "./bilan.ts";
 import { z } from "zod";
 import { ConseilAnchor, ConseilText, flaggedStep, slug } from "./conseil.ts";
 import { deepEqualDose } from "./dose-view.ts";
@@ -285,6 +286,11 @@ export function checkRefIssues(p: Proposition, studio: Studio): RefIssue[] {
         }
       }
     }
+    errors.push(
+      ...bilanIssues(p.seance, new Map((studio.reperes ?? []).map((r) => [r.slug, r]))).map(
+        (message) => ({ message }),
+      ),
+    );
     if (p.variantOf !== undefined) {
       const base = studio.seances.find((s) => s.slug === p.variantOf);
       if (p.slug === p.variantOf) {

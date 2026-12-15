@@ -65,6 +65,7 @@ const marks = computed(() => [
 const subline = computed(() => {
   const detail = props.step.detail ?? "";
   if (props.step.slug) return detail;
+  if (props.step.repere) return `Test : ${props.step.repere}`;
   return detail ? `Texte seul · ${detail}` : "Texte seul";
 });
 
@@ -95,7 +96,9 @@ const mark = "rounded-sm border border-border px-1.5 text-xs font-medium text-mu
     <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto_2.5rem] items-center gap-3">
       <span
         class="flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface text-muted-foreground"
-        :title="step.slug ? (posture ? undefined : 'Sans image') : 'Texte seul'"
+        :title="
+          step.slug ? (posture ? undefined : 'Sans image') : step.repere ? 'Test' : 'Texte seul'
+        "
       >
         <img v-if="posture" :src="posture" alt="" class="size-full object-contain" />
         <ImageOff v-else-if="step.slug" class="size-5" aria-hidden="true" />
@@ -221,6 +224,7 @@ const mark = "rounded-sm border border-border px-1.5 text-xs font-medium text-mu
           {{ exercise.name }}
         </button>
         <span v-else-if="step.slug">« {{ step.slug }} » introuvable dans les exercices</span>
+        <span v-else-if="step.repere">test « {{ step.repere }} »</span>
         <span v-else>texte seul</span>
         <span data-field="id" class="text-muted-foreground" title="Identifiant stable">
           id {{ step.id }}

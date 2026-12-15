@@ -8,6 +8,7 @@ import {
   pickColumns,
   stripMarkdown,
   PRINT_SAFETY,
+  TEST_BLANK,
   blockWeeks,
   daySheets,
   monthGrid,
@@ -56,6 +57,34 @@ describe("seanceSheets", () => {
     expect(s[0]!.days).toEqual(["lun"]);
     expect(s[1]!.image).toBeNull();
     expect(s[1]!.days).toEqual([]);
+  });
+  test("étape qui vise un test : libellé, image du test, place pour écrire le résultat", () => {
+    const b = {
+      ...bundle,
+      reperes: [
+        {
+          slug: "t",
+          kind: "nombre",
+          label: "Mon test",
+          paliers: [5],
+          images: [null, "postures/t.png"],
+        },
+      ],
+      seances: [
+        {
+          slug: "bilan",
+          title: "Bilan",
+          phases: [{ title: "Tout", steps: [{ id: "test-1", repere: "t", label: "" }] }],
+        },
+      ],
+    } as unknown as Bundle;
+    expect(seanceSheets(b, null, [])[0]!.phases[0]!.steps).toEqual([
+      expect.objectContaining({
+        label: "Mon test",
+        text: TEST_BLANK,
+        image: "postures/t.png",
+      }),
+    ]);
   });
   test("séance toute en pause : fiche présente, sans phase", () => {
     const b: Bundle = {

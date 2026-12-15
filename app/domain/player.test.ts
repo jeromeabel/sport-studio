@@ -15,6 +15,7 @@ import {
   planPlace,
   reducePlayer,
   remainingSeconds,
+  stepName,
   toSeanceEntry,
   type PlanStep,
   type PlayerEvent,
@@ -146,6 +147,42 @@ describe("buildPlan", () => {
     expect(plan[1]!.exo?.slug).toBe("pompe");
     expect(plan.map((p) => p.phase)).toEqual(["Échauffement", "Corps", "Retour au calme"]);
     expect(plan[2]!.segments).toEqual(buildSegments({ hold: 30, side: true }));
+  });
+
+  test("étape qui vise un test : test joint, sans dose ; test absent du bundle : étape ordinaire", () => {
+    const repere = { slug: "t", kind: "nombre", label: "Mon test", paliers: [5] };
+    const seance = {
+      slug: "bilan",
+      title: "Bilan",
+      phases: [
+        {
+          title: "Tout",
+          steps: [
+            { id: "echauf-1", label: "Marche" },
+            { id: "test-1", repere: "t", label: "" },
+          ],
+        },
+      ],
+    };
+    const b = {
+      ...bundle,
+      seances: [...bundle.seances, seance],
+      reperes: [repere],
+    } as unknown as typeof bundle;
+    const plan = buildPlan({ bundle: b, seance: "bilan", day: "lun", week: null, adjustments: [] });
+    expect(plan[0]!.repere).toBeUndefined();
+    expect(plan[1]!.repere?.slug).toBe("t");
+    expect(plan[1]!.dose).toBeUndefined();
+    expect(stepName(plan[1]!)).toBe("Mon test");
+    const bare = buildPlan({
+      bundle: { ...b, reperes: undefined },
+      seance: "bilan",
+      day: "lun",
+      week: null,
+      adjustments: [],
+    });
+    expect(bare[1]!.repere).toBeUndefined();
+    expect(bare[1]!.segments).toEqual(buildSegments(undefined));
   });
 
   test("aucune étape visible → []", () => {

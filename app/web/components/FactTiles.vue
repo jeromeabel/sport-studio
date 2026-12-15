@@ -6,12 +6,12 @@ defineProps<{ facts: SeanceFact[] }>();
 </script>
 
 <template>
-  <!-- Deux faits : deux colonnes, jamais de troisième colonne vide. -->
+  <!-- Deux ou quatre faits : deux colonnes, jamais de colonne vide. -->
   <dl
     v-if="facts.length > 0"
     data-testid="facts"
     class="grid gap-2"
-    :class="facts.length === 2 ? 'grid-cols-2' : 'grid-cols-3'"
+    :class="facts.length === 2 || facts.length === 4 ? 'grid-cols-2' : 'grid-cols-3'"
   >
     <div
       v-for="f in facts"

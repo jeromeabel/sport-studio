@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { TriangleAlert } from "@lucide/vue";
 import { formatKit } from "../../domain/kit";
-import type { PlanStep } from "../../domain/player";
+import { repereImage, stepName, type PlanStep } from "../../domain/player";
 import { Button } from "@/components/ui/button";
 import DoseText from "./DoseText.vue";
 import ExoThumb from "./ExoThumb.vue";
@@ -19,6 +19,7 @@ const props = defineProps<{
 const emit = defineEmits<{ adjust: [] }>();
 
 const posture = computed(() => props.item.exo?.postures[0]);
+const testImage = computed(() => repereImage(props.item.repere));
 const kit = computed(() =>
   props.item.exo ? formatKit(props.item.exo.equipment, props.item.exo.place) : "",
 );
@@ -27,15 +28,26 @@ const kit = computed(() =>
 <template>
   <li class="flex min-h-16 items-start gap-3 py-3" data-testid="step">
     <ExoThumb
-      v-if="posture || postureUrl || reserveImage"
-      :image="posture?.image"
+      v-if="posture || testImage || postureUrl || reserveImage"
+      :image="posture?.image ?? testImage"
       :url="postureUrl"
       :alt="posture?.label"
       :type="item.exo?.type"
     />
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <p class="text-lg font-medium">{{ item.step.label }}</p>
-      <p class="text-muted-foreground first-letter:uppercase">
+      <p class="text-lg font-medium">
+        <RouterLink
+          v-if="item.repere"
+          :to="{ name: 'test', params: { slug: item.repere.slug } }"
+          class="underline-offset-4 hover:underline"
+          data-testid="step-test"
+        >
+          {{ stepName(item) }}
+        </RouterLink>
+        <template v-else>{{ stepName(item) }}</template>
+      </p>
+      <p v-if="item.repere" class="text-muted-foreground">Test</p>
+      <p v-else class="text-muted-foreground first-letter:uppercase">
         <DoseText
           :detail="item.step.detail"
           :dose="item.dose"

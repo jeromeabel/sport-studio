@@ -294,3 +294,29 @@ describe("images des tests", () => {
     expect(testsUsing(studio, "pont")).toEqual([]);
   });
 });
+
+describe("checkStudio : séance de bilan", () => {
+  const test = (status = "") => `---\nlabel: Planche\nkind: nombre\npaliers: [10]\n${status}---\n`;
+  const bilan = (...steps: string[]) =>
+    `---\ntitle: Bilan\nphases:\n  - title: Tout\n    steps:\n${steps.map((s) => `      - { ${s} }`).join("\n")}\n---\n`;
+  const warm = "id: echauf-1, label: Marche";
+  const t = (id: string, slug = "planche") => `id: ${id}, repere: ${slug}, label: Test`;
+  const errorsOf = (text: string, reperes = test()) =>
+    checkStudio(
+      withNote(withNote(base(), "data/reperes/planche.md", reperes), "data/seances/bilan.md", text),
+    ).errors;
+
+  it("bilan valide : aucune erreur", () => {
+    expect(errorsOf(bilan(warm, t("test-1")))).toEqual([]);
+  });
+  it("test inconnu, en pause, cité deux fois, avant l'échauffement", () => {
+    expect(errorsOf(bilan(warm, t("test-1", "nope")))[0]).toContain("« nope » introuvable");
+    expect(errorsOf(bilan(warm, t("test-1")), test("status: paused\n"))[0]).toContain("en pause");
+    expect(errorsOf(bilan(warm, t("test-1"), t("test-2")))[0]).toContain("deux fois");
+    expect(errorsOf(bilan(t("test-1"), warm))[0]).toContain("échauffement");
+  });
+  it("slug et repere ensemble : séance illisible", () => {
+    const errors = errorsOf(bilan(`${warm}, slug: planche, repere: planche`));
+    expect(errors.some((e) => e.startsWith("data/seances/bilan.md"))).toBe(true);
+  });
+});
