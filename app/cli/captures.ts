@@ -723,7 +723,9 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
         if (name === "chiffre") boxes[name].font = parseFloat(getComputedStyle(el).fontSize);
       }
       let vignettes = 0;
-      for (const el of document.querySelectorAll<HTMLElement>("[data-testid=palier-tile]")) {
+      for (const el of document.querySelectorAll<HTMLElement>(
+        "[data-testid=palier-tile], [data-testid=ladder-row]",
+      )) {
         const r = el.getBoundingClientRect();
         if (r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none") vignettes++;
       }

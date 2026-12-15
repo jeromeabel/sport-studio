@@ -83,3 +83,10 @@ describe("échelle des versions", () => {
     expect(w.find("[data-testid=ladder-fold]").exists()).toBe(false);
   });
 });
+
+describe("zone mesurée", () => {
+  test("le conteneur de l'échelle est la zone image", async () => {
+    await show(4, null);
+    expect(w.get("[data-testid=ladder]").attributes("data-stable")).toBe("image");
+  });
+});
