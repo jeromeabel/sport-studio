@@ -14,6 +14,7 @@ import {
   MOVEMENTS,
   Muscles,
   PLACES,
+  ProgrammeTest,
   SEANCE_TYPES,
   Step,
 } from "./schema.ts";
@@ -87,6 +88,7 @@ const BundleProgramme = z.object({
   weeks: z.number().int().min(1),
   goal: z.string(),
   rules: z.array(z.object({ title: z.string(), items: z.array(z.string()) })),
+  tests: z.array(ProgrammeTest).optional(),
   schedule: z
     .array(
       z.object({
@@ -189,6 +191,7 @@ export function buildBundle(
           weeks: active.weeks,
           goal: active.goal,
           rules: active.rules,
+          ...(active.tests ? { tests: active.tests } : {}),
           schedule: resolved.weeks,
         }
       : null;

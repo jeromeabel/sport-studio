@@ -174,6 +174,24 @@ describe("blocs", () => {
     expect(withTotalWeeks(p).weeks).toBe(4);
   });
 
+  it("withTotalWeeks laisse tomber les tests des semaines retirées", () => {
+    const p = {
+      ...twoBlocks(),
+      tests: [
+        { week: 1, day: "lun" as const, repere: "a" },
+        { week: 4, day: "lun" as const, repere: "a" },
+      ],
+    };
+    const cut = withTotalWeeks({ ...p, blocks: p.blocks.slice(0, 1) });
+    expect(cut.tests).toEqual([p.tests[0]]);
+    const all = withTotalWeeks({ ...p, blocks: [{ ...p.blocks[0]!, weeks: 1 }] });
+    expect(all.tests).toEqual([p.tests[0]]);
+    expect(
+      withTotalWeeks({ ...p, tests: [p.tests[1]!], blocks: [p.blocks[0]!] }),
+    ).not.toHaveProperty("tests");
+    expect(withTotalWeeks(p).tests).toEqual(p.tests);
+  });
+
   it("addBlock copie la semaine type du dernier bloc", () => {
     const p = twoBlocks();
     const next = addBlock(p);

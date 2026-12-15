@@ -128,6 +128,32 @@ describe("ProgrammeFrontmatter", () => {
   it("refuse une date impossible", () => {
     expect(ProgrammeFrontmatter.safeParse(programme({ start: "2026-02-30" })).success).toBe(false);
   });
+  describe("tests prévus", () => {
+    const t = (week: number, day: string, repere = "a") => ({ week, day, repere });
+    const parse = (tests: unknown[]) => ProgrammeFrontmatter.safeParse({ ...programme(), tests });
+    it("accepte deux tests par semaine", () => {
+      expect(parse([t(1, "lun"), t(1, "jeu"), t(4, "lun")]).success).toBe(true);
+    });
+    it("refuse trois tests la même semaine", () => {
+      const r = parse([t(1, "lun"), t(1, "mar"), t(1, "jeu")]);
+      expect(r.success).toBe(false);
+      expect(messages(r)).toContain("au plus deux tests par semaine");
+    });
+    it("refuse deux tests le même jour", () => {
+      const r = parse([t(2, "lun", "a"), t(2, "lun", "b")]);
+      expect(r.success).toBe(false);
+      expect(messages(r)).toContain("un seul test par jour");
+    });
+    it("refuse une semaine après la fin", () => {
+      const r = parse([t(5, "lun")]);
+      expect(r.success).toBe(false);
+      expect(messages(r)).toContain("après la fin");
+    });
+    it("refuse une liste vide et un champ inconnu", () => {
+      expect(parse([]).success).toBe(false);
+      expect(parse([{ ...t(1, "lun"), x: 1 }]).success).toBe(false);
+    });
+  });
   it("refuse deux main le même jour", () => {
     const day = {
       items: [

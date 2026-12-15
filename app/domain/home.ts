@@ -39,6 +39,11 @@ export function dayMonth(date: string): string {
   return `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]?.[1] ?? ""}`;
 }
 
+/** « Samedi 2 janvier ». */
+export function fullDay(date: string): string {
+  return `${DAY_NAMES[dayOf(date)]} ${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]?.[0] ?? ""}`;
+}
+
 /** « mar. 15 déc. » (jour abrégé, numéro, mois abrégé). */
 export function shortDate(date: string): string {
   const day = DAY_NAMES[dayOf(date)].slice(0, 3).toLowerCase();

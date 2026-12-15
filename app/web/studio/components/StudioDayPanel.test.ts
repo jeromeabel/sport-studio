@@ -27,6 +27,7 @@ const model: DayPanelModel = {
   },
   optionals: [{ index: 1, label: "Pause bureau" }],
   note: "Doucement",
+  tests: [],
 };
 
 const mountPanel = (m: DayPanelModel = model) =>
@@ -98,6 +99,12 @@ describe("StudioDayPanel", () => {
       [{ seance: "bureau" }],
       [{ activity: "marche", label: "Marche" }],
     ]);
+  });
+
+  test("tests prévus : section lue seulement quand il y en a", () => {
+    expect(mountPanel().find("[data-testid=day-tests]").exists()).toBe(false);
+    const w = mountPanel({ ...model, tests: ["pompes"] });
+    expect(w.find("[data-testid=day-tests]").text()).toContain("pompes");
   });
 
   test("jour sans clé : « Rien de prévu » et « Choisir une séance »", async () => {

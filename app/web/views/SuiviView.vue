@@ -8,9 +8,10 @@ import ViewHeader from "@/components/ViewHeader.vue";
 import WeekCap from "@/components/WeekCap.vue";
 import { calendarMonth, type CalDay, type MarkSubject } from "../../domain/calendar";
 import { heldMonth, heldMonthText, heldWeek } from "../../domain/held";
-import { DAY_NAMES } from "../../domain/home";
+import { DAY_NAMES, fullDay } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
 import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
+import { nextBilan } from "../../domain/bilan";
 import { weekTest } from "../../domain/reperes";
 import { DAYS } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
@@ -73,7 +74,10 @@ const monthText = computed(() =>
 /** « Cette semaine : <test> » quand un test est à faire ; sinon la rangée n'a pas de ligne. */
 const testSub = computed(() => {
   const t = weekTest({ bundle: store.bundle, entries: store.journal, today: today.value });
-  return t ? `Cette semaine : ${t.repere.label}` : undefined;
+  if (t) return `Cette semaine : ${t.repere.label}`;
+  const b = nextBilan({ bundle: store.bundle, entries: store.journal, today: today.value });
+  if (!b) return undefined;
+  return `Prochain bilan : ${b.date === today.value ? "aujourd'hui" : fullDay(b.date).toLowerCase()}`;
 });
 
 const iconOf = (s: MarkSubject | null) =>

@@ -9,9 +9,12 @@ export type CarryPlan =
 
 const asProgramme = (p: ProgrammeFrontmatter): Programme => ({ slug: "", notes: "", ...p });
 
-/** `weeks` = somme des semaines des blocs. */
+/** `weeks` = somme des semaines des blocs ; les tests des semaines retirées tombent. */
 export function withTotalWeeks<P extends ProgrammeFrontmatter>(p: P): P {
-  return { ...p, weeks: p.blocks.reduce((sum, b) => sum + b.weeks, 0) };
+  const weeks = p.blocks.reduce((sum, b) => sum + b.weeks, 0);
+  const { tests, ...rest } = p;
+  const kept = tests?.filter((t) => t.week <= weeks) ?? [];
+  return { ...rest, weeks, ...(kept.length > 0 ? { tests: kept } : {}) } as P;
 }
 
 /** Nouveau bloc d'une semaine, semaine type copiée du dernier bloc, sans changes. */

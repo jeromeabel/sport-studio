@@ -75,6 +75,18 @@ function add(event: Event): void {
       Semaine déjà commencée : gardée telle quelle, non modifiable ici.
     </p>
 
+    <section
+      v-if="model.tests.length"
+      class="flex flex-col gap-1"
+      aria-labelledby="day-tests"
+      data-testid="day-tests"
+    >
+      <h3 id="day-tests" class="text-sm font-semibold">Tests prévus</h3>
+      <ul class="text-sm">
+        <li v-for="t in model.tests" :key="t">{{ t }}</li>
+      </ul>
+    </section>
+
     <section class="flex flex-col gap-2" aria-labelledby="day-main">
       <h3 id="day-main" class="text-sm font-semibold">Séance principale · clé du jour</h3>
       <template v-if="model.main">

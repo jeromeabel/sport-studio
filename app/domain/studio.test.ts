@@ -320,3 +320,29 @@ describe("checkStudio : séance de bilan", () => {
     expect(errors.some((e) => e.startsWith("data/seances/bilan.md"))).toBe(true);
   });
 });
+
+describe("checkStudio : tests du programme", () => {
+  const rep = (status = "") => `---\nlabel: Planche\nkind: nombre\npaliers: [10]\n${status}---\n`;
+  const prog = (tests: string) =>
+    programme("s").replace(
+      "blocks:",
+      `tests:\n  - { week: 1, day: lun, repere: ${tests} }\nblocks:`,
+    );
+  const errorsOf = (tests: string, reperes = rep()) =>
+    checkStudio(
+      withNote(
+        withNote(base(), "data/reperes/planche.md", reperes),
+        "data/programmes/p.md",
+        prog(tests),
+      ),
+    ).errors;
+
+  it("test connu : aucune erreur", () => {
+    expect(errorsOf("planche")).toEqual([]);
+  });
+  it("test inconnu ou en pause", () => {
+    expect(errorsOf("nope")[0]).toContain("data/programmes/p.md : tests.0");
+    expect(errorsOf("nope")[0]).toContain("« nope » introuvable");
+    expect(errorsOf("planche", rep("status: paused\n"))[0]).toContain("en pause");
+  });
+});

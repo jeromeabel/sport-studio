@@ -32,6 +32,8 @@ export type DayPanelModel = {
   /** Éléments hors clé ; `index` = position dans `items` du jour. */
   optionals: { index: number; label: string }[];
   note: string;
+  /** Tests prévus ce jour-là (lecture seule) : slug du test. */
+  tests: string[];
 };
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -125,5 +127,6 @@ export function dayPanelModel(
           ],
     ),
     note: plan.note ?? "",
+    tests: (p.tests ?? []).filter((t) => t.week === week && t.day === day).map((t) => t.repere),
   };
 }

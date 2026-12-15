@@ -88,6 +88,7 @@ const empty = (): ProgrammeForm => ({
   goal: "",
   rules: [],
   blocks: [{ weeks: 1, days: {}, changes: [] }],
+  tests: [],
   body: "",
 });
 /** Relecture d'une proposition : ni création, ni programme existant ouvert. */
@@ -307,7 +308,9 @@ onMounted(() => {
 // --- Édition -------------------------------------------------------------------------------
 
 function edit(op: (p: ProgrammeFrontmatter) => ProgrammeFrontmatter): void {
-  form.blocks = op(frontmatter()).blocks;
+  const next = op(frontmatter());
+  form.blocks = next.blocks;
+  form.tests = next.tests ?? [];
 }
 
 /** Raison de refuser la suppression, par bloc : calculée une fois par bloc, pas par usage. */
@@ -376,7 +379,10 @@ const submit = (): Promise<void> => (proposing.value ? saveDraft() : save());
 /** Ce que la proposition reçoit : le programme entier (complet) ou les blocs proposés (suite). */
 function draftPayload() {
   const fm = frontmatter();
-  return isSuite.value ? { blocks: fm.blocks.slice(kept.value) } : { complet: fm };
+  if (!isSuite.value) return { complet: fm };
+  const from = (filled.value?.fromWeek ?? 1) - 1;
+  const tests = (fm.tests ?? []).filter((t) => t.week > from);
+  return { blocks: fm.blocks.slice(kept.value), ...(tests.length > 0 && { tests }) };
 }
 
 /** Écriture sur la proposition : 409 du programme visé → message (le bandeau suit la proposition). */

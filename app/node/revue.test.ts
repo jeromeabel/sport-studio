@@ -33,7 +33,7 @@ describe("revueLines", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.text).toContain("Revue semaine du 2026-11-30 au 2026-12-02 (3 jours)");
-    expect(r.text).toContain("Jours tenus : 1 jour tenu sur 4 prévus");
+    expect(r.text).toContain("Jours tenus : 1 jour tenu sur 5 prévus");
     expect(r.text).toContain("Séances faites : 1");
     expect(r.text).toMatch(/^Prévu par semaine, bloc 1 : /m);
     expect(r.text).not.toContain("bloc 2");

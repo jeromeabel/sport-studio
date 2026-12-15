@@ -1,3 +1,5 @@
+import { bilansOn, hasTests } from "./bilan-days.ts";
+import type { Bundle } from "./bundle.ts";
 import { markRemoved } from "./gestures.ts";
 import type { JournalEntry, ReleveEntry } from "./journal.ts";
 import type { PlanStep, PlayerEvent, PlayerState, TestState } from "./player.ts";
@@ -16,8 +18,7 @@ import {
 type StepLike = { id: string; label: string; repere?: string };
 type SeanceLike = { phases: { steps: StepLike[] }[] };
 
-export const isBilan = (s: { phases: { steps: { repere?: string }[] }[] }): boolean =>
-  s.phases.some((p) => p.steps.some((st) => st.repere !== undefined));
+export const isBilan = hasTests;
 
 /** Erreurs d'une séance qui vise des tests (bilan) ; vide pour une séance ordinaire. */
 export function bilanIssues(
@@ -44,6 +45,19 @@ export function bilanIssues(
       issues.push(`${at} : test avant tout échauffement (une étape ordinaire d'abord)`);
   }
   return issues;
+}
+
+/** Erreurs des tests prévus par un programme : test inconnu ou en pause. */
+export function programmeTestIssues(
+  tests: readonly { week: number; repere: string }[] | undefined,
+  reperes: ReadonlyMap<string, { status?: "paused" }>,
+): string[] {
+  return (tests ?? []).flatMap((t, i) => {
+    const at = `tests.${i} (semaine ${t.week}) : test « ${t.repere} »`;
+    const test = reperes.get(t.repere);
+    if (!test) return [`${at} introuvable`];
+    return test.status === "paused" ? [`${at} en pause`] : [];
+  });
 }
 
 /** Rang d'un test parmi les tests du plan (« 2 / 12 ») ; `null` hors étape de test. */
@@ -158,4 +172,43 @@ export function bilanResult(a: {
     else out.changed.push({ slug, label, from: valueText(repere, ref.value), to });
   }
   return out;
+}
+
+const DAY_MS = 86_400_000;
+const addDays = (date: string, n: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+export type NextBilan = {
+  date: string;
+  seance: string;
+  title: string;
+  tests: number;
+  minutes: number | null;
+};
+
+/**
+ * Prochain bilan du programme actif, par les éléments effectifs des jours (décalages, retraits
+ * compris) ; aujourd'hui compte tant qu'il n'est pas fait. `null` sans bilan à venir.
+ */
+export function nextBilan(a: {
+  bundle: Bundle | null;
+  entries: readonly JournalEntry[];
+  today: string;
+}): NextBilan | null {
+  const programme = a.bundle?.programme;
+  if (!a.bundle || !programme) return null;
+  const last = addDays(programme.start, programme.weeks * 7 - 1);
+  for (let date = a.today; date <= last; date = addDays(date, 1)) {
+    const slug = bilansOn({ bundle: a.bundle, entries: a.entries, date }, true)[0];
+    if (slug === undefined) continue;
+    const seance = a.bundle.seances.find((s) => s.slug === slug)!;
+    return {
+      date,
+      seance: slug,
+      title: seance.title,
+      tests: seance.phases.flatMap((p) => p.steps).filter((s) => s.repere !== undefined).length,
+      minutes: seance.minutes ?? null,
+    };
+  }
+  return null;
 }

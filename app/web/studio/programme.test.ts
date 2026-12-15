@@ -10,6 +10,7 @@ import {
   currentWeek,
   gridModel,
   mondayOptions,
+  programmeForm,
   programmeFrontmatter,
   programmePayload,
   programmeSummary,
@@ -93,6 +94,25 @@ describe("programmePayload", () => {
     expect(data.blocks[1]!.changes).toEqual([
       { seance: "renfo", step: "planche", dose: { sets: 3 } },
     ]);
+  });
+});
+
+describe("tests prévus", () => {
+  const tests = [{ week: 1, day: "mer" as const, repere: "planche" }];
+  test("gardés à l'enregistrement, absents quand il n'y en a pas", () => {
+    expect(programmePayload(form({ tests })).data.tests).toEqual(tests);
+    expect(programmePayload(form({ tests: [] })).data).not.toHaveProperty("tests");
+    expect(programmePayload(form()).data).not.toHaveProperty("tests");
+  });
+  test("lus dans le formulaire ; retirés avec la semaine qui saute", () => {
+    const f = programmeForm(programmeFrontmatter(form({ tests })), "");
+    expect(f.tests).toEqual(tests);
+    const far = [...tests, { week: 3, day: "ven" as const, repere: "planche" }];
+    expect(programmePayload(form({ tests: far })).data.tests).toEqual(tests);
+  });
+  test("comptent pour « modifié »", () => {
+    expect(sameProgrammeForm(form({ tests }), form({ tests: [] }))).toBe(false);
+    expect(sameProgrammeForm(form({ tests }), form({ tests }))).toBe(true);
   });
 });
 

@@ -1,4 +1,9 @@
-import type { Block, ProgrammeFrontmatter, SeanceFrontmatter } from "../../domain/schema";
+import type {
+  Block,
+  ProgrammeFrontmatter,
+  ProgrammeTest,
+  SeanceFrontmatter,
+} from "../../domain/schema";
 import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
 
@@ -116,11 +121,17 @@ export const saveSeanceDraft = (
 ) => json<StudioState>("PUT", `proposition/${slug}/seance`, req);
 export const saveProgrammeDraft = (
   slug: string,
-  req: { base: string; complet?: ProgrammeFrontmatter; blocks?: Block[] },
+  req: { base: string; complet?: ProgrammeFrontmatter; blocks?: Block[]; tests?: ProgrammeTest[] },
 ) => json<StudioState>("PUT", `proposition/${slug}/programme`, req);
 export const acceptProgramme = (
   slug: string,
-  req: { base: string; programmeBase?: string; complet?: ProgrammeFrontmatter; blocks?: Block[] },
+  req: {
+    base: string;
+    programmeBase?: string;
+    complet?: ProgrammeFrontmatter;
+    blocks?: Block[];
+    tests?: ProgrammeTest[];
+  },
 ) => json<{ state: StudioState; slug: string }>("POST", `proposition/${slug}/programme`, req);
 
 /** `bundle.zip` tel que compilé (téléchargement). */

@@ -3,7 +3,14 @@ import { z } from "zod";
 import { ConseilAnchor, ConseilText, flaggedStep, slug } from "./conseil.ts";
 import { deepEqualDose } from "./dose-view.ts";
 import { NoteError, parseNote } from "./note.ts";
-import { Block, Dose, ProgrammeFrontmatter, SeanceFrontmatter, formatZodError } from "./schema.ts";
+import {
+  Block,
+  Dose,
+  ProgrammeFrontmatter,
+  ProgrammeTest,
+  SeanceFrontmatter,
+  formatZodError,
+} from "./schema.ts";
 import type { Studio } from "./studio.ts";
 import { variantIssues } from "./variant.ts";
 
@@ -215,7 +222,7 @@ export const ProgrammeProposition = z
     programme: z.string().regex(SLUG, "slug invalide (a-z, 0-9, -)"),
     complet: ProgrammeFrontmatter.optional(),
     suite: z
-      .object({ blocks: z.array(Block).min(1) })
+      .object({ blocks: z.array(Block).min(1), tests: z.array(ProgrammeTest).min(1).optional() })
       .strict()
       .optional(),
     /** Slugs des notes de proposition de séance citées (pas les slugs de séance). */

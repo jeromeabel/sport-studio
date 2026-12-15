@@ -757,7 +757,7 @@ async function seanceFromProposition(root: string, slug: string, input: Json) {
 
 /** Brouillon modifié d'une proposition de programme, validé par `ProgrammeProposition`. */
 function editedProgrammeDraft(p: ProgrammeProposition, input: Json): ProgrammeProposition {
-  const { complet, blocks } = input;
+  const { complet, blocks, tests } = input;
   if (complet !== undefined && p.suite !== undefined) {
     throw unprocessable("proposition de suite : pas de programme complet");
   }
@@ -770,7 +770,9 @@ function editedProgrammeDraft(p: ProgrammeProposition, input: Json): ProgrammePr
   const draft = {
     ...p,
     ...(complet === undefined ? {} : { complet }),
-    ...(blocks === undefined ? {} : { suite: { blocks } }),
+    ...(blocks === undefined
+      ? {}
+      : { suite: { blocks, ...(tests === undefined ? {} : { tests }) } }),
   };
   const checked = ProgrammeProposition.safeParse(draft);
   if (!checked.success) {

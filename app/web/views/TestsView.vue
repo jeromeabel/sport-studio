@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { dayMonth } from "../../domain/home";
+import { dayMonth, fullDay } from "../../domain/home";
+import { nextBilan } from "../../domain/bilan";
 import { isOldMeasure, repereGroups, repereViews, weekTest } from "../../domain/reperes";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import TestRow from "@/components/TestRow.vue";
@@ -17,6 +18,17 @@ const views = computed(() => repereViews(store.bundle?.reperes ?? [], store.jour
 const week = computed(() =>
   weekTest({ bundle: store.bundle, entries: store.journal, today: store.today }),
 );
+const bilan = computed(() =>
+  nextBilan({ bundle: store.bundle, entries: store.journal, today: store.today }),
+);
+const bilanSub = computed(() => {
+  const b = bilan.value;
+  if (!b) return "";
+  const parts = [b.date === store.today ? "Aujourd'hui" : fullDay(b.date)];
+  parts.push(`${b.tests} ${b.tests > 1 ? "tests" : "test"}`);
+  if (b.minutes !== null) parts.push(`${b.minutes} min`);
+  return parts.join(" · ");
+});
 const groups = computed(() => repereGroups(views.value));
 const paused = computed(() => views.value.filter((v) => v.paused));
 
@@ -62,6 +74,21 @@ const sheetOpen = computed({
           >Noter</Button
         >
       </div>
+    </section>
+
+    <section v-if="bilan" data-testid="tests-bilan" class="flex flex-col gap-2">
+      <h2 class="section-label">Prochain bilan</h2>
+      <RouterLink
+        :to="{
+          name: 'seance',
+          params: { slug: bilan.seance },
+          ...(bilan.date === store.today ? {} : { query: { jour: bilan.date } }),
+        }"
+        class="min-h-12 rounded-2xl bg-surface p-3 pl-4"
+      >
+        <p class="text-lg leading-tight font-semibold">{{ bilan.title }}</p>
+        <p class="text-sm text-muted-foreground">{{ bilanSub }}</p>
+      </RouterLink>
     </section>
 
     <section

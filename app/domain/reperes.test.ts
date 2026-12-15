@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { zipSync } from "fflate";
 import { buildBundle } from "./bundle";
 import { bundleFixture } from "../test/fixtures/bundle";
+import { markRemoved } from "./gestures";
 import { isHeldDay } from "./held";
 import { entryToNote, noteFileName, noteToEntry } from "./journal-note";
 import { readBundle } from "./read-bundle";
@@ -154,6 +155,114 @@ describe("test de la semaine", () => {
 
   test("jamais un repère en pause", () => {
     expect(pick([], "2026-11-02", [pause])).toBeNull();
+  });
+});
+
+describe("test de la semaine : tests du programme", () => {
+  // Semaine 1 : lundi 2026-11-02 ; mercredi 11-04, vendredi 11-06.
+  type PTest = { week: number; day: "lun" | "mer" | "ven"; repere: string };
+  const tests: PTest[] = [
+    { week: 1, day: "mer", repere: "pompes" },
+    { week: 1, day: "ven", repere: "marche" },
+  ];
+  const bilanSeance = {
+    slug: "bilan",
+    title: "Bilan",
+    phases: [
+      {
+        title: "Tout",
+        steps: [
+          { id: "e1", label: "Marche" },
+          { id: "t1", repere: "pompes", label: "" },
+        ],
+      },
+    ],
+  };
+  const bundleWith = (opts: { tests?: PTest[]; bilanOn?: "lun" | "mer"; weigh?: boolean }) =>
+    ({
+      ...bundleFixture,
+      reperes: opts.weigh ? [pompes, marche, pesee, pause] : [pompes, marche, pause],
+      seances: [...bundleFixture.seances, bilanSeance],
+      programme: {
+        ...bundleFixture.programme!,
+        ...(opts.tests && { tests: opts.tests }),
+        schedule: bundleFixture.programme!.schedule.map((w) =>
+          opts.bilanOn && w.week === 1
+            ? {
+                ...w,
+                days: { ...w.days, [opts.bilanOn]: { items: [{ seance: "bilan", main: true }] } },
+              }
+            : w,
+        ),
+      },
+    }) as unknown as typeof bundleFixture;
+  const pick = (opts: Parameters<typeof bundleWith>[0], j: JournalEntry[], today: string) =>
+    weekTest({ bundle: bundleWith(opts), entries: j, today })?.repere.slug ?? null;
+
+  test("avant le jour : rien ; le jour, jusqu'au dimanche : le test", () => {
+    expect(pick({ tests }, [], "2026-11-03")).toBeNull();
+    for (const d of ["2026-11-04", "2026-11-05", "2026-11-08"])
+      expect(pick({ tests }, [], d)).toBe("pompes");
+  });
+
+  test("deux en attente : le plus ancien ; puis le suivant une fois noté", () => {
+    expect(pick({ tests }, [], "2026-11-06")).toBe("pompes");
+    expect(pick({ tests }, [at(pompes, "2026-11-06", 5)], "2026-11-06")).toBe("marche");
+    expect(pick({ tests }, [at(pompes, "2026-11-06", 5)], "2026-11-05")).toBeNull();
+  });
+
+  test("noté un autre jour de la semaine : il ne revient pas", () => {
+    expect(pick({ tests }, [at(pompes, "2026-11-03", 5)], "2026-11-04")).toBeNull();
+  });
+
+  test("relevé effacé : reproposé", () => {
+    const e = at(pompes, "2026-11-04", 5) as ReleveEntry;
+    const j = [markRemoved(e, "2026-11-04T11:00:00.000Z")];
+    expect(pick({ tests }, j, "2026-11-05")).toBe("pompes");
+  });
+
+  test("semaine finie : disparaît ; semaine sans test : rien", () => {
+    expect(pick({ tests }, [], "2026-11-09")).toBeNull();
+    expect(pick({ tests }, [], "2026-11-12")).toBeNull();
+  });
+
+  test("test en pause ignoré", () => {
+    const paused = [{ week: 1, day: "mer" as const, repere: "pause" }];
+    expect(pick({ tests: paused }, [], "2026-11-05")).toBeNull();
+  });
+
+  test("jour de bilan : rien ; bilan décalé ailleurs : le test redevient proposé", () => {
+    const t = [{ week: 1, day: "lun" as const, repere: "marche" }];
+    expect(
+      weekTest({
+        bundle: bundleWith({ tests: t, bilanOn: "lun" }),
+        entries: [],
+        today: "2026-11-02",
+      }),
+    ).toBeUndefined();
+    const moved = {
+      kind: "imprevu",
+      id: "i1",
+      date: "2026-11-02",
+      seance: "bilan",
+      choice: "moved",
+      to: "2026-11-04",
+    } as unknown as JournalEntry;
+    expect(pick({ tests: t, bilanOn: "lun" }, [moved], "2026-11-02")).toBe("marche");
+    expect(pick({ tests: t, bilanOn: "lun" }, [moved], "2026-11-04")).toBeNull();
+  });
+
+  test("sans tests au programme : règle actuelle, sans les tests d'une séance de bilan", () => {
+    expect(pick({}, [], "2026-11-03")).toBe("pompes");
+    expect(pick({ bilanOn: "lun" }, [], "2026-11-03")).toBe("marche");
+    const bundle = { ...bundleWith({ bilanOn: "lun" }), reperes: [pompes] };
+    expect(weekTest({ bundle, entries: [], today: "2026-11-03" })).toBeUndefined();
+  });
+
+  test("la pesée garde sa priorité", () => {
+    const j = [at(pesee, "2026-10-26", 60)];
+    expect(pick({ tests, weigh: true }, j, "2026-11-02")).toBe("pesee");
+    expect(pick({ weigh: true }, j, "2026-11-02")).toBe("pesee");
   });
 });
 

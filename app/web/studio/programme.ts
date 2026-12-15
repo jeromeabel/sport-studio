@@ -13,6 +13,7 @@ import {
   type Dose,
   type Programme,
   type ProgrammeFrontmatter,
+  type ProgrammeTest,
   type Seance,
   type SeanceType,
 } from "../../domain/schema";
@@ -41,6 +42,8 @@ export type ProgrammeForm = {
   goal: string;
   rules: Rule[];
   blocks: Block[];
+  /** Tests prévus : lus et gardés, pas édités ici (panneau du jour en lecture). */
+  tests?: ProgrammeTest[];
   body: string;
 };
 
@@ -80,6 +83,7 @@ export function programmeFrontmatter(f: ProgrammeForm): ProgrammeFrontmatter {
     goal: f.goal,
     rules: f.rules.map((r) => ({ title: r.title, items: [...r.items] })),
     blocks: f.blocks.map(cleanBlock),
+    ...(f.tests && { tests: f.tests.map((t) => ({ ...t })) }),
   });
 }
 
@@ -105,6 +109,7 @@ export function programmeForm(p: ProgrammeFrontmatter, body: string): ProgrammeF
     goal: fm.goal,
     rules: fm.rules,
     blocks: fm.blocks,
+    tests: fm.tests ?? [],
     body,
   };
 }
@@ -151,7 +156,12 @@ export function sameProgrammeForm(a: ProgrammeForm, b: ProgrammeForm): boolean {
       y.rules,
       (r, s) => r.title === s.title && r.items.join("\n") === s.items.join("\n"),
     ) &&
-    sameList(x.blocks, y.blocks, sameBlock)
+    sameList(x.blocks, y.blocks, sameBlock) &&
+    sameList(
+      x.tests ?? [],
+      y.tests ?? [],
+      (t, u) => t.week === u.week && t.day === u.day && t.repere === u.repere,
+    )
   );
 }
 

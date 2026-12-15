@@ -258,3 +258,49 @@ describe("accueil", () => {
     expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
   });
 });
+
+describe("Prochain bilan", () => {
+  test("carte : jour, tests, durée ; toucher ouvre la fiche à ce jour", async () => {
+    const bilan = {
+      slug: "bilan",
+      title: "Bilan de forme",
+      minutes: 20,
+      phases: [{ title: "Tout", steps: [{ id: "t1", repere: "pompes", label: "" }] }],
+    };
+    const p = bundleFixture.programme!;
+    // TODAY = mercredi 2026-12-02 ; bilan le samedi suivant (2026-12-05) dans la semaine 1.
+    const b = {
+      ...bundle,
+      seances: [...bundle.seances, bilan],
+      programme: {
+        ...p,
+        start: "2026-11-30",
+        schedule: p.schedule.map((w) => ({
+          ...w,
+          days: { ...w.days, sam: { items: [{ seance: "bilan", main: true }] } },
+        })),
+      },
+    } as unknown as Bundle;
+    const db = makeDb(crypto.randomUUID());
+    appDeps.db = db;
+    appDeps.today = () => TODAY;
+    await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
+    await useAppStore().load();
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/suivi/tests");
+    w = mount(TestsView, { global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    const card = w.get('[data-testid="tests-bilan"]');
+    expect(card.text()).toContain("Bilan de forme");
+    expect(card.text()).toContain("Samedi 5 décembre · 1 test · 20 min");
+    await card.get("a").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.params.slug).toBe("bilan");
+    expect(router.currentRoute.value.query.jour).toBe("2026-12-05");
+  });
+
+  test("pas de bilan au programme : pas de carte", async () => {
+    await open(TestsView, "/suivi/tests");
+    expect(w.find('[data-testid="tests-bilan"]').exists()).toBe(false);
+  });
+});

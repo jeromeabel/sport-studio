@@ -1,3 +1,4 @@
+import { programmeTestIssues } from "./bilan.ts";
 import { DAY_NAMES } from "./home.ts";
 import type { Objectif } from "./profil.ts";
 import { withTotalWeeks } from "./programme-edit.ts";
@@ -8,7 +9,13 @@ import {
   type SeanceProposition,
 } from "./proposition.ts";
 import { checkProgramme, checkSeance } from "./rules.ts";
-import { DAYS, type Block, type ProgrammeFrontmatter, type Seance } from "./schema.ts";
+import {
+  DAYS,
+  type Block,
+  type ProgrammeFrontmatter,
+  type ProgrammeTest,
+  type Seance,
+} from "./schema.ts";
 import type { Studio } from "./studio.ts";
 
 /** Objectifs du profil : liste, `null` si la note est absente, `"invalides"` si elle ne passe pas. */
@@ -69,8 +76,22 @@ export type SuiteResult =
   | { ok: false; reason: string };
 
 /** Garde les semaines commencées (bloc en cours coupé après la semaine en cours), puis `blocks`. */
-export function applySuite(p: ProgrammeFrontmatter, blocks: Block[], today: string): SuiteResult {
+export function applySuite(
+  p: ProgrammeFrontmatter,
+  blocks: Block[],
+  today: string,
+  tests: ProgrammeTest[] = [],
+): SuiteResult {
   const started = startedWeeks(p, today);
+  const total = blocks.reduce((sum, b) => sum + b.weeks, 0) + started;
+  for (const t of tests) {
+    if (t.week <= started) {
+      return { ok: false, reason: `test de la semaine ${t.week} : semaine déjà commencée` };
+    }
+    if (t.week > total) {
+      return { ok: false, reason: `test de la semaine ${t.week} : après la fin du programme` };
+    }
+  }
   if (started === 0 && (blocks[0]?.changes.length ?? 0) > 0) {
     return {
       ok: false,
@@ -87,7 +108,11 @@ export function applySuite(p: ProgrammeFrontmatter, blocks: Block[], today: stri
   }
   return {
     ok: true,
-    programme: withTotalWeeks({ ...p, blocks: [...kept, ...blocks] }),
+    programme: withTotalWeeks({
+      ...p,
+      blocks: [...kept, ...blocks],
+      tests: [...(p.tests ?? []).filter((t) => t.week <= started), ...tests],
+    }),
     kept: kept.length,
     fromWeek: started + 1,
   };
@@ -102,7 +127,7 @@ export function proposedProgramme(
   if (p.complet) return { ok: true, programme: p.complet, kept: 0, fromWeek: 1 };
   const target = studio.programmes.find((g) => g.slug === p.programme);
   if (!target) return { ok: false, reason: `programme « ${p.programme} » introuvable` };
-  return applySuite(target, p.suite?.blocks ?? [], today);
+  return applySuite(target, p.suite?.blocks ?? [], today, p.suite?.tests);
 }
 
 const itemKeys = (block: Block): Set<string> =>
@@ -195,6 +220,9 @@ function programmeErrors(
       }
     }
   });
+
+  const testMap = new Map((studio.reperes ?? []).map((r) => [r.slug, r]));
+  out.push(...programmeTestIssues(p.complet?.tests ?? p.suite?.tests, testMap));
 
   if (p.complet) {
     if (studio.programmes.some((g) => g.slug === p.programme)) {

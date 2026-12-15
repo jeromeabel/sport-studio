@@ -370,3 +370,35 @@ describe("SuiviView", () => {
     expect(w.get("[data-testid=programme-row]").html()).not.toContain("truncate");
   });
 });
+
+describe("SuiviView : prochain bilan", () => {
+  const bilan = {
+    slug: "bilan",
+    title: "Bilan de forme",
+    minutes: 20,
+    phases: [{ title: "Tout", steps: [{ id: "t1", repere: "pompes", label: "" }] }],
+  };
+  const withBilan = {
+    ...withTests,
+    seances: [...withTests.seances, bilan],
+    programme: {
+      ...withTests.programme!,
+      schedule: withTests.programme!.schedule.map((w) => ({
+        ...w,
+        days: { ...w.days, ven: { items: [{ seance: "bilan", main: true }] } },
+      })),
+    },
+  } as unknown as Bundle;
+
+  test("aucun test de la semaine : « Prochain bilan : vendredi 4 décembre »", async () => {
+    const { w } = await mountCal({ b: withBilan });
+    expect(norm(w.get("[data-testid=tests-row]").text())).toBe(
+      "Mes testsProchain bilan : vendredi 4 décembre",
+    );
+  });
+
+  test("sans bilan au programme : la rangée reste sans ligne", async () => {
+    const { w } = await mountCal({ b: withTests });
+    expect(norm(w.get("[data-testid=tests-row]").text())).not.toContain("Prochain bilan");
+  });
+});

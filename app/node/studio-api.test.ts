@@ -1812,6 +1812,39 @@ describe("proposition de programme", () => {
     expect(data.weeks).toBe(4);
   });
 
+  it("suite avec tests : écrits sur le programme ; test d'une semaine commencée refusé", async () => {
+    await put(SUITE);
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    await writeFile(
+      join(root, "data/reperes/planche.md"),
+      "---\nlabel: Planche\nkind: nombre\npaliers: [10]\n---\n",
+    );
+    const v = await versions();
+    const blocks = [{ weeks: 3, days: { ...day([RENFO]), mer: { items: [VELO] } } }];
+    const bad = await call(
+      req("POST", url("programme"), {
+        base: v[P],
+        programmeBase: v[AUTOMNE],
+        blocks,
+        tests: [{ week: 1, day: "mer", repere: "planche" }],
+      }),
+      now,
+    );
+    expect(bad.status).toBe(422);
+    const r = await call(
+      req("POST", url("programme"), {
+        base: v[P],
+        programmeBase: v[AUTOMNE],
+        blocks,
+        tests: [{ week: 3, day: "mer", repere: "planche" }],
+      }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const data = parseNote(await read(AUTOMNE)).data as { tests?: unknown[] };
+    expect(data.tests).toEqual([{ week: 3, day: "mer", repere: "planche" }]);
+  });
+
   it("complet modifié : écrit la version modifiée", async () => {
     await put(COMPLET("2026-12-07"));
     const r = await call(

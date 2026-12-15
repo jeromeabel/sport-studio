@@ -188,6 +188,36 @@ describe("applySuite", () => {
     });
   });
 
+  describe("tests prévus", () => {
+    const t = (week: number, repere = "a") => ({ week, day: "mer" as const, repere });
+    const withTests = (...tests: ReturnType<typeof t>[]) => programme({ tests });
+
+    it("semaines commencées : tests gardés ; remplacées : ceux de la suite", () => {
+      const r = applySuite(withTests(t(1, "a"), t(6, "old")), next, "2026-11-18", [t(5, "b")]);
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(r.programme.tests).toEqual([t(1, "a"), t(5, "b")]);
+    });
+    it("suite sans tests : ceux des semaines remplacées partent", () => {
+      const r = applySuite(withTests(t(1, "a"), t(6, "old")), next, "2026-11-18");
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(r.programme.tests).toEqual([t(1, "a")]);
+    });
+    it("plus aucun test : le champ est absent", () => {
+      const r = applySuite(withTests(t(6, "old")), next, "2026-11-18");
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(r.programme).not.toHaveProperty("tests");
+    });
+    it("test de la suite sur une semaine commencée : erreur", () => {
+      const r = applySuite(programme(), next, "2026-11-18", [t(2)]);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toContain("semaine 2");
+    });
+    it("test de la suite après la fin : erreur", () => {
+      const r = applySuite(programme(), next, "2026-11-18", [t(6)]);
+      expect(r.ok).toBe(false);
+    });
+  });
+
   it("fini : tous les blocs gardés + nouveaux", () => {
     const r = applySuite(programme(), next, "2027-03-01");
     expect(r).toMatchObject({ ok: true, kept: 2, fromWeek: 9 });
@@ -267,6 +297,32 @@ describe("crossCheckProgrammes", () => {
 
   it("proposition conforme : aucune erreur", () => {
     expect(check(progProp()).errors).toEqual([]);
+  });
+
+  it("tests du programme : inconnu ou en pause, complet comme suite", () => {
+    const t = (repere: string) => [{ week: 1, day: "lun" as const, repere }];
+    const reperes = [
+      { slug: "planche", label: "P", kind: "nombre", paliers: [10] },
+      { slug: "pause", label: "Q", kind: "nombre", paliers: [10], status: "paused" },
+    ] as unknown as Studio["reperes"];
+    const st = studio({ reperes });
+    expect(
+      errorsOf(progProp({ complet: complet({ tests: t("planche") }) }), [], objectifs, st),
+    ).toEqual([]);
+    expect(
+      errorsOf(progProp({ complet: complet({ tests: t("nope") }) }), [], objectifs, st),
+    ).toEqual(["tests.0 (semaine 1) : test « nope » introuvable"]);
+    const suite = progProp({
+      complet: undefined,
+      programme: "automne",
+      suite: {
+        blocks: [block({ lun: day("mobilite-a") }, 2)],
+        tests: [{ week: 9, day: "lun", repere: "pause" }],
+      },
+    });
+    expect(errorsOf(suite, [], objectifs, st)).toContain(
+      "tests.0 (semaine 9) : test « pause » en pause",
+    );
   });
 
   it("erreurs préfixées, dans errors et blocking", () => {

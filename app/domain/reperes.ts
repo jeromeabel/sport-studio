@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { Bundle } from "./bundle.ts";
-import type { JournalEntry, ReleveEntry } from "./journal.ts";
+import { bilansOn, citedTests } from "./bilan-days.ts";
+import { isLive, type JournalEntry, type ReleveEntry } from "./journal.ts";
 import { markRemoved } from "./gestures.ts";
-import { MOVEMENTS } from "./schema.ts";
-import { mondayOf } from "./week.ts";
+import { DAYS, MOVEMENTS, type Day } from "./schema.ts";
+import { dayOf, mondayOf, programmeWeek } from "./week.ts";
 
 /**
  * Repères (lot 15) : de petits tests choisis par l'utilisateur, chacun avec son chemin de paliers.
@@ -270,14 +271,44 @@ export const repereViews = (
 
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
+/** Test à faire d'après les tests du programme : un par jour prévu, de ce jour au dimanche. */
+function plannedTest(
+  views: readonly RepereView[],
+  tests: readonly { week: number; day: Day; repere: string }[],
+  today: string,
+  week: number,
+): RepereView | null {
+  const monday = mondayOf(today);
+  const todayIndex = DAYS.indexOf(dayOf(today));
+  const pending = tests
+    .filter((t) => t.week === week && DAYS.indexOf(t.day) <= todayIndex)
+    .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day))
+    .flatMap((t) => {
+      const v = views.find((x) => x.repere.slug === t.repere && !x.paused);
+      const noted = v?.releves.some(
+        (e) => isLive(e) && !isOldMeasure(v.repere, e) && mondayOf(e.date) === monday,
+      );
+      return v && !noted ? [v] : [];
+    });
+  return pending[0] ?? null;
+}
+
 /**
- * Ce que l'accueil propose : une chose au plus. Un seul test par semaine (celui qui attend depuis
- * le plus longtemps), la pesée à part ; elle passe devant le jour de la semaine de la dernière.
+ * Ce que l'accueil propose : une chose au plus. Programme avec `tests` : celui du jour, tant qu'il
+ * n'est pas noté cette semaine ; sinon un seul par semaine (celui qui attend depuis le plus
+ * longtemps), sans les tests d'une séance de bilan. La pesée reste à part ; elle passe devant le
+ * jour de la semaine de la dernière.
  */
-function weeklyTest(views: readonly RepereView[], today: string): RepereView | null {
+function weeklyTest(
+  views: readonly RepereView[],
+  today: string,
+  plan: { tests: readonly { week: number; day: Day; repere: string }[]; week: number } | null,
+  cited: ReadonlySet<string>,
+): RepereView | null {
   const weight = views.find((v) => v.repere.kind === "poids" && v.due);
   if (weight?.last && weekday(weight.last.date) === weekday(today)) return weight;
-  const tests = views.filter((v) => v.repere.kind !== "poids");
+  if (plan) return plannedTest(views, plan.tests, today, plan.week) ?? weight ?? null;
+  const tests = views.filter((v) => v.repere.kind !== "poids" && !cited.has(v.repere.slug));
   const monday = mondayOf(today);
   const doneThisWeek = tests.some((v) =>
     v.releves.some((e) => !isOldMeasure(v.repere, e) && mondayOf(e.date) === monday),
@@ -294,7 +325,14 @@ export function weekTest(a: {
   entries: readonly JournalEntry[];
   today: string;
 }): RepereView | undefined {
-  return weeklyTest(repereViews(a.bundle?.reperes ?? [], a.entries, a.today), a.today) ?? undefined;
+  if (bilansOn({ bundle: a.bundle, entries: a.entries, date: a.today }).length > 0)
+    return undefined;
+  const programme = a.bundle?.programme;
+  const w = programme && programmeWeek(programme, a.today);
+  const plan =
+    programme?.tests && w?.phase === "during" ? { tests: programme.tests, week: w.week } : null;
+  const views = repereViews(a.bundle?.reperes ?? [], a.entries, a.today);
+  return weeklyTest(views, a.today, plan, citedTests(a.bundle)) ?? undefined;
 }
 
 const GROUP_TITLES: Record<ReperePart, string> = {

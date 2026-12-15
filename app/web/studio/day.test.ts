@@ -49,6 +49,20 @@ const programme: Programme = {
 };
 
 describe("dayPanelModel", () => {
+  test("tests prévus du jour : seulement ceux de la semaine et du jour", () => {
+    const withTests = {
+      ...programme,
+      tests: [
+        { week: 1, day: "jeu" as const, repere: "pompes" },
+        { week: 2, day: "jeu" as const, repere: "marche" },
+      ],
+    };
+    expect(dayPanelModel(withTests, seances, "2026-12-03", "2026-12-03")!.tests).toEqual([
+      "pompes",
+    ]);
+    expect(dayPanelModel(programme, seances, "2026-12-03", "2026-12-03")!.tests).toEqual([]);
+  });
+
   test("jeudi semaine 1, aujourd'hui : titre, sous-titre, clé et optionnels", () => {
     const m = dayPanelModel(programme, seances, "2026-12-03", "2026-12-03")!;
     expect(m.title).toBe("Jeudi 3 décembre");

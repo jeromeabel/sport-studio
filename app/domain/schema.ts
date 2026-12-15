@@ -290,6 +290,12 @@ function isMondayIso(value: string): boolean {
   return real && date.getUTCDay() === 1;
 }
 
+/** Un test prévu dans une semaine du programme, entre deux bilans. */
+export const ProgrammeTest = z
+  .object({ week: z.number().int().min(1), day: Day, repere: z.string() })
+  .strict();
+export type ProgrammeTest = z.infer<typeof ProgrammeTest>;
+
 export const ProgrammeFrontmatter = z
   .object({
     name: z.string(),
@@ -298,6 +304,7 @@ export const ProgrammeFrontmatter = z
     goal: z.string(),
     rules: z.array(z.object({ title: z.string(), items: z.array(z.string()) })).default([]),
     blocks: z.array(Block).min(1),
+    tests: z.array(ProgrammeTest).min(1).optional(),
   })
   .superRefine((p, ctx) => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(p.start) && !isMondayIso(p.start)) {
@@ -315,6 +322,37 @@ export const ProgrammeFrontmatter = z
         path: ["blocks"],
       });
     }
+    (p.tests ?? []).forEach((t, i) => {
+      if (t.week > p.weeks) {
+        ctx.addIssue({
+          code: "custom",
+          message: `semaine ${t.week} après la fin du programme (${p.weeks} semaines)`,
+          path: ["tests", i, "week"],
+        });
+      }
+    });
+    const perWeek = new Map<number, number>();
+    const perDay = new Set<string>();
+    (p.tests ?? []).forEach((t, i) => {
+      const n = (perWeek.get(t.week) ?? 0) + 1;
+      perWeek.set(t.week, n);
+      if (n > 2) {
+        ctx.addIssue({
+          code: "custom",
+          message: `au plus deux tests par semaine (semaine ${t.week})`,
+          path: ["tests", i],
+        });
+      }
+      const key = `${t.week}-${t.day}`;
+      if (perDay.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `un seul test par jour (semaine ${t.week}, ${t.day})`,
+          path: ["tests", i, "day"],
+        });
+      }
+      perDay.add(key);
+    });
     if (p.blocks[0] && p.blocks[0].changes.length > 0) {
       ctx.addIssue({
         code: "custom",

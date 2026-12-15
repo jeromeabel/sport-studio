@@ -1,6 +1,6 @@
 import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
 import { variantIssues } from "./variant.ts";
-import { bilanIssues } from "./bilan.ts";
+import { bilanIssues, programmeTestIssues } from "./bilan.ts";
 import { RepereFrontmatter, type Repere } from "./reperes.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
@@ -218,6 +218,8 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
     }
   }
   for (const p of studio.programmes) {
+    for (const m of programmeTestIssues(p.tests, testMap))
+      errors.push(`data/programmes/${p.slug}.md : ${m}`);
     p.blocks.forEach((block, bi) => {
       for (const [day, plan] of Object.entries(block.days)) {
         for (const item of plan?.items ?? []) {

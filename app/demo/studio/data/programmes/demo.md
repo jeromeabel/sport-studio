@@ -5,12 +5,16 @@ weeks: 4
 goal: Régularité
 rules:
   - { title: Séries, items: [Finir avec 1 à 2 répétitions en réserve] }
+tests:
+  - { week: 2, day: mer, repere: marche-rapide }
+  - { week: 3, day: mer, repere: marche-rapide }
 blocks:
   - weeks: 2
     days:
       lun: { items: [{ seance: renfo-demo, main: true }] }
       mer: { items: [{ activity: marche, label: Marche 30 min, main: true }] }
       jeu: { items: [{ seance: renfo-demo, main: true }, { seance: pause-bureau }] }
+      dim: { items: [{ seance: tests-demo, main: true }] }
       sam: { items: [{ seance: circuit-demo-long, main: true }] }
   - weeks: 2
     days:
