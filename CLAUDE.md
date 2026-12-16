@@ -188,7 +188,7 @@ export), composants minces. UI en français.
 | `sources` (existe) | sources brutes (`data/sources/`) → fiches d'exercices → tri contre le catalogue ; passe la main à `catalogue` |
 | `import-vault` (existe) | copie les notes utiles de `secondbrain`, garde le lien |
 | `retours` (existe) | choix à faire juger par l'utilisateur → document de vote en lot (contexte, images, options, note), réponses en JSON |
-| `figma` (existe) | parité Figma ↔ code : vérifier (jetons, écrans côte à côte), implementer (Figma → code), repliquer (code → Figma) ; tables `design/figma-map.json` et `design/figma-token-map.json`, clé du fichier dans `data/figma.json` (gitignoré) |
+| `figma` (existe) | parité Figma ↔ code : vérifier (jetons, écrans côte à côte), implementer (Figma → code), repliquer (code → Figma) ; tables `design/figma-map.json` et `design/figma-token-map.json`, clé du fichier dans `data/figma.json` (gitignoré). Lot 19h : jetons de statut, d'articulation, de panneau et de plaque d'arrêt en variables Figma (`figma:diff` à 0) ; composants carte de statut, « Précédent », champ −/+, actions de feuille, tuiles d'échelle, « Autre chose » et case du programme ; lecteur au gabarit fixe (5 états × 2 thèmes) et fin de séance, carte arrêtée, Autre chose, Programme, fiche d'exercice, Données en calques, à côté des anciens cadres (jamais de suppression) ; bilan, départ et saisie de test non dessinés |
 
 Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil.
 
