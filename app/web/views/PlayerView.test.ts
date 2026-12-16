@@ -800,7 +800,7 @@ describe("bilan : étapes de test", () => {
       expect(await releves()).toMatchObject([{ repere: "marches", value: 2 }]),
     );
     expect(w.get("[data-testid=test-position]").text()).toBe("2 / 2");
-    // Test chiffré : « Je passe », puis le test absent du bundle se joue comme une étape « Fait ».
+    // Test chiffré : « Passer », puis le test absent du bundle se joue comme une étape « Fait ».
     await tap("[data-testid=action-skip]");
     expect(w.find("[data-testid=test-position]").exists()).toBe(false);
     expect(where()).toBe("Tests · 4 / 5 · Absent");
@@ -975,7 +975,7 @@ describe("bilan de départ : partie 2", () => {
     expect(w.get("[data-testid=where]").text()).toBe("Bilan · Souplesse");
     await w.findAll("input[type=radio]")[1]!.setValue();
     await tap("[data-testid=primary]");
-    // « Je passe » : aucun bandeau « Annuler », mais un relevé « passé ».
+    // « Passer » : aucun bandeau « Annuler », mais un relevé « passé ».
     await tap("[data-testid=action-skip]");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("depart"));
     expect(w.find("[data-testid=bilan-end]").exists()).toBe(false);
@@ -1005,7 +1005,7 @@ describe("bilan de départ : partie 2", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  test("« Je passe » : pas de bandeau « Annuler »", async () => {
+  test("« Passer » : pas de bandeau « Annuler »", async () => {
     await play();
     await tap("[data-testid=primary]");
     await tap("[data-testid=action-skip]");

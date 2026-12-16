@@ -9,7 +9,7 @@ import VersionLadder from "./VersionLadder.vue";
 
 /**
  * Un repère du bilan de départ, déclaré (lot 18) : « ce que tu fais d'habitude », sans rien essayer.
- * Une version (et combien) ou une valeur ; « Jamais essayé » et « Je ne sais pas » en texte.
+ * Une version (et combien) ou une valeur ; « Passer » (jamais essayé) et « Je ne sais pas » en texte.
  * Une instance par repère (clé posée par la vue) ; `value` / `amount` : réponse déjà donnée.
  */
 const props = defineProps<{
@@ -106,7 +106,7 @@ function validate(): void {
         data-testid="never"
         @click="emit('answer', 0, undefined, 'declare')"
       >
-        Jamais essayé
+        Passer
       </Button>
       <Button
         variant="ghost"

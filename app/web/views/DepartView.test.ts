@@ -132,7 +132,7 @@ describe("bilan de départ, partie déclarée", () => {
     expect(w.get('[data-testid="name"]').text()).toBe("Répétitions");
   });
 
-  test("« Jamais essayé » et « Je ne sais pas »", async () => {
+  test("« Passer » (jamais essayé) et « Je ne sais pas »", async () => {
     const { store } = await open([version, sans, reps]);
     await tap("never");
     await tap("unknown");

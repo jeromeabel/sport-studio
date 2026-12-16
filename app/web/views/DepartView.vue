@@ -95,7 +95,7 @@ const startEssai = async (): Promise<void> => {
       <main class="flex flex-1 flex-col gap-3 px-4 pt-6" data-testid="essai">
         <h1 class="text-2xl font-bold text-balance">Maintenant, quelques essais</h1>
         <p class="text-lg">
-          Un échauffement de 6 minutes, puis chaque test sur place. « Je passe » à la moindre gêne.
+          Un échauffement de 6 minutes, puis chaque test sur place. « Passer » à la moindre gêne.
         </p>
       </main>
       <footer class="flex flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

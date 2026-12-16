@@ -176,7 +176,7 @@ describe("écran d'un test", () => {
     expect(valider().element.disabled).toBe(false);
   });
 
-  test("« Je passe » répond `null` ; « Précédent » éteint au début", async () => {
+  test("« Passer » répond `null` ; « Précédent » éteint au début", async () => {
     show(steps(2, img(2)), { canGoBack: false });
     expect(w.get<HTMLButtonElement>("[data-testid=action-back]").element.disabled).toBe(true);
     await w.get("[data-testid=action-skip]").trigger("click");

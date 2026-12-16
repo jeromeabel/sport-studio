@@ -322,7 +322,7 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
 
 const answerFailed = ref(false);
 
-/** « Valider » (valeur) ou « Je passe » (`null`) sur un test : relevé écrit aussitôt. */
+/** « Valider » (valeur) ou « Passer » (`null`) sur un test : relevé écrit aussitôt. */
 async function onAnswer(value: number | null, amount?: number): Promise<void> {
   void gesture();
   answerFailed.value = false;

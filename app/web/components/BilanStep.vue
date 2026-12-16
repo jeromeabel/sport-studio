@@ -16,7 +16,7 @@ import { useSignals } from "../composables/useSignals";
 
 /**
  * Scène et pied d'une étape de test (lot 17b) : la question, des choix à la place du minuteur,
- * « Valider », « Précédent » et « Je passe ». Rien n'est choisi d'avance, sauf `value`, le
+ * « Valider », « Précédent » et « Passer ». Rien n'est choisi d'avance, sauf `value`, le
  * résultat déjà validé dans ce bilan. Une étape = une instance (clé posée par le lecteur).
  */
 const props = defineProps<{
@@ -284,7 +284,7 @@ function answer(value: number | null): void {
         data-testid="action-skip"
         @click="answer(null)"
       >
-        <SkipForward class="size-5" aria-hidden="true" />Je passe
+        <SkipForward class="size-5" aria-hidden="true" />Passer
       </Button>
     </div>
   </footer>

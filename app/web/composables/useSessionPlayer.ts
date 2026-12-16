@@ -182,7 +182,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
   }
 
   /**
-   * « Valider » (valeur) ou « Je passe » (`null`) sur l'étape de test en cours : état du lecteur et
+   * « Valider » (valeur) ou « Passer » (`null`) sur l'étape de test en cours : état du lecteur et
    * relevé écrits dans une même transaction, puis journal relu. Pas de bandeau « Annuler » :
    * « Précédent » suffit.
    */

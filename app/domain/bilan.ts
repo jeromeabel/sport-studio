@@ -71,7 +71,7 @@ export function testPosition(
 }
 
 /**
- * « Valider » (valeur) ou « Je passe » (`null`) sur l'étape de test en cours : l'événement du
+ * « Valider » (valeur) ou « Passer » (`null`) sur l'étape de test en cours : l'événement du
  * lecteur et le relevé à écrire avec lui. Passer après une valeur validée dans ce bilan rétablit
  * le relevé d'avant le bilan (ou efface le nôtre) ; sinon passer n'écrit rien, un résultat noté
  * plus tôt reste tel quel. `date` : jour de la séance en cours.
@@ -83,7 +83,7 @@ export function answerTest(a: {
   date: string;
   value: number | null;
   amount?: number;
-  /** Bilan de départ : « Je passe » est noté (`mode: "passe"`), pas laissé sans relevé. */
+  /** Bilan de départ : « Passer » est noté (`mode: "passe"`), pas laissé sans relevé. */
   depart?: boolean;
   now: number;
 }): { event: PlayerEvent; write: ReleveEntry | null } {
