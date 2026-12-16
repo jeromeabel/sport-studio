@@ -131,41 +131,41 @@
       "name": "Lecteur — prêt",
       "route": "/seance/:slug/go",
       "capture": "lecteur-debut",
-      "figma": { "sombre": "146:2921", "clair": "162:5598" },
+      "figma": { "sombre": "197:2736", "clair": "197:6665" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:782 (sombre), 118:1497 (clair)."
+      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:2921, clair 162:5598."
     },
     {
       "name": "Lecteur — tenir",
       "route": "/seance/:slug/go",
       "capture": "lecteur-6",
-      "figma": { "sombre": "146:2970", "clair": "162:5624" },
+      "figma": { "sombre": "197:2766", "clair": "197:6695" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:785 (sombre), 118:1500 (clair)."
+      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:2970, clair 162:5624."
     },
     {
       "name": "Lecteur — séries",
       "route": "/seance/:slug/go",
       "capture": "lecteur-7",
-      "figma": { "sombre": "146:3026", "clair": "162:5657" },
+      "figma": { "sombre": "197:2799", "clair": "197:6728" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:788 (sombre), 118:1503 (clair)."
+      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:3026, clair 162:5657."
     },
     {
       "name": "Lecteur — repos",
       "route": "/seance/:slug/go",
       "capture": "lecteur-3",
-      "figma": { "sombre": "146:3080", "clair": "162:5690" },
+      "figma": { "sombre": "197:2831", "clair": "197:6760" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:791 (sombre), 118:1506 (clair)."
+      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:3080, clair 162:5690."
     },
     {
       "name": "Lecteur — ajouter une note",
       "route": "/seance/:slug/go",
       "capture": "lecteur-note",
-      "figma": { "sombre": "184:3566", "clair": "184:3748" },
+      "figma": { "sombre": "197:6797", "clair": "197:6811" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 184:3566, clair 184:3748."
     },
     {
       "name": "Détail d'une entrée",
