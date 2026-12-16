@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { useElementSize } from "@vueuse/core";
-import { computed, ref, toRaw, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import { celebrationOf } from "../../domain/celebrate";
 import { confettiDrift, confettiFlight } from "../../domain/confetti-motion";
 import { confettiMode, scatterConfetti, type Stain } from "../../domain/confetti";
-import { withNote } from "../../domain/gestures";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import NoteSheet from "@/components/NoteSheet.vue";
 import atlas from "../assets/celebrate/taches.json";
 import { activityCover, seanceCover } from "../lib/covers";
 import { useAppStore } from "../stores/app";
@@ -15,7 +13,7 @@ import { useCelebrationStore } from "../stores/celebration";
 
 /**
  * Fin de séance (lot 15) : la couverture de la séance sur papier, des taches d'aquarelle en confettis
- * autour, une phrase et des faits. Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série, de
+ * autour, une phrase de valeur et deux faits au plus, sans bouton de note (elle se prend sur la carte). Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série, de
  * badge ni de comparaison.
  */
 const store = useAppStore();
@@ -114,26 +112,12 @@ watch(
   { flush: "post" },
 );
 
-const noteOpen = ref(false);
 const open = computed({
   get: () => view.value !== null,
   set: (o) => {
-    // La feuille de note s'ouvre par-dessus : elle ne ferme pas la fête.
-    if (!o && !noteOpen.value) celebration.clear();
+    if (!o) celebration.clear();
   },
 });
-async function saveNote(n: { note: string; pain?: number }): Promise<void> {
-  const e = entry.value && toRaw(entry.value);
-  if (!e) return;
-  const now = new Date().toISOString();
-  if (e.kind === "releve") {
-    await store.addEntry({ ...e, note: n.note || undefined, updatedAt: now });
-  } else if (e.kind === "activity") await store.addEntry(withNote(e, { note: n.note }, now));
-  else
-    await store.addEntry(
-      withNote(e, { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) }, now),
-    );
-}
 </script>
 
 <template>
@@ -169,14 +153,23 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
         />
       </div>
       <div class="celebrate-text flex w-full shrink-0 flex-col items-center gap-1 pt-4">
-        <DialogTitle :class="['leading-tight font-bold', view.author ? 'text-2xl' : 'text-3xl']">{{
-          view.phrase
-        }}</DialogTitle>
-        <p v-if="view.author" data-testid="celebration-author" class="text-sm">
-          {{ view.author }}
-        </p>
+        <!-- Citation : bloc à part, contour crème fin ; un mot simple reste un titre. -->
+        <blockquote
+          v-if="view.author"
+          data-testid="celebration-quote"
+          class="celebrate-quote flex flex-col items-center gap-0.5 px-4 py-2"
+        >
+          <DialogTitle class="text-xl leading-tight font-bold">{{ view.phrase }}</DialogTitle>
+          <cite data-testid="celebration-author" class="text-sm not-italic">{{ view.author }}</cite>
+        </blockquote>
+        <DialogTitle v-else class="text-3xl leading-tight font-bold">{{ view.phrase }}</DialogTitle>
         <DialogDescription class="text-lg text-foreground">{{ view.title }}</DialogDescription>
-        <p v-for="f in view.facts" :key="f" data-testid="celebration-fact" class="text-base">
+        <p
+          v-for="f in view.facts.slice(0, 2)"
+          :key="f"
+          data-testid="celebration-fact"
+          class="text-base"
+        >
           {{ f }}
         </p>
       </div>
@@ -184,18 +177,7 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
         <Button size="primary-action" data-testid="celebration-close" @click="celebration.clear()">
           Fermer
         </Button>
-        <Button variant="ghost" size="xl" data-testid="celebration-note" @click="noteOpen = true">
-          {{ entry?.note ? "Modifier la note" : "Ajouter une note" }}
-        </Button>
       </div>
-      <!-- Dans la fête : montée après elle, la feuille passe au-dessus (dehors, elle restait dessous). -->
-      <NoteSheet
-        v-model:open="noteOpen"
-        :note="entry?.note ?? ''"
-        :pain="entry?.kind === 'seance' ? entry.pain : undefined"
-        :hide-pain="entry?.kind !== 'seance'"
-        @save="saveNote"
-      />
     </DialogContent>
   </Dialog>
 </template>
