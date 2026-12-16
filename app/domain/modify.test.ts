@@ -70,10 +70,7 @@ describe("modifyChoices", () => {
       "Autre chose",
       "Remettre aujourd'hui",
     ]);
-    expect(labels({ ...base, mode: "past" })).toEqual([
-      "Autre chose",
-      "Remettre ce jour-là",
-    ]);
+    expect(labels({ ...base, mode: "past" })).toEqual(["Autre chose", "Remettre ce jour-là"]);
   });
 
   test("arrêtée : les mêmes choix qu'une séance prévue", () => {
