@@ -64,6 +64,8 @@ const status = computed(() => cardStatus(props.card, props.mode));
 const summary = computed(() => cardSummary(props.card, props.mode, true));
 /** Titre de l'élément remplacé, sur sa propre ligne sous le résumé. */
 const replaced = computed(() => cardReplaces(props.card));
+/** Séance arrêtée : papier orange pastel, bord en pointillé (jour passé ou aujourd'hui). */
+const stoppedCard = computed(() => props.card.state === "stopped");
 const inverted = computed(() => props.card.state === "done");
 /** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
 const muted = computed(() => props.card.state === "dropped" || props.card.state === "moved");
@@ -150,8 +152,12 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
     :data-undone="undone"
     class="relative isolate flex min-h-54 flex-col gap-3 overflow-hidden rounded-2xl border p-4"
     :class="[
-      cover ? 'plate' : 'bg-surface',
-      undone || muted ? 'plate-off border-dashed border-border-strong' : 'border-border',
+      cover || stoppedCard ? 'plate' : 'bg-surface',
+      stoppedCard
+        ? 'plate-pause border-dashed border-border-strong'
+        : undone || muted
+          ? 'plate-off border-dashed border-border-strong'
+          : 'border-border',
     ]"
   >
     <!-- `isolate` : la couverture (-z-10) reste sous le texte, au-dessus du fond de la carte. Le titre
@@ -192,7 +198,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         />
         <span class="sr-only">{{ note ? "Modifier la note" : "Ajouter une note" }}</span>
       </button>
-      <div :class="cover ? 'plate-halo max-w-[68%] text-balance' : ''">
+      <div :class="cover ? 'plate-outline max-w-[68%] text-balance' : ''">
         <p class="text-xl font-bold">{{ summary }}</p>
         <p v-if="!isPast" class="max-w-[10rem] text-sm">Profite, ou bouge comme tu veux.</p>
       </div>
@@ -248,7 +254,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           <component :is="icon" class="size-6" />
         </span>
         <!-- Par-dessus la couverture : un halo papier détache le texte du trait. -->
-        <div class="min-w-0 flex-1" :class="cover ? 'plate-halo max-w-[68%] text-balance' : ''">
+        <div class="min-w-0 flex-1" :class="cover ? 'plate-outline max-w-[68%] text-balance' : ''">
           <button
             v-if="tappable"
             type="button"

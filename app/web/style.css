@@ -69,6 +69,7 @@
   --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
   --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
   --plate-border-strong: oklch(0.58 0.014 70); /* #807972 */
+  --plate-pause: oklch(0.86 0.065 65); /* #f0c9a2 : papier orange pastel, séance arrêtée */
   --plate-raised: oklch(0.86 0.01 75); /* #d5d0ca : fond d'un bouton d'icône posé sur la plaque */
   --plate-ring: oklch(0.45 0.115 45); /* #873c14 */
   /* Bouton plein posé sur la plaque : la paire d'accent du thème clair, dans les deux thèmes. */
@@ -261,6 +262,21 @@ body {
   --plate: var(--plate-dim);
   --muted-foreground: var(--plate-foreground);
   --border-strong: var(--plate-foreground);
+}
+/* Séance arrêtée (lot 19e) : papier orange pastel, même squelette ; la pause se lit sans mot. */
+.plate-pause {
+  --plate: var(--plate-pause);
+  --muted-foreground: var(--plate-foreground);
+  --border-strong: var(--plate-foreground);
+  --surface-2: oklch(0.8 0.075 62);
+}
+/*
+ * Titre posé sur une couverture (lot 19e) : contour fin de la couleur du papier, peint sous la
+ * lettre (`paint-order`), sans flou.
+ */
+.plate-outline {
+  -webkit-text-stroke: 4px var(--plate);
+  paint-order: stroke fill;
 }
 /*
  * Texte posé sur une couverture : contour net de la couleur du papier (1 à 3 px), puis un halo large

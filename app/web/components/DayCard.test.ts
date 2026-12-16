@@ -119,6 +119,15 @@ describe("DayCard", () => {
     expect(show(done, "past").classes()).not.toContain("plate-off");
   });
 
+  test("lot 19e : séance arrêtée → papier orange pastel en pointillé, titre à contour", () => {
+    const w = show(CARDS[5]!);
+    expect(w.classes()).toEqual(expect.arrayContaining(["plate", "plate-pause", "border-dashed"]));
+    expect(w.classes()).not.toContain("plate-off");
+    expect(show(CARDS[4]!).classes()).not.toContain("plate-pause");
+    expect(w.find(".plate-outline").exists()).toBe(true);
+    expect(w.find(".plate-halo").exists()).toBe(true);
+  });
+
   test("note déjà écrite : un point sur l'icône, le texte reste dans la feuille", () => {
     const w = show(done, "today", { note: "bonnes jambes" });
     expect(w.text()).not.toContain("bonnes jambes");
