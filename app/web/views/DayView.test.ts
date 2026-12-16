@@ -245,7 +245,7 @@ describe("DayView", () => {
     expect(card(w).attributes("data-state")).toBe("done");
   });
 
-  test("Je l'ai faite puis « Marquer non faite » : l'entrée est effacée, la carte revient à prévue", async () => {
+  test("Je l'ai faite puis « Pas fait » : l'entrée est effacée, la carte revient à prévue", async () => {
     const { w, store } = await mountDay("2026-11-30");
     await tap(w, "Je l'ai faite");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -256,7 +256,7 @@ describe("DayView", () => {
         .findAll("button")
         .filter((b) => b.text().trim() === "Voir"),
     ).toHaveLength(0);
-    await modify(w, "Marquer non faite");
+    await modify(w, "Pas fait");
     await vi.waitFor(() => expect(store.journal).toHaveLength(0));
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("planned");
@@ -340,9 +340,9 @@ describe("DayView", () => {
     ).toEqual(["Autre chose"]);
   });
 
-  test("« J'ai fait autre chose » d'un jour passé porte la date", async () => {
+  test("« Autre chose » d'un jour passé porte la date", async () => {
     const { w, router } = await mountDay("2026-11-30");
-    await modify(w, "J'ai fait autre chose");
+    await modify(w, "Autre chose");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
   });
@@ -392,7 +392,7 @@ describe("DayView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/seance/renfo"));
   });
 
-  test("jour passé arrêté : Je l'ai faite déclare la séance, « Marquer non faite » revient à arrêtée", async () => {
+  test("jour passé arrêté : Je l'ai faite déclare la séance, « Pas fait » revient à arrêtée", async () => {
     const { w, store } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
     ]);
@@ -407,7 +407,7 @@ describe("DayView", () => {
     });
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("done");
-    await modify(w, "Marquer non faite");
+    await modify(w, "Pas fait");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("stopped");

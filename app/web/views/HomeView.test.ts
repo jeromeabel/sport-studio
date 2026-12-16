@@ -201,7 +201,7 @@ describe("HomeView", () => {
       expect(w.text()).not.toContain(t);
   });
 
-  test("titre et « Changer de séance »", async () => {
+  test("titre et « Autre chose »", async () => {
     const { w, router } = await mountHome({ today: "2026-11-23" });
     await w.get("[data-testid=card-title]").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seance"));
@@ -209,7 +209,7 @@ describe("HomeView", () => {
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-23" });
     await router.push("/");
     await flushPromises();
-    await modify(w, "Changer de séance");
+    await modify(w, "Autre chose");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
     expect(router.currentRoute.value.query).toEqual({});
   });
@@ -221,7 +221,7 @@ describe("HomeView", () => {
     const labels = [...sheet("modify-sheet")!.querySelectorAll("button[data-testid^=modify-]")].map(
       (b) => b.textContent?.trim(),
     );
-    expect(labels).toEqual(["Reporter à demain", "Changer de séance", "Pas aujourd'hui"]);
+    expect(labels).toEqual(["Reporter à demain", "Autre chose", "Pas aujourd'hui"]);
     expect(sheet("modify-sheet")!.querySelector('[data-variant="default"]')).toBeNull();
   });
 
@@ -330,12 +330,12 @@ describe("HomeView", () => {
       await vi.waitFor(() => expect(store.journal).toHaveLength(0));
     });
 
-    test("retirée puis « Changer de séance » : la page propose à la place de la retirée", async () => {
+    test("retirée puis « Autre chose » : la page propose à la place de la retirée", async () => {
       const { w, store, router } = await mountHome({ today: "2026-11-23" });
       await modify(w, "Pas aujourd'hui");
       await vi.waitFor(() => expect(store.journal).toHaveLength(1));
       await flushPromises();
-      await modify(w, "Changer de séance");
+      await modify(w, "Autre chose");
       await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/autre"));
     });
 

@@ -49,7 +49,7 @@ export function modifyChoices(a: {
   if (a.state === "planned" || a.state === "stopped" || a.state === "dropped")
     out.push({
       id: "change",
-      label: a.mode === "past" ? "J'ai fait autre chose" : "Changer de séance",
+      label: "Autre chose",
     });
   if ((a.state === "planned" || a.state === "stopped") && a.seance)
     out.push({ id: "drop", label: DROP_LABEL[a.mode] });
@@ -58,6 +58,6 @@ export function modifyChoices(a: {
       id: "restore",
       label: a.mode === "today" ? "Remettre aujourd'hui" : "Remettre ce jour-là",
     });
-  if (a.state === "done" && a.declared) out.push({ id: "undeclare", label: "Marquer non faite" });
+  if (a.state === "done" && a.declared) out.push({ id: "undeclare", label: "Pas fait" });
   return out;
 }

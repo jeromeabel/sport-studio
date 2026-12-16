@@ -9,7 +9,7 @@ describe("modifyChoices", () => {
       modifyChoices({ state: "planned", mode: "today", today, seance: true, moveTo: "2026-12-01" }),
     ).toEqual([
       { id: "move", label: "Reporter à demain", to: "2026-12-01" },
-      { id: "change", label: "Changer de séance" },
+      { id: "change", label: "Autre chose" },
       { id: "drop", label: "Pas aujourd'hui" },
     ]);
   });
@@ -34,7 +34,7 @@ describe("modifyChoices", () => {
         seance: true,
         moveTo: "2026-12-01",
       }).map((c) => c.label),
-    ).toEqual(["J'ai fait autre chose", "Pas faite"]);
+    ).toEqual(["Autre chose", "Pas faite"]);
   });
 
   test("jour à venir : report possible, « Pas ce jour-là »", () => {
@@ -46,7 +46,7 @@ describe("modifyChoices", () => {
         seance: true,
         moveTo: "2026-12-04",
       }).map((c) => c.label),
-    ).toEqual(["Reporter à vendredi", "Changer de séance", "Pas ce jour-là"]);
+    ).toEqual(["Reporter à vendredi", "Autre chose", "Pas ce jour-là"]);
   });
 
   test("activité : seulement changer", () => {
@@ -58,7 +58,7 @@ describe("modifyChoices", () => {
         seance: false,
         moveTo: "2026-12-01",
       }),
-    ).toEqual([{ id: "change", label: "Changer de séance" }]);
+    ).toEqual([{ id: "change", label: "Autre chose" }]);
   });
 
   const labels = (a: Parameters<typeof modifyChoices>[0]) => modifyChoices(a).map((c) => c.label);
@@ -67,11 +67,11 @@ describe("modifyChoices", () => {
     const base = { state: "dropped", today, seance: true, moveTo: "2026-12-01" } as const;
     expect(labels({ ...base, mode: "today" })).toEqual([
       "Reporter à demain",
-      "Changer de séance",
+      "Autre chose",
       "Remettre aujourd'hui",
     ]);
     expect(labels({ ...base, mode: "past" })).toEqual([
-      "J'ai fait autre chose",
+      "Autre chose",
       "Remettre ce jour-là",
     ]);
   });
@@ -80,10 +80,10 @@ describe("modifyChoices", () => {
     const base = { state: "stopped", today, seance: true, moveTo: "2026-12-01" } as const;
     expect(labels({ ...base, mode: "today" })).toEqual([
       "Reporter à demain",
-      "Changer de séance",
+      "Autre chose",
       "Pas aujourd'hui",
     ]);
-    expect(labels({ ...base, mode: "past" })).toEqual(["J'ai fait autre chose", "Pas faite"]);
+    expect(labels({ ...base, mode: "past" })).toEqual(["Autre chose", "Pas faite"]);
   });
 
   test("décalée : seulement remettre", () => {
@@ -95,7 +95,7 @@ describe("modifyChoices", () => {
   test("faite : reporter la séance remplacée, défaire une déclaration, sinon rien", () => {
     const base = { state: "done", today, seance: true } as const;
     expect(labels({ ...base, mode: "today", moveTo: "2026-12-01" })).toEqual(["Reporter à demain"]);
-    expect(labels({ ...base, mode: "past", declared: true })).toEqual(["Marquer non faite"]);
+    expect(labels({ ...base, mode: "past", declared: true })).toEqual(["Pas fait"]);
     expect(labels({ ...base, mode: "today" })).toEqual([]);
   });
 });

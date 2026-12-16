@@ -69,7 +69,7 @@ const planned = computed<
       ? { kind: "activity", activity: main.activity, label: main.label }
       : undefined;
   }
-  // Retirée ou arrêtée : « Changer de séance » reste possible, le choix prend sa place.
+  // Retirée ou arrêtée : « Autre chose » reste possible, le choix prend sa place.
   const replaceable = c.state === "planned" || c.state === "dropped" || c.state === "stopped";
   if (!replaceable || c.subject.kind !== "seance") return undefined;
   // Déjà remplacée (imprévu `replaced`) : on remplace toujours la séance d'origine.
