@@ -18,5 +18,7 @@ describe("PrevButton", () => {
     expect(w.emitted("click")).toHaveLength(1);
     const off = mount(PrevButton, { props: { label: "x", disabled: true } });
     expect(off.attributes("disabled")).toBeDefined();
+    await off.trigger("click");
+    expect(off.emitted("click")).toBeUndefined();
   });
 });

@@ -18,7 +18,7 @@ const OLD_WORDS = [
 ];
 
 // Ancien texte gardé pour lire les relevés déjà écrits (mode `declare`).
-const ALLOWED = [/^\s*declare: "Jamais essayé",\s*$/];
+const ALLOWED = [/^\s*declare: "Jamais essayé",\s*$/, /"Ça, c.est fait\."/]; // + phrase de fête (pas un libellé)
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -41,7 +41,8 @@ test("aucun ancien libellé du lot 19c", () => {
       stripComments(readFileSync(file, "utf8")).forEach((line, i) => {
         if (ALLOWED.some((re) => re.test(line))) return;
         for (const word of OLD_WORDS) {
-          if (line.includes(word)) found.push(`${file}:${i + 1} « ${word} »`);
+          if (line.toLowerCase().includes(word.toLowerCase()))
+            found.push(`${file}:${i + 1} « ${word} »`);
         }
       });
     }

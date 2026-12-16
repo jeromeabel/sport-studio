@@ -46,7 +46,7 @@ function save(): void {
         <component :is="icon" class="size-6" aria-hidden="true" />
         {{ label }}
       </DialogTitle>
-      <DialogDescription class="sr-only">Durée et un mot, puis c'est fait.</DialogDescription>
+      <DialogDescription class="sr-only">Durée et un mot, puis Fait.</DialogDescription>
       <div v-if="dayNote" data-testid="note-day" class="flex flex-col gap-1">
         <p class="section-label">Note du jour</p>
         <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
