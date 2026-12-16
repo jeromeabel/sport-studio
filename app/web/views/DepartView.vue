@@ -4,6 +4,7 @@ import { departMissing, departParts, departReperes, levels } from "../../domain/
 import { dayOf } from "../../domain/week";
 import { releveChanges, type ReleveMode } from "../../domain/reperes";
 import BackButton from "@/components/BackButton.vue";
+import PrevButton from "@/components/PrevButton.vue";
 import DepartDeclareStep from "@/components/DepartDeclareStep.vue";
 import { Button } from "@/components/ui/button";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
@@ -111,16 +112,12 @@ const startEssai = async (): Promise<void> => {
         >
           Commencer
         </Button>
-        <Button
+        <PrevButton
           v-if="declare.length"
-          variant="ghost"
-          size="xl"
-          class="self-start px-2 text-base"
-          data-testid="action-back"
+          class="self-start"
+          label="Précédent : revenir au repère d'avant"
           @click="index = declare.length - 1"
-        >
-          Précédent
-        </Button>
+        />
       </footer>
     </template>
 

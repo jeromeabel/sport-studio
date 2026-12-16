@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronLeft, Info, SkipForward, Timer, TriangleAlert, X } from "@lucide/vue";
+import { Info, SkipForward, Timer, TriangleAlert, X } from "@lucide/vue";
 import { canValidate, choiceMode } from "../../domain/bilan";
 import { formatClock } from "../../domain/player-view";
 import type { PlanStep } from "../../domain/player";
 import { repereQuestion, valueText, type Repere } from "../../domain/reperes";
+import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
 import PalierPlate from "./PalierPlate.vue";
 import RepereInput from "./RepereInput.vue";
@@ -266,17 +267,11 @@ function answer(value: number | null): void {
       Valider
     </Button>
     <div class="flex justify-between" data-stable="actions" data-testid="actions">
-      <Button
-        variant="ghost"
-        size="xl"
-        class="px-2 text-base"
-        aria-label="Précédent : revenir à l'étape d'avant"
+      <PrevButton
+        label="Précédent : revenir à l'étape d'avant"
         :disabled="!canGoBack"
-        data-testid="action-back"
         @click="emit('previous')"
-      >
-        <ChevronLeft class="size-5" aria-hidden="true" />Précédent
-      </Button>
+      />
       <Button
         variant="ghost"
         size="xl"

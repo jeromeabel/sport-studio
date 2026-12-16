@@ -2,16 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
-import {
-  ChevronLeft,
-  Info,
-  Menu,
-  Pause,
-  RotateCcw,
-  SkipForward,
-  TriangleAlert,
-  X,
-} from "@lucide/vue";
+import { Info, Menu, Pause, RotateCcw, SkipForward, TriangleAlert, X } from "@lucide/vue";
 import { bilanWhere, testPosition } from "../../domain/bilan";
 import { levels } from "../../domain/depart";
 import { conseilLines } from "../../domain/conseil-lines";
@@ -47,6 +38,7 @@ import {
   upcoming,
   upcomingDose,
 } from "../../domain/player-view";
+import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
 import AdjustDialog from "@/components/AdjustDialog.vue";
 import BilanEnd from "@/components/BilanEnd.vue";
@@ -917,17 +909,11 @@ onMounted(async () => {
           </Button>
           <!-- Trois actions en texte, un seul motif dans tout le lecteur. -->
           <div class="flex justify-between" data-stable="actions" data-testid="actions">
-            <Button
-              variant="ghost"
-              size="xl"
-              class="px-2 text-base"
-              aria-label="Précédent : revenir à l'exercice d'avant"
+            <PrevButton
+              label="Précédent : revenir à l'exercice d'avant"
               :disabled="first"
-              data-testid="action-back"
               @click="onPrevious"
-            >
-              <ChevronLeft class="size-5" aria-hidden="true" />Précédent
-            </Button>
+            />
             <Button
               v-if="middle === 'pause'"
               variant="ghost"

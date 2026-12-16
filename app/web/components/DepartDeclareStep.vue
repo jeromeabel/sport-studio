@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronLeft } from "@lucide/vue";
 import { isValidValue, repereQuestion, type ReleveMode, type Repere } from "../../domain/reperes";
+import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
 import RepereInput from "./RepereInput.vue";
 import Stepper from "./Stepper.vue";
@@ -86,19 +86,11 @@ function validate(): void {
       Valider
     </Button>
     <div class="flex items-center justify-between" data-stable="actions" data-testid="actions">
-      <Button
-        variant="ghost"
-        size="xl"
-        class="min-w-12 px-2 text-base"
-        aria-label="Précédent : revenir au repère d'avant"
+      <PrevButton
+        label="Précédent : revenir au repère d'avant"
         :disabled="!canGoBack"
-        data-testid="action-back"
         @click="emit('previous')"
-      >
-        <ChevronLeft class="size-5" aria-hidden="true" /><span class="max-[399px]:sr-only"
-          >Précédent</span
-        >
-      </Button>
+      />
       <Button
         variant="ghost"
         size="xl"
