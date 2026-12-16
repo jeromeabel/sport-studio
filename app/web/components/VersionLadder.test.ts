@@ -84,6 +84,26 @@ describe("échelle des versions", () => {
   });
 });
 
+describe("grille de 2", () => {
+  test("deux colonnes, contour épais présent partout (la sélection ne change pas la taille)", async () => {
+    await show(4, 2);
+    expect(w.get("[data-testid=ladder]").classes()).toContain("grid-cols-2");
+    const frames = rows().map((r) => r.element.parentElement!.className);
+    expect(frames.every((c) => c.includes("border-4"))).toBe(true);
+    expect(frames.filter((c) => c.includes("border-accent"))).toHaveLength(1);
+  });
+
+  test("ⓘ déplie le texte complet d'une version", async () => {
+    await show(4, null);
+    const info = w.findAll("[data-testid=ladder-info]")[0]!;
+    expect(info.attributes("aria-expanded")).toBe("false");
+    expect(rows()[0]!.find("span.line-clamp-2").exists()).toBe(true);
+    await info.trigger("click");
+    expect(info.attributes("aria-expanded")).toBe("true");
+    expect(rows()[0]!.find("span.line-clamp-2").exists()).toBe(false);
+  });
+});
+
 describe("zone mesurée", () => {
   test("le conteneur de l'échelle est la zone image", async () => {
     await show(4, null);
