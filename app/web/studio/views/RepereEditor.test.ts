@@ -144,4 +144,43 @@ describe("RepereEditor", () => {
       "La première marche doit être l'un des paliers.",
     );
   });
+
+  test("repère existant : retirer et déplacer désactivés, ajouter et retoucher libres", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: state() });
+    const { w } = await mountEditor("pompes");
+    expect(w.findAll("[data-testid=palier]")).toHaveLength(3);
+    for (const label of ["Retirer 2", "Monter 2", "Descendre 2"]) {
+      expect(w.find(`[aria-label="${label}"]`).attributes("disabled")).toBeDefined();
+    }
+    await w.find("[data-action=palier-add]").trigger("click");
+    expect(w.findAll("[data-testid=palier]")).toHaveLength(4);
+    expect(w.find('[aria-label="Retirer 4"]').attributes("disabled")).toBeUndefined();
+    await w.find('[aria-label="Palier 4"]').setValue("20");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.saveNote).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ paliers: [5, 10, 15, 20] }) }),
+    );
+  });
+
+  test("repère existant : un texte échangé avec un autre palier bloque l'enregistrement", async () => {
+    const { w } = await mountEditor("pompes");
+    await w.find('[aria-label="Palier 1"]').setValue("10");
+    await w.find('[aria-label="Palier 2"]').setValue("5");
+    expect(w.find("[data-testid=renumber-error]").exists()).toBe(true);
+    expect(w.find("[data-testid=save]").attributes("disabled")).toBeDefined();
+  });
+
+  test("création : tout est libre, image choisie dans le catalogue, obligatoire au départ", async () => {
+    const { w } = await mountEditor(null);
+    await w.find("[data-action=palier-add]").trigger("click");
+    expect(w.find('[aria-label="Retirer 2"]').attributes("disabled")).toBeUndefined();
+    expect(w.find('[aria-label="Descendre 1"]').attributes("disabled")).toBeUndefined();
+    await w.find("[data-field=depart]").setValue(true);
+    expect(w.find("[data-testid=images-error]").text()).toBe(
+      "Le bilan de départ demande une image à chaque palier.",
+    );
+    await w.find('[aria-label="Retirer 2"]').trigger("click");
+    expect(w.findAll("[data-testid=palier]")).toHaveLength(1);
+  });
 });

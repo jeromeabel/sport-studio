@@ -8,11 +8,14 @@ import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
+import PalierList from "../components/PalierList.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import SaveBar from "../components/SaveBar.vue";
 import StudioPage from "../components/StudioPage.vue";
 import {
   emptyRepereForm,
+  isValued,
+  paliersChange,
   referencePath,
   repereDirty,
   repereErrors,
@@ -24,7 +27,7 @@ import {
 import { useStudioStore } from "../store";
 import { useNoteEditor } from "../useNoteEditor";
 
-/** `slug` nul : création d'un test (repère). Les paliers et images arrivent à la tâche suivante. */
+/** `slug` nul : création d'un test (repère). */
 const props = defineProps<{ slug: string | null }>();
 
 const store = useStudioStore();
@@ -142,9 +145,21 @@ const errorOf = (field: string) =>
 const otherFields = computed(() =>
   Object.entries(fields.value).filter(([k]) => !["label", "question", "every"].includes(k)),
 );
+const UNITS: Partial<Record<string, string>> = {
+  nombre: "répétitions",
+  temps: "secondes",
+  distance: "km",
+  poids: "kg",
+};
+const renumbering = computed(
+  () => !creating.value && paliersChange(snapshot.value.paliers, form.paliers) === "renumerote",
+);
 const canSave = computed(
   () =>
-    !busy.value && formErrors.value.length === 0 && (!creating.value || slugError.value === null),
+    !busy.value &&
+    !renumbering.value &&
+    formErrors.value.length === 0 &&
+    (!creating.value || slugError.value === null),
 );
 
 async function save(): Promise<void> {
@@ -375,18 +390,24 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
           Objectifs servis (lecture seule, pour le coach) : {{ form.objectifs.join(", ") }}
         </div>
 
-        <div class="flex flex-col gap-1" data-testid="paliers">
-          <span class="text-sm text-muted-foreground">Paliers (édition à la tâche suivante)</span>
-          <ol class="list-decimal pl-5 text-sm">
-            <li v-for="(p, i) in form.paliers" :key="i">{{ p || "—" }}</li>
-          </ol>
-          <p v-if="errorOf('paliers')" class="text-sm text-destructive" data-testid="paliers-error">
-            {{ errorOf("paliers") }}
-          </p>
-          <p v-if="errorOf('images')" class="text-sm text-destructive" data-testid="images-error">
-            {{ errorOf("images") }}
-          </p>
-        </div>
+        <PalierList
+          v-model:paliers="form.paliers"
+          v-model:images="form.images"
+          :exercises="store.state?.studio.exercises ?? []"
+          :numeric="isValued(form.kind)"
+          :unit="UNITS[form.kind]"
+          :locked="creating ? 0 : snapshot.paliers.length"
+        />
+        <p v-if="errorOf('paliers')" class="text-sm text-destructive" data-testid="paliers-error">
+          {{ errorOf("paliers") }}
+        </p>
+        <p v-if="errorOf('images')" class="text-sm text-destructive" data-testid="images-error">
+          {{ errorOf("images") }}
+        </p>
+        <p v-if="renumbering" class="text-sm text-destructive" data-testid="renumber-error">
+          Des relevés existent : retirer, insérer ou échanger des paliers les fausserait. Ajoute à
+          la fin ou retouche seulement un texte.
+        </p>
 
         <div class="flex min-w-64 flex-col gap-1">
           <label for="re-slug" class="text-sm text-muted-foreground">
