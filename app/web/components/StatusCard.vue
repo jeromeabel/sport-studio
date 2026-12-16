@@ -39,7 +39,7 @@ const INK = {
     />
     <div class="min-w-0">
       <p class="font-semibold" :class="INK[kind]">{{ title }}</p>
-      <p v-if="$slots.default" class="text-sm text-foreground"><slot /></p>
+      <div v-if="$slots.default" class="flex flex-col gap-1 text-sm text-foreground"><slot /></div>
     </div>
   </div>
 </template>

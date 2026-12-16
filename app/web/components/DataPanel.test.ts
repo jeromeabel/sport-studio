@@ -60,6 +60,22 @@ describe("DataPanel", () => {
     expect(w.text()).toContain("pnpm compile");
   });
 
+  test("statuts : import valide = carte success, refusé = carte error", async () => {
+    const { w } = await mountView();
+    await pick(w, fileOf(validZip()), "[role=status]");
+    expect(w.get("[data-kind=success]").text()).toContain("Séances importées.");
+    await pick(w, fileOf(strToU8("x")), "[role=alert]");
+    expect(w.get("[data-kind=error]").text()).toContain("Import refusé");
+  });
+
+  test("pastilles d'état : « Pas encore » sans séances, « À jour » une fois importées", async () => {
+    const { w } = await mountView();
+    expect(w.get("[data-testid=pill-bundle]").text()).toBe("Pas encore");
+    expect(w.get("[data-testid=pill-export]").text()).toBe("Pas encore");
+    await pick(w, fileOf(validZip()), "[role=status]");
+    expect(w.get("[data-testid=pill-bundle]").text()).toBe("À jour");
+  });
+
   test("import valide : journal conservé, séances affichées", async () => {
     const { w } = await mountView();
     await pick(w, fileOf(validZip()), "[role=status]");

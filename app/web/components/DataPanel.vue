@@ -3,6 +3,7 @@ import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ChevronDown, Copy, FolderInput, FolderSync, FolderX, Share } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
+import StatusCard from "./StatusCard.vue";
 import { readBundle, summarize, type BundleSummary } from "../../domain/read-bundle";
 import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
@@ -45,6 +46,10 @@ const fmt = (iso: string) => {
 
 /** Bouton plein : « Importer les séances » seulement s'il n'y a aucun fichier et rien en attente. */
 const plainImport = computed(() => !current.value && !received.value);
+
+/** Pastille d'état d'une rangée (lot 19e, A4) : texte et contour, jamais une couleur seule. */
+const PILL =
+  "shrink-0 rounded-full border border-current px-2 py-0.5 text-xs font-semibold leading-tight";
 
 const NO_FILE = "Aucun fichier reçu.";
 
@@ -97,6 +102,15 @@ function cancelImport() {
 
 const { exported, exportedTo, exportError, lastExportText, exportJournal } = useJournalExport();
 
+/** « Synchroniser » plein quand tout est réglé : des séances, un dossier choisi, pas d'échec. */
+const syncReady = computed(() => !!current.value && !!folder.value && !syncFailed.value);
+const syncPill = computed(() =>
+  !folder.value ? "Pas encore" : syncFailed.value ? "À vérifier" : "À jour",
+);
+const exportPill = computed(() =>
+  lastExportText.value === "jamais exporté" ? "Pas encore" : "À jour",
+);
+
 const copied = ref(false);
 const copyFailed = ref(false);
 const titleOf = (slug: string) => store.bundle?.seances.find((s) => s.slug === slug)?.title ?? slug;
@@ -137,25 +151,23 @@ async function onPick(e: Event) {
         {{ notice }}
       </p>
 
-      <div v-if="outcome?.ok" role="status" :class="[CARD, 'gap-2 p-4']">
-        <p class="font-semibold">Séances importées.</p>
+      <StatusCard v-if="outcome?.ok" kind="success" title="Séances importées.">
         <p>{{ outcome.summary }}</p>
-        <p class="text-sm text-muted-foreground">Journal conservé.</p>
-        <p v-if="outcome.droppedAdjustments > 0" class="text-sm text-muted-foreground">
+        <p class="text-muted-foreground">Journal conservé.</p>
+        <p v-if="outcome.droppedAdjustments > 0" class="text-muted-foreground">
           {{ outcome.droppedAdjustments }}
           {{ outcome.droppedAdjustments > 1 ? "ajustements abandonnés" : "ajustement abandonné" }} :
           la dose a changé.
         </p>
-        <Button size="xl" variant="outline" @click="router.push({ name: 'home' })">
+        <Button size="xl" variant="outline" class="mt-2" @click="router.push({ name: 'home' })">
           Voir la semaine
         </Button>
-      </div>
-      <div v-else-if="outcome" role="alert" :class="[CARD, 'gap-2 p-4']">
-        <p class="font-semibold">Import refusé. Rien n'a été modifié.</p>
+      </StatusCard>
+      <StatusCard v-else-if="outcome" kind="error" title="Import refusé. Rien n'a été modifié.">
         <ul class="list-disc pl-5">
           <li v-for="m in outcome.errors" :key="m">{{ m }}</li>
         </ul>
-      </div>
+      </StatusCard>
 
       <section v-if="received" class="flex flex-col gap-2" data-testid="received">
         <h2 class="section-label">Fichier reçu</h2>
@@ -175,13 +187,19 @@ async function onPick(e: Event) {
 
       <div :class="[CARD, 'divide-y divide-border']">
         <div v-if="current" data-testid="current-bundle" class="px-4 py-3">
-          <p>{{ current.text }}</p>
+          <div class="flex items-start gap-2">
+            <p class="min-w-0 flex-1">{{ current.text }}</p>
+            <span :class="PILL" data-testid="pill-bundle">À jour</span>
+          </div>
           <p v-if="store.importedAt" class="text-sm text-muted-foreground">
             Importé le {{ fmt(store.importedAt) }}
           </p>
         </div>
         <div v-else data-testid="empty" class="px-4 py-3">
-          <p>Aucune séance pour l'instant.</p>
+          <div class="flex items-start gap-2">
+            <p class="min-w-0 flex-1">Aucune séance pour l'instant.</p>
+            <span :class="PILL" data-testid="pill-bundle">Pas encore</span>
+          </div>
           <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>Sur l'ordinateur, lancer <code>pnpm compile</code>.</li>
             <li>Envoyer <code>bundle.zip</code> au téléphone.</li>
@@ -191,7 +209,7 @@ async function onPick(e: Event) {
         <button
           v-if="supported"
           type="button"
-          :class="ROW"
+          :class="[ROW, syncReady && 'bg-primary text-primary-foreground hover:bg-primary/90']"
           :disabled="busy"
           data-testid="sync"
           @click="sync"
@@ -200,11 +218,12 @@ async function onPick(e: Event) {
             <span class="block font-semibold">{{
               busy ? "Synchronisation…" : "Synchroniser"
             }}</span>
-            <span class="block text-sm text-muted-foreground">{{
+            <span class="block text-sm" :class="syncReady ? '' : 'text-muted-foreground'">{{
               folder ? `Dossier ${folder.name}` : "Choisir une fois le dossier SportStudio"
             }}</span>
           </span>
-          <FolderSync class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span :class="PILL" data-testid="pill-sync">{{ syncPill }}</span>
+          <FolderSync class="size-5 shrink-0" aria-hidden="true" />
         </button>
         <!-- Déjà des séances (ou un fichier à confirmer) : l'import est une rangée de la carte. -->
         <button
@@ -228,6 +247,7 @@ async function onPick(e: Event) {
               {{ lastExportText }}
             </span>
           </span>
+          <span :class="PILL" data-testid="pill-export">{{ exportPill }}</span>
           <Share class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
         <details class="group" data-testid="data-more">
