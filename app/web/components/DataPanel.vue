@@ -100,16 +100,15 @@ function cancelImport() {
   notice.value = "Import annulé.";
 }
 
-const { exported, exportedTo, exportError, lastExportText, hasExported, exportJournal } = useJournalExport();
+const { exported, exportedTo, exportError, lastExportText, hasExported, exportJournal } =
+  useJournalExport();
 
 /** « Synchroniser » plein quand tout est réglé : des séances, un dossier choisi, pas d'échec. */
 const syncReady = computed(() => !!current.value && !!folder.value && !syncFailed.value);
 const syncPill = computed(() =>
   !folder.value ? "Pas encore" : syncFailed.value ? "À vérifier" : "À jour",
 );
-const exportPill = computed(() =>
-  hasExported.value ? "Déjà fait" : "Pas encore",
-);
+const exportPill = computed(() => (hasExported.value ? "À jour" : "Pas encore"));
 
 const copied = ref(false);
 const copyFailed = ref(false);
