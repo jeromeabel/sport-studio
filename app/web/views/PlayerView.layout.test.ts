@@ -529,27 +529,24 @@ describe("PlayerView : disposition", () => {
     expect(plate.classes()).toContain("rounded-lg");
     expect(plate.find("img").exists()).toBe(true);
     expect(w.get("[data-testid=name]").text()).toBe("Gainage");
-    expect(w.get("[data-testid=cue]").text()).toBe("Dos plat"); // une seule consigne, le reste sous ⓘ
+    expect(w.find("[data-testid=cue]").exists()).toBe(false); // aucune consigne sous le nom : tout sous ⓘ
     expect(w.find("[data-testid=cues]").exists()).toBe(false);
   });
 
-  test("sans posture : pas de plaque vide, le texte prend la place", async () => {
+  test("sans posture : la plaque reste réservée, l'icône du type la remplit", async () => {
     await mountPlayer();
-    expect(w.find("[data-testid=posture]").exists()).toBe(false);
-    expect(w.find(".plate").exists()).toBe(false);
+    const box = w.get("[data-testid=posture]");
+    expect(box.classes()).toContain("player-plate-box");
+    expect(box.find("img").exists()).toBe(false);
+    expect(box.find("[data-testid=plate-icon]").exists()).toBe(true);
     expect(w.get("[data-testid=name]").text()).toBe("Gainage");
-    expect(w.findAll("[data-testid=cue-lines] li").map((l) => l.text())).toEqual([
-      "Dos plat",
-      "Regard au sol",
-      "Respirer",
-    ]);
+    expect(w.find("[data-testid=cue-lines]").exists()).toBe(false);
   });
 
   test("repos : même plaque, même place, pour l'exercice qui vient", async () => {
     await mountWithPosture();
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
-    expect(w.find("[data-testid=cue]").exists()).toBe(false); // minuteur lancé : plus rien à lire
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("REPOS");
     expect(w.find("[data-testid=posture] img").exists()).toBe(true);
@@ -610,7 +607,7 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=start-clock]").text()).toBe("20");
     expect(w.get("[data-testid=start-clock]").classes()).toContain("opacity-40");
     expect(w.find("[role=timer]").exists()).toBe(false);
-    expect(w.get("[data-testid=name]").classes()).toContain("text-3xl");
+    expect(w.get("[data-testid=name]").classes()).toContain("truncate");
     await primary().trigger("click");
     expect(w.find("[data-testid=start-clock]").exists()).toBe(false);
     await advance(5 * SEC);

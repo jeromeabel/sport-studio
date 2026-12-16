@@ -721,7 +721,7 @@ describe("conseils au lecteur", () => {
     await openCues();
     const hints = w.get("[data-testid=hints]");
     expect(hints.classes()).toContain("overflow-y-auto");
-    expect(hints.classes()).toContain("min-h-0");
+    expect(hints.classes()).toContain("size-full");
     for (const l of w.findAll("[data-testid=conseil]")) {
       expect(l.find(".line-clamp-2").exists()).toBe(true);
       expect(hints.element.contains(l.element)).toBe(true);

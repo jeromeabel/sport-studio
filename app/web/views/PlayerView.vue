@@ -38,6 +38,7 @@ import {
   upcoming,
   upcomingDose,
 } from "../../domain/player-view";
+import { seanceIcon } from "../lib/seance-icons";
 import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
 import AdjustDialog from "@/components/AdjustDialog.vue";
@@ -196,9 +197,8 @@ const live = computed(() => (ready.value ? announce(item.value, seg.value) : "")
 
 const posture = computed(() => shown.value?.exo?.postures[0]);
 const postureUrl = usePostureUrl(appDeps.db, () => posture.value?.image);
-const showPlate = computed(() => !!postureUrl.value);
-/** Une consigne avant de commencer ou pendant des répétitions ; le minuteur lancé, plus rien à lire. */
-const showCue = computed(() => !showHints.value && !next.value && cues.value.length > 0);
+/** La plaque est toujours réservée (lot 19d) : sans posture, l'icône du type tient la place. */
+const plateIcon = computed(() => seanceIcon(shown.value?.exo?.type));
 /** Rangée d'actions : « Pause » ou « Refaire » au milieu ; « Précédent » éteint à la première étape. */
 const middle = computed(() => middleAction(seg.value, paused.value));
 const first = computed(() => (state.value?.stepIndex ?? 0) === 0);
@@ -635,106 +635,56 @@ onMounted(async () => {
           class="flex min-h-0 flex-1 flex-col justify-center-safe gap-3 overflow-y-auto px-4 pt-3"
           data-testid="stage"
         >
-          <!-- Consignes ouvertes : elles prennent la place de la plaque. -->
-          <div
-            v-if="showHints"
-            id="player-hints"
-            class="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto rounded-lg bg-surface/60 p-3"
-            data-testid="hints"
-          >
-            <ul
-              v-if="cues.length"
-              class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
-              data-testid="cues"
+          <!-- Plaque papier toujours réservée, à hauteur fixe ; ⓘ dessus, les consignes prennent sa place. -->
+          <div class="player-plate-box relative" data-stable="image" data-testid="posture">
+            <div
+              v-if="showHints"
+              id="player-hints"
+              class="flex size-full flex-col gap-2 overflow-y-auto rounded-lg bg-surface/60 p-3 pr-16"
+              data-testid="hints"
             >
-              <li v-for="c in cues" :key="c">{{ c }}</li>
-            </ul>
-            <ConseilList :lines="conseils" clamp />
-            <Button
-              v-if="!(resting && next?.kind === 'step')"
-              variant="outline"
-              size="xl"
-              class="mt-auto shrink-0"
-              data-testid="hint-note"
-              @click="state && openNote(state.stepIndex, true)"
+              <ul
+                v-if="cues.length"
+                class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
+                data-testid="cues"
+              >
+                <li v-for="c in cues" :key="c">{{ c }}</li>
+              </ul>
+              <ConseilList :lines="conseils" clamp />
+              <Button
+                v-if="!(resting && next?.kind === 'step')"
+                variant="outline"
+                size="xl"
+                class="mt-auto shrink-0"
+                data-testid="hint-note"
+                @click="state && openNote(state.stepIndex, true)"
+              >
+                {{
+                  state?.notes?.[state.stepIndex]?.note ? "Modifier la note" : "Ajouter une note"
+                }}
+              </Button>
+            </div>
+            <div
+              v-else
+              class="plate player-plate flex size-full items-center justify-center rounded-lg border border-border p-2"
             >
-              {{ state?.notes?.[state.stepIndex]?.note ? "Modifier la note" : "Ajouter une note" }}
-            </Button>
-          </div>
-          <!-- Plaque papier : même hauteur d'un exercice à l'autre ; elle cède la place la première. -->
-          <div
-            v-else-if="showPlate"
-            class="player-plate-box"
-            data-stable="image"
-            data-testid="posture"
-          >
-            <div class="plate player-plate flex size-full rounded-lg border border-border p-2">
               <img
-                :src="postureUrl ?? undefined"
+                v-if="postureUrl"
+                :src="postureUrl"
                 :alt="posture?.label ?? ''"
                 class="min-h-0 w-full flex-1 object-contain"
               />
-            </div>
-          </div>
-
-          <!-- Nom, dose et ⓘ : au repos, la même rangée annonce la suite. -->
-          <div class="flex shrink-0 items-start gap-3">
-            <div
-              class="min-w-0 flex-1"
-              data-stable="info"
-              :data-testid="resting ? 'upcoming' : undefined"
-            >
-              <p v-if="resting && next" class="section-label">Ensuite</p>
-              <!-- Sans plaque, le nom et la dose grandissent : c'est tout ce qu'on lit à 2 m. -->
-              <h1
-                class="line-clamp-2 leading-tight font-bold text-balance"
-                :class="showPlate || showHints ? 'text-2xl' : 'text-3xl'"
-                data-stable="nom"
-                data-testid="name"
-              >
-                {{ shown ? stepName(shown) : "" }}
-              </h1>
-              <p
-                v-if="resting && next"
-                class="text-lg text-muted-foreground first-letter:uppercase"
-                data-testid="upcoming-dose"
-              >
-                {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
-              </p>
-              <p
+              <component
+                :is="plateIcon"
                 v-else
-                class="text-lg text-muted-foreground first-letter:uppercase"
-                data-testid="dose"
-              >
-                <DoseText
-                  :detail="item?.step.detail"
-                  :dose="item?.dose"
-                  :base="item?.step.dose"
-                  :adjusted="item?.adjusted ?? false"
-                />
-              </p>
-              <p
-                v-if="resting && next?.kind === 'step' && kitOf(next.step)"
-                class="truncate text-base text-muted-foreground"
-              >
-                À prévoir : {{ kitOf(next.step) }}
-              </p>
-              <template v-if="showCue">
-                <p v-if="showPlate && !timed" class="mt-1 line-clamp-2 text-base" data-testid="cue">
-                  {{ cues[0] }}
-                </p>
-                <ul
-                  v-else-if="!showPlate"
-                  class="mt-2 flex flex-col gap-0.5 text-lg"
-                  data-testid="cue-lines"
-                >
-                  <li v-for="c in cues" :key="c">{{ c }}</li>
-                </ul>
-              </template>
+                class="size-12 text-muted-foreground"
+                aria-hidden="true"
+                data-testid="plate-icon"
+              />
             </div>
             <Button
               variant="outline"
-              class="size-12 shrink-0 rounded-full p-0"
+              class="absolute top-2 right-2 size-12 rounded-full bg-background p-0"
               aria-label="Consignes et conseils"
               :aria-expanded="showHints"
               :aria-controls="showHints ? 'player-hints' : undefined"
@@ -742,6 +692,47 @@ onMounted(async () => {
             >
               <component :is="showHints ? X : Info" class="size-6" aria-hidden="true" />
             </Button>
+          </div>
+
+          <!-- Nom et dose centrés, une ligne chacun ; au repos, la même zone annonce la suite. -->
+          <div
+            class="flex min-h-[4.5rem] shrink-0 flex-col items-center gap-1 text-center"
+            data-stable="info"
+            :data-testid="resting ? 'upcoming' : undefined"
+          >
+            <p v-if="resting && next" class="section-label">Ensuite</p>
+            <h1
+              class="w-full truncate text-2xl leading-tight font-bold"
+              data-stable="nom"
+              data-testid="name"
+            >
+              {{ shown ? stepName(shown) : "" }}
+            </h1>
+            <p
+              v-if="resting && next"
+              class="max-w-full truncate rounded-full border border-border-strong px-3 py-0.5 text-lg first-letter:uppercase"
+              data-testid="upcoming-dose"
+            >
+              {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
+            </p>
+            <p
+              v-else
+              class="max-w-full truncate rounded-full border border-border-strong px-3 py-0.5 text-lg first-letter:uppercase"
+              data-testid="dose"
+            >
+              <DoseText
+                :detail="item?.step.detail"
+                :dose="item?.dose"
+                :base="item?.step.dose"
+                :adjusted="item?.adjusted ?? false"
+              />
+            </p>
+            <p
+              v-if="resting && next?.kind === 'step' && kitOf(next.step)"
+              class="max-w-full truncate text-base text-muted-foreground"
+            >
+              À prévoir : {{ kitOf(next.step) }}
+            </p>
           </div>
 
           <!-- Le minuteur et ce qui le précise, centrés dans la place qui reste. L'anneau, lui, cède. -->
