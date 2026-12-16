@@ -248,7 +248,13 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   étape par ligne, barre « Modifié » avec les changements, aperçu du formulaire en cours),
   relecture d'une proposition dans l'éditeur, détour vers l'exercice et retour ; programme avec la
   grille en tête (semaines × jours, clé, changements surlignés) et le panneau du jour ;
-  bibliothèque des séances (« Dans le programme », « Accès rapide », « Autres »).
+  bibliothèque des séances (« Dans le programme », « Accès rapide », « Autres »). Lot 19g :
+  entrée « Tests » (`/studio/tests`) — liste des repères par partie puis « En pause », éditeur
+  (libellé, question, partie, type figé après création, comment faire, ce que ça change, gestes,
+  rythme, ordre, bilan de départ, pause, paliers avec image du catalogue), aperçu du test,
+  « Dupliquer » et « Supprimer » (refusé si une séance ou un programme cite le repère). Sur un
+  repère existant, les paliers d'origine ne se retirent ni ne se réordonnent (ajout à la fin et
+  retouche de texte seulement : garde de renumérotation) ; `objectifs` en lecture seule.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,
