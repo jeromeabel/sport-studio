@@ -4,7 +4,7 @@ import PostureFigure from "@/components/PostureFigure.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { JOINT_LABELS, MUSCLE_LABELS } from "../../domain/body";
+import { JOINT_LABELS } from "../../domain/body";
 import { formatDose } from "../../domain/dose-view";
 import { formatKit } from "../../domain/kit";
 import type { MuscleRoles } from "../lib/body-map";
@@ -25,13 +25,9 @@ const dose = computed(() => {
   return e.doseNote ?? (e.dose ? formatDose(e.dose) : "");
 });
 const kit = computed(() => (exo.value ? formatKit(exo.value.equipment, exo.value.place) : ""));
-const muscles = computed(() => {
-  const m = exo.value?.muscles;
-  return {
-    principal: (m?.principal ?? []).map((x) => MUSCLE_LABELS[x]).join(", "),
-    aide: (m?.aide ?? []).map((x) => MUSCLE_LABELS[x]).join(", "),
-  };
-});
+const hasMuscles = computed(
+  () => !!(exo.value?.muscles?.principal.length || exo.value?.muscles?.aide.length),
+);
 const roles = computed((): MuscleRoles => {
   const m = exo.value?.muscles;
   return Object.fromEntries([
@@ -39,7 +35,7 @@ const roles = computed((): MuscleRoles => {
     ...(m?.principal ?? []).map((x) => [x, "principal"]),
   ]);
 });
-const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[j]).join(", "));
+const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[j]));
 </script>
 
 <template>
@@ -69,8 +65,13 @@ const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[
         </ul>
       </section>
 
+      <section v-if="hasMuscles" data-testid="exo-muscles" class="flex flex-col gap-2">
+        <h2 class="section-label">Muscles</h2>
+        <div class="-mx-2 rounded-2xl bg-surface p-2"><BodyMap :roles="roles" /></div>
+      </section>
+
       <dl
-        v-if="dose || kit || muscles.principal || muscles.aide || joints"
+        v-if="dose || kit || joints.length"
         class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
       >
         <div v-if="dose" data-testid="exo-dose">
@@ -81,17 +82,18 @@ const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[
           <dt class="text-sm text-muted-foreground">À prévoir</dt>
           <dd class="text-lg first-letter:uppercase">{{ kit }}</dd>
         </div>
-        <div v-if="muscles.principal || muscles.aide" data-testid="exo-muscles">
-          <dt class="text-sm text-muted-foreground">Muscles</dt>
-          <dd v-if="muscles.principal" class="text-lg first-letter:uppercase">
-            {{ muscles.principal }}
-          </dd>
-          <dd v-if="muscles.aide" class="text-muted-foreground">En aide : {{ muscles.aide }}</dd>
-          <dd class="-mx-2 mt-3"><BodyMap :roles="roles" /></dd>
-        </div>
-        <div v-if="joints" data-testid="exo-joints">
+        <div v-if="joints.length" data-testid="exo-joints">
           <dt class="text-sm text-muted-foreground">Articulations</dt>
-          <dd class="text-lg first-letter:uppercase">{{ joints }}</dd>
+          <dd class="mt-1 flex flex-wrap gap-2">
+            <span
+              v-for="j in joints"
+              :key="j"
+              data-joint
+              class="rounded-full border-2 border-joint px-3 py-1 text-base"
+            >
+              {{ j }}
+            </span>
+          </dd>
         </div>
       </dl>
     </template>

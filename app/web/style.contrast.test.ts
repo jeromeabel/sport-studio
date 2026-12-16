@@ -140,6 +140,11 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
       for (const bg of surfaces)
         expect(ratio(t[`--status-${k}`]!, t[bg]!), `${k} sur ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
+  it(`${label} : articulations (--joint) ≥ 4,5:1 et teinte distincte de l'accent des muscles`, () => {
+    for (const bg of surfaces)
+      expect(ratio(t["--joint"]!, t[bg]!), `joint sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+    expect(hueGap(t["--joint"]!, t["--accent"]!)).toBeGreaterThanOrEqual(60);
+  });
   it(`${label} : les quatre statuts diffèrent entre eux et de l'accent (teinte ≥ 20°)`, () => {
     const keys = ["--status-error", "--status-warning", "--status-success", "--status-info"];
     for (const [i, a] of keys.entries())

@@ -67,20 +67,17 @@ describe("ExerciceView", () => {
     expect(mur.get("[data-testid=exo-kit]").text()).toContain("mur");
   });
 
-  test("muscles (principal, puis en aide) et articulations en toutes lettres ; absents : rien", async () => {
+  test("silhouette des muscles avant la liste ; articulations en pastilles, sans texte en double", async () => {
     const w = await mountAt("pompe");
-    expect(
-      w
-        .findAll("[data-testid=exo-muscles] dd")
-        .map((d) => d.text())
-        .slice(0, 2),
-    ).toEqual(["poitrine", "En aide : épaules, bras"]);
     expect(w.findAll("[data-label]").map((l) => [l.text(), l.attributes("data-role")])).toEqual([
       ["épaules", "aide"],
       ["poitrine", "principal"],
       ["bras", "aide"],
     ]);
-    expect(w.get("[data-testid=exo-joints] dd").text()).toBe("épaules, coudes");
+    expect(w.get("[data-testid=exo-muscles]").text()).not.toContain("En aide");
+    expect(w.findAll("[data-joint]").map((j) => j.text())).toEqual(["épaules", "coudes"]);
+    const html = w.html();
+    expect(html.indexOf("exo-muscles")).toBeLessThan(html.indexOf("exo-dose"));
     const sans = await mountAt("etirement");
     expect(sans.find("[data-testid=exo-muscles]").exists()).toBe(false);
     expect(sans.find("[data-testid=exo-joints]").exists()).toBe(false);
