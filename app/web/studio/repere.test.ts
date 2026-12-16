@@ -149,3 +149,13 @@ describe("liste des tests", () => {
     ).toEqual(["1 palier", "Bilan de départ", "Tous les 3 semaines"]);
   });
 });
+
+describe("revue 19g", () => {
+  test("paliersChange : insertion avant le dernier palier à 2 paliers = renumerote", () => {
+    expect(paliersChange(["Sol", "Complet"], ["Sol", "Neuf", "Complet"])).toBe("renumerote");
+  });
+  test("repereForm garde les points d'un palier texte", () => {
+    const f = repereForm({ ...marches, paliers: ["Sol.", "10.5 cm"] });
+    expect(f.paliers).toEqual(["Sol.", "10.5 cm"]);
+  });
+});

@@ -120,6 +120,18 @@ function fill(r: NonNullable<typeof repere.value>): void {
   loaded.value = true;
 }
 
+// Route réutilisée d'un test à l'autre : repartir de zéro (slug, base, formulaire).
+watch(
+  () => props.slug,
+  (next, prev) => {
+    if (next === prev) return;
+    slug.value = next ?? "";
+    loaded.value = false;
+    base.value = null;
+    conflict.value = false;
+  },
+);
+
 // Même règle que les autres éditeurs : un formulaire intact suit la note ; modifié, le bandeau décide.
 watch(
   () => [repere.value, store.version(path.value)] as const,

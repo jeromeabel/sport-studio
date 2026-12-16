@@ -93,7 +93,7 @@ function move(i: number, by: -1 | 1): void {
           type="button"
           variant="ghost"
           size="icon"
-          :disabled="frozen(i) || i === 0"
+          :disabled="frozen(i) || frozen(i - 1) || i === 0"
           :aria-describedby="frozen(i) ? 'paliers-locked' : undefined"
           :aria-label="`Monter ${i + 1}`"
           @click="move(i, -1)"

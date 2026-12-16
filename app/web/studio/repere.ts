@@ -68,10 +68,11 @@ export const emptyRepereForm = (kind: RepereKind = "nombre"): RepereForm => ({
   debut: 0,
 });
 
-const palierText = (p: string | number): string => String(p).replace(".", ",");
+const palierText = (p: string | number, valued: boolean): string =>
+  valued ? String(p).replace(".", ",") : String(p);
 
 export function repereForm(r: Repere): RepereForm {
-  const paliers = r.paliers.map(palierText);
+  const paliers = r.paliers.map((p) => palierText(p, isValued(r.kind)));
   return {
     label: r.label,
     question: r.question ?? "",
@@ -106,10 +107,8 @@ export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   if (how.length) out.how = how;
   if (f.every !== 1) out.every = f.every;
   if (f.order !== 100) out.order = f.order;
-  if (f.paused) {
-    out.status = "paused";
-    if (f.statusNote.trim()) out.statusNote = f.statusNote.trim();
-  }
+  if (f.paused) out.status = "paused";
+  if (f.statusNote.trim()) out.statusNote = f.statusNote.trim();
   if (f.decides.trim()) out.decides = f.decides.trim();
   if (f.movements.length) out.movements = MOVEMENTS.filter((m) => f.movements.includes(m));
   if (f.objectifs.length) out.objectifs = [...f.objectifs];
@@ -160,7 +159,7 @@ export function repereErrors(f: RepereForm): RepereError[] {
  */
 export function paliersChange(avant: readonly string[], apres: readonly string[]): PaliersChange {
   if (apres.length < avant.length) return "renumerote";
-  const moved = apres.some((p, i) => i < avant.length && p !== avant[i] && avant.includes(p));
+  const moved = apres.some((p, i) => p !== avant[i] && avant.includes(p));
   if (moved) return "renumerote";
   const changed = avant.some((p, i) => p !== apres[i]);
   if (apres.length > avant.length) return "ajout";
