@@ -211,6 +211,21 @@ chevron droit.
 - **Discret** : surface pressée, sans contour (Fermer, Annuler dans une feuille).
 - **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
 
+### Règles votées (lot 19b, 2026-12-16)
+
+Votées par l'utilisateur ; le code les applique en 19c à 19f. Là où elles diffèrent du texte plus haut, **elles l'emportent** (le texte ancien est mis à jour avec le code).
+
+- **Boutons** : quatre formes — plein (un seul par écran), contour, texte, rond à icône. « Discret » (surface pressée) disparaît : ses emplois passent en texte (« Ajuster », « Fermer », « Annuler »).
+- **Étape précédente** (lecteur, bilan, départ) : `‹` + « Précédent » partout, même sous 400 px. Retour de page : rond 48 px, inchangé.
+- **Statuts** : carte à bord gauche épais, icône + titre + texte, **couleurs standard** : erreur rouge, avertissement orange, réussite vert, information bleu. Cela **remplace** « jamais de vert de réussite ni de rouge d'échec » pour les statuts de système (import, saisie, avertissement) ; « fait » reste une inversion, et ni série, ni badge, ni score. Jetons à ajouter (deux thèmes) et à vérifier dans `style.contrast.test.ts`. Aucune teinte de statut n'est reprise par l'accent.
+- **Formulaire de départ** : vignettes en grille de 2, images de posture plus grandes ; bouton d'information / dépliant pour la description complète de la posture ; sélection par contour épais. Le « comment faire » vit sur le test, pas sur la saisie.
+- **Saisie de test** (feuille) : date sous le titre, actions en bas sur une rangée (`SheetActions`) ; disposition des notes et des boutons à revoir (le « comment faire » sort de la feuille).
+- **Lecteur** : zones fixes d'un état à l'autre (avec ou sans posture, minuteur ou répétitions) ; **refait d'après les maquettes Figma** (nœuds 190-7905 et 192-8326 du fichier Sport-Studio) ; ⓘ posé sur l'icône / l'image ; un seul « Pause » (aujourd'hui il y en a deux) ; **plus de contrainte de lecture à 2 m** — les chiffres n'ont pas à être aussi grands (remplace « lisible à 2 m », « jamais sous 6rem », « sans posture, pas de plaque vide » et « la posture cède la première »). Aucune consigne sous le nom : tout sous ⓘ, ou consignes déplacées (à fixer au plan 19d).
+- **Test (bilan)** : couverture pleine largeur en tête, hauteur la plus efficace à mesurer.
+- **Carte d'exercice haute** : l'image garde sa taille, centrée verticalement.
+- **Données** : pastilles d'état sur chaque ligne. **Carte du jour arrêtée** : plaque teintée « en pause ». **Autre chose** : grille de 3 colonnes, durée en petit, même tuile que Séances. **Programme** : grille semaines × jours, semaine en cours entourée, fait / pas fait signalé. **Fin de séance** : carte postale, citation à redessiner (bloc distinct, contour crème fin), pas de bouton « Note » (la note reste à la carte du jour). **Fiche d'exercice** : silhouette puis une seule liste ; toutes les informations dans les légendes de la silhouette, une couleur pour le muscle, une autre pour l'articulation, principal souligné ou entouré.
+- **Mots** : « Passer » / « Passé », « Fait », « Autre chose », « Enregistrer » pour une écriture durable, « Valider » pour un chiffre de test, « Pas fait » pour défaire un « Fait », « Passer » remplace « Jamais essayé » au départ, titre de feuille « Modifier la séance » sans nom de séance.
+
 ### Cartes et jours
 - Carte : `--surface`, rayon 16 px, sans ombre.
 - États de la carte du jour (lot 14e) : prévue, arrêtée, faite, retirée et décalée ont le même squelette — même hauteur (`min-h-54`), plaque papier, surtitre, titre, une ligne de faits (« 8 min · matelas », « Exercice 2 sur 5 », « 22 min »), même couverture à la même place, une seule rangée d'actions de 48 px en bas (un bouton nommé, puis ⇄ « Modifier la séance » ; aussi sur une séance arrêtée). L'état s'écrit en toutes lettres dans une étiquette sur la ligne du surtitre (`cardStatus` : « Faite » inversée avec coche, « Arrêtée », « Pas aujourd'hui », « Reportée », « Pas notée » à contour) ; ni vert, ni rouge. Note : icône carnet ronde de 48 px en haut à droite, avec un point d'accent quand une note existe ; son texte se lit dans la feuille. Élément remplacé : « Remplace » puis son titre barré et atténué, sur sa propre ligne. Retirée ou décalée : titre et couverture atténués, « Modifier » en contour pour seule action (lot 14f).
