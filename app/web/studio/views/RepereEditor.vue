@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { MOVEMENTS } from "../../../domain/schema";
 import { MOVEMENT_LABELS } from "../../../domain/body";
 import { slugify } from "../../../domain/studio-edit";
 import { deleteNote, saveNote } from "../api";
+import BilanPreview from "../components/BilanPreview.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
 import PalierList from "../components/PalierList.vue";
@@ -32,6 +33,7 @@ const props = defineProps<{ slug: string | null }>();
 
 const store = useStudioStore();
 const router = useRouter();
+const route = useRoute();
 
 const PARTS = [
   { value: "force", label: "Force" },
@@ -101,7 +103,14 @@ const {
   showFailure,
   confirmComments,
   leave,
-} = useNoteEditor({ creating, dirty, describe: (res) => res.error });
+} = useNoteEditor({
+  creating,
+  dirty,
+  describe: (res) =>
+    res.usedBy?.length
+      ? `Suppression refusée : test cité par ${res.usedBy.join(", ")}.`
+      : res.error,
+});
 
 function fill(r: NonNullable<typeof repere.value>): void {
   Object.assign(form, repereForm(r));
@@ -129,9 +138,23 @@ watch(
   },
 );
 
+/** Création `?depuis=<slug>` : le formulaire part d'une copie (sans le slug ni l'ordre de départ). */
+const copyOf = computed(() => (creating.value ? String(route.query.depuis ?? "") : ""));
+function fillCopy(): void {
+  const src = store.state?.studio.reperes?.find((r) => r.slug === copyOf.value);
+  if (!src || form.label) return;
+  const f = repereForm(src);
+  Object.assign(form, { ...f, label: `${f.label} (copie)`, depart: false, objectifs: [] });
+}
+watch(() => [copyOf.value, store.state] as const, fillCopy, { immediate: true });
+
 onMounted(() => {
   if (!store.state) void store.load();
 });
+
+function duplicate(): void {
+  void router.push({ name: "studio-test-new", query: { depuis: slug.value } });
+}
 
 const slugError = computed(() => {
   if (!creating.value) return null;
@@ -428,9 +451,33 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
       </form>
     </template>
 
+    <template #aside>
+      <div class="p-6">
+        <BilanPreview
+          :question="form.question.trim() || form.label"
+          :kind="form.kind"
+          :paliers="form.paliers"
+          :images="form.images"
+          :exercises="store.state?.studio.exercises ?? []"
+          :unit="UNITS[form.kind]"
+        />
+      </div>
+    </template>
+
     <template v-if="creating || loaded" #bar>
       <SaveBar :dirty="dirty || creating" :changes="changes" :busy="busy" @cancel="cancelEdit">
         <template #actions>
+          <Button
+            v-if="!creating"
+            type="button"
+            variant="outline"
+            size="xl"
+            :disabled="busy"
+            data-testid="duplicate"
+            @click="duplicate"
+          >
+            Dupliquer
+          </Button>
           <Button
             v-if="!creating"
             type="button"

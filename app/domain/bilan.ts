@@ -146,7 +146,9 @@ export const bilanWhere = (r: Repere): string => `Bilan · ${PART_LABEL[reperePa
  * Forme des choix d'un test : `pair` deux paliers à deux images (deux grandes images), `ladder`
  * échelle des versions (au moins une image), `list` marches en lettres, `number` saisie d'une mesure.
  */
-export function choiceMode(r: Repere): "pair" | "ladder" | "list" | "number" {
+export function choiceMode(
+  r: Pick<Repere, "kind" | "paliers" | "images">,
+): "pair" | "ladder" | "list" | "number" {
   if (r.kind !== "palier") return "number";
   const images = r.images ?? [];
   if (r.paliers.length === 2 && images.length === 2 && images.every((i) => i !== null))

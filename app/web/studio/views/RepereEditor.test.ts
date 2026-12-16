@@ -45,7 +45,7 @@ const state = (): StudioState =>
 const Stub = { template: "<div />" };
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null) {
+async function mountEditor(slug: string | null, query = "") {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -54,7 +54,7 @@ async function mountEditor(slug: string | null) {
       { path: "/studio/tests/:slug", name: "studio-test", component: Stub },
     ],
   });
-  await router.push(slug ? `/studio/tests/${slug}` : "/studio/tests/_nouveau");
+  await router.push((slug ? `/studio/tests/${slug}` : "/studio/tests/_nouveau") + query);
   await router.isReady();
   useStudioStore().state = state();
   const w = mount(RepereEditor, { props: { slug }, global: { plugins: [router] } });
@@ -182,5 +182,37 @@ describe("RepereEditor", () => {
     );
     await w.find('[aria-label="Retirer 2"]').trigger("click");
     expect(w.findAll("[data-testid=palier]")).toHaveLength(1);
+  });
+
+  test("aperçu : la question (ou le libellé) et une mesure à saisir pour un nombre", async () => {
+    const { w } = await mountEditor("pompes");
+    expect(w.find("[data-testid=bilan-preview] h2").text()).toBe("Pompes");
+    expect(w.find("[data-testid=preview-number]").exists()).toBe(true);
+    await w.find("[data-field=question]").setValue("Combien de pompes ?");
+    expect(w.find("[data-testid=bilan-preview] h2").text()).toBe("Combien de pompes ?");
+  });
+
+  test("suppression refusée : les séances citantes sont nommées", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(api.deleteNote).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: "cité",
+      usedBy: ["bilan-demo"],
+    } as never);
+    const { w } = await mountEditor("pompes");
+    await w.find("[data-testid=delete]").trigger("click");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("bilan-demo");
+  });
+
+  test("dupliquer ouvre la création avec ?depuis, formulaire copié sans slug", async () => {
+    const { w, router } = await mountEditor("pompes");
+    await w.find("[data-testid=duplicate]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/studio/tests/_nouveau?depuis=pompes");
+    const c = await mountEditor(null, "?depuis=pompes");
+    expect(c.w.find("[data-field=label]").element).toHaveProperty("value", "Pompes (copie)");
+    expect(c.w.find("[data-field=slug]").element).toHaveProperty("value", "pompes-copie");
   });
 });
