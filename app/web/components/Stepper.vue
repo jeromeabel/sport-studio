@@ -18,11 +18,11 @@ const set = (v: number) => (model.value = Math.max(props.min, v));
 <template>
   <div class="flex items-center justify-between gap-3">
     <span class="text-lg">{{ label }}</span>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2" data-testid="stepper-controls">
       <Button
         type="button"
         variant="outline"
-        class="size-12"
+        class="size-12 shrink-0"
         :disabled="model <= min"
         :aria-label="`Diminuer : ${label}`"
         @click="set(model - step)"
@@ -30,14 +30,14 @@ const set = (v: number) => (model.value = Math.max(props.min, v));
         <Minus class="size-5" aria-hidden="true" />
       </Button>
       <output
-        class="min-w-12 text-center text-xl font-semibold tabular-nums"
+        class="inline-flex h-12 min-w-16 items-center justify-center text-center text-xl leading-none font-semibold tabular-nums"
         :aria-label="`${label} : ${model}${unit ? ` ${unit}` : ''}`"
         >{{ unit ? `${model} ${unit}` : model }}</output
       >
       <Button
         type="button"
         variant="outline"
-        class="size-12"
+        class="size-12 shrink-0"
         :aria-label="`Augmenter : ${label}`"
         @click="set(model + step)"
       >
