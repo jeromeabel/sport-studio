@@ -27,9 +27,9 @@
       "name": "Accueil — arrêtée",
       "route": "/",
       "capture": "accueil-arretee",
-      "figma": { "sombre": "146:1147", "clair": "162:5024" },
+      "figma": { "sombre": "199:2858", "clair": "199:6786" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:746 (sombre), 118:1461 (clair)."
+      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:1147, clair 162:5024. Dessin simplifié (emplacements pour image et silhouette)."
     },
     {
       "name": "Accueil — pas aujourd'hui",
@@ -75,9 +75,9 @@
       "name": "Exercice",
       "route": "/exercice/:slug",
       "capture": "exercice",
-      "figma": { "sombre": "146:1956", "clair": "162:5191" },
+      "figma": { "sombre": "199:2937", "clair": "199:6865" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:761 (sombre), 118:1476 (clair)."
+      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:1956, clair 162:5191. Dessin simplifié (emplacements pour image et silhouette)."
     },
     {
       "name": "Jour — passé",
@@ -115,17 +115,17 @@
       "name": "Autre chose",
       "route": "/autre",
       "capture": "autre-chose",
-      "figma": { "sombre": "146:2705", "clair": "162:5504" },
+      "figma": { "sombre": "199:2869", "clair": "199:6797" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:776 (sombre), 118:1491 (clair)."
+      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:2705, clair 162:5504. Dessin simplifié (emplacements pour image et silhouette)."
     },
     {
       "name": "Programme",
       "route": "/programme",
       "capture": "programme",
-      "figma": { "sombre": "146:2822", "clair": "162:5527" },
+      "figma": { "sombre": "199:2897", "clair": "199:6825" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:779 (sombre), 118:1494 (clair)."
+      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:2822, clair 162:5527. Dessin simplifié (emplacements pour image et silhouette)."
     },
     {
       "name": "Lecteur — prêt",
@@ -187,9 +187,9 @@
       "name": "Fin de séance",
       "route": "/seance/:slug/go",
       "capture": "fin-de-seance",
-      "figma": { "sombre": "162:2525", "clair": "162:5838" },
+      "figma": { "sombre": "199:2849", "clair": "199:6777" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 162:2525, clair 162:5838. Dessin simplifié (emplacements pour image et silhouette)."
     },
     {
       "name": "Mes tests",
@@ -222,6 +222,14 @@
       "figma": { "sombre": "162:2585", "clair": "162:5852" },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+    },
+    {
+      "name": "Données",
+      "route": "/parametres",
+      "capture": "donnees",
+      "figma": { "sombre": "199:2951", "clair": "199:6879" },
+      "status": "livré",
+      "note": "Lot 19h : statuts, pastilles, « Synchroniser » (cadre 360×640 en calques, dessin simplifié)."
     }
   ],
   "components": [
@@ -273,11 +281,7 @@
       "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
     },
     {
-      "figma": {
-        "name": "Sélecteur segmenté (avant lot 14)",
-        "node": "6:86",
-        "page": "composants"
-      },
+      "figma": { "name": "Sélecteur segmenté (avant lot 14)", "node": "6:86", "page": "composants" },
       "vue": "app/web/components/Segmented.vue",
       "status": "livré",
       "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
