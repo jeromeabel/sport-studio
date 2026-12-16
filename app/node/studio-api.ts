@@ -4,6 +4,7 @@ import type { ZodError } from "zod";
 import { applyConseils } from "../domain/apply-conseils.ts";
 import { applyPoint } from "../domain/apply-point.ts";
 import { ConseilFrontmatter } from "../domain/conseil.ts";
+import { RepereFrontmatter } from "../domain/reperes.ts";
 import { findLeaks } from "../domain/leaks.ts";
 import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note.ts";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit.ts";
@@ -33,7 +34,13 @@ import {
   type Programme,
 } from "../domain/schema.ts";
 import { nextImageName } from "../domain/studio-edit.ts";
-import { checkStudio, testsUsing, usedBy, type StudioFiles } from "../domain/studio.ts";
+import {
+  checkStudio,
+  repereUsedBy,
+  testsUsing,
+  usedBy,
+  type StudioFiles,
+} from "../domain/studio.ts";
 import { compileToDisk, localDate } from "./compile-disk.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadObjectifs, loadParsedPropositions, loadPropositions } from "./propositions.ts";
@@ -69,14 +76,15 @@ const SLUG = /^[a-z0-9-]+$/;
 const IMAGE = /^[a-z0-9-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3})$/;
-/** Les repères s'écrivent à la main ou avec le coach : pas d'éditeur au studio (lot 15). */
-type EditKind = Exclude<Kind, "repere" | "reponse">;
-const KINDS: readonly EditKind[] = ["exercise", "seance", "programme", "conseil"];
+/** Les réponses du coach s'écrivent avec le coach : pas d'éditeur au studio. */
+type EditKind = Exclude<Kind, "reponse">;
+const KINDS: readonly EditKind[] = ["exercise", "seance", "programme", "conseil", "repere"];
 const SCHEMAS = {
   exercise: ExerciseFrontmatter,
   seance: SeanceFrontmatter,
   programme: ProgrammeFrontmatter,
   conseil: ConseilFrontmatter,
+  repere: RepereFrontmatter,
 } as const;
 const CATALOGUES = ["catalogue", "data/catalogue"] as const;
 
@@ -147,7 +155,7 @@ function slugOf(v: unknown): string {
 
 function kindOf(v: unknown): EditKind {
   if (!KINDS.includes(v as EditKind))
-    throw new HttpError(400, "kind : exercise, seance, programme ou conseil");
+    throw new HttpError(400, "kind : exercise, seance, programme, conseil ou repere");
   return v as EditKind;
 }
 
@@ -410,6 +418,12 @@ async function deleteNote(root: string, input: Json) {
     images = [...new Set(exercise?.postures.map((p) => `${dir}/${p.image}`) ?? [])].filter((p) =>
       files.images.has(p),
     );
+  }
+  if (kind === "repere") {
+    const users = repereUsedBy(checkStudio(files).studio, slug);
+    if (users.length > 0) {
+      throw new HttpError(422, `test cité par : ${users.join(", ")}`, { usedBy: users });
+    }
   }
   refuseNewErrors(checkFuture(files, [{ path, text: null }], { remove: images }));
   await rm(join(root, path));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conseilWarnings } from "./conseil.ts";
-import { checkStudio, testsUsing, usedBy, type StudioFiles } from "./studio.ts";
+import { checkStudio, repereUsedBy, testsUsing, usedBy, type StudioFiles } from "./studio.ts";
 
 const exo = (name: string, image: string, priv = false) =>
   `---\nname: ${name}\ntype: renfo\npostures: [{ image: ${image}, label: Pose }]\nprivate: ${priv}\n---\n- un repère\n\nNotes.\n`;
@@ -443,5 +443,22 @@ describe("checkStudio : séance de départ", () => {
       programme("d"),
     );
     expect(errorsOf(f).join("\n")).toContain("séance « d » est le bilan de départ");
+  });
+});
+
+describe("repereUsedBy", () => {
+  const repere = "---\nlabel: Mon test\nkind: nombre\npaliers: [5, 10]\n---\n";
+  const bilanSeance =
+    "---\ntitle: B\nphases:\n  - title: Tests\n    steps:\n      - { id: e-1, label: Marche }\n      - { id: t-1, repere: t, label: Test }\n---\n";
+  const withTests =
+    "---\nname: P\nstart: 2026-11-30\nweeks: 1\ngoal: g\ntests:\n  - { week: 1, day: lun, repere: t }\nblocks:\n  - weeks: 1\n    days:\n      lun: { items: [{ seance: s }] }\n---\n";
+
+  it("séances et programmes qui citent le repère", () => {
+    let f = withNote(base(), "data/reperes/t.md", repere);
+    f = withNote(f, "data/seances/b.md", bilanSeance);
+    f = withNote(f, "data/programmes/p.md", withTests);
+    const { studio } = checkStudio(f);
+    expect(repereUsedBy(studio, "t").sort()).toEqual(["b", "p"]);
+    expect(repereUsedBy(studio, "autre")).toEqual([]);
   });
 });

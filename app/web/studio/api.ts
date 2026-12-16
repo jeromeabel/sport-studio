@@ -19,7 +19,7 @@ export type ApiResult<T> =
       usedBy?: string[];
     };
 
-export type Kind = "exercise" | "seance" | "programme" | "conseil";
+export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere";
 export type SaveRequest = {
   kind: Kind;
   slug: string;

@@ -651,6 +651,87 @@ describe("kind conseil", () => {
   });
 });
 
+describe("kind repere", () => {
+  const repere = (over: Record<string, unknown> = {}, dataOver: Record<string, unknown> = {}) => ({
+    kind: "repere",
+    slug: "tractions",
+    base: null,
+    data: { label: "Tractions", kind: "nombre", paliers: [1, 3, 5], ...dataOver },
+    body: "",
+    ...over,
+  });
+  const put = (body: unknown) => call(req("PUT", "/api/studio/note", body));
+  const del = async (slug: string) => {
+    const s = await state();
+    return call(
+      req("DELETE", "/api/studio/note", {
+        kind: "repere",
+        slug,
+        base: s.versions[`data/reperes/${slug}.md`],
+      }),
+    );
+  };
+
+  it("PUT crée data/reperes/<slug>.md", async () => {
+    const r = await put(repere());
+    expect(r.status).toBe(200);
+    expect(await read("data/reperes/tractions.md")).toContain("label: Tractions");
+  });
+
+  it("frontmatter invalide → 422 avec fields, rien écrit", async () => {
+    const r = await put(repere({}, { paliers: [5, 3] }));
+    expect(r.status).toBe(422);
+    expect(Object.keys((r.body as { fields: Record<string, string> }).fields)).toContain("paliers");
+    expect(existsSync(join(root, "data/reperes/tractions.md"))).toBe(false);
+  });
+
+  it("création sur un slug pris → 409", async () => {
+    expect((await put(repere())).status).toBe(200);
+    expect((await put(repere())).status).toBe(409);
+  });
+
+  it("base périmée → 409, note intacte", async () => {
+    await put(repere());
+    const before = await read("data/reperes/tractions.md");
+    const r = await put(repere({ base: "0".repeat(64) }, { label: "Autre" }));
+    expect(r.status).toBe(409);
+    expect(await read("data/reperes/tractions.md")).toBe(before);
+  });
+
+  it("DELETE d'un repère non cité le supprime", async () => {
+    await put(repere());
+    expect((await del("tractions")).status).toBe(200);
+    expect(existsSync(join(root, "data/reperes/tractions.md"))).toBe(false);
+  });
+
+  it("DELETE d'un repère cité par une séance → 422 usedBy", async () => {
+    await put(repere());
+    const bilan = {
+      kind: "seance",
+      slug: "bilan-x",
+      base: null,
+      data: {
+        title: "Bilan",
+        phases: [
+          {
+            title: "Tests",
+            steps: [
+              { id: "e-1", label: "Marche" },
+              { id: "t-1", repere: "tractions", label: "T" },
+            ],
+          },
+        ],
+      },
+      body: "",
+    };
+    expect((await put(bilan)).status).toBe(200);
+    const r = await del("tractions");
+    expect(r.status).toBe(422);
+    expect((r.body as { usedBy: string[] }).usedBy).toEqual(["bilan-x"]);
+    expect(existsSync(join(root, "data/reperes/tractions.md"))).toBe(true);
+  });
+});
+
 describe("DELETE note", () => {
   it("exercice utilisé → 422 avec les slugs de séances", async () => {
     const s = await state();

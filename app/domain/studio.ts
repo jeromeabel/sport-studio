@@ -70,6 +70,17 @@ export function usedBy(studio: Studio, slug: string): string[] {
     .map((s) => s.slug);
 }
 
+/** Slugs des séances (étape `repere:`) et des programmes (`tests`) qui citent le repère. */
+export function repereUsedBy(studio: Studio, slug: string): string[] {
+  const seances = studio.seances
+    .filter((s) => s.phases.some((p) => p.steps.some((st) => st.repere === slug)))
+    .map((s) => s.slug);
+  const programmes = studio.programmes
+    .filter((p) => p.tests?.some((t) => t.repere === slug))
+    .map((p) => p.slug);
+  return [...seances, ...programmes];
+}
+
 /** Libellés des tests dont une image est une posture de l'exercice. */
 export function testsUsing(studio: Studio, slug: string): string[] {
   const images = new Set(
