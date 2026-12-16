@@ -67,6 +67,10 @@
       "--player-panel": "lot 19d : variable Figma à créer en 19h",
       "--player-panel-foreground": "lot 19d : variable Figma à créer en 19h",
       "--player-panel-muted-foreground": "lot 19d : variable Figma à créer en 19h",
+      "--status-error": "lot 19e : variable Figma à créer en 19h",
+      "--status-warning": "lot 19e : variable Figma à créer en 19h",
+      "--status-success": "lot 19e : variable Figma à créer en 19h",
+      "--status-info": "lot 19e : variable Figma à créer en 19h",
       "--duration-state": "mouvement, pas de variable Figma",
       "--ease-state": "mouvement, pas de variable Figma"
     },

@@ -4,7 +4,8 @@
  * (ambre en sombre, terre cuite en clair), en OKLCH (hex en commentaire). Sombre par défaut ; clair
  * si `data-mode="light"`, ou si le système est clair et que `data-mode` n'est pas « dark ».
  * « Fait » = inversion (fond `--foreground`, texte `--background`), jamais de vert de réussite ni de
- * rouge d'échec ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
+ * rouge d'échec (sauf `--status-*` : erreur rouge, avertissement orange, réussite vert, information
+ * bleu, statuts de système seulement, jamais sur « fait » ni sur un jour) ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
  * `--border` est décoratif ; tout contour de contrôle prend `--border-strong`.
  * `--state-work/rest/prep` : fond du lecteur, lus par `PlayerView` selon l'état.
  * Une seule famille : Atkinson Hyperlegible Next (variable, latin, auto-hébergée).
@@ -48,6 +49,10 @@
   --ring: oklch(0.78 0.13 60); /* = accent */
   --destructive: oklch(0.8 0.1 25); /* #f8a49d */
   --state-caution: oklch(0.88 0.15 100); /* #efd956 */
+  --status-error: oklch(0.8 0.12 25);
+  --status-warning: oklch(0.82 0.14 80);
+  --status-success: oklch(0.8 0.13 150);
+  --status-info: oklch(0.8 0.1 245);
   --state-work: oklch(0.17 0.008 70); /* = background */
   --state-rest: oklch(0.25 0.03 200); /* #0e2627 */
   --state-prep: oklch(0.27 0.012 70); /* = surface-2 */
@@ -93,6 +98,10 @@
     --ring: oklch(0.45 0.115 45); /* = accent */
     --destructive: oklch(0.45 0.15 25); /* #972527 */
     --state-caution: oklch(0.45 0.09 95); /* #655406 */
+    --status-error: oklch(0.45 0.15 25);
+    --status-warning: oklch(0.47 0.11 75);
+    --status-success: oklch(0.42 0.1 150);
+    --status-info: oklch(0.45 0.12 250);
     --state-work: oklch(0.975 0.006 80); /* = background */
     --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
     --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
@@ -121,6 +130,10 @@
   --ring: oklch(0.45 0.115 45); /* = accent */
   --destructive: oklch(0.45 0.15 25); /* #972527 */
   --state-caution: oklch(0.45 0.09 95); /* #655406 */
+  --status-error: oklch(0.45 0.15 25);
+  --status-warning: oklch(0.47 0.11 75);
+  --status-success: oklch(0.42 0.1 150);
+  --status-info: oklch(0.45 0.12 250);
   --state-work: oklch(0.975 0.006 80); /* = background */
   --state-rest: oklch(0.93 0.03 200); /* #d2eef0 */
   --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
@@ -169,6 +182,10 @@
   --color-secondary-foreground: var(--foreground);
   --color-destructive: var(--destructive);
   --color-state-caution: var(--state-caution);
+--color-status-error: var(--status-error);
+--color-status-warning: var(--status-warning);
+--color-status-success: var(--status-success);
+--color-status-info: var(--status-info);
   --color-timer-ring: var(--timer-ring);
   --color-timer-ring-track: var(--timer-ring-track);
   --color-player-panel: var(--player-panel);

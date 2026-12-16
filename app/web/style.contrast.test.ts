@@ -135,6 +135,17 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     for (const bg of surfaces)
       expect(ratio(t["--destructive"]!, t[bg]!), `sur ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
+  it(`${label} : statuts (erreur, avertissement, réussite, information) ≥ 4,5:1 sur fond et surfaces`, () => {
+    for (const k of ["error", "warning", "success", "info"])
+      for (const bg of surfaces)
+        expect(ratio(t[`--status-${k}`]!, t[bg]!), `${k} sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it(`${label} : les quatre statuts diffèrent entre eux et de l'accent (teinte ≥ 20°)`, () => {
+    const keys = ["--status-error", "--status-warning", "--status-success", "--status-info"];
+    for (const [i, a] of keys.entries())
+      for (const b of [...keys.slice(i + 1), "--accent"])
+        expect(hueGap(t[a]!, t[b]!), `${a} / ${b}`).toBeGreaterThanOrEqual(20);
+  });
   it(`${label} : lecteur, texte ≥ 12:1 et atténué ≥ 7:1 sur les fonds d'état`, () => {
     for (const s of ["--state-work", "--state-rest", "--state-prep"]) {
       expect(ratio(t["--foreground"]!, t[s]!), `foreground sur ${s}`).toBeGreaterThanOrEqual(12);
