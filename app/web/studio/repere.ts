@@ -177,3 +177,35 @@ export function repereSlug(label: string): string {
 
 /** Le frontmatter écrit relu par le schéma : pour les tests et la validation avant envoi. */
 export const parseRepere = (f: RepereForm) => RepereFrontmatter.safeParse(repereFrontmatter(f));
+
+const GROUP_ORDER: ReperePart[] = ["force", "geste", "souplesse", "mesure"];
+const GROUP_TITLE: Record<ReperePart, string> = {
+  force: "Force",
+  geste: "Gestes",
+  souplesse: "Souplesse",
+  mesure: "Mesures",
+};
+
+/** Tests rangés comme Mes tests au téléphone : parties dans l'ordre fixe, « En pause » à la fin. */
+export function repereGroups(reperes: readonly Repere[]): { title: string; items: Repere[] }[] {
+  const sorted = [...reperes].sort(
+    (a, b) => a.order - b.order || a.label.localeCompare(b.label, "fr"),
+  );
+  const live = sorted.filter((r) => r.status !== "paused");
+  const groups = GROUP_ORDER.map((part) => ({
+    title: GROUP_TITLE[part],
+    items: live.filter((r) => (r.part ?? "mesure") === part),
+  }));
+  groups.push({ title: "En pause", items: sorted.filter((r) => r.status === "paused") });
+  return groups.filter((g) => g.items.length > 0);
+}
+
+/** Petites mentions d'une ligne de la liste : paliers, bilan de départ, rythme. */
+export function repereMeta(r: Repere): string[] {
+  const n = r.paliers.length;
+  return [
+    `${n} ${n > 1 ? "paliers" : "palier"}`,
+    ...(r.depart ? ["Bilan de départ"] : []),
+    ...(r.every > 1 ? [`Tous les ${r.every} semaines`] : []),
+  ];
+}

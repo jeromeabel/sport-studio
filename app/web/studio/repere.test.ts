@@ -4,6 +4,8 @@ import {
   emptyRepereForm,
   paliersChange,
   parseRepere,
+  repereGroups,
+  repereMeta,
   repereDirty,
   repereErrors,
   repereForm,
@@ -117,5 +119,33 @@ describe("paliersChange", () => {
 describe("repereSlug", () => {
   test("accents et ponctuation", () => {
     expect(repereSlug("  Équilibre, une jambe !")).toBe("equilibre-une-jambe");
+  });
+});
+
+describe("liste des tests", () => {
+  const mk = (slug: string, over: Partial<Repere> = {}): Repere =>
+    ({ ...nombre, slug, label: slug, part: undefined, ...over }) as Repere;
+
+  test("groupes par partie dans l'ordre fixe, « En pause » à la fin, groupe vide absent", () => {
+    const g = repereGroups([
+      mk("a", { part: "souplesse" }),
+      mk("b", { part: "force" }),
+      mk("c"),
+      mk("d", { part: "force", status: "paused" }),
+    ]);
+    expect(g.map((x) => x.title)).toEqual(["Force", "Souplesse", "Mesures", "En pause"]);
+    expect(g[3]!.items.map((r) => r.slug)).toEqual(["d"]);
+  });
+
+  test("dans un groupe : par ordre puis libellé", () => {
+    const g = repereGroups([mk("z", { order: 1 }), mk("b", { order: 5 }), mk("a", { order: 5 })]);
+    expect(g[0]!.items.map((r) => r.slug)).toEqual(["z", "a", "b"]);
+  });
+
+  test("ligne d'info : paliers, bilan de départ, rythme", () => {
+    expect(repereMeta(mk("a", { paliers: [1, 2, 3], every: 1 }))).toEqual(["3 paliers"]);
+    expect(
+      repereMeta(mk("b", { paliers: [1], every: 3, depart: true, images: ["x.png"] })),
+    ).toEqual(["1 palier", "Bilan de départ", "Tous les 3 semaines"]);
   });
 });

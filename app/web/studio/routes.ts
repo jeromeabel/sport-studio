@@ -155,6 +155,23 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: (route) => ({ slug: String(route.params.slug) }),
       },
       {
+        path: "tests",
+        name: "studio-tests",
+        component: () => import("./views/RepereList.vue"),
+      },
+      {
+        path: "tests/_nouveau",
+        name: "studio-test-new",
+        component: () => import("./views/RepereEditor.vue"),
+        props: { slug: null },
+      },
+      {
+        path: "tests/:slug",
+        name: "studio-test",
+        component: () => import("./views/RepereEditor.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
+      },
+      {
         path: "propositions",
         name: "studio-propositions",
         component: () => import("./views/PropositionList.vue"),

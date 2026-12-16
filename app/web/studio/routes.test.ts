@@ -20,6 +20,12 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");
   });
 
+  test("les tests vivent sous /studio/tests", () => {
+    expect(router.resolve("/studio/tests").name).toBe("studio-tests");
+    expect(router.resolve("/studio/tests/_nouveau").name).toBe("studio-test-new");
+    expect(router.resolve("/studio/tests/pompes").name).toBe("studio-test");
+  });
+
   test("la fiche d'un exercice s'ouvre sous la liste, qui reste montée", () => {
     const r = router.resolve("/studio/exercices/planche");
     expect(r.matched.map((m) => m.name)).toEqual([
