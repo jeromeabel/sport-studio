@@ -28,13 +28,19 @@ const kit = computed(() =>
 
 <template>
   <li class="flex min-h-16 items-start gap-3 py-3" data-testid="step">
-    <ExoThumb
+    <!-- Carte plus haute que l'image : l'image garde sa taille et se centre à la verticale (B9). -->
+    <div
       v-if="posture || testImage || postureUrl || reserveImage"
-      :image="posture?.image ?? testImage"
-      :url="postureUrl"
-      :alt="posture?.label"
-      :type="item.exo?.type"
-    />
+      class="shrink-0 self-center"
+      data-testid="step-thumb"
+    >
+      <ExoThumb
+        :image="posture?.image ?? testImage"
+        :url="postureUrl"
+        :alt="posture?.label"
+        :type="item.exo?.type"
+      />
+    </div>
     <!-- Un test : toute la colonne du nom est le lien (48 px au moins), pas seulement le mot. -->
     <component
       :is="item.repere ? RouterLink : 'div'"

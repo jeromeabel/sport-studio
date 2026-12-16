@@ -62,3 +62,11 @@ test("étape qui vise un test : nom du test, « Test » à la place de la dose, 
   expect(link.classes()).toContain("min-h-12");
   expect(w.find("[data-testid=adjust]").exists()).toBe(false);
 });
+
+test("vignette : taille gardée, centrée à la verticale quand la carte est plus haute", () => {
+  const w = mount(StepCard, { props: { item, reserveImage: true } });
+  const thumb = w.get("[data-testid=step-thumb]");
+  expect(thumb.classes()).toContain("self-center");
+  expect(thumb.classes()).toContain("shrink-0");
+  expect(thumb.get("[data-testid=posture-slot]").classes()).toContain("size-16");
+});
