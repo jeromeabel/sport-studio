@@ -316,7 +316,6 @@ describe("OtherView", () => {
     const { w } = await mountView("2026-11-23", bundle, undefined, "/autre?date=2026-11-26"); // jeudi
     expect(w.text()).toContain("Rien à remplacer ce jour-là.");
     expect(w.findAll("[data-testid=choice]")).toHaveLength(0);
-    expect(w.find("[data-testid=chip-favoris]").exists()).toBe(false);
     expect(w.text()).not.toContain("Ajouter une activité");
   });
 
@@ -359,7 +358,6 @@ describe("OtherView", () => {
       const { w } = await mountView(WED, karate);
       expect(w.findAll("h2").map((h) => h.text())).toEqual(["Ajouter", "Remplacer Karaté"]);
       expect(w.find("[data-testid=nothing]").exists()).toBe(false);
-      expect(w.find("[data-testid=chip-favoris]").exists()).toBe(true);
       expect(w.text()).toContain("Ajouter une activité");
     });
 
@@ -456,19 +454,11 @@ describe("OtherView", () => {
     });
   });
 
-  test("puce Favoris filtre", async () => {
-    localStorage.setItem("favoris", JSON.stringify(["mixte"]));
+  test("grille de 3 colonnes, sans puce Favoris", async () => {
     const { w } = await mountView();
-    const chip = w.get("[data-testid=chip-favoris]");
-    expect(chip.attributes("aria-pressed")).toBe("false");
-    for (const c of ["rounded-lg", "min-h-12", "border-border-strong"]) {
-      expect(chip.classes()).toContain(c);
-    }
-    expect(chip.classes()).not.toContain("rounded-full");
-    await chip.trigger("click");
-    expect(chip.attributes("aria-pressed")).toBe("true");
-    const names = w.findAll("[data-testid=choice]").map((c) => c.text());
-    expect(names.length).toBeGreaterThan(0);
-    expect(names.every((n) => n.includes("Mixte"))).toBe(true);
+    expect(w.find("[data-testid=chip-favoris]").exists()).toBe(false);
+    const grid = w.get("[data-testid=choice]").element.closest("ul");
+    expect(grid?.className).toContain("grid-cols-3");
+    expect(w.findAll("[data-testid=choice]").length).toBeGreaterThan(0);
   });
 });

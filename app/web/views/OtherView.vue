@@ -4,7 +4,7 @@ import { returnTo } from "../composables/useBack";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import { Button } from "@/components/ui/button";
 import { computed, ref, watch, type Component } from "vue";
-import { ChevronRight, Plus, Star } from "@lucide/vue";
+import { Plus } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import { cardSession, dayCard } from "../../domain/day-card";
 import { activityEntry } from "../../domain/gestures";
@@ -25,7 +25,6 @@ import { useAppStore } from "../stores/app";
 const store = useAppStore();
 const router = useRouter();
 const { favorites } = useFavorites();
-const onlyFavorites = ref(false);
 /** Jour vu (`?date=`, défaut aujourd'hui) ; un jour à venir ne reçoit pas d'activité. */
 const { date, mode, back } = useViewedDate();
 
@@ -112,8 +111,8 @@ function listsFor(seancesOnly: boolean, withoutActivity?: Activity): Lists {
     bundle: store.bundle,
     entries: store.journal,
     favorites: favorites.value,
+    onlyFavorites: false,
     ...(planned.value?.kind === "seance" && { planned: planned.value.slug }),
-    onlyFavorites: onlyFavorites.value,
   });
   const keep = (list: Choice[]) =>
     list.filter(
@@ -153,7 +152,7 @@ const groups = computed<Group[]>(() => {
   return out;
 });
 
-/** Aucune liste à montrer (filtre « Favoris » sans favori, par exemple). */
+/** Aucune liste à montrer (rien à proposer). */
 const empty = computed(() =>
   groups.value.every(
     (g) => g.lists.shorter.length + g.lists.recent.length + g.lists.all.length === 0,
@@ -272,19 +271,6 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
     </p>
 
     <template v-else>
-      <Button
-        type="button"
-        variant="outline"
-        size="xl"
-        data-testid="chip-favoris"
-        :aria-pressed="onlyFavorites"
-        class="self-start aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
-        @click="onlyFavorites = !onlyFavorites"
-      >
-        <Star aria-hidden="true" />
-        Favoris
-      </Button>
-
       <component
         :is="group.title === null ? 'div' : 'section'"
         v-for="group in groups"
@@ -310,7 +296,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
             <component :is="group.title === null ? 'h2' : 'h3'" class="section-label">{{
               section.title
             }}</component>
-            <ul class="flex flex-col gap-2">
+            <ul class="grid grid-cols-3 gap-2">
               <li
                 v-for="c in section.list"
                 :key="c.kind === 'seance' ? `s:${c.slug}` : `a:${c.label}`"
@@ -318,21 +304,16 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
                 <button
                   type="button"
                   data-testid="choice"
-                  class="hover-tint cursor-pointer flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left"
+                  class="hover-tint cursor-pointer flex h-full min-h-24 w-full flex-col items-center gap-1 rounded-2xl bg-surface p-2 text-center"
                   @click="pick(c, group.replaces)"
                 >
-                  <component :is="iconOf(c)" class="size-6 shrink-0" aria-hidden="true" />
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-lg font-semibold">{{ titleOf(c) }}</span>
-                    <span v-if="subOf(c)" class="block text-sm text-muted-foreground">{{
-                      subOf(c)
-                    }}</span>
+                  <span
+                    class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface-2"
+                  >
+                    <component :is="iconOf(c)" class="size-6" aria-hidden="true" />
                   </span>
-                  <ChevronRight
-                    v-if="c.kind === 'seance'"
-                    class="size-5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
+                  <span class="line-clamp-2 text-base font-semibold">{{ titleOf(c) }}</span>
+                  <span v-if="subOf(c)" class="text-sm text-muted-foreground">{{ subOf(c) }}</span>
                 </button>
               </li>
             </ul>
@@ -340,9 +321,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
         </template>
       </component>
 
-      <p v-if="empty" data-testid="no-choice" class="text-muted-foreground">
-        {{ onlyFavorites ? "Aucun favori pour l'instant." : "Rien à proposer." }}
-      </p>
+      <p v-if="empty" data-testid="no-choice" class="text-muted-foreground">Rien à proposer.</p>
 
       <div v-if="mode !== 'future'" class="flex flex-col gap-2">
         <Button v-if="!adding" type="button" variant="outline" size="xl" @click="adding = true">
