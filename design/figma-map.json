@@ -528,7 +528,7 @@
       "figma": { "name": "Champ −/+", "node": "195:635", "page": "composants" },
       "vue": "app/web/components/Stepper.vue",
       "status": "livré",
-      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; boutons à contour (`border/strong`, sans fond) et valeur fixe 96 px comme le code (2026-12-16)."
     },
     {
       "figma": { "name": "Actions de feuille", "node": "195:642", "page": "composants" },
