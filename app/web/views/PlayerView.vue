@@ -2,7 +2,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useWakeLock } from "@vueuse/core";
-import { Info, Menu, Pause, RotateCcw, SkipForward, TriangleAlert, X } from "@lucide/vue";
+import {
+  Check,
+  EllipsisVertical,
+  Info,
+  Menu,
+  Pause,
+  Play,
+  SkipForward,
+  TriangleAlert,
+  X,
+} from "@lucide/vue";
 import { bilanWhere, testPosition } from "../../domain/bilan";
 import { levels } from "../../domain/depart";
 import { conseilLines } from "../../domain/conseil-lines";
@@ -24,7 +34,6 @@ import { withNote } from "../../domain/gestures";
 import {
   announce,
   formatClock,
-  middleAction,
   positionText,
   repsView,
   ringFraction,
@@ -51,9 +60,7 @@ import PlayerMenu from "@/components/PlayerMenu.vue";
 import PlayerNotes from "@/components/PlayerNotes.vue";
 import SkipBanner from "@/components/SkipBanner.vue";
 import TimerBar from "@/components/TimerBar.vue";
-import TimerRing from "@/components/TimerRing.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
-import { useTimerPref } from "../composables/useTimerPref";
 import { usePostureUrl } from "../composables/usePostureUrl";
 import { leavePlayer, returnTo } from "../composables/useBack";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
@@ -125,10 +132,8 @@ const nextDose = computed(() => (item.value ? upcomingDose(item.value, next.valu
 /** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
 const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
 const cues = computed(() => shown.value?.exo?.cues.slice(0, 3) ?? []);
-/** Réglages : « Ajuster la dose » au menu, minuteur en chiffres (défaut) ou en anneau. */
+/** Réglage : « Ajuster la dose » au menu. */
 const adjustPref = useAdjustPref();
-const timerPref = useTimerPref();
-const ringStyle = computed(() => timerPref.value === "anneau");
 const conseilPrefs = useConseilPrefs();
 /** Conseils de l'exercice montré ; rien sans exercice (étape en texte seul). */
 const conseils = computed(() => {
@@ -166,7 +171,7 @@ const track = computed(() => {
   return state.value ? stepTrack(plan.value.length, state.value.stepIndex) : [];
 });
 const ring = computed(() => ringFraction(seg.value, player.remaining.value));
-/** Clé de l'anneau : un nouveau segment repart plein sans animer le retour. */
+/** Clé du segment : un nouveau segment repart plein sans animer le retour. */
 const ringKey = computed(() =>
   state.value ? `${state.value.stepIndex}-${state.value.segmentIndex}` : "",
 );
@@ -199,8 +204,7 @@ const posture = computed(() => shown.value?.exo?.postures[0]);
 const postureUrl = usePostureUrl(appDeps.db, () => posture.value?.image);
 /** La plaque est toujours réservée (lot 19d) : sans posture, l'icône du type tient la place. */
 const plateIcon = computed(() => seanceIcon(shown.value?.exo?.type));
-/** Rangée d'actions : « Pause » ou « Refaire » au milieu ; « Précédent » éteint à la première étape. */
-const middle = computed(() => middleAction(seg.value, paused.value));
+/** « Précédent » éteint à la première étape. */
 const first = computed(() => (state.value?.stepIndex ?? 0) === 0);
 
 /** Une seule action principale, selon le segment. */
@@ -215,6 +219,14 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   if (s.kind === "rest")
     return { text: "Fin du repos", run: () => player.send({ type: "skipRest" }) };
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
+});
+
+/** Icône du rond : lecture pour démarrer / reprendre / finir le repos, pause en marche, coche sinon. */
+const primaryIcon = computed(() => {
+  const t = primary.value?.text;
+  if (t === "Pause") return Pause;
+  if (t === "Démarrer" || t === "Reprendre" || t === "Fin du repos") return Play;
+  return Check;
 });
 
 /** Premier geste : son débloqué, écran gardé allumé (un refus ne bloque rien). */
@@ -336,11 +348,6 @@ async function onRestart(): Promise<void> {
   void gesture();
   resumeOnClose = false;
   await player.send({ type: "restart" });
-}
-
-async function onPause(): Promise<void> {
-  void gesture();
-  await player.send({ type: "pause" });
 }
 
 /** Écriture au journal en cours, ou échouée (on reste ici avec « Réessayer »). */
@@ -571,7 +578,7 @@ onMounted(async () => {
 
     <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
       <div class="flex shrink-0 flex-col gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]">
-        <div class="flex items-center gap-1">
+        <div class="flex min-h-12 items-center gap-1">
           <p
             class="min-w-0 flex-1 truncate text-base text-muted-foreground tabular-nums"
             data-testid="where"
@@ -586,6 +593,7 @@ onMounted(async () => {
             {{ testAt.n }} / {{ testAt.total }}
           </p>
           <Button
+            v-if="testStep"
             variant="ghost"
             class="-mr-3 size-12 shrink-0 p-0"
             aria-label="Menu de la séance"
@@ -632,7 +640,7 @@ onMounted(async () => {
       />
       <template v-else>
         <main
-          class="flex min-h-0 flex-1 flex-col justify-center-safe gap-3 overflow-y-auto px-4 pt-3"
+          class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3"
           data-testid="stage"
         >
           <!-- Plaque papier toujours réservée, à hauteur fixe ; ⓘ dessus, les consignes prennent sa place. -->
@@ -734,72 +742,82 @@ onMounted(async () => {
               À prévoir : {{ kitOf(next.step) }}
             </p>
           </div>
+        </main>
 
-          <!-- Le minuteur et ce qui le précise, centrés dans la place qui reste. L'anneau, lui, cède. -->
-          <div
-            :class="
-              timed && ringStyle
-                ? 'contents'
-                : 'flex flex-[1_0_auto] flex-col items-center justify-center gap-2'
-            "
+        <!-- Panneau sombre (lot 19d) : chiffres, barre, pastilles, commandes ; chaque zone garde sa hauteur. -->
+        <div class="relative shrink-0">
+          <div class="absolute inset-x-4 bottom-full z-10 mb-2">
+            <SkipBanner
+              v-if="player.lastSkip.value"
+              :label="player.lastSkip.value.label"
+              @undo="player.undoSkip()"
+              @note="openNote(player.lastSkip.value.step, false)"
+            />
+          </div>
+          <footer
+            class="mx-auto flex w-full flex-col gap-1 rounded-t-3xl bg-player-panel px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-player-panel-foreground"
+            data-testid="panel"
           >
-            <div
-              v-if="timed && ring !== null && ringStyle"
-              class="player-ring-box flex w-full items-center justify-center"
+            <!-- Avertissement de prudence : dans le panneau, jamais rogné ni défilé. -->
+            <p
+              v-if="shown?.caution"
+              class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1 text-base font-semibold"
+              data-testid="caution"
             >
-              <TimerRing :key="ringKey" :fraction="ring" :frozen="paused">
-                <p class="text-lg font-semibold tracking-widest" data-testid="label">{{ label }}</p>
-                <p
-                  role="timer"
-                  class="player-timer"
-                  :class="{ 'opacity-40': paused }"
-                  :data-wide="clock.length > 2 ? '' : undefined"
-                  :data-long="clock.length > 4 ? '' : undefined"
-                  data-stable="chiffre"
-                  data-chiffre="anneau"
-                  data-testid="timer"
-                >
-                  {{ clock }}
-                </p>
-              </TimerRing>
-            </div>
+              <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
+              <span>Passer à la moindre douleur</span>
+            </p>
+
+            <!-- Zone chiffre : un seul gabarit (libellé, chiffres à police unique, barre réservée). -->
             <div
-              v-else-if="timed"
               :key="`t${ringKey}`"
-              class="player-pulse flex w-full shrink-0 flex-col items-center gap-1"
+              class="player-pulse relative flex flex-col items-start"
+              data-stable="chiffre-zone"
             >
-              <p class="text-lg font-semibold tracking-widest" data-testid="label">{{ label }}</p>
               <p
+                class="flex h-6 w-full items-center gap-2 pr-12 text-base font-semibold tracking-widest"
+              >
+                <span v-if="timed" data-testid="label">{{ label }}</span>
+                <span v-else-if="reps">RÉPÉTITIONS</span>
+                <span v-else-if="paused" data-testid="paused">EN PAUSE</span>
+                <span
+                  v-if="reps?.range"
+                  class="font-normal tracking-normal text-player-panel-muted-foreground"
+                  >{{ reps.range }}</span
+                >
+              </p>
+              <Button
+                variant="ghost"
+                class="absolute -top-1 -right-3 size-12 p-0 text-player-panel-foreground hover:bg-player-panel-foreground/15"
+                aria-label="Menu de la séance"
+                aria-haspopup="dialog"
+                @click="holdFor(() => (menuOpen = true))"
+              >
+                <EllipsisVertical class="size-6" aria-hidden="true" />
+              </Button>
+              <p
+                v-if="timed"
                 role="timer"
                 class="player-timer"
                 :class="{ 'opacity-40': paused }"
-                :data-long="clock.length > 4 ? '' : undefined"
                 data-stable="chiffre"
                 data-chiffre="minuteur"
                 data-testid="timer"
               >
                 {{ clock }}
               </p>
-              <TimerBar v-if="ring !== null" :key="ringKey" :fraction="ring" :frozen="paused" />
-            </div>
-            <div
-              v-else-if="startDigits"
-              class="flex shrink-0 flex-col items-center"
-              aria-hidden="true"
-            >
               <p
+                v-else-if="startDigits"
                 class="player-timer opacity-40"
-                :data-long="startDigits.length > 4 ? '' : undefined"
+                aria-hidden="true"
                 data-stable="chiffre"
                 data-chiffre="avant"
                 data-testid="start-clock"
               >
                 {{ startDigits }}
               </p>
-            </div>
-            <div v-else-if="reps" class="flex shrink-0 flex-col items-center">
-              <p class="text-lg font-semibold tracking-widest">RÉPÉTITIONS</p>
               <p
+                v-else-if="reps"
                 class="player-timer"
                 :class="{ 'opacity-40': paused }"
                 data-stable="chiffre"
@@ -808,32 +826,41 @@ onMounted(async () => {
               >
                 {{ reps.big }}
               </p>
-              <p v-if="reps.range" class="text-lg text-muted-foreground">{{ reps.range }}</p>
+              <p
+                v-else
+                class="player-timer invisible"
+                aria-hidden="true"
+                data-stable="chiffre"
+                data-chiffre="vide"
+              >
+                0
+              </p>
+              <div class="my-2 h-1.5 w-full" data-stable="barre">
+                <TimerBar
+                  v-if="timed && ring !== null"
+                  :key="ringKey"
+                  :fraction="ring"
+                  :frozen="paused"
+                />
+              </div>
             </div>
-            <p
-              v-if="paused && !timed"
-              class="shrink-0 text-center text-lg font-semibold tracking-widest"
-              data-testid="paused"
-            >
-              EN PAUSE
-            </p>
 
-            <!-- Série et côté : deux pastilles, toujours à la même place, sous le minuteur. -->
+            <!-- Pastilles : série, côté, suite, repos ±15 s ; rangée de 48 px toujours réservée. -->
             <div
-              v-if="setTag || side || (next && !resting)"
-              class="flex min-h-10 shrink-0 flex-wrap items-center justify-center gap-2"
+              class="flex h-12 shrink-0 items-center gap-2 overflow-hidden"
               data-stable="pastilles"
+              data-testid="pills"
             >
               <p
                 v-if="setTag"
-                class="rounded-full border border-border-strong px-3 py-1 text-lg font-semibold tabular-nums"
+                class="shrink-0 rounded-full border border-player-panel-foreground/50 px-3 py-0.5 text-base font-semibold tabular-nums"
                 data-testid="set-tag"
               >
                 {{ setTag }}
               </p>
               <p
                 v-if="side"
-                class="rounded-full bg-foreground px-3 py-1 text-lg font-bold text-background"
+                class="min-w-0 truncate rounded-full bg-player-panel-foreground px-3 py-0.5 text-base font-bold text-player-panel"
                 data-testid="side"
               >
                 {{ side.now }}<span v-if="side.then" class="font-normal"> · {{ side.then }}</span>
@@ -841,102 +868,76 @@ onMounted(async () => {
               <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
               <p
                 v-if="next && !resting"
-                class="text-lg text-muted-foreground"
+                class="min-w-0 truncate text-base text-player-panel-muted-foreground"
                 data-testid="upcoming"
               >
                 <span class="font-semibold">Ensuite : </span>
                 <template v-if="next.kind === 'set'">{{ next.text }}</template>
                 <template v-else>{{ next.step.step.label }}</template>
               </p>
+              <template v-if="resting && !paused">
+                <Button
+                  variant="outline"
+                  size="xl"
+                  class="flex-1 border-player-panel-foreground/50 bg-transparent text-base text-player-panel-foreground tabular-nums hover:bg-player-panel-foreground/15"
+                  @click="player.send({ type: 'restDelta', seconds: -15 })"
+                >
+                  −15 s
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xl"
+                  class="flex-1 border-player-panel-foreground/50 bg-transparent text-base text-player-panel-foreground tabular-nums hover:bg-player-panel-foreground/15"
+                  @click="player.send({ type: 'restDelta', seconds: 15 })"
+                >
+                  +15 s
+                </Button>
+              </template>
             </div>
 
-            <div v-if="resting && !paused" class="flex w-full shrink-0 justify-center gap-3">
+            <!-- Commandes : « Précédent » · rond · « Passer » ; la légende dit l'action du rond. -->
+            <div
+              class="grid grid-cols-[1fr_auto_1fr] items-center"
+              data-stable="actions"
+              data-testid="actions"
+            >
+              <PrevButton
+                class="justify-self-start text-player-panel-foreground"
+                label="Précédent : revenir à l'exercice d'avant"
+                :disabled="first"
+                @click="onPrevious"
+              />
               <Button
-                variant="outline"
-                size="xl"
-                class="min-w-28 flex-1 text-lg tabular-nums"
-                @click="player.send({ type: 'restDelta', seconds: -15 })"
+                v-if="primary"
+                size="primary-action"
+                class="size-[72px] min-h-0 w-[72px] rounded-full p-0"
+                data-stable="bouton"
+                data-testid="primary"
+                @click="onPrimary"
               >
-                −15 s
+                <component :is="primaryIcon" class="size-8" aria-hidden="true" />
+                <span class="sr-only">{{ primary.text }}</span>
               </Button>
+              <span v-else class="size-[72px]" aria-hidden="true" />
               <Button
-                variant="outline"
+                variant="ghost"
                 size="xl"
-                class="min-w-28 flex-1 text-lg tabular-nums"
-                @click="player.send({ type: 'restDelta', seconds: 15 })"
+                class="justify-self-end px-2 text-base text-player-panel-foreground hover:bg-player-panel-foreground/15"
+                data-testid="action-skip"
+                @click="onSkip"
               >
-                +15 s
+                <SkipForward class="size-5" aria-hidden="true" />Passer
               </Button>
             </div>
-          </div>
-        </main>
-
-        <footer
-          class="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-        >
-          <!-- Avertissement de prudence : dans le pied, jamais rogné ni défilé. -->
-          <p
-            v-if="shown?.caution"
-            class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1 text-base font-semibold"
-            data-testid="caution"
-          >
-            <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
-            <span>Passer à la moindre douleur</span>
-          </p>
-          <SkipBanner
-            v-if="player.lastSkip.value"
-            :label="player.lastSkip.value.label"
-            @undo="player.undoSkip()"
-            @note="openNote(player.lastSkip.value.step, false)"
-          />
-          <Button
-            v-if="primary"
-            size="primary-action"
-            data-stable="bouton"
-            data-testid="primary"
-            @click="onPrimary"
-          >
-            {{ primary.text }}
-          </Button>
-          <!-- Trois actions en texte, un seul motif dans tout le lecteur. -->
-          <div class="flex justify-between" data-stable="actions" data-testid="actions">
-            <PrevButton
-              label="Précédent : revenir à l'exercice d'avant"
-              :disabled="first"
-              @click="onPrevious"
-            />
-            <Button
-              v-if="middle === 'pause'"
-              variant="ghost"
-              size="xl"
-              class="px-2 text-base"
-              data-testid="action-pause"
-              @click="onPause"
+            <p
+              class="h-6 text-center text-base font-semibold"
+              aria-hidden="true"
+              data-testid="primary-legend"
             >
-              <Pause class="size-5" aria-hidden="true" />Pause
-            </Button>
-            <Button
-              v-else
-              variant="ghost"
-              size="xl"
-              class="px-2 text-base"
-              aria-label="Refaire cet exercice depuis le début"
-              data-testid="action-redo"
-              @click="onRestart"
-            >
-              <RotateCcw class="size-5" aria-hidden="true" />Refaire
-            </Button>
-            <Button
-              variant="ghost"
-              size="xl"
-              class="px-2 text-base"
-              data-testid="action-skip"
-              @click="onSkip"
-            >
-              <SkipForward class="size-5" aria-hidden="true" />Passer
-            </Button>
-          </div>
-        </footer>
+              {{ primary?.text }}
+            </p>
+          </footer>
+        </div>
       </template>
     </div>
 
@@ -945,7 +946,9 @@ onMounted(async () => {
       :sound="signals.sound.value"
       :vibration="signals.vibration.value"
       :adjustable="adjustPref && !item?.repere"
+      :redoable="!item?.repere"
       @stop="stop"
+      @redo="onRestart"
       @adjust="adjustOpen = true"
       @notes="notesOpen = true"
       @toggle-sound="signals.sound.value = !signals.sound.value"

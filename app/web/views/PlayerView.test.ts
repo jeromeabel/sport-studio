@@ -728,7 +728,7 @@ describe("conseils au lecteur", () => {
     }
     const timer = w.get("[data-testid=timer], [data-testid=reps]");
     expect(hints.element.contains(timer.element)).toBe(false);
-    expect(timer.element.parentElement?.classList.contains("shrink-0")).toBe(true);
+    expect(w.get("[data-testid=panel]").element.contains(timer.element)).toBe(true);
   });
 });
 

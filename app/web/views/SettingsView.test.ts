@@ -143,16 +143,4 @@ describe("SettingsView", () => {
     await flushPromises();
     expect(localStorage.getItem("imprimer-jour")).toBe("true");
   });
-
-  test("« Minuteur » : Chiffres par défaut, Anneau l'écrit", async () => {
-    const w = await mountView();
-    const pref = w.get("[data-testid=timer-pref]");
-    expect(pref.text()).toContain("Minuteur");
-    expect(pref.findAll("button").map((b) => b.text())).toEqual(["Chiffres", "Anneau"]);
-    expect(pref.get("[data-testid=seg-chiffres]").attributes("aria-pressed")).toBe("true");
-    await pref.get("[data-testid=seg-anneau]").trigger("click");
-    await flushPromises();
-    expect(localStorage.getItem("minuteur")).toBe("anneau");
-    expect(pref.get("[data-testid=seg-anneau]").attributes("aria-pressed")).toBe("true");
-  });
 });

@@ -10,7 +10,6 @@ import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useSignalPrefs, useSignals } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
-import { TIMER_STYLES, useTimerPref, type TimerStyle } from "../composables/useTimerPref";
 import { SOUND_FAMILIES, type SoundFamily } from "../lib/sounds";
 import type { ThemePrefs } from "../lib/theme";
 
@@ -32,7 +31,6 @@ const CONSEIL_SOURCES = [
 ] as const;
 const adjustPref = useAdjustPref();
 const printDayPref = usePrintDayPref();
-const timerPref = useTimerPref();
 const themePrefs = useThemePrefs();
 const MODE_CHOICES = [
   { id: "system", label: "Système" },
@@ -72,14 +70,6 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
           />
         </div>
         <SwitchRow v-model="vibration" label="Vibration" data-testid="vibration" />
-        <div class="flex flex-col gap-2 px-4 py-3" data-testid="timer-pref">
-          <p>Minuteur</p>
-          <Segmented
-            :options="TIMER_STYLES"
-            :model-value="timerPref"
-            @update:model-value="timerPref = $event as TimerStyle"
-          />
-        </div>
         <SwitchRow
           v-model="adjustPref"
           label="Ajuster les doses sur le téléphone"

@@ -160,14 +160,6 @@
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:791 (sombre), 118:1506 (clair)."
     },
     {
-      "name": "Lecteur — anneau",
-      "route": "/seance/:slug/go",
-      "capture": "lecteur-anneau",
-      "figma": { "sombre": "146:3141", "clair": "162:5725" },
-      "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:794 (sombre), 118:1509 (clair)."
-    },
-    {
       "name": "Lecteur — ajouter une note",
       "route": "/seance/:slug/go",
       "capture": "lecteur-note",
@@ -332,8 +324,9 @@
     },
     {
       "figma": { "name": "Anneau du minuteur", "node": "8:181", "page": "composants" },
-      "vue": "app/web/components/TimerRing.vue",
-      "status": "livré"
+      "vue": null,
+      "status": "livré",
+      "note": "Anneau retiré du lecteur (lot 19d) : dessin Figma gardé pour mémoire."
     },
     {
       "figma": { "name": "Carte de séance / Illustrée", "node": "86:1105", "page": "essais" },
@@ -493,9 +486,9 @@
     },
     {
       "figma": { "name": "Anneau du minuteur (lot 14)", "node": "143:995", "page": "composants" },
-      "vue": "app/web/components/TimerRing.vue",
+      "vue": null,
       "status": "livré",
-      "note": "Chiffres au centre, réglage « Anneau »."
+      "note": "Anneau retiré du lecteur (lot 19d) : dessin Figma gardé pour mémoire."
     },
     {
       "figma": { "name": "Carte de repère", "node": "181:699", "page": "composants" },

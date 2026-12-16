@@ -178,8 +178,8 @@ describe("PlayerView : disposition", () => {
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false); // la carte le dit déjà
     expect(primary().text()).toBe("Fin du repos");
     expect(w.get("[data-testid=upcoming-dose]").text()).toBe("Série 2 sur 2 · 20 s");
-    // « Pause » existe au repos, en action de texte : jamais un second bouton plein.
-    expect(w.get("[data-testid=action-pause]").attributes("data-size")).not.toBe("primary-action");
+    // Plus de « Pause » en texte : le rond est la seule action principale (lot 19d).
+    expect(w.find("[data-testid=action-pause]").exists()).toBe(false);
     checkLayout();
   });
 
@@ -248,36 +248,38 @@ describe("PlayerView : disposition", () => {
     checkLayout();
   });
 
-  test("cibles ≥ 48 px : ⓘ, ☰, « Précédent », « Pause » / « Refaire », « Passer »", async () => {
+  test("cibles ≥ 48 px : ⓘ, ⋮, « Précédent », rond, « Passer »", async () => {
     await mountPlayer();
     expect(info().classes()).toContain("size-12");
     expect(menuButton().classes()).toContain("size-12");
     expect(byLabel("Passer").classes()).toContain("min-h-12");
     expect(w.get("[data-testid=action-back]").classes()).toContain("min-h-12");
-    expect(w.get("[data-testid=action-pause]").classes()).toContain("min-h-12");
-    await primary().trigger("click"); // Démarrer : le plein devient « Pause »
-    await flushPromises();
-    expect(w.get("[data-testid=action-redo]").classes()).toContain("min-h-12");
+    expect(primary().classes()).toContain("size-[72px]");
   });
 
-  test("rangée d'actions : « Précédent » · « Pause » ou « Refaire » · « Passer », en texte", async () => {
+  test("rangée d'actions : « Précédent » · rond · « Passer » ; la légende dit l'action du rond", async () => {
     await mountPlayer();
     const labels = () => w.findAll("[data-testid=actions] button").map((b) => b.text());
-    expect(labels()).toEqual(["Précédent", "Pause", "Passer"]);
+    const legend = () => w.get("[data-testid=primary-legend]").text();
+    expect(labels()).toEqual(["Précédent", "Démarrer", "Passer"]);
+    expect(legend()).toBe("Démarrer");
     expect(w.get("[data-testid=action-back]").attributes("disabled")).toBeDefined(); // 1er exercice
     await primary().trigger("click"); // Démarrer
     await flushPromises();
     expect(primary().text()).toBe("Pause");
-    expect(labels()).toEqual(["Précédent", "Refaire", "Passer"]); // « Pause » est déjà le plein
+    expect(legend()).toBe("Pause");
+    expect(w.find("[data-testid=action-pause]").exists()).toBe(false); // un seul « Pause »
+    expect(w.find("[data-testid=action-redo]").exists()).toBe(false); // « Refaire » est au menu
     await advance(5 * SEC);
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(labels()).toEqual(["Précédent", "Pause", "Passer"]);
+    expect(labels()).toEqual(["Précédent", "Fin du repos", "Passer"]);
     checkLayout();
-    await w.get("[data-testid=action-pause]").trigger("click");
+    await primary().trigger("click"); // Fin du repos : série 2
+    await primary().trigger("click"); // Pause
     await flushPromises();
     expect(primary().text()).toBe("Reprendre");
-    expect(labels()).toEqual(["Précédent", "Refaire", "Passer"]);
+    expect(legend()).toBe("Reprendre");
     checkLayout();
   });
 
@@ -289,7 +291,12 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click"); // Fin du repos : série 2
     await flushPromises();
     expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
-    await w.get("[data-testid=action-redo]").trigger("click");
+    await menuButton().trigger("click");
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=menu-redo]")).not.toBeNull(),
+    );
+    document.querySelector<HTMLElement>("[data-testid=menu-redo]")!.click();
     await flushPromises();
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
@@ -447,13 +454,12 @@ describe("PlayerView : disposition", () => {
     expect(cells.map((c) => c.attributes("data-state"))).toEqual(["now", "todo"]);
   });
 
-  test("par défaut : grands chiffres et fine barre, pas d'anneau", async () => {
+  test("grands chiffres et fine barre sous les chiffres", async () => {
     await mountPlayer();
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(false); // avant Démarrer
     await primary().trigger("click");
     await advance(5 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("TENIR");
-    expect(w.find("[data-testid=ring]").exists()).toBe(false);
     expect(w.get("[data-testid=timer]").classes()).toContain("player-timer");
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(true);
     await advance(2 * SEC);
@@ -473,51 +479,6 @@ describe("PlayerView : disposition", () => {
     await mountPlayer();
     await skipFirst();
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(false); // répétitions : pas de barre
-  });
-
-  test("réglage « Anneau » : anneau pendant la tenue et le repos, pas sur les répétitions", async () => {
-    localStorage.setItem("minuteur", "anneau");
-    await mountPlayer();
-    expect(w.find("[data-testid=ring]").exists()).toBe(false); // avant Démarrer
-    await primary().trigger("click");
-    await advance(5 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("TENIR");
-    expect(w.find("[data-testid=ring]").exists()).toBe(true);
-    expect(w.get("[data-testid=ring]").element.contains(w.get("[data-testid=timer]").element)).toBe(
-      true,
-    );
-    await advance(20 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(w.find("[data-testid=ring]").exists()).toBe(true);
-
-    expect(w.find("[data-testid=timer-bar]").exists()).toBe(false);
-    w.unmount();
-    await mountPlayer();
-    await skipFirst();
-    expect(w.text()).toContain("Squats");
-    expect(w.find("[data-testid=ring]").exists()).toBe(false);
-    expect(w.find("[data-testid=reps]").exists()).toBe(true);
-  });
-
-  test("réglage « Anneau » : anneau figé et minuteur atténué en pause", async () => {
-    localStorage.setItem("minuteur", "anneau");
-    await mountPlayer();
-    await primary().trigger("click");
-    await advance(5 * SEC);
-    await advance(2 * SEC); // anneau entamé
-    await primary().trigger("click"); // Pause
-    await flushPromises();
-    const ring = w.get("[data-testid=ring]");
-    expect(ring.attributes("data-paused")).toBe("true");
-    expect(w.get("[data-testid=timer]").classes()).toContain("opacity-40");
-    const arc = ring.get("[data-testid=ring-arc]");
-    expect(arc.classes()).not.toContain("transition-[stroke-dashoffset]");
-    const offset = arc.attributes("stroke-dashoffset");
-    expect(Number(offset)).toBeGreaterThan(0);
-    await advance(3 * SEC);
-    expect(w.get("[data-testid=ring] [data-testid=ring-arc]").attributes("stroke-dashoffset")).toBe(
-      offset,
-    );
   });
 
   test("posture : sur la plaque papier arrondie, hauteur souple (elle cède la première)", async () => {

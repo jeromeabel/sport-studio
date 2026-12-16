@@ -365,7 +365,6 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     let skipShown = false;
     let menuShown = false;
     let stopped = false;
-    let ringShown = false;
 
     for (let i = 0; i < MAX_PLAYER_ACTIONS && (await player.isVisible()); i++) {
       const text = (await primary.isVisible()) ? ((await primary.textContent())?.trim() ?? "") : "";
@@ -420,22 +419,6 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           await shot("accueil-arretee");
           await page.getByRole("button", { name: "Reprendre", exact: true }).click();
           await player.waitFor({ timeout: 5000 });
-          continue;
-        } else if (stopped && !ringShown && text === "Pause") {
-          // Réglage « Minuteur : Anneau » : le même état, relu avec l'anneau, puis remis.
-          ringShown = true;
-          const withTimer = async (style: string | null, name?: string) => {
-            await page.evaluate((v) => {
-              if (v) localStorage.setItem("minuteur", v);
-              else localStorage.removeItem("minuteur");
-            }, style);
-            await page.reload();
-            await player.waitFor({ timeout: 5000 });
-            await settle();
-            if (name) await shot(name, false);
-          };
-          await withTimer("anneau", "lecteur-anneau");
-          await withTimer(null);
           continue;
         }
         // Échap rend le focus au bouton : l'anneau de focus clavier n'a rien à faire à l'écran.
@@ -806,15 +789,11 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await go("/");
   });
 
-  for (const timer of [null, "anneau"]) {
+  {
     for (const slug of SAUTS_SEANCES) {
-      await step(`lecteur ${slug}${timer ? ` (${timer})` : ""}`, async () => {
+      await step(`lecteur ${slug}`, async () => {
         const p = "lecteur";
         await go("/");
-        await page.evaluate((v) => {
-          if (v) localStorage.setItem("minuteur", v);
-          else localStorage.removeItem("minuteur");
-        }, timer);
         await go(`/seance/${slug}`);
         await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
         const player = page.getByTestId("player");
@@ -850,8 +829,6 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
       });
     }
   }
-  // Le réglage remis : la suite part du minuteur en chiffres.
-  await page.evaluate(() => localStorage.removeItem("minuteur")).catch(() => {});
 
   await step("saisie", async () => {
     for (const slug of ["appui-lateral", "orteils", "planche"]) {

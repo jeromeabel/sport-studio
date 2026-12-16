@@ -5,20 +5,22 @@ import SheetHandle from "./SheetHandle.vue";
 
 const open = defineModel<boolean>("open", { required: true });
 /** `adjustable` : réglage « Ajuster les doses sur le téléphone » (coupé par défaut). */
-defineProps<{ sound: boolean; vibration: boolean; adjustable?: boolean }>();
+defineProps<{ sound: boolean; vibration: boolean; adjustable?: boolean; redoable?: boolean }>();
 const emit = defineEmits<{
   stop: [];
   adjust: [];
+  redo: [];
   notes: [];
   "toggle-sound": [];
   "toggle-vibration": [];
 }>();
 
 /** Un choix qui quitte le menu : on ferme d'abord, l'écran parent agit ensuite. */
-function pick(e: "stop" | "adjust" | "notes"): void {
+function pick(e: "stop" | "adjust" | "notes" | "redo"): void {
   open.value = false;
   if (e === "stop") emit("stop");
   else if (e === "adjust") emit("adjust");
+  else if (e === "redo") emit("redo");
   else emit("notes");
 }
 </script>
@@ -49,6 +51,15 @@ function pick(e: "stop" | "adjust" | "notes"): void {
         </Button>
         <Button size="xl" variant="outline" data-testid="menu-notes" @click="pick('notes')">
           Notes de la séance
+        </Button>
+        <Button
+          v-if="redoable"
+          size="xl"
+          variant="outline"
+          data-testid="menu-redo"
+          @click="pick('redo')"
+        >
+          Refaire cet exercice
         </Button>
         <Button v-if="adjustable" size="xl" variant="outline" @click="pick('adjust')">
           Ajuster la dose
