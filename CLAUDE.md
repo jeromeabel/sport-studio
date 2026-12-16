@@ -201,17 +201,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   par écran. Cadre produit : `PRODUCT.md` ; système visuel (jetons, typo, icônes, postures,
   mouvement) : `DESIGN.md`. Jetons dans `app/web/style.css`, contrastes vérifiés par
   `app/web/style.contrast.test.ts`.
-- **Écran de séance** (lot 14c) : lisible à 2 m, téléphone posé au sol. En-tête « Phase · n / N »
-  / ☰ et frise, ⓘ à droite du nom ; posture sur plaque papier, même hauteur d'un exercice à l'autre (elle cède la première ; sans posture,
-  pas de plaque, les consignes prennent la place) ; nom, dose, une consigne (le reste sous ⓘ) ;
-  minuteur en grands chiffres (jamais sous 6rem) et fine barre, anneau au choix (Paramètres →
-  « Minuteur ») ; un seul bouton plein, puis « Précédent » · « Pause » ou « Refaire » · « Passer » en
-  texte (≥ 48 px) ; côté en toutes lettres (« Côté gauche · puis droit ») dès la préparation, durée en chiffres
-  atténués avant « Démarrer » ; au repos « −15 s » / « +15 s », carte « Ensuite » avec la dose et
-  bouton plein « Fin du repos » ; avertissement `caution`
-  dans le pied, jamais rogné ; « Ajuster la dose » au menu ☰ seulement avec le réglage. À 360×640
-  le minuteur et le bouton tiennent sans défiler (vérifié par `pnpm captures`). Contraste fort,
-  mode sombre. Wake Lock, vibration + bip.
+- **Écran de séance** (lot 19d) : gabarit fixe, mêmes zones d'un état à l'autre (`pnpm captures --sauts --demo` : 0 écart). En-tête « Phase · n / N » et frise ; plaque papier à hauteur fixe toujours réservée (icône du type sans posture), ⓘ dessus ; nom une ligne + dose en pastille ; panneau sombre (`--player-panel`) avec chiffre à police unique, fine barre, pastilles série et côté réservées ; « ‹ Précédent » · rond 72 px Play / Pause / Fait · « Passer » ; menu ⋮ (« Refaire », « Ajuster la dose » avec le réglage) ; au repos « −15 s » / « +15 s » et carte « Ensuite » ; avertissement `caution` dans le pied, jamais rogné. Plus d'anneau ni de réglage « Minuteur ». Mode sombre. Wake Lock, vibration + bip.
 - **Fiche séance** (lot 14b) : couverture sur plaque papier avec contrôles ronds de 48 px (retour,
   « Imprimer » cette seule séance, « Favori »), titre, tuiles durée / exercices / matériel, bouton
   plein « Commencer » collant (la séance part d'ici) ; « Fait » en contour pour une pause ou

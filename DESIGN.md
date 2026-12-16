@@ -1,6 +1,6 @@
 ---
 name: Sport Studio
-description: Studio de sport personnel, séance lue à 2 m, téléphone posé au sol.
+description: Studio de sport personnel, séance au téléphone posé au sol.
 colors:
   # Sombre (par défaut). Source : app/web/style.css, `:root`.
   terre-fond: "oklch(0.17 0.008 70)"
@@ -31,7 +31,7 @@ colors:
 typography:
   timer:
     fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
-    fontSize: "6rem"
+    fontSize: "3.5rem"
     fontWeight: 700
     lineHeight: 1
   headline:
@@ -80,7 +80,7 @@ components:
 **Étoile du nord : « Terre »** (direction A, lot 11a).
 
 Des tons de terre chauds, une seule teinte d'accent (abricot en sombre, rouille en clair), des
-encres franches. L'écran de séance se lit à 2 m, téléphone posé au sol, mains occupées : gros
+encres franches. L'écran de séance se lit téléphone posé au sol, mains occupées : gros
 minuteur, une seule action principale, contraste fort. Le studio (ordinateur) reprend les mêmes
 jetons avec plus de densité. Cadre produit : `PRODUCT.md`. Raisons et références de chaque choix :
 `design/decisions-ux.md`.
@@ -149,10 +149,10 @@ manquée n'existe pas ; l'erreur ne sert qu'aux erreurs de l'appli.
 `@font-face` dans `style.css`), repli `system-ui`. Fraunces retirée, plus de `font-display`.
 
 **Caractère :** lisibilité d'abord ; chiffres et lettres sans ambiguïté (0 barré, 1 à empattement)
-pour le minuteur lu à distance.
+pour le minuteur.
 
 ### Hierarchy
-- **Minuteur** (700, 6rem, 1) : compte à rebours du lecteur.
+- **Minuteur** (700, `max(3.5rem, min(22vw, 11dvh))`, 1) : compte à rebours du lecteur, une seule taille.
 - **Headline** (700, 1,75rem / 28 px, 1,2) : titre d'écran (`ViewHeader`), nom de l'exercice au lecteur.
 - **Title** (600, 1,25rem / 20 px, 1,4) : titre de section, nom de séance.
 - **Body** (400, 1rem / 16 px, 1,5) : texte courant, boutons.
@@ -302,23 +302,22 @@ Décidé au lot 11a, codé au plan 11c :
 Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), libellé
 d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De haut en bas (lot 14c) :
 
-- **En-tête** (lot 15) : « Phase · n / N » à gauche, ☰ à droite, puis la frise des étapes. ⓘ est un
-  rond à contour à droite du nom ; les consignes ouvertes prennent la place de la plaque.
-- **Posture** sur la plaque papier (`.plate`, rayon `--radius`), même hauteur d'un exercice à l'autre : c'est elle qui
-  cède la place la première (sous 4,5rem elle disparaît). Sans posture, pas de plaque vide : nom
-  et consignes (trois au plus) prennent la place.
-- **Nom** de l'exercice (titre), dose, une consigne sur une ligne ; le reste sous ⓘ.
-- **Minuteur** : grands chiffres (palier Minuteur, jamais sous 6rem) et fine barre en accent sur
-  piste `--timer-ring-track` ; l'anneau (`TimerRing`) reste un réglage (« Minuteur : Chiffres /
-  Anneau »). En pause : chiffres atténués, barre figée. Série et côté en deux pastilles, toujours à la même place dessous (« Côté gauche · puis droit »,
-  « Côté droit »), dès « Démarrer » et la préparation. Avant « Démarrer », une étape minutée montre
-  sa durée en chiffres atténués ; sans plaque, nom et dose montent d'un palier.
-- **Repos** : pas de plaque ; « −15 s » / « +15 s » en contour, carte « Ensuite » (vignette sur
-  plaque, nom, série et dose) aux codes des bandeaux (`border-border`, `bg-background/70`) ;
-  bouton plein « Fin du repos ».
-- **Pied** : avertissement de prudence (toujours visible), bandeau « Passé », **un seul bouton
-  plein**, puis trois actions de texte de 48 px : « Précédent » · « Pause » ou « Refaire » ·
-  « Passer » (icône + libellé, jamais de bouton rond à icône seule).
+- **Gabarit fixe** (lot 19d, d'après Figma 190-7905 / 192-8326) : mêmes zones, mêmes hauteurs d'un état
+  à l'autre (avec ou sans posture, minuteur ou répétitions) ; `pnpm captures --sauts --demo` exige 0 écart.
+  Plus de contrainte de lecture à 2 m.
+- **En-tête** : « Phase · n / N » et la frise des étapes. ☰ seulement aux étapes de test (bilan).
+- **Plaque** papier (`.plate`) à hauteur fixe, **toujours réservée** : sans posture, l'icône du type.
+  ⓘ rond posé sur la plaque ; les consignes ouvertes s'y affichent, aucune consigne sous le nom.
+- **Nom** de l'exercice sur une ligne (tronqué, centré), dose en pastille.
+- **Panneau** sombre (`--player-panel`) : zone du chiffre unique (police unique, `.player-timer`, plus de
+  « jamais sous 6rem ») et fine barre réservée ; pastilles série et côté, hauteur réservée (±15 s au repos) ;
+  ⋮ pour le menu (« Refaire », « Ajuster la dose » avec le réglage). Plus d'anneau ni de réglage « Minuteur ».
+- **Commandes** : « ‹ Précédent » · **rond de 72 px** Play / Pause / Fait (un seul plein ; légende fixe
+  dessous) · « Passer ». Un seul « Pause » ; ouvrir ⋮ met en pause. Au repos le rond est « Fin du repos »
+  et la carte « Ensuite » reste dans le panneau.
+- **Pied** : avertissement de prudence (toujours visible, jamais rogné) ; bandeau « Annuler » en
+  surimpression, il ne pousse rien.
+- **Bilan** (`BilanStep`) : même gabarit, plaque 26dvh, zone de réponse à hauteur fixe, chrono dans la zone chiffre.
 
 ### Sons (lot 15, `app/web/lib/sounds.ts`)
 Synthétisés, jamais un bip : petit coup (3 · 2 · 1), deux notes qui montent (départ), deux qui se
@@ -330,7 +329,7 @@ tout.
 ### Mouvement
 - Durée : `--duration-state` 200 ms (pression, changement d'état) ; les feuilles gardent la durée
   de leur composant.
-- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; la barre (ou l'anneau) du minuteur avance en
+- Courbe : `--ease-state` = `cubic-bezier(0.16, 1, 0.3, 1)` ; la barre du minuteur avance en
   linéaire.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.
 - Pas de View Transitions (écartées du lot 11).
