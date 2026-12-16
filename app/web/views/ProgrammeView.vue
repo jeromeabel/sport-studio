@@ -2,9 +2,16 @@
 import { ChevronDown, ChevronRight } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
+import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { frenchSpacing } from "../../domain/french-spacing";
-import { programmeSummary, shortDate, type WeeklyLine } from "../../domain/programme-view";
+import {
+  programGrid,
+  programmeSummary,
+  shortDate,
+  type GridCell,
+  type WeeklyLine,
+} from "../../domain/programme-view";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
@@ -18,6 +25,20 @@ const period = computed(() => {
   const s = summary.value;
   return s ? `${shortDate(s.start)} → ${shortDate(s.end)} · ${s.weeks} semaines` : "";
 });
+const grid = computed(() =>
+  store.bundle
+    ? programGrid({ bundle: store.bundle, today: store.today, entries: store.journal })
+    : [],
+);
+const cellMark = (c: GridCell) => (c.kind === "rest" ? "none" : c.done ? "done" : "planned");
+const cellIcon = (c: GridCell) =>
+  c.kind === "seance"
+    ? seanceIcon(c.type)
+    : c.kind === "activity"
+      ? activityIcon(c.activity)
+      : null;
+const cellText = (c: GridCell) =>
+  c.kind === "rest" ? `${c.day} : libre` : `${c.day} : ${c.label}, ${MARK_TEXT[cellMark(c)]}`;
 const lineIcon = (l: WeeklyLine) =>
   l.seance !== undefined ? seanceIcon(l.type) : activityIcon(l.activity);
 </script>
@@ -83,6 +104,41 @@ const lineIcon = (l: WeeklyLine) =>
             </component>
           </li>
         </ul>
+      </section>
+
+      <section v-if="grid.length > 0" class="flex flex-col gap-2" data-testid="grille">
+        <h2 class="section-label">Semaine par semaine</h2>
+        <div class="flex flex-col gap-1 rounded-2xl bg-surface p-2">
+          <div class="flex items-center gap-1" aria-hidden="true">
+            <span class="w-7 shrink-0" />
+            <span
+              v-for="(d, i) in ['L', 'M', 'M', 'J', 'V', 'S', 'D']"
+              :key="i"
+              class="flex-1 text-center text-xs text-muted-foreground"
+              >{{ d }}</span
+            >
+          </div>
+          <div
+            v-for="w in grid"
+            :key="w.week"
+            data-testid="grille-semaine"
+            :data-current="w.current"
+            class="flex items-center gap-1 rounded-xl border-2 p-0.5"
+            :class="w.current ? 'border-foreground' : 'border-transparent'"
+          >
+            <span class="w-6 shrink-0 text-center text-xs font-semibold">{{ w.week }}</span>
+            <span
+              v-for="c in w.cells"
+              :key="c.day"
+              data-testid="grille-case"
+              :aria-label="cellText(c)"
+              role="img"
+              class="flex flex-1 items-center justify-center py-1"
+            >
+              <DayDot :mark="cellMark(c)" :icon="cellIcon(c)" />
+            </span>
+          </div>
+        </div>
       </section>
 
       <section v-if="summary.changes.length > 0" class="flex flex-col gap-2">

@@ -135,3 +135,31 @@ describe("Vue Programme", () => {
     expect(w.text()).toContain("Se modifie à l'ordinateur.");
   });
 });
+
+describe("Grille semaine par semaine", () => {
+  test("une ligne par semaine, sept cases, semaine en cours en contour", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    const rows = w.findAll('[data-testid="grille-semaine"]');
+    expect(rows).toHaveLength(4);
+    expect(rows[0]!.findAll('[data-testid="grille-case"]')).toHaveLength(7);
+    expect(rows.map((r) => r.attributes("data-current"))).toEqual([
+      "false",
+      "true",
+      "false",
+      "false",
+    ]);
+    expect(rows[1]!.classes()).toContain("border-foreground");
+  });
+
+  test("cases nommées pour les lecteurs d'écran", async () => {
+    const { w } = await mountProgramme("2026-11-11");
+    const cases = w.findAll('[data-testid="grille-case"]');
+    expect(cases[0]!.attributes("aria-label")).toBe("lun : Renfo, prévu");
+    expect(cases[1]!.attributes("aria-label")).toBe("mar : libre");
+  });
+
+  test("absente après la fin ou sans programme ne plante pas", async () => {
+    const { w } = await mountProgramme("2026-11-11", { ...bundleFixture, programme: null });
+    expect(w.find('[data-testid="grille"]').exists()).toBe(false);
+  });
+});
