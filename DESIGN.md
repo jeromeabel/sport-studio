@@ -306,6 +306,8 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
 
 - **Gabarit fixe** (lot 19d, d'après Figma 190-7905 / 192-8326) : mêmes zones, mêmes hauteurs d'un état
   à l'autre (avec ou sans posture, minuteur ou répétitions) ; `pnpm captures --sauts --demo` exige 0 écart.
+  Vaut pour le **lecteur seul** (décision du 2026-12-16) ; départ, saisie et test changent de type
+  d'écran (grille, mesure, chrono) : seuls bouton et chiffre sont suivis, entre états d'un même type.
   Plus de contrainte de lecture à 2 m.
 - **En-tête** : « Phase · n / N » et la frise des étapes. ☰ seulement aux étapes de test (bilan).
 - **Plaque** papier (`.plate`) à hauteur fixe, **toujours réservée** : sans posture, l'icône du type.

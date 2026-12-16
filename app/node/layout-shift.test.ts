@@ -125,6 +125,31 @@ test("shiftViolations : liste les zones qui bougent", () => {
   expect(v.map((r) => r.element)).toEqual(["chiffre", "bouton"]);
 });
 
+test("shiftViolations : hors lecteur, seuls bouton et chiffre comptent", () => {
+  const other = (state: string, boxes: Record<string, Box>): ShiftSample => ({
+    ...sample(state, boxes),
+    parcours: "depart",
+  });
+  const v = shiftViolations([
+    other("a", { image: box(80), nom: box(100), bouton: box(500), chiffre: box(300) }),
+    other("b", { image: box(120), nom: box(130), bouton: box(512), chiffre: box(300) }),
+  ]);
+  expect(v.map((r) => r.element)).toEqual(["bouton"]);
+});
+
+test("shiftViolations : hors lecteur, des types d'écran différents ne se comparent pas", () => {
+  const other = (state: string, bouton: Box): ShiftSample => ({
+    ...sample(state, { bouton }),
+    parcours: "test",
+  });
+  expect(
+    shiftViolations([other("4 vignettes", box(500)), other("sans posture · chrono", box(560))]),
+  ).toEqual([]);
+  expect(
+    shiftViolations([other("2 vignettes", box(500)), other("4 vignettes", box(540))]).length,
+  ).toBe(1);
+});
+
 test("shiftViolations : rien si tout est fixe ou si la zone n'est pas suivie", () => {
   expect(
     shiftViolations([

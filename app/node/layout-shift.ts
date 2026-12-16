@@ -126,11 +126,36 @@ export function shiftRows(samples: ShiftSample[]): ShiftRow[] {
 
 const moved = (r: ShiftRow): boolean => r.dx + r.dy + r.dw + r.dh > 0 || r.fonts.length > 1;
 
-/** Zones suivies (19d) dont la boîte ou la police change d'un état à l'autre. */
+/** Parcours dont le gabarit est fixe : toutes les zones suivies comptent (décision du 2026-12-16). */
+const FIXED_PARCOURS = ["lecteur"];
+/** Ailleurs (départ, saisie, test), les écrans changent de type : seuls bouton et chiffre comptent. */
+const FIXED_ELSEWHERE = ["bouton", "chiffre"];
+
+/** Type d'écran d'un état : grille de vignettes, mesure, chrono, ou posture (avec ou sans). */
+export function screenType(state: string): string {
+  if (/vignettes/.test(state)) return "vignettes";
+  if (/mesure/.test(state)) return "mesure";
+  if (/chrono/.test(state)) return "chrono";
+  return "posture";
+}
+
+/**
+ * Zones suivies (19d) dont la boîte ou la police change d'un état à l'autre : toutes les zones
+ * pour le lecteur ; bouton et chiffre seuls, entre états d'un même type d'écran, ailleurs.
+ */
 export function shiftViolations(samples: ShiftSample[]): ShiftRow[] {
-  return shiftRows(samples).filter(
-    (r) => (ZONES as readonly string[]).includes(r.element) && moved(r),
+  const split = samples.map((s) =>
+    FIXED_PARCOURS.includes(s.parcours)
+      ? s
+      : { ...s, parcours: `${s.parcours} (${screenType(s.state)})` },
   );
+  return shiftRows(split).filter((r) => {
+    if (!moved(r)) return false;
+    const fixed = FIXED_PARCOURS.includes(r.parcours);
+    return fixed
+      ? (ZONES as readonly string[]).includes(r.element)
+      : FIXED_ELSEWHERE.includes(r.element);
+  });
 }
 
 export function shiftReport(samples: ShiftSample[], notMeasured: string[]): string {
