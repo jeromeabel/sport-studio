@@ -47,7 +47,9 @@ const fresh = computed(
     ),
 );
 const errors = computed(() => store.state?.errors ?? []);
-const noImage = (e: { slug: string; private: boolean }) => missingImage(errors.value, e);
+/** Sans posture du tout (`postures: []`, permis) ou image introuvable. */
+const noImage = (e: { slug: string; private: boolean; postures: unknown[] }) =>
+  e.postures.length === 0 || missingImage(errors.value, e);
 const errorCount = (e: { slug: string; private: boolean }) =>
   errorsFor(errors.value, exercisePath(e.slug, e.private)).length;
 

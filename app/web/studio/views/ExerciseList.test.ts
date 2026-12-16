@@ -169,6 +169,13 @@ describe("ExerciseList : liste à gauche", () => {
     expect(current.map((a) => a.attributes("href"))).toEqual(["/studio/exercices/planche"]);
   });
 
+  test("exercice sans posture (postures: []) : « Sans image », la liste s'affiche", async () => {
+    const r = await mountList([exo("ab", { postures: [] }), exo("abc")], []);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toContain("Sans image");
+    expect(r[1]).not.toContain("Sans image");
+  });
+
   test("sans fiche : invitation à choisir", async () => {
     const { w } = await mountDemo();
     expect(w.text()).toContain("Choisir un exercice dans la liste");
