@@ -7,7 +7,6 @@ import {
   segmentLabel,
   stepTrack,
   toneOf,
-  middleAction,
   positionText,
   setText,
   sideAt,
@@ -153,21 +152,6 @@ describe("vue du lecteur", () => {
     expect(positionText("Corps", 1, 5)).toBe("Corps · 2 / 5");
     expect(positionText("", 0, 3)).toBe("1 / 3");
     expect(positionText(undefined, 0, 3)).toBe("1 / 3");
-  });
-
-  test("action du milieu : Refaire quand le bouton plein tient la pause, Pause sinon", () => {
-    expect(middleAction({ kind: "start" }, false)).toBe("pause");
-    expect(middleAction({ kind: "rest", seconds: 30 }, false)).toBe("pause");
-    expect(
-      middleAction({ kind: "work", mode: "manual", label: "Série faite", set: 1, sets: 2 }, false),
-    ).toBe("pause");
-    expect(middleAction({ kind: "prep", seconds: 5 }, false)).toBe("redo");
-    expect(middleAction({ kind: "switch", seconds: 5 }, false)).toBe("redo");
-    expect(middleAction({ kind: "work", mode: "timer", seconds: 20, set: 1, sets: 1 }, false)).toBe(
-      "redo",
-    );
-    expect(middleAction({ kind: "rest", seconds: 30 }, true)).toBe("redo");
-    expect(middleAction(undefined, false)).toBe("redo");
   });
 
   test("annonces aria-live", () => {

@@ -57,6 +57,12 @@ const replaced = computed(() =>
     : undefined,
 );
 
+/** Entrée enregistre, sauf sur un bouton (−/+ : le clic doit passer d'abord). */
+function onEnter(e: KeyboardEvent): void {
+  if ((e.target as HTMLElement | null)?.closest("button")) return;
+  save();
+}
+
 function save(): void {
   if (!valid.value || value.value === null) return;
   const n = note.value.trim();
@@ -94,7 +100,7 @@ function remove(): void {
       </p>
 
       <!-- Grille illustrée : sa dernière rangée passe au-dessus de la barre collée (hauteur de la barre). -->
-      <div :class="illustrated && 'pb-[4.5rem]'" @keydown.enter="save">
+      <div :class="illustrated && 'pb-[4.5rem]'" @keydown.enter="onEnter">
         <RepereInput v-model="value" :repere="repere" />
       </div>
 

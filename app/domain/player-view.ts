@@ -109,17 +109,6 @@ export function positionText(phase: string | undefined, stepIndex: number, lengt
   return phase ? `${phase} · ${at}` : at;
 }
 
-/**
- * Action du milieu de la rangée « Retour · … · Passer » : « Refaire » quand le bouton plein porte
- * déjà la pause (« Pause », « Reprendre »), « Pause » sinon (« Démarrer », série à la main, repos).
- */
-export function middleAction(seg: Segment | undefined, paused: boolean): "pause" | "redo" {
-  if (paused || !seg) return "redo";
-  if (seg.kind === "start" || seg.kind === "rest") return "pause";
-  if (seg.kind === "work" && seg.mode === "manual") return "pause";
-  return "redo";
-}
-
 /** Prochain segment de travail de l'étape en cours, à partir de l'index donné. */
 function nextWork(segments: Segment[], from: number) {
   for (let i = from; i < segments.length; i++) {
