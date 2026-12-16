@@ -53,6 +53,9 @@
   --state-prep: oklch(0.27 0.012 70); /* = surface-2 */
   --timer-ring: oklch(0.78 0.13 60); /* = accent */
   --timer-ring-track: oklch(0.38 0.014 70); /* = border */
+  --player-panel: oklch(0.27 0.012 70); /* = surface-2 : panneau du lecteur */
+  --player-panel-foreground: oklch(0.96 0.01 80); /* = foreground */
+  --player-panel-muted-foreground: oklch(0.8 0.016 75); /* = muted-foreground */
   --scrim: oklch(0 0 0 / 0.6);
   /* Plaque papier (lot 14) : les couvertures au lavis sont à l'encre, toujours sur papier, en
      sombre comme en clair. Ces jetons ne changent pas avec le mode. */
@@ -95,6 +98,9 @@
     --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
     --timer-ring: oklch(0.45 0.115 45); /* = accent */
     --timer-ring-track: oklch(0.86 0.01 75); /* = border */
+    --player-panel: oklch(0.2 0.01 70); /* = foreground : panneau sombre en clair */
+    --player-panel-foreground: oklch(0.96 0.01 80); /* #f5f1ea */
+    --player-panel-muted-foreground: oklch(0.8 0.016 75); /* #c4bcb3 */
     --scrim: oklch(0 0 0 / 0.5);
   }
 }
@@ -120,6 +126,9 @@
   --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
   --timer-ring: oklch(0.45 0.115 45); /* = accent */
   --timer-ring-track: oklch(0.86 0.01 75); /* = border */
+  --player-panel: oklch(0.2 0.01 70); /* = foreground : panneau sombre en clair */
+  --player-panel-foreground: oklch(0.96 0.01 80); /* #f5f1ea */
+  --player-panel-muted-foreground: oklch(0.8 0.016 75); /* #c4bcb3 */
   --scrim: oklch(0 0 0 / 0.5);
 }
 
@@ -282,13 +291,13 @@ input[type="checkbox"] {
 }
 
 /*
- * Chiffres géants : largeur fixe par chiffre, jamais animés seconde par seconde ; seul un nouveau
- * segment bat une fois (`.player-pulse`), en même temps que le son. Jamais sous le palier Timer (6rem) ;
- * 360x640 : min(34vw, 18dvh) = 115 px (88 px dans l'anneau d'avant le lot 14c).
- * `data-long` (>= 10:00) réduit la taille pour tenir dans la largeur.
+ * Chiffres du lecteur (lot 19d) : une seule police et une seule taille pour minuteur, répétitions,
+ * « avant » et repos, pour que rien ne bouge d'un état à l'autre. « 10:00 » tient sur 360 px.
+ * Largeur fixe par chiffre, jamais animés seconde par seconde ; seul un nouveau segment bat une fois
+ * (`.player-pulse`), en même temps que le son.
  */
 .player-timer {
-  font-size: max(var(--text-timer), min(34vw, 18dvh));
+  font-size: max(3.5rem, min(22vw, 11dvh));
   line-height: 1;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -296,9 +305,6 @@ input[type="checkbox"] {
   transition: none;
   /* Interligne 1 : la boîte de la police dépasse la ligne et ferait défiler le milieu. */
   overflow: clip;
-}
-.player-timer[data-long] {
-  font-size: max(4.5rem, min(26vw, 14dvh));
 }
 
 /* Nouveau segment : le minuteur arrive d'un battement (coupé par reduced-motion). */
@@ -328,20 +334,13 @@ input[type="checkbox"] {
 }
 
 /*
- * Plaque de la posture (lot 14c) : c'est elle qui cède la place. Même hauteur d'un exercice à l'autre
- * (34dvh, lot 15) tant que l'écran le permet ;
- * sous 4,5rem elle disparaît plutôt que de montrer une image illisible, pour que le minuteur et
- * le bouton principal tiennent toujours à l'écran (360x640, tous états).
+ * Plaque de la posture (lots 14c, 19d) : toujours réservée, même hauteur d'un exercice à l'autre
+ * (34dvh), avec ou sans posture (sans posture : l'icône du type). Elle ne cède plus la place.
  */
 .player-plate-box {
   container-type: size;
-  flex: 0 1 34dvh;
-  min-height: 0;
-}
-@container (max-height: 4.5rem) {
-  .player-plate {
-    display: none;
-  }
+  flex: none;
+  height: 34dvh;
 }
 
 /*

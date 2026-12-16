@@ -155,6 +155,16 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     }
     expect(t["--timer-ring-track"]).toBeTruthy();
   });
+  it(`${label} : panneau du lecteur, texte ≥ 7:1, atténué ≥ 4,5:1, barre et rond ≥ 3:1`, () => {
+    expect(ratio(t["--player-panel-foreground"]!, t["--player-panel"]!)).toBeGreaterThanOrEqual(7);
+    expect(
+      ratio(t["--player-panel-muted-foreground"]!, t["--player-panel"]!),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t["--plate-action"]!, t["--player-panel"]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--plate-action-foreground"]!, t["--plate-action"]!)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
   it(`${label} : sélection de liste ≥ 4,5:1`, () => {
     expect(ratio(t["--select-foreground"]!, t["--select"]!)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(t["--select"]!, t["--surface"]!)).toBeGreaterThanOrEqual(3);

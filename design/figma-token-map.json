@@ -64,6 +64,9 @@
   ],
   "ignore": {
     "code": {
+      "--player-panel": "lot 19d : variable Figma à créer en 19h",
+      "--player-panel-foreground": "lot 19d : variable Figma à créer en 19h",
+      "--player-panel-muted-foreground": "lot 19d : variable Figma à créer en 19h",
       "--duration-state": "mouvement, pas de variable Figma",
       "--ease-state": "mouvement, pas de variable Figma"
     },
