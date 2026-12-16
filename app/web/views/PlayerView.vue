@@ -704,11 +704,17 @@ onMounted(async () => {
 
           <!-- Nom et dose centrés, une ligne chacun ; au repos, la même zone annonce la suite. -->
           <div
-            class="flex min-h-[4.5rem] shrink-0 flex-col items-center gap-1 text-center"
+            class="flex min-h-[5.5rem] shrink-0 flex-col items-center gap-1 text-center"
             data-stable="info"
             :data-testid="resting ? 'upcoming' : undefined"
           >
-            <p v-if="resting && next" class="section-label">Ensuite</p>
+            <p
+              class="section-label"
+              :class="{ invisible: !(resting && next) }"
+              :aria-hidden="!(resting && next)"
+            >
+              Ensuite
+            </p>
             <h1
               class="w-full truncate text-2xl leading-tight font-bold"
               data-stable="nom"

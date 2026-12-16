@@ -300,6 +300,7 @@ input[type="checkbox"] {
  * (`.player-pulse`), en même temps que le son.
  */
 .player-timer {
+  width: 100%;
   font-size: max(3.5rem, min(22vw, 11dvh));
   line-height: 1;
   font-variant-numeric: tabular-nums;
