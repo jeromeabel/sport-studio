@@ -62,6 +62,15 @@ describe("aller-retour", () => {
     const minimal = repereFrontmatter({ ...emptyRepereForm(), label: " X ", paliers: ["3"] });
     expect(minimal).toEqual({ kind: "nombre", label: "X", paliers: [3] });
   });
+  test("renumbers gardés à l'enregistrement", () => {
+    const withRev = {
+      ...marches,
+      renumbers: [{ id: "r1", avant: [...marches.paliers].reverse() }],
+    };
+    expect(repereFrontmatter(repereForm(withRev))).toMatchObject({
+      renumbers: [{ id: "r1", avant: [...marches.paliers].reverse() }],
+    });
+  });
   test("virgule décimale", () => {
     const f = { ...emptyRepereForm("distance"), label: "Marche", paliers: ["1,5", "3"] };
     expect(parseRepere(f).success).toBe(true);

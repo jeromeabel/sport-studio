@@ -31,6 +31,8 @@ export type RepereForm = {
   decides: string;
   movements: Movement[];
   objectifs: string[];
+  /** Révisions de l'ordre des paliers, gardées telles quelles (écrites à la main). */
+  renumbers: { id: string; avant: string[] }[];
   depart: boolean;
   /** Un texte par palier ; pour un type chiffré, le nombre écrit. */
   paliers: string[];
@@ -61,6 +63,7 @@ export const emptyRepereForm = (kind: RepereKind = "nombre"): RepereForm => ({
   decides: "",
   movements: [],
   objectifs: [],
+  renumbers: [],
   depart: false,
   paliers: [""],
   images: [null],
@@ -86,6 +89,10 @@ export function repereForm(r: Repere): RepereForm {
     decides: r.decides ?? "",
     movements: [...(r.movements ?? [])],
     objectifs: [...(r.objectifs ?? [])],
+    renumbers:
+      r.kind === "palier"
+        ? (r.renumbers ?? []).map((x) => ({ id: x.id, avant: [...x.avant] }))
+        : [],
     depart: r.depart === true,
     paliers,
     images: paliers.map((_, i) => r.images?.[i] ?? null),
@@ -119,6 +126,8 @@ export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   if (f.kind === "palier") {
     if (f.amount) out.amount = f.amount;
     if (f.debut > 0) out.debut = f.debut;
+    if (f.renumbers.length)
+      out.renumbers = f.renumbers.map((x) => ({ id: x.id, avant: [...x.avant] }));
   }
   return out;
 }

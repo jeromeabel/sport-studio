@@ -315,6 +315,29 @@ describe("repères : départ et début", () => {
   });
 });
 
+describe("repères : renumbers", () => {
+  const note = (extra: string) =>
+    `---\nlabel: Demo\nkind: palier\npaliers: [a, c, b]\n${extra}---\n`;
+  const run = (text: string) => checkStudio(withNote(base(), "data/reperes/t.md", text)).errors;
+
+  it("avant = mêmes paliers dans un autre ordre : valide", () => {
+    expect(run(note("renumbers:\n  - { id: r1, avant: [a, b, c] }\n"))).toEqual([]);
+  });
+
+  it("avant qui n'est pas une permutation : erreur", () => {
+    expect(run(note("renumbers:\n  - { id: r1, avant: [a, b, d] }\n"))).toEqual([
+      "data/reperes/t.md : renumbers.0 : « avant » doit reprendre les mêmes paliers dans un autre ordre",
+    ]);
+  });
+
+  it("id en double : erreur", () => {
+    const text = note(
+      "renumbers:\n  - { id: r1, avant: [a, b, c] }\n  - { id: r1, avant: [a, b, c] }\n",
+    );
+    expect(run(text)).toEqual(["data/reperes/t.md : renumbers.1 : id « r1 » en double"]);
+  });
+});
+
 describe("checkStudio : séance de bilan", () => {
   const test = (status = "") => `---\nlabel: Planche\nkind: nombre\npaliers: [10]\n${status}---\n`;
   const bilan = (...steps: string[]) =>

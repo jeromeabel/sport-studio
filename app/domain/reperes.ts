@@ -62,6 +62,21 @@ const Steps = z
     amount: z.enum(["fois", "secondes"]).optional(),
     /** Première marche proposée au bilan de départ (rang à partir de 1). */
     debut: z.number().int().min(1).optional(),
+    /**
+     * Révisions de l'ordre des paliers (lot 19f) : `avant` = libellés d'avant, dans l'ancien ordre ;
+     * le téléphone remappe les relevés dont le texte colle (`app/domain/renumber.ts`), une fois par `id`.
+     */
+    renumbers: z
+      .array(
+        z
+          .object({
+            id: z.string().trim().min(1),
+            avant: z.array(z.string().trim().min(1)).min(1),
+          })
+          .strict(),
+      )
+      .min(1)
+      .optional(),
   })
   .strict();
 

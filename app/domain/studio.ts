@@ -2,6 +2,7 @@ import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
 import { variantIssues } from "./variant.ts";
 import { bilanIssues, programmeTestIssues } from "./bilan.ts";
 import { BundleReponse, ReponseFrontmatter, reponseKey } from "./reponses.ts";
+import { renumberMap } from "./renumber.ts";
 import { RepereFrontmatter, type Repere } from "./reperes.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
@@ -205,6 +206,17 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
     const at = `data/reperes/${r.slug}.md : `;
     if (r.kind === "palier" && r.debut !== undefined && r.debut > r.paliers.length)
       errors.push(`${at}debut : ${r.debut} pour ${r.paliers.length} paliers`);
+    if (r.kind === "palier" && r.renumbers) {
+      const ids = new Set<string>();
+      for (const [i, rev] of r.renumbers.entries()) {
+        if (ids.has(rev.id)) errors.push(`${at}renumbers.${i} : id « ${rev.id} » en double`);
+        ids.add(rev.id);
+        if (renumberMap(rev.avant, r.paliers) === null)
+          errors.push(
+            `${at}renumbers.${i} : « avant » doit reprendre les mêmes paliers dans un autre ordre`,
+          );
+      }
+    }
     if (r.depart && !r.images)
       errors.push(`${at}depart : images attendues (null pour un palier sans image)`);
     if (!r.images) continue;

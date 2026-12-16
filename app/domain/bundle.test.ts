@@ -380,6 +380,25 @@ describe("images des tests", () => {
   });
 });
 
+describe("révisions de paliers", () => {
+  it("renumbers passe tel quel dans reperes.json et survit à BundleSchema", () => {
+    const { studio, errors } = checkStudio({
+      notes: [
+        {
+          path: "data/reperes/t.md",
+          text: "---\nlabel: Mon test\nkind: palier\npaliers: [a, c, b]\nrenumbers:\n  - { id: r1, avant: [a, b, c] }\n---\n",
+        },
+      ],
+      images: new Set(),
+    });
+    expect(errors).toEqual([]);
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    const reperes = parse(r.files, "reperes.json");
+    expect(reperes).toMatchObject([{ renumbers: [{ id: "r1", avant: ["a", "b", "c"] }] }]);
+    expect(BundleSchema.safeParse({ ...bundleFixture, reperes }).success).toBe(true);
+  });
+});
+
 describe("réponses du coach", () => {
   it("reponses.json écrit sans le nom de fichier, absent sans réponse, lu après zip", () => {
     const notes = [
