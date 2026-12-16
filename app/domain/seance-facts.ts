@@ -48,7 +48,7 @@ export function seanceFacts(a: {
 }
 
 /**
- * « Déjà fait » sur la fiche (aujourd'hui seulement) : une pause se compte, toujours offerte ;
+ * « Fait » sur la fiche (aujourd'hui seulement) : une pause se compte, toujours offerte ;
  * une séance « chaque jour » ou secondaire du jour, tant qu'elle n'est pas faite. Jamais pour
  * l'élément principal (la carte du jour le porte) ni pour une séance hors du jour.
  */

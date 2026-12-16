@@ -426,7 +426,7 @@ describe("HomeView", () => {
     await flushPromises();
     expect(store.journal[0]).toMatchObject({ seance: "bureau", status: "declared" });
     expect(pauseLine(w).text()).toContain("1 aujourd'hui");
-    expect(w.get("[role=status]").text()).toContain("Pause notée");
+    expect(w.get("[role=status]").text()).toContain("Fait");
     // Lot 14d : collé au-dessus de la navigation du bas (il passait dessous à 360 px).
     expect(w.get("[role=status]").classes()).toEqual(
       expect.arrayContaining(["sticky", "bottom-24"]),
@@ -547,10 +547,10 @@ describe("HomeView", () => {
 
   describe("activité principale", () => {
     // Mercredi 04 : marche.
-    test("« C'est fait » écrit l'activité ; « Ajouter une note » → durée et note", async () => {
+    test("« Fait » écrit l'activité ; « Ajouter une note » → durée et note", async () => {
       const { w, store } = await mountHome({ today: "2026-11-04" });
       expect(full(w)).toHaveLength(1);
-      await tap(w, "C'est fait");
+      await tap(w, "Fait");
       await vi.waitFor(() => expect(store.journal).toHaveLength(1));
       expect(store.journal[0]).toMatchObject({
         kind: "activity",
@@ -777,7 +777,7 @@ describe("HomeView", () => {
     const labels = card(w)
       .findAll("button")
       .map((b) => b.text().replace(/\s+/g, " ").trim());
-    expect(labels).toEqual(["C'est fait", "Autre chose"]);
+    expect(labels).toEqual(["Fait", "Autre chose"]);
   });
 
   describe("bande de la semaine", () => {

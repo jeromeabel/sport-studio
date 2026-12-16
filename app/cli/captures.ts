@@ -468,7 +468,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await step("accueil, activité prévue faite", async () => {
       await atDay("2026-12-02T09:00:00"); // mercredi : marche prévue
       await shot("accueil-activite-prevue");
-      await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await page.getByRole("button", { name: "Fait", exact: true }).first().click();
       await closeParty("fin-activite");
       await shot("accueil-activite-prevue-faite");
     });
@@ -481,7 +481,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByLabel("Nom de l'activité").fill("Footing");
       await page.getByRole("button", { name: "Continuer", exact: true }).click();
       await shot("activite-feuille", false);
-      await page.getByRole("button", { name: "C'est fait", exact: true }).click();
+      await page.getByRole("button", { name: "Fait", exact: true }).last().click();
       await page.getByTestId("day-card").waitFor({ timeout: 5000 });
       await shot("accueil-activite");
     });

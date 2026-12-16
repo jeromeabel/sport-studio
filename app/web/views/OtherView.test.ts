@@ -100,7 +100,7 @@ describe("OtherView", () => {
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     document.body.querySelectorAll("button").forEach((b) => {
-      if (b.textContent?.includes("C'est fait")) b.click();
+      if (b.textContent?.includes("Fait")) b.click();
     });
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -117,13 +117,13 @@ describe("OtherView", () => {
     expect(router.currentRoute.value.query.replaces).toBe("renfo");
   });
 
-  test("activité : feuille, « C'est fait » écrit l'entrée avec replaces puis accueil", async () => {
+  test("activité : feuille, « Fait » écrit l'entrée avec replaces puis accueil", async () => {
     const { w, store, router } = await mountView();
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     expect(document.body.querySelector("[data-testid=activity-sheet]")).not.toBeNull();
     [...document.body.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("C'est fait"))!
+      .find((b) => b.textContent?.includes("Fait"))!
       .click();
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -145,7 +145,7 @@ describe("OtherView", () => {
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     [...document.body.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("C'est fait"))!
+      .find((b) => b.textContent?.includes("Fait"))!
       .click();
     await flushPromises();
     await vi.waitFor(() => expect(store.journal.some((e) => e.kind === "activity")).toBe(true));
@@ -207,7 +207,7 @@ describe("OtherView", () => {
     await w.get("form").trigger("submit");
     await flushPromises();
     [...document.body.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("C'est fait"))!
+      .find((b) => b.textContent?.includes("Fait"))!
       .click();
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -224,7 +224,7 @@ describe("OtherView", () => {
     await w.get("form").trigger("submit");
     await flushPromises();
     [...document.body.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("C'est fait"))!
+      .find((b) => b.textContent?.includes("Fait"))!
       .click();
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -263,7 +263,7 @@ describe("OtherView", () => {
     await choice(w, "Marche").trigger("click");
     await flushPromises();
     [...document.body.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("C'est fait"))!
+      .find((b) => b.textContent?.includes("Fait"))!
       .click();
     await flushPromises();
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
@@ -350,7 +350,7 @@ describe("OtherView", () => {
     async function save() {
       await flushPromises();
       [...document.body.querySelectorAll("button")]
-        .find((b) => b.textContent?.includes("C'est fait"))!
+        .find((b) => b.textContent?.includes("Fait"))!
         .click();
       await flushPromises();
     }

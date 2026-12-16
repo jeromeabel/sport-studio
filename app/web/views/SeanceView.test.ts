@@ -191,11 +191,11 @@ describe("SeanceView", () => {
   });
 
   const alreadyDone = (w: Awaited<ReturnType<typeof mountSeance>>) =>
-    w.findAll("button").find((b) => b.text() === "Déjà fait");
+    w.findAll("button").find((b) => b.text() === "Fait");
   const full = (w: Awaited<ReturnType<typeof mountSeance>>) =>
     w.findAll('[data-variant="default"]');
 
-  test("séance quick : « Commencer » seul plein, « Déjà fait » en contour la déclare, retour à l'accueil, bandeau prêt", async () => {
+  test("séance quick : « Commencer » seul plein, « Fait » en contour la déclare, retour à l'accueil, bandeau prêt", async () => {
     const w = await mountSeance("/seance/bureau");
     expect(startButtons(w)).toHaveLength(1);
     expect(full(w).map((b) => b.text())).toEqual(["Commencer"]);
@@ -212,11 +212,11 @@ describe("SeanceView", () => {
     await vi.waitFor(() => expect(w.vm.$route.name).toBe("home"));
     expect(useUndoStore().current).toMatchObject({
       id: useAppStore().journal[0]!.id,
-      text: "Pause notée",
+      text: "Fait",
     });
   });
 
-  test("pied : « Déjà fait » en contour à gauche du bouton plein, une seule rangée", async () => {
+  test("pied : « Fait » en contour à gauche du bouton plein, une seule rangée", async () => {
     const w = await mountSeance("/seance/bureau");
     const foot = w.get("[data-testid=seance-foot]");
     const ids = foot.findAll("button").map((b) => b.attributes("data-testid"));
@@ -228,7 +228,7 @@ describe("SeanceView", () => {
     expect(foot.findAll('[data-variant="default"]')).toHaveLength(1);
   });
 
-  test("séance quick : « Déjà fait » touché deux fois n'écrit qu'une entrée", async () => {
+  test("séance quick : « Fait » touché deux fois n'écrit qu'une entrée", async () => {
     const w = await mountSeance("/seance/bureau");
     const fait = alreadyDone(w)!;
     void fait.trigger("click");
@@ -238,7 +238,7 @@ describe("SeanceView", () => {
     expect(useAppStore().journal).toHaveLength(1);
   });
 
-  test("« Déjà fait » : séance « chaque jour » tant qu'elle n'est pas faite ; jamais la principale ni une séance de la bibliothèque ni un autre jour", async () => {
+  test("« Fait » : séance « chaque jour » tant qu'elle n'est pas faite ; jamais la principale ni une séance de la bibliothèque ni un autre jour", async () => {
     const daily = {
       ...bundleFixture,
       seances: bundleFixture.seances.map((s) => (s.slug === "mixte" ? { ...s, daily: true } : s)),
@@ -247,7 +247,7 @@ describe("SeanceView", () => {
     expect(alreadyDone(w)).toBeDefined();
     await alreadyDone(w)!.trigger("click");
     await vi.waitFor(() => expect(useAppStore().journal).toHaveLength(1));
-    expect(useUndoStore().current?.text).toBe("Notée faite");
+    expect(useUndoStore().current?.text).toBe("Fait");
     w.unmount();
 
     const done = await mountSeance(
@@ -439,10 +439,10 @@ describe("SeanceView", () => {
     expect(startButtons(w)).toHaveLength(0);
   });
 
-  test("jour passé + replaces : Je l'ai faite écrit une séance déclarée datée, avec replaces, puis /jour/:date", async () => {
+  test("jour passé + replaces : Fait écrit une séance déclarée datée, avec replaces, puis /jour/:date", async () => {
     const w = await mountSeance("/seance/mixte?date=2026-11-23&replaces=renfo", [], "2026-11-25");
     expect(startButtons(w)).toHaveLength(0);
-    const did = w.findAll("button").find((b) => b.text() === "Je l'ai faite")!;
+    const did = w.findAll("button").find((b) => b.text() === "Fait")!;
     expect(did.attributes("data-variant")).toBe("default");
     await did.trigger("click");
     await flushPromises();
@@ -498,9 +498,9 @@ describe("SeanceView", () => {
     expect(w.text()).toContain("À commencer le jour même.");
   });
 
-  test("jour passé + autre=1 : Je l'ai faite écrit une séance déclarée datée, sans replaces", async () => {
+  test("jour passé + autre=1 : Fait écrit une séance déclarée datée, sans replaces", async () => {
     const w = await mountSeance("/seance/mixte?date=2026-11-24&autre=1", [], "2026-11-26");
-    const did = w.findAll("button").find((b) => b.text() === "Je l'ai faite")!;
+    const did = w.findAll("button").find((b) => b.text() === "Fait")!;
     await did.trigger("click");
     await did.trigger("click"); // double tap : une seule entrée
     await flushPromises();
@@ -522,10 +522,10 @@ describe("SeanceView", () => {
     expect(w.text()).toContain("Aucune étape ce jour-là.");
   });
 
-  test("jour passé sans replaces : ni Commencer ni Je l'ai faite", async () => {
+  test("jour passé sans replaces : ni Commencer ni Fait", async () => {
     const w = await mountSeance("/seance/renfo?date=2026-11-23", [], "2026-11-25");
     expect(startButtons(w)).toHaveLength(0);
-    expect(w.text()).not.toContain("Je l'ai faite");
+    expect(w.text()).not.toContain("Fait");
     expect(w.find("[data-testid=not-today]").exists()).toBe(false);
     expect(w.findAll("[data-testid=step]").length).toBeGreaterThan(0);
   });

@@ -68,7 +68,7 @@ function save(): void {
           class="w-auto min-w-0 flex-1"
           @click="save"
         >
-          {{ editing ? "Enregistrer" : "C'est fait" }}
+          {{ editing ? "Enregistrer" : "Fait" }}
         </Button>
       </SheetActions>
     </DialogContent>

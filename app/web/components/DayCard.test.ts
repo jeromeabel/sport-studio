@@ -312,21 +312,16 @@ describe("DayCard", () => {
     }
   });
 
-  test("activité principale : C'est fait plein, Autre chose seul geste (R9)", () => {
+  test("activité principale : Fait plein, Autre chose seul geste (R9)", () => {
     const w = show({ state: "planned", subject: activity });
-    expect(full(w).map((b) => b.text())).toEqual(["C'est fait"]);
-    expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
+    expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
+    expect(labels(w)).toEqual(["Fait", "Autre chose"]);
   });
 
-  test("past planned : Je l'ai faite plein, la note à part, Modifier à côté", async () => {
+  test("past planned : Fait plein, la note à part, Modifier à côté", async () => {
     const w = show({ state: "planned", subject: seance }, "past");
-    expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
-    expect(labels(w)).toEqual([
-      "Renfo A",
-      "Ajouter une note",
-      "Je l'ai faite",
-      "Modifier la séance",
-    ]);
+    expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note", "Fait", "Modifier la séance"]);
     await full(w)[0]!.trigger("click");
     expect(w.emitted("declare")).toHaveLength(1);
   });
@@ -347,10 +342,10 @@ describe("DayCard", () => {
     ]);
   });
 
-  test("past activité prévue : C'est fait et Autre chose", () => {
+  test("past activité prévue : Fait et Autre chose", () => {
     const w = show({ state: "planned", subject: activity }, "past");
-    expect(full(w).map((b) => b.text())).toEqual(["C'est fait"]);
-    expect(labels(w)).toEqual(["C'est fait", "Autre chose"]);
+    expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
+    expect(labels(w)).toEqual(["Fait", "Autre chose"]);
   });
 
   const done: Card = {
@@ -375,7 +370,7 @@ describe("DayCard", () => {
     expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
   });
 
-  test("past stopped : Je l'ai faite plein, le titre émet view", async () => {
+  test("past stopped : Fait plein, le titre émet view", async () => {
     const stopped: Card = {
       state: "stopped",
       subject: seance,
@@ -385,17 +380,12 @@ describe("DayCard", () => {
       of: 6,
     };
     const w = show(stopped, "past");
-    expect(labels(w)).toEqual([
-      "Renfo A",
-      "Ajouter une note",
-      "Je l'ai faite",
-      "Modifier la séance",
-    ]);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note", "Fait", "Modifier la séance"]);
     await w.find('[data-testid="card-title"]').trigger("click");
     expect(w.emitted("view")).toHaveLength(1);
   });
 
-  test("stopped sans reprise (passé ou aujourd'hui) : Je l'ai faite plein, émet declare", async () => {
+  test("stopped sans reprise (passé ou aujourd'hui) : Fait plein, émet declare", async () => {
     const stopped: Card = {
       state: "stopped",
       subject: seance,
@@ -406,20 +396,20 @@ describe("DayCard", () => {
     };
     for (const m of ["past", "today"] as const) {
       const w = show(stopped, m);
-      expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
+      expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
       await full(w)[0]!.trigger("click");
       expect(w.emitted("declare")).toHaveLength(1);
     }
     // Une autre séance tourne : son « Reprendre » garde le seul bouton plein.
     const other = mount(DayCard, { props: { card: stopped, mode: "today", secondary: true } });
     expect(other.findAll('[data-variant="default"]')).toHaveLength(0);
-    expect(labels(other)).toContain("Je l'ai faite");
+    expect(labels(other)).toContain("Fait");
   });
 
-  test("stopped avec reprise : Reprendre seul plein, pas de Je l'ai faite", () => {
+  test("stopped avec reprise : Reprendre seul plein, pas de Fait", () => {
     const w = show(CARDS[5]!, "today");
     expect(full(w).map((b) => b.text())).toEqual(["Reprendre"]);
-    expect(labels(w)).not.toContain("Je l'ai faite");
+    expect(labels(w)).not.toContain("Fait");
   });
 
   test("dropped : la pastille suit le mode (Pas aujourd'hui, Pas faite, Pas ce jour-là)", () => {

@@ -90,17 +90,17 @@ type Main = {
 const main = computed<Main | null>(() => {
   const { state } = props.card;
   if (state === "planned" && isActivity.value && !isFuture.value)
-    return { label: "C'est fait", event: "doneActivity" };
+    return { label: "Fait", event: "doneActivity" };
   if (state === "planned" && canStart.value && isToday.value)
     return { label: "Commencer", event: "start", play: true };
   if (state === "planned" && canStart.value && isPast.value)
-    return { label: "Je l'ai faite", event: "declare" };
+    return { label: "Fait", event: "declare" };
   if (state === "running" && isToday.value)
     return { label: "Reprendre", event: "resume", plain: true, play: true };
   if (resumeLabel.value)
     return { label: resumeLabel.value, event: "resume", plain: true, play: true };
   // Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue.
-  if (state === "stopped" && !isFuture.value) return { label: "Je l'ai faite", event: "declare" };
+  if (state === "stopped" && !isFuture.value) return { label: "Fait", event: "declare" };
   return null;
 });
 function onMain(): void {

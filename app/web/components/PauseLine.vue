@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 /**
  * Pause (séance `quick`) : rangée à contour comme `DayRow`, titre-lien, ligne de détail
  * (« 5 min · 2 aujourd'hui »). `play` (lot 14b) : la rangée finit par ▶ et ouvre la fiche
- * (« Commencer » ou « Déjà fait »). Pause sans étape : « Fait » en un tap si `interactive`.
+ * (« Commencer » ou « Fait »). Pause sans étape : « Fait » en un tap si `interactive`.
  */
 defineProps<{
   title: string;

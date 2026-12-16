@@ -399,7 +399,7 @@ function onPick(choice: ModifyChoice): void {
   }
 }
 
-/** « Je l'ai faite » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
+/** « Fait » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
 function onDeclare(): void {
   const c = card.value;
   if ((c.state !== "planned" && c.state !== "stopped") || c.subject.kind !== "seance") return;
@@ -567,7 +567,7 @@ function onPauseDone(slug: string): void {
   const entry = declaredSeanceEntry({ date: today.value, seance: slug, now: now() });
   void once(async () => {
     await store.addEntry(entry);
-    undo.show(entry.id, "Pause notée");
+    undo.show(entry.id, "Fait");
   });
 }
 
@@ -662,7 +662,7 @@ function onUndoDeclared(): void {
       />
     </section>
 
-    <!-- Dernière déclaration (« Déjà fait » de la fiche, « Fait » d'une pause) : annulable 6 s. -->
+    <!-- Dernière déclaration (« Fait » de la fiche, « Fait » d'une pause) : annulable 6 s. -->
     <!-- Collé au-dessus de la navigation du bas : sur un petit écran, il ne passe plus dessous. -->
     <UndoBanner
       v-if="isToday && undo.current"

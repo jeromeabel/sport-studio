@@ -8,7 +8,7 @@ import DoneToggle from "@/components/DoneToggle.vue";
  * Rangée d'un élément du jour (secondaire, « chaque jour ») : icône, titre (deux lignes au plus,
  * jamais coupé), ligne de détail (`sub`, « 15 min »), lien vers la fiche si `to`.
  * `play` (lot 14b) : séance à étapes, aujourd'hui — la rangée finit par ▶ et ouvre la fiche, où
- * l'on commence ou déclare « Déjà fait » ; une fois faite, la bascule « Fait » revient (retap pour
+ * l'on commence ou déclare « Fait » ; une fois faite, la bascule « Fait » revient (retap pour
  * défaire). Sans `play` (activité, jour passé) : bascule « Fait » si `canToggle`.
  */
 defineProps<{

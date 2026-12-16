@@ -5,7 +5,7 @@ import { ref } from "vue";
 export const UNDO_MS = 6000;
 
 /**
- * Dernière déclaration annulable (« Déjà fait » sur la fiche, « Fait » d'une pause) : l'accueil
+ * Dernière déclaration annulable (« Fait » sur la fiche, « Fait » d'une pause) : l'accueil
  * montre le bandeau « Annuler » même si le geste a été fait sur un autre écran.
  */
 export const useUndoStore = defineStore("undo", () => {

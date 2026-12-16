@@ -133,7 +133,7 @@ const replacesSeance = computed(() => {
 });
 /** `autre=1` : venue de « Autre chose » un jour passé sans séance à remplacer. */
 const fromOther = computed(() => route.query.autre === "1");
-/** Jour passé : « Je l'ai faite » seulement venu de « Autre chose » (la carte a son bouton). */
+/** Jour passé : « Fait » seulement venu de « Autre chose » (la carte a son bouton). */
 const canDeclarePast = computed(
   () => mode.value === "past" && (replaces.value !== undefined || fromOther.value),
 );
@@ -184,7 +184,7 @@ function planInstead(): Promise<void> {
   });
 }
 
-/** « Je l'ai faite » (jour passé) : séance déclarée, datée du jour vu, `replaces` s'il y en a. */
+/** « Fait » (jour passé) : séance déclarée, datée du jour vu, `replaces` s'il y en a. */
 function declarePast(): Promise<void> {
   const r = replaces.value;
   return once(async () => {
@@ -213,7 +213,7 @@ const isMain = computed(() => {
   const main = principalItem({ items: todayItems.value });
   return !!main && "seance" in main && main.seance === slug.value;
 });
-/** « Déjà fait » (contour) : pause, séance « chaque jour » ou secondaire du jour, pas encore faite. */
+/** « Fait » (contour) : pause, séance « chaque jour » ou secondaire du jour, pas encore faite. */
 const canDeclare = computed(
   () =>
     isToday.value &&
@@ -227,7 +227,7 @@ const canDeclare = computed(
     }),
 );
 
-/** « Déjà fait » : déclarée sans détail, retour à l'accueil où le bandeau « Annuler » tient 6 s. */
+/** « Fait » : déclarée sans détail, retour à l'accueil où le bandeau « Annuler » tient 6 s. */
 function declare(): Promise<void> {
   return once(async () => {
     const entry = declaredSeanceEntry({
@@ -236,7 +236,7 @@ function declare(): Promise<void> {
       now: new Date().toISOString(),
     });
     await store.addEntry(entry);
-    undo.show(entry.id, quick.value ? "Pause notée" : "Notée faite");
+    undo.show(entry.id, quick.value ? "Fait" : "Fait");
     await returnTo(router, { name: "home" });
   });
 }
@@ -407,7 +407,7 @@ async function resetAdjust(): Promise<void> {
         data-testid="seance-foot"
         class="sticky bottom-0 -mx-4 mt-auto -mb-4 flex flex-wrap gap-2 bg-background px-4 pt-2 pb-4"
       >
-        <!-- Une seule rangée : « Déjà fait » en contour à gauche, le bouton plein prend le reste. -->
+        <!-- Une seule rangée : « Fait » en contour à gauche, le bouton plein prend le reste. -->
         <Button
           v-if="canDeclare && !inProgress"
           type="button"
@@ -417,7 +417,7 @@ async function resetAdjust(): Promise<void> {
           data-testid="already-done"
           @click="declare"
         >
-          Déjà fait
+          Fait
         </Button>
         <Button
           variant="default"
@@ -458,7 +458,7 @@ async function resetAdjust(): Promise<void> {
           size="primary-action"
           @click="declarePast"
         >
-          Je l'ai faite
+          Fait
         </Button>
         <Button v-else type="button" variant="outline" size="xl" @click="planInstead">
           La prévoir ce jour-là

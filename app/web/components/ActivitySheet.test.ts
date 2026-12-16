@@ -31,7 +31,7 @@ describe("ActivitySheet", () => {
     const w = sheet({ minutes: 40 });
     await flushPromises();
     await click(document.querySelector('[aria-label="Diminuer : Durée"]'));
-    await click(byText("C'est fait"));
+    await click(byText("Fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 35 }]);
   });
 
@@ -49,7 +49,7 @@ describe("ActivitySheet", () => {
     const ta = document.querySelector("textarea") as HTMLTextAreaElement;
     ta.value = " bien ";
     ta.dispatchEvent(new Event("input"));
-    await click(byText("C'est fait"));
+    await click(byText("Fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, note: "bien" }]);
   });
 

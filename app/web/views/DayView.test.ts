@@ -227,13 +227,13 @@ describe("DayView", () => {
     expect(router.currentRoute.value.name).toBe("home");
   });
 
-  test("jour passé prévu : Je l'ai faite écrit une séance déclarée datée du jour vu", async () => {
+  test("jour passé prévu : Fait écrit une séance déclarée datée du jour vu", async () => {
     const { w, store } = await mountDay("2026-11-30");
     expect(card(w).text()).toContain("Renfo");
-    expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
+    expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
     expect(buttons(w, "Commencer")).toHaveLength(0);
     expect(w.find("[data-testid=pause]").exists()).toBe(false);
-    await tap(w, "Je l'ai faite");
+    await tap(w, "Fait");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({
       kind: "seance",
@@ -245,9 +245,9 @@ describe("DayView", () => {
     expect(card(w).attributes("data-state")).toBe("done");
   });
 
-  test("Je l'ai faite puis « Pas fait » : l'entrée est effacée, la carte revient à prévue", async () => {
+  test("Fait puis « Pas fait » : l'entrée est effacée, la carte revient à prévue", async () => {
     const { w, store } = await mountDay("2026-11-30");
-    await tap(w, "Je l'ai faite");
+    await tap(w, "Fait");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     await flushPromises();
     // Séance déclarée : pas de « Voir » sur la carte, « Modifier » la défait.
@@ -392,12 +392,12 @@ describe("DayView", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/seance/renfo"));
   });
 
-  test("jour passé arrêté : Je l'ai faite déclare la séance, « Pas fait » revient à arrêtée", async () => {
+  test("jour passé arrêté : Fait déclare la séance, « Pas fait » revient à arrêtée", async () => {
     const { w, store } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo", { status: "stopped", plannedSteps: 4 }),
     ]);
-    expect(full(w).map((b) => b.text())).toEqual(["Je l'ai faite"]);
-    await tap(w, "Je l'ai faite");
+    expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
+    await tap(w, "Fait");
     await vi.waitFor(() => expect(store.journal).toHaveLength(2));
     expect(store.journal.find((e) => e.id !== "s-2026-11-30-renfo")).toMatchObject({
       kind: "seance",
