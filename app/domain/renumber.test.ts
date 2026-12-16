@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { applyRenumber, applyRenumberDebut, renumberMap } from "./renumber";
+
+const AVANT = ["Sol", "Surélevé", "Une jambe", "Dos surélevé"];
+const APRES = ["Sol", "Dos surélevé", "Surélevé", "Une jambe"];
+
+describe("renumberMap", () => {
+  it("donne ancien rang → nouveau rang, seulement pour ceux qui bougent", () => {
+    expect(renumberMap(AVANT, APRES)).toEqual({ 2: 3, 3: 4, 4: 2 });
+  });
+
+  it("table vide si rien ne bouge", () => {
+    expect(renumberMap(AVANT, AVANT)).toEqual({});
+  });
+
+  it("null si un libellé disparaît ou apparaît", () => {
+    expect(renumberMap(AVANT, ["Sol", "Autre", "Une jambe", "Dos surélevé"])).toBeNull();
+    expect(renumberMap(AVANT, [...APRES, "Neuf"])).toBeNull();
+  });
+
+  it("null si un libellé est en double", () => {
+    expect(renumberMap(["A", "A"], ["A", "A"])).toBeNull();
+  });
+});
+
+describe("applyRenumber", () => {
+  const map = { 2: 3, 3: 4, 4: 2 };
+
+  it("remappe la valeur quand le texte colle à l'ancien libellé", () => {
+    expect(applyRenumber({ value: 2, text: "Surélevé" }, map, AVANT)).toEqual({
+      value: 3,
+      text: "Surélevé",
+    });
+  });
+
+  it("laisse un relevé dont le texte ne colle pas", () => {
+    const r = { value: 2, text: "Autre texte" };
+    expect(applyRenumber(r, map, AVANT)).toBe(r);
+  });
+
+  it("laisse un rang qui ne bouge pas", () => {
+    const r = { value: 1, text: "Sol" };
+    expect(applyRenumber(r, map, AVANT)).toBe(r);
+  });
+
+  it("laisse la valeur 0 (réponse de départ)", () => {
+    const r = { value: 0, text: "" };
+    expect(applyRenumber(r, map, AVANT)).toBe(r);
+  });
+});
+
+describe("applyRenumberDebut", () => {
+  it("suit la table, sinon inchangé", () => {
+    expect(applyRenumberDebut(2, { 2: 3 })).toBe(3);
+    expect(applyRenumberDebut(1, { 2: 3 })).toBe(1);
+    expect(applyRenumberDebut(undefined, { 2: 3 })).toBeUndefined();
+  });
+});
