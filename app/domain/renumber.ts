@@ -42,3 +42,50 @@ export function applyRenumberDebut(
   if (debut === undefined) return undefined;
   return map[debut] ?? debut;
 }
+
+/** Un repère à paliers, vu par l'import : ses libellés actuels et ses révisions. */
+export type RenumberRepere = {
+  slug: string;
+  kind: string;
+  paliers?: readonly string[];
+  renumbers?: readonly { id: string; avant: readonly string[] }[];
+};
+
+/** Clé d'une révision appliquée : une par repère et par `id`. */
+export const renumberKey = (slug: string, id: string) => `${slug}/${id}`;
+
+/**
+ * Applique aux relevés les révisions pas encore appliquées. Les relevés dont le texte ne colle pas
+ * restent tels quels. Rend les relevés changés (seuls) et les clés à marquer appliquées.
+ */
+export function renumberJournal<
+  E extends { kind: string; repere?: string; value?: number; text?: string },
+>(
+  entries: readonly E[],
+  reperes: readonly RenumberRepere[],
+  applied: ReadonlySet<string>,
+): { changed: E[]; keys: string[] } {
+  const keys: string[] = [];
+  let current = [...entries];
+  const touched = new Set<E>();
+  for (const r of reperes) {
+    if (r.kind !== "palier" || !r.paliers) continue;
+    // Les révisions se jouent dans l'ordre du fichier : chacune part de l'ordre qu'elle décrit.
+    for (const rev of r.renumbers ?? []) {
+      const key = renumberKey(r.slug, rev.id);
+      if (applied.has(key)) continue;
+      keys.push(key);
+      const map = renumberMap(rev.avant, r.paliers);
+      if (!map) continue;
+      current = current.map((e) => {
+        if (e.kind !== "releve" || e.repere !== r.slug) return e;
+        const next = applyRenumber(e as E & { value: number; text: string }, map, rev.avant);
+        if (next === e) return e;
+        touched.delete(e);
+        touched.add(next);
+        return next;
+      });
+    }
+  }
+  return { changed: current.filter((e) => touched.has(e)), keys };
+}

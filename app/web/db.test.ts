@@ -125,3 +125,57 @@ describe("importBundle", () => {
     expect((await db.bundle.get("current"))?.importedAt).toBeTypeOf("string");
   });
 });
+
+describe("importBundle : révisions de paliers (lot 19f)", () => {
+  const AVANT = ["Sol", "Surélevé", "Une jambe"];
+  const withRepere = (renumbers: boolean) =>
+    zipSync({
+      "manifest.json": json(bundleFixture.manifest),
+      "exos.json": json(bundleFixture.exos),
+      "seances.json": json(bundleFixture.seances),
+      "programme.json": json(bundleFixture.programme),
+      "conseils.json": json(bundleFixture.conseils),
+      "reperes.json": json([
+        {
+          slug: "pont",
+          label: "Pont",
+          kind: "palier",
+          how: [],
+          paliers: ["Sol", "Une jambe", "Surélevé"],
+          ...(renumbers ? { renumbers: [{ id: "r1", avant: AVANT }] } : {}),
+        },
+      ]),
+    });
+  const releve = (id: string, value: number, text: string): JournalEntry => ({
+    kind: "releve",
+    id,
+    date: "2026-11-09",
+    repere: "pont",
+    label: "Pont",
+    value,
+    text,
+  });
+
+  test("remappe les relevés qui collent, une seule fois", async () => {
+    await db.journal.bulkAdd([releve("a", 2, "Surélevé"), releve("b", 2, "autre")]);
+    const r = await importBundle(db, withRepere(true), TODAY);
+    expect(r.ok).toBe(true);
+    expect(
+      (await db.journal.get("a"))?.kind === "releve" && (await db.journal.get("a")),
+    ).toMatchObject({
+      value: 3,
+    });
+    expect(await db.journal.get("b")).toMatchObject({ value: 2 });
+    // Un relevé noté ensuite à l'ordre neuf ne bouge plus au second import.
+    await db.journal.put(releve("a", 2, "Surélevé"));
+    await importBundle(db, withRepere(true), TODAY);
+    expect(await db.journal.get("a")).toMatchObject({ value: 2 });
+  });
+
+  test("repère sans révision : journal inchangé", async () => {
+    await db.journal.add(releve("a", 2, "Surélevé"));
+    await importBundle(db, withRepere(false), TODAY);
+    expect(await db.journal.get("a")).toMatchObject({ value: 2 });
+    expect(await db.renumbered.count()).toBe(0);
+  });
+});

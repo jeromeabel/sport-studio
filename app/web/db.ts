@@ -4,6 +4,7 @@ import { pruneAdjustments, type Adjustment } from "../domain/dose-view";
 import type { JournalEntry } from "../domain/journal";
 import type { PlanStep, PlayerState } from "../domain/player";
 import { readBundle, summarize } from "../domain/read-bundle";
+import { renumberJournal } from "../domain/renumber";
 import { programmeWeek } from "../domain/week";
 import type { SyncDir } from "./sync";
 
@@ -33,6 +34,9 @@ export type SessionRow = {
 /** Dossier de synchronisation choisi (lot 15) : la poignée du navigateur, gardée telle quelle. */
 export type FolderRow = { id: "current"; handle: SyncDir };
 
+/** Révision de paliers déjà appliquée au journal (lot 19f) : `<repere>/<id>`, une fois par téléphone. */
+export type RenumberedRow = { key: string };
+
 export const adjustmentKey = (seance: string, step: string, date?: string) =>
   date === undefined ? `${seance}/${step}` : `${seance}/${step}@${date}`;
 
@@ -43,6 +47,7 @@ export class SportDb extends Dexie {
   adjustments!: EntityTable<AdjustmentRow, "key">;
   session!: EntityTable<SessionRow, "id">;
   folder!: EntityTable<FolderRow, "id">;
+  renumbered!: EntityTable<RenumberedRow, "key">;
 
   constructor(name: string) {
     super(name);
@@ -54,6 +59,7 @@ export class SportDb extends Dexie {
       session: "id",
     });
     this.version(2).stores({ folder: "id" });
+    this.version(3).stores({ renumbered: "key" });
   }
 }
 
@@ -81,6 +87,8 @@ export async function importBundle(
       target.bundle,
       target.postures,
       target.adjustments,
+      target.journal,
+      target.renumbered,
       async () => {
         const before = await target.adjustments.toArray();
         const kept = pruneAdjustments(before, bundle, week, today);
@@ -89,6 +97,15 @@ export async function importBundle(
         await target.postures.bulkPut(
           Object.entries(postures).map(([path, bytes]) => ({ path, bytes, mime: "image/png" })),
         );
+        // Paliers réordonnés : les relevés dont le texte colle suivent, une seule fois (lot 19f).
+        const done = new Set((await target.renumbered.toArray()).map((r) => r.key));
+        const { changed, keys } = renumberJournal(
+          await target.journal.toArray(),
+          (bundle.reperes ?? []).flatMap((r) => (r.kind === "palier" ? [r] : [])),
+          done,
+        );
+        if (changed.length) await target.journal.bulkPut(changed);
+        if (keys.length) await target.renumbered.bulkPut(keys.map((key) => ({ key })));
         await target.adjustments.clear();
         await target.adjustments.bulkPut(
           kept.map((a) => ({ ...a, key: adjustmentKey(a.seance, a.step, a.date) })),

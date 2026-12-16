@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRenumber, applyRenumberDebut, renumberMap } from "./renumber";
+import { applyRenumber, applyRenumberDebut, renumberJournal, renumberMap } from "./renumber";
 
 const AVANT = ["Sol", "Surélevé", "Une jambe", "Dos surélevé"];
 const APRES = ["Sol", "Dos surélevé", "Surélevé", "Une jambe"];
@@ -54,5 +54,52 @@ describe("applyRenumberDebut", () => {
     expect(applyRenumberDebut(2, { 2: 3 })).toBe(3);
     expect(applyRenumberDebut(1, { 2: 3 })).toBe(1);
     expect(applyRenumberDebut(undefined, { 2: 3 })).toBeUndefined();
+  });
+});
+
+describe("renumberJournal", () => {
+  const repere = {
+    slug: "pont",
+    kind: "palier",
+    paliers: APRES,
+    renumbers: [{ id: "r1", avant: AVANT }],
+  };
+  const rel = (id: string, value: number, text: string, slug = "pont") => ({
+    kind: "releve",
+    id,
+    repere: slug,
+    value,
+    text,
+  });
+
+  it("remappe les relevés dont le texte colle, laisse les autres", () => {
+    const entries = [
+      rel("a", 2, "Surélevé"),
+      rel("b", 2, "autre texte"),
+      rel("c", 2, "Surélevé", "autre-repere"),
+      { kind: "note", id: "n" },
+    ];
+    const { changed, keys } = renumberJournal(entries, [repere], new Set());
+    expect(changed).toEqual([rel("a", 3, "Surélevé")]);
+    expect(keys).toEqual(["pont/r1"]);
+  });
+
+  it("n'applique pas deux fois", () => {
+    const { changed, keys } = renumberJournal(
+      [rel("a", 2, "Surélevé")],
+      [repere],
+      new Set(["pont/r1"]),
+    );
+    expect(changed).toEqual([]);
+    expect(keys).toEqual([]);
+  });
+
+  it("marque la révision appliquée même sans relevé à changer", () => {
+    expect(renumberJournal([], [repere], new Set()).keys).toEqual(["pont/r1"]);
+  });
+
+  it("ignore une révision qui n'est pas une permutation", () => {
+    const bad = { ...repere, renumbers: [{ id: "x", avant: ["a", "b"] }] };
+    expect(renumberJournal([rel("a", 2, "Surélevé")], [bad], new Set()).changed).toEqual([]);
   });
 });
