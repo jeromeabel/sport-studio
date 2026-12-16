@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
+import type { StudioState } from "../api";
+import { useStudioStore } from "../store";
+import RepereEditor from "./RepereEditor.vue";
+
+vi.mock("../api", () => ({ getState: vi.fn(), saveNote: vi.fn(), deleteNote: vi.fn() }));
+const api = await import("../api");
+
+const PATH = "data/reperes/pompes.md";
+const state = (): StudioState =>
+  ({
+    studio: {
+      exercises: [],
+      seances: [],
+      programmes: [],
+      conseils: [],
+      reperes: [
+        {
+          slug: "pompes",
+          kind: "nombre",
+          label: "Pompes",
+          how: ["Corps droit"],
+          every: 1,
+          order: 100,
+          paliers: [5, 10, 15],
+          objectifs: ["haut-du-corps"],
+        },
+      ],
+    },
+    errors: [],
+    warnings: [],
+    invalid: [],
+    versions: { [PATH]: "v1" },
+    comments: { [PATH]: false },
+    propositions: [],
+    journal: [],
+    bundle: null,
+    root: "/r",
+  }) as unknown as StudioState;
+
+const Stub = { template: "<div />" };
+enableAutoUnmount(afterEach);
+
+async function mountEditor(slug: string | null) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/studio/tests", name: "studio-tests", component: Stub },
+      { path: "/studio/tests/_nouveau", name: "studio-test-new", component: Stub },
+      { path: "/studio/tests/:slug", name: "studio-test", component: Stub },
+    ],
+  });
+  await router.push(slug ? `/studio/tests/${slug}` : "/studio/tests/_nouveau");
+  await router.isReady();
+  useStudioStore().state = state();
+  const w = mount(RepereEditor, { props: { slug }, global: { plugins: [router] } });
+  await flushPromises();
+  return { w, router };
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(api.saveNote).mockReset();
+  vi.mocked(api.deleteNote).mockReset();
+  vi.mocked(api.getState).mockResolvedValue({ ok: true, data: state() });
+});
+
+describe("RepereEditor", () => {
+  test("ouvre un repère : champs remplis, type figé, enregistrer désactivé tant qu'intact", async () => {
+    const { w } = await mountEditor("pompes");
+    expect((w.find("[data-field=label]").element as HTMLInputElement).value).toBe("Pompes");
+    expect(w.find("[data-field=kind]").attributes("disabled")).toBeDefined();
+    expect(w.find("[data-testid=save]").attributes("disabled")).toBeDefined();
+  });
+
+  test("modifier puis enregistrer : saveNote avec base, objectifs gardés", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: state() });
+    const { w } = await mountEditor("pompes");
+    await w.find("[data-field=label]").setValue("Pompes strictes");
+    await w.find("[data-field=decides]").setValue("Choisit la variante");
+    await w.find("[data-movement=pousser]").setValue(true);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.saveNote).toHaveBeenCalledWith({
+      kind: "repere",
+      slug: "pompes",
+      base: "v1",
+      data: {
+        kind: "nombre",
+        label: "Pompes strictes",
+        paliers: [5, 10, 15],
+        how: ["Corps droit"],
+        decides: "Choisit la variante",
+        movements: ["pousser"],
+        objectifs: ["haut-du-corps"],
+      },
+    });
+  });
+
+  test("libellé vide : erreur nommée, enregistrement bloqué", async () => {
+    const { w } = await mountEditor("pompes");
+    await w.find("[data-field=label]").setValue("");
+    expect(w.find("[data-testid=label-error]").text()).toBe("Le libellé est obligatoire.");
+    expect(w.find("[data-testid=save]").attributes("disabled")).toBeDefined();
+  });
+
+  test("« toutes les n semaines » à 0 : erreur", async () => {
+    const { w } = await mountEditor("pompes");
+    await w.find("[data-field=every]").setValue(0);
+    expect(w.find("[data-testid=every-error]").text()).toBe("Au moins une semaine.");
+  });
+
+  test("en pause : la note de pause apparaît", async () => {
+    const { w } = await mountEditor("pompes");
+    expect(w.find("[data-field=statusNote]").exists()).toBe(false);
+    await w.find("[data-field=paused]").setValue(true);
+    expect(w.find("[data-field=statusNote]").exists()).toBe(true);
+  });
+
+  test("création : le slug suit le libellé, type libre", async () => {
+    const { w } = await mountEditor(null);
+    expect(w.find("[data-field=kind]").attributes("disabled")).toBeUndefined();
+    await w.find("[data-field=label]").setValue("Équilibre sur un pied");
+    expect((w.find("[data-field=slug]").element as HTMLInputElement).value).toBe(
+      "equilibre-sur-un-pied",
+    );
+  });
+
+  test("création : slug déjà pris refusé", async () => {
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=label]").setValue("Pompes");
+    expect(w.text()).toContain("Ce slug existe déjà.");
+  });
+
+  test("palier : quantité et première marche, erreur si au-delà des paliers", async () => {
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=kind]").setValue("palier");
+    await w.find("[data-field=debut]").setValue(3);
+    expect(w.find("[data-testid=debut-error]").text()).toBe(
+      "La première marche doit être l'un des paliers.",
+    );
+  });
+});
