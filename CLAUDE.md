@@ -214,7 +214,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   mode sombre. Wake Lock, vibration + bip.
 - **Fiche séance** (lot 14b) : couverture sur plaque papier avec contrôles ronds de 48 px (retour,
   « Imprimer » cette seule séance, « Favori »), titre, tuiles durée / exercices / matériel, bouton
-  plein « Commencer » collant (la séance part d'ici) ; « Déjà fait » en contour pour une pause ou
+  plein « Commencer » collant (la séance part d'ici) ; « Fait » en contour pour une pause ou
   une séance secondaire / « Petits plus » d'aujourd'hui (bandeau « Annuler » 6 s à l'accueil) ;
   sans couverture, en-tête simple à boutons en contour ; ouverte d'un autre jour (`?jour=` ou
   `?date=`), pas de « Commencer » ;
@@ -244,7 +244,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   programme » et « Petits plus » en rangées à contour (`DayRow`, icône, titre sur deux lignes au
   plus, ligne « durée » ; séance avec étapes : ▶ → sa fiche, puis « Fait » une fois faite, retap pour
   défaire ; activité ou séance sans étape : bascule « Fait »), pause en rangée (`PauseLine`, titre de
-  la séance `quick`, « durée · compte », ▶ → sa fiche avec « Déjà fait »).
+  la séance `quick`, « durée · compte », ▶ → sa fiche avec « Fait »).
 - **Navigation du bas** (lots 14a, 17a, `BottomNav`) : Accueil / Séances / Suivi / Paramètres, sur les seules
   pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif.
   « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de
