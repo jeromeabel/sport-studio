@@ -507,6 +507,48 @@
       "vue": "app/web/components/SheetActions.vue",
       "status": "livré",
       "note": "« Annuler » et l'action sur une rangée, au pied d'une feuille à saisie."
+    },
+    {
+      "figma": { "name": "Carte de statut", "node": "195:632", "page": "composants" },
+      "vue": "app/web/components/StatusCard.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+    },
+    {
+      "figma": { "name": "Bouton Précédent", "node": "195:633", "page": "composants" },
+      "vue": "app/web/components/PrevButton.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+    },
+    {
+      "figma": { "name": "Champ −/+", "node": "195:635", "page": "composants" },
+      "vue": "app/web/components/Stepper.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+    },
+    {
+      "figma": { "name": "Actions de feuille", "node": "195:642", "page": "composants" },
+      "vue": "app/web/components/SheetActions.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+    },
+    {
+      "figma": { "name": "Tuile d'échelle de version", "node": "195:659", "page": "composants" },
+      "vue": "app/web/components/VersionLadder.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+    },
+    {
+      "figma": { "name": "Tuile Autre chose", "node": "195:660", "page": "composants" },
+      "vue": "app/web/views/OtherView.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+    },
+    {
+      "figma": { "name": "Case du programme", "node": "195:670", "page": "composants" },
+      "vue": "app/web/views/ProgrammeView.vue",
+      "status": "livré",
+      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
     }
   ]
 }
