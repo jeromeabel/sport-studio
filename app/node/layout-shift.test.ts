@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { shiftReport, shiftRows, stateKey, type Box, type ShiftSample } from "./layout-shift";
+import {
+  shiftReport,
+  shiftRows,
+  shiftViolations,
+  stateKey,
+  type Box,
+  type ShiftSample,
+} from "./layout-shift";
 
 const box = (y = 0, extra: Partial<Box> = {}): Box => ({ x: 0, y, w: 100, h: 50, ...extra });
 const sample = (state: string, boxes: Record<string, Box>, combo = "360x640"): ShiftSample => ({
@@ -108,4 +115,22 @@ test("rapport : une police changeante passe avant une ligne sans écart", () => 
     [],
   );
   expect(md.indexOf("| chiffre |")).toBeLessThan(md.indexOf("| nom |"));
+});
+
+test("shiftViolations : liste les zones qui bougent", () => {
+  const v = shiftViolations([
+    sample("a", { bouton: box(500), chiffre: box(100, { font: 96 }), autre: box(0) }),
+    sample("b", { bouton: box(512), chiffre: box(100, { font: 64 }), autre: box(40) }),
+  ]);
+  expect(v.map((r) => r.element)).toEqual(["chiffre", "bouton"]);
+});
+
+test("shiftViolations : rien si tout est fixe ou si la zone n'est pas suivie", () => {
+  expect(
+    shiftViolations([
+      sample("a", { bouton: box(500), x: box(0) }),
+      sample("b", { bouton: box(500), x: box(30) }),
+    ]),
+  ).toEqual([]);
+  expect(shiftViolations([])).toEqual([]);
 });

@@ -126,6 +126,13 @@ export function shiftRows(samples: ShiftSample[]): ShiftRow[] {
 
 const moved = (r: ShiftRow): boolean => r.dx + r.dy + r.dw + r.dh > 0 || r.fonts.length > 1;
 
+/** Zones suivies (19d) dont la boîte ou la police change d'un état à l'autre. */
+export function shiftViolations(samples: ShiftSample[]): ShiftRow[] {
+  return shiftRows(samples).filter(
+    (r) => (ZONES as readonly string[]).includes(r.element) && moved(r),
+  );
+}
+
 export function shiftReport(samples: ShiftSample[], notMeasured: string[]): string {
   const rows = shiftRows(samples);
   const ordered = [...rows.filter(moved), ...rows.filter((r) => !moved(r))];

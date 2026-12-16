@@ -21,6 +21,7 @@ import { captureCombos, type CaptureCombo } from "../node/capture-combos.ts";
 import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver.ts";
 import {
   shiftReport,
+  shiftViolations,
   stateKey,
   type Box,
   type ShiftSample,
@@ -934,6 +935,14 @@ try {
       `${shiftReport(samples, notMeasured)}\n## À vérifier\n\n${findings.length ? findings.join("\n") : "Rien de détecté automatiquement."}\n`,
     );
     console.log(`\n${relative(root, outDir)}/rapport.md : ${samples.length} échantillon(s)`);
+    const violations = shiftViolations(samples);
+    if (violations.length > 0) {
+      console.error(`${violations.length} zone(s) qui bougent :`);
+      for (const r of violations) {
+        console.error(`  ${r.combo} ${r.parcours} ${r.element} (pire : ${r.worst ?? "police"})`);
+      }
+      process.exitCode = 1;
+    }
   } else {
     for (const combo of combos) await runCombo(combo);
     await writeFile(join(outDir, "index.html"), sheet());
