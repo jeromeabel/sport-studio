@@ -1,7 +1,8 @@
 import { createServer, type Server } from "node:http";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import {
+  attachmentFiles,
   RetoursAnswers,
   RetoursQuestions,
   retoursHtml,
@@ -15,7 +16,8 @@ const MIME: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
 };
-const MAX_BODY = 1_000_000;
+/** Images jointes comprises. */
+const MAX_BODY = 20_000_000;
 
 async function readJson(path: string): Promise<unknown> {
   const text = await readFile(path, "utf8");
@@ -75,6 +77,10 @@ export async function retoursSummary(dir: string): Promise<{ lines: string[]; un
     throw e.code === "ENOENT" ? new Error("pas encore de réponses (reponses.json absent)") : e;
   });
   const answers = parsed(RetoursAnswers.safeParse(raw), "reponses.json");
+  // Images jointes : en fichiers, pour que l'agent les lise.
+  const files = attachmentFiles(answers);
+  if (files.length > 0) await mkdir(join(dir, "jointes"), { recursive: true });
+  for (const f of files) await writeFile(join(dir, f.name), Buffer.from(f.base64, "base64"));
   return { lines: summaryLines(doc, answers), unknown: unknownAnswers(doc, answers) };
 }
 

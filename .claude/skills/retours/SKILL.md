@@ -52,6 +52,22 @@ Un lot de petites décisions, une seule page, quelques minutes pour répondre. F
   visuel, avec la même légende que l'option. Une vingtaine de questions au plus.
 - Jamais de question médicale à trancher par vote : renvoyer vers le soignant.
 
+### Revue d'écrans (v2a)
+
+Pour juger des écrans plutôt que trancher un mot :
+
+- `scale: true` (sans `options`) : échelle **Garder / Retoucher / Repenser / Explorer** au lieu de
+  « Ça me va / À corriger ». Repenser : proposer 2–3 pistes avant de coder. Explorer : variations,
+  rien de décidé.
+- `rules: [{id, text, why?, source?, affects?: []}]` : les règles qui contraignent l'écran, avec ce
+  qui les justifie (vote, principe, lot) et ce qu'elles touchent (effets domino). Chacune reçoit
+  Garder / À préciser / Remettre en cause / Explorer. Les tirer de `DESIGN.md`, `PRODUCT.md`,
+  `CLAUDE.md`.
+- Images = **un flux réel** dans l'ordre d'usage (captures `pnpm captures --demo`), pas des écrans
+  isolés. L'utilisateur trace des zones dessus (`marks`, en %) et colle des images dans la note
+  (`attachments`, écrites dans `jointes/` par `lire`).
+- Design de l'outil et suite : `.specs/01_active/pwa/design-retours-v2.md`.
+
 ## 2. Construire et relire
 
 ```text
@@ -72,6 +88,9 @@ pnpm retours lire [dossier] [fichier téléchargé]
 ```
 
 - « À appliquer » : faire, à l'endroit indiqué par « où ». Une note l'emporte sur l'option choisie.
+- Zones : `zone n (image, x a–b %, y c–d %)` — ouvrir l'image et regarder la zone avant d'agir.
+  Images jointes : lire `jointes/`. Règle « Remettre en cause » : vérifier ses « touche : » avant
+  de changer quoi que ce soit, et le dire.
 - « Rien à changer » et « Sans réponse » : garder ce qui est en place, ne pas reposer la question.
 - Note ambiguë : la lecture la plus simple, et le dire.
 - Regrouper par fichier, tester, montrer le résultat. Garder `questions.json` et `reponses.json`.

@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { RetoursQuestions, retoursHtml, summaryLines, unknownAnswers } from "./retours.ts";
+import {
+  attachmentFiles,
+  optionsOf,
+  RetoursAnswers,
+  RetoursQuestions,
+  retoursHtml,
+  summaryLines,
+  unknownAnswers,
+} from "./retours.ts";
 
 const doc = RetoursQuestions.parse({
   title: "Essai",
@@ -83,4 +91,82 @@ test("page : le texte est échappé, le script ne peut pas être fermé", () => 
   expect(html).not.toContain("<b>");
   expect(html).not.toContain("<img src=x>");
   expect(html.match(/<\/script>/g)).toHaveLength(1);
+});
+
+describe("revue (v2a)", () => {
+  const review = RetoursQuestions.parse({
+    title: "Revue",
+    date: "2026-01-02",
+    items: [
+      {
+        id: "accueil",
+        question: "L'accueil ?",
+        scale: true,
+        images: [{ src: "./a.png", label: "Accueil" }],
+        rules: [
+          { id: "un-plein", text: "Un seul bouton plein", affects: ["DayCard", "SeanceView"] },
+        ],
+      },
+      { id: "autre", question: "Et ça ?", scale: true },
+    ],
+  });
+  test("échelle à 4 crans, « Garder » seul ne demande rien", () => {
+    expect(optionsOf(review.items[0]!).map((o) => o.id)).toEqual([
+      "garder",
+      "retoucher",
+      "repenser",
+      "explorer",
+    ]);
+    const text = summaryLines(review, answers([{ id: "autre", choice: ["garder"] }])).join("\n");
+    expect(text).toContain("## Rien à changer\n\n- autre");
+  });
+  test("zones, règles et images jointes dans le résumé", () => {
+    const a = answers([
+      {
+        id: "accueil",
+        choice: ["garder"],
+        marks: [{ img: 0, x: 10, y: 70.4, w: 80, h: 12, note: "trop serré" }],
+        rules: [{ id: "un-plein", stance: "remettre", note: "deux pleins ici" }],
+        attachments: ["data:image/png;base64,cG5n"],
+      },
+    ]);
+    const text = summaryLines(review, a).join("\n");
+    expect(text).toContain("## À appliquer");
+    expect(text).toContain("  zone 1 (Accueil, x 10–90 %, y 70–82 %) : trop serré");
+    expect(text).toContain(
+      "  règle un-plein → Remettre en cause · « deux pleins ici » (touche : DayCard, SeanceView)",
+    );
+    expect(attachmentFiles(RetoursAnswers.parse(a))).toEqual([
+      { name: "jointes/accueil-1.png", base64: "cG5n" },
+    ]);
+  });
+  test("règle, cran ou image inconnus signalés", () => {
+    expect(
+      unknownAnswers(
+        review,
+        answers([
+          {
+            id: "accueil",
+            choice: [],
+            marks: [{ img: 3, x: 0, y: 0, w: 5, h: 5, note: "" }],
+            rules: [
+              { id: "vieille", stance: "garder" },
+              { id: "un-plein", stance: "bof" },
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "accueil : zone sur une image inconnue (4)",
+      "accueil : règle inconnue « vieille »",
+      "accueil : cran inconnu « bof »",
+    ]);
+  });
+  test("image jointe d'un autre type refusée", () => {
+    expect(
+      RetoursAnswers.safeParse(
+        answers([{ id: "a", choice: [], attachments: ["data:text/html;base64,PGI+"] }]),
+      ).success,
+    ).toBe(false);
+  });
 });
