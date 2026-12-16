@@ -87,5 +87,6 @@ export function useJournalExport() {
     exported.value = data.entries.length;
   }
 
-  return { exported, exportedTo, exportError, lastExportText, exportJournal };
+  const hasExported = computed(() => !!lastExportAt.value);
+  return { exported, exportedTo, exportError, lastExportText, hasExported, exportJournal };
 }
