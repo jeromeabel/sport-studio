@@ -1,5 +1,6 @@
 /** Pilotage de l'appli par Playwright, partagé par `pnpm captures` et `pnpm pdf`. */
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { createServer } from "vite";
@@ -57,17 +58,22 @@ export async function importInPage(
   onReceived?: () => Promise<void>,
 ): Promise<void> {
   await page.goto(url("/parametres/donnees"));
-  await page.getByTestId("file-input").setInputFiles({
-    name: "bundle.zip",
-    mimeType: "application/zip",
-    buffer: Buffer.from(zip),
-  });
-  // Le bouton Importer applique directement ; la confirmation n'existe que pour un fichier
-  // reçu par Partager (share target).
-  const confirm = page.getByTestId("confirm-import");
-  if (await confirm.isVisible()) {
-    await onReceived?.();
-    await confirm.click();
+  // Par chemin, pas par buffer : Playwright refuse un buffer de plus de 50 Mo. Le fichier
+  // n'est effacé qu'après l'import : le navigateur peut le lire plus tard.
+  const dir = await mkdtemp(join(tmpdir(), "sport-studio-bundle-"));
+  try {
+    const file = join(dir, "bundle.zip");
+    await writeFile(file, zip);
+    await page.getByTestId("file-input").setInputFiles(file);
+    // Le bouton Importer applique directement ; la confirmation n'existe que pour un fichier
+    // reçu par Partager (share target).
+    const confirm = page.getByTestId("confirm-import");
+    if (await confirm.isVisible()) {
+      await onReceived?.();
+      await confirm.click();
+    }
+    await page.getByTestId("current-bundle").waitFor({ timeout: 30000 });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
-  await page.getByTestId("current-bundle").waitFor({ timeout: 5000 });
 }
