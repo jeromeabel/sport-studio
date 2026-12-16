@@ -265,7 +265,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Faire autre chose" :sub="context || undefined" />
+    <ViewHeader title="Autre chose" :sub="context || undefined" />
 
     <p v-if="nothing" data-testid="nothing" class="text-muted-foreground">
       Rien à remplacer ce jour-là.

@@ -178,7 +178,7 @@ describe("noter avec un résultat déjà là aujourd'hui", () => {
     await flushPromises();
   };
 
-  test("« Fait le » plus tôt : un résultat s'ajoute, celui d'aujourd'hui reste", async () => {
+  test("« Date » plus tôt : un résultat s'ajoute, celui d'aujourd'hui reste", async () => {
     await open(TestView, "/suivi/tests/pompes", [releve(pompes, TODAY, 8)]);
     await click("Noter");
     await setDate("2026-11-30");

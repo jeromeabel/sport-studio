@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * Noter un test (lot 17) : la question, le résultat, « Fait le » (jamais dans le futur), un mot.
+ * Noter un test (lot 17) : la question, le résultat, « Date » (jamais dans le futur), un mot.
  * `editing` : le résultat qu'on corrige ou efface. La première valeur proposée est la dernière.
  */
 const open = defineModel<boolean>("open", { required: true });
@@ -91,7 +91,7 @@ function remove(): void {
       </div>
 
       <div class="flex items-center justify-between gap-3">
-        <label for="releve-date" class="text-base">Fait le</label>
+        <label for="releve-date" class="text-base">Date</label>
         <input
           id="releve-date"
           v-model="date"

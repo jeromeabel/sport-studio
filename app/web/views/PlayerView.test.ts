@@ -620,7 +620,7 @@ describe("ajustement par étape", () => {
     expect(adj[1]!.adjusted).toBe(false);
   });
 
-  test("Ajuster : feuille, aperçu, Valider écrit ; « ajusté » affiché ; Rétablir efface ; pas sur caution", async () => {
+  test("Ajuster : feuille, aperçu, Enregistrer écrit ; « ajusté » affiché ; Rétablir efface ; pas sur caution", async () => {
     // Lot 14b : « Ajuster » de la fiche ne paraît qu'avec le réglage (coupé par défaut).
     localStorage.setItem("ajuster-doses", "true");
     await mountAt("/seance/s", "[data-testid=step]");

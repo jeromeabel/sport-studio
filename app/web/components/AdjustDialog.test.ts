@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("AdjustDialog", () => {
-  test('sans `scoped` : pas de choix de portée, « Valider » émet "always"', async () => {
+  test('sans `scoped` : pas de choix de portée, « Enregistrer » émet "always"', async () => {
     const w = mount(AdjustDialog, {
       props: { open: true, label: "Pompes", planned: dose, current: dose, adjusted: false },
       attachTo: document.body,
@@ -22,7 +22,7 @@ describe("AdjustDialog", () => {
     await flushPromises();
     expect(document.querySelector("input[type=radio]")).toBeNull();
     const buttons = [...document.querySelectorAll("button")].map((b) => b.textContent?.trim());
-    expect(buttons.filter((t) => t === "Valider")).toHaveLength(1);
+    expect(buttons.filter((t) => t === "Enregistrer")).toHaveLength(1);
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     await click(document.querySelector("[data-testid=adjust-validate]"));
     expect(w.emitted("validate")?.[0]).toEqual([{ sets: 2, reps: 10, rest: 60 }, "always"]);

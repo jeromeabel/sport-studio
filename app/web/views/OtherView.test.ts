@@ -68,7 +68,7 @@ describe("OtherView", () => {
 
   test("titre, contexte, sections et bouton", async () => {
     const { w } = await mountView();
-    expect(w.get("h1").text()).toBe("Faire autre chose");
+    expect(w.get("h1").text()).toBe("Autre chose");
     expect(w.get("[data-testid=sub]").text()).toBe("Aujourd'hui, remplace Renfo (30 min)");
     const heads = w.findAll("h2").map((h) => h.text());
     // Lot 14d : une section vide ne garde pas son titre (« Récents et favoris » sans rien dessous).
