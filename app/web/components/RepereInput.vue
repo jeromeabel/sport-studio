@@ -105,17 +105,18 @@ function shift(by: number): void {
       {{ c.text }}
     </label>
   </fieldset>
-  <div v-else class="flex items-center justify-center gap-3">
-    <Button
-      type="button"
-      variant="outline"
-      class="size-12"
-      aria-label="Diminuer"
-      @click="shift(-1)"
-    >
-      <Minus class="size-5" aria-hidden="true" />
-    </Button>
-    <label class="flex flex-col items-center gap-2">
+  <!-- −, champ et + sur une même ligne, centrés sur le champ ; l'unité dessous, hors de l'alignement. -->
+  <div v-else class="flex flex-col items-center gap-1">
+    <div class="flex items-center justify-center gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        class="size-12 shrink-0"
+        aria-label="Diminuer"
+        @click="shift(-1)"
+      >
+        <Minus class="size-5" aria-hidden="true" />
+      </Button>
       <input
         v-model="text"
         data-stable="chiffre"
@@ -124,18 +125,18 @@ function shift(by: number): void {
         inputmode="decimal"
         autocomplete="off"
         :aria-label="`${repere.label}, en ${UNIT[repere.kind]}`"
-        class="w-32 rounded-lg border border-border bg-background p-2 text-center text-3xl font-bold tabular-nums"
+        class="h-12 w-32 rounded-lg border border-border bg-background px-2 py-0 text-center text-3xl leading-none font-bold tabular-nums"
       />
-      <span class="text-sm text-muted-foreground">{{ UNIT[repere.kind] }}</span>
-    </label>
-    <Button
-      type="button"
-      variant="outline"
-      class="size-12"
-      aria-label="Augmenter"
-      @click="shift(1)"
-    >
-      <Plus class="size-5" aria-hidden="true" />
-    </Button>
+      <Button
+        type="button"
+        variant="outline"
+        class="size-12 shrink-0"
+        aria-label="Augmenter"
+        @click="shift(1)"
+      >
+        <Plus class="size-5" aria-hidden="true" />
+      </Button>
+    </div>
+    <span class="text-sm text-muted-foreground" aria-hidden="true">{{ UNIT[repere.kind] }}</span>
   </div>
 </template>

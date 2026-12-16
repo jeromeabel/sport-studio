@@ -210,6 +210,8 @@ chevron droit.
 - **Contour** : fond transparent, contour `--border-strong` (variante `outline`, un seul rendu partout, lecteur et studio compris), texte `--foreground`.
 - **Discret** : surface pressée, sans contour (Fermer, Annuler dans une feuille).
 - **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
+- **Champ −/+** (`Stepper`, saisie d'un test) : −, valeur et + sur **une seule ligne, centrés verticalement**, tous à 48 px de haut ; valeur à largeur fixe (les boutons ne bougent pas quand le chiffre change) ; l'unité dans la valeur ou dessous, jamais dans l'alignement.
+- **ⓘ** : l'icône seule, sans cercle ni contour autour (jamais un cercle dans un cercle) ; cible de 48 px transparente.
 
 ### Règles votées (lot 19b, 2026-12-16)
 
@@ -311,7 +313,7 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
   Plus de contrainte de lecture à 2 m.
 - **En-tête** : « Phase · n / N » et la frise des étapes. ☰ seulement aux étapes de test (bilan).
 - **Plaque** papier (`.plate`) à hauteur fixe, **toujours réservée** : sans posture, l'icône du type.
-  ⓘ rond posé sur la plaque ; les consignes ouvertes s'y affichent, aucune consigne sous le nom.
+  ⓘ posé sur la plaque, icône seule (pas de cercle autour du cercle) ; les consignes ouvertes s'y affichent, aucune consigne sous le nom.
 - **Nom** de l'exercice sur une ligne (tronqué, centré), dose en pastille.
 - **Panneau** sombre (`--player-panel`) : zone du chiffre unique (police unique, `.player-timer`, plus de
   « jamais sous 6rem ») et fine barre réservée ; pastilles série et côté, hauteur réservée (±15 s au repos) ;
@@ -321,7 +323,7 @@ d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De
   et la carte « Ensuite » reste dans le panneau.
 - **Pied** : avertissement de prudence (toujours visible, jamais rogné) ; bandeau « Annuler » en
   surimpression, il ne pousse rien.
-- **Bilan** (`BilanStep`) : même gabarit, plaque 26dvh, zone de réponse à hauteur fixe, chrono dans la zone chiffre.
+- **Bilan** (`BilanStep`) : même gabarit, plaque 18dvh (une icône : la place va à la réponse, qui tient à 360×640), zone de réponse à hauteur fixe, chrono dans la zone chiffre.
 
 ### Sons (lot 15, `app/web/lib/sounds.ts`)
 Synthétisés, jamais un bip : petit coup (3 · 2 · 1), deux notes qui montent (départ), deux qui se

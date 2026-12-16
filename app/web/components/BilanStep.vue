@@ -88,7 +88,7 @@ function answer(value: number | null): void {
   <main class="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3" data-testid="stage">
     <!-- Plaque toujours réservée, à hauteur fixe (gabarit du lecteur) ; ⓘ dessus, les consignes
          prennent sa place. -->
-    <div class="relative h-[26dvh] shrink-0" data-stable="couverture" data-testid="cover">
+    <div class="relative h-[18dvh] shrink-0" data-stable="couverture" data-testid="cover">
       <div
         v-if="showHints"
         id="bilan-hints"
@@ -120,14 +120,15 @@ function answer(value: number | null): void {
         />
       </div>
       <Button
-        variant="outline"
-        class="absolute top-2 right-2 size-12 rounded-full bg-background p-0"
+        variant="ghost"
+        class="absolute top-1 right-1 size-12 p-0 text-[var(--plate-foreground)] hover:bg-transparent hover:text-[var(--plate-foreground)]"
+        data-testid="hints-toggle"
         aria-label="Consignes"
         :aria-expanded="showHints"
         :aria-controls="showHints ? 'bilan-hints' : undefined"
         @click="showHints = !showHints"
       >
-        <component :is="showHints ? X : Info" class="size-6" aria-hidden="true" />
+        <component :is="showHints ? X : Info" class="size-7" aria-hidden="true" />
       </Button>
     </div>
 
@@ -146,7 +147,10 @@ function answer(value: number | null): void {
 
     <!-- Zone de réponse : hauteur fixe, défilement interne ; le chrono lancé y prend la place des
          choix, dans la zone chiffre du lecteur. -->
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-testid="answer-zone">
+    <div
+      class="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pt-1"
+      data-testid="answer-zone"
+    >
       <div
         v-if="chrono.view.value"
         class="flex flex-1 flex-col items-center justify-center gap-2"

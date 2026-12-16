@@ -30,7 +30,7 @@ const set = (v: number) => (model.value = Math.max(props.min, v));
         <Minus class="size-5" aria-hidden="true" />
       </Button>
       <output
-        class="inline-flex h-12 min-w-16 items-center justify-center text-center text-xl leading-none font-semibold tabular-nums"
+        class="inline-flex h-12 w-24 shrink-0 items-center justify-center text-center text-xl leading-none font-semibold whitespace-nowrap tabular-nums"
         :aria-label="`${label} : ${model}${unit ? ` ${unit}` : ''}`"
         >{{ unit ? `${model} ${unit}` : model }}</output
       >

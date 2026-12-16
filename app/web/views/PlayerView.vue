@@ -691,14 +691,15 @@ onMounted(async () => {
               />
             </div>
             <Button
-              variant="outline"
-              class="absolute top-2 right-2 size-12 rounded-full bg-background p-0"
+              variant="ghost"
+              class="absolute top-1 right-1 size-12 p-0 text-[var(--plate-foreground)] hover:bg-transparent hover:text-[var(--plate-foreground)]"
+              data-testid="hints-toggle"
               aria-label="Consignes et conseils"
               :aria-expanded="showHints"
               :aria-controls="showHints ? 'player-hints' : undefined"
               @click="showHints = !showHints"
             >
-              <component :is="showHints ? X : Info" class="size-6" aria-hidden="true" />
+              <component :is="showHints ? X : Info" class="size-7" aria-hidden="true" />
             </Button>
           </div>
 

@@ -95,7 +95,7 @@ function toggleInfo(index: number): void {
         </button>
         <button
           type="button"
-          class="absolute right-0 bottom-0 flex size-12 items-center justify-center rounded-full text-muted-foreground"
+          class="absolute right-0 bottom-0 flex size-12 items-center justify-center text-muted-foreground"
           :aria-label="`Voir tout le texte : ${entry(row.index).text}`"
           :aria-expanded="info.has(row.index)"
           data-testid="ladder-info"
