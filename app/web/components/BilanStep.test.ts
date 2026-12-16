@@ -76,6 +76,14 @@ describe("écran d'un test", () => {
     expect(valider().element.disabled).toBe(true);
   });
 
+  test("gabarit fixe : plaque en tête, zone de réponse qui contient les choix", async () => {
+    show(steps(4, img(4)));
+    expect(w.find("[data-testid=cover] [data-testid=plate-icon]").exists()).toBe(true);
+    expect(w.find("[data-testid=answer-zone] [data-testid=ladder]").exists()).toBe(true);
+    await w.get("[aria-label=Consignes]").trigger("click");
+    expect(w.find("[data-testid=cover] [data-testid=hints]").exists()).toBe(true);
+  });
+
   test("deux paliers, deux images : deux grandes images, sans « Pas encore »", async () => {
     show(steps(2, img(2)));
     expect(w.find("[data-testid=choices-pair]").exists()).toBe(true);

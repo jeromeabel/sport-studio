@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Info, SkipForward, Timer, TriangleAlert, X } from "@lucide/vue";
+import { ClipboardList, Info, SkipForward, Timer, TriangleAlert, X } from "@lucide/vue";
 import { canValidate, choiceMode } from "../../domain/bilan";
 import { formatClock } from "../../domain/player-view";
 import type { PlanStep } from "../../domain/player";
@@ -85,23 +85,43 @@ function answer(value: number | null): void {
 </script>
 
 <template>
-  <main class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3" data-testid="stage">
-    <div class="flex shrink-0 items-start gap-3">
-      <div class="min-w-0 flex-1" data-stable="info">
-        <h1
-          class="text-2xl leading-tight font-bold text-balance"
-          data-stable="nom"
-          data-testid="name"
+  <main class="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3" data-testid="stage">
+    <!-- Plaque toujours réservée, à hauteur fixe (gabarit du lecteur) ; ⓘ dessus, les consignes
+         prennent sa place. -->
+    <div class="relative h-[26dvh] shrink-0" data-stable="couverture" data-testid="cover">
+      <div
+        v-if="showHints"
+        id="bilan-hints"
+        class="flex size-full flex-col gap-2 overflow-y-auto rounded-lg bg-surface/60 p-3 pr-16"
+        data-testid="hints"
+      >
+        <ul v-if="how.length" class="flex list-disc flex-col gap-0.5 pl-5 text-lg">
+          <li v-for="c in how" :key="c">{{ c }}</li>
+        </ul>
+        <p v-if="step.step.detail" class="text-lg">{{ step.step.detail }}</p>
+        <Button
+          variant="outline"
+          size="xl"
+          class="mt-auto shrink-0"
+          data-testid="hint-note"
+          @click="emit('note')"
         >
-          {{ repereQuestion(repere) }}
-        </h1>
-        <p v-if="how[0] && !showHints" class="mt-1 line-clamp-2 text-base" data-testid="cue">
-          {{ how[0] }}
-        </p>
+          Ajouter une note
+        </Button>
+      </div>
+      <div
+        v-else
+        class="plate flex size-full items-center justify-center rounded-lg border border-border p-2"
+      >
+        <ClipboardList
+          class="size-12 text-muted-foreground"
+          aria-hidden="true"
+          data-testid="plate-icon"
+        />
       </div>
       <Button
         variant="outline"
-        class="size-12 shrink-0 rounded-full p-0"
+        class="absolute top-2 right-2 size-12 rounded-full bg-background p-0"
         aria-label="Consignes"
         :aria-expanded="showHints"
         :aria-controls="showHints ? 'bilan-hints' : undefined"
@@ -111,114 +131,109 @@ function answer(value: number | null): void {
       </Button>
     </div>
 
-    <div
-      v-if="showHints"
-      id="bilan-hints"
-      class="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto rounded-lg bg-surface/60 p-3"
-      data-testid="hints"
-    >
-      <ul v-if="how.length" class="flex list-disc flex-col gap-0.5 pl-5 text-lg">
-        <li v-for="c in how" :key="c">{{ c }}</li>
-      </ul>
-      <p v-if="step.step.detail" class="text-lg">{{ step.step.detail }}</p>
-      <Button
-        variant="outline"
-        size="xl"
-        class="mt-auto shrink-0"
-        data-testid="hint-note"
-        @click="emit('note')"
+    <div class="min-h-[5.5rem] shrink-0" data-stable="info">
+      <h1
+        class="text-2xl leading-tight font-bold text-balance"
+        data-stable="nom"
+        data-testid="name"
       >
-        Ajouter une note
-      </Button>
+        {{ repereQuestion(repere) }}
+      </h1>
+      <p v-if="how[0] && !showHints" class="mt-1 line-clamp-2 text-base" data-testid="cue">
+        {{ how[0] }}
+      </p>
     </div>
 
-    <!-- Chrono lancé : il prend la place des choix, lisible au sol. -->
-    <div
-      v-else-if="chrono.view.value"
-      class="flex flex-1 flex-col items-center justify-center gap-2"
-      data-testid="chrono"
-    >
-      <p class="text-lg font-semibold tracking-widest">
-        {{ chrono.view.value.phase === "prep" ? "PRÊT" : "TENIR" }}
-      </p>
-      <p
-        role="timer"
-        class="player-timer"
-        data-stable="chiffre"
-        data-chiffre="chrono"
-        data-testid="chrono-clock"
+    <!-- Zone de réponse : hauteur fixe, défilement interne ; le chrono lancé y prend la place des
+         choix, dans la zone chiffre du lecteur. -->
+    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-testid="answer-zone">
+      <div
+        v-if="chrono.view.value"
+        class="flex flex-1 flex-col items-center justify-center gap-2"
+        data-testid="chrono"
       >
-        {{ formatClock(chrono.view.value.remaining) }}
-      </p>
-      <TimerBar v-if="chronoFraction !== null" :fraction="chronoFraction" :frozen="false" />
-    </div>
-
-    <template v-else>
-      <!-- Deux paliers, deux images : deux grandes images, on touche la bonne. -->
-      <fieldset
-        v-if="mode === 'pair'"
-        class="flex min-h-0 flex-1 flex-col gap-2"
-        data-stable="image"
-        data-testid="choices-pair"
-      >
-        <legend class="sr-only">Résultat</legend>
-        <label
-          v-for="c in pairs"
-          :key="c.value"
-          data-testid="palier-tile"
-          class="flex min-h-0 flex-1 cursor-pointer flex-col gap-1 rounded-xl border-2 border-transparent p-0.5 has-checked:border-accent has-focus-visible:ring-2 has-focus-visible:ring-ring"
+        <p class="text-lg font-semibold tracking-widest">
+          {{ chrono.view.value.phase === "prep" ? "PRÊT" : "TENIR" }}
+        </p>
+        <p
+          role="timer"
+          class="player-timer"
+          data-stable="chiffre"
+          data-chiffre="chrono"
+          data-testid="chrono-clock"
         >
-          <input
-            v-model="choice"
-            type="radio"
-            name="palier"
-            :value="c.value"
-            :aria-label="c.text"
-            class="sr-only"
-          />
-          <PalierPlate :image="c.image" :text="c.text" fill />
-          <span class="text-center text-sm">{{ c.text }}</span>
-        </label>
-      </fieldset>
-      <VersionLadder
-        v-else-if="mode === 'ladder' && repere.kind === 'palier'"
-        v-model="choice"
-        :repere="repere"
-        :current="current ?? null"
-      />
-      <RepereInput
-        v-else
-        v-model="choice"
-        :repere="repere"
-        :allow-none="mode === 'list'"
-        data-testid="choices"
-      />
-
-      <div v-if="mode === 'ladder' || hold" class="grid shrink-0 grid-cols-2 gap-2">
-        <Button
-          v-if="mode === 'ladder'"
-          variant="outline"
-          size="xl"
-          :class="{ 'border-2 border-accent': choice === 0 }"
-          :aria-pressed="choice === 0"
-          data-testid="none"
-          @click="choice = 0"
-        >
-          {{ valueText(repere, 0) }}
-        </Button>
-        <Button
-          v-if="hold"
-          variant="outline"
-          size="xl"
-          class="tabular-nums"
-          :class="{ 'col-span-2': mode !== 'ladder' }"
-          data-testid="chrono-start"
-          @click="startChrono"
-        >
-          <Timer class="size-5" aria-hidden="true" />Chrono {{ hold }} s
-        </Button>
+          {{ formatClock(chrono.view.value.remaining) }}
+        </p>
+        <TimerBar v-if="chronoFraction !== null" :fraction="chronoFraction" :frozen="false" />
       </div>
-    </template>
+
+      <template v-else>
+        <!-- Deux paliers, deux images : deux grandes images, on touche la bonne. -->
+        <fieldset
+          v-if="mode === 'pair'"
+          class="flex min-h-0 flex-1 flex-col gap-2"
+          data-stable="image"
+          data-testid="choices-pair"
+        >
+          <legend class="sr-only">Résultat</legend>
+          <label
+            v-for="c in pairs"
+            :key="c.value"
+            data-testid="palier-tile"
+            class="flex min-h-0 flex-1 cursor-pointer flex-col gap-1 rounded-xl border-2 border-transparent p-0.5 has-checked:border-accent has-focus-visible:ring-2 has-focus-visible:ring-ring"
+          >
+            <input
+              v-model="choice"
+              type="radio"
+              name="palier"
+              :value="c.value"
+              :aria-label="c.text"
+              class="sr-only"
+            />
+            <PalierPlate :image="c.image" :text="c.text" fill />
+            <span class="text-center text-sm">{{ c.text }}</span>
+          </label>
+        </fieldset>
+        <VersionLadder
+          v-else-if="mode === 'ladder' && repere.kind === 'palier'"
+          v-model="choice"
+          :repere="repere"
+          :current="current ?? null"
+        />
+        <RepereInput
+          v-else
+          v-model="choice"
+          :repere="repere"
+          :allow-none="mode === 'list'"
+          data-testid="choices"
+        />
+
+        <div v-if="mode === 'ladder' || hold" class="grid shrink-0 grid-cols-2 gap-2">
+          <Button
+            v-if="mode === 'ladder'"
+            variant="outline"
+            size="xl"
+            :class="{ 'border-2 border-accent': choice === 0 }"
+            :aria-pressed="choice === 0"
+            data-testid="none"
+            @click="choice = 0"
+          >
+            {{ valueText(repere, 0) }}
+          </Button>
+          <Button
+            v-if="hold"
+            variant="outline"
+            size="xl"
+            class="tabular-nums"
+            :class="{ 'col-span-2': mode !== 'ladder' }"
+            data-testid="chrono-start"
+            @click="startChrono"
+          >
+            <Timer class="size-5" aria-hidden="true" />Chrono {{ hold }} s
+          </Button>
+        </div>
+      </template>
+    </div>
   </main>
 
   <footer
