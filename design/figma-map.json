@@ -225,8 +225,8 @@
     },
     {
       "name": "Données",
-      "route": "/parametres",
-      "capture": "donnees",
+      "route": "/parametres/donnees",
+      "capture": "parametres-donnees-importe",
       "figma": { "sombre": "199:2951", "clair": "199:6879" },
       "status": "livré",
       "note": "Lot 19h : statuts, pastilles, « Synchroniser » (cadre 360×640 en calques, dessin simplifié)."
