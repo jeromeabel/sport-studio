@@ -78,19 +78,7 @@ function remove(): void {
       <SheetHandle />
       <DialogTitle>{{ repereQuestion(repere) }}</DialogTitle>
       <DialogDescription class="sr-only">Note ce que tu as fait, sans forcer.</DialogDescription>
-      <details v-if="repere.how.length" data-testid="releve-how" class="-mt-2 text-base">
-        <summary class="min-h-12 cursor-pointer py-3 underline">Comment faire</summary>
-        <ul class="flex flex-col gap-1 pb-2 text-muted-foreground">
-          <li v-for="(line, i) in repere.how" :key="i">{{ line }}</li>
-        </ul>
-      </details>
-
-      <!-- Grille illustrée : sa dernière rangée passe au-dessus de la barre collée (hauteur de la barre). -->
-      <div :class="illustrated && 'pb-[4.5rem]'" @keydown.enter="save">
-        <RepereInput v-model="value" :repere="repere" />
-      </div>
-
-      <div class="flex items-center justify-between gap-3">
+      <div class="-mt-2 flex items-center justify-between gap-3">
         <label for="releve-date" class="text-base">Date</label>
         <input
           id="releve-date"
@@ -104,6 +92,11 @@ function remove(): void {
       <p v-if="replaced" data-testid="releve-replaces" class="-mt-2 text-sm text-muted-foreground">
         Remplace le résultat du {{ dayMonth(replaced.date) }}.
       </p>
+
+      <!-- Grille illustrée : sa dernière rangée passe au-dessus de la barre collée (hauteur de la barre). -->
+      <div :class="illustrated && 'pb-[4.5rem]'" @keydown.enter="save">
+        <RepereInput v-model="value" :repere="repere" />
+      </div>
 
       <label v-if="noteOpen" class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>

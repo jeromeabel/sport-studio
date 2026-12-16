@@ -143,13 +143,17 @@ describe("saisie des marches", () => {
     expect(all('input[type="radio"]')).toHaveLength(2);
   });
 
-  test("toutes les consignes sous « Comment faire »", async () => {
+  test("« Comment faire » n'est plus dans la feuille (il est sur la fiche du test)", async () => {
     await show({ ...lacets(2), how: ["Première.", "Seconde."] });
-    const how = q('[data-testid="releve-how"]');
-    expect(how.querySelector("summary")!.textContent).toBe("Comment faire");
-    expect(how.textContent).toContain("Première.");
-    expect(how.textContent).toContain("Seconde.");
-    expect(how.hasAttribute("open")).toBe(false);
+    expect(all('[data-testid="releve-how"]')).toHaveLength(0);
+    expect(q('[data-testid="releve-sheet"]').textContent).not.toContain("Comment faire");
+  });
+
+  test("la date vient juste sous la question, avant la saisie", async () => {
+    await show(pompes);
+    const date = q('[data-testid="releve-date"]');
+    const field = q('[data-testid="releve-value"]');
+    expect(date.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test("choisir une marche active « Enregistrer »", async () => {
