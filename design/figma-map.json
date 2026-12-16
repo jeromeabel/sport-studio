@@ -510,7 +510,7 @@
       "figma": { "name": "Actions de feuille", "node": "181:700", "page": "composants" },
       "vue": "app/web/components/SheetActions.vue",
       "status": "livré",
-      "note": "« Annuler » et l'action sur une rangée, au pied d'une feuille à saisie."
+      "note": "« Annuler » et l'action sur une rangée, au pied d'une feuille à saisie. Ancien maître (lot 15), gardé : le maître du lot 19h est 195:642."
     },
     {
       "figma": { "name": "Carte de statut", "node": "195:632", "page": "composants" },
