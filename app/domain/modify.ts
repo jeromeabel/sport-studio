@@ -1,4 +1,4 @@
-import { DROP_LABEL, type DayMode } from "./day-card.ts";
+import type { DayMode } from "./day-card.ts";
 import { DAY_NAMES } from "./home.ts";
 import { dayOf } from "./week.ts";
 
@@ -9,6 +9,13 @@ export type ModifyChoice =
   | { id: "drop"; label: string }
   | { id: "restore"; label: string }
   | { id: "undeclare"; label: string };
+
+/** Geste « retirer », selon le jour ; l'état de la carte le dit avec `DROP_LABEL`. */
+const DROP_ACTION: Record<DayMode, string> = {
+  today: "Pas aujourd'hui",
+  past: "Pas faite",
+  future: "Autre jour",
+};
 
 /** États de la carte où « Modifier » a un sens. */
 export type ModifiableState = "planned" | "stopped" | "dropped" | "moved" | "done";
@@ -27,37 +34,38 @@ export function moveLabel(to: string, today: string): string {
 }
 
 /**
- * Choix de « Modifier » selon l'état de la carte, dans l'ordre : reporter (séance, premier jour
+ * Choix de « Modifier » selon l'état de la carte, dans l'ordre : reporter (séance ou activité, premier jour
  * libre `moveTo`, jamais au passé), changer de séance, puis retirer ou remettre.
- * - prévue : reporter, changer, retirer (une activité : seulement changer) ;
+ * - prévue : reporter, changer, retirer ;
  * - arrêtée : comme prévue, le reste de la séance peut encore changer ;
  * - retirée : reporter, changer, remettre ; décalée : remettre ;
- * - faite : reporter la séance qu'une activité a remplacée (`moveTo`), défaire une déclaration
- *   (`declared`) ; souvent rien.
+ * - faite : reporter la séance qu'une activité a remplacée (`moveTo`), défaire un « Fait » posé en
+ *   un tap (`undoable`) ; souvent rien.
  */
 export function modifyChoices(a: {
   state: ModifiableState;
   mode: DayMode;
   today: string;
-  seance: boolean;
+  /** Un élément du jour est visé (il peut se reporter ou se retirer). */
+  target: boolean;
   moveTo?: string;
-  declared?: boolean;
+  undoable?: boolean;
 }): ModifyChoice[] {
   const out: ModifyChoice[] = [];
-  if (a.state !== "moved" && a.seance && a.mode !== "past" && a.moveTo !== undefined)
+  if (a.state !== "moved" && a.target && a.mode !== "past" && a.moveTo !== undefined)
     out.push({ id: "move", label: moveLabel(a.moveTo, a.today), to: a.moveTo });
   if (a.state === "planned" || a.state === "stopped" || a.state === "dropped")
     out.push({
       id: "change",
-      label: "Autre chose",
+      label: "Autre séance ou activité",
     });
-  if ((a.state === "planned" || a.state === "stopped") && a.seance)
-    out.push({ id: "drop", label: DROP_LABEL[a.mode] });
+  if ((a.state === "planned" || a.state === "stopped") && a.target)
+    out.push({ id: "drop", label: DROP_ACTION[a.mode] });
   if (a.state === "dropped" || a.state === "moved")
     out.push({
       id: "restore",
       label: a.mode === "today" ? "Remettre aujourd'hui" : "Remettre ce jour-là",
     });
-  if (a.state === "done" && a.declared) out.push({ id: "undeclare", label: "Pas fait" });
+  if (a.state === "done" && a.undoable) out.push({ id: "undeclare", label: "Pas fait" });
   return out;
 }

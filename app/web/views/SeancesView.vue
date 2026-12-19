@@ -52,16 +52,16 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
         v-if="filters.length"
         role="group"
         aria-label="Type de séance"
-        class="-my-1 flex flex-wrap gap-x-2 gap-y-0"
+        class="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
       >
-        <!-- Cible de 48 px, puce de 36 : l'écart entre deux rangées est celui des cibles. Les types tiennent sans rangée coupée. -->
+        <!-- Cible de 48 px, puce de 36. Une seule ligne, jusqu'aux bords : une puce coupée dit qu'elle glisse. -->
         <button
           v-for="f in filters"
           :key="f"
           type="button"
           :data-testid="`chip-${f}`"
           :aria-pressed="filter === f"
-          class="group/chip flex min-h-12 items-center border-0 bg-transparent p-0"
+          class="group/chip flex min-h-12 shrink-0 items-center border-0 bg-transparent p-0"
           @click="filter = f"
         >
           <span

@@ -3,6 +3,7 @@ import type { Adjustment } from "./dose-view.ts";
 import { dayCard, type CardSubject, type DayCard } from "./day-card.ts";
 import { isHeldDay } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
+import { targetTitle } from "./kit.ts";
 import { MONTHS_FR } from "./print.ts";
 import type { Activity, SeanceType } from "./schema.ts";
 import { mondayOf, programmeWeek } from "./week.ts";
@@ -26,9 +27,6 @@ const cardSubjectToMark = (s: CardSubject): MarkSubject =>
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const titleOf = (bundle: Bundle, slug: string) =>
-  bundle.seances.find((s) => s.slug === slug)?.title ?? slug;
-
 export type DoneLine = {
   id: string;
   date: string;
@@ -46,7 +44,7 @@ export function dayDone(a: { date: string; entries: JournalEntry[]; bundle: Bund
     if (e.date !== a.date) continue;
     const suffix =
       (e.kind === "seance" || e.kind === "activity") && e.replaces !== undefined
-        ? ` · remplace ${titleOf(a.bundle, e.replaces)}`
+        ? ` · remplace ${targetTitle(a.bundle, e.replaces)}`
         : "";
     if (e.kind === "activity") {
       lines.push({

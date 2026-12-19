@@ -3,7 +3,7 @@ import ViewHeader from "@/components/ViewHeader.vue";
 import { returnTo } from "../composables/useBack";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Backpack, ListChecks, Play, Printer, Star } from "@lucide/vue";
+import { Backpack, Circle, ListChecks, Play, Printer, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
 import { pickAdjustment, plannedDose } from "../../domain/dose-view";
@@ -336,24 +336,13 @@ async function resetAdjust(): Promise<void> {
     <template v-else>
       <!-- Maquette E5 : couverture pleine largeur et contrôles ronds ; sans couverture, tête simple. -->
       <template v-if="cover">
-        <SeanceCover
-          :cover="cover"
-          :print-to="printTo"
-          :favorite="isFavorite(slug)"
-          @favorite="toggle(slug)"
-        />
+        <SeanceCover :cover="cover" :favorite="isFavorite(slug)" @favorite="toggle(slug)" />
         <h1 data-testid="seance-title" class="text-xl font-bold text-balance">
           {{ seance.title }}
         </h1>
       </template>
       <ViewHeader v-else :title="seance.title">
         <div class="flex flex-wrap items-center gap-2">
-          <Button as-child variant="outline" size="xl">
-            <RouterLink :to="printTo" data-testid="print-seance">
-              <Printer aria-hidden="true" />
-              Imprimer
-            </RouterLink>
-          </Button>
           <Button
             type="button"
             variant="outline"
@@ -402,6 +391,14 @@ async function resetAdjust(): Promise<void> {
         </ul>
       </section>
 
+      <!-- Rare : en bas de la fiche, discret (lot 20). -->
+      <Button as-child variant="ghost" size="xl" class="self-start text-muted-foreground">
+        <RouterLink :to="printTo" data-testid="print-seance">
+          <Printer aria-hidden="true" />
+          Imprimer
+        </RouterLink>
+      </Button>
+
       <div
         v-if="plan.length > 0 && ((isToday && !reading) || inProgress)"
         data-testid="seance-foot"
@@ -417,6 +414,7 @@ async function resetAdjust(): Promise<void> {
           data-testid="already-done"
           @click="declare"
         >
+          <Circle class="size-5" aria-hidden="true" />
           Fait
         </Button>
         <Button
@@ -458,6 +456,7 @@ async function resetAdjust(): Promise<void> {
           size="primary-action"
           @click="declarePast"
         >
+          <Circle class="size-5" aria-hidden="true" />
           Fait
         </Button>
         <Button v-else type="button" variant="outline" size="xl" @click="planInstead">

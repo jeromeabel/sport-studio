@@ -2,7 +2,7 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "@lucide/vue";
 
 /**
- * Statut de système (lot 19e, vote A1) : import, saisie, avertissement. Carte à bord gauche épais,
+ * Statut de système (lot 19e, vote A1) : import, saisie, avertissement. Carte à fond pastel (lot 20),
  * icône + titre + texte ; erreur rouge, avertissement orange, réussite vert, information bleu
  * (jetons `--status-*`). Jamais pour « fait » ni pour un jour : l'état d'un jour reste une inversion.
  */
@@ -10,11 +10,11 @@ type Kind = "error" | "warning" | "success" | "info";
 defineProps<{ kind: Kind; title: string }>();
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, success: CircleCheck, info: Info };
-const BORDER = {
-  error: "border-status-error",
-  warning: "border-status-warning",
-  success: "border-status-success",
-  info: "border-status-info",
+const TINT = {
+  error: "bg-status-error/12",
+  warning: "bg-status-warning/12",
+  success: "bg-status-success/12",
+  info: "bg-status-info/12",
 };
 const INK = {
   error: "text-status-error",
@@ -28,8 +28,8 @@ const INK = {
   <div
     :data-kind="kind"
     :role="kind === 'error' || kind === 'warning' ? 'alert' : 'status'"
-    class="flex gap-3 rounded-xl border-l-4 bg-surface p-3"
-    :class="BORDER[kind]"
+    class="flex gap-3 rounded-xl p-3"
+    :class="TINT[kind]"
   >
     <component
       :is="ICONS[kind]"

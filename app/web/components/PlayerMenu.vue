@@ -5,14 +5,12 @@ import SheetHandle from "./SheetHandle.vue";
 
 const open = defineModel<boolean>("open", { required: true });
 /** `adjustable` : réglage « Ajuster les doses sur le téléphone » (coupé par défaut). */
-defineProps<{ sound: boolean; vibration: boolean; adjustable?: boolean; redoable?: boolean }>();
+defineProps<{ adjustable?: boolean; redoable?: boolean }>();
 const emit = defineEmits<{
   stop: [];
   adjust: [];
   redo: [];
   notes: [];
-  "toggle-sound": [];
-  "toggle-vibration": [];
 }>();
 
 /** Un choix qui quitte le menu : on ferme d'abord, l'écran parent agit ensuite. */
@@ -33,9 +31,7 @@ function pick(e: "stop" | "adjust" | "notes" | "redo"): void {
     >
       <SheetHandle />
       <DialogTitle>Séance</DialogTitle>
-      <DialogDescription class="sr-only"
-        >Arrêter la séance, relire ses notes, son et vibration.</DialogDescription
-      >
+      <DialogDescription class="sr-only">Arrêter la séance, relire ses notes.</DialogDescription>
       <div class="flex flex-col gap-3">
         <Button
           size="xl"
@@ -63,17 +59,6 @@ function pick(e: "stop" | "adjust" | "notes" | "redo"): void {
         </Button>
         <Button v-if="adjustable" size="xl" variant="outline" @click="pick('adjust')">
           Ajuster la dose
-        </Button>
-        <Button size="xl" variant="outline" :aria-pressed="sound" @click="emit('toggle-sound')">
-          Son : {{ sound ? "activé" : "coupé" }}
-        </Button>
-        <Button
-          size="xl"
-          variant="outline"
-          :aria-pressed="vibration"
-          @click="emit('toggle-vibration')"
-        >
-          Vibration : {{ vibration ? "activée" : "coupée" }}
         </Button>
         <Button size="xl" variant="ghost" @click="open = false">Reprendre</Button>
       </div>

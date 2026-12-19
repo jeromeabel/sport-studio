@@ -3,7 +3,7 @@ import { EQUIPMENT, type Equipment } from "./schema.ts";
 
 /** Une tuile de la fiche séance : valeur en gras, libellé court dessous. */
 export type SeanceFact = {
-  id: "duree" | "exercices" | "tests" | "materiel";
+  id: "duree" | "exercices" | "tests" | "materiel" | "faits" | "douleur";
   value: string;
   label: string;
 };

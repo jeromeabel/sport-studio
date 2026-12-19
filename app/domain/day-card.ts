@@ -187,6 +187,11 @@ export function dayCard(a: {
         x.replaces === main.activity,
     );
     if (by) return doneFrom(by, { slug: main.activity, title: main.label });
+    // Pas faite : reportée ou retirée par « Modifier », comme une séance.
+    const change = imprevuFor(entries, a.date, main.activity);
+    if (change?.choice === "moved" && change.to !== undefined)
+      return { state: "moved", subject, imprevuId: change.id, to: change.to };
+    if (change) return { state: "dropped", subject, imprevuId: change.id };
     return { state: "planned", subject };
   }
 
@@ -275,7 +280,7 @@ const join = (parts: (string | undefined | false)[]) => parts.filter(Boolean).jo
 /** Mode d'affichage d'un jour : aujourd'hui, un jour passé, un jour à venir. */
 export type DayMode = "today" | "past" | "future";
 
-/** Libellé de « laisser tomber » selon le jour (geste et ligne de la carte). */
+/** État d'un élément retiré, selon le jour (ligne de la carte). */
 export const DROP_LABEL: Record<DayMode, string> = {
   today: "Pas aujourd'hui",
   past: "Pas faite",
@@ -322,9 +327,30 @@ const duration = (card: DayCard): string | false =>
   card.subject.minutes !== undefined &&
   `${card.subject.minutes} min`;
 
+/** Durée de la carte, en pastille : prévue, ou réelle une fois faite ou arrêtée. */
+export function cardMinutes(card: DayCard): number | undefined {
+  switch (card.state) {
+    case "done":
+    case "stopped":
+      return card.minutes;
+    case "planned":
+    case "dropped":
+      return card.subject.kind === "seance" ? card.subject.minutes : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** Jour sans rien de prévu : un mot court, le même toute la journée, différent d'un jour à l'autre. */
+const FREE_TITLES = ["Jour libre", "Rien au programme", "Place libre"];
+export function freeTitle(date: string, mode: DayMode): string {
+  const list = mode === "today" ? [...FREE_TITLES, "À la cool aujourd'hui"] : FREE_TITLES;
+  return list[Number(date.slice(8, 10)) % list.length]!;
+}
+
 /**
  * Ligne de résumé, sous le titre. `short` (carte du jour) : seulement ce que l'état (`cardStatus`)
- * et la ligne « Remplace … » (`cardReplaces`) ne disent pas déjà. Sinon (calendrier) : tout sur une
+ * et la ligne « Remplace … » (`cardReplaces`) ne disent pas déjà ; la durée est à part (`cardMinutes`). Sinon (calendrier) : tout sur une
  * ligne, état compris.
  */
 export function cardSummary(card: DayCard, mode: DayMode = "today", short = false): string {
@@ -332,9 +358,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
     case "empty":
       return "Rien de prévu";
     case "dropped":
-      return short
-        ? join([duration(card), card.subject.kind === "seance" && card.subject.kit])
-        : DROP_LABEL[mode];
+      return short ? join([card.subject.kind === "seance" && card.subject.kit]) : DROP_LABEL[mode];
     case "moved": {
       const day = DAY_NAMES[dayOf(card.to)].toLowerCase();
       return short ? `À ${day}` : `Mise à ${day}`;
@@ -345,7 +369,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       const s = card.subject;
       return join([
         !short && mode === "past" && "Pas notée",
-        duration(card),
+        !short && duration(card),
         !short && s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
         !short && card.replaces !== undefined && `remplace ${card.replaces.title}`,
@@ -354,7 +378,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
     case "done":
       return join([
         !short && (card.subject.kind === "activity" ? "Fait" : "Faite"),
-        card.minutes !== undefined && `${card.minutes} min`,
+        !short && card.minutes !== undefined && `${card.minutes} min`,
         // Court : la durée suffit ; sans durée, le compte seul.
         card.done !== undefined &&
           card.of !== undefined &&
@@ -364,9 +388,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       ]);
     case "stopped":
       if (short)
-        return card.resumeAt !== undefined
-          ? `Exercice ${card.resumeAt} sur ${card.of}`
-          : `${card.minutes} min`;
+        return card.resumeAt !== undefined ? `Exercice ${card.resumeAt} sur ${card.of}` : "";
       return join(["Arrêtée", `${card.minutes} min`, doneOf(card.done, card.of)]);
   }
 }

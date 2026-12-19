@@ -12,7 +12,7 @@ import { ChevronRight, ClipboardList, Footprints } from "@lucide/vue";
 import { DEPART_LABEL, DEPART_MINUTES, departMissing, departReperes } from "../../domain/depart";
 import { weekTest } from "../../domain/reperes";
 import { useReleve } from "../composables/useReleve";
-import { useWeekStrip } from "../composables/useWeekStrip";
+import { useWeekNav } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -32,7 +32,7 @@ const departStarted = computed(
 );
 const noProgramme = computed(() => !bundle.value?.programme);
 
-const stripDays = useWeekStrip(today);
+const week = useWeekNav(today);
 
 /** Test de la semaine (lot 15) : une seule proposition, dans la semaine ; rien quand elle est faite. */
 const test = computed(() =>
@@ -76,7 +76,14 @@ const testLine = computed(() => {
     <template v-else>
       <DayHead data-testid="home-head" :date="today" :today="today" />
 
-      <WeekStrip :days="stripDays" :selected="today" @select="onSelect" />
+      <WeekStrip
+        :days="week.days.value"
+        :label="week.label.value"
+        :selected="today"
+        @shift="week.shift"
+        @reset="week.reset"
+        @select="onSelect"
+      />
 
       <!-- Sans programme, la carte du bilan de départ prend la place de la carte du jour seulement. -->
       <DayPanel :date="today">
@@ -102,11 +109,19 @@ const testLine = computed(() => {
       />
 
       <section v-if="test" class="flex flex-col gap-2">
-        <h2 class="section-label">Le test de la semaine</h2>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="section-label">Le test de la semaine</h2>
+          <RouterLink
+            :to="{ name: 'tests' }"
+            data-testid="other-tests"
+            class="flex min-h-12 items-center text-base underline underline-offset-4"
+            >Autre test</RouterLink
+          >
+        </div>
         <button
           type="button"
           data-testid="weekly-test"
-          class="hover-tint flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left"
+          class="hover-tint flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-border-strong px-4 py-3 text-left"
           @click="releve.open(test)"
         >
           <Footprints class="size-6 shrink-0" aria-hidden="true" />

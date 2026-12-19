@@ -130,9 +130,11 @@ describe("Vue Programme", () => {
     expect(w.text()).toContain("Aucun programme.");
   });
 
-  test("se modifie à l'ordinateur", async () => {
+  test("la grille d'abord, puis la semaine type (lot 20)", async () => {
     const { w } = await mountProgramme("2026-11-11");
-    expect(w.text()).toContain("Se modifie à l'ordinateur.");
+    const text = w.text();
+    expect(text.indexOf("Semaine par semaine")).toBeLessThan(text.indexOf("Chaque semaine"));
+    expect(text).not.toContain("Se modifie à l'ordinateur.");
   });
 });
 

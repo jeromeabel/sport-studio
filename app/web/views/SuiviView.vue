@@ -23,7 +23,7 @@ import { useCalendarInput } from "../composables/useCalendarInput";
 import { useAppStore } from "../stores/app";
 
 /**
- * Suivi (lot 17a), page de premier niveau : le cap de la semaine, le mois (‹ ›) avec sa grille aux
+ * Progrès (lot 17a, ex-Suivi), page de premier niveau : le cap de la semaine, le mois (‹ ›) avec sa grille aux
  * codes de la bande de la semaine et sa légende, puis les rangées Programme et Mes tests.
  * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
  */
@@ -103,7 +103,7 @@ function open(date: string): void {
 
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 p-4 pb-8">
-    <ViewHeader title="Suivi" root />
+    <ViewHeader title="Progrès" root />
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 

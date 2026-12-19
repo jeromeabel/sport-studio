@@ -89,13 +89,13 @@ describe("SeancesView (page « Séances »)", () => {
     );
   });
 
-  // Lot 15 : « Suivi » retiré (c'était le calendrier, déjà à l'accueil) ; puces sur plusieurs lignes.
-  test("pas de « Suivi » ; les puces passent à la ligne, aucune coupée", async () => {
+  // Lot 15 : « Suivi » retiré (c'était le calendrier, déjà à l'accueil) ; puces sur une ligne qui glisse (lot 20).
+  test("pas de « Suivi » ; les puces tiennent sur une ligne qui glisse", async () => {
     const w = await mountView();
     expect(w.text()).not.toContain("Suivi");
     const group = w.get("[role=group]");
-    expect(group.classes()).toContain("flex-wrap");
-    expect(group.classes()).not.toContain("overflow-x-auto");
+    expect(group.classes()).toContain("overflow-x-auto");
+    expect(group.classes()).not.toContain("flex-wrap");
   });
 
   test("favorites d'abord, marquées d'une étoile ; plus de puce « Favoris »", async () => {

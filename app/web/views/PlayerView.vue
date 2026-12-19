@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { useWakeLock } from "@vueuse/core";
+import { useTimeoutFn, useWakeLock } from "@vueuse/core";
 import {
   Check,
   EllipsisVertical,
@@ -76,6 +76,21 @@ const player = useSessionPlayer(appDeps.db);
 const signals = useSignals();
 const celebration = useCelebrationStore();
 const wake = useWakeLock();
+
+/** « Passé : … » s'efface seul (lot 20) : le temps de poser une note, pas plus. */
+const SKIP_SHOWN_MS = 6000;
+const skipShown = ref(false);
+const skipTimer = useTimeoutFn(() => (skipShown.value = false), SKIP_SHOWN_MS, {
+  immediate: false,
+});
+watch(
+  () => player.lastSkip.value,
+  (skip) => {
+    skipShown.value = skip !== null;
+    if (skip) skipTimer.start();
+    else skipTimer.stop();
+  },
+);
 
 const ready = ref(false);
 const menuOpen = ref(false);
@@ -569,6 +584,7 @@ onMounted(async () => {
       />
       <SkipBanner
         v-else-if="player.lastSkip.value"
+        undoable
         :label="player.lastSkip.value.label"
         @undo="player.undoSkip()"
         @note="openNote(player.lastSkip.value.step, false)"
@@ -753,11 +769,11 @@ onMounted(async () => {
 
         <!-- Panneau sombre (lot 19d) : chiffres, barre, pastilles, commandes ; chaque zone garde sa hauteur. -->
         <div class="relative shrink-0">
-          <div class="absolute inset-x-4 bottom-full z-10 mb-2">
+          <!-- Quelques secondes, du côté de « Passer » ; « Précédent » revient sur l'étape. -->
+          <div class="absolute right-4 bottom-full left-16 z-10 mb-2 flex justify-end">
             <SkipBanner
-              v-if="player.lastSkip.value"
+              v-if="player.lastSkip.value && skipShown"
               :label="player.lastSkip.value.label"
-              @undo="player.undoSkip()"
               @note="openNote(player.lastSkip.value.step, false)"
             />
           </div>
@@ -950,16 +966,12 @@ onMounted(async () => {
 
     <PlayerMenu
       v-model:open="menuOpen"
-      :sound="signals.sound.value"
-      :vibration="signals.vibration.value"
       :adjustable="adjustPref && !item?.repere"
       :redoable="!item?.repere"
       @stop="stop"
       @redo="onRestart"
       @adjust="adjustOpen = true"
       @notes="notesOpen = true"
-      @toggle-sound="signals.sound.value = !signals.sound.value"
-      @toggle-vibration="signals.vibration.value = !signals.vibration.value"
     />
     <AdjustDialog
       v-if="adjustTarget"

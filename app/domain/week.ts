@@ -67,7 +67,7 @@ export function principalItem(plan: DayPlan): DayItem | undefined {
   return plan.items.find((i) => i.main) ?? plan.items[0];
 }
 
-/** Imprévu posé sur une séance un jour donné ; s'il y en a plusieurs, le dernier l'emporte. */
+/** Imprévu posé sur une séance ou une activité un jour donné ; s'il y en a plusieurs, le dernier l'emporte. */
 export function imprevuFor(
   entries: JournalEntry[],
   date: string,
@@ -92,12 +92,30 @@ const seanceDoneOn = (seance: string, date: string, entries: JournalEntry[]): bo
       (e.seance === seance || e.replaces === seance),
   );
 
+/** Clé d'un élément au journal (imprévu, `replaces`) : slug de séance ou identifiant d'activité. */
+export const itemKey = (item: DayItem): string => ("seance" in item ? item.seance : item.activity);
+
+/** Activité du programme qui porte cet identifiant : celle du jour d'origine, sinon la première. */
+function activityItem(
+  bundle: Bundle | null,
+  key: string,
+  date: string,
+): Extract<DayItem, { activity: string }> | undefined {
+  const p = bundle?.programme;
+  if (!p) return undefined;
+  const origin = programmeWeek(p, date).plan.days[dayOf(date)]?.items ?? [];
+  const all = p.schedule.flatMap((w) => DAYS.flatMap((d) => w.days[d]?.items ?? []));
+  return [...origin, ...all].find(
+    (i): i is Extract<DayItem, { activity: string }> => !("seance" in i) && i.activity === key,
+  );
+}
+
 /** Élément du jour, éventuellement décalé d'un autre jour (`movedFrom` = date d'origine). */
 export type DayItemView = DayItem & { movedFrom?: string };
 
 /**
- * Éléments du programme + séances décalées vers ce jour (imprévus `moved`, séance encore au
- * bundle, pas déjà faite par une séance à son jour d'origine). Sans `main` au programme, la première décalée devient l'élément principal.
+ * Éléments du programme + séances et activités décalées vers ce jour (imprévus `moved`, élément
+ * encore au bundle, pas déjà fait à son jour d'origine). Sans `main` au programme, la première décalée devient l'élément principal.
  */
 export function effectiveItems(
   plan: DayPlan | undefined,
@@ -106,22 +124,24 @@ export function effectiveItems(
   bundle: Bundle | null,
 ): DayItemView[] {
   const items: DayItemView[] = plan?.items ?? [];
-  const moved = entries.filter(
-    (e): e is ImprevuEntry =>
-      e.kind === "imprevu" &&
-      e.choice === "moved" &&
-      e.to === date &&
-      !!bundle?.seances.some((s) => s.slug === e.seance) &&
-      !seanceDoneOn(e.seance, e.date, entries),
-  );
+  const moved = entries.flatMap((e): { item: DayItem; from: string }[] => {
+    if (e.kind !== "imprevu" || e.choice !== "moved" || e.to !== date) return [];
+    if (bundle?.seances.some((s) => s.slug === e.seance))
+      return seanceDoneOn(e.seance, e.date, entries)
+        ? []
+        : [{ item: { seance: e.seance }, from: e.date }];
+    const activity = activityItem(bundle, e.seance, e.date);
+    if (!activity || isItemDone(activity, e.date, entries)) return [];
+    return [{ item: { activity: activity.activity, label: activity.label }, from: e.date }];
+  });
   if (moved.length === 0) return items;
   const hasMain = items.some((i) => i.main);
   return [
     ...items,
-    ...moved.map((e, i) => ({
-      seance: e.seance,
+    ...moved.map(({ item, from }, i) => ({
+      ...item,
       ...(!hasMain && i === 0 && { main: true }),
-      movedFrom: e.date,
+      movedFrom: from,
     })),
   ];
 }
@@ -183,8 +203,7 @@ export function dayStatus(a: {
       : "rest";
   }
   if (isItemDone(main, a.date, a.entries)) return "done";
-  const imprevu = "seance" in main ? imprevuFor(a.entries, a.date, main.seance) : undefined;
-  if (imprevu) return "changed";
+  if (imprevuFor(a.entries, a.date, itemKey(main))) return "changed";
   if (a.date === a.today) return "today";
   if (a.date > a.today || (a.start !== null && a.date < a.start)) return "upcoming";
   return "missed";

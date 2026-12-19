@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
-import { Play } from "@lucide/vue";
+import { ChevronRight, Circle } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 
 /**
  * Pause (séance `quick`) : rangée à contour comme `DayRow`, titre-lien, ligne de détail
- * (« 5 min · 2 aujourd'hui »). `play` (lot 14b) : la rangée finit par ▶ et ouvre la fiche
+ * (« 5 min · 2 aujourd'hui »). `play` (lot 14b) : la rangée finit par une flèche et ouvre la fiche
  * (« Commencer » ou « Fait »). Pause sans étape : « Fait » en un tap si `interactive`.
  */
 defineProps<{
@@ -30,7 +30,12 @@ const emit = defineEmits<{ done: [] }>();
         <span class="line-clamp-2 text-lg leading-tight font-semibold">{{ title }}</span>
         <span data-testid="row-sub" class="block text-sm text-muted-foreground">{{ label }}</span>
       </div>
-      <Play v-if="play" data-testid="row-play" class="mx-2 size-6 shrink-0" aria-hidden="true" />
+      <ChevronRight
+        v-if="play"
+        data-testid="row-open"
+        class="mx-2 size-6 shrink-0"
+        aria-hidden="true"
+      />
     </RouterLink>
     <Button
       v-if="interactive && !play"
@@ -39,7 +44,9 @@ const emit = defineEmits<{ done: [] }>();
       size="xl"
       class="min-w-16"
       @click="emit('done')"
-      >Fait</Button
     >
+      <Circle class="size-5" aria-hidden="true" />
+      Fait
+    </Button>
   </div>
 </template>

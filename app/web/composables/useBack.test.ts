@@ -50,7 +50,7 @@ describe("retour", () => {
 
   test("Suivi → mardi → retour : Suivi (avec ?mois gardé)", async () => {
     await open("/suivi?mois=2026-11", "/jour/2026-12-01");
-    expect(back().text()).toContain("Suivi");
+    expect(back().text()).toContain("Progrès");
     await click();
     expect(router.currentRoute.value.name).toBe("suivi");
     expect(router.currentRoute.value.query.mois).toBe("2026-11");
@@ -63,9 +63,9 @@ describe("retour", () => {
     expect(router.currentRoute.value.name).toBe("home");
   });
 
-  test("Mes tests ouvert à froid : « ‹ Suivi »", async () => {
+  test("Mes tests ouvert à froid : « ‹ Progrès »", async () => {
     await open("/suivi/tests");
-    expect(back().text()).toContain("Suivi");
+    expect(back().text()).toContain("Progrès");
     await click();
     expect(router.currentRoute.value.name).toBe("suivi");
   });
@@ -138,7 +138,7 @@ describe("returnTo", () => {
     }
   });
 
-  test("Suivi → jour → Autre chose → séance → geste : « ‹ Suivi »", async () => {
+  test("Suivi → jour → Autre chose → séance → geste : « ‹ Progrès »", async () => {
     await router.push("/suivi");
     await router.push("/jour/2026-11-24");
     await router.push("/autre?date=2026-11-24");
@@ -146,7 +146,7 @@ describe("returnTo", () => {
     await returnTo(router, "/jour/2026-11-24");
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("day");
-    expect(backLabel(router, String(previous(router)))).toBe("Suivi");
+    expect(backLabel(router, String(previous(router)))).toBe("Progrès");
   });
 
   test("libellé d'une entrée : « Entrée »", () => {

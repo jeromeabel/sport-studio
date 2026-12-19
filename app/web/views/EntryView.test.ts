@@ -73,14 +73,12 @@ beforeEach(() => {
 });
 
 describe("EntryView", () => {
-  test("montre durée, douleur, comptes, note et les étapes", async () => {
+  test("montre durée, douleur, exercices faits et les étapes", async () => {
     const { w } = await mountEntry("s-1");
     expect(w.get("h1").text()).not.toBe("");
-    const summary = w.get("[data-testid=summary]").text().replace(/\s+/g, " ");
-    expect(summary).toContain("40 min");
-    expect(summary).toContain("douleur 2/10");
-    expect(summary).toContain("2 faites");
-    expect(summary).toContain("1 passée");
+    expect(w.get("[data-testid=fact-duree]").text()).toContain("40 min");
+    expect(w.get("[data-testid=fact-douleur]").text()).toContain("2/10");
+    expect(w.get("[data-testid=fact-faits]").text()).toContain("2 sur 3");
     const steps = w.findAll("[data-testid=step]").map((s) => s.text());
     expect(steps).toHaveLength(3);
     expect(steps[0]).toContain("Pompes");
@@ -89,7 +87,7 @@ describe("EntryView", () => {
   test("étape passée sans raison : « passée », pas « autre »", async () => {
     const { w } = await mountEntry("s-1");
     const planche = w.findAll("[data-testid=step]")[1]!.text();
-    expect(planche).toContain("passée");
+    expect(planche.toLowerCase()).toContain("passée");
     expect(planche).not.toContain("autre");
   });
 
@@ -121,19 +119,18 @@ describe("EntryView", () => {
     expect(store.journal.find((x) => x.id === "s-1")).toMatchObject({ pain: 2 });
   });
 
-  test("entrée introuvable : message, ‹ Retour vers le jour et lien Suivi", async () => {
+  test("entrée introuvable : message, ‹ Retour vers le jour et lien Progrès", async () => {
     const { w } = await mountEntry("nope");
     expect(w.text()).toContain("Entrée introuvable.");
     expect(w.get("[data-testid=back]").attributes("href")).toBe(`/jour/${DATE}`);
-    expect(link(w, "Suivi")!.attributes("href")).toBe("/suivi");
+    expect(link(w, "Progrès")!.attributes("href")).toBe("/suivi");
   });
 
-  test("entrée sans étape : pas de « 0 faite »", async () => {
+  test("entrée sans étape : pas de tuile « Faits »", async () => {
     const empty = { ...entry, id: "s-0", steps: [] } as JournalEntry;
     const { w } = await mountEntry("s-0", [empty]);
-    const summary = w.get("[data-testid=summary]").text().replace(/\s+/g, " ").trim();
-    expect(summary).not.toContain("faite");
-    expect(summary).toBe("40 min · douleur 2/10");
+    expect(w.find("[data-testid=fact-faits]").exists()).toBe(false);
+    expect(w.findAll("[data-testid=facts] > div")).toHaveLength(2);
   });
 
   test("‹ retour vers /jour/:date", async () => {

@@ -1,3 +1,4 @@
+import type { Bundle } from "./bundle.ts";
 import { EQUIPMENT, type Activity, type Equipment, type Place } from "./schema.ts";
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {
@@ -17,6 +18,12 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   marche: "Marche",
   footing: "Footing",
 };
+
+/** Titre d'un élément du jour visé par le journal : slug de séance, ou identifiant d'activité. */
+export function targetTitle(bundle: Bundle | null | undefined, key: string): string {
+  const seance = bundle?.seances.find((s) => s.slug === key);
+  return seance?.title ?? (ACTIVITY_LABEL as Record<string, string>)[key] ?? key;
+}
 
 export const PLACE_LABELS: Record<Place, string> = {
   interieur: "en intérieur",

@@ -15,7 +15,7 @@ import WeekStrip from "@/components/WeekStrip.vue";
 import { previous } from "../composables/useBack";
 import { useReponses } from "../composables/useReponses";
 import { usePrintDayPref } from "../composables/usePrintDayPref";
-import { useWeekStrip } from "../composables/useWeekStrip";
+import { useWeekNav } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
 /**
@@ -27,7 +27,7 @@ const route = useRoute();
 const router = useRouter();
 
 const date = computed(() => String(route.params.date));
-const stripDays = useWeekStrip(date);
+const week = useWeekNav(date);
 
 /** Remplace la page (jamais d'empilement : un seul retour ramène d'où l'on vient). */
 function onSelect(target: string): void {
@@ -66,7 +66,15 @@ const hasSheet = computed(
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-6">
     <DayHead data-testid="day-head" :date="date" :today="store.today" />
-    <WeekStrip v-if="store.bundle" :days="stripDays" :selected="date" @select="onSelect" />
+    <WeekStrip
+      v-if="store.bundle"
+      :days="week.days.value"
+      :label="week.label.value"
+      :selected="date"
+      @shift="week.shift"
+      @reset="week.reset"
+      @select="onSelect"
+    />
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
     <DayPanel v-else v-slot="{ shownIds }" :date="date">

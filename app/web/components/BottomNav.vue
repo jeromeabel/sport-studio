@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { previous } from "@/composables/useBack";
-import { CalendarCheck, Dumbbell, House, Settings } from "@lucide/vue";
+import { Dumbbell, House, Settings, TrendingUp } from "@lucide/vue";
 
 /**
  * Navigation du bas (lot 14a) : les quatre pages de premier niveau. Rendue par `App.vue` sur les
@@ -11,13 +11,13 @@ import { CalendarCheck, Dumbbell, House, Settings } from "@lucide/vue";
 const TABS = [
   { name: "home", label: "Accueil", icon: House },
   { name: "seances", label: "Séances", icon: Dumbbell },
-  { name: "suivi", label: "Suivi", icon: CalendarCheck },
+  { name: "suivi", label: "Progrès", icon: TrendingUp },
   { name: "settings", label: "Paramètres", icon: Settings },
 ] as const;
 
 const route = useRoute();
 const router = useRouter();
-/** Un jour passé ou à venir se lit comme l'accueil, sauf s'il est ouvert depuis Suivi. */
+/** Un jour passé ou à venir se lit comme l'accueil, sauf s'il est ouvert depuis Progrès. */
 const current = computed(() => {
   if (route.name !== "day") return route.name;
   void route.fullPath;

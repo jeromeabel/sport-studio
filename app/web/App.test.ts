@@ -37,7 +37,7 @@ describe("App", () => {
       expect(nav.findAll("a").map((a) => a.text())).toEqual([
         "Accueil",
         "Séances",
-        "Suivi",
+        "Progrès",
         "Paramètres",
       ]);
       expect(nav.classes()).toEqual(

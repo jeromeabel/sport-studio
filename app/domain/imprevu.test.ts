@@ -147,6 +147,14 @@ describe("moveTargets", () => {
     ]);
   });
 
+  test("activité : ni un jour à séance, ni un jour où elle est déjà prévue", () => {
+    const b = withDays({ lun: marche, mer: main("haut"), jeu: marche });
+    const targets = moveTargets({ ...base, bundle: b, seance: "marche" });
+    expect(targets).toContain("2026-11-24");
+    expect(targets).not.toContain("2026-11-25");
+    expect(targets).not.toContain("2026-11-26");
+  });
+
   test("jamais aujourd'hui ni avant", () => {
     const b = withDays({ mer: main("haut") });
     const targets = moveTargets({

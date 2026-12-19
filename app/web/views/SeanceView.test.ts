@@ -336,19 +336,20 @@ describe("SeanceView", () => {
     };
     const mountTyped = (url = "/seance/mixte") => mountSeance(url, [], "2026-11-23", [], typed);
 
-    test("couverture sur plaque papier, contrôles ronds de 48 px : retour, Imprimer, Favori", async () => {
+    test("couverture sur plaque papier, contrôles ronds de 48 px : retour, Favori ; Imprimer en bas", async () => {
       localStorage.clear();
       const w = await mountTyped();
       const head = w.get("[data-testid=seance-cover]");
       expect(head.classes()).toContain("plate");
       expect(head.find("img").attributes("alt")).toBe("");
-      for (const id of ["back", "print-seance", "favorite"]) {
+      for (const id of ["back", "favorite"]) {
         const c = head.get(`[data-testid=${id}]`).classes();
         expect(c).toContain("size-12");
         expect(c).toContain("rounded-full");
       }
-      expect(head.get("[data-testid=print-seance]").text()).toBe("Imprimer");
-      expect(head.get("[data-testid=print-seance]").attributes("href")).toBe(
+      expect(w.get("[data-testid=print-seance]").text()).toBe("Imprimer");
+      expect(head.find("[data-testid=print-seance]").exists()).toBe(false);
+      expect(w.get("[data-testid=print-seance]").attributes("href")).toBe(
         "/imprimer/seances?seance=mixte&semaine=4",
       );
       const star = head.get("[data-testid=favorite]");
@@ -540,25 +541,23 @@ describe("SeanceView", () => {
     expect(JSON.parse(localStorage.getItem("favoris")!)).toEqual(["renfo"]);
   });
 
-  test("Favori a la forme d'Imprimer (même bouton à contour, rayon et taille)", async () => {
+  test("Favori : bouton à contour", async () => {
     const w = await mountSeance("/seance/renfo");
     const fav = w.get("[data-testid=favorite]").classes();
-    const print = w.get("[data-testid=print-seance]").classes();
     for (const c of ["rounded-lg", "min-h-12", "text-base", "border-border-strong"]) {
       expect(fav).toContain(c);
-      expect(print).toContain(c);
     }
     expect(fav).not.toContain("rounded-full");
   });
 });
 
 describe("SeanceView, imprimer", () => {
-  test("Imprimer : bouton à bord, icône imprimante + libellé, vers print-seances avec seance et semaine", async () => {
+  test("Imprimer : bouton discret en bas de la fiche, icône imprimante + libellé, vers print-seances avec seance et semaine", async () => {
     const w = await mountSeance("/seance/renfo");
     const link = w.get("[data-testid=print-seance]");
     expect(link.text()).toBe("Imprimer");
     expect(link.find("svg").exists()).toBe(true);
-    expect(link.classes()).toContain("border-border-strong");
+    expect(link.classes()).not.toContain("border-border-strong");
     expect(link.classes()).toContain("min-h-12");
     expect(link.classes()).not.toContain("bg-primary");
     expect(link.attributes("href")).toBe("/imprimer/seances?seance=renfo&semaine=4");

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 
-defineProps<{ label: string }>();
+/** `undoable` : après la dernière étape seulement ; ailleurs, « Précédent » fait le même geste. */
+defineProps<{ label: string; undoable?: boolean }>();
 const emit = defineEmits<{ undo: []; note: [] }>();
 </script>
 
@@ -13,6 +14,7 @@ const emit = defineEmits<{ undo: []; note: [] }>();
   >
     <p class="min-w-0 flex-1 truncate text-base">Passé : {{ label }}</p>
     <Button
+      v-if="undoable"
       variant="ghost"
       class="min-h-12 px-3 text-base"
       data-testid="skip-undo"

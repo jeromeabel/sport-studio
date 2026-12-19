@@ -40,7 +40,7 @@ export function parentOf(
 
 const LABELS: Record<string, string> = {
   home: "Accueil",
-  suivi: "Suivi",
+  suivi: "Progrès",
   tests: "Mes tests",
   test: "Test",
   notes: "Mes notes",
@@ -50,7 +50,7 @@ const LABELS: Record<string, string> = {
   seance: "Séance",
   exercice: "Exercice",
   entry: "Entrée",
-  autre: "Autre chose",
+  autre: "Autre séance",
 };
 
 /** Nom de la page visée (« Mardi 1 » pour un jour). */

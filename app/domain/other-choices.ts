@@ -38,6 +38,17 @@ export function activityFromLabel(label: string): Activity | undefined {
   return ACTIVITIES.find((x) => ACTIVITY_LABEL[x] === label);
 }
 
+const choiceKey = (c: Choice): string => (c.kind === "seance" ? `s:${c.slug}` : `a:${c.label}`);
+
+/** Une seule liste, sans doublon : versions courtes, puis favoris et récents, puis le reste. */
+export function flatChoices(l: { shorter: Choice[]; recent: Choice[]; all: Choice[] }): Choice[] {
+  const seen = new Set<string>();
+  return [...l.shorter, ...l.recent, ...l.all].filter((c) => {
+    const key = choiceKey(c);
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+
 export function otherChoices(a: {
   bundle: Bundle;
   entries: JournalEntry[];

@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import { RouterLink, type RouteLocationRaw } from "vue-router";
-import { Printer, Star } from "@lucide/vue";
+import { Star } from "@lucide/vue";
 import BackButton from "./BackButton.vue";
 
 /**
  * Tête illustrée de la fiche séance (maquette E5) : couverture sur une plaque papier pleine
- * largeur, trois contrôles ronds posés dessus (retour ; « Imprimer », « Favori »).
+ * largeur, retour et « Favori » posés dessus (« Imprimer » est en bas de la fiche, lot 20).
  */
-defineProps<{ cover: string; printTo: RouteLocationRaw; favorite: boolean }>();
+defineProps<{ cover: string; favorite: boolean }>();
 const emit = defineEmits<{ favorite: [] }>();
-
-const ROUND =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground text-plate";
 </script>
 
 <template>
@@ -22,22 +18,16 @@ const ROUND =
     <img :src="cover" alt="" class="absolute inset-0 size-full object-contain pt-4" />
     <div class="absolute inset-x-0 top-0 flex items-center justify-between p-4">
       <BackButton plate />
-      <div class="flex gap-2">
-        <RouterLink :to="printTo" data-testid="print-seance" :class="ROUND">
-          <Printer class="size-5" aria-hidden="true" />
-          <span class="sr-only">Imprimer</span>
-        </RouterLink>
-        <button
-          type="button"
-          data-testid="favorite"
-          :aria-pressed="favorite"
-          :class="ROUND"
-          @click="emit('favorite')"
-        >
-          <Star class="size-5" :class="{ 'fill-current': favorite }" aria-hidden="true" />
-          <span class="sr-only">Favori</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        data-testid="favorite"
+        :aria-pressed="favorite"
+        class="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-strong"
+        @click="emit('favorite')"
+      >
+        <Star class="size-5" :class="{ 'fill-current': favorite }" aria-hidden="true" />
+        <span class="sr-only">Favori</span>
+      </button>
     </div>
   </header>
 </template>

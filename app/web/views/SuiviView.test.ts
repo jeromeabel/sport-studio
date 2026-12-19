@@ -109,9 +109,9 @@ afterEach(() => {
 });
 
 describe("SuiviView", () => {
-  test("titre « Suivi », premier niveau : pas de retour", async () => {
+  test("titre « Progrès », premier niveau : pas de retour", async () => {
     const { w } = await mountCal();
-    expect(w.get("h1").text()).toBe("Suivi");
+    expect(w.get("h1").text()).toBe("Progrès");
     expect(w.find("[data-testid=back]").exists()).toBe(false);
   });
 

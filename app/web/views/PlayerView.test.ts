@@ -306,16 +306,15 @@ describe("écran du lecteur", () => {
     );
   });
 
-  test("☰ : Son et Vibration basculent (aria-pressed)", async () => {
+  test("☰ : ni Son ni Vibration, réglés dans Paramètres", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await tap("[aria-label='Menu de la séance']");
-    await vi.waitFor(() => expect(byText("Son : activé")).toBeDefined());
-    expect(byText("Son : activé")!.getAttribute("aria-pressed")).toBe("true");
-    await click(byText("Son : activé"));
-    expect(byText("Son : coupé")!.getAttribute("aria-pressed")).toBe("false");
-    await click(byText("Vibration : activée"));
-    expect(byText("Vibration : coupée")!.getAttribute("aria-pressed")).toBe("false");
-    expect(localStorage.getItem("sound")).toBe("false");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=player-menu]")).not.toBeNull(),
+    );
+    const text = document.querySelector("[data-testid=player-menu]")!.textContent;
+    expect(text).not.toContain("Son");
+    expect(text).not.toContain("Vibration");
   });
 });
 
@@ -451,12 +450,13 @@ describe("passer, note, ajuster", () => {
     expect(await db.session.get("current")).toBeUndefined();
   });
 
-  test("« Passer » : bandeau « Passé : Pompes » ; Annuler revient ; une action le retire", async () => {
+  test("« Passer » : bandeau « Passé : Pompes » sans Annuler, « Précédent » revient ; une action le retire", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();
     expect(where()).toBe("Corps · 2 / 3 · Squats");
     expect(banner().text()).toContain("Passé : Pompes");
-    await tap("[data-testid=skip-undo]");
+    expect(w.find("[data-testid=skip-undo]").exists()).toBe(false);
+    await tap("[data-testid=action-back]");
     expect(where()).toBe("Corps · 1 / 3 · Pompes");
     expect(banner().exists()).toBe(false);
     const row = await db.session.get("current");

@@ -1,7 +1,7 @@
 import { computed, ref } from "vue";
-import { useStorage } from "@vueuse/core";
 import { buildJournalExport, type JournalEntry } from "../../domain/journal";
-import { ddmm } from "../../domain/home";
+import { pendingExport } from "../../domain/journal-view";
+import { useLastExport } from "./useLastExport";
 import { allowed, writeJournal } from "../sync";
 import { useAppStore } from "../stores/app";
 import { useSync } from "./useSync";
@@ -13,15 +13,14 @@ import { useSync } from "./useSync";
 export function useJournalExport() {
   const store = useAppStore();
   const { folder } = useSync();
-  const lastExportAt = useStorage<string | null>("lastExportAt", null);
+  const lastExportAt = useLastExport();
   const exported = ref<number | null>(null);
   /** Où est parti le fichier ; rien à dire quand c'est la feuille de partage qui l'a pris. */
   const exportedTo = ref<string | null>(null);
   const exportError = ref<string | null>(null);
 
-  const lastExportText = computed(() =>
-    lastExportAt.value ? `dernier export le ${ddmm(lastExportAt.value)}` : "jamais exporté",
-  );
+  /** Entrées écrites depuis le dernier envoi (export ou synchronisation). */
+  const pending = computed(() => pendingExport(store.journal, lastExportAt.value));
 
   /** Dossier déjà choisi : le journal y est écrit, sans passer par un téléchargement. */
   async function writeToFolder(now: Date, all: JournalEntry[]): Promise<boolean> {
@@ -48,7 +47,7 @@ export function useJournalExport() {
     const all = await store.exportEntries();
     if (await writeToFolder(now, all)) {
       exportedTo.value = `dans le dossier ${folder.value?.name}`;
-      lastExportAt.value = store.today;
+      lastExportAt.value = now.toISOString();
       exported.value = store.journal.length;
       return;
     }
@@ -83,10 +82,9 @@ export function useJournalExport() {
       exportError.value = "Export impossible.";
       return;
     }
-    lastExportAt.value = store.today;
+    lastExportAt.value = now.toISOString();
     exported.value = data.entries.length;
   }
 
-  const hasExported = computed(() => !!lastExportAt.value);
-  return { exported, exportedTo, exportError, lastExportText, hasExported, exportJournal };
+  return { exported, exportedTo, exportError, lastExportAt, pending, exportJournal };
 }

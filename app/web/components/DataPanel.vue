@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ChevronDown, Copy, FolderInput, FolderSync, FolderX, Share } from "@lucide/vue";
+import { Check, ChevronDown, Copy, FolderInput, FolderSync, FolderX, Share } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import StatusCard from "./StatusCard.vue";
 import { readBundle, summarize, type BundleSummary } from "../../domain/read-bundle";
 import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
+import { ddmm } from "../../domain/home";
 import { toVaultLine, type SeanceEntry } from "../../domain/journal";
 import { useSync } from "../composables/useSync";
 import { useJournalExport } from "../composables/useJournalExport";
 
 /**
- * Groupe « Téléphone » des Paramètres (lot 15) : synchroniser, importer, exporter, sur place.
- * Ce qui sert rarement (dates, copie, dossier) est replié sous « Détails ».
+ * Groupe « Téléphone » des Paramètres (lots 15, 20) : deux faits datés (séances, journal), puis
+ * deux vrais boutons, Synchroniser et Exporter. Ce qui sert rarement (import à la main, copie,
+ * dossier) est replié sous « Détails ».
  */
 const {
   supported,
@@ -21,6 +23,7 @@ const {
   message: syncMessage,
   failed: syncFailed,
   busy,
+  checked,
   sync,
   forget,
 } = useSync();
@@ -47,9 +50,14 @@ const fmt = (iso: string) => {
 /** Bouton plein : « Importer les séances » seulement s'il n'y a aucun fichier et rien en attente. */
 const plainImport = computed(() => !current.value && !received.value);
 
-/** Pastille d'état d'une rangée (lot 19e, A4) : texte et contour, jamais une couleur seule. */
-const PILL =
-  "shrink-0 rounded-full border border-current px-2 py-0.5 text-xs font-semibold leading-tight";
+/** Pastille d'état (lot 20) : fond pastel et texte, jamais une couleur seule. */
+const PILL = "shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold leading-tight";
+const PILL_TONE = {
+  ok: "bg-status-success/12 text-status-success",
+  todo: "bg-status-warning/12 text-status-warning",
+  error: "bg-status-error/12 text-status-error",
+};
+type Pill = { text: string; tone: keyof typeof PILL_TONE };
 
 const NO_FILE = "Aucun fichier reçu.";
 
@@ -100,15 +108,44 @@ function cancelImport() {
   notice.value = "Import annulé.";
 }
 
-const { exported, exportedTo, exportError, lastExportText, hasExported, exportJournal } =
+const { exported, exportedTo, exportError, lastExportAt, pending, exportJournal } =
   useJournalExport();
 
 /** « Synchroniser » plein quand tout est réglé : des séances, un dossier choisi, pas d'échec. */
 const syncReady = computed(() => !!current.value && !!folder.value && !syncFailed.value);
-const syncPill = computed(() =>
-  !folder.value ? "Pas encore" : syncFailed.value ? "À vérifier" : "À jour",
-);
-const exportPill = computed(() => (hasExported.value ? "À jour" : "Pas encore"));
+/** Vient d'aboutir : le bouton le dit lui-même. */
+const synced = computed(() => checked.value && !!syncMessage.value && !busy.value);
+
+/**
+ * Séances : « À jour » seulement après comparaison avec le fichier du dossier (le téléphone ne
+ * peut pas interroger l'ordinateur). Sans dossier, la date suffit : pas de pastille.
+ */
+const bundlePill = computed((): Pill | null => {
+  if (!current.value) return { text: "Pas encore", tone: "todo" };
+  if (!folder.value) return null;
+  if (syncFailed.value) return { text: "À vérifier", tone: "error" };
+  return checked.value ? { text: "À jour", tone: "ok" } : { text: "À synchroniser", tone: "todo" };
+});
+const journalPill = computed((): Pill | null => {
+  if (store.journal.length === 0) return null;
+  return pending.value > 0
+    ? { text: `${pending.value} à envoyer`, tone: "todo" }
+    : { text: "À jour", tone: "ok" };
+});
+const plural = (n: number, one: string) => `${n} ${one}${n > 1 ? "s" : ""}`;
+const contents = computed(() => {
+  const c = current.value;
+  if (!c) return "";
+  return [plural(c.seances, "séance"), plural(c.exos, "exercice"), c.programme?.name]
+    .filter(Boolean)
+    .join(" · ");
+});
+/** Date seule avant le lot 20 : pas d'heure inventée. */
+const exportDate = computed(() => {
+  const at = lastExportAt.value;
+  if (!at) return "Jamais envoyé";
+  return `Envoyé le ${at.length > 10 ? fmt(at) : ddmm(at)}`;
+});
 
 const copied = ref(false);
 const copyFailed = ref(false);
@@ -151,16 +188,12 @@ async function onPick(e: Event) {
       </p>
 
       <StatusCard v-if="outcome?.ok" kind="success" title="Séances importées.">
-        <p>{{ outcome.summary }}</p>
         <p class="text-muted-foreground">Journal conservé.</p>
         <p v-if="outcome.droppedAdjustments > 0" class="text-muted-foreground">
           {{ outcome.droppedAdjustments }}
           {{ outcome.droppedAdjustments > 1 ? "ajustements abandonnés" : "ajustement abandonné" }} :
           la dose a changé.
         </p>
-        <Button size="xl" variant="outline" class="mt-2" @click="router.push({ name: 'home' })">
-          Voir la semaine
-        </Button>
       </StatusCard>
       <StatusCard v-else-if="outcome" kind="error" title="Import refusé. Rien n'a été modifié.">
         <ul class="list-disc pl-5">
@@ -186,18 +219,27 @@ async function onPick(e: Event) {
 
       <div :class="[CARD, 'divide-y divide-border']">
         <div v-if="current" data-testid="current-bundle" class="px-4 py-3">
-          <div class="flex items-start gap-2">
-            <p class="min-w-0 flex-1">{{ current.text }}</p>
-            <span :class="PILL" data-testid="pill-bundle">À jour</span>
+          <div class="flex items-center gap-2">
+            <p class="min-w-0 flex-1 text-lg font-semibold">Séances</p>
+            <span
+              v-if="bundlePill"
+              :class="[PILL, PILL_TONE[bundlePill.tone]]"
+              data-testid="pill-bundle"
+              >{{ bundlePill.text }}</span
+            >
           </div>
-          <p v-if="store.importedAt" class="text-sm text-muted-foreground">
-            Importé le {{ fmt(store.importedAt) }}
-          </p>
+          <p v-if="store.importedAt">Importées le {{ fmt(store.importedAt) }}</p>
+          <p class="text-sm text-muted-foreground">{{ contents }}</p>
         </div>
         <div v-else data-testid="empty" class="px-4 py-3">
-          <div class="flex items-start gap-2">
+          <div class="flex items-center gap-2">
             <p class="min-w-0 flex-1">Aucune séance pour l'instant.</p>
-            <span :class="PILL" data-testid="pill-bundle">Pas encore</span>
+            <span
+              v-if="bundlePill"
+              :class="[PILL, PILL_TONE[bundlePill.tone]]"
+              data-testid="pill-bundle"
+              >{{ bundlePill.text }}</span
+            >
           </div>
           <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>Sur l'ordinateur, lancer <code>pnpm compile</code>.</li>
@@ -205,50 +247,65 @@ async function onPick(e: Event) {
             <li>Ici, « Importer les séances », ou depuis Fichiers : Partager, Sport Studio.</li>
           </ol>
         </div>
-        <button
-          v-if="supported"
-          type="button"
-          :class="[ROW, syncReady && 'bg-primary text-primary-foreground hover:bg-primary/90']"
+        <div data-testid="journal-state" class="px-4 py-3">
+          <div class="flex items-center gap-2">
+            <p class="min-w-0 flex-1 text-lg font-semibold">Journal</p>
+            <span
+              v-if="journalPill"
+              :class="[PILL, PILL_TONE[journalPill.tone]]"
+              data-testid="pill-export"
+              >{{ journalPill.text }}</span
+            >
+          </div>
+          <p data-testid="export-fact">{{ exportDate }}</p>
+          <p class="text-sm text-muted-foreground">
+            {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }}
+          </p>
+        </div>
+      </div>
+
+      <div v-if="supported" class="flex flex-col gap-1">
+        <Button
+          :size="syncReady ? 'primary-action' : 'xl'"
+          :variant="syncReady ? 'default' : 'outline'"
           :disabled="busy"
           data-testid="sync"
           @click="sync"
         >
-          <span class="min-w-0 flex-1">
-            <span class="block font-semibold">{{
-              busy ? "Synchronisation…" : "Synchroniser"
-            }}</span>
-            <span class="block text-sm" :class="syncReady ? '' : 'text-muted-foreground'">{{
-              folder ? `Dossier ${folder.name}` : "Choisir une fois le dossier SportStudio"
-            }}</span>
-          </span>
-          <span :class="PILL" data-testid="pill-sync">{{ syncPill }}</span>
-          <FolderSync class="size-5 shrink-0" aria-hidden="true" />
-        </button>
-        <!-- Déjà des séances (ou un fichier à confirmer) : l'import est une rangée de la carte. -->
-        <button
-          v-if="!plainImport"
-          type="button"
-          :class="ROW"
-          :disabled="store.importing"
-          data-testid="import"
-          @click="input?.click()"
-        >
-          <span class="min-w-0 flex-1">{{
-            store.importing ? "Import en cours…" : "Importer les séances"
-          }}</span>
-          <FolderInput class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-        <button type="button" :class="ROW" data-testid="export" @click="exportJournal">
-          <span class="min-w-0 flex-1">
-            <span class="block">Exporter le journal</span>
-            <span class="block text-sm text-muted-foreground" data-testid="export-fact">
-              {{ store.journal.length }} {{ store.journal.length > 1 ? "entrées" : "entrée" }} ·
-              {{ lastExportText }}
-            </span>
-          </span>
-          <span :class="PILL" data-testid="pill-export">{{ exportPill }}</span>
-          <Share class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
+          <component :is="synced ? Check : FolderSync" class="size-5" aria-hidden="true" />
+          {{ busy ? "Synchronisation…" : synced ? "Synchronisé" : "Synchroniser" }}
+        </Button>
+        <p class="text-center text-sm text-muted-foreground" data-testid="sync-folder">
+          {{ folder ? `Dossier ${folder.name}` : "Choisir une fois le dossier SportStudio" }}
+        </p>
+      </div>
+      <p v-if="syncMessage" :role="syncFailed ? 'alert' : 'status'" data-testid="sync-message">
+        {{ syncMessage }}
+      </p>
+      <Button size="xl" variant="outline" data-testid="export" @click="exportJournal">
+        <Share class="size-5" aria-hidden="true" />
+        Exporter le journal
+      </Button>
+      <p v-if="exported !== null" role="status" data-testid="exported">
+        Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}){{
+          exportedTo ? ` ${exportedTo}` : ""
+        }}.
+      </p>
+      <p v-if="exportError" role="alert">{{ exportError }}</p>
+      <!-- Sans accès aux dossiers, l'import à la main est le seul chemin : il reste visible. -->
+      <Button
+        v-if="!plainImport && !supported"
+        size="xl"
+        variant="outline"
+        :disabled="store.importing"
+        data-testid="import"
+        @click="input?.click()"
+      >
+        <FolderInput class="size-5" aria-hidden="true" />
+        {{ store.importing ? "Import en cours…" : "Importer les séances" }}
+      </Button>
+
+      <div :class="CARD">
         <details class="group" data-testid="data-more">
           <summary :class="[ROW, 'list-none [&::-webkit-details-marker]:hidden']">
             <span class="min-w-0 flex-1">Détails</span>
@@ -262,6 +319,19 @@ async function onPick(e: Event) {
               Séances compilées le {{ fmt(current.compiledAt) }}. Le journal ne vit que sur ce
               téléphone.
             </p>
+            <button
+              v-if="!plainImport && supported"
+              type="button"
+              :class="ROW"
+              :disabled="store.importing"
+              data-testid="import"
+              @click="input?.click()"
+            >
+              <span class="min-w-0 flex-1">{{
+                store.importing ? "Import en cours…" : "Importer les séances"
+              }}</span>
+              <FolderInput class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
             <button type="button" :class="ROW" data-testid="copy" @click="copyLines">
               <span class="min-w-0 flex-1">Copier pour le tableau</span>
               <Copy class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -279,9 +349,6 @@ async function onPick(e: Event) {
           </div>
         </details>
       </div>
-      <p v-if="syncMessage" :role="syncFailed ? 'alert' : 'status'" data-testid="sync-message">
-        {{ syncMessage }}
-      </p>
       <!-- Rien encore : c'est le seul geste utile, donc le bouton plein de l'écran. -->
       <Button
         v-if="plainImport"
@@ -302,12 +369,6 @@ async function onPick(e: Event) {
       />
       <p v-if="copied" role="status">Copié</p>
       <p v-if="copyFailed" role="alert">Copie impossible.</p>
-      <p v-if="exported !== null" role="status" data-testid="exported">
-        Journal exporté ({{ exported }} {{ exported > 1 ? "entrées" : "entrée" }}){{
-          exportedTo ? ` ${exportedTo}` : ""
-        }}.
-      </p>
-      <p v-if="exportError" role="alert">{{ exportError }}</p>
     </template>
   </section>
 </template>

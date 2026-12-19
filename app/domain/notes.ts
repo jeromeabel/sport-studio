@@ -1,4 +1,5 @@
 import type { Bundle } from "./bundle.ts";
+import { targetTitle } from "./kit.ts";
 import { isLive, type JournalEntry } from "./journal.ts";
 
 export interface NoteRow {
@@ -13,7 +14,7 @@ export interface NoteRow {
 
 /** Toutes les notes non vides du journal, de la plus récente à la plus ancienne. */
 export function allNotes(bundle: Bundle | null, entries: readonly JournalEntry[]): NoteRow[] {
-  const seanceTitle = (slug: string) => bundle?.seances.find((s) => s.slug === slug)?.title ?? slug;
+  const seanceTitle = (slug: string) => targetTitle(bundle, slug);
   const exoName = (slug: string | undefined, label: string) =>
     (slug && bundle?.exos.find((x) => x.slug === slug)?.name) || label;
 

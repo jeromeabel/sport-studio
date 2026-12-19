@@ -5,7 +5,7 @@ import ActivitySheet from "@/components/ActivitySheet.vue";
 import { Button } from "@/components/ui/button";
 import { computed, ref, watch, type Component } from "vue";
 import { Plus } from "@lucide/vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { cardSession, dayCard } from "../../domain/day-card";
 import { activityEntry } from "../../domain/gestures";
 import { dayHeading } from "../../domain/home";
@@ -13,6 +13,7 @@ import { effectiveItems, dayOf, principalItem, programmeWeek, weekAt } from "../
 import type { Activity } from "../../domain/schema";
 import {
   activityFromLabel,
+  flatChoices,
   lastDuration,
   otherChoices,
   type Choice,
@@ -24,6 +25,8 @@ import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
 const router = useRouter();
+const route = useRoute();
+const extra = computed(() => route.query.ajout === "1");
 const { favorites } = useFavorites();
 /** Jour vu (`?date=`, défaut aujourd'hui) ; un jour à venir ne reçoit pas d'activité. */
 const { date, mode, back } = useViewedDate();
@@ -54,7 +57,7 @@ const mainActivity = computed(() => {
   return main && !("seance" in main) ? main : undefined;
 });
 
-/** Élément prévu au jour vu, celui que « autre chose » remplace (séance, ou activité non faite). */
+/** Élément prévu au jour vu, celui que la page remplace (séance, ou activité non faite). */
 const planned = computed<
   | { kind: "seance"; slug: string; title: string; minutes?: number | undefined }
   | { kind: "activity"; activity: Activity; label: string }
@@ -64,11 +67,11 @@ const planned = computed<
   if (!store.bundle || !c) return undefined;
   const main = mainActivity.value;
   if (main) {
-    return c.state === "planned"
+    return c.state === "planned" || c.state === "dropped"
       ? { kind: "activity", activity: main.activity, label: main.label }
       : undefined;
   }
-  // Retirée ou arrêtée : « Autre chose » reste possible, le choix prend sa place.
+  // Retirée ou arrêtée : un autre choix reste possible, le choix prend sa place.
   const replaceable = c.state === "planned" || c.state === "dropped" || c.state === "stopped";
   if (!replaceable || c.subject.kind !== "seance") return undefined;
   // Déjà remplacée (imprévu `replaced`) : on remplace toujours la séance d'origine.
@@ -81,8 +84,6 @@ const planned = computed<
     store.bundle.seances.find((s) => s.slug === slug)?.minutes ?? lastSeanceMinutes(slug);
   return { kind: "seance", slug, title, minutes };
 });
-/** Jour d'activité principale (faite ou non) : deux sections, « Ajouter » et « Remplacer … ». */
-const activityDay = computed(() => mainActivity.value !== undefined);
 const replacesKey = computed(() => {
   const p = planned.value;
   return p === undefined ? undefined : p.kind === "seance" ? p.slug : p.activity;
@@ -102,73 +103,39 @@ function lastSeanceMinutes(slug: string): number | undefined {
   return last?.kind === "seance" ? Math.max(1, Math.round(last.durationSec / 60)) : undefined;
 }
 
-type Lists = { shorter: Choice[]; recent: Choice[]; all: Choice[] };
-const noLists: Lists = { shorter: [], recent: [], all: [] };
+/** Élément remplacé par le choix ; `?ajout=1` (« Ajouter ») : rien, le choix vient en plus. */
+const replaces = computed(() => (extra.value ? undefined : replacesKey.value));
 
-function listsFor(seancesOnly: boolean, withoutActivity?: Activity): Lists {
-  if (!store.bundle) return noLists;
-  const all = otherChoices({
-    bundle: store.bundle,
-    entries: store.journal,
-    favorites: favorites.value,
-    onlyFavorites: false,
-    ...(planned.value?.kind === "seance" && { planned: planned.value.slug }),
-  });
-  const keep = (list: Choice[]) =>
-    list.filter(
-      (c) =>
-        (!seancesOnly || c.kind === "seance") &&
-        (withoutActivity === undefined || c.kind === "seance" || c.activity !== withoutActivity),
-    );
-  return { shorter: keep(all.shorter), recent: keep(all.recent), all: keep(all.all) };
-}
+/** Jour à venir sans élément à remplacer : rien à proposer. */
+const nothing = computed(() => mode.value === "future" && replaces.value === undefined);
 
-type Group = { id: string; title: string | null; replaces: string | undefined; lists: Lists };
-/** Sections du jour vu : une seule sans titre un jour de séance, deux un jour d'activité. */
-const groups = computed<Group[]>(() => {
-  if (!activityDay.value) {
-    // Jour à venir : seulement des séances, et seulement à la place d'une séance prévue.
-    const future = mode.value === "future";
-    return [
-      {
-        id: "main",
-        title: null,
-        replaces: replacesKey.value,
-        lists: future && !planned.value ? noLists : listsFor(future),
-      },
-    ];
-  }
-  const out: Group[] = [];
-  if (mode.value !== "future")
-    out.push({ id: "add", title: "Ajouter", replaces: undefined, lists: listsFor(false) });
+/** Une seule liste ; un jour à venir, seulement des séances. */
+const choices = computed<Choice[]>(() => {
+  const b = store.bundle;
+  if (!b || nothing.value) return [];
   const p = planned.value;
-  if (p?.kind === "activity")
-    out.push({
-      id: "replace",
-      title: `Remplacer ${p.label}`,
-      replaces: p.activity,
-      lists: listsFor(mode.value === "future", p.activity),
-    });
-  return out;
+  return flatChoices(
+    otherChoices({
+      bundle: b,
+      entries: store.journal,
+      favorites: favorites.value,
+      onlyFavorites: false,
+      ...(p?.kind === "seance" && { planned: p.slug }),
+    }),
+  ).filter(
+    (c) =>
+      c.kind === "seance" ||
+      (mode.value !== "future" && !(p?.kind === "activity" && c.activity === p.activity)),
+  );
 });
-
-/** Aucune liste à montrer (rien à proposer). */
-const empty = computed(() =>
-  groups.value.every(
-    (g) => g.lists.shorter.length + g.lists.recent.length + g.lists.all.length === 0,
-  ),
-);
-
-/** Jour à venir sans élément principal : rien à remplacer, rien à proposer. */
-const nothing = computed(() => mode.value === "future" && !planned.value && !activityDay.value);
 
 const context = computed(() => {
   const p = planned.value;
-  return p?.kind === "seance"
-    ? `${dayHeading(date.value, store.today)}, remplace ${p.title}${
-        p.minutes !== undefined ? ` (${p.minutes} min)` : ""
-      }`
-    : null;
+  const day = dayHeading(date.value, store.today);
+  if (extra.value) return `${day}, en plus`;
+  if (!p) return null;
+  if (p.kind === "activity") return `${day}, remplace ${p.label}`;
+  return `${day}, remplace ${p.title}${p.minutes !== undefined ? ` (${p.minutes} min)` : ""}`;
 });
 
 const titleOf = (c: Choice): string => (c.kind === "seance" ? c.title : c.label);
@@ -201,20 +168,22 @@ const sheetOpen = computed({
 const freeLabel = ref("");
 const adding = ref(false);
 
-function pick(c: Choice, replaces: string | undefined): void {
+function pick(c: Choice): void {
   if (c.kind === "seance") {
     void router.push({
       name: "seance",
       params: { slug: c.slug },
       query: {
         ...(mode.value !== "today" && { date: date.value }),
-        ...(replaces !== undefined ? { replaces } : mode.value === "past" && { autre: "1" }),
+        ...(replaces.value !== undefined
+          ? { replaces: replaces.value }
+          : mode.value === "past" && { autre: "1" }),
       },
     });
     return;
   }
   sheet.value = {
-    ...(replaces !== undefined && { replaces }),
+    ...(replaces.value !== undefined && { replaces: replaces.value }),
     label: c.label,
     icon: iconOf(c),
     ...(c.activity !== undefined && { activity: c.activity }),
@@ -236,8 +205,7 @@ function startFree(): void {
   }
   const activity = activityFromLabel(label);
   sheet.value = {
-    // La saisie libre s'ajoute ; un jour de séance, elle remplace la séance prévue.
-    ...(!activityDay.value && replacesKey.value !== undefined && { replaces: replacesKey.value }),
+    ...(replaces.value !== undefined && { replaces: replaces.value }),
     label,
     icon: activityIcon(activity),
     ...(activity !== undefined && { activity }),
@@ -264,64 +232,31 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Autre chose" :sub="context || undefined" />
+    <ViewHeader :title="extra ? 'Ajouter' : 'Autre séance'" :sub="context || undefined" />
 
     <p v-if="nothing" data-testid="nothing" class="text-muted-foreground">
       Rien à remplacer ce jour-là.
     </p>
 
     <template v-else>
-      <component
-        :is="group.title === null ? 'div' : 'section'"
-        v-for="group in groups"
-        :key="group.id"
-        :class="group.title === null ? 'contents' : 'flex flex-col gap-3'"
-      >
-        <h2 v-if="group.title !== null" class="text-lg font-semibold">{{ group.title }}</h2>
-        <template
-          v-for="section in [
-            { id: 'shorter', title: 'Plus court', list: group.lists.shorter },
-            { id: 'recent', title: 'Récents et favoris', list: group.lists.recent },
-            { id: 'all', title: 'Tout', list: group.lists.all },
-          ]"
-          :key="section.id"
-        >
-          <section
-            v-if="section.list.length > 0"
-            :data-testid="
-              group.title === null ? `section-${section.id}` : `section-${group.id}-${section.id}`
-            "
-            class="flex flex-col gap-2"
+      <ul v-if="choices.length > 0" data-testid="choices" class="flex flex-col gap-2">
+        <li v-for="c in choices" :key="c.kind === 'seance' ? `s:${c.slug}` : `a:${c.label}`">
+          <button
+            type="button"
+            data-testid="choice"
+            class="hover-tint flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-left"
+            @click="pick(c)"
           >
-            <component :is="group.title === null ? 'h2' : 'h3'" class="section-label">{{
-              section.title
-            }}</component>
-            <ul class="grid grid-cols-3 gap-2">
-              <li
-                v-for="c in section.list"
-                :key="c.kind === 'seance' ? `s:${c.slug}` : `a:${c.label}`"
-              >
-                <button
-                  type="button"
-                  data-testid="choice"
-                  class="hover-tint cursor-pointer flex h-full min-h-24 w-full flex-col items-center gap-1 rounded-2xl bg-surface p-2 text-center"
-                  @click="pick(c, group.replaces)"
-                >
-                  <span
-                    class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface-2"
-                  >
-                    <component :is="iconOf(c)" class="size-6" aria-hidden="true" />
-                  </span>
-                  <span class="line-clamp-2 text-base font-semibold">{{ titleOf(c) }}</span>
-                  <span v-if="subOf(c)" class="text-sm text-muted-foreground">{{ subOf(c) }}</span>
-                </button>
-              </li>
-            </ul>
-          </section>
-        </template>
-      </component>
+            <component :is="iconOf(c)" class="size-6 shrink-0" aria-hidden="true" />
+            <span class="min-w-0 flex-1 text-base font-semibold">{{ titleOf(c) }}</span>
+            <span v-if="subOf(c)" class="shrink-0 text-sm text-muted-foreground">{{
+              subOf(c)
+            }}</span>
+          </button>
+        </li>
+      </ul>
 
-      <p v-if="empty" data-testid="no-choice" class="text-muted-foreground">Rien à proposer.</p>
+      <p v-else data-testid="no-choice" class="text-muted-foreground">Rien à proposer.</p>
 
       <div v-if="mode !== 'future'" class="flex flex-col gap-2">
         <Button v-if="!adding" type="button" variant="outline" size="xl" @click="adding = true">

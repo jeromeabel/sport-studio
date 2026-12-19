@@ -15,10 +15,10 @@ async function show(path: string) {
 }
 
 describe("BottomNav", () => {
-  test("quatre onglets : Accueil, Séances, Suivi, Paramètres, chacun avec icône et libellé", async () => {
+  test("quatre onglets : Accueil, Séances, Progrès, Paramètres, chacun avec icône et libellé", async () => {
     const { w } = await show("/");
     const tabs = w.findAll("a");
-    expect(tabs.map((a) => a.text())).toEqual(["Accueil", "Séances", "Suivi", "Paramètres"]);
+    expect(tabs.map((a) => a.text())).toEqual(["Accueil", "Séances", "Progrès", "Paramètres"]);
     expect(tabs.map((a) => a.attributes("href"))).toEqual([
       "/",
       "/exercices",

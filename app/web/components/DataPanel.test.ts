@@ -68,19 +68,21 @@ describe("DataPanel", () => {
     expect(w.get("[data-kind=error]").text()).toContain("Import refusé");
   });
 
-  test("pastilles d'état : « Pas encore » sans séances, « À jour » une fois importées", async () => {
+  test("pastilles d'état : « Pas encore » sans séances, la date seule une fois importées", async () => {
     const { w } = await mountView();
     expect(w.get("[data-testid=pill-bundle]").text()).toBe("Pas encore");
-    expect(w.get("[data-testid=pill-export]").text()).toBe("Pas encore");
+    expect(w.find("[data-testid=pill-export]").exists()).toBe(false);
     await pick(w, fileOf(validZip()), "[role=status]");
-    expect(w.get("[data-testid=pill-bundle]").text()).toBe("À jour");
+    // Sans dossier, rien à comparer : la date d'import suffit.
+    expect(w.find("[data-testid=pill-bundle]").exists()).toBe(false);
+    expect(w.get("[data-testid=current-bundle]").text()).toContain("Importées le");
   });
 
   test("import valide : journal conservé, séances affichées", async () => {
     const { w } = await mountView();
     await pick(w, fileOf(validZip()), "[role=status]");
     expect(w.get("[role=status]").text()).toContain("Journal conservé.");
-    expect(w.get("[role=status]").text()).toContain("semaine 2/4");
+    expect(w.text()).not.toContain("Voir la semaine");
     expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
   });
 
@@ -268,12 +270,17 @@ describe("Données : synchroniser", () => {
     syncDeps.picker = () => async () => dir;
     const { w, store } = await mountView();
     await store.addEntry(activity);
-    expect(w.get("[data-testid=sync]").text()).toContain("Choisir une fois le dossier");
+    expect(w.get("[data-testid=sync-folder]").text()).toContain("Choisir une fois le dossier");
     await w.get("[data-testid=sync]").trigger("click");
     await vi.waitFor(() => expect(w.find("[data-testid=sync-message]").exists()).toBe(true));
     expect(w.get("[data-testid=sync-message]").text()).toContain("Nouvelles séances importées");
     expect(written).toEqual(["journal-2026-11-10.json"]);
-    expect(w.get("[data-testid=sync]").text()).toContain("Dossier SportStudio");
+    expect(w.get("[data-testid=sync-folder]").text()).toBe("Dossier SportStudio");
+    expect(w.get("[data-testid=sync]").text()).toBe("Synchronisé");
+    expect(w.get("[data-testid=pill-bundle]").text()).toBe("À jour");
+    expect(w.get("[data-testid=export-fact]").text()).toContain("Envoyé le");
+    expect(w.get("[data-testid=pill-export]").text()).toBe("À jour");
+    expect(w.get("[data-testid=data-more]").find("[data-testid=import]").exists()).toBe(true);
     // Dossier connu : exporter y écrit aussi, sans téléchargement.
     const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click");
     await w.get("[data-testid=export]").trigger("click");
@@ -284,7 +291,7 @@ describe("Données : synchroniser", () => {
     clicked.mockRestore();
     await w.get("[data-testid=forget-folder]").trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=sync]").text()).toContain("Choisir une fois");
+    expect(w.get("[data-testid=sync-folder]").text()).toContain("Choisir une fois");
   });
 });
 
@@ -332,10 +339,12 @@ describe("Données : journal", () => {
     URL.revokeObjectURL = () => undefined;
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const w = await setup([seance("s1", "2026-11-24")]);
-    expect(w.get("[data-testid=export-fact]").text()).toContain("jamais exporté");
+    expect(w.get("[data-testid=export-fact]").text()).toBe("Jamais envoyé");
+    expect(w.get("[data-testid=pill-export]").text()).toBe("1 à envoyer");
     await w.get("[data-testid=export]").trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=export-fact]").text()).toContain("dernier export le 26/11");
+    expect(w.get("[data-testid=export-fact]").text()).toMatch(/^Envoyé le \d\d\/\d\d à/);
+    expect(w.get("[data-testid=pill-export]").text()).toBe("À jour");
   });
 
   test("un seul bouton plein dans chaque état (vide, fichier reçu, fichier présent → zéro)", async () => {

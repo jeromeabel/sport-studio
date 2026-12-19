@@ -265,7 +265,7 @@ export function retoursHtml(
     const figures = q.images
       .map((i, n) => {
         const src = esc(images.get(i.src) ?? "");
-        const open = `<a href="${src}" target="_blank">agrandir</a>`;
+        const open = `<button type="button" class="open">agrandir</button>`;
         return `<figure><div class="shot" data-img="${n}"><img alt="${esc(i.label ?? "")}" src="${src}" draggable="false"></div><figcaption>${i.label ? `${esc(i.label)} · ` : ""}${open}</figcaption></figure>`;
       })
       .join("");
@@ -333,6 +333,7 @@ textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid #857d75;
 body.todo article.done,body.todo .group{display:none}
 .shot{position:relative;cursor:crosshair;user-select:none;touch-action:none}
 .shot img{max-height:560px}
+.open{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 .mark{position:absolute;border:3px solid #f0a262;border-radius:4px;background:#f0a26222;pointer-events:none}
 .mark span{position:absolute;top:-3px;left:-3px;background:#f0a262;color:#191511;font:700 13px/1 system-ui;padding:3px 6px;border-radius:4px 0 4px 0}
 .hint{margin:0;font-size:14px;color:#c3bab0}
@@ -396,6 +397,10 @@ document.addEventListener("click",e=>{const b=e.target.closest(".options button,
   if(g.classList.contains("stances")||b.closest("article").dataset.multiple!=="true")for(const x of $$("button",g))x.setAttribute("aria-pressed","false");
   b.setAttribute("aria-pressed",String(!on));changed()});
 document.addEventListener("input",e=>{if(e.target.closest(".marks"))return;changed()});
+// Un navigateur refuse d'ouvrir une adresse « data: » dans un onglet : passer par un blob.
+document.addEventListener("click",async e=>{const b=e.target.closest(".open");if(!b)return;
+  const t=open("","_blank"),bl=await(await fetch($("img",b.closest("figure")).src)).blob();
+  if(t)t.location.href=URL.createObjectURL(bl)});
 let drag=null;
 document.addEventListener("pointerdown",e=>{const s=e.target.closest(".shot");if(!s||e.button!==0)return;e.preventDefault();
   const box=$("img",s).getBoundingClientRect(),p=ev=>({x:Math.min(100,Math.max(0,(ev.clientX-box.left)/box.width*100)),y:Math.min(100,Math.max(0,(ev.clientY-box.top)/box.height*100))});

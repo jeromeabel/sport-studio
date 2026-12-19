@@ -112,7 +112,7 @@ describe("dayCard", () => {
     expect(c.subject.title).toBe("Renfo");
     expect(cardSummary(c)).toBe("35 min · 9 exercices · matelas");
     // Carte illustrée (lot 14a) : « durée · matériel ».
-    expect(cardSummary(c, "today", true)).toBe("35 min · matelas");
+    expect(cardSummary(c, "today", true)).toBe("matelas");
   });
 
   test("singulier et segments vides omis", () => {
@@ -193,7 +193,7 @@ describe("dayCard", () => {
       state: { stepIndex: 3, finished: false },
     };
     expect(cardSummary(card([stopped], { session }), "today", true)).toBe("Exercice 4 sur 9");
-    expect(cardSummary(card([stopped]), "today", true)).toBe("12 min");
+    expect(cardSummary(card([stopped]), "today", true)).toBe("");
     const done = seanceEntry({
       steps: steps(9).map((s, i) => ({
         id: s.id,
@@ -201,7 +201,7 @@ describe("dayCard", () => {
         state: i < 4 ? "done" : "skipped",
       })),
     });
-    expect(cardSummary(card([done]), "today", true)).toBe("32 min");
+    expect(cardSummary(card([done]), "today", true)).toBe("");
     expect(cardSummary(card([done]))).toBe("Faite · 32 min · 4 exercices sur 9");
     const replaced: DayCard = {
       state: "done",
@@ -211,7 +211,7 @@ describe("dayCard", () => {
       declared: false,
       replaces: { slug: "renfo", title: "Renfo" },
     };
-    expect(cardSummary(replaced, "today", true)).toBe("40 min");
+    expect(cardSummary(replaced, "today", true)).toBe("");
     expect(cardSummary(replaced)).toBe("Fait · 40 min · remplace Renfo");
     expect(cardReplaces(replaced)).toBe("Renfo");
     expect(cardReplaces({ state: "empty" })).toBeNull();
@@ -287,7 +287,7 @@ describe("dayCard", () => {
     expect(m).toMatchObject({ state: "moved", to: MAR });
     expect(cardSummary(m)).toBe("Mise à mardi");
     // Carte : l'état est dans `cardStatus`, le résumé garde le reste.
-    expect(cardSummary(d, "today", true)).toBe("35 min · matelas");
+    expect(cardSummary(d, "today", true)).toBe("matelas");
     expect(cardSummary(m, "today", true)).toBe("À mardi");
   });
 

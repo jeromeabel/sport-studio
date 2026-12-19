@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SeanceFact } from "../../domain/seance-facts";
 
-/** Tuiles de faits d'une séance (durée, exercices, matériel) : valeur en gras, libellé dessous. */
+/** Tuiles de faits d'une séance (durée, exercices, matériel) : libellé, puis valeur en gras. */
 defineProps<{ facts: SeanceFact[] }>();
 </script>
 
@@ -17,7 +17,7 @@ defineProps<{ facts: SeanceFact[] }>();
       v-for="f in facts"
       :key="f.id"
       :data-testid="`fact-${f.id}`"
-      class="flex min-w-0 flex-col-reverse gap-0.5 rounded-xl bg-surface p-3"
+      class="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface p-3"
     >
       <dt class="section-label">
         {{ f.label }}

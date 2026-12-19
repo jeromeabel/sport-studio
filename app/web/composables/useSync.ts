@@ -1,16 +1,20 @@
 import { ref, shallowRef } from "vue";
 import { allowed, canSync, pickFolder, syncFolder, syncText, type SyncDir } from "../sync";
 import { appDeps, useAppStore } from "../stores/app";
+import { useLastExport } from "./useLastExport";
 
 /** État partagé : la vérification à l'ouverture et l'écran Paramètres parlent du même dossier. */
 const folder = shallowRef<SyncDir | null>(null);
 const message = ref<string | null>(null);
 const failed = ref(false);
 const busy = ref(false);
+/** Les séances du téléphone ont été comparées à celles du dossier, et elles sont les mêmes. */
+const checked = ref(false);
 
 /** Synchroniser avec le dossier du téléphone (lot 15). */
 export function useSync() {
   const store = useAppStore();
+  const lastExportAt = useLastExport();
 
   async function restore(): Promise<void> {
     if (!canSync()) return;
@@ -26,20 +30,24 @@ export function useSync() {
     if (!dir || busy.value) return;
     busy.value = true;
     failed.value = false;
+    checked.value = false;
     try {
       if (!(await allowed(dir, ask))) {
         if (ask) message.value = "Accès au dossier refusé.";
         return;
       }
+      const now = new Date().toISOString();
       const r = await syncFolder(dir, {
         compiledAt: store.bundle?.manifest.compiledAt ?? null,
         journal: await store.exportEntries(),
         today: store.today,
-        now: new Date().toISOString(),
+        now,
         importFile: store.importFile,
       });
       message.value = syncText(r);
       failed.value = r.imported?.ok === false;
+      checked.value = !failed.value;
+      if (r.exported > 0) lastExportAt.value = now;
     } catch {
       // Sans geste, un échec se tait : importer et exporter restent là.
       if (ask) {
@@ -75,6 +83,7 @@ export function useSync() {
   async function forget(): Promise<void> {
     folder.value = null;
     message.value = null;
+    checked.value = false;
     await appDeps.db.folder.clear();
   }
 
@@ -84,5 +93,16 @@ export function useSync() {
     if (folder.value && !store.session) await run(false);
   }
 
-  return { supported: canSync(), folder, message, failed, busy, sync, forget, auto, restore };
+  return {
+    supported: canSync(),
+    folder,
+    message,
+    failed,
+    busy,
+    checked,
+    sync,
+    forget,
+    auto,
+    restore,
+  };
 }

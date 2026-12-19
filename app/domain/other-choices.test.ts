@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Bundle } from "./bundle";
 import type { JournalEntry } from "./journal";
-import { activityFromLabel, lastDuration, otherChoices, type Choice } from "./other-choices";
+import {
+  activityFromLabel,
+  flatChoices,
+  lastDuration,
+  otherChoices,
+  type Choice,
+} from "./other-choices";
 
 const seance = (slug: string, extra: Partial<Bundle["seances"][number]> = {}) => ({
   slug,
@@ -206,5 +212,19 @@ describe("lastDuration", () => {
   it("séance récente absente du bundle : ignorée", () => {
     const r = otherChoices({ ...base, entries: [sea("2026-11-04", "disparue")] });
     expect(r.recent).toEqual([]);
+  });
+});
+
+describe("flatChoices", () => {
+  it("une seule liste, sans doublon : la première place l'emporte", () => {
+    const a = (label: string): Choice => ({ kind: "activity", label });
+    const s = (slug: string): Choice => ({ kind: "seance", slug, title: slug, favorite: false });
+    expect(
+      flatChoices({
+        shorter: [s("court")],
+        recent: [a("Vélo"), s("etire")],
+        all: [s("autre"), s("court"), s("etire"), a("Marche"), a("Vélo")],
+      }),
+    ).toEqual([s("court"), a("Vélo"), s("etire"), s("autre"), a("Marche")]);
   });
 });

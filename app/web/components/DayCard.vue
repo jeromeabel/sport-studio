@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { ArrowLeftRight, Check, NotebookPen, Play } from "@lucide/vue";
+import { computed, type Component } from "vue";
+import { ArrowRight, Check, Circle, NotebookPen, Pencil, Play, Plus } from "@lucide/vue";
 import {
+  cardMinutes,
   cardReplaces,
   cardStatus,
   cardSummary,
   type DayCard,
+  freeTitle,
   type DayMode,
 } from "../../domain/day-card";
 import { activityCover, activityFrame, cardFrame, FREE_DAY, seanceCover } from "../lib/covers";
@@ -15,6 +17,7 @@ import { Button } from "@/components/ui/button";
 /** `secondary` : une autre séance tourne, son « Reprendre » garde le seul bouton plein. */
 const props = defineProps<{
   card: DayCard;
+  date: string;
   mode: DayMode;
   secondary?: boolean;
   /** Carte `done` : il reste un choix dans la feuille « Modifier » (reporter, défaire). */
@@ -25,7 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   start: [];
   resume: [];
-  /** « Modifier la séance » : ouvre la feuille des choix (reporter, changer, retirer, remettre). */
+  /** « Modifier » : ouvre la feuille des choix (reporter, changer, retirer, remettre). */
   modify: [];
   view: [];
   other: [];
@@ -62,9 +65,10 @@ const overline = computed(() => (isActivity.value ? "Activité du jour" : "Séan
 /** Fait, pas fait, arrêtée… : à côté du surtitre, jamais dans le résumé. */
 const status = computed(() => cardStatus(props.card, props.mode));
 const summary = computed(() => cardSummary(props.card, props.mode, true));
+const minutes = computed(() => cardMinutes(props.card));
 /** Titre de l'élément remplacé, sur sa propre ligne sous le résumé. */
 const replaced = computed(() => cardReplaces(props.card));
-/** Séance arrêtée : papier orange pastel, bord en pointillé (jour passé ou aujourd'hui). */
+/** Séance arrêtée : bord en pointillé seulement, son état se lit dans la pastille (lot 20). */
 const stoppedCard = computed(() => props.card.state === "stopped");
 const inverted = computed(() => props.card.state === "done");
 /** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
@@ -87,22 +91,25 @@ type Main = {
   label: string;
   event: "start" | "resume" | "declare" | "doneActivity";
   plain?: boolean;
-  play?: boolean;
+  icon: Component;
+  /** Flèche seule, en contour : elle ouvre la fiche, qui porte « Commencer ». */
+  iconOnly?: boolean;
 };
 const main = computed<Main | null>(() => {
   const { state } = props.card;
   if (state === "planned" && isActivity.value && !isFuture.value)
-    return { label: "Fait", event: "doneActivity" };
+    return { label: "Fait", event: "doneActivity", icon: Circle };
   if (state === "planned" && canStart.value && isToday.value)
-    return { label: "Commencer", event: "start", play: true };
+    return { label: "Ouvrir la séance", event: "start", icon: ArrowRight, iconOnly: true };
   if (state === "planned" && canStart.value && isPast.value)
-    return { label: "Fait", event: "declare" };
+    return { label: "Fait", event: "declare", icon: Circle };
   if (state === "running" && isToday.value)
-    return { label: "Reprendre", event: "resume", plain: true, play: true };
+    return { label: "Reprendre", event: "resume", plain: true, icon: Play };
   if (resumeLabel.value)
-    return { label: resumeLabel.value, event: "resume", plain: true, play: true };
+    return { label: resumeLabel.value, event: "resume", plain: true, icon: Play };
   // Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue.
-  if (state === "stopped" && !isFuture.value) return { label: "Fait", event: "declare" };
+  if (state === "stopped" && !isFuture.value)
+    return { label: "Fait", event: "declare", icon: Circle };
   return null;
 });
 function onMain(): void {
@@ -114,22 +121,14 @@ function onMain(): void {
   else emit("doneActivity");
 }
 /**
- * À côté du bouton plein, un seul geste : changer d'avis. Sans bouton plein, il porte son nom.
+ * À côté du bouton principal, un seul geste : « Modifier ». Seul, il porte son nom.
  * La note n'est pas ici : elle a son bouton en haut à droite (`showNote`).
  */
-type Side = { label: string; event: "modify" | "other"; testid: string };
-const MODIFY: Side = { label: "Modifier la séance", event: "modify", testid: "card-modify" };
-const side = computed<Side | null>(() => {
+const canModify = computed(() => {
   const { state } = props.card;
-  if (state === "planned" && isActivity.value)
-    return { label: "Autre chose", event: "other", testid: "card-other" };
-  if (state === "running" || state === "empty") return null;
-  return state === "done" && !props.modifiable ? null : MODIFY;
+  if (state === "running" || state === "empty") return false;
+  return state !== "done" || props.modifiable === true;
 });
-function onSide(s: Side): void {
-  if (s.event === "modify") emit("modify");
-  else emit("other");
-}
 /**
  * Une note se pose sur un jour qui a quelque chose à raconter ; à venir, seulement si elle existe.
  * Une note déjà écrite (du jour, par « Mes notes ») reste toujours ouvrable, quel que soit l'état.
@@ -137,8 +136,8 @@ function onSide(s: Side): void {
 const showNote = computed(() => {
   if (props.note) return true;
   const { state } = props.card;
-  if (state === "empty" || state === "running") return false;
-  if (isFuture.value) return !!props.note;
+  if (state === "running" || isFuture.value) return false;
+  if (state === "empty") return true;
   return state !== "planned" || (isPast.value && !isActivity.value);
 });
 /** Encre pleine pour les petites lignes : faite, ou posées sur la couverture (le gris s'y perd). */
@@ -152,9 +151,9 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
     :data-undone="undone"
     class="relative isolate flex min-h-54 flex-col gap-3 overflow-hidden rounded-2xl border p-4"
     :class="[
-      cover || stoppedCard ? 'plate' : 'bg-surface',
+      cover ? 'plate' : 'bg-surface',
       stoppedCard
-        ? 'plate-pause border-dashed border-border-strong'
+        ? 'border-dashed border-border-strong'
         : undone || muted
           ? 'plate-off border-dashed border-border-strong'
           : 'border-border',
@@ -180,40 +179,21 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
     </div>
 
     <template v-if="card.state === 'empty'">
-      <!-- La note a sa place à part, en haut à droite ; le point dit qu'il y en a déjà une. -->
-      <button
-        v-if="note"
-        type="button"
-        data-testid="card-note"
-        class="absolute top-2 right-2 z-10 flex size-12 items-center justify-center rounded-full border border-border-strong"
-        :class="cover ? 'bg-plate' : 'bg-surface-2'"
-        @click="emit('note')"
-      >
-        <NotebookPen class="size-5" aria-hidden="true" />
-        <span
-          v-if="note"
-          data-testid="card-note-dot"
-          class="absolute top-2 right-2 size-2.5 rounded-full bg-accent"
-          aria-hidden="true"
-        />
-        <span class="sr-only">{{ note ? "Modifier la note" : "Ajouter une note" }}</span>
-      </button>
       <div :class="cover ? 'plate-outline max-w-[68%] text-balance' : ''">
-        <p class="text-xl font-bold">{{ summary }}</p>
-        <p v-if="!isPast" class="max-w-[10rem] text-sm">Profite, ou bouge comme tu veux.</p>
+        <p class="text-xl font-bold">{{ freeTitle(date, mode) }}</p>
       </div>
-      <!-- Pas de bouton plein sur un jour vide : « Autre chose » est une action secondaire. -->
       <Button
         v-if="!isFuture"
         type="button"
         variant="outline"
-        size="xl"
-        class="mt-auto self-start"
+        size="icon"
+        data-testid="card-add"
+        class="relative z-10 mt-auto size-12 self-start rounded-full"
         :class="cover ? 'bg-plate' : ''"
         @click="emit('other')"
       >
-        <ArrowLeftRight class="size-5" aria-hidden="true" />
-        Autre chose
+        <Plus class="size-5" aria-hidden="true" />
+        <span class="sr-only">Ajouter une séance ou une activité</span>
       </Button>
     </template>
     <template v-else>
@@ -254,7 +234,10 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           <component :is="icon" class="size-6" />
         </span>
         <!-- Par-dessus la couverture : un halo papier détache le texte du trait. -->
-        <div class="min-w-0 flex-1" :class="cover ? 'plate-outline max-w-[68%] text-balance' : ''">
+        <div
+          class="min-w-0 flex-1"
+          :class="cover ? ['plate-outline', isActivity ? '' : 'max-w-[68%] text-balance'] : ''"
+        >
           <button
             v-if="tappable"
             type="button"
@@ -271,6 +254,14 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
             :class="muted ? 'text-muted-foreground' : ''"
           >
             {{ title }}
+          </p>
+          <p
+            v-if="minutes !== undefined"
+            data-testid="card-minutes"
+            class="mt-1 flex h-6 w-fit items-center rounded-full border border-border-strong px-2 text-sm font-semibold text-shadow-none"
+            :class="cover ? 'bg-plate' : ''"
+          >
+            {{ minutes }} min
           </p>
           <p
             v-if="summary"
@@ -291,66 +282,79 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         </div>
       </div>
 
-      <!-- La note a sa place à part, en haut à droite ; le point dit qu'il y en a déjà une. -->
-      <button
-        v-if="showNote"
-        type="button"
-        data-testid="card-note"
-        class="absolute top-2 right-2 z-10 flex size-12 items-center justify-center rounded-full border border-border-strong"
-        :class="cover ? 'bg-plate' : 'bg-surface-2'"
-        @click="emit('note')"
-      >
-        <NotebookPen class="size-5" aria-hidden="true" />
-        <span
-          v-if="note"
-          data-testid="card-note-dot"
-          class="absolute top-2 right-2 size-2.5 rounded-full bg-accent"
-          aria-hidden="true"
-        />
-        <span class="sr-only">{{ note ? "Modifier la note" : "Ajouter une note" }}</span>
-      </button>
-
       <div
-        v-if="main || side"
+        v-if="main || canModify"
         class="pointer-events-none relative z-10 mt-auto flex items-center gap-2 *:pointer-events-auto"
       >
         <Button
-          v-if="main"
+          v-if="main?.iconOnly"
+          type="button"
+          variant="outline"
+          size="icon"
+          data-testid="card-open"
+          class="size-12 rounded-full"
+          :class="cover ? 'bg-plate' : ''"
+          @click="onMain"
+        >
+          <component :is="main.icon" class="size-5" aria-hidden="true" />
+          <span class="sr-only">{{ main.label }}</span>
+        </Button>
+        <Button
+          v-else-if="main"
           type="button"
           :variant="secondary && !main.plain ? 'outline' : 'default'"
           :size="cover ? 'xl' : 'primary-action'"
           :class="cover ? (secondary && !main.plain ? 'bg-plate' : '') : 'flex-1'"
           @click="onMain"
         >
-          <Play v-if="main.play" class="size-5" aria-hidden="true" />
+          <component :is="main.icon" class="size-5" aria-hidden="true" />
           {{ main.label }}
         </Button>
         <!-- Sans bouton plein : le geste porte son nom, à la même place. -->
         <Button
-          v-else-if="side"
+          v-else
           type="button"
           variant="outline"
           size="xl"
           :class="cover ? 'bg-plate' : ''"
-          :data-testid="side.testid"
-          v-bind="side.event === 'modify' ? { 'aria-label': side.label } : {}"
-          @click="onSide(side)"
+          data-testid="card-modify"
+          @click="emit('modify')"
         >
-          <ArrowLeftRight class="size-5" aria-hidden="true" />
-          {{ side.event === "modify" ? "Modifier" : side.label }}
+          <Pencil class="size-5" aria-hidden="true" />
+          Modifier
         </Button>
         <button
-          v-if="main && side"
+          v-if="main && canModify"
           type="button"
-          :data-testid="side.testid"
-          class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-strong"
+          data-testid="card-modify"
+          class="flex size-12 shrink-0 items-center justify-center rounded-full border border-border-strong"
           :class="cover ? 'bg-plate' : 'bg-surface-2'"
-          @click="onSide(side)"
+          @click="emit('modify')"
         >
-          <ArrowLeftRight class="size-5" aria-hidden="true" />
-          <span class="sr-only">{{ side.label }}</span>
+          <Pencil class="size-5" aria-hidden="true" />
+          <span class="sr-only">Modifier</span>
         </button>
       </div>
     </template>
+
+    <!-- La note a sa place à part, en haut à droite ; le point dit qu'il y en a déjà une. En dernier dans le
+         document : le titre et le geste du jour se lisent avant. -->
+    <button
+      v-if="showNote"
+      type="button"
+      data-testid="card-note"
+      class="absolute top-2 right-2 z-10 flex size-12 items-center justify-center rounded-full border border-border-strong"
+      :class="cover ? 'bg-plate' : 'bg-surface-2'"
+      @click="emit('note')"
+    >
+      <NotebookPen class="size-5" aria-hidden="true" />
+      <span
+        v-if="note"
+        data-testid="card-note-dot"
+        class="absolute top-2 right-2 size-2.5 rounded-full bg-accent"
+        aria-hidden="true"
+      />
+      <span class="sr-only">{{ note ? "Modifier la note" : "Ajouter une note" }}</span>
+    </button>
   </section>
 </template>

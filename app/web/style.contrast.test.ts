@@ -81,6 +81,16 @@ function lum(value: string): number {
   const [r, g, b] = linearRgb(parse(value));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+/** Contraste d'une couleur sur elle-même posée à `alpha` sur un fond (mélange en sRGB). */
+function tintRatio(color: string, bg: string, alpha: number): number {
+  const gamma = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  const [c, b] = [color, bg].map((v) => linearRgb(parse(v)).map(gamma)) as [number[], number[]];
+  const hex = c
+    .map((v, i) => Math.round((v * alpha + b[i]! * (1 - alpha)) * 255))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("");
+  return ratio(color, `#${hex}`);
+}
 function ratio(a: string, b: string): number {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
@@ -139,6 +149,14 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     for (const k of ["error", "warning", "success", "info"])
       for (const bg of surfaces)
         expect(ratio(t[`--status-${k}`]!, t[bg]!), `${k} sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it(`${label} : statut ≥ 4,5:1 sur son fond pastel (12 %)`, () => {
+    for (const k of ["error", "warning", "success", "info"])
+      for (const bg of surfaces)
+        expect(
+          tintRatio(t[`--status-${k}`]!, t[bg]!, 0.12),
+          `${k} sur son pastel, ${bg}`,
+        ).toBeGreaterThanOrEqual(4.5);
   });
   it(`${label} : articulations (--joint) ≥ 4,5:1 et teinte distincte de l'accent des muscles`, () => {
     for (const bg of surfaces)

@@ -14,6 +14,7 @@ import {
   dayOf,
   effectiveItems,
   imprevuFor,
+  itemKey,
   principalItem,
   programmeWeek,
   weekDates,
@@ -45,7 +46,7 @@ function shiftDate(date: string, days: number): string {
 }
 
 /**
- * Jours où décaler `seance` (prévue le `date`) : après `today`, même semaine, sans séance au
+ * Jours où décaler `seance` (slug, ou identifiant d'activité ; prévue le `date`) : après `today`, même semaine, sans séance au
  * programme ni séance déjà décalée vers eux ; charge dure jambes → ni veille ni lendemain d'une
  * autre charge dure (prévue, décalée ou faite au journal).
  */
@@ -81,7 +82,9 @@ export function moveTargets(a: {
   const legs = isHardLegSeance(a.bundle, a.seance, dayOf(a.date));
   return weekDates(a.date).filter((d) => {
     if (d <= a.today || d === a.date) return false;
-    if (effectiveItems(planOf(d), d, entries, a.bundle).some((i) => "seance" in i)) return false;
+    const there = effectiveItems(planOf(d), d, entries, a.bundle);
+    // Une activité ne se reporte pas sur un jour où elle est déjà prévue.
+    if (there.some((i) => "seance" in i || itemKey(i) === a.seance)) return false;
     return !legs || (!hardOn(shiftDate(d, -1)) && !hardOn(shiftDate(d, 1)));
   });
 }

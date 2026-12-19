@@ -1,7 +1,8 @@
-import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
-import { dayCell, type MarkSubject } from "../../domain/calendar";
+import { computed, ref, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import { addDays, dayCell, type MarkSubject } from "../../domain/calendar";
 import { cardSession } from "../../domain/day-card";
-import { dayOf, isDate, weekDates } from "../../domain/week";
+import { dayMonth } from "../../domain/home";
+import { dayOf, isDate, mondayOf, weekDates } from "../../domain/week";
 import type { StripDay } from "@/components/WeekStrip.vue";
 import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
@@ -38,4 +39,28 @@ export function useWeekStrip(date: MaybeRefOrGetter<string>): ComputedRef<StripD
       };
     });
   });
+}
+
+/**
+ * Bande qui se feuillette par semaine (lot 20) : glisser change la semaine montrée, jamais la page.
+ * `label` : « Semaine du … » hors de la semaine de `date`, sinon `null`.
+ */
+export function useWeekNav(date: MaybeRefOrGetter<string>) {
+  const offset = ref(0);
+  watch(
+    () => toValue(date),
+    () => (offset.value = 0),
+  );
+  const base = computed(() => {
+    const d = toValue(date);
+    return isDate(d) ? addDays(d, offset.value * 7) : d;
+  });
+  return {
+    days: useWeekStrip(base),
+    label: computed(() =>
+      offset.value === 0 ? null : `Semaine du ${dayMonth(mondayOf(base.value))}`,
+    ),
+    shift: (by: number) => (offset.value += by),
+    reset: () => (offset.value = 0),
+  };
 }

@@ -284,7 +284,7 @@ describe("DayView", () => {
   test("Pas ce jour-là un jour de la semaine 2 : l'imprévu porte la semaine 2, pas la courante", async () => {
     const { w, store } = await mountDay("2026-12-07");
     expect(store.currentWeek).toBe(1);
-    await modify(w, "Pas ce jour-là");
+    await modify(w, "Autre jour");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({
       kind: "imprevu",
@@ -320,7 +320,7 @@ describe("DayView", () => {
     expect(w.get("[data-testid=secondary]").text()).toContain("Mixte");
     expect(w.findAll("button").filter((b) => b.text() === "Fait")).toHaveLength(0);
     expect(w.find("[data-testid=pause]").exists()).toBe(false);
-    await modify(w, "Pas ce jour-là");
+    await modify(w, "Autre jour");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ date: "2026-12-03", choice: "dropped" });
     await flushPromises();
@@ -330,19 +330,19 @@ describe("DayView", () => {
     );
   });
 
-  test("jour à venir, activité prévue : « Autre chose » seul", async () => {
+  test("jour à venir, activité prévue : « Modifier » seul", async () => {
     const { w } = await mountDay("2026-12-09");
     expect(card(w).text()).toContain("Marche");
     expect(
       card(w)
         .findAll("button")
         .map((b) => b.text().trim()),
-    ).toEqual(["Autre chose"]);
+    ).toEqual(["Modifier"]);
   });
 
-  test("« Autre chose » d'un jour passé porte la date", async () => {
+  test("« Autre séance » d'un jour passé porte la date", async () => {
     const { w, router } = await mountDay("2026-11-30");
-    await modify(w, "Autre chose");
+    await modify(w, "Autre séance ou activité");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
     expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
   });
@@ -446,11 +446,10 @@ describe("DayView", () => {
     expect(w.text().split("Matériel")).toHaveLength(3);
   });
 
-  test("jour hors programme : Rien de prévu, seulement ce qui a été fait", async () => {
+  test("jour hors programme : carte vide, seulement ce qui a été fait", async () => {
     // Jeudi 26 novembre : avant le début du programme (le jeudi y porte Renfo).
     const { w } = await mountDay("2026-11-26", [velo("2026-11-26")]);
     expect(card(w).attributes("data-state")).toBe("empty");
-    expect(card(w).text()).toContain("Rien de prévu");
     expect(w.text()).not.toContain("Renfo");
     expect(w.text()).not.toContain("Mixte");
     expect(w.find("[data-testid=secondary]").exists()).toBe(false);
@@ -515,11 +514,11 @@ describe("DayView", () => {
     expect(past.find("[data-testid=daily]").exists()).toBe(false);
   });
 
-  test("jour passé : « Ajouter ce que j'ai fait en plus » mène au choix, à cette date", async () => {
+  test("jour passé : « Ajouter » mène au choix, à cette date", async () => {
     const { w, router } = await mountDay("2026-11-30");
     await w.get("[data-testid=add-extra]").trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("autre"));
-    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30" });
+    expect(router.currentRoute.value.query).toEqual({ date: "2026-11-30", ajout: "1" });
   });
 
   describe("carnet de la carte", () => {

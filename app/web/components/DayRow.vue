@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
-import { Play } from "@lucide/vue";
+import { ChevronRight } from "@lucide/vue";
 import DoneToggle from "@/components/DoneToggle.vue";
 
 /**
  * Rangée d'un élément du jour (secondaire, « chaque jour ») : icône, titre (deux lignes au plus,
  * jamais coupé), ligne de détail (`sub`, « 15 min »), lien vers la fiche si `to`.
- * `play` (lot 14b) : séance à étapes, aujourd'hui — la rangée finit par ▶ et ouvre la fiche, où
+ * `play` (lot 14b) : séance à étapes, aujourd'hui — la rangée finit par une flèche et ouvre la fiche, où
  * l'on commence ou déclare « Fait » ; une fois faite, la bascule « Fait » revient (retap pour
  * défaire). Sans `play` (activité, jour passé) : bascule « Fait » si `canToggle`.
  */
@@ -35,9 +35,9 @@ const emit = defineEmits<{ toggle: [] }>();
           sub
         }}</span>
       </div>
-      <Play
+      <ChevronRight
         v-if="play && !done"
-        data-testid="row-play"
+        data-testid="row-open"
         class="mx-2 size-6 shrink-0"
         aria-hidden="true"
       />

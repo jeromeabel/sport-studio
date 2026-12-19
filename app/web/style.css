@@ -387,6 +387,12 @@ input[type="checkbox"] {
   flex: none;
   height: 34dvh;
 }
+/* Écran bas (360×640) : plaque réduite, le milieu du lecteur ne défile pas. */
+@media (max-height: 700px) {
+  .player-plate-box {
+    height: 27dvh;
+  }
+}
 
 /* Impression (vues /imprimer/*) : A4 paysage, toujours clair, lisible en N&B.
    Échelle en pt : titre 18 · phase 11 · étape 9.5 · texte 8.5 · notes 7.5.

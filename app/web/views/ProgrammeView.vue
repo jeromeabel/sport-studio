@@ -49,9 +49,6 @@ const lineIcon = (l: WeeklyLine) =>
       <template v-if="summary">
         <p v-if="summary.goal" data-testid="objectif">{{ summary.goal }}</p>
         <p data-testid="periode" class="text-muted-foreground">{{ period }}</p>
-        <p data-testid="edit-hint" class="text-sm text-muted-foreground">
-          Se modifie à l'ordinateur.
-        </p>
         <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
           <i
             v-for="n in summary.weeks"
@@ -73,38 +70,6 @@ const lineIcon = (l: WeeklyLine) =>
         Commence le {{ shortDate(summary.start) }}
       </p>
       <p v-else class="text-lg font-semibold">Programme terminé le {{ shortDate(summary.end) }}</p>
-
-      <section v-if="summary.phase !== 'after'" class="flex flex-col gap-2">
-        <h2 class="section-label">Chaque semaine</h2>
-        <ul class="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface">
-          <li v-for="l in summary.weekly" :key="l.key" data-testid="ligne">
-            <component
-              :is="l.seance ? RouterLink : 'div'"
-              v-bind="
-                l.seance
-                  ? { to: { name: 'seance', params: { slug: l.seance }, query: { lire: '1' } } }
-                  : {}
-              "
-              class="flex min-h-14 items-center gap-3 px-4 py-2"
-              :class="{ 'hover-tint': l.seance }"
-            >
-              <component :is="lineIcon(l)" class="size-5 shrink-0" aria-hidden="true" />
-              <span class="min-w-0 flex-1">
-                <span class="block font-semibold">{{ l.label }}</span>
-                <span class="block text-sm text-muted-foreground"
-                  >{{ l.days.join(", ")
-                  }}<template v-if="l.minutes"> · {{ l.minutes }} min</template></span
-                >
-              </span>
-              <ChevronRight
-                v-if="l.seance"
-                class="size-5 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </component>
-          </li>
-        </ul>
-      </section>
 
       <section v-if="grid.length > 0" class="flex flex-col gap-2" data-testid="grille">
         <h2 class="section-label">Semaine par semaine</h2>
@@ -139,6 +104,38 @@ const lineIcon = (l: WeeklyLine) =>
             </span>
           </div>
         </div>
+      </section>
+
+      <section v-if="summary.phase !== 'after'" class="flex flex-col gap-2">
+        <h2 class="section-label">Chaque semaine</h2>
+        <ul class="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface">
+          <li v-for="l in summary.weekly" :key="l.key" data-testid="ligne">
+            <component
+              :is="l.seance ? RouterLink : 'div'"
+              v-bind="
+                l.seance
+                  ? { to: { name: 'seance', params: { slug: l.seance }, query: { lire: '1' } } }
+                  : {}
+              "
+              class="flex min-h-14 items-center gap-3 px-4 py-2"
+              :class="{ 'hover-tint': l.seance }"
+            >
+              <component :is="lineIcon(l)" class="size-5 shrink-0" aria-hidden="true" />
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold">{{ l.label }}</span>
+                <span class="block text-sm text-muted-foreground"
+                  >{{ l.days.join(", ")
+                  }}<template v-if="l.minutes"> · {{ l.minutes }} min</template></span
+                >
+              </span>
+              <ChevronRight
+                v-if="l.seance"
+                class="size-5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </component>
+          </li>
+        </ul>
       </section>
 
       <section v-if="summary.changes.length > 0" class="flex flex-col gap-2">

@@ -231,6 +231,19 @@ describe("effectiveItems", () => {
     });
   });
 
+  test("activité décalée : elle arrive au jour cible, son jour garde l'élément du programme", () => {
+    const act = imprevu({
+      date: "2026-11-25",
+      seance: "marche",
+      choice: "moved",
+      to: "2026-11-26",
+    });
+    const from = effectiveItems(mer, "2026-11-25", [act], bundleFixture);
+    const to = effectiveItems(undefined, "2026-11-26", [act], bundleFixture);
+    expect(to).toEqual([expect.objectContaining({ activity: "marche", movedFrom: "2026-11-25" })]);
+    expect(from).toEqual(mer.items);
+  });
+
   test("séance déjà faite au jour d'origine (elle-même ou remplacée) : pas ajoutée au jour cible", () => {
     const on = (e: JournalEntry) =>
       effectiveItems(undefined, "2026-11-26", [e, moved], bundleFixture);

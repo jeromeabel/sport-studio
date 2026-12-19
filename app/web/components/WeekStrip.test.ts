@@ -28,7 +28,7 @@ describe("WeekStrip", () => {
   });
 
   test("textes de marque", () => {
-    expect(w.findAll(".sr-only").map((e) => e.text())).toEqual([
+    expect(w.findAll("[data-testid^=day-] .sr-only").map((e) => e.text())).toEqual([
       "fait",
       "prévu",
       "pas ce jour-là",
@@ -76,7 +76,7 @@ describe("WeekStrip", () => {
 
   test("une marque dans la semaine : tuiles hautes, une marque par jour", () => {
     const v = mount(WeekStrip, { props: { days: [day("done", 0), day("none", 1)], selected: "" } });
-    const tiles = v.findAll("button");
+    const tiles = v.findAll("button[data-testid^=day-]");
     for (const t of tiles) expect(t.classes()).toContain("min-h-20");
     expect(v.findAll("[data-mark]")).toHaveLength(2);
   });

@@ -30,6 +30,7 @@ import {
   dayOf,
   effectiveItems,
   isItemDone,
+  itemKey,
   principalItem,
   programmeWeek,
   sameActivity,
@@ -107,7 +108,13 @@ const cardEntry = computed(() => {
   const c = card.value;
   return c.state === "done" || c.state === "stopped" ? entryById(c.entryId) : undefined;
 });
-const declared = computed(() => card.value.state === "done" && card.value.declared);
+/** « Fait » posé en un tap (séance déclarée, activité sans note ni durée) : il se défait. */
+const undoable = computed(() => {
+  const e = cardEntry.value;
+  if (card.value.state !== "done" || !e) return false;
+  if (e.kind === "seance") return e.status === "declared" && !e.note;
+  return e.kind === "activity" && !e.note && e.durationMin === undefined;
+});
 /** La carte montre-t-elle déjà la séance en cours (ou sa reprise) ? */
 const cardHoldsSession = computed(
   () =>
@@ -123,6 +130,7 @@ const items = computed(() => {
   return effectiveItems(w.plan.days[dayKey.value], props.date, store.journal, b);
 });
 const mainItem = computed(() => principalItem({ items: items.value }));
+const mainKey = computed(() => (mainItem.value ? itemKey(mainItem.value) : undefined));
 const mainSlug = computed(() =>
   mainItem.value && "seance" in mainItem.value ? mainItem.value.seance : undefined,
 );
@@ -295,10 +303,10 @@ const goSeance = (slug: string, replaces?: string) =>
   });
 const goPlayer = (slug: string) => router.push({ name: "player", params: { slug } });
 
-function onOther(): void {
-  void router.push(
-    isToday.value ? { name: "autre" } : { name: "autre", query: { date: props.date } },
-  );
+/** Page des choix : à la place de l'élément du jour, ou en plus (`add`). */
+function onOther(add = false): void {
+  const query = { ...(!isToday.value && { date: props.date }), ...(add && { ajout: "1" }) };
+  void router.push({ name: "autre", ...(Object.keys(query).length > 0 && { query }) });
 }
 
 /** « Commencer » ouvre la fiche (lot 14b) : la séance se lance de là, jamais de la carte. */
@@ -323,12 +331,12 @@ function onView(): void {
 
 const modifyOpen = ref(false);
 /**
- * Séance que la feuille « Modifier » vise : la principale du jour, ou celle qu'une activité faite
- * remplace et qui n'est pas déjà reportée.
+ * Élément que la feuille « Modifier » vise (slug de séance ou identifiant d'activité) : le
+ * principal du jour, ou la séance qu'une activité faite remplace et qui n'est pas déjà reportée.
  */
-const modifySlug = computed(() => {
+const modifyKey = computed(() => {
   const c = card.value;
-  if (c.state !== "done") return mainSlug.value;
+  if (c.state !== "done") return mainKey.value;
   const e = cardEntry.value;
   // Une activité principale remplacée ne se reporte pas : c'est un geste de séance.
   if (e?.kind !== "activity" || mainSlug.value === undefined) return undefined;
@@ -345,14 +353,14 @@ const choices = computed<ModifyChoice[]>(() => {
   const b = bundle.value;
   const { state } = card.value;
   if (!b || state === "empty" || state === "running") return [];
-  const seance = modifySlug.value;
+  const key = modifyKey.value;
   const to =
-    seance !== undefined
+    key !== undefined
       ? firstFreeDay({
           bundle: b,
           date: props.date,
           today: today.value,
-          seance,
+          seance: key,
           entries: store.journal,
         })
       : undefined;
@@ -360,17 +368,10 @@ const choices = computed<ModifyChoice[]>(() => {
     state,
     mode: mode.value,
     today: today.value,
-    seance: seance !== undefined,
+    target: key !== undefined,
     ...(to !== undefined && { moveTo: to }),
-    // Aujourd'hui, une déclaration se défait par le bandeau « Annuler » ou sa rangée.
-    declared: declared.value && !isToday.value,
+    undoable: undoable.value,
   });
-});
-const modifyTitle = computed(() => {
-  const c = card.value;
-  if (c.state === "empty") return "";
-  if (c.state === "done" && modifySlug.value !== undefined) return titleOf(modifySlug.value);
-  return c.subject.kind === "seance" ? c.subject.title : c.subject.label;
 });
 /** Seul « Changer » reste : pas de feuille, la page des choix directement. */
 function onModify(): void {
@@ -379,7 +380,7 @@ function onModify(): void {
 }
 function onPick(choice: ModifyChoice): void {
   const c = card.value;
-  const slug = modifySlug.value;
+  const slug = modifyKey.value;
   switch (choice.id) {
     case "change":
       return onOther();
@@ -388,7 +389,7 @@ function onPick(choice: ModifyChoice): void {
         void once(() => store.removeEntry(c.imprevuId));
       return;
     case "undeclare":
-      if (c.state === "done" && c.declared) void once(() => store.removeEntry(c.entryId));
+      if (c.state === "done" && undoable.value) void once(() => store.removeEntry(c.entryId));
       return;
     case "drop":
       if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));
@@ -600,6 +601,7 @@ function onUndoDeclared(): void {
     <slot name="card" :session-shown="session !== null">
       <DayCard
         :card="card"
+        :date="date"
         :mode="mode"
         :secondary="session !== null"
         :modifiable="choices.length > 0"
@@ -608,7 +610,7 @@ function onUndoDeclared(): void {
         @resume="onResume"
         @modify="onModify"
         @view="onView"
-        @other="onOther"
+        @other="onOther()"
         @note="onNote"
         @done-activity="onDoneActivity"
         @declare="onDeclare"
@@ -616,7 +618,7 @@ function onUndoDeclared(): void {
     </slot>
 
     <section v-if="secondaryRows.length" data-testid="secondary" class="flex flex-col gap-2">
-      <h2 class="section-label">{{ SECONDARY_LABEL }}</h2>
+      <h2 class="sr-only">{{ SECONDARY_LABEL }}</h2>
       <DayRow
         v-for="m in secondaryRows"
         :key="m.key"
@@ -635,7 +637,7 @@ function onUndoDeclared(): void {
       data-testid="daily"
       class="flex flex-col gap-2"
     >
-      <h2 class="section-label">{{ DAILY_LABEL }}</h2>
+      <h2 class="sr-only">{{ DAILY_LABEL }}</h2>
       <DayRow
         v-for="r in dailyShown"
         :key="r.slug"
@@ -673,17 +675,19 @@ function onUndoDeclared(): void {
 
     <slot :shown-ids="shownIds" />
 
-    <!-- Rare : une séance ou une activité en plus, un jour déjà passé. -->
-    <button
-      v-if="isPast && card.state !== 'empty'"
+    <!-- Une séance ou une activité en plus ; un jour vide a déjà ce bouton sur sa carte. -->
+    <Button
+      v-if="mode !== 'future' && card.state !== 'empty'"
       type="button"
+      variant="outline"
+      size="xl"
       data-testid="add-extra"
-      class="flex min-h-12 items-center gap-2 self-start border-0 bg-transparent p-0 text-base underline underline-offset-4"
-      @click="onOther"
+      class="self-start"
+      @click="onOther(true)"
     >
       <Plus class="size-5" aria-hidden="true" />
-      Ajouter ce que j'ai fait en plus
-    </button>
+      Ajouter
+    </Button>
 
     <NoteSheet
       v-model:open="noteOpen"
@@ -711,7 +715,6 @@ function onUndoDeclared(): void {
     />
     <ModifySheet
       v-model:open="modifyOpen"
-      :title="modifyTitle"
       :choices="choices"
       v-bind="mode === 'future' ? { help: 'Ne change que ce jour.' } : {}"
       @pick="onPick"

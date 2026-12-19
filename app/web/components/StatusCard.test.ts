@@ -5,18 +5,14 @@ import StatusCard from "./StatusCard.vue";
 
 const kinds = ["error", "warning", "success", "info"] as const;
 
-test.each(kinds)(
-  "%s : icône, titre et texte, bord gauche de 4 px à la teinte du statut",
-  (kind) => {
-    const w = mount(StatusCard, { props: { kind, title: "Titre" }, slots: { default: "Détail" } });
-    expect(w.attributes("data-kind")).toBe(kind);
-    expect(w.find("svg").exists()).toBe(true);
-    expect(w.text()).toContain("Titre");
-    expect(w.text()).toContain("Détail");
-    expect(w.classes()).toContain("border-l-4");
-    expect(w.classes().join(" ")).toContain(`border-status-${kind}`);
-  },
-);
+test.each(kinds)("%s : icône, titre et texte, fond pastel à la teinte du statut", (kind) => {
+  const w = mount(StatusCard, { props: { kind, title: "Titre" }, slots: { default: "Détail" } });
+  expect(w.attributes("data-kind")).toBe(kind);
+  expect(w.find("svg").exists()).toBe(true);
+  expect(w.text()).toContain("Titre");
+  expect(w.text()).toContain("Détail");
+  expect(w.classes()).toContain(`bg-status-${kind}/12`);
+});
 
 test("erreur et avertissement : role alert ; réussite et information : role status", () => {
   const role = (kind: (typeof kinds)[number]) =>
