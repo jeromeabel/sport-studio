@@ -1,7 +1,13 @@
 import { z } from "zod";
 import type { Bundle } from "./bundle.ts";
 import { bilansOn, citedTests } from "./bilan-days.ts";
-import { isLive, type JournalEntry, type ReleveEntry, type ReleveMode } from "./journal.ts";
+import {
+  isLive,
+  type JournalEntry,
+  type ReleveEntry,
+  type ReleveMode,
+  type Sides,
+} from "./journal.ts";
 import { markRemoved } from "./gestures.ts";
 import { DAYS, MOVEMENTS, type Day } from "./schema.ts";
 import { dayOf, mondayOf, programmeWeek } from "./week.ts";
@@ -60,6 +66,8 @@ const Steps = z
     paliers: z.array(z.string().trim().min(1)).min(1),
     /** Ce que le test compte avec la marche : des fois ou des secondes (lot 18). */
     amount: z.enum(["fois", "secondes"]).optional(),
+    /** Se fait un côté puis l'autre : un niveau noté par côté (lot 20). */
+    sides: z.literal(true).optional(),
     /** Première marche proposée au bilan de départ (rang à partir de 1). */
     debut: z.number().int().min(1).optional(),
     /**
@@ -129,6 +137,16 @@ export function valueText(r: Repere, value: number, amount?: number): string {
   }
 }
 
+/** Le test se note par côté. */
+export const isSided = (r: Repere): boolean => r.kind === "palier" && r.sides === true;
+
+/** Niveau retenu de deux côtés : celui du moins facile. */
+export const sidesValue = (s: Sides): number => Math.min(s.left, s.right);
+
+/** « Gauche : Genou au mur, droite : Pas encore » ; un constat, jamais une alerte. */
+export const sidesText = (r: Repere, s: Sides): string =>
+  `Gauche : ${valueText(r, s.left)}, droite : ${valueText(r, s.right)}`;
+
 /** Libellé d'un palier du chemin. */
 export function palierText(r: Repere, index: number): string {
   const p = r.paliers[index];
@@ -145,6 +163,7 @@ export function releveEntry(a: {
   date: string;
   value: number;
   amount?: number;
+  sides?: Sides;
   mode?: ReleveMode;
   note?: string;
   now: string;
@@ -161,6 +180,7 @@ export function releveEntry(a: {
     text,
     unit: a.repere.kind,
     ...(a.amount !== undefined && { amount: a.amount }),
+    ...(a.sides && { sides: { left: a.sides.left, right: a.sides.right } }),
     ...(a.mode && { mode: a.mode }),
     ...(note && { note }),
     updatedAt: a.now,
@@ -176,6 +196,7 @@ export function releveChanges(a: {
   date: string;
   value: number;
   amount?: number;
+  sides?: Sides;
   mode?: ReleveMode;
   note?: string;
   editing?: ReleveEntry;

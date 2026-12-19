@@ -141,6 +141,11 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
   it(`${label} : texte sur accent ≥ 7:1`, () => {
     expect(ratio(t["--accent-foreground"]!, t["--accent"]!)).toBeGreaterThanOrEqual(7);
   });
+  it(`${label} : bouton plein, texte ≥ 7:1 et fond ≥ 3:1 sur les surfaces`, () => {
+    expect(ratio(t["--primary-foreground"]!, t["--primary"]!)).toBeGreaterThanOrEqual(7);
+    for (const bg of surfaces)
+      expect(ratio(t["--primary"]!, t[bg]!), `sur ${bg}`).toBeGreaterThanOrEqual(3);
+  });
   it(`${label} : erreur ≥ 4,5:1 sur fond et surfaces`, () => {
     for (const bg of surfaces)
       expect(ratio(t["--destructive"]!, t[bg]!), `sur ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -194,13 +199,9 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
     expect(
       ratio(t["--player-panel-muted-foreground"]!, t["--player-panel"]!),
     ).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(t["--plate-action"]!, t["--player-panel"]!)).toBeGreaterThanOrEqual(3);
-    expect(ratio(t["--plate-action-foreground"]!, t["--plate-action"]!)).toBeGreaterThanOrEqual(
-      4.5,
-    );
   });
-  it(`${label} : repos orange, encre ≥ 7:1 ; abricot ≥ 4,5:1 sur le panneau`, () => {
-    expect(ratio(t["--plate-action-foreground"]!, t["--state-rest"]!)).toBeGreaterThanOrEqual(7);
+  it(`${label} : repos citron, encre ≥ 7:1 ; citron ≥ 4,5:1 sur le panneau`, () => {
+    expect(ratio(t["--plate-foreground"]!, t["--state-rest"]!)).toBeGreaterThanOrEqual(7);
     expect(ratio(t["--state-rest"]!, t["--player-panel"]!)).toBeGreaterThanOrEqual(4.5);
   });
   it(`${label} : sélection de liste ≥ 4,5:1`, () => {
@@ -235,23 +236,13 @@ describe("plaque papier (couvertures)", () => {
   it("encre ≥ 7:1 sur la plaque éteinte (prévue, pas faite)", () => {
     expect(ratio(t["--plate-foreground"]!, t["--plate-dim"]!)).toBeGreaterThanOrEqual(7);
   });
-  it("encre ≥ 7:1 sur la plaque de la séance arrêtée et sur son bouton d'icône", () => {
-    expect(ratio(t["--plate-foreground"]!, t["--plate-pause"]!)).toBeGreaterThanOrEqual(7);
-    expect(ratio(t["--plate-foreground"]!, "oklch(0.8 0.075 62)")).toBeGreaterThanOrEqual(7);
-  });
   it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
     expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
     expect(ratio(t["--plate-ring"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
   });
-  it("bouton plein sur la plaque : orange à texte d'encre, texte ≥ 4,5:1, fond ≥ 3:1", () => {
-    expect(ratio(t["--plate-action-foreground"]!, t["--plate-action"]!)).toBeGreaterThanOrEqual(
-      4.5,
-    );
-    expect(ratio(t["--plate-action"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
-  });
-  it("point d'aujourd'hui (même orange) : ≥ 3:1 sur la tuile et sur la tuile inversée", () => {
-    for (const bg of ["--surface", "--select"])
-      expect(ratio(t["--plate-action"]!, t[bg]!)).toBeGreaterThanOrEqual(3);
+  it("bouton plein sur la plaque : encre à texte clair, ≥ 7:1 sur les deux", () => {
+    expect(ratio(t["--plate-action-foreground"]!, t["--plate-action"]!)).toBeGreaterThanOrEqual(7);
+    expect(ratio(t["--plate-action"]!, t["--plate"]!)).toBeGreaterThanOrEqual(7);
   });
   it(".plate remet l'accent à sa paire de plaque", () => {
     const rule = /\.plate\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
@@ -261,6 +252,10 @@ describe("plaque papier (couvertures)", () => {
 });
 
 describe("cascade", () => {
+  it("chaque paire fond / texte a sa classe de texte (sinon elle ne peint rien)", () => {
+    for (const name of ["primary", "accent", "select"])
+      expect(css).toContain(`--color-${name}-foreground: var(--${name}-foreground);`);
+  });
   it("sombre et clair définissent les mêmes jetons", () => {
     expect(Object.keys(resolve("light")).sort()).toEqual(Object.keys(resolve("dark")).sort());
   });

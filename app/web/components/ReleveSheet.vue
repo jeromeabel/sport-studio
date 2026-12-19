@@ -2,9 +2,17 @@
 import { computed, ref, watch } from "vue";
 import { ChevronLeft, NotebookPen } from "@lucide/vue";
 import { dayMonth } from "../../domain/home";
-import type { ReleveEntry } from "../../domain/journal";
-import { isOldMeasure, isValidValue, type RepereView } from "../../domain/reperes";
+import type { ReleveEntry, Sides } from "../../domain/journal";
+import { choiceMode } from "../../domain/bilan";
+import {
+  isOldMeasure,
+  isSided,
+  isValidValue,
+  sidesValue,
+  type RepereView,
+} from "../../domain/reperes";
 import RepereInput from "./RepereInput.vue";
+import SidesInput from "./SidesInput.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -15,12 +23,19 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{ view: RepereView; today: string; editing?: ReleveEntry }>();
 const emit = defineEmits<{
-  save: [{ value: number; date: string; note?: string }];
+  save: [{ value: number; date: string; sides?: Sides; note?: string }];
   remove: [];
 }>();
 
 const repere = computed(() => props.view.repere);
 const value = ref<number | null>(null);
+/** Niveau des deux côtés ; `null` tant qu'il en manque un. */
+const sides = ref<Sides | null>(null);
+/** Un ancien résultat noté sans les côtés se corrige comme il a été noté : rien d'inventé. */
+const sided = computed(
+  () =>
+    isSided(repere.value) && (!props.editing || !!props.editing.sides || props.editing.value === 0),
+);
 const date = ref(props.today);
 const note = ref("");
 const noteOpen = ref(false);
@@ -34,6 +49,7 @@ watch(
       from && !isOldMeasure(repere.value, from) && isValidValue(repere.value, from.value)
         ? from.value
         : null;
+    sides.value = from?.sides && !isOldMeasure(repere.value, from) ? { ...from.sides } : null;
     date.value = props.editing?.date ?? props.today;
     note.value = props.editing?.note ?? "";
     noteOpen.value = !!note.value;
@@ -44,7 +60,11 @@ watch(
 const dateOk = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(date.value) && date.value <= props.today);
 /** Un poids à zéro serait une faute de frappe. */
 const valid = computed(
-  () => dateOk.value && value.value !== null && isValidValue(repere.value, value.value),
+  () =>
+    dateOk.value &&
+    (sided.value
+      ? sides.value !== null
+      : value.value !== null && isValidValue(repere.value, value.value)),
 );
 /** Un autre résultat déjà à cette date : il sera remplacé. */
 const replaced = computed(() =>
@@ -60,9 +80,16 @@ function onEnter(e: KeyboardEvent): void {
 }
 
 function save(): void {
-  if (!valid.value || value.value === null) return;
+  const both = sided.value ? sides.value : null;
+  const v = both ? sidesValue(both) : value.value;
+  if (!valid.value || v === null) return;
   const n = note.value.trim();
-  emit("save", { value: value.value, date: date.value, ...(n && { note: n }) });
+  emit("save", {
+    value: v,
+    date: date.value,
+    ...(both && { sides: both }),
+    ...(n && { note: n }),
+  });
   open.value = false;
 }
 function remove(): void {
@@ -148,7 +175,13 @@ function remove(): void {
           </label>
 
           <div @keydown.enter="onEnter">
-            <RepereInput v-model="value" :repere="repere" />
+            <SidesInput
+              v-if="sided"
+              v-model="sides"
+              :repere="repere"
+              :allow-none="choiceMode(repere) !== 'pair'"
+            />
+            <RepereInput v-else v-model="value" :repere="repere" />
           </div>
 
           <Button

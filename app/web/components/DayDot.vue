@@ -18,7 +18,13 @@ import type { Component } from "vue";
  * pas ce jour-là = contour tireté, libre = rien de visible. Décorative : le texte est ailleurs.
  */
 /** `inverted` : posée sur une tuile inversée (jour choisi de la bande), les encres s'échangent. */
-defineProps<{ mark: Mark; icon: Component | null; small?: boolean; inverted?: boolean }>();
+defineProps<{
+  mark: Mark;
+  icon: Component | null;
+  small?: boolean;
+  large?: boolean;
+  inverted?: boolean;
+}>();
 </script>
 
 <template>
@@ -26,7 +32,8 @@ defineProps<{ mark: Mark; icon: Component | null; small?: boolean; inverted?: bo
     :data-mark="mark"
     class="flex shrink-0 items-center justify-center rounded-full"
     :class="{
-      'size-6': !small,
+      'size-6': !small && !large,
+      'size-8': large,
       'size-3.5': small,
       'bg-foreground text-background': mark === 'done' && !inverted,
       'border-2 border-foreground text-foreground': mark === 'planned' && !inverted,
@@ -39,6 +46,6 @@ defineProps<{ mark: Mark; icon: Component | null; small?: boolean; inverted?: bo
     }"
     aria-hidden="true"
   >
-    <component :is="icon" v-if="icon && mark !== 'none'" class="size-3.5" />
+    <component :is="icon" v-if="icon && mark !== 'none'" :class="large ? 'size-4' : 'size-3.5'" />
   </span>
 </template>

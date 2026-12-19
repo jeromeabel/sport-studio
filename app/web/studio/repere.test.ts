@@ -56,6 +56,11 @@ describe("aller-retour", () => {
     const [a, b] = roundTrip(marches);
     expect(a).toEqual(b);
   });
+  test("noté par côté : gardé, jamais sur un test chiffré", () => {
+    const f = repereForm({ ...marches, sides: true } as Repere);
+    expect(repereFrontmatter(f)).toMatchObject({ sides: true });
+    expect(repereFrontmatter({ ...f, kind: "nombre" })).not.toHaveProperty("sides");
+  });
   test("objectifs gardés, vides omis", () => {
     const fm = repereFrontmatter(repereForm(nombre));
     expect(fm.objectifs).toEqual(["o1"]);

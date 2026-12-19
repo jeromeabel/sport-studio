@@ -3,7 +3,7 @@ import type { Adjustment } from "./dose-view.ts";
 import { DAY_NAMES } from "./home.ts";
 import type { ActivityEntry, ImprevuEntry, JournalEntry, SeanceEntry } from "./journal.ts";
 import { ACTIVITY_EQUIPMENT, formatKit } from "./kit.ts";
-import { buildPlan, planEquipment, planPlace } from "./player.ts";
+import { buildPlan, exerciseAt, planEquipment, planPlace } from "./player.ts";
 import type { Activity, DayItem, SeanceType } from "./schema.ts";
 import {
   dayOf,
@@ -62,7 +62,7 @@ export type DayCard =
 export type CardSession = {
   seance: string;
   date: string;
-  plan: readonly unknown[];
+  plan: readonly { step: { id: string } }[];
   state: { stepIndex: number; finished: boolean };
 };
 
@@ -225,7 +225,8 @@ export function dayCard(a: {
     (s.seance === slug ? !lastStopped : s.seance === replacement)
   ) {
     const subject = seanceSubject(s.seance);
-    return { state: "running", subject, at: s.state.stepIndex + 1, of: s.plan.length };
+    const { n, of } = exerciseAt(s.plan, s.state.stepIndex);
+    return { state: "running", subject, at: n, of };
   }
 
   // 2. Entrée qui rend l'élément principal fait (séance du slug, puis `replaces`).
@@ -254,7 +255,7 @@ export function dayCard(a: {
       minutes: Math.round(stopped.durationSec / 60),
       done: stopped.steps.filter((x) => x.state === "done").length,
       of: stopped.plannedSteps ?? stopped.steps.length,
-      ...(resumable && { resumeAt: s.state.stepIndex + 1 }),
+      ...(resumable && { resumeAt: exerciseAt(s.plan, s.state.stepIndex).n }),
     };
   }
 

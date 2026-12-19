@@ -187,12 +187,12 @@ describe("HomeView", () => {
     expect(w.get("[data-testid=home-head]").classes()).toContain("items-start");
   });
 
-  test("accueil du jour : mois, date, une carte, aucun bouton plein, gestes et pied", async () => {
+  test("accueil du jour : mois, date, une carte, sa flèche pleine, gestes et pied", async () => {
     const { w } = await mountHome({ today: "2026-11-23" });
     expect(card(w).attributes("data-state")).toBe("planned");
     expect(card(w).text()).toContain("Renfo");
     // Lot 20 : « Commencer » est sur la fiche ; la carte l'ouvre d'une flèche.
-    expect(full(w)).toHaveLength(0);
+    expect(full(w).map((b) => b.attributes("data-testid"))).toEqual(["card-open"]);
     expect(card(w).get("[data-testid=card-open]").text()).toBe("Ouvrir la séance");
     expect(card(w).get("[data-testid=card-modify]").text()).toBe("Modifier");
     for (const t of ["Pas aujourd'hui", "Autre séance", "Commencer"])
@@ -622,7 +622,7 @@ describe("HomeView", () => {
       .trigger("click");
     await vi.waitFor(() => expect(store.journal).toHaveLength(1));
     expect(store.journal[0]).toMatchObject({ seance: "kit", status: "declared" });
-    expect(full(w)).toHaveLength(0);
+    expect(full(w).map((b) => b.attributes("data-testid"))).toEqual(["card-open"]);
   });
 
   const miniDone = (w: VueWrapper) =>

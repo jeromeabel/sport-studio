@@ -626,6 +626,22 @@ async function reload(): Promise<void> {
   loaded.value = false;
   fillFromNote();
 }
+
+/** Phase en tours (lot 20) : « Tours » vide = une phase ordinaire. */
+const ROUND_FIELDS = [
+  { key: "count", label: "Tours" },
+  { key: "between", label: "Entre deux exercices (s)" },
+  { key: "rest", label: "Entre deux tours (s)" },
+] as const;
+function setRounds(
+  phase: SeanceForm["phases"][number],
+  key: (typeof ROUND_FIELDS)[number]["key"],
+  value: string,
+): void {
+  const n = Math.max(0, Math.round(Number(value)) || 0);
+  if (key === "count" && n === 0) phase.rounds = undefined;
+  else phase.rounds = { ...(phase.rounds ?? { count: 1, between: 15, rest: 60 }), [key]: n };
+}
 </script>
 
 <template>
@@ -808,6 +824,21 @@ async function reload(): Promise<void> {
               class="min-w-40 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm hover:border-border focus:border-border"
               @input="phase.subtitle = ($event.target as HTMLInputElement).value || undefined"
             />
+            <label
+              v-for="f in ROUND_FIELDS.filter((x) => x.key === 'count' || phase.rounds)"
+              :key="f.key"
+              class="flex items-center gap-1 text-sm text-muted-foreground"
+            >
+              {{ f.label }}
+              <input
+                type="number"
+                :min="f.key === 'count' ? 1 : 0"
+                :value="phase.rounds?.[f.key] ?? ''"
+                :data-field="`phase-rounds-${f.key}`"
+                class="w-16 rounded-md border border-border bg-transparent px-2 py-1 text-foreground"
+                @change="setRounds(phase, f.key, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
             <Button
               type="button"
               variant="ghost"

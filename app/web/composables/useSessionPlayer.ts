@@ -9,6 +9,7 @@ import {
   type PlayerEvent,
   type PlayerState,
 } from "../../domain/player";
+import type { Sides } from "../../domain/journal";
 import type { SessionRow, SportDb } from "../db";
 import { useAppStore } from "../stores/app";
 
@@ -186,7 +187,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
    * relevé écrits dans une même transaction, puis journal relu. Pas de bandeau « Annuler » :
    * « Précédent » suffit.
    */
-  async function answerTest(value: number | null, amount?: number): Promise<void> {
+  async function answerTest(value: number | null, amount?: number, sides?: Sides): Promise<void> {
     const row = session.value;
     if (!row) return;
     const at = now();
@@ -202,6 +203,7 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
       date: row.date,
       value,
       ...(amount !== undefined && { amount }),
+      ...(sides && { sides }),
       ...(row.depart && { depart: true }),
       now: at,
     });

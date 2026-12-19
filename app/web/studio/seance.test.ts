@@ -390,3 +390,12 @@ describe("seanceChanges", () => {
     ).toEqual(["Nom : Renfo → Autre", "Étape ajoutée : Marche sur place"]);
   });
 });
+
+describe("phase en tours", () => {
+  test("gardée à l'enregistrement, et dite dans les changements", () => {
+    const f = form();
+    f.phases[0]!.rounds = { count: 6, between: 15, rest: 60 };
+    expect(seancePayload(f).data.phases[0]!.rounds).toEqual({ count: 6, between: 15, rest: 60 });
+    expect(sameSeanceForm(form(), f)).toBe(false);
+  });
+});

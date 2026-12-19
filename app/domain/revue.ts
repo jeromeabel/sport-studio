@@ -4,6 +4,7 @@ import { heldExtraText, heldMonth, heldMonthText, heldWeek, heldWeekText } from 
 import { imprevuLine } from "./imprevu.ts";
 import { liveEntries, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { addWeeks } from "./programme.ts";
+import { sidesText } from "./reperes.ts";
 import { mondayOf } from "./week.ts";
 
 export type PeriodKind = "semaine" | "mois";
@@ -122,7 +123,9 @@ export function buildReview(a: {
     } else if (e.kind === "note") {
       note(e.date, "Note du jour", e.text);
     } else if (e.kind === "releve") {
-      r.releves.push({ date: e.date, label: e.label, text: e.text });
+      const repere = a.bundle?.reperes?.find((x) => x.slug === e.repere);
+      const text = e.sides && repere ? `${e.text} (${sidesText(repere, e.sides)})` : e.text;
+      r.releves.push({ date: e.date, label: e.label, text });
       note(e.date, e.label, e.note);
     } else {
       // Une pause bureau déclarée n'est pas une séance faite.

@@ -32,7 +32,7 @@ const DEMO_DATE = "2026-11-30T09:00:00"; // lundi, semaine 1 du programme de dé
 const MAX_PLAYER_SHOTS = 16;
 const MAX_PLAYER_ACTIONS = 60;
 /** Séances de la démo parcourues par `--sauts` : séries, tenues, côtés, circuit long. */
-const SAUTS_SEANCES = ["renfo-demo", "mobilite-demo", "circuit-demo-long"];
+const SAUTS_SEANCES = ["renfo-demo", "mobilite-demo", "circuit-demo-long", "tours-demo"];
 
 const { values: args } = parseArgs({
   options: {
@@ -390,14 +390,12 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           menuShown = true;
           await openMenu();
           await shot("lecteur-menu", false);
-          // Note d'un exercice, avec ses écarts de forme en puces.
-          const notes = page.getByRole("button", { name: "Notes de la séance" });
+          // Note d'un exercice, depuis les notes de la séance.
+          const notes = page.getByRole("button", { name: "Toute la séance" });
           if (await notes.isVisible()) {
             await notes.click();
             await page.getByTestId("note-row").last().click();
             await page.getByTestId("note-sheet").waitFor({ timeout: 5000 });
-            const gap = page.getByTestId("note-gap").first();
-            if (await gap.isVisible()) await gap.click();
             await shot("lecteur-note", false);
             await page.keyboard.press("Escape");
             await settle();
@@ -534,13 +532,31 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("releve-sheet").waitFor({ timeout: 5000 });
       await shot("test-saisie-4-images", false);
       await page.keyboard.press("Escape");
+      // Test noté par côté : saisie, puis la fiche avec G et D dans l'historique.
+      await go("/suivi/tests/genou-mur");
+      await page.getByTestId("test-note").click();
+      await page.getByTestId("releve-sheet").waitFor({ timeout: 5000 });
+      await page.getByTestId("side-left").first().click();
+      await page.getByTestId("side-right").nth(1).click();
+      await shot("test-saisie-cotes", false);
+      await page
+        .getByTestId("releve-sheet")
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
+      await page.getByTestId("releve-sheet").waitFor({ state: "detached", timeout: 5000 });
+      await page.getByTestId("celebration-close").click({ timeout: 5000 });
+      await go("/suivi/tests/genou-mur");
+      await shot("test-cotes");
       // Test chiffré : fiche, saisie, enregistrement et fête.
       await go("/suivi/tests/planche");
       await shot("test-chiffre");
       await page.getByTestId("test-note").click();
       await page.getByTestId("releve-value").fill("50");
       await shot("test-noter", false);
-      await page.getByTestId("releve-sheet").getByRole("button", { name: "Enregistrer" }).click();
+      await page
+        .getByTestId("releve-sheet")
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
       await page.getByTestId("celebration").waitFor({ timeout: 5000 });
       await page.waitForTimeout(1200);
       await shot("test-palier-atteint", false);
@@ -555,7 +571,10 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       before.setUTCDate(before.getUTCDate() - 1);
       await date.fill(before.toISOString().slice(0, 10));
       await shot("test-corriger", false);
-      await page.getByTestId("releve-sheet").getByRole("button", { name: "Enregistrer" }).click();
+      await page
+        .getByTestId("releve-sheet")
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
       await page.getByTestId("test-history").waitFor({ timeout: 5000 });
       await shot("test-corrige");
     });
@@ -606,10 +625,13 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("chrono-start").waitFor({ timeout: 5000 });
       await shot("lecteur-test-chiffre-caution", false);
       await page.getByTestId("chrono-start").click();
-      await page.clock.runFor(7_000);
+      await shot("lecteur-test-chrono-avant", false);
+      await page.getByTestId("primary").click();
+      await page.clock.runFor(1_000);
+      await shot("lecteur-test-chrono-place", false);
+      await page.clock.runFor(41_000);
       await shot("lecteur-test-chrono", false);
       await page.getByTestId("chrono-stop").click();
-      await page.getByTestId("releve-value").fill("40");
       await shot("lecteur-test-mesure", false);
       await page.getByTestId("primary").click();
       // Quatre images, « Pas encore », puis une mesure sans chrono.
@@ -636,6 +658,43 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await go("/parametres/donnees");
     await shot("parametres-donnees-apres");
   });
+
+  if (args.demo) {
+    // Séance en tours, dans ses deux affichages (réglage « Séance en tours »).
+    // Un jour par affichage : une séance arrêtée le jour même se reprendrait au milieu.
+    for (const [view, day] of [
+      ["liste", "2026-12-27"],
+      ["image", "2026-12-28"],
+    ] as const) {
+      await step(`tours, ${view}`, async () => {
+        await atDay(`${day}T09:00:00`);
+        await go("/parametres");
+        await page
+          .getByTestId("rounds-view")
+          .getByText(view === "liste" ? "Liste" : "Grande image", { exact: true })
+          .click();
+        await go("/seance/tours-demo");
+        if (view === "liste") await shot("tours-fiche");
+        await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
+        const player = page.getByTestId("player");
+        await player.waitFor({ timeout: 5000 });
+        await shot(`tours-${view}-debut`, false);
+        const primary = page.getByTestId("primary");
+        if ((await primary.textContent())?.trim() === "Démarrer") await primary.click();
+        await page.clock.runFor(12_000);
+        await shot(`tours-${view}-travail`, false);
+        await page.clock.runFor(22_000);
+        await shot(`tours-${view}-entre-deux`, false);
+        await page.clock.runFor(45_000);
+        await shot(`tours-${view}-suite`, false);
+        await page.clock.runFor(45_000);
+        await shot(`tours-${view}-entre-tours`, false);
+        await page.getByRole("button", { name: "Menu de la séance" }).click();
+        await page.getByTestId("menu-stop").click();
+        await player.waitFor({ state: "detached", timeout: 5000 });
+      });
+    }
+  }
 
   // En dernier (l'horloge recule) : la date la plus longue de l'année, en-tête de l'accueil à 360 px.
   if (args.demo) {
@@ -794,7 +853,8 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
   {
     for (const slug of SAUTS_SEANCES) {
       await step(`lecteur ${slug}`, async () => {
-        const p = "lecteur";
+        // La liste des tours a son propre gabarit : comparée à elle-même, pas au lecteur.
+        const p = slug === "tours-demo" ? "tours" : "lecteur";
         await go("/");
         await go(`/seance/${slug}`);
         await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
@@ -858,12 +918,16 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await page.getByTestId("primary").click();
     await page.getByTestId("chrono-start").waitFor({ timeout: 5000 });
     await measure(p);
+    // La mesure a son propre gabarit (celui du lecteur), comparé entre ses quatre états.
     await page.getByTestId("chrono-start").click();
-    await page.clock.runFor(7_000);
-    await measure(p);
+    await measure("chrono");
+    await page.getByTestId("primary").click();
+    await page.clock.runFor(1_000);
+    await measure("chrono");
+    await page.clock.runFor(6_000);
+    await measure("chrono");
     await page.getByTestId("chrono-stop").click();
-    await page.getByTestId("releve-value").fill("40");
-    await measure(p);
+    await measure("chrono");
     await page.getByTestId("primary").click();
     await page.getByTestId("none").waitFor({ timeout: 5000 });
     await measure(p);

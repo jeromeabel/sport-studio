@@ -94,7 +94,7 @@ describe("style.css réel", () => {
   );
 
   it("porte les rôles de base et l'échelle de texte", () => {
-    expect(real.colors["--accent"]).toEqual({ dark: "#f4a25c", light: "#873c14" });
+    expect(real.colors["--accent"]).toEqual({ dark: "#d4ee7a", light: "#465400" });
     expect(real.colors["--surface"]?.light).toBe("#ffffff");
     expect(real.dimensions["--radius"]).toBe(16);
     expect(Object.keys(real.text).sort()).toEqual(["base", "lg", "sm", "timer", "xl"]);

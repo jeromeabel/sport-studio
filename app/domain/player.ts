@@ -7,9 +7,18 @@ import {
   type SeanceEntry,
   type SkipReason,
   type StepLog,
+  type Sides,
 } from "./journal.ts";
 import type { Repere } from "./reperes.ts";
-import { EQUIPMENT, type Day, type Dose, type Equipment, type Place, type Step } from "./schema.ts";
+import {
+  EQUIPMENT,
+  type Day,
+  type Dose,
+  type Equipment,
+  type Place,
+  type Rounds,
+  type Step,
+} from "./schema.ts";
 
 /** Temps de mise en place avant un tenu, et entre deux tenus sans repos. */
 export const PREP_SECONDS = 5;
@@ -95,6 +104,10 @@ export type PlanStep = {
   adjusted: boolean;
   caution: boolean;
   segments: Segment[];
+  /** Phase en tours (lot 20) ; `group` : index de la phase. */
+  rounds?: Rounds & { group: number };
+  /** Passage d'un tour, une fois le plan déroulé (`unrollRounds`) : tour `n` sur `of`, place dans le tour. */
+  round?: { n: number; of: number; index: number; size: number };
 };
 
 /** Étape jouée ce jour-là : pas `paused`, et `days` absent ou contenant le jour. */
@@ -117,7 +130,7 @@ export function buildPlan(a: {
 }): PlanStep[] {
   const seance = a.bundle.seances.find((s) => s.slug === a.seance);
   if (!seance) return [];
-  return seance.phases.flatMap((phase) =>
+  return seance.phases.flatMap((phase, group) =>
     phase.steps
       .filter((step) => isStepPlayable(step, a.day))
       .map((step): PlanStep => {
@@ -141,9 +154,68 @@ export function buildPlan(a: {
           adjusted,
           caution: step.status === "caution",
           segments: segmentsOf(step, dose),
+          ...(phase.rounds && { rounds: { ...phase.rounds, group } }),
         };
       }),
   );
+}
+
+/**
+ * Plan à jouer : une phase en tours devient un passage par exercice et par tour, qui s'enchaînent
+ * seuls (un seul « Démarrer », au premier). La pause précède l'exercice : « Suiv. » et « Préc. »
+ * laissent ainsi le temps de se placer. Les séries de la dose ne comptent pas, le tour les remplace.
+ */
+export function unrollRounds(plan: PlanStep[]): PlanStep[] {
+  const out: PlanStep[] = [];
+  for (let i = 0; i < plan.length;) {
+    const rounds = plan[i]!.rounds;
+    if (!rounds) {
+      out.push(plan[i++]!);
+      continue;
+    }
+    const group: PlanStep[] = [];
+    while (plan[i]?.rounds?.group === rounds.group) group.push(plan[i++]!);
+    for (let n = 1; n <= rounds.count; n++) {
+      group.forEach((p, index) => {
+        const first = n === 1 && index === 0;
+        const pause = index === 0 ? rounds.rest : rounds.between;
+        const lead: Segment[] = first
+          ? [{ kind: "start" }, { kind: "prep", seconds: PREP_SECONDS }]
+          : pause > 0
+            ? [{ kind: "rest", seconds: pause }]
+            : [];
+        const once = { ...p.dose, sets: undefined, rest: undefined };
+        const work = buildSegments(once).filter((g) => g.kind === "work" || g.kind === "switch");
+        out.push({
+          ...p,
+          segments: [...lead, ...work],
+          round: { n, of: rounds.count, index, size: group.length },
+        });
+      });
+    }
+  }
+  return out;
+}
+
+/** Exercices distincts d'un plan déroulé : leurs places dans le plan, dans l'ordre. */
+export function stepGroups(plan: PlanStep[]): number[][] {
+  const groups = new Map<string, number[]>();
+  plan.forEach((p, i) => {
+    const at = groups.get(p.step.id);
+    if (at) at.push(i);
+    else groups.set(p.step.id, [i]);
+  });
+  return [...groups.values()];
+}
+
+/** Rang de l'exercice en cours parmi les exercices distincts (un exercice refait à chaque tour compte une fois). */
+export function exerciseAt(
+  plan: readonly { step: { id: string } }[],
+  stepIndex: number,
+): { n: number; of: number } {
+  const ids = [...new Set(plan.map((p) => p.step.id))];
+  const id = plan[stepIndex]?.step.id;
+  return { n: id === undefined ? ids.length : ids.indexOf(id) + 1, of: ids.length };
 }
 
 /** Nom affiché d'une étape : son `label`, sinon le libellé du test visé. */
@@ -186,6 +258,8 @@ export interface TestState {
   value: number | null;
   /** Combien de fois / de secondes avec la version choisie (lot 18). */
   amount?: number;
+  /** Niveau de chaque côté, pour un test qui se note par côté (lot 20). */
+  sides?: Sides;
 }
 
 export type PlayerState = {
@@ -232,6 +306,7 @@ export type PlayerEvent =
       before: ReleveEntry | null;
       value: number | null;
       amount?: number;
+      sides?: Sides;
     };
 
 export function isAtEnd(plan: PlanStep[], s: PlayerState): boolean {
@@ -345,7 +420,9 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
   }
   if (e.type === "note") {
     if (e.step < 0 || e.step >= plan.length) return s;
-    const notes = plan.map((_, i) => (i === e.step ? e.note : (s.notes?.[i] ?? null)));
+    // Même exercice à chaque tour : une seule note.
+    const id = plan[e.step]!.step.id;
+    const notes = plan.map((p, i) => (p.step.id === id ? e.note : (s.notes?.[i] ?? null)));
     return { ...s, notes };
   }
   if (s.pausedAt !== null) {
@@ -438,6 +515,7 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
           before: first ? first.before : e.before,
           value: e.value,
           ...(e.amount !== undefined && { amount: e.amount }),
+          ...(e.sides && { sides: e.sides }),
         },
       };
       const i = s.stepIndex;
@@ -518,7 +596,7 @@ function isReached(s: PlayerState, i: number): boolean {
 /**
  * Entrée de journal, sans douleur ni note de séance (fin sans écran). Séance menée au bout :
  * étapes non atteintes, ou courante sans série finie, `skipped` sans raison. `stopped` : seules
- * les étapes atteintes sont écrites, `plannedSteps` = longueur du plan. Notes d'exercice reportées
+ * les étapes atteintes sont écrites, `plannedSteps` = nombre d'exercices du plan. Notes d'exercice reportées
  * dans `note` / `pain` de l'étape.
  */
 export function toSeanceEntry(
@@ -546,7 +624,7 @@ export function toSeanceEntry(
       ...(n.pain !== undefined && { pain: n.pain }),
     };
   };
-  const all = plan.map((p, i): StepLog => {
+  const passes = plan.map((p, i): StepLog => {
     const base: StepLog = {
       id: p.step.id,
       ...(p.step.slug !== undefined ? { slug: p.step.slug } : {}),
@@ -563,7 +641,22 @@ export function toSeanceEntry(
     const dose = p.step.repere === undefined ? doneDose(p, s.setsDone[i] ?? 0) : undefined;
     return withNote({ ...base, state: "done", ...(dose ? { done: dose } : {}) }, i);
   });
-  const steps = a.stopped ? all.filter((_, i) => isReached(s, i)) : all;
+  // Phase en tours : un seul journal par exercice, les tours faits comptés comme des séries.
+  const groups = stepGroups(plan);
+  const merged = (at: number[]): StepLog => {
+    const p = plan[at[0]!]!;
+    if (!p.round) return passes[at[0]!]!;
+    const rounds = at.filter((i) => passes[i]!.state === "done");
+    const log = passes[rounds[0] ?? at[0]!]!;
+    return {
+      ...log,
+      ...(p.dose && { planned: { ...p.dose, sets: p.round.of } }),
+      ...(p.dose && rounds.length > 0 && { done: { ...p.dose, sets: rounds.length } }),
+    };
+  };
+  const steps = groups
+    .filter((at) => !a.stopped || at.some((i) => isReached(s, i)))
+    .map((at) => merged(at));
   return {
     kind: "seance",
     id: a.id,
@@ -576,7 +669,7 @@ export function toSeanceEntry(
     durationSec: activeSeconds(s, a.now),
     note: "",
     steps,
-    ...(a.stopped && { status: "stopped" as const, plannedSteps: Math.max(1, plan.length) }),
+    ...(a.stopped && { status: "stopped" as const, plannedSteps: Math.max(1, groups.length) }),
     updatedAt: new Date(a.now).toISOString(),
   };
 }

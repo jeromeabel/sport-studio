@@ -7,6 +7,7 @@ import Segmented from "@/components/Segmented.vue";
 import SwitchRow from "@/components/SwitchRow.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
+import { ROUNDS_VIEWS, useRoundsView, type RoundsView } from "../composables/useRoundsView";
 import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useSignalPrefs, useSignals } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
@@ -30,6 +31,7 @@ const CONSEIL_SOURCES = [
   { id: "coach", label: "Coach" },
 ] as const;
 const adjustPref = useAdjustPref();
+const roundsView = useRoundsView();
 const printDayPref = usePrintDayPref();
 const themePrefs = useThemePrefs();
 const MODE_CHOICES = [
@@ -75,6 +77,14 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
           label="Ajuster les doses sur le téléphone"
           data-testid="adjust-pref"
         />
+        <div class="flex flex-col gap-2 px-4 py-3" data-testid="rounds-view">
+          <p>Séance en tours</p>
+          <Segmented
+            :options="ROUNDS_VIEWS"
+            :model-value="roundsView"
+            @update:model-value="roundsView = $event as RoundsView"
+          />
+        </div>
         <SwitchRow v-model="conseilPrefs.all" label="Conseils" data-testid="conseil-all" />
         <SwitchRow
           v-for="s in CONSEIL_SOURCES"

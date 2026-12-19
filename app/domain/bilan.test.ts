@@ -342,6 +342,15 @@ describe("bilanWhere", () => {
 });
 
 describe("answerTest, combien", () => {
+  it("les deux côtés sont passés au relevé et à l'événement", () => {
+    const state = atFirstTest();
+    const step = plan[state.stepIndex]!;
+    const sides = { left: 2, right: 1 };
+    const r = answerTest({ step, state, entries: [], date: DATE, value: 1, sides, now: T0 + 2000 });
+    expect(r.write).toMatchObject({ value: 1, sides });
+    expect(reducePlayer(plan, state, r.event).tests?.[step.step.id]?.sides).toEqual(sides);
+  });
+
   it("`amount` est passé au relevé et à l'événement", () => {
     const state = atFirstTest();
     const step = plan[state.stepIndex]!;

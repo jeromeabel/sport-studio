@@ -195,6 +195,19 @@ export const Step = z
   .strict();
 export type Step = z.infer<typeof Step>;
 
+/**
+ * Phase en tours (lot 20) : les étapes s'enchaînent seules, `count` fois. `between` : secondes
+ * entre deux exercices ; `rest` : secondes entre deux tours.
+ */
+export const Rounds = z
+  .object({
+    count: z.number().int().min(1).max(20),
+    between: z.number().int().min(0).max(600).default(0),
+    rest: z.number().int().min(0).max(600).default(0),
+  })
+  .strict();
+export type Rounds = z.infer<typeof Rounds>;
+
 export const SeanceFrontmatter = z
   .object({
     title: z.string(),
@@ -216,6 +229,7 @@ export const SeanceFrontmatter = z
           .object({
             title: z.string(),
             subtitle: z.string().optional(),
+            rounds: Rounds.optional(),
             steps: z.array(Step),
           })
           .strict(),
@@ -234,6 +248,17 @@ export const SeanceFrontmatter = z
           });
         }
         seen.add(step.id);
+        const timed = step.dose?.duration !== undefined || step.dose?.hold !== undefined;
+        if (
+          phase.rounds &&
+          (!timed || step.dose?.sets !== undefined || step.repere !== undefined)
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            message: `étape ${step.id} : dans une phase en tours, une durée (« duration » ou « hold »), sans séries ni test`,
+            path: ["phases", pi, "steps", si, "dose"],
+          });
+        }
         if (step.repere !== undefined && step.slug !== undefined) {
           ctx.addIssue({
             code: "custom",

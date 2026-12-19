@@ -22,12 +22,22 @@ export function renumberMap(
   return map;
 }
 
-/** Relevé remappé si son texte est le libellé de l'ancien rang ; la même référence sinon. */
-export function applyRenumber<T extends { value: number; text: string }>(
-  releve: T,
-  map: RenumberMap,
-  avant: readonly string[],
-): T {
+/**
+ * Relevé remappé si son texte est le libellé de l'ancien rang ; la même référence sinon.
+ * Noté par côté : chaque côté suit la table, le niveau retenu reste celui du moins haut des deux.
+ */
+export function applyRenumber<
+  T extends { value: number; text: string; sides?: { left: number; right: number } },
+>(releve: T, map: RenumberMap, avant: readonly string[]): T {
+  if (releve.sides) {
+    const { left, right } = releve.sides;
+    if (releve.value > 0 && avant[releve.value - 1] !== releve.text) return releve;
+    const sides = { left: map[left] ?? left, right: map[right] ?? right };
+    if (sides.left === left && sides.right === right) return releve;
+    const value = Math.min(sides.left, sides.right);
+    const old = value === sides.left ? left : right;
+    return { ...releve, sides, value, text: value > 0 ? avant[old - 1]! : releve.text };
+  }
   if (releve.value < 1) return releve;
   const to = map[releve.value];
   if (to === undefined || avant[releve.value - 1] !== releve.text) return releve;

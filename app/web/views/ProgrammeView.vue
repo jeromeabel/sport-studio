@@ -1,30 +1,35 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { CalendarDays, ChevronDown, ChevronRight } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
+import { MONTHS_FR } from "../../domain/print";
 import { frenchSpacing } from "../../domain/french-spacing";
 import {
   programGrid,
   programmeSummary,
-  shortDate,
   type GridCell,
   type WeeklyLine,
 } from "../../domain/programme-view";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
-/** Programme en lecture seule : objectif, avancement, semaine type, changements, règles. */
+/** Programme en lecture seule (lot 20) : où on en est, toutes les semaines d'un coup, règles. */
 const store = useAppStore();
 const summary = computed(() =>
   store.bundle ? programmeSummary({ bundle: store.bundle, today: store.today }) : null,
 );
-/** « 2 nov. → 29 nov. · 4 semaines », d'un seul tenant (pas de blancs du gabarit). */
-const period = computed(() => {
+const longDate = (d: string) => `${Number(d.slice(8))} ${MONTHS_FR[Number(d.slice(5, 7)) - 1]}`;
+const where = computed(() => {
   const s = summary.value;
-  return s ? `${shortDate(s.start)} → ${shortDate(s.end)} · ${s.weeks} semaines` : "";
+  if (!s) return "";
+  if (s.phase === "before") return `Commence le ${longDate(s.start)} · ${s.weeks} semaines`;
+  if (s.phase === "after") return `Terminé le ${longDate(s.end)}`;
+  return `Semaine ${s.current} sur ${s.weeks} · jusqu'au ${longDate(s.end)}`;
 });
+/** Ce qui change, sous la ligne de sa semaine. */
+const changes = computed(() => new Map(summary.value?.changes.map((c) => [c.week, c.lines])));
 const grid = computed(() =>
   store.bundle
     ? programGrid({ bundle: store.bundle, today: store.today, entries: store.journal })
@@ -45,31 +50,35 @@ const lineIcon = (l: WeeklyLine) =>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-5 p-4">
-    <ViewHeader title="Programme">
-      <template v-if="summary">
-        <p v-if="summary.goal" data-testid="objectif">{{ summary.goal }}</p>
-        <p data-testid="periode" class="text-muted-foreground">{{ period }}</p>
-        <div data-testid="avancement" class="mt-2 flex gap-1" aria-hidden="true">
-          <i
-            v-for="n in summary.weeks"
-            :key="n"
-            :data-on="summary.phase === 'after' || (summary.current ?? 0) >= n"
-            class="h-2 flex-1 rounded-full bg-muted data-[on=true]:bg-foreground"
-          />
-        </div>
-      </template>
-    </ViewHeader>
+    <ViewHeader title="Programme" />
 
     <p v-if="!summary">Aucun programme.</p>
 
     <template v-else>
-      <p v-if="summary.phase === 'during'" class="text-lg font-semibold">
-        Semaine {{ summary.current }} sur {{ summary.weeks }}
-      </p>
-      <p v-else-if="summary.phase === 'before'" class="text-lg font-semibold">
-        Commence le {{ shortDate(summary.start) }}
-      </p>
-      <p v-else class="text-lg font-semibold">Programme terminé le {{ shortDate(summary.end) }}</p>
+      <div class="plate flex flex-col gap-3 rounded-3xl p-4">
+        <div class="flex items-center gap-3">
+          <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-2">
+            <CalendarDays class="size-6" aria-hidden="true" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <h2 data-testid="nom" class="text-lg leading-tight font-semibold">
+              {{ frenchSpacing(summary.name) }}
+            </h2>
+            <p data-testid="periode" class="text-sm text-muted-foreground">{{ where }}</p>
+          </div>
+        </div>
+        <p v-if="summary.goal && summary.goal !== summary.name" data-testid="objectif">
+          {{ frenchSpacing(summary.goal) }}
+        </p>
+        <div data-testid="avancement" class="flex gap-1" aria-hidden="true">
+          <i
+            v-for="n in summary.weeks"
+            :key="n"
+            :data-on="summary.phase === 'after' || (summary.current ?? 0) >= n"
+            class="h-1.5 flex-1 rounded-full bg-foreground/20 data-[on=true]:bg-foreground"
+          />
+        </div>
+      </div>
 
       <section v-if="grid.length > 0" class="flex flex-col gap-2" data-testid="grille">
         <h2 class="section-label">Semaine par semaine</h2>
@@ -88,20 +97,31 @@ const lineIcon = (l: WeeklyLine) =>
             :key="w.week"
             data-testid="grille-semaine"
             :data-current="w.current"
-            class="flex items-center gap-1 rounded-xl border-2 p-0.5"
+            class="flex flex-col rounded-2xl border-2 p-0.5"
             :class="w.current ? 'border-foreground' : 'border-transparent'"
           >
-            <span class="w-6 shrink-0 text-center text-xs font-semibold">{{ w.week }}</span>
-            <span
-              v-for="c in w.cells"
-              :key="c.day"
-              data-testid="grille-case"
-              :aria-label="cellText(c)"
-              role="img"
-              class="flex flex-1 items-center justify-center py-1"
+            <div class="flex items-center gap-1">
+              <span class="w-6 shrink-0 text-center text-sm font-semibold"
+                ><span class="sr-only">Semaine </span>{{ w.week }}</span
+              >
+              <span
+                v-for="c in w.cells"
+                :key="c.day"
+                data-testid="grille-case"
+                :aria-label="cellText(c)"
+                role="img"
+                class="flex flex-1 items-center justify-center py-1"
+              >
+                <DayDot :mark="cellMark(c)" :icon="cellIcon(c)" large />
+              </span>
+            </div>
+            <p
+              v-if="changes.get(w.week)"
+              data-testid="changement"
+              class="pr-2 pb-1 pl-8 text-sm text-muted-foreground"
             >
-              <DayDot :mark="cellMark(c)" :icon="cellIcon(c)" />
-            </span>
+              {{ changes.get(w.week)!.join(" · ") }}
+            </p>
           </div>
         </div>
       </section>
@@ -134,21 +154,6 @@ const lineIcon = (l: WeeklyLine) =>
                 aria-hidden="true"
               />
             </component>
-          </li>
-        </ul>
-      </section>
-
-      <section v-if="summary.changes.length > 0" class="flex flex-col gap-2">
-        <h2 class="section-label">Ce qui change</h2>
-        <ul class="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface">
-          <li
-            v-for="c in summary.changes"
-            :key="c.week"
-            data-testid="changement"
-            class="flex min-h-14 items-center justify-between gap-3 px-4 py-2"
-          >
-            <span class="shrink-0 font-semibold">Semaine {{ c.week }}</span>
-            <span class="text-right text-sm text-muted-foreground">{{ c.lines.join(" · ") }}</span>
           </li>
         </ul>
       </section>

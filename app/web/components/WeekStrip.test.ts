@@ -54,7 +54,7 @@ describe("WeekStrip", () => {
     // Sur la tuile inversée, la marque échange ses encres.
     expect(chosen!.find('[data-mark="done"]').classes()).toContain("bg-select-foreground");
     expect(today!.classes()).toEqual(expect.arrayContaining(["bg-surface", "font-semibold"]));
-    expect(today!.find('[data-testid="today-dot"]').classes()).toContain("bg-(--plate-action)");
+    expect(today!.find('[data-testid="today-dot"]').classes()).toContain("bg-current");
     expect(today!.attributes("aria-current")).toBe("date");
     expect(other!.classes()).toContain("bg-surface");
     expect(other!.classes()).not.toContain("font-semibold");
@@ -88,10 +88,10 @@ describe("WeekStrip", () => {
     expect(key.classes()).toContain("font-bold");
     expect(key.classes()).not.toContain("text-accent");
     expect(key.classes()).not.toContain("text-muted-foreground");
-    expect(v.get('[data-testid="today-dot"]').classes()).toContain("bg-(--plate-action)");
+    expect(v.get('[data-testid="today-dot"]').classes()).toContain("bg-current");
     const s = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
     expect(s.findAll('[data-testid="day-key"]')[0]!.classes()).not.toContain("text-accent");
-    expect(s.get('[data-testid="today-dot"]').classes()).toContain("bg-(--plate-action)");
+    expect(s.get('[data-testid="today-dot"]').classes()).toContain("bg-current");
   });
 
   test("aujourd'hui reste en gras quand il est le jour choisi", () => {

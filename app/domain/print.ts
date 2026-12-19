@@ -2,6 +2,7 @@ import type { Bundle } from "./bundle.ts";
 import { doseText, effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
 import { repereImage } from "./player.ts";
 import { addWeeks } from "./programme.ts";
+import { roundsText } from "./rounds.ts";
 import { DAY_NAMES } from "./home.ts";
 import { DAYS, type Activity, type Day, type SeanceType } from "./schema.ts";
 import {
@@ -76,7 +77,9 @@ function buildSheet(
   const phases = s.phases
     .map((ph): SheetPhase => ({
       title: ph.title,
-      ...(ph.subtitle !== undefined && { subtitle: ph.subtitle }),
+      ...((ph.subtitle !== undefined || ph.rounds) && {
+        subtitle: [ph.subtitle, roundsText(ph.rounds)].filter(Boolean).join(" · "),
+      }),
       steps: ph.steps
         .filter((st) => st.status !== "paused")
         .filter((st) => day === undefined || !st.days || st.days.includes(day))

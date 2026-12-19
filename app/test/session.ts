@@ -1,5 +1,5 @@
 import type { Bundle } from "../domain/bundle";
-import { buildPlan, createPlayer, type PlanStep } from "../domain/player";
+import { buildPlan, createPlayer, unrollRounds, type PlanStep } from "../domain/player";
 import type { Day } from "../domain/schema";
 import type { SportDb } from "../web/db";
 
@@ -20,13 +20,15 @@ export async function seedSession(
   const now = a.now ?? Date.now();
   const plan =
     a.depart ??
-    buildPlan({
-      bundle: a.bundle,
-      seance: a.seance,
-      day: a.day,
-      week: null,
-      adjustments: [],
-    });
+    unrollRounds(
+      buildPlan({
+        bundle: a.bundle,
+        seance: a.seance,
+        day: a.day,
+        week: null,
+        adjustments: [],
+      }),
+    );
   await db.session.put({
     id: "current",
     seance: a.seance,

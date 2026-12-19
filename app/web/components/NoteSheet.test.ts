@@ -75,66 +75,12 @@ describe("NoteSheet, boutons pleins", () => {
   });
 });
 
-describe("NoteSheet, passer cet exercice", () => {
-  test("`offerSkip` et douleur > 3 : ligne d'arrêt et « Passer cet exercice » plein ; save puis skip", async () => {
-    const w = mount(NoteSheet, {
-      props: { open: true, note: "", offerSkip: true },
-      attachTo: document.body,
-    });
-    await flushPromises();
-    expect(byText("Passer cet exercice")).toBeUndefined();
-    await openPain();
-    await click(document.querySelector('[data-testid="pain-3"]'));
-    expect(byText("Passer cet exercice")).toBeUndefined();
-    await click(document.querySelector('[data-testid="pain-5"]'));
-    expect(document.body.textContent).toContain(
-      "Au-delà de 3, on arrête l'exercice, pas la séance.",
-    );
-    expect(byText("Passer cet exercice")!.getAttribute("data-variant")).toBe("default");
-    expect(document.querySelectorAll('[data-variant="default"]')).toHaveLength(1);
-    await click(byText("Passer cet exercice"));
-    expect(w.emitted("save")?.[0]).toEqual([{ note: "", pain: 5 }]);
-    expect(w.emitted("skip")).toHaveLength(1);
-  });
-
-  test("sans `offerSkip` : jamais « Passer cet exercice »", async () => {
-    mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
-    await flushPromises();
-    await openPain();
-    await click(document.querySelector('[data-testid="pain-6"]'));
-    expect(byText("Passer cet exercice")).toBeUndefined();
-  });
-
+describe("NoteSheet, poignée", () => {
   test("poignée en tête, comme les autres feuilles", async () => {
     mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
     await flushPromises();
     expect(document.querySelector("[data-testid=note-sheet] [data-testid=sheet-handle]")).not.toBe(
       null,
     );
-  });
-});
-
-describe("NoteSheet, écarts de forme", () => {
-  test("un tap écrit l'écart dans la note, un second l'enlève", async () => {
-    const w = mount(NoteSheet, {
-      props: { open: true, note: "à gauche", gaps: ["Dos rond", "Genou plié"] },
-      attachTo: document.body,
-    });
-    await flushPromises();
-    const gap = () => document.querySelector('[data-testid="note-gap"]')!;
-    expect(gap().getAttribute("aria-pressed")).toBe("false");
-    await click(gap());
-    expect(gap().getAttribute("aria-pressed")).toBe("true");
-    await click(document.querySelectorAll('[data-testid="note-gap"]')[1]);
-    await click(gap());
-    expect(gap().getAttribute("aria-pressed")).toBe("false");
-    await click(byText("Enregistrer"));
-    expect(w.emitted("save")?.[0]).toEqual([{ note: "Genou plié · à gauche" }]);
-  });
-
-  test("exercice sans écart : rien de plus dans la feuille", async () => {
-    mount(NoteSheet, { props: { open: true, note: "" }, attachTo: document.body });
-    await flushPromises();
-    expect(document.querySelector('[data-testid="note-gap"]')).toBeNull();
   });
 });

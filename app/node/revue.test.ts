@@ -46,7 +46,7 @@ describe("revueLines", () => {
       "---\nobjectifs:\n  - { id: equilibre, texte: x, rang: general }\n---\n",
     );
     const r = await revueLines(root, "semaine", "2026-11-30", new Date("2026-12-02T12:00:00"));
-    expect(r.ok && r.text).toContain("Repères suivis au 2026-12-02 : 6");
+    expect(r.ok && r.text).toContain("Repères suivis au 2026-12-02 : 7");
     expect(r.ok && r.text).toMatch(/^- Tenir la planche : jamais mesuré/m);
     expect(r.ok && r.text).toContain("Objectifs sans repère actif : equilibre");
   });

@@ -35,7 +35,7 @@ describe("BottomNav", () => {
     const { w } = await show("/exercices");
     const [home, exos] = w.findAll("a");
     expect(exos!.attributes("aria-current")).toBe("page");
-    expect(exos!.classes()).toEqual(expect.arrayContaining(["text-accent", "font-semibold"]));
+    expect(exos!.classes()).toEqual(expect.arrayContaining(["bg-primary", "font-semibold"]));
     expect(home!.attributes("aria-current")).toBeUndefined();
     expect(home!.classes()).toContain("text-muted-foreground");
   });

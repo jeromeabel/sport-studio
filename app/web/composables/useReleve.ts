@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import type { ReleveEntry } from "../../domain/journal";
+import type { ReleveEntry, Sides } from "../../domain/journal";
 import { markRemoved } from "../../domain/gestures";
 import { newPalier, releveAt, releveChanges, type RepereView } from "../../domain/reperes";
 import { useAppStore } from "../stores/app";
@@ -29,7 +29,12 @@ export function useReleve() {
     implicit.value = false;
   }
 
-  async function save(p: { value: number; date: string; note?: string }): Promise<void> {
+  async function save(p: {
+    value: number;
+    date: string;
+    sides?: Sides;
+    note?: string;
+  }): Promise<void> {
     const repere = view.value?.repere;
     // La feuille se ferme dès l'émission : lire l'état avant l'attente.
     const found = editing.value;
@@ -38,7 +43,7 @@ export function useReleve() {
     // Corriger garde le mode et la quantité du relevé : un déclaré ne devient pas un palier atteint.
     // « Je ne sais pas » ou « Passé » corrigé par une vraie valeur : c'est un résultat, sans mode.
     const mode =
-      correcting?.mode && (correcting.mode === "declare" || p.value === 0)
+      correcting?.mode && (correcting.mode === "declare" || (p.value === 0 && !p.sides))
         ? correcting.mode
         : undefined;
     const changes = releveChanges({

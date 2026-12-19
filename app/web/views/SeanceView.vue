@@ -20,6 +20,7 @@ import {
   type PlanStep,
 } from "../../domain/player";
 import { isActivityId, type Day, type Dose } from "../../domain/schema";
+import { roundsText } from "../../domain/rounds";
 import { offersAlreadyDone, seanceFacts } from "../../domain/seance-facts";
 import { dayOf, effectiveItems, principalItem, programmeWeek, weekAt } from "../../domain/week";
 import { Button } from "@/components/ui/button";
@@ -379,6 +380,9 @@ async function resetAdjust(): Promise<void> {
 
       <section v-for="(phase, i) in phases" :key="`${i}-${phase.title}`" class="flex flex-col">
         <h2 class="section-label">{{ phase.title }}</h2>
+        <p v-if="phase.steps[0]?.rounds" class="text-muted-foreground" data-testid="phase-rounds">
+          {{ roundsText(phase.steps[0].rounds) }}
+        </p>
         <ul class="flex flex-col divide-y divide-border">
           <StepCard
             v-for="p in phase.steps"

@@ -37,7 +37,11 @@ const current = computed(() => {
           :data-testid="`tab-${t.name}`"
           :aria-current="current === t.name ? 'page' : undefined"
           class="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-sm"
-          :class="current === t.name ? 'font-semibold text-accent' : 'text-muted-foreground'"
+          :class="
+            current === t.name
+              ? 'bg-primary font-semibold text-primary-foreground'
+              : 'text-muted-foreground'
+          "
         >
           <component :is="t.icon" class="size-6" aria-hidden="true" />
           {{ t.label }}

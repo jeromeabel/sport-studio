@@ -48,7 +48,7 @@ describe("Vue Programme", () => {
     const { w } = await mountProgramme("2026-11-02");
     expect(w.get("h1").text()).toBe("Programme");
     expect(w.get('[data-testid="objectif"]').text()).toBe("Régularité");
-    expect(w.get('[data-testid="periode"]').text()).toBe("2 nov. → 29 nov. · 4 semaines");
+    expect(w.get('[data-testid="periode"]').text()).toBe("Semaine 1 sur 4 · jusqu'au 29 novembre");
     const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
     expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "false", "false", "false"]);
   });
@@ -76,14 +76,13 @@ describe("Vue Programme", () => {
     expect(line.find("a").exists()).toBe(false);
   });
 
-  test("Ce qui change : semaine et texte, absent sans changement", async () => {
+  test("ce qui change : sous la ligne de sa semaine, absent sans changement", async () => {
     const { w } = await mountProgramme("2026-11-11");
-    expect(w.text()).toContain("Ce qui change");
-    const rows = w.findAll('[data-testid="changement"]');
-    expect(rows).toHaveLength(1);
-    const [week, text] = rows[0]!.findAll("span").map((x) => x.text());
-    expect(week).toBe("Semaine 2");
-    expect(text).toBe("Pompes 3 × 12 rép. · repos 60 s");
+    const rows = w.findAll('[data-testid="grille-semaine"]');
+    expect(w.findAll('[data-testid="changement"]')).toHaveLength(1);
+    expect(rows[1]!.get('[data-testid="changement"]').text()).toBe(
+      "Pompes 3 × 12 rép. · repos 60 s",
+    );
     const none: Bundle = {
       ...withRules,
       programme: {
@@ -92,12 +91,12 @@ describe("Vue Programme", () => {
       },
     };
     const { w: w2 } = await mountProgramme("2026-11-11", none);
-    expect(w2.text()).not.toContain("Ce qui change");
+    expect(w2.find('[data-testid="changement"]').exists()).toBe(false);
   });
 
-  test("après la fin : barre entièrement pleine, « Programme terminé »", async () => {
+  test("après la fin : barre entièrement pleine, « Terminé le … »", async () => {
     const { w } = await mountProgramme("2026-12-10");
-    expect(w.text()).toContain("Programme terminé le 29 nov.");
+    expect(w.text()).toContain("Terminé le 29 novembre");
     const segs = w.get('[data-testid="avancement"]').findAll("[data-on]");
     expect(segs.map((s) => s.attributes("data-on"))).toEqual(["true", "true", "true", "true"]);
   });
@@ -114,14 +113,14 @@ describe("Vue Programme", () => {
 
   test("programme fini : terminé, pas de Chaque semaine", async () => {
     const { w } = await mountProgramme("2026-12-10");
-    expect(w.text()).toContain("Programme terminé le 29 nov.");
+    expect(w.text()).toContain("Terminé le 29 novembre");
     expect(w.text()).not.toContain("Chaque semaine");
     expect(w.text()).toContain("Règles");
   });
 
   test("avant le début : Commence le", async () => {
     const { w } = await mountProgramme("2026-10-20");
-    expect(w.text()).toContain("Commence le 2 nov.");
+    expect(w.text()).toContain("Commence le 2 novembre");
     expect(w.text()).toContain("Chaque semaine");
   });
 

@@ -2,17 +2,19 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useTimeoutFn, useWakeLock } from "@vueuse/core";
-import { ChevronRight, Ellipsis, Info, Menu, Pause, Play, TriangleAlert, X } from "@lucide/vue";
+import { Ellipsis, Info, Menu, TriangleAlert, X } from "@lucide/vue";
 import { bilanWhere, testPosition } from "../../domain/bilan";
 import { levels } from "../../domain/depart";
 import { conseilLines } from "../../domain/conseil-lines";
 import { formatKit } from "../../domain/kit";
-import { plannedDose } from "../../domain/dose-view";
+import { doseText, plannedDose } from "../../domain/dose-view";
 import { isNoChange } from "../../domain/adjust";
 import {
   adjustStep,
   currentSegment,
+  exerciseAt,
   isAtEnd,
+  stepGroups,
   stepName,
   type PlayerState,
   type StepNote,
@@ -38,17 +40,20 @@ import {
   upcoming,
   upcomingDose,
 } from "../../domain/player-view";
+import { leftText, roundView, roundsLeft } from "../../domain/rounds";
 import { seanceIcon } from "../lib/seance-icons";
-import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
 import AdjustDialog from "@/components/AdjustDialog.vue";
 import BilanEnd from "@/components/BilanEnd.vue";
+import type { Sides } from "../../domain/journal";
 import BilanStep from "@/components/BilanStep.vue";
 import ConseilList from "@/components/ConseilList.vue";
 import DoseText from "@/components/DoseText.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
+import PlayerNav from "@/components/PlayerNav.vue";
 import PlayerMenu from "@/components/PlayerMenu.vue";
 import PlayerNotes from "@/components/PlayerNotes.vue";
+import RoundList from "@/components/RoundList.vue";
 import SkipBanner from "@/components/SkipBanner.vue";
 import TimerBar from "@/components/TimerBar.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
@@ -56,6 +61,7 @@ import { usePostureUrl } from "../composables/usePostureUrl";
 import { leavePlayer, returnTo } from "../composables/useBack";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { SKIP_END_GRACE_MS, useSessionPlayer } from "../composables/useSessionPlayer";
+import { useRoundsView } from "../composables/useRoundsView";
 import { useSignals } from "../composables/useSignals";
 import { appDeps, useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
@@ -109,11 +115,41 @@ const running = computed(
   () => !!state.value && !paused.value && !!state.value.timer && "endsAt" in state.value.timer,
 );
 
+/** Mesure d'un temps ouverte sur l'étape de test : fond et panneau du lecteur. */
+const measuring = ref(false);
+watch(
+  () => state.value?.stepIndex,
+  () => (measuring.value = false),
+);
+
+/** Phase en tours (lot 20) : la liste du tour, ou l'exercice en grande image (Paramètres). */
+const roundsPref = useRoundsView();
+const round = computed(() => (state.value ? roundView(plan.value, state.value) : null));
+const listMode = computed(() => round.value !== null && roundsPref.value === "liste");
+const roundLeft = computed(() =>
+  state.value ? leftText(roundsLeft(plan.value, state.value, player.remaining.value)) : "",
+);
+/** Au-dessus du chiffre de la liste : l'état, sinon le côté. */
+const roundLabel = computed(() => {
+  if (paused.value) return "En pause";
+  switch (seg.value?.kind) {
+    case "rest":
+      return "Repos";
+    case "prep":
+      return "Prêt";
+    case "switch":
+      return "Changer de côté";
+    default:
+      return side.value?.now ?? "";
+  }
+});
+
 const tone = computed(() => toneOf(seg.value) ?? "prep");
 /** Fond : neutre (chargement, fin), orange au repos, papier à l'exercice ; un test garde son fond d'état. */
 const surface = computed(() => {
   if (atEnd.value || !ready.value) return "bg-background";
-  if (item.value?.repere) return "";
+  if (item.value?.repere) return measuring.value ? "plate player-paper" : "";
+  if (listMode.value) return "player-panel";
   return resting.value ? "player-rest" : "plate player-paper";
 });
 const label = computed(() => segmentLabel(seg.value, paused.value));
@@ -140,7 +176,23 @@ const next = computed(() => (state.value ? upcoming(plan.value, state.value) : n
 const nextStep = computed(() =>
   next.value?.kind === "step" ? next.value.step : next.value ? item.value : undefined,
 );
-const nextDose = computed(() => upcomingDose(next.value));
+const nextDose = computed(() => {
+  const p = item.value;
+  // Entre deux exercices d'un tour, la pause appartient déjà à celui qui vient : sa dose.
+  if (p?.round && resting.value)
+    return doseText({
+      detail: p.step.detail,
+      dose: p.dose,
+      base: p.step.dose,
+      adjusted: p.adjusted,
+    });
+  return upcomingDose(next.value);
+});
+/** Grande image d'un tour : l'exercice d'après, annoncé pendant l'effort. */
+const nextInRound = computed(() => {
+  const p = state.value && item.value?.round ? plan.value[state.value.stepIndex + 1] : undefined;
+  return p ? stepName(p) : null;
+});
 /** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
 const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
 const cues = computed(() => shown.value?.exo?.cues.slice(0, 3) ?? []);
@@ -169,18 +221,21 @@ const testStep = computed(() =>
   item.value?.repere ? { ...item.value, repere: item.value.repere } : null,
 );
 /**
- * Version de la dernière fois pour l'étape de test (hors « Je ne sais pas » / passé : valeur 0).
+ * Relevé de la dernière fois pour l'étape de test (hors « Je ne sais pas » / passé : valeur 0).
  * Jours d'avant la séance seulement : la réponse de ce bilan, revue par « Précédent », n'en est pas une.
  */
-const testCurrent = computed(() => {
+const testLast = computed(() => {
   const repere = testStep.value?.repere;
   const date = row.value?.date ?? store.today;
   const level = repere ? levels([repere], store.journal, date)[0] : undefined;
-  return level && level.releve.value > 0 ? level.releve.value : null;
+  return level && level.releve.value > 0 ? level.releve : null;
 });
 const track = computed(() => {
   if (testAt.value) return stepTrack(testAt.value.total, testAt.value.n - 1);
-  return state.value ? stepTrack(plan.value.length, state.value.stepIndex) : [];
+  if (round.value) return stepTrack(round.value.of, round.value.n - 1);
+  if (!state.value) return [];
+  const { n, of } = exerciseAt(plan.value, state.value.stepIndex);
+  return stepTrack(of, n - 1);
 });
 const ring = computed(() => ringFraction(seg.value, player.remaining.value));
 /** Clé du segment : un nouveau segment repart plein sans animer le retour. */
@@ -206,9 +261,11 @@ const startDigits = computed(() =>
 );
 const where = computed(() => {
   if (item.value?.repere) return bilanWhere(item.value.repere);
-  return item.value && state.value
-    ? positionText(item.value.phase, state.value.stepIndex, plan.value.length)
-    : "";
+  if (!item.value || !state.value) return "";
+  const r = item.value.round;
+  if (r) return positionText(`Tour ${r.n} sur ${r.of}`, r.index, r.size);
+  const { n, of } = exerciseAt(plan.value, state.value.stepIndex);
+  return positionText(item.value.phase, n - 1, of);
 });
 const live = computed(() => (ready.value ? announce(item.value, seg.value) : ""));
 
@@ -228,7 +285,7 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   if (s.kind === "start") return { text: "Démarrer", run: () => player.send({ type: "primary" }) };
   if (s.kind === "work" && s.mode === "manual")
     return { text: s.label, run: () => player.send({ type: "primary" }) };
-  if (s.kind === "rest")
+  if (s.kind === "rest" && !listMode.value)
     return { text: "Passer le repos", run: () => player.send({ type: "skipRest" }) };
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
 });
@@ -236,8 +293,8 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
 /** Icône du rond : pause en marche, lecture pour démarrer ou reprendre ; sinon cercle vide à toucher. */
 const primaryIcon = computed(() => {
   const t = primary.value?.text;
-  if (t === "Pause") return Pause;
-  return t === "Démarrer" || t === "Reprendre" ? Play : null;
+  if (t === "Pause") return "pause";
+  return t === "Démarrer" || t === "Reprendre" ? "play" : undefined;
 });
 
 /** Premier geste : son débloqué, écran gardé allumé (un refus ne bloque rien). */
@@ -277,6 +334,12 @@ watch(holding, (h) => {
 
 async function onSkip(): Promise<void> {
   void gesture();
+  // Liste du tour : pendant la pause, « Suiv. » commence l'exercice qui attend.
+  if (listMode.value && resting.value) {
+    if (paused.value) await player.send({ type: "resume" });
+    await player.send({ type: "skipRest" });
+    return;
+  }
   await player.send({ type: "skip" });
 }
 
@@ -284,20 +347,35 @@ function openNote(step: number): void {
   void holdFor(() => (noteFor.value = { step }));
 }
 
-/** Notes des exercices déjà vus, celui d'à présent compris (☰ → « Notes de la séance »). */
+/** Notes des exercices déjà vus, celui d'à présent compris (••• → « Toute la séance »). */
 const noteItems = computed(() =>
-  plan.value.slice(0, (state.value?.stepIndex ?? 0) + 1).map((p, step) => ({
-    step,
-    label: p.step.label,
-    note: state.value?.notes?.[step]?.note ?? "",
-    pain: state.value?.notes?.[step]?.pain ?? null,
-  })),
+  stepGroups(plan.value)
+    .map((at) => at[0]!)
+    .filter((step) => step <= (state.value?.stepIndex ?? 0))
+    .map((step) => ({
+      step,
+      label: plan.value[step]!.step.label,
+      note: state.value?.notes?.[step]?.note ?? "",
+      pain: state.value?.notes?.[step]?.pain ?? null,
+    })),
 );
 
 function onNoteSave(n: StepNote): void {
   const step = noteFor.value?.step;
   if (step === undefined) return;
   void player.send({ type: "note", step, note: n });
+}
+
+/** Note écrite dans le menu : celle de l'exercice en cours ; une douleur déjà notée reste. */
+function onMenuNote(note: string): void {
+  const s = state.value;
+  if (!s) return;
+  const pain = s.notes?.[s.stepIndex]?.pain;
+  void player.send({
+    type: "note",
+    step: s.stepIndex,
+    note: { note, ...(pain != null && { pain }) },
+  });
 }
 
 const adjustTarget = computed(() => {
@@ -331,11 +409,11 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
 const answerFailed = ref(false);
 
 /** « Valider » (valeur) ou « Passer » (`null`) sur un test : relevé écrit aussitôt. */
-async function onAnswer(value: number | null, amount?: number): Promise<void> {
+async function onAnswer(value: number | null, amount?: number, sides?: Sides): Promise<void> {
   void gesture();
   answerFailed.value = false;
   try {
-    await player.answerTest(value, amount);
+    await player.answerTest(value, amount, sides);
   } catch {
     // Écriture refusée : on reste sur le test, « Valider » réessaie.
     answerFailed.value = true;
@@ -581,6 +659,37 @@ onMounted(async () => {
       <p v-else class="m-auto text-lg text-muted-foreground">Enregistrement…</p>
     </section>
 
+    <div v-else-if="listMode && round" class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
+      <RoundList
+        :view="round"
+        :left="roundLeft"
+        :label="roundLabel"
+        :clock="timed ? clock : (startDigits ?? '')"
+        :dim="paused || !timed"
+        :resting="resting"
+        :ring="ring"
+        :caution="item?.caution ?? false"
+        @menu="holdFor(() => (menuOpen = true))"
+      >
+        <div class="absolute right-4 bottom-full left-16 z-10 mb-2 flex justify-end">
+          <SkipBanner
+            v-if="player.lastSkip.value && skipShown"
+            :label="player.lastSkip.value.label"
+            @note="openNote(player.lastSkip.value.step)"
+          />
+        </div>
+        <PlayerNav
+          :text="primary?.text ?? ''"
+          :icon="primaryIcon"
+          :first="first"
+          :skip-label="resting ? 'Suivant : passer le repos' : undefined"
+          @previous="onPrevious"
+          @primary="onPrimary"
+          @skip="onSkip"
+        />
+      </RoundList>
+    </div>
+
     <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
       <div
         v-if="testStep"
@@ -686,10 +795,14 @@ onMounted(async () => {
         :step="testStep"
         :value="state?.tests?.[testStep.step.id]?.value ?? null"
         :amount="state?.tests?.[testStep.step.id]?.amount ?? null"
-        :current="testCurrent"
+        :sides="state?.tests?.[testStep.step.id]?.sides ?? null"
+        :current="testLast?.value ?? null"
+        :last="testLast"
+        :held="holding"
         :can-go-back="!first"
         @answer="onAnswer"
         @previous="onPrevious"
+        @measuring="measuring = $event"
         @note="state && openNote(state.stepIndex)"
       />
       <!-- Repos (lot 20) : l'écran bascule en orange, sans image ni panneau ; le chiffre et la suite. -->
@@ -882,6 +995,12 @@ onMounted(async () => {
                     >{{ setTag.short }}</span
                   >
                   <span v-if="side" data-testid="side">{{ side.now }}</span>
+                  <span
+                    v-else-if="nextInRound"
+                    class="truncate font-normal text-player-panel-muted-foreground"
+                    data-testid="next-in-round"
+                    >Ensuite : {{ nextInRound }}</span
+                  >
                 </p>
                 <Button
                   variant="ghost"
@@ -961,49 +1080,14 @@ onMounted(async () => {
               </div>
 
               <!-- « Préc. » · rond · « Suiv. » ; une série se compte en touchant le cercle vide. -->
-              <div
-                class="grid grid-cols-[1fr_auto_1fr] items-center"
-                data-stable="actions"
-                data-testid="actions"
-              >
-                <PrevButton
-                  short
-                  class="justify-self-start hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
-                  label="Précédent : revenir à l'exercice d'avant"
-                  :disabled="first"
-                  @click="onPrevious"
-                />
-                <Button
-                  v-if="primary"
-                  size="primary-action"
-                  class="size-[72px] min-h-0 w-[72px] rounded-full p-0"
-                  :class="{
-                    'border-4 border-accent bg-transparent hover:bg-transparent': !primaryIcon,
-                  }"
-                  data-stable="bouton"
-                  data-testid="primary"
-                  @click="onPrimary"
-                >
-                  <component
-                    :is="primaryIcon"
-                    v-if="primaryIcon"
-                    class="size-8"
-                    aria-hidden="true"
-                  />
-                  <span class="sr-only">{{ primary.text }}</span>
-                </Button>
-                <span v-else class="size-[72px]" aria-hidden="true" />
-                <Button
-                  variant="ghost"
-                  size="xl"
-                  class="justify-self-end px-2 text-base hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
-                  aria-label="Suivant : passer cet exercice"
-                  data-testid="action-skip"
-                  @click="onSkip"
-                >
-                  Suiv.<ChevronRight class="size-5" aria-hidden="true" />
-                </Button>
-              </div>
+              <PlayerNav
+                :text="primary?.text ?? ''"
+                :icon="primaryIcon"
+                :first="first"
+                @previous="onPrevious"
+                @primary="onPrimary"
+                @skip="onSkip"
+              />
             </div>
           </footer>
         </div>
@@ -1012,12 +1096,15 @@ onMounted(async () => {
 
     <PlayerMenu
       v-model:open="menuOpen"
-      :adjustable="adjustPref && !item?.repere"
+      :label="item?.step.label ?? ''"
+      :note="(state && state.notes?.[state.stepIndex]?.note) || ''"
+      :adjustable="adjustPref && !item?.repere && !item?.round"
       :redoable="!item?.repere"
       @stop="stop"
       @redo="onRestart"
       @adjust="adjustOpen = true"
       @notes="notesOpen = true"
+      @note="onMenuNote"
     />
     <AdjustDialog
       v-if="adjustTarget"

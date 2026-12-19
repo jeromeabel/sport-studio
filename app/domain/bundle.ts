@@ -18,6 +18,7 @@ import {
   ProgrammeTest,
   SEANCE_TYPES,
   Step,
+  Rounds,
 } from "./schema.ts";
 import type { Exercise, Seance } from "./schema.ts";
 import type { Studio } from "./studio.ts";
@@ -80,7 +81,13 @@ const BundleSeance = z.object({
   /** Durée estimée (lot 11a) ; facultative : un bundle plus ancien se lit. */
   minutes: z.number().int().min(1).optional(),
   phases: z.array(
-    z.object({ title: z.string(), subtitle: z.string().optional(), steps: z.array(Step) }),
+    z.object({
+      title: z.string(),
+      subtitle: z.string().optional(),
+      /** Phase en tours (lot 20) ; facultatif : un bundle plus ancien se lit. */
+      rounds: Rounds.optional(),
+      steps: z.array(Step),
+    }),
   ),
 });
 

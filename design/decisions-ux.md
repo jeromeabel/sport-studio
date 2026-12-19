@@ -35,7 +35,7 @@ Liens contrôlés le 2026-12-13 (SAP, Contentful et PubMed refusent le contrôle
 | Prévu et fait sur la même carte | Une seule carte à suivre, pas deux listes à rapprocher | Exemple : [TrainingPeaks](https://www.trainingpeaks.com/learn/trainingpeaks-athlete-user-guide/). Son rouge pour une séance manquée est écarté |
 | Toute la carte ouvre la fiche | On touche l'image en s'attendant à voir la séance | Demande |
 | Texte au-dessus de la couverture, pleine largeur | Les titres longs ne sont plus coupés par l'image | Demande |
-| Bouton plein orange `--plate-action` sur la plaque | L'abricot n'avait que 1,7:1 sur le papier ; l'orange a 3,1:1, et son texte 5,2:1 | Mesuré. Source : [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) (3:1) |
+| Bouton plein à l'encre `--plate-action` sur la plaque, citron sur fond sombre (lot 20) | Le citron voté ne se détache pas du papier ; l'encre y est la plus lisible | Vote de l'utilisateur ; contrastes testés. Source : [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) (3:1) |
 | « Remplace » + titre d'origine barré et atténué | Ce qui a changé se voit sans phrase ; barré = plus prévu | Demande, traitement maison |
 | Note derrière un carnet rond, en haut à droite ; un point si elle est écrite | Deux lignes de note prenaient la place de l'action ; le point dit qu'il y a quelque chose à relire | Demande, forme maison. L'icône seule déroge à la règle § 6 : elle a un nom accessible, à surveiller à l'usage |
 | Séances secondaires en rangées (« Aussi au programme », « Petits plus ») | Elles ne concurrencent pas l'action principale | Vote (noms). Source : [NN/g, hiérarchie visuelle](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) |

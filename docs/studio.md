@@ -60,6 +60,9 @@ doses **dans la ligne** : séries, répétitions, tenue, repos, durée, côté. 
 déplie le reste (texte affiché, jours, statut). « Ajouter un exercice » et « Ajouter une étape
 texte » sous chaque phase.
 
+Une phase peut tourner en boucle, dans la note de séance : `rounds: {count: 6, between: 15, rest: 60}`
+= 6 tours, 15 s entre deux exercices, 60 s entre deux tours.
+
 Deux listes de l'en-tête : **Type** (renfo, mobilité, souplesse, pause bureau, kiné ; donne l'icône
 au téléphone) et **Version courte de** (la séance de base, proposée par « Plus court » au
 téléphone). « — » laisse le champ absent. Une séance qui a déjà des versions courtes montre

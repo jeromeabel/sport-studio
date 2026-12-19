@@ -1,3 +1,4 @@
+import { roundsText } from "../../domain/rounds";
 import { DAILY_LABEL } from "../../domain/day-extras";
 import { deepEqualDose } from "../../domain/dose-view";
 import {
@@ -63,6 +64,7 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
       phases: f.phases.map((p) => ({
         title: p.title,
         ...(p.subtitle ? { subtitle: p.subtitle } : {}),
+        ...(p.rounds ? { rounds: { ...p.rounds } } : {}),
         steps: p.steps.map(cleanStep),
       })),
     },
@@ -103,6 +105,7 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
       (p, q) =>
         p.title === q.title &&
         (p.subtitle ?? "") === (q.subtitle ?? "") &&
+        roundsText(p.rounds) === roundsText(q.rounds) &&
         sameList(p.steps, q.steps, sameStep),
     )
   );
@@ -306,6 +309,7 @@ export function seanceChanges(before: SeanceForm, after: SeanceForm, studio: Stu
     const pb = before.phases[i];
     const pa = after.phases[i];
     if (pb && pa && pb.title !== pa.title) out.push(`Phase : ${pb.title} → ${pa.title}`);
+    if (pb && pa) flag(`${pa.title}, tours`, roundsText(pb.rounds), roundsText(pa.rounds));
     if (pb && !pa) out.push(`Phase retirée : ${pb.title}`);
     if (!pb && pa) out.push(`Phase ajoutée : ${pa.title}`);
   }

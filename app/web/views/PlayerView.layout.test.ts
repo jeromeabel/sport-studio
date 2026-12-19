@@ -402,10 +402,9 @@ describe("PlayerView : disposition", () => {
     expect(finishedEntry(row, Date.now()).durationSec).toBe(atStop);
   });
 
-  test("☰ : pause à l'ouverture, « Reprendre » relance seulement si ça tournait", async () => {
+  test("☰ : pause à l'ouverture, fermer relance seulement si ça tournait", async () => {
     await mountPlayer();
-    const byText = (t: string) =>
-      [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === t)!;
+    const close = () => document.querySelector<HTMLButtonElement>("[data-testid=menu-close]");
     const pausedAt = async () => (await db.session.get("current"))!.state.pausedAt;
 
     await primary().trigger("click"); // Démarrer
@@ -414,17 +413,15 @@ describe("PlayerView : disposition", () => {
     await menuButton().trigger("click");
     await flushPromises();
     expect(await pausedAt()).not.toBeNull();
-    await vi.waitFor(() => expect(byText("Reprendre")).toBeDefined());
-    byText("Reprendre").click();
+    await vi.waitFor(() => expect(close()).not.toBeNull());
+    close()!.click();
     await vi.waitFor(async () => expect(await pausedAt()).toBeNull());
 
     await primary().trigger("click"); // Pause
     await flushPromises();
     await menuButton().trigger("click");
     await flushPromises();
-    [...document.querySelectorAll("[data-testid=player-menu] button")]
-      .find((b) => b.textContent?.trim() === "Reprendre")!
-      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    close()!.click();
     await flushPromises();
     await advance(0);
     expect(await pausedAt()).not.toBeNull();
@@ -500,7 +497,7 @@ describe("PlayerView : disposition", () => {
     expect(byLabel("+15 s").exists()).toBe(true);
   });
 
-  test("☰ « Notes de la séance » : reprendre la note d'un exercice passé sans bouger le minuteur", async () => {
+  test("••• « Toute la séance » : reprendre la note d'un exercice passé sans bouger le minuteur", async () => {
     await mountPlayer();
     await skipFirst();
     await primary().trigger("click"); // Squats, série 1 : repos

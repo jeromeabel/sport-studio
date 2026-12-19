@@ -393,12 +393,6 @@
       "note": "Note du jour ; un point signale une note déjà écrite."
     },
     {
-      "figma": { "name": "Cap de la semaine", "node": "129:521", "page": "composants" },
-      "vue": "app/web/components/WeekCap.vue",
-      "status": "livré",
-      "note": "Phrase de la semaine, barre d'un segment par jour prévu, ligne « Et n jours en plus » au besoin. La barre répète le texte."
-    },
-    {
       "figma": { "name": "Rangée du jour (lot 14)", "node": "143:1029", "page": "composants" },
       "vue": "app/web/components/DayRow.vue",
       "status": "livré",

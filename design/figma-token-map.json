@@ -192,10 +192,6 @@
     {
       "figma": "Couleur/player/muted",
       "css": "--player-panel-muted-foreground"
-    },
-    {
-      "figma": "Couleur/plate/pause",
-      "css": "--plate-pause"
     }
   ],
   "textStyles": [
@@ -251,6 +247,8 @@
   ],
   "ignore": {
     "code": {
+      "--primary": "lot 20, à créer dans Figma",
+      "--primary-foreground": "lot 20, à créer dans Figma",
       "--duration-state": "mouvement, pas de variable Figma",
       "--ease-state": "mouvement, pas de variable Figma"
     },

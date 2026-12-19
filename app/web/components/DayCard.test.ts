@@ -54,9 +54,9 @@ describe("DayCard", () => {
 
   // Lot 20 : « Commencer » est sur la fiche ; la carte n'a qu'une flèche ronde qui l'ouvre, et
   // « Modifier » (crayon) à côté.
-  test("prévue : flèche ronde en contour, « Modifier » en icône, aucun bouton plein", async () => {
+  test("prévue : flèche ronde pleine, « Modifier » en icône à contour", async () => {
     const w = show({ state: "planned", subject: seance });
-    expect(full(w)).toHaveLength(0);
+    expect(full(w).map((b) => b.attributes("data-testid"))).toEqual(["card-open"]);
     expect(labels(w)).toEqual(["Renfo A", "Ouvrir la séance", "Modifier"]);
     const open = w.get('[data-testid="card-open"]');
     expect(open.get("span").classes()).toContain("sr-only");
@@ -121,11 +121,11 @@ describe("DayCard", () => {
     expect(show(done, "past").classes()).not.toContain("plate-off");
   });
 
-  test("lot 20 : séance arrêtée → même papier que les autres, bord en pointillé, plus d'orange", () => {
+  test("lot 20 : séance arrêtée → même papier et même bord que les autres", () => {
     const w = show(CARDS[5]!);
-    expect(w.classes()).toEqual(expect.arrayContaining(["plate", "border-dashed"]));
+    expect(w.classes()).toEqual(expect.arrayContaining(["plate", "border-border"]));
     expect(w.classes()).not.toContain("plate-off");
-    expect(w.classes()).not.toContain("plate-pause");
+    expect(w.classes()).not.toContain("border-dashed");
     expect(w.find(".plate-outline").exists()).toBe(true);
     expect(w.find(".plate-halo").exists()).toBe(true);
   });
@@ -229,17 +229,23 @@ describe("DayCard", () => {
     expect(full(w)).toHaveLength(0);
   });
 
-  test("faite : plaque papier, pastille « fait » inversée, note en contour, aucun bouton plein", () => {
+  test("faite : plaque papier, coche inversée avant le surtitre, confettis au bord, note en bas", () => {
     const w = show(CARDS[4]!);
     expect(w.classes()).toContain("plate");
-    expect(w.find('[data-testid="card-status"]').classes()).toEqual(
+    expect(w.get('[data-testid="card-badge"]').classes()).toEqual(
       expect.arrayContaining(["bg-foreground", "text-plate"]),
     );
     expect(status(w)).toEqual(["Faite", "done"]);
+    expect(w.get('[data-testid="card-status"]').classes()).toContain("sr-only");
+    expect(w.get('[data-testid="card-overline"]').text()).toBe("Séance du jour");
+    expect(w.get('[data-testid="card-confetti"]').attributes("aria-hidden")).toBe("true");
+    for (const c of CARDS.filter((x) => x.state !== "done"))
+      expect(show(c).find('[data-testid="card-confetti"]').exists()).toBe(false);
     expect(w.find('[data-testid="card-minutes"]').text()).toBe("30 min");
     expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
-    const note = w.findAll("button").find((b) => b.text() === "Ajouter une note")!;
-    expect(note.classes()).toContain("border-border-strong");
+    const note = w.get('[data-testid="card-note"]');
+    expect(note.classes()).toContain("bg-white");
+    expect(note.element.parentElement).not.toBe(w.element);
     expect(full(w)).toHaveLength(0);
   });
 
@@ -249,6 +255,24 @@ describe("DayCard", () => {
     expect(full(w).map((b) => b.text())).toEqual(["Reprendre"]);
     expect(w.find('[data-testid="card-summary"]').text()).toBe("Exercice 5 sur 6");
     expect(status(w)).toEqual(["Arrêtée", "open"]);
+    expect(w.find('[data-testid="card-badge"]').exists()).toBe(true);
+    expect(w.find('[data-testid="card-overline"]').exists()).toBe(false);
+  });
+
+  test("arrêtée : un trait par exercice, celui de la reprise à moitié", () => {
+    const fills = (w: ReturnType<typeof show>) =>
+      w.findAll('[data-testid="card-dashes"] [data-fill]').map((d) => d.attributes("data-fill"));
+    expect(fills(show(CARDS[5]!))).toEqual(["full", "full", "full", "full", "half", "empty"]);
+    // Jour passé : plus de reprise, seulement ce qui a été fait.
+    expect(fills(show(CARDS[5]!, "past"))).toEqual([
+      "full",
+      "full",
+      "full",
+      "empty",
+      "empty",
+      "empty",
+    ]);
+    expect(fills(show(CARDS[4]!))).toEqual([]);
   });
 
   // Lot 14d (revue n° 5) : une action secondaire se lit par son contour.
@@ -366,9 +390,9 @@ describe("DayCard", () => {
     declared: false,
   };
 
-  test("faite avec un choix restant : Modifier nommé, la note à part", async () => {
+  test("faite avec un choix restant : note puis « Modifier », côte à côte en bas", async () => {
     const w = show({ ...done, declared: true } as Card, "past", { modifiable: true });
-    expect(labels(w)).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note", "Modifier"]);
     await w.get('[data-testid="card-modify"]').trigger("click");
     expect(w.emitted("modify")).toHaveLength(1);
   });

@@ -23,6 +23,7 @@ import {
   seanceDayState,
 } from "../../domain/day-extras";
 import { modifyChoices, type ModifyChoice } from "../../domain/modify";
+import { exerciseAt } from "../../domain/player";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import type { Day } from "../../domain/schema";
@@ -169,10 +170,11 @@ const session = computed(() => {
   const row = store.session;
   if (!isToday.value || !row || !isSessionActive(row) || cardHoldsSession.value) return null;
   if (leftBehind.value) return null;
+  const { n, of } = exerciseAt(row.plan, row.state.stepIndex);
   return {
     slug: row.seance,
     title: titleOf(row.seance),
-    progress: `Exercice ${Math.min(row.state.stepIndex + 1, row.plan.length)} sur ${row.plan.length}`,
+    progress: `Exercice ${n} sur ${of}`,
     started: startedLabel(dateOfMs(row.state.startedAt), today.value),
   };
 });

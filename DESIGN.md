@@ -10,8 +10,8 @@ colors:
   terre-contour: "oklch(0.58 0.016 70)"
   craie: "oklch(0.96 0.01 80)"
   craie-attenuee: "oklch(0.8 0.016 75)"
-  abricot: "oklch(0.78 0.13 60)"
-  abricot-encre: "oklch(0.17 0.02 60)"
+  citron: "oklch(0.906 0.145 120)"
+  citron-encre: "oklch(0.2 0.01 70)"
   prudence: "oklch(0.88 0.15 100)"
   erreur: "oklch(0.8 0.1 25)"
   repos: "oklch(0.25 0.03 200)"
@@ -23,8 +23,8 @@ colors:
   papier-contour: "oklch(0.58 0.014 70)"
   encre: "oklch(0.2 0.01 70)"
   encre-attenuee: "oklch(0.4 0.014 70)"
-  rouille: "oklch(0.45 0.115 45)"
-  rouille-encre: "#ffffff"
+  olive: "oklch(0.42 0.1 120)"
+  olive-encre: "#ffffff"
   prudence-claire: "oklch(0.45 0.09 95)"
   erreur-claire: "oklch(0.45 0.15 25)"
   repos-clair: "oklch(0.93 0.03 200)"
@@ -58,8 +58,8 @@ rounded:
   md: "1rem"
 components:
   button-primary:
-    backgroundColor: "{colors.abricot}"
-    textColor: "{colors.abricot-encre}"
+    backgroundColor: "{colors.citron}"
+    textColor: "{colors.citron-encre}"
     rounded: "{rounded.md}"
     height: "48px"
   button-outline:
@@ -79,7 +79,7 @@ components:
 
 **Étoile du nord : « Terre »** (direction A, lot 11a).
 
-Des tons de terre chauds, une seule teinte d'accent (abricot en sombre, rouille en clair), des
+Des tons de terre chauds, une seule teinte d'accent (citron en sombre, olive en clair), des
 encres franches. L'écran de séance se lit téléphone posé au sol, mains occupées : gros
 minuteur, une seule action principale, contraste fort. Le studio (ordinateur) reprend les mêmes
 jetons avec plus de densité. Cadre produit : `PRODUCT.md`. Raisons et références de chaque choix :
@@ -101,9 +101,11 @@ admis en hexadécimal. `--color-*: initial` retire la palette Tailwind : seuls l
 existent.
 
 ### Primary
-- **Abricot** (sombre, `--accent`, #f4a25c) / **Rouille** (clair, #873c14) : bouton plein, anneau
-  du minuteur (`--timer-ring`), anneau de focus (`--ring`), étape en cours de la barre de
-  progression. Texte dessus : `--accent-foreground` (≥ 7:1).
+- **Citron** (sombre, `--accent`, #d4ee7a) / **Olive** (clair, le citron ne se lit pas sur fond
+  clair) : anneau du minuteur (`--timer-ring`), anneau de focus (`--ring`), étape en cours de la
+  barre de progression, onglet actif. Texte dessus : `--accent-foreground` (≥ 7:1). Voté au lot 20.
+- **Bouton plein** (`--primary`, distinct de l'accent depuis le lot 20) : citron à encre sur fond
+  sombre, encre à texte clair sur fond clair et sur plaque papier.
 
 ### Neutral
 - **Fond** (`--background`, #120f0c / #f9f6f2) : fond de page et du lecteur en travail
@@ -119,8 +121,8 @@ existent.
   #c4bcb3 / #4d4740) : ≥ 7:1 sur fond, surface et surface pressée.
 
 ### États
-- **Repos** (`--state-rest`, #f4a25c, deux thèmes) : écran de repos orange, encre sombre (`--plate-action-foreground`) ; aussi l'accent du panneau du lecteur.
-- **Prudence** (`--state-caution`, #efd956 / #655406) : étape `caution`, avertissements. ≥ 4,5:1
+- **Repos** (`--state-rest`, #d4ee7a, deux thèmes) : écran de repos citron, encre sombre (`--plate-foreground`) ; aussi l'accent du panneau du lecteur.
+- **Prudence** (`--state-caution`, orange, foncé en clair) : étape `caution`, avertissements. ≥ 4,5:1
   en texte ; écart de teinte ≥ 25° avec l'accent.
 - **Erreur** (`--destructive`, #f8a49d / #972527) : messages d'erreur, action destructive.
 - **Voile** (`--scrim`, noir à 60 % / 50 %) : derrière dialogues et feuilles.
@@ -132,7 +134,7 @@ existent.
 | Texte atténué / idem | 10,2 / 9,4 / 8,1 | 8,6 / 9,2 / 7,7 | 7 |
 | Texte sur accent | 9,3 | 7,8 | 7 |
 | Contour / idem | 4,5 / 4,1 / 3,5 | 4,0 / 4,3 / 3,6 | 3 |
-| Bouton plein sur plaque papier (`--plate-action`, orange à texte d'encre) : texte / fond, fond / plaque | ≥ 4,5 / ≥ 3 | idem | 4,5 / 3 |
+| Bouton plein sur plaque papier (`--plate-action`, encre à texte clair) : texte / fond, fond / plaque | ≥ 4,5 / ≥ 3 | idem | 4,5 / 3 |
 | Texte / repos (lecteur) | 14,1 | 14,9 | 12 |
 | Texte atténué / repos | 8,5 | 7,6 | 7 |
 
@@ -228,13 +230,13 @@ Votées par l'utilisateur ; le code les applique en 19c à 19f. Là où elles di
 - **Données** : pastilles d'état sur chaque ligne. **Carte du jour arrêtée** : plaque teintée « en pause ». **Autre chose** : grille de 3 colonnes, durée en petit, même tuile que Séances. **Programme** : grille semaines × jours, semaine en cours entourée, fait / pas fait signalé. **Fin de séance** : carte postale, citation à redessiner (bloc distinct, contour crème fin), pas de bouton « Note » (la note reste à la carte du jour). **Fiche d'exercice** : silhouette puis une seule liste ; toutes les informations dans les légendes de la silhouette, une couleur pour le muscle, une autre pour l'articulation, principal souligné ou entouré.
 - **Mots** : « Passer » / « Passé », « Fait », « Autre chose », « Enregistrer » pour une écriture durable, « Valider » pour un chiffre de test, « Pas fait » pour défaire un « Fait », « Passer » remplace « Jamais essayé » au départ, titre de feuille « Modifier la séance » sans nom de séance.
 
-- **Mise en œuvre 19e** : statuts = jetons `--status-error / -warning / -success / -info` (deux thèmes, contrastes testés) et `StatusCard` (fond pastel de la couleur du statut depuis le lot 20, icône + titre + texte, `role` alert / status) ; Données : import en `StatusCard`, pastilles « À jour » / « À vérifier » / « Pas encore », « Synchroniser » plein quand séances et dossier sont prêts. Carte du jour arrêtée : classe `plate-pause` (jeton `--plate-pause`, bord en pointillé), titre en `plate-outline` (contour crème par `paint-order`, sans flou). Fin de séance : citation en `blockquote` à contour fin, deux faits au plus, « Fermer » seul. Autre chose : grille de 3 tuiles. Programme : `programGrid`, « Semaine par semaine », semaine en cours en contour épais, jamais de marque de retard. Fiche d'exercice : silhouette des muscles avant la liste unique, articulations en pastilles `--joint`. Carte d'exercice : vignette centrée à la verticale.
+- **Mise en œuvre 19e** : statuts = jetons `--status-error / -warning / -success / -info` (deux thèmes, contrastes testés) et `StatusCard` (fond pastel de la couleur du statut depuis le lot 20, icône + titre + texte, `role` alert / status) ; Données : import en `StatusCard`, pastilles « À jour » / « À vérifier » / « Pas encore », « Synchroniser » plein quand séances et dossier sont prêts. Carte du jour arrêtée (lot 20) : même papier que les autres, un tiret par exercice, plein pour ceux faits (`plate-pause` retiré). Carte faite : confettis d'aquarelle au bord (`CardConfetti`). Fin de séance : citation en `blockquote` à contour fin, deux faits au plus, « Fermer » seul. Autre chose : grille de 3 tuiles. Programme : `programGrid`, « Semaine par semaine », semaine en cours en contour épais, jamais de marque de retard. Fiche d'exercice : silhouette des muscles avant la liste unique, articulations en pastilles `--joint`. Carte d'exercice : vignette centrée à la verticale.
 
 ### Cartes et jours
 - Carte : `--surface`, rayon 16 px, sans ombre.
 - États de la carte du jour (lot 14e) : prévue, arrêtée, faite, retirée et décalée ont le même squelette — même hauteur (`min-h-54`), plaque papier, surtitre, titre, une ligne de faits (« 8 min · matelas », « Exercice 2 sur 5 », « 22 min »), même couverture à la même place, une seule rangée d'actions de 48 px en bas (un bouton nommé, puis ⇄ « Modifier la séance » ; aussi sur une séance arrêtée). L'état s'écrit en toutes lettres dans une étiquette sur la ligne du surtitre (`cardStatus` : « Faite » inversée avec coche, « Arrêtée », « Pas aujourd'hui », « Reportée », « Pas notée » à contour) ; ni vert, ni rouge. Note : icône carnet ronde de 48 px en haut à droite, avec un point d'accent quand une note existe ; son texte se lit dans la feuille. Élément remplacé : « Remplace » puis son titre barré et atténué, sur sa propre ligne. Retirée ou décalée : titre et couverture atténués, « Modifier » en contour pour seule action (lot 14f).
-- Carte du jour illustrée (lot 14a) : couverture au lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`) à droite, toujours à l'encre sur plaque papier (classe `.plate`, jetons `--plate*`, identiques en sombre et en clair) ; surtitre « Séance du jour » ou « Activité du jour », titre, « durée · matériel », bouton plein avec icône. Sans couverture : carte `--surface` avec l'icône de type. Sur la plaque, le bouton plein est orange à texte d'encre (`--plate-action` #d36614, `--plate-action-foreground`) : l'abricot du sombre n'a que 1,7:1 contre le papier, cet orange garde 3,1:1 et un texte à 5,2:1. La couverture est agrandie et coupée exprès par le bord de la carte, ancrée en bas à droite, avec un cadrage par famille repris de la maquette (`cardFrame`) ; les boutons, opaques, passent dessus. Le texte aussi (lot 14f) : il garde toute la largeur de la carte, il ne revient pas à la ligne à cause de l'image ; un halo papier détache les lettres du dessin et les petites lignes sont à l'encre pleine. Le titre passe au palier Headline s'il tient sur une ligne (9 caractères au plus), sinon au palier inférieur ; le chevron tient au dernier mot.
-- Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : à la largeur de la carte du jour, tuiles `--surface` de 80 px de haut (écart 2 px ; 45 px de large à 360 px, 48 px dès 380 px environ), rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : jour en gras et point orange de 6 px posé dans l'arrondi, à 4 px du haut et 10 px du bord droit (`--plate-action`, le même sur la tuile inversée) ; les textes gardent leur encre, la couleur ne marque qu'une chose. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
+- Carte du jour illustrée (lot 14a) : couverture au lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`) à droite, toujours à l'encre sur plaque papier (classe `.plate`, jetons `--plate*`, identiques en sombre et en clair) ; surtitre « Séance du jour » ou « Activité du jour », titre, « durée · matériel », bouton plein avec icône. Sans couverture : carte `--surface` avec l'icône de type. Sur la plaque, le bouton plein est à l'encre, texte clair (`--plate-action`, `--plate-action-foreground`) : le citron ne se détache pas du papier. La couverture est agrandie et coupée exprès par le bord de la carte, ancrée en bas à droite, avec un cadrage par famille repris de la maquette (`cardFrame`) ; les boutons, opaques, passent dessus. Le texte aussi (lot 14f) : il garde toute la largeur de la carte, il ne revient pas à la ligne à cause de l'image ; un halo papier détache les lettres du dessin et les petites lignes sont à l'encre pleine. Le titre passe au palier Headline s'il tient sur une ligne (9 caractères au plus), sinon au palier inférieur ; le chevron tient au dernier mot.
+- Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : à la largeur de la carte du jour, tuiles `--surface` de 80 px de haut (écart 2 px ; 45 px de large à 360 px, 48 px dès 380 px environ), rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : jour en gras et point de 6 px posé dans l'arrondi, à 4 px du haut et 10 px du bord droit (`--plate-action`, le même sur la tuile inversée) ; les textes gardent leur encre, la couleur ne marque qu'une chose. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
 - Carte retirée ou décalée : titre en `--muted-foreground`, sans barre ; couverture estompée.
 - Toute la carte du jour, image comprise, ouvre la fiche de la séance (zone du titre étendue à la carte), dans tous les états ; la fiche d'un jour noté porte une rangée vers le détail de ce qui a été fait. Un seul contrôle « Modifier » (lot 14b) : bouton ⇄ de 48 px à côté du bouton plein (nom accessible « Modifier la séance »), bouton à contour « Modifier » libellé sur un jour à venir ; il ouvre la feuille `ModifySheet` (« Reporter à demain », « Changer de séance », « Pas aujourd'hui », ou « Remettre aujourd'hui » et « Marquer non faite » selon l'état, `modifyChoices`), aucun choix plein. « Commencer » ouvre la fiche de la séance ; la séance part de la fiche.
 - Rangée (`DayRow`, `PauseLine`) sous la carte, sections « Aussi au programme » et « Petits plus » : contour `--border`, rayon 16 px, icône 32 px, titre sur deux lignes au plus, ligne de détail atténuée (« 10 min », « 5 min · 2 aujourd'hui »), titre sur une ligne à 360 px. Séance avec étapes, aujourd'hui : ▶ à droite, toute la rangée ouvre la fiche (« Commencer » plein, « Déjà fait » en contour, bandeau « Annuler » `UndoBanner` 6 s à l'accueil) ; une fois faite, bascule « Fait » (retap pour défaire). Activité non guidée ou séance sans étape : bascule « Fait » (`DoneToggle`).
@@ -250,10 +252,10 @@ Votées par l'utilisateur ; le code les applique en 19c à 19f. Là où elles di
 - Titre de section (`@utility section-label`) : petites capitales atténuées — phases, « Aussi au programme », « Petits plus », sections du calendrier et du programme, groupes des paramètres, libellés des tuiles de faits. Les surtitres (« Aujourd'hui », « Séance du jour ») restent en minuscules.
 - Vignette d'exercice (`ExoThumb`) : posture sur plaque papier, sinon carré `--surface-2` avec l'icône du type ; même taille dans une même liste.
 - Carte de rangées (paramètres, programme, détail d'une entrée) : `--surface`, rayon 16 px, rangées de 56 px au moins séparées par un filet `--border` ; chevron atténué quand la rangée change d'écran, valeur atténuée à droite sinon.
-- Suivi (lots 14d, 17a ; ex-Calendrier) : une page ; titre du mois à gauche, ‹ › groupés à droite en boutons d'icône discrets (`ghost`) de 48 px ; grille à la largeur des cartes, en tuiles `--surface` de 64 px de haut au moins, aujourd'hui en tuile inversée (`--select`), jours hors du mois atténués ; « n jours tenus » en atténué à côté du titre du mois affiché (tous les jours tenus, sans « sur ») ; trois rangées de liste en pied (`ListLink` : Programme, Mes tests, Mes notes), plus de listes « À venir » / « Fait ».
+- Progrès (`/suivi`, lots 14d, 17a, 20 ; ex-Suivi) : une page ; deux tuiles (`ProgressTile`) : Programme (« 1 / 4 semaines », barre) et Tests (celui de la semaine, tuile papier) ; titre du mois à gauche, « n jours tenus » en atténué dessous (tous, sans « sur »), ‹ › à droite en boutons d'icône discrets (`ghost`) de 48 px ; grille à la largeur des cartes, en tuiles `--surface`, jours hors du mois atténués ; rangée Notes en pied. Pas de légende, plus de listes « À venir » / « Fait ».
 - Lot 20 (revue d'écrans) : la carte du jour s'ouvre par une flèche, sans bouton plein pour une séance prévue ; « Ajouter » (une séance ou une activité en plus) sous les rangées ; la bande de la semaine glisse, « Revenir » ramène à aujourd'hui. Tant qu'il n'est pas fini, le **bilan de départ** (`DepartCard`) prend la place de la carte du jour et la séance prévue passe en rangée ; une séance déjà faite, commencée ou modifiée garde sa carte, et le bilan est alors en rangée. « Imprimer » est en bas de la fiche séance. Menu du lecteur sans Son ni Vibration. Programme : grille d'abord. Séances : filtres sur une ligne. Détail d'une entrée au format de la fiche séance. Données : dates de chaque échange, pastilles pastel.
 - Bilan (lot 17b, `BilanStep`) : un test par écran, titre = la question, niveaux en lignes ou chiffre / chrono / mesure, un seul bouton plein (« Valider »), « Passer » en texte sans bandeau « Annuler » ; l'avertissement `caution` reste visible ; tient à 360×640 sans défiler. Réponse du coach sous une note : carte `--surface`, texte atténué « Avant ta modification » si la note a changé.
-- Cap de la semaine (lot 14e, `WeekCap`) : en tête du calendrier, carte `--surface` ; « Cette semaine » et le compte du mois en atténué, puis la phrase « 3 jours tenus sur 4 prévus » au palier Title, puis une barre d'un segment par jour prévu (tenu : plein `--foreground` ; prévu : contour `--muted-foreground`), muette pour la synthèse vocale. Jour tenu hors programme : « Et 1 jour en plus », jamais un segment de trop. Pas d'accent, pas de félicitation, rien ne change à 4 sur 4.
+- Cap de la semaine (lot 14e, `WeekCap`) : retiré au lot 20, les tuiles le remplacent. Le compte « tenus sur prévus » reste dans le domaine (`heldWeek`) pour `coach:revue`.
 - Jour passé (lot 15) : même en-tête et même navigation du bas que l'accueil. Séance non notée : couverture et tuile atténuées, « Faite », « Pas faite » et « Autre chose » ; ni « Petits plus » ni « Aussi au programme » non faits. « Ajouter une note » marche aussi sans séance faite. Jour sans séance : carte postale (« Rien de prévu »).
 - Tests (lots 15, 17a ; « repère » dans le code, « test » à l'écran) : le test de la semaine est une rangée sur surface en bas de l'accueil qui ouvre directement la feuille de saisie. Mes tests (`TestsView`, `/suivi/tests`) : « Cette semaine » avec « Noter » en contour, puis les parties en rangées `TestRow` (vignette `ExoThumb`, nom, dernier résultat et date, ou « Pas encore fait », puis une barre d'un segment par niveau, pleins jusqu'au niveau atteint) ; la fiche (`TestView`, `/suivi/tests/:slug`) montre le résultat actuel, les paliers, « Ce que ça change », l'historique (toucher une ligne la corrige) et un seul bouton plein « Noter » collant. La feuille (`ReleveSheet`, `RepereInput`) : niveaux en lignes (`LevelRow` : numéro, image si elle existe, texte), ou nombre ; « Fait le » ; « Enregistrer » plein, « Annuler » en texte. Un test en pause est montré avec sa raison, jamais proposé. Ni accent, ni retard, ni courbe.
 - Fête (lot 15, `CelebrationOverlay`) : plein écran à la fin d'une séance ou à un nouveau palier ; couverture sur papier, taches d'aquarelle semées en confettis jusqu'aux bords de l'écran (`app/domain/confetti.ts` : canons, pluie, gerbe, ruban, éclat, à tour de rôle ; tailles mêlées, jamais symétrique, jamais sur la figure ; un mouvement par composition, `confetti-motion.ts` : arc, chute de papier, vague, éclat qui dépasse puis revient ; les grandes taches flottent ensuite une dizaine de secondes au plus, puis s'arrêtent), « Bravo », une citation avec son auteur un jour sur deux (`celebrateQuote`), les faits seulement pour un palier atteint, « Fermer » à l'encre sur papier. Un tap ferme. Mouvement réduit : l'image est posée d'emblée.
@@ -313,17 +315,24 @@ Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes
 - **Exercice, haut en papier** (`.plate.player-paper`, à fond perdu) : frise courte et « Phase · n / N » à
   gauche, ⓘ à droite ; image centrée à hauteur fixe, toujours réservée (sans posture, l'icône du type),
   les consignes ouvertes prennent sa place ; nom sur une ligne, puis le **prévu** (dose) en texte atténué.
-- **Panneau sombre** (`.player-panel`, accent abricot) : l'**état en cours** en tête (« Série 1 sur 2 ·
+- **Panneau sombre** (`.player-panel`, accent citron) : l'**état en cours** en tête (« Série 1 sur 2 ·
   Côté gauche », ou « Ensuite : … » entre deux tenus), ••• à droite, libellé en capitales (« PRÊT »,
   « TENIR », « RÉPÉTITIONS », « EN PAUSE »), chiffre centré (`.player-timer`), barre pleine largeur.
 - **Commandes** : « ‹ Préc. » · rond de 72 px · « Suiv. › », sans légende. Rond plein Play / Pause ; pour
   une série à compter, **cercle vide à toucher**. Le toucher compte la série et enchaîne (repos, ou
   exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé ».
-- **Repos** (`.player-rest`) : tout l'écran orange, sans image ni barre ; « Repos », chiffre géant,
+- **Repos** (`.player-rest`) : tout l'écran citron, sans image ni barre ; « Repos », chiffre géant,
   « Ensuite » et la suite en texte ; « +15 s » et « Passer » (le repos). Menu en haut à droite.
 - **Prudence** : bandeau en haut du panneau (une ligne au repos), toujours visible, jamais rogné.
   Bandeau « Passé » en surimpression, il ne pousse rien.
 - **Bilan** (`BilanStep`) : même gabarit, plaque 18dvh (une icône : la place va à la réponse, qui tient à 360×640), zone de réponse à hauteur fixe, chrono dans la zone chiffre.
+- **Chrono d'un test** (lot 20, `ChronoMeasure`) : 5 s pour se mettre en place, le temps monte, toucher
+  n'importe où l'arrête, puis − / + corrigent avant de valider. En pause sous une feuille ouverte.
+- **Test par côté** (lot 20, `SidesInput`) : une rangée par niveau, ronds G et D à droite ; rien de
+  choisi d'avance ; le niveau retenu est celui du côté le moins facile, dit sous les rangées. Jamais
+  de commentaire sur l'écart entre les deux côtés.
+- **Tours** (lot 20) : deux affichages au choix dans Paramètres, la liste du tour (`RoundList`) ou
+  l'image de l'exercice ; mêmes commandes (`PlayerNav`).
 
 ### Sons (lot 15, `app/web/lib/sounds.ts`)
 Synthétisés, jamais un bip : petit coup (3 · 2 · 1), deux notes qui montent (départ), deux qui se

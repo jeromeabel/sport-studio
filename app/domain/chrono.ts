@@ -1,17 +1,18 @@
 import { PREP_SECONDS } from "./player.ts";
 
+export type ChronoAt = { phase: "prep"; remaining: number } | { phase: "run"; elapsed: number };
+
 /**
- * Chrono d'un test (lot 17b) : la préparation du lecteur, puis le tenu compté à rebours. Il ne
- * mesure rien et ne remplit aucune valeur. `null` : fini.
+ * Chrono d'un test (lot 20) : la préparation du lecteur pour se mettre en place, puis le temps
+ * tenu, compté vers le haut jusqu'à l'arrêt. `elapsed` : secondes entières tenues.
  */
-export function chronoAt(a: {
-  startedAt: number;
-  hold: number;
-  now: number;
-}): { phase: "prep" | "hold"; remaining: number } | null {
-  const elapsed = (a.now - a.startedAt) / 1000;
-  if (elapsed < PREP_SECONDS)
-    return { phase: "prep", remaining: Math.ceil(PREP_SECONDS - elapsed) };
-  const left = PREP_SECONDS + a.hold - elapsed;
-  return left > 0 ? { phase: "hold", remaining: Math.ceil(left) } : null;
+export function chronoAt(a: { startedAt: number; now: number }): ChronoAt {
+  const since = (a.now - a.startedAt) / 1000;
+  return since < PREP_SECONDS
+    ? { phase: "prep", remaining: Math.ceil(PREP_SECONDS - since) }
+    : { phase: "run", elapsed: Math.floor(since - PREP_SECONDS) };
 }
+
+/** « 0:37 », « 1:05 » : un temps qui monte garde ses minutes, la largeur ne saute pas à la minute. */
+export const formatElapsed = (s: number): string =>
+  `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

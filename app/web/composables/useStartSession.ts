@@ -1,7 +1,7 @@
 import { ref, toRaw } from "vue";
 import { useRouter } from "vue-router";
 import { departPlan } from "../../domain/depart";
-import { buildPlan } from "../../domain/player";
+import { buildPlan, unrollRounds } from "../../domain/player";
 import { stoppedEntry } from "../../domain/settle";
 import type { Day } from "../../domain/schema";
 import { appDeps, useAppStore } from "../stores/app";
@@ -38,14 +38,16 @@ export function useStartSession() {
     const week = store.currentWeek;
     const plan = opts.depart
       ? departPlan({ bundle, entries: store.journal, day })
-      : buildPlan({
-          bundle,
-          seance: slug,
-          day,
-          week,
-          adjustments: store.adjustments,
-          today: store.today,
-        });
+      : unrollRounds(
+          buildPlan({
+            bundle,
+            seance: slug,
+            day,
+            week,
+            adjustments: store.adjustments,
+            today: store.today,
+          }),
+        );
     if (plan.length === 0) return;
     await player.start({
       seance: slug,

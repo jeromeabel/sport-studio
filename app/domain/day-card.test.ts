@@ -100,6 +100,8 @@ const imprevu = (over: Partial<ImprevuEntry>): JournalEntry => ({
   ...over,
 });
 
+const planOf = (n: number) => Array.from({ length: n }, (_, i) => ({ step: { id: `e${i}` } }));
+
 describe("dayCard", () => {
   test("planned : séance principale, exercices du plan, minutes, kit", () => {
     const c = card([]);
@@ -182,7 +184,7 @@ describe("dayCard", () => {
     const sess = (over = {}) => ({
       seance: "renfo",
       date: LUN,
-      plan: [],
+      plan: planOf(9),
       state: { stepIndex: 3, finished: false },
       ...over,
     });
@@ -209,7 +211,7 @@ describe("dayCard", () => {
     const session = {
       seance: "renfo",
       date: LUN,
-      plan: [],
+      plan: planOf(9),
       state: { stepIndex: 3, finished: false },
     };
     expect(cardSummary(card([stopped], { session }), "today", true)).toBe("Exercice 4 sur 9");
@@ -252,7 +254,7 @@ describe("dayCard", () => {
     const session = {
       seance: "legere",
       date: LUN,
-      plan: [0],
+      plan: planOf(1),
       state: { stepIndex: 0, finished: false },
     };
     expect(card([stopped, replaced], { session, today: LUN })).toMatchObject({
@@ -272,7 +274,7 @@ describe("dayCard", () => {
     const session = {
       seance: "renfo",
       date: LUN,
-      plan: new Array(9).fill(0),
+      plan: planOf(9),
       state: { stepIndex: 4, finished: false },
     };
     expect(card([e], { session, today: LUN })).toMatchObject({ state: "stopped", resumeAt: 5 });
@@ -369,7 +371,7 @@ describe("dayCard", () => {
     const session = (finished: boolean) => ({
       seance: "renfo",
       date: LUN,
-      plan: new Array(9).fill(0),
+      plan: planOf(9),
       state: { stepIndex: 2, finished },
     });
     expect(card([], { session: session(false), today: LUN })).toMatchObject({
@@ -477,14 +479,14 @@ describe("cardSession", () => {
       id: "current",
       seance: "renfo",
       date: "2026-11-23",
-      plan: [1, 2],
+      plan: planOf(2),
       week: 1,
       state: { stepIndex: 1, finished: false, startedAt: 0 },
     };
     expect(cardSession(row)).toEqual({
       seance: "renfo",
       date: "2026-11-23",
-      plan: [1, 2],
+      plan: planOf(2),
       state: { stepIndex: 1, finished: false },
     });
   });

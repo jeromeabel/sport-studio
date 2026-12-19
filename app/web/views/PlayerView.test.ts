@@ -759,7 +759,7 @@ describe("bilan : étapes de test", () => {
           {
             title: "Tests",
             steps: [
-              { id: "t-marches", label: "", repere: "marches", dose: { hold: 20 } },
+              { id: "t-marches", label: "", repere: "marches" },
               { id: "t-sauts", label: "", repere: "sauts", status: "caution" },
               { id: "t-absent", label: "Absent", repere: "inconnu" },
             ],
@@ -784,7 +784,6 @@ describe("bilan : étapes de test", () => {
     expect(w.findAll("[data-testid=track] li")).toHaveLength(2);
     expect(w.get("[data-testid=name]").text()).toBe("Quelle marche ?");
     expect(w.get<HTMLButtonElement>("[data-testid=primary]").element.disabled).toBe(true);
-    expect(w.find("[data-testid=chrono-start]").exists()).toBe(true);
     await w.findAll("input[type=radio]")[2]!.setValue();
     await tap("[data-testid=primary]");
     await vi.waitFor(async () =>

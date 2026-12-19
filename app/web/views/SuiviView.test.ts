@@ -115,54 +115,39 @@ describe("SuiviView", () => {
     expect(w.find("[data-testid=back]").exists()).toBe(false);
   });
 
-  test("ordre de la page : cap, mois, grille, légende, Programme, Mes tests, Mes notes ; aucune liste", async () => {
+  test("ordre de la page : tuiles Programme et Tests, mois, Notes", async () => {
     const { w } = await mountCal({ b: withTests });
     const order = w
       .findAll(
-        "[data-testid=week-cap], [data-testid=cal-month], [data-testid=legend], [data-testid=programme-row], [data-testid=tests-row], [data-testid=notes-row]",
+        "[data-testid=programme-tile], [data-testid=tests-tile], [data-testid=cal-month], [data-testid=notes-row]",
       )
       .map((x) => x.attributes("data-testid"));
-    expect(order).toEqual([
-      "week-cap",
-      "cal-month",
-      "legend",
-      "programme-row",
-      "tests-row",
-      "notes-row",
-    ]);
-    expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
-    expect(w.find("[data-testid=list-done]").exists()).toBe(false);
-    expect(w.find("[data-testid=held-line]").exists()).toBe(false);
+    expect(order).toEqual(["programme-tile", "tests-tile", "cal-month", "notes-row"]);
+    expect(w.find("[data-testid=week-cap]").exists()).toBe(false);
+    expect(w.find("[data-testid=legend]").exists()).toBe(false);
   });
 
-  test("rangée « Programme » : « Semaine 1 sur 4 · objectif », mène à /programme", async () => {
+  test("tuile Programme : semaine en cours, un tiret par semaine, mène à /programme", async () => {
     const { w, router } = await mountCal();
-    const banner = w.get("[data-testid=programme-row]");
-    expect(norm(banner.text())).toContain("Programme");
-    expect(norm(banner.text())).toContain("Semaine 1 sur 4 · Régularité");
-    expect(banner.attributes("href")).toBe("/programme");
-    expect(banner.html()).not.toContain("underline");
-    await banner.trigger("click");
+    const tile = w.get("[data-testid=programme-tile]");
+    expect(norm(tile.text())).toBe("Programme 1 / 4semaines");
+    expect(tile.findAll("[data-testid=tile-step]").map((x) => x.attributes("data-on"))).toEqual([
+      "true",
+      "false",
+      "false",
+      "false",
+    ]);
+    expect(tile.attributes("href")).toBe("/programme");
+    await tile.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("programme"));
   });
 
-  test("lien du programme : absent sans programme ; « Terminé » après la fin", async () => {
+  test("tuile Programme : absente sans programme ; « Terminé » après la fin", async () => {
     const sans = await mountCal({ b: { ...bundle, programme: null } });
-    expect(sans.w.find("[data-testid=programme-row]").exists()).toBe(false);
+    expect(sans.w.find("[data-testid=programme-tile]").exists()).toBe(false);
     sans.w.unmount();
-    // Programme de la fixture : fini le 29 novembre. Lot 14d : le lien reste, il dit « Terminé ».
     const fini = await mountCal({ b: bundleFixture });
-    expect(norm(fini.w.get("[data-testid=programme-row]").text())).toContain("Terminé");
-  });
-
-  test("cap de la semaine : jours tenus sur prévus, une barre par jour prévu", async () => {
-    const { w } = await mountCal();
-    const cap = w.get("[data-testid=week-cap]");
-    const planned = cap.findAll("[data-testid=cap-segment]").length;
-    expect(planned).toBeGreaterThan(1);
-    expect(cap.get("[data-testid=cap-title]").text()).toBe(`1 jour tenu sur ${planned} prévus`);
-    expect(cap.findAll("[data-held]")).toHaveLength(1);
-    expect(cap.find("[data-testid=cap-extra]").exists()).toBe(false);
+    expect(fini.w.get("[data-testid=programme-tile]").text()).toContain("Terminé");
   });
 
   test("jours tenus du mois : ceux du mois affiché, pas du mois en cours", async () => {
@@ -171,16 +156,14 @@ describe("SuiviView", () => {
     await w.get("[data-testid=month-prev]").trigger("click");
     await vi.waitFor(() => expect(w.get("[data-testid=cal-month]").text()).toBe("Novembre 2026"));
     expect(w.get("[data-testid=month-held]").text()).toBe("2 jours tenus"); // le vélo du 20 et le 30
-    // Le cap reste celui de la semaine d'aujourd'hui.
-    expect(w.get("[data-testid=cap-title]").text()).toContain("1 jour tenu sur");
   });
 
-  test("rangée « Mes tests » : « Cette semaine : <test> » s'il y en a un, sinon sans ligne", async () => {
+  test("tuile Tests : le test de la semaine, sinon le nombre de tests ; absente sans test", async () => {
     const { w, router } = await mountCal({ b: withTests });
-    const row = w.get("[data-testid=tests-row]");
-    expect(norm(row.text())).toBe("Mes testsCette semaine : Pompes");
-    expect(row.attributes("href")).toBe("/suivi/tests");
-    await row.trigger("click");
+    const tile = w.get("[data-testid=tests-tile]");
+    expect(tile.get("[data-testid=tile-main]").text()).toBe("Pompes");
+    expect(tile.get("[data-testid=tile-sub]").text()).toBe("à faire cette semaine");
+    await tile.trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("tests"));
     w.unmount();
     const fait = await mountCal({
@@ -190,27 +173,10 @@ describe("SuiviView", () => {
         releveEntry({ repere: pompes, date: TODAY, value: 6, now: `${TODAY}T08:00:00.000Z` }),
       ],
     });
-    expect(norm(fait.w.get("[data-testid=tests-row]").text())).toBe("Mes tests");
+    expect(fait.w.get("[data-testid=tests-tile]").text()).not.toContain("cette semaine");
     fait.w.unmount();
     const sans = await mountCal();
-    expect(sans.w.find("[data-testid=tests-row]").exists()).toBe(false);
-  });
-
-  test("cap sans programme : jours tenus seuls, sans barre ; absent à zéro", async () => {
-    const sans = { ...bundle, programme: null };
-    const { w } = await mountCal({ b: sans });
-    expect(w.get("[data-testid=cap-title]").text()).toBe("1 jour tenu");
-    expect(w.findAll("[data-testid=cap-segment]")).toHaveLength(0);
-    w.unmount();
-    const vide = await mountCal({ b: sans, journal: [] });
-    expect(vide.w.find("[data-testid=week-cap]").exists()).toBe(false);
-  });
-
-  test("autre mois : ni liste ni cap du mois, la semaine reste celle d'aujourd'hui", async () => {
-    const { w } = await mountCal({ path: "/suivi?mois=2026-11" });
-    expect(w.find("[data-testid=list-upcoming]").exists()).toBe(false);
-    expect(w.find("[data-testid=list-done]").exists()).toBe(false);
-    expect(w.find("[data-testid=week-cap]").exists()).toBe(true);
+    expect(sans.w.find("[data-testid=tests-tile]").exists()).toBe(false);
   });
 
   test("titre du mois à gauche, jours tenus, ‹ › groupés à droite", async () => {
@@ -241,17 +207,17 @@ describe("SuiviView", () => {
     expect(current[0]!.attributes("data-testid")).toBe(`cal-${TODAY}`);
   });
 
-  test("cellules aux codes de la bande : tuile, deux chiffres, aujourd'hui inversé, voisin atténué", async () => {
+  test("aujourd'hui en contour épais, jour voisin atténué, sans tuile", async () => {
     const { w } = await mountCal();
     expect(cell(w, "2026-12-03").classes()).toEqual(
-      expect.arrayContaining(["rounded-2xl", "bg-surface"]),
+      expect.arrayContaining(["bg-surface", "border-transparent"]),
     );
-    expect(cell(w, "2026-12-03").text()).toContain("03");
-    expect(cell(w, TODAY).classes()).toContain("bg-select");
-    const voisin = cell(w, "2026-11-30");
-    expect(voisin.attributes("data-outside")).toBe("true");
-    expect(voisin.classes()).not.toContain("bg-surface");
+    expect(cell(w, "2026-12-03").text()).toBe("3");
+    expect(cell(w, TODAY).classes()).toContain("border-foreground");
+    expect(cell(w, "2026-11-30").attributes("data-outside")).toBe("true");
+    const voisin = cell(w, "2027-01-02");
     expect(voisin.classes()).toContain("text-muted-foreground");
+    expect(voisin.classes()).not.toContain("bg-surface");
   });
 
   test("‹ › : mois voisin dans l'URL (replace), bornés par la plage", async () => {
@@ -280,33 +246,29 @@ describe("SuiviView", () => {
     expect(cell(w, TODAY).attributes("aria-label")).toBe("Mercredi 2 décembre, prévu, aujourd'hui");
   });
 
-  test("jour fait : pastille pleine ; prévu : contour", async () => {
+  test("jour tenu : tuile inversée ; prévu : tuile simple ; jamais « manqué »", async () => {
     const { w } = await mountCal();
-    const done = cell(w, "2026-11-30").get("[data-mark]");
+    const done = cell(w, "2026-11-30");
     expect(done.attributes("data-mark")).toBe("done");
-    expect(done.classes()).toContain("bg-foreground");
-    // Séance sans type : rond vide, pas d'icône neutre.
-    expect(done.find("svg").exists()).toBe(false);
-    const planned = cell(w, "2026-12-03").get("[data-mark]");
+    expect(done.classes()).toContain("bg-select");
+    const planned = cell(w, "2026-12-03");
     expect(planned.attributes("data-mark")).toBe("planned");
-    expect(planned.classes()).not.toContain("bg-foreground");
-    expect(planned.classes()).toContain("border-foreground");
-    // Jour passé sans rien : aucune pastille visible, jamais « manqué ».
-    const none = cell(w, "2026-12-01").get("[data-mark]");
+    expect(planned.classes()).not.toContain("bg-select");
+    const none = cell(w, "2026-12-01");
     expect(none.attributes("data-mark")).toBe("none");
     expect(none.find("svg").exists()).toBe(false);
     expect(w.text()).not.toContain("manqué");
     w.unmount();
-    // Vélo hors programme (novembre) : jour tenu → fait.
+    // Vélo hors programme (novembre) : jour tenu, avec son icône.
     const nov = await mountCal({ path: "/suivi?mois=2026-11" });
-    const velo = cell(nov.w, "2026-11-20").get("[data-mark]");
+    const velo = cell(nov.w, "2026-11-20");
     expect(velo.attributes("data-mark")).toBe("done");
     expect(velo.find("svg").exists()).toBe(true);
   });
 
   test("cellules ≥ 48 px de haut", async () => {
     const { w } = await mountCal();
-    expect(cell(w, TODAY).classes()).toContain("min-h-16");
+    expect(cell(w, TODAY).classes()).toContain("min-h-14");
   });
 
   test("toucher un jour passé ouvre /jour/:date ; aujourd'hui ouvre l'accueil", async () => {
@@ -321,17 +283,6 @@ describe("SuiviView", () => {
     await flushPromises();
     await cell(w, TODAY).trigger("click");
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
-  });
-
-  test("légende : fait, prévu, pas ce jour-là (contour tireté)", async () => {
-    const { w } = await mountCal();
-    const legend = w.get("[data-testid=legend]");
-    expect(norm(legend.text())).toBe("fait prévu pas ce jour-là");
-    const marks = legend.findAll("[data-mark]");
-    expect(marks.map((m) => m.attributes("data-mark"))).toEqual(["done", "planned", "dropped"]);
-    expect(marks[0]!.classes()).toContain("bg-foreground");
-    expect(marks[1]!.classes()).toContain("border-foreground");
-    expect(marks[2]!.classes()).toContain("border-dashed");
   });
 
   test("lien « Calendrier » retiré de la page", async () => {
@@ -364,11 +315,6 @@ describe("SuiviView", () => {
     const { w } = await mountCal();
     expect(w.find('[data-variant="default"]').exists()).toBe(false);
   });
-
-  test("la rangée Programme sans truncate", async () => {
-    const { w } = await mountCal();
-    expect(w.get("[data-testid=programme-row]").html()).not.toContain("truncate");
-  });
 });
 
 describe("SuiviView : prochain bilan", () => {
@@ -390,15 +336,13 @@ describe("SuiviView : prochain bilan", () => {
     },
   } as unknown as Bundle;
 
-  test("aucun test de la semaine : « Prochain bilan : vendredi 4 décembre »", async () => {
+  test("aucun test de la semaine : « Bilan », « vendredi 4 décembre »", async () => {
     const { w } = await mountCal({ b: withBilan });
-    expect(norm(w.get("[data-testid=tests-row]").text())).toBe(
-      "Mes testsProchain bilan : vendredi 4 décembre",
-    );
+    expect(norm(w.get("[data-testid=tests-tile]").text())).toBe("Tests Bilanvendredi 4 décembre");
   });
 
-  test("sans bilan au programme : la rangée reste sans ligne", async () => {
+  test("sans bilan au programme : la tuile ne parle pas de bilan", async () => {
     const { w } = await mountCal({ b: withTests });
-    expect(norm(w.get("[data-testid=tests-row]").text())).not.toContain("Prochain bilan");
+    expect(w.get("[data-testid=tests-tile]").text()).not.toContain("Bilan");
   });
 });

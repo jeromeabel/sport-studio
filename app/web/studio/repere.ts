@@ -41,6 +41,8 @@ export type RepereForm = {
   amount: "" | "fois" | "secondes";
   /** Première marche proposée au bilan de départ (rang à partir de 1), 0 : aucune. */
   debut: number;
+  /** Un niveau noté par côté. */
+  sides: boolean;
 };
 
 export type PaliersChange = "identique" | "texte" | "ajout" | "renumerote";
@@ -69,6 +71,7 @@ export const emptyRepereForm = (kind: RepereKind = "nombre"): RepereForm => ({
   images: [null],
   amount: "",
   debut: 0,
+  sides: false,
 });
 
 const palierText = (p: string | number, valued: boolean): string =>
@@ -98,6 +101,7 @@ export function repereForm(r: Repere): RepereForm {
     images: paliers.map((_, i) => r.images?.[i] ?? null),
     amount: r.kind === "palier" ? (r.amount ?? "") : "",
     debut: r.kind === "palier" ? (r.debut ?? 0) : 0,
+    sides: r.kind === "palier" && r.sides === true,
   };
 }
 
@@ -126,6 +130,7 @@ export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   if (f.kind === "palier") {
     if (f.amount) out.amount = f.amount;
     if (f.debut > 0) out.debut = f.debut;
+    if (f.sides) out.sides = true;
     if (f.renumbers.length)
       out.renumbers = f.renumbers.map((x) => ({ id: x.id, avant: [...x.avant] }));
   }

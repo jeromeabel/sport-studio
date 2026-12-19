@@ -407,6 +407,10 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
               :class="input"
             />
           </div>
+          <label v-if="form.kind === 'palier'" class="flex items-center gap-2 pb-1 text-sm">
+            <input v-model="form.sides" type="checkbox" data-field="sides" />
+            Un côté puis l'autre
+          </label>
           <label class="flex items-center gap-2 pb-1 text-sm">
             <input v-model="form.depart" type="checkbox" data-field="depart" />
             Bilan de départ

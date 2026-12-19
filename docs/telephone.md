@@ -30,8 +30,8 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 ## L'accueil : une carte pour le jour
 
 En haut, la date, puis la bande de la semaine (une icône de type par jour, le jour
-choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; l'onglet **Suivi** ouvre le calendrier. Dessous, **une carte** : l'élément principal
-du jour (illustration, nom, « 35 min · matelas »). Elle n'a qu'un bouton plein, orange, et garde
+choisi en évidence). Un tap sur un autre jour ouvre la **page de ce jour** ; l'onglet **Progrès** ouvre le calendrier. Dessous, **une carte** : l'élément principal
+du jour (illustration, nom, « 35 min · matelas »). Elle n'a qu'un bouton plein, à l'encre, et garde
 la même forme et la même hauteur une fois la séance faite ou arrêtée : l'état se lit à côté de
 « Séance du jour ». Un tap sur la carte, image comprise, ouvre la fiche de la séance. En haut à
 droite, le carnet ouvre la note ; un point dessus dit qu'il y en a déjà une.
@@ -64,7 +64,7 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
   sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
   seule ne tient pas un jour. Elle ne se montre pas le week-end.
 - Tout en bas, **le test de la semaine** s'il y en a un : un tap ouvre directement la saisie (voir « Mes tests »).
-- Navigation du bas : **Accueil**, **Séances**, **Suivi** et **Paramètres** (un seul écran en groupes :
+- Navigation du bas : **Accueil**, **Séances**, **Progrès** et **Paramètres** (un seul écran en groupes :
   **Téléphone** — synchroniser, importer, exporter, sur place ; **Séance** — son, vibration, minuteur,
   ajuster les doses, conseils ; **Affichage** — thème ; **Impression** — fiches séance, calendrier
   du mois, fiche du jour). Pas d'en-tête d'appli ; la version se lit dans Paramètres. Plus de barre en bas ni
@@ -139,7 +139,7 @@ programme (avant le début, après la fin), la page ne montre que ce qui a été
 **Détail d'une entrée** : depuis la fiche de la séance d'un jour fait, on lit le titre, « 40 min · douleur 2/10 · 7
 faites, 1 passée », la note, puis les exercices et ce qui a été fait, avec, sous un exercice, sa
 douleur (« douleur 3/10 ») et sa note s'il y en a. Un exercice passé sans raison dit seulement
-« passée ». C'est l'ancien Journal, rangé par jour dans le Suivi.
+« passée ». C'est l'ancien Journal, rangé par jour dans Progrès.
 
 ## Le programme
 
@@ -152,35 +152,23 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 ## Faire une séance
 
 1. Accueil : la carte du jour, puis « Commencer ».
-2. Une étape à la fois. En haut : la phase et la position (« Corps · 2 / 5 »), **☰** (le menu),
-   puis la frise des étapes. Au milieu : la posture sur sa plaque claire, le nom de l'exercice et sa
-   dose, avec **ⓘ** à droite (consignes, conseils de l'étape et « Ajouter une note »), puis le minuteur en grands chiffres avec une fine barre qui se vide (ou le
-   nombre de répétitions), et « Série 1 sur 3 » ; pour un exercice par côté, « Côté gauche · puis
-   droit ». Avant « Démarrer », la durée d'une étape minutée s'affiche déjà, atténuée. Sans posture, pas de plaque : les consignes
-   prennent la place. Sur un petit écran, c'est l'image qui rétrécit, jamais le minuteur.
-   En bas : un seul bouton plein (« Démarrer », « Série faite », « Pause », « Reprendre »,
-   « Fin du repos » au repos) et, dessous, trois actions de texte : « Précédent » (exercice d'avant),
-   « Pause » ou « Refaire » (reprendre l'exercice en cours depuis sa première série ; « Pause »
-   quand le bouton plein ne l'est pas déjà), « Passer ». L'écran reste allumé ; son et vibration
-   marquent la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible,
-   juste au-dessus du bouton.
-3. **Passer** : un tap, sans raison. L'étape suivante démarre et un bandeau « Passé : <exercice> »
-   offre « Annuler » (retour sur l'étape) et « Note » (un mot, la douleur si on veut). Le bandeau
-   part à l'action suivante.
-4. **Repos** : les chiffres du repos, « −15 s » et « +15 s », puis la carte « Ensuite » (la série
-   ou l'exercice qui vient, avec sa posture en petit et sa dose). « Fin du repos » en bouton plein.
-5. **Note d'exercice** (ⓘ → « Ajouter une note ») : au-delà de 3 sur 10 de douleur, « Au-delà de 3,
-   on arrête l'exercice, pas la séance. » et le bouton « Passer cet exercice ».
-   « Pas tout à fait la posture ? » : sur certains exercices, un tap écrit l'écart dans la note
-   (« Dos rond »). La séance compte pareil ; la revue s'en sert pour choisir la suite.
-6. **Menu ☰** : « Notes de la séance » (revoir ou changer la note d'un exercice déjà fait, sans
-   perdre sa place), son et vibration, « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster
-   la dose » si « Ajuster les doses sur le téléphone » est allumé dans Paramètres.
-7. Fin de séance : la séance s'écrit au journal, puis un court écran de fête (une phrase ou une citation, la durée,
-   les jours tenus de la semaine, « Ajouter une note ») ; un tap le ferme et l'accueil montre la
+2. Une étape à la fois. En haut, sur papier : la phase et la position (« Corps · 2 / 5 »), **ⓘ**
+   (consignes et conseils), la posture, le nom et la dose prévue. En bas, le panneau sombre : la
+   série et le côté en cours, le chiffre, puis « ‹ Préc. », le rond (Play / Pause, ou le cercle à
+   toucher quand une série est faite) et « Suiv. › ». L'écran reste allumé ; son et vibration marquent
+   la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible.
+3. **Passer** : « Suiv. › », sans raison. L'exercice est noté « passé ».
+4. **Repos** : tout l'écran change de couleur ; le temps, la suite, « +15 s » et « Passer ».
+5. **Menu •••** : un champ de note pour l'exercice en cours, « Refaire l'exercice », « Toute la
+   séance », « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster la dose » si le réglage
+   est allumé dans Paramètres.
+6. **Séance en tours** : les exercices s'enchaînent seuls, avec un court repos entre deux et un plus
+   long entre les tours ; on ne touche l'écran que pour la pause. Paramètres → « Séance en tours »
+   choisit l'affichage : la liste du tour, ou chaque exercice en grande image.
+7. Fin de séance : la séance s'écrit au journal, puis un court écran de fête (« Bravo » ou une citation) ; un tap le ferme et l'accueil montre la
    carte faite.
 
-**Ajuster la dose** (☰ pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est allumé dans Paramètres, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
+**Ajuster la dose** (••• pendant la séance et « Ajuster » sur la fiche de la séance, seulement si « Ajuster les doses sur le téléphone » est allumé dans Paramètres, décoché par défaut ; les ajustements déjà enregistrés continuent de s'appliquer) : « Cette fois »
 (par défaut, vaut pour aujourd'hui seulement) ou « Les prochaines fois aussi » (sur ce téléphone,
 tant que le programme ne change pas cette dose). « Rétablir la dose prévue » efface l'ajustement
 qui s'applique.
@@ -192,7 +180,7 @@ laissée ouverte (appli fermée) est retrouvée en cours le jour même, écrite 
 ## Un imprévu
 
 Pas le temps, fatigue, douleur : à l'accueil, ⇄ « Modifier » : « Reporter », « Changer de
-séance » ou « Pas aujourd'hui » (sans raison) ; voir plus haut. Pendant une séance : « Arrêter la séance » dans ☰. Le programme et le
+séance » ou « Pas aujourd'hui » (sans raison) ; voir plus haut. Pendant une séance : « Arrêter la séance » dans •••. Le programme et le
 bundle ne changent jamais ; seul le journal garde la trace, sans culpabilité.
 
 Un nouvel import de bundle ne touche jamais le journal : un imprévu reste comme historique, et une
@@ -203,12 +191,11 @@ d'exercice, sur la vue de la séance pour un conseil de séance (jamais en popup
 minuteur). Au plus 2 par exercice et 3 par séance, dans l'ordre soignant, moi, coach. Paramètres : on peut les masquer tous ou par source. Les avertissements de prudence (`caution`)
 restent toujours affichés.
 
-## Suivi, notes et tests
+## Progrès, notes et tests
 
-L'onglet **Suivi** montre la semaine (« 3 jours tenus sur 4 prévus », « Et 1 jour en plus » pour un jour
-tenu hors programme) et le mois (« 6 jours tenus », ‹ › pour changer de mois ; toucher un jour ouvre sa
-page, aujourd'hui ramène à l'accueil). Dessous, trois rangées : **Programme**, **Mes tests**, **Mes notes**.
-Jamais de série ni de badge.
+L'onglet **Progrès** s'ouvre sur deux tuiles : **Programme** (« 1 / 4 semaines ») et **Tests** (celui
+de la semaine). Dessous, le mois (« 6 jours tenus », ‹ › pour changer de mois ; toucher un jour ouvre sa
+page, aujourd'hui ramène à l'accueil), puis la rangée **Notes**. Jamais de série ni de badge.
 
 **Notes.** Le carnet de la carte écrit la note du jour, sans rien changer à l'état du jour (pas d'imprévu) ;
 sur une séance faite, il garde la note de la séance. « Mes notes » les liste toutes, de la plus récente
@@ -224,13 +211,19 @@ chrono ou mesure), « Je passe » sans rien demander, et une fin de bilan qui r�
 « Mes tests » dit « Prochain bilan » avec sa date. Un test peut aussi être prévu un jour précis du
 programme.
 
+**Chrono d'un test.** Tu lances, tu as 5 s pour te mettre en place, le temps monte ; un toucher
+n'importe où l'arrête. − et + corrigent le temps avant de valider.
+
+**Gauche et droite.** Certains tests se notent des deux côtés : choisis un niveau pour G et un pour D.
+Le niveau retenu est celui du côté le moins facile ; l'historique garde les deux.
+
 **Bilan de départ.** Tant qu'il manque, l'accueil le propose (« Bilan de départ » · 25 min ; sans
 programme, à la place de la carte du jour) et aucun test de la semaine n'est proposé. D'abord ce que tu
 fais d'habitude, sans essayer : une version par exercice (et combien), « Jamais essayé » ou « Je ne sais
 pas ». Puis quelques essais : un échauffement en mouvement, puis chaque test sur place. « Mes tests »
 montre ensuite ton niveau par exercice.
 
-**Réponses du coach.** Sous une note, le coach peut avoir répondu (« Réponse du coach ») ; « Suivi »
+**Réponses du coach.** Sous une note, le coach peut avoir répondu (« Réponse du coach ») ; « Progrès »
 annonce les réponses nouvelles. Si tu as modifié la note depuis, la réponse porte « Avant ta
 modification ». Elles arrivent avec le bundle : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.
 

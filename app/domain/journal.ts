@@ -143,6 +143,11 @@ export const ReleveEntry = z
     unit: z.enum(REPERE_KINDS).optional(),
     /** Quantité (fois ou secondes) avec la marche, bilan de départ (lot 18). */
     amount: z.number().int().min(0).optional(),
+    /** Niveau de chaque côté (test `sides`, lot 20) ; `value` est le moins haut des deux. */
+    sides: z
+      .object({ left: z.number().int().min(0), right: z.number().int().min(0) })
+      .strict()
+      .optional(),
     /** Réponse de départ, jamais un test fait : ne compte pas comme palier atteint. */
     mode: z.enum(RELEVE_MODES).optional(),
     note: z.string().optional(),
@@ -152,6 +157,7 @@ export const ReleveEntry = z
   })
   .strict();
 export type ReleveEntry = z.infer<typeof ReleveEntry>;
+export type Sides = NonNullable<ReleveEntry["sides"]>;
 
 /** Note du jour (lot 17) : une par jour, `id` = `note-<date>` ; vider = `removed`. */
 export const NoteEntry = z

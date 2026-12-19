@@ -143,4 +143,13 @@ describe("SettingsView", () => {
     await flushPromises();
     expect(localStorage.getItem("imprimer-jour")).toBe("true");
   });
+
+  test("Séance en tours : liste par défaut, grande image au choix, gardée", async () => {
+    const w = await mountView();
+    const row = w.get("[data-testid=rounds-view]");
+    expect(row.get("[data-testid=seg-liste]").attributes("aria-pressed")).toBe("true");
+    await row.get("[data-testid=seg-image]").trigger("click");
+    expect(row.get("[data-testid=seg-image]").attributes("aria-pressed")).toBe("true");
+    expect(localStorage.getItem("affichage-tours")).toBe("image");
+  });
 });

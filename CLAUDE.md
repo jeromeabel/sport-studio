@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 20 livrés** (lot 20 : partie décidée seulement, maquettes à voter), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
+> **État : lots 1 à 20 livrés** (lot 20 : votes codés, reste dans `.specs/01_active/pwa/suivi-lot20.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -104,7 +104,7 @@ Trois lieux de données, jamais mélangés :
   **Règle de partage** : la note décrit l'exercice pour n'importe qui ; tout ce qui parle de
   l'utilisateur (son dosage, son palier, statuts, avis de soignant, douleur) vit dans `data/`.
   `private: true` → note et PNG sous `data/catalogue/`. Supprimer un exercice utilisé : refusé.
-- **Séance** (`data/seances/<slug>.md`) : `phases[] → steps[]`. Étape = `id` **stable**, `slug` ou
+- **Séance** (`data/seances/<slug>.md`) : `phases[] → steps[]`. Phase à tours (lot 20) : `rounds: {count, between?, rest?}` (tours, secondes entre deux exercices, entre deux tours), déroulée par `app/domain/rounds.ts`. Étape = `id` **stable**, `slug` ou
   texte seul, `label`, `detail`, `dose` `{sets?, reps?, hold?, rest?, side?, duration?}`, `days?`,
   `status?` (`paused` | `caution`) ; `repere: <slug>` à la place de `slug` = étape de test (séance « bilan », lot 17b) ; `quick: true` sur une séance = accès rapide (ex. Bureau) ; `depart: true` = échauffement du bilan de départ (une seule, ni `quick` ni `daily`, sans étape `repere:`, jamais citée par un programme) ; `daily: true` = section « Petits plus » (montrée
   chaque jour à l'accueil et à la page du jour, sauf si elle est l'élément principal ; exclusive avec
@@ -128,7 +128,7 @@ Trois lieux de données, jamais mélangés :
   sa place ; jamais « manqué » ; le programme et le bundle ne changent pas.
 - **Réponse du coach** (`data/reponses/`, lot 17b) : réponse à une note du journal, écrite par le skill `coach` (mode réponses), dans le bundle (`reponses.json`), montrée sous la note ; « Avant ta modification » si le texte de la note a changé depuis.
 - **Repère** (`data/reperes/`, lot 15) : `label`, `how[]`, `kind` (`nombre | temps | distance | poids | palier`),
-  `paliers`, `every`, `status?: paused`, `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
+  `paliers`, `every`, `status?: paused`, `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `sides?: true` (`palier` noté par côté, lot 20 : le relevé garde G et D, le niveau retenu est le moins haut), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
   semaine, un palier atteint le reste, jamais de retard ni de série. **Renumérotation** (lot 19f) : réordonner les paliers d'un test `palier` passe par `renumbers: [{id, avant: [anciens libellés]}]` (permutation des paliers actuels, ids uniques, vérifiée à la compilation, passée dans `reperes.json`) ; à l'import, le téléphone remappe une seule fois par révision les relevés dont le `text` colle à l'ancien libellé (`app/domain/renumber.ts`, table Dexie `renumbered`), jamais de renumérotation silencieuse ni devinée.
 - **Savoir** (`data/savoir/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
   `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
@@ -197,13 +197,13 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
 
 ### Design (mobile + impression)
 
-- **Direction** (lot 11a) : A « Terre », tons de terre chauds, un accent (abricot / rouille),
+- **Direction** (lot 11a) : A « Terre », tons de terre chauds, un accent (citron en sombre, olive en clair ; bouton plein `--primary` à l'encre sur clair et sur papier),
   « fait » par inversion, jamais de vert de réussite ni de rouge d'échec, un seul bouton plein
   par écran. Cadre produit : `PRODUCT.md` ; système visuel (jetons, typo, icônes, postures,
   mouvement) : `DESIGN.md`. Jetons dans `app/web/style.css`, contrastes vérifiés par
   `app/web/style.contrast.test.ts`.
-- **Statuts et états** (lot 19e) : `--status-*` et `StatusCard` pour les messages de système (import, saisie, avertissement) ; « fait » reste une inversion, jamais de série ni de badge. Carte du jour arrêtée teintée (`plate-pause`), fin de séance sans bouton « Note », Autre chose en grille de 3, Programme en grille semaines × jours, fiche d'exercice avec silhouette puis une liste.
-- **Écran de séance** (lots 19d, 20) : gabarit fixe à l'exercice (`pnpm captures --sauts --demo` : 0 écart). Haut en papier à fond perdu : frise et « Phase · n / N », ⓘ, image toujours réservée (icône du type sans posture), nom, dose prévue atténuée. Panneau sombre (`--player-panel`) : état en cours (série, côté), •••, chiffre centré à police unique, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, cercle vide pour compter une série) · « Suiv. › » (passe l'exercice), sans légende ; menu (« Refaire », « Ajuster la dose » avec le réglage). Repos = autre écran, tout orange, sans image : « +15 s » et « Passer ». `caution` : bandeau en haut du panneau, jamais rogné, visible aussi au repos. Wake Lock, vibration + bip.
+- **Statuts et états** (lot 19e) : `--status-*` et `StatusCard` pour les messages de système (import, saisie, avertissement) ; « fait » reste une inversion, jamais de série ni de badge. Carte du jour arrêtée : un tiret par exercice (lot 20), fin de séance sans bouton « Note », Autre chose en grille de 3, Programme en grille semaines × jours, fiche d'exercice avec silhouette puis une liste.
+- **Écran de séance** (lots 19d, 20) : gabarit fixe à l'exercice (`pnpm captures --sauts --demo` : 0 écart). Haut en papier à fond perdu : frise et « Phase · n / N », ⓘ, image toujours réservée (icône du type sans posture), nom, dose prévue atténuée. Panneau sombre (`--player-panel`) : état en cours (série, côté), •••, chiffre centré à police unique, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, cercle vide pour compter une série) · « Suiv. › » (passe l'exercice), sans légende ; menu (« Refaire », « Ajuster la dose » avec le réglage). Repos = autre écran, tout citron, sans image : « +15 s » et « Passer ». `caution` : bandeau en haut du panneau, jamais rogné, visible aussi au repos. Wake Lock, vibration + bip.
 - **Fiche séance** (lot 14b) : couverture sur plaque papier avec contrôles ronds de 48 px (retour,
   « Imprimer » cette seule séance, « Favori »), titre, tuiles durée / exercices / matériel, bouton
   plein « Commencer » collant (la séance part d'ici) ; « Fait » en contour pour une pause ou
@@ -241,9 +241,13 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
   semaine qui glisse, avec « Revenir » ; bilan de départ non fini = sa carte remplace celle du jour, la
   séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
-  du lecteur sans Son ni Vibration, note à un seul champ, série en « 2 / 2 » ; `StatusCard` pastel ;
+  du lecteur sans Son ni Vibration, avec le champ de note dedans, série en « 2 / 2 » ; `StatusCard` pastel ;
   niveaux d'un test en lignes (`LevelRow`), barre de niveaux sur les cartes de Mes tests ; images
-  d'un exercice ensemble ; fin « Bravo » sans compte des jours tenus.
+  d'un exercice ensemble ; fin « Bravo » sans compte des jours tenus ;
+  carte faite avec confettis au bord ; Progrès = deux tuiles (Programme, Tests) puis le mois, sans cap
+  de la semaine ni légende ; Programme montre toutes les semaines ; chrono d'un test : 5 s pour se
+  placer, puis le temps monte (`ChronoMeasure`) ; test noté par côté (`SidesInput`) ; séance à tours :
+  liste du tour ou image, au choix dans Paramètres (`useRoundsView`).
 - **Navigation du bas** (lots 14a, 17a, 20, `BottomNav`) : Accueil / Séances / Progrès (`/suivi`) / Paramètres, sur les seules
   pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif.
   « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de

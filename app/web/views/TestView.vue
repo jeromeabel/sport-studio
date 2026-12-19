@@ -4,7 +4,14 @@ import { useRoute } from "vue-router";
 import { Check } from "@lucide/vue";
 import { markRemoved } from "../../domain/gestures";
 import { dayMonth } from "../../domain/home";
-import { imageOf, isOldMeasure, palierDates, palierText, repereView } from "../../domain/reperes";
+import {
+  imageOf,
+  isOldMeasure,
+  palierDates,
+  palierText,
+  repereView,
+  sidesText,
+} from "../../domain/reperes";
 import PalierPlate from "@/components/PalierPlate.vue";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
@@ -116,7 +123,9 @@ const sheetOpen = computed({
               >{{ e.text }}
               <span class="text-sm text-muted-foreground">(ancienne mesure)</span></span
             >
-            <span class="text-sm text-muted-foreground">{{ dayMonth(e.date) }}</span>
+            <span class="text-sm whitespace-nowrap text-muted-foreground">{{
+              dayMonth(e.date)
+            }}</span>
             <Button type="button" variant="ghost" size="xl" @click="eraseOld(e.id)">Effacer</Button>
           </div>
           <button
@@ -134,9 +143,16 @@ const sheetOpen = computed({
                 <span data-testid="history-declared" class="text-sm text-muted-foreground"
                   >déclaré</span
                 ></template
+              ><span
+                v-if="e.sides"
+                data-testid="history-sides"
+                class="block text-sm text-muted-foreground"
+                >{{ sidesText(view.repere, e.sides) }}</span
               ></span
             >
-            <span class="text-sm text-muted-foreground">{{ dayMonth(e.date) }}</span>
+            <span class="text-sm whitespace-nowrap text-muted-foreground">{{
+              dayMonth(e.date)
+            }}</span>
           </button>
         </template>
       </section>

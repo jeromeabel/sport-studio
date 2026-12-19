@@ -43,7 +43,7 @@ const textOf = (d: StripDay): string =>
   <!--
     Tuiles (lot 14a) : numéro, jour en trois lettres, marque d'état. Jour choisi = tuile inversée ;
     aujourd'hui = jour en gras et point orange posé dans l'arrondi en haut à droite,
-    le même orange que la tuile soit inversée ou non (`--plate-action`, ≥ 3:1 sur les deux) ; les
+    la couleur du texte de la tuile, inversée ou non ; les
     textes gardent leur encre.
     Même largeur que la carte du jour (retour du 2026-12-14) : à 360 px une tuile fait 45 px de large
     sur 80 px de haut ((328 − 6 × 2) / 7), 48 px dès 380 px d'écran.
@@ -78,7 +78,7 @@ const textOf = (d: StripDay): string =>
           <span
             v-if="d.isToday"
             data-testid="today-dot"
-            class="absolute top-1 right-2.5 size-1.5 rounded-full bg-(--plate-action)"
+            class="absolute top-1 right-2.5 size-1.5 rounded-full bg-current"
             aria-hidden="true"
           />
           <span class="text-base leading-6 font-semibold">{{

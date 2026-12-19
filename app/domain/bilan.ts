@@ -1,7 +1,7 @@
 import { bilansOn, hasTests } from "./bilan-days.ts";
 import type { Bundle } from "./bundle.ts";
 import { markRemoved } from "./gestures.ts";
-import type { JournalEntry, ReleveEntry } from "./journal.ts";
+import type { JournalEntry, ReleveEntry, Sides } from "./journal.ts";
 import type { PlanStep, PlayerEvent, PlayerState, TestState } from "./player.ts";
 import {
   isOldMeasure,
@@ -83,6 +83,7 @@ export function answerTest(a: {
   date: string;
   value: number | null;
   amount?: number;
+  sides?: Sides;
   /** Bilan de départ : « Passer » est noté (`mode: "passe"`), pas laissé sans relevé. */
   depart?: boolean;
   now: number;
@@ -101,6 +102,7 @@ export function answerTest(a: {
     before,
     value,
     ...(a.amount !== undefined && { amount: a.amount }),
+    ...(a.sides && { sides: a.sides }),
   };
   if (!repere) return { event, write: null };
   if (value !== null) {
@@ -109,6 +111,7 @@ export function answerTest(a: {
       date,
       value,
       ...(a.amount !== undefined && { amount: a.amount }),
+      ...(a.sides && { sides: a.sides }),
       ...(current?.note !== undefined && { note: current.note }),
       now: at,
     });

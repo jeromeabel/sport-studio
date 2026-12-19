@@ -1,30 +1,30 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, NotebookPen } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import ListLink from "@/components/ListLink.vue";
+import ProgressTile from "@/components/ProgressTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
-import WeekCap from "@/components/WeekCap.vue";
 import { calendarMonth, type CalDay, type MarkSubject } from "../../domain/calendar";
-import { heldMonth, heldMonthText, heldWeek } from "../../domain/held";
+import { heldMonth, heldMonthText } from "../../domain/held";
 import { DAY_NAMES, fullDay } from "../../domain/home";
 import { MONTHS_FR } from "../../domain/print";
-import { programmeLinkSub, programmeSummary } from "../../domain/programme-view";
+import { programmeSummary, shortDate } from "../../domain/programme-view";
 import { nextBilan } from "../../domain/bilan";
 import { unreadText } from "../../domain/reponses";
 import { useReponses } from "../composables/useReponses";
 import { weekTest } from "../../domain/reperes";
 import { DAYS } from "../../domain/schema";
 import { dayOf } from "../../domain/week";
-import DayDot, { MARK_TEXT } from "@/components/DayDot.vue";
+import { MARK_TEXT } from "@/components/DayDot.vue";
 import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
 import { useCalendarInput } from "../composables/useCalendarInput";
 import { useAppStore } from "../stores/app";
 
 /**
- * Progrès (lot 17a, ex-Suivi), page de premier niveau : le cap de la semaine, le mois (‹ ›) avec sa grille aux
- * codes de la bande de la semaine et sa légende, puis les rangées Programme et Mes tests.
+ * Progrès (lot 20), page de premier niveau : deux tuiles (Programme, Tests), le mois (‹ ›) en
+ * grille, puis Notes. Un jour tenu = tuile inversée ; aujourd'hui = contour épais.
  * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
  */
 const store = useAppStore();
@@ -50,17 +50,30 @@ function showMonth(m: string | null): void {
   if (m) void router.replace({ query: { ...route.query, mois: m } });
 }
 
+/** Tuile Programme : où on en est, en nombre de semaines. */
 const programme = computed(() => {
   const b = store.bundle;
   const s = b ? programmeSummary({ bundle: b, today: today.value }) : null;
-  return s ? programmeLinkSub(s) : null;
+  if (!s) return null;
+  if (s.phase === "before")
+    return {
+      main: `${s.weeks} semaines`,
+      sub: `commence le ${shortDate(s.start)}`,
+      steps: { on: 0, total: s.weeks },
+    };
+  if (s.phase === "after" || s.current === null)
+    return {
+      main: "Terminé",
+      sub: `le ${shortDate(s.end)}`,
+      steps: { on: s.weeks, total: s.weeks },
+    };
+  return {
+    main: `${s.current} / ${s.weeks}`,
+    sub: "semaines",
+    steps: { on: s.current, total: s.weeks },
+  };
 });
 
-/** Cap de la semaine en cours, quel que soit le mois affiché : la page ne saute pas aux ‹ ›. */
-const week = computed(() =>
-  heldWeek({ bundle: store.bundle, entries: store.journal, date: today.value, today: today.value }),
-);
-const showCap = computed(() => week.value.planned !== null || week.value.held > 0);
 /** Jours tenus du mois affiché, pas du mois en cours. */
 const monthText = computed(() =>
   month.value
@@ -75,13 +88,27 @@ const monthText = computed(() =>
     : "",
 );
 
-/** « Cette semaine : <test> » quand un test est à faire ; sinon la rangée n'a pas de ligne. */
-const testSub = computed(() => {
+/** Tuile Tests : celui de la semaine et ses niveaux, sinon le prochain bilan, sinon le compte. */
+const tests = computed(() => {
+  const reperes = store.bundle?.reperes ?? [];
+  if (!reperes.length) return null;
   const t = weekTest({ bundle: store.bundle, entries: store.journal, today: today.value });
-  if (t) return `Cette semaine : ${t.repere.label}`;
+  if (t)
+    return {
+      main: t.repere.label,
+      sub: "à faire cette semaine",
+      ...(t.repere.kind === "palier" && {
+        steps: { on: t.reached, total: t.repere.paliers.length },
+      }),
+    };
   const b = nextBilan({ bundle: store.bundle, entries: store.journal, today: today.value });
-  if (!b) return undefined;
-  return `Prochain bilan : ${b.date === today.value ? "aujourd'hui" : fullDay(b.date).toLowerCase()}`;
+  if (b)
+    return {
+      main: "Bilan",
+      sub: b.date === today.value ? "aujourd'hui" : fullDay(b.date).toLowerCase(),
+    };
+  const n = reperes.filter((r) => r.status !== "paused").length;
+  return { main: String(n), sub: n > 1 ? "tests" : "test" };
 });
 
 const iconOf = (s: MarkSubject | null) =>
@@ -108,7 +135,28 @@ function open(date: string): void {
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 
     <template v-else-if="month">
-      <WeekCap v-if="showCap" :week="week" />
+      <div
+        v-if="programme || tests"
+        data-testid="tiles"
+        class="grid gap-3"
+        :class="programme && tests ? 'grid-cols-2' : 'grid-cols-1'"
+      >
+        <ProgressTile
+          v-if="programme"
+          data-testid="programme-tile"
+          :to="{ name: 'programme' }"
+          title="Programme"
+          v-bind="programme"
+        />
+        <ProgressTile
+          v-if="tests"
+          data-testid="tests-tile"
+          :to="{ name: 'tests' }"
+          title="Tests"
+          plate
+          v-bind="tests"
+        />
+      </div>
 
       <div class="flex flex-col gap-3">
         <!-- Titre du mois à gauche, ‹ › groupés à droite en icônes discrètes (48 px). -->
@@ -151,9 +199,8 @@ function open(date: string): void {
         </div>
 
         <!--
-          Mêmes codes que la bande de la semaine : tuile `surface`, numéro sur deux chiffres, marque
-          dessous ; aujourd'hui = tuile inversée ; jour d'un mois voisin = sans tuile, atténué.
-          Même largeur que le reste de la page, écart de 2 px.
+          Une tuile par jour, l'état est la tuile elle-même : tenu = inversée, prévu = icône, pas ce
+          jour-là = contour tireté, jour d'un mois voisin = atténué.
         -->
         <div class="flex flex-col gap-0.5">
           <div
@@ -175,52 +222,42 @@ function open(date: string): void {
                 :data-outside="d.outside || undefined"
                 :aria-current="d.isToday ? 'date' : undefined"
                 :aria-label="cellLabel(d)"
-                class="flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-base leading-6 font-semibold transition-colors duration-(--duration-state)"
-                :class="
+                :data-mark="d.mark"
+                class="flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 py-1 text-base leading-6 font-semibold transition-colors duration-(--duration-state)"
+                :class="[
+                  d.mark === 'done' ? 'bg-select text-select-foreground' : 'hover-tint',
+                  d.mark !== 'done' && (d.outside ? 'text-muted-foreground' : 'bg-surface'),
+                  d.mark === 'done' && d.outside && 'opacity-70',
                   d.isToday
-                    ? 'bg-select text-select-foreground'
-                    : d.outside
-                      ? 'hover-tint text-muted-foreground'
-                      : 'hover-tint bg-surface text-foreground'
-                "
+                    ? d.mark === 'done'
+                      ? 'border-accent'
+                      : 'border-foreground'
+                    : d.mark === 'dropped'
+                      ? 'border-dashed border-border-strong'
+                      : 'border-transparent',
+                ]"
                 @click="open(d.date)"
               >
-                <span>{{ String(d.num).padStart(2, "0") }}</span>
-                <DayDot :mark="d.mark" :icon="iconOf(d.subject)" :inverted="d.isToday" />
+                <span>{{ d.num }}</span>
+                <component
+                  :is="iconOf(d.subject)"
+                  v-if="iconOf(d.subject) && d.mark !== 'none'"
+                  class="size-4"
+                  aria-hidden="true"
+                />
               </button>
             </li>
           </ul>
         </div>
-        <p
-          data-testid="legend"
-          class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
-        >
-          <span
-            v-for="m in ['done', 'planned', 'dropped'] as const"
-            :key="m"
-            class="flex items-center gap-1.5"
-          >
-            <DayDot :mark="m" :icon="null" small />
-            {{ MARK_TEXT[m] }}
-          </span>
-        </p>
       </div>
 
       <ListLink
-        v-if="programme !== null"
-        data-testid="programme-row"
-        :to="{ name: 'programme' }"
-        title="Programme"
-        :sub="programme"
+        data-testid="notes-row"
+        :to="{ name: 'notes' }"
+        title="Notes"
+        :icon="NotebookPen"
+        :sub="notesSub"
       />
-      <ListLink
-        v-if="store.bundle.reperes?.length"
-        data-testid="tests-row"
-        :to="{ name: 'tests' }"
-        title="Mes tests"
-        :sub="testSub"
-      />
-      <ListLink data-testid="notes-row" :to="{ name: 'notes' }" title="Mes notes" :sub="notesSub" />
     </template>
   </section>
 </template>

@@ -103,3 +103,28 @@ describe("renumberJournal", () => {
     expect(renumberJournal([rel("a", 2, "Surélevé")], [bad], new Set()).changed).toEqual([]);
   });
 });
+
+describe("relevé noté par côté (lot 20)", () => {
+  const map = { 2: 3, 3: 4, 4: 2 };
+
+  it("remappe chaque côté et garde le niveau du moins haut", () => {
+    const r = { value: 2, text: "Surélevé", sides: { left: 2, right: 4 } };
+    expect(applyRenumber(r, map, AVANT)).toEqual({
+      value: 2,
+      text: "Dos surélevé",
+      sides: { left: 3, right: 2 },
+    });
+  });
+
+  it("remappe l'autre côté même si le niveau retenu ne bouge pas", () => {
+    const r = { value: 1, text: "Sol", sides: { left: 1, right: 2 } };
+    expect(applyRenumber(r, map, AVANT)).toEqual({ ...r, sides: { left: 1, right: 3 } });
+    const none = { value: 0, text: "Pas encore", sides: { left: 0, right: 2 } };
+    expect(applyRenumber(none, map, AVANT)).toEqual({ ...none, sides: { left: 0, right: 3 } });
+  });
+
+  it("laisse un texte qui ne colle pas", () => {
+    const r = { value: 2, text: "Autre", sides: { left: 2, right: 3 } };
+    expect(applyRenumber(r, map, AVANT)).toBe(r);
+  });
+});

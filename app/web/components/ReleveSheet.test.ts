@@ -201,3 +201,44 @@ describe("zones stables", () => {
     expect(q("[data-stable=bouton]").textContent?.trim()).toBe("Enregistrer");
   });
 });
+
+describe("test noté par côté (lot 20)", () => {
+  const genou = { ...lacets(2, ["a.png", "b.png"]), sides: true } as Repere;
+  const side = async (key: "left" | "right", row: number) => {
+    all(`[data-testid=side-${key}]`)[row]!.click();
+    await flushPromises();
+  };
+
+  test("les deux côtés sont demandés ; le niveau retenu est le moins haut", async () => {
+    await show(genou);
+    expect(all("[data-testid=palier-tile]")).toHaveLength(0);
+    await side("left", 1);
+    expect(saveButton().disabled).toBe(true);
+    await side("right", 0);
+    expect(saveButton().disabled).toBe(false);
+    saveButton().click();
+    await flushPromises();
+    expect(w.emitted("save")).toEqual([[{ value: 1, date: TODAY, sides: { left: 2, right: 1 } }]]);
+  });
+
+  test("un ancien résultat sans côtés se corrige comme il a été noté", async () => {
+    await show(genou, { entries: [mk(genou, "2026-11-30", 2)], editing: 0 });
+    expect(document.querySelector("[data-testid=sides]")).toBeNull();
+    expect(all("[data-testid=palier-tile]")).toHaveLength(2);
+  });
+
+  test("les côtés déjà notés reviennent à la correction", async () => {
+    const e = releveEntry({
+      repere: genou,
+      date: "2026-11-30",
+      value: 1,
+      sides: { left: 1, right: 2 },
+      now: "2026-11-30T08:00:00.000Z",
+    });
+    await show(genou, { entries: [e], editing: 0 });
+    expect(all("[aria-pressed=true]").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Gauche : Marche 1",
+      "Droite : Marche 2",
+    ]);
+  });
+});

@@ -88,16 +88,15 @@ y touche.
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
 
-## Suivi et page d'un jour
+## Progrès et page d'un jour
 
 Le bilan est une séance de tests (un écran par test) ; « Mes tests » annonce le prochain. Le bilan
 de départ (une fois, au début) se lance depuis l'accueil. Sous une
 note, une « Réponse du coach » peut apparaître. Pour la recevoir : publier l'appli, l'ouvrir une fois,
 puis envoyer le bundle.
 
-L'onglet Suivi tient en une page : la semaine (« 3 jours tenus sur 4 prévus »), le mois (‹ › pour
-changer de mois, « n jours tenus »), la grille des jours en tuiles, puis les rangées Programme, Mes
-tests et Mes notes. La page d'un jour porte en tête
+L'onglet Progrès tient en une page : deux tuiles (Programme, Tests), le mois (‹ › pour changer de
+mois, « n jours tenus »), la grille des jours, puis la rangée Notes. La page d'un jour porte en tête
 la bande de la semaine : le jour affiché a un contour épais, aujourd'hui un contour franc. Toucher
 un autre jour remplace la page (un seul « retour » ramène d'où l'on vient) ; toucher aujourd'hui
 ramène à l'accueil.
@@ -115,7 +114,7 @@ Paramètres → Impression, ou le bouton « Imprimer » de la page d'un jour si 
 « Imprimer » sur chaque jour » est coché), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
 (bouton Imprimer, ou `Ctrl+P`). Une seule séance : « Imprimer » en haut de sa fiche ouvre `#/imprimer/seances?seance=<séance>` ; sans étape à imprimer, la vue dit « Rien à imprimer pour cette séance. ». Les étapes en pause ne sont jamais imprimées ; seuls les
 ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Mise en
-page : une page par jour, postures de même taille, accent rouille
+page : une page par jour, postures de même taille, accent olive
 seulement sur le filet d'en-tête.
 
 ```bash
