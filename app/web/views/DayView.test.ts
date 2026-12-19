@@ -740,6 +740,26 @@ describe("DayView", () => {
     expect(dailyFait(real.w).attributes("aria-pressed")).toBe("true");
   });
 
+  test.each([
+    ["daily", "matin"],
+    ["secondary", "materiel"],
+  ])(
+    "séance déclarée avec note (%s) : « Fait » la défait, la note reste au jour",
+    async (zone, slug) => {
+      const { w, store } = await mountDay(
+        "2026-11-30",
+        [seanceEntry("2026-11-30", slug, { status: "declared", steps: [], note: "Bien passé" })],
+        withDaily(bundle),
+      );
+      await w.get(`[data-testid=${zone}] [aria-pressed=true]`).trigger("click");
+      await vi.waitFor(() =>
+        expect(store.journal).toMatchObject([
+          { kind: "note", date: "2026-11-30", text: "Bien passé" },
+        ]),
+      );
+    },
+  );
+
   test("séance daily faite au lecteur puis déclarée le même jour : faite au lecteur : la bascule n'efface rien, la déclaration reste sous Aussi", async () => {
     const { w, store } = await mountDay(
       "2026-11-30",

@@ -545,11 +545,11 @@ function saveActivityNote(n: { durationMin?: number; note?: string }): void {
   );
 }
 
-/** Bascule « Fait » d'une séance : déclare, ou efface la dernière déclaration (jamais une séance faite au lecteur). */
+/** Bascule « Fait » d'une séance : déclare, ou défait la dernière déclaration, note gardée au jour (jamais une séance faite au lecteur). */
 function toggleSeance(r: { slug: string; done: boolean; declaredId?: string }): void {
   const date = props.date;
-  const id = r.declaredId;
-  if (r.done && id !== undefined) void once(() => store.removeEntry(id));
+  const declared = r.declaredId === undefined ? undefined : entryById(r.declaredId);
+  if (r.done && declared?.kind === "seance") void once(() => store.undoDone(declared));
   else if (!r.done) {
     signals.unlock();
     signals.touch();
