@@ -35,7 +35,7 @@ const bundle: Bundle = {
       type: "renfo",
       zones: [],
       equipment: [],
-      cues: ["Dos plat", "Regard au sol", "Respirer", "Quatrième"],
+      cues: ["Dos : plat", "Regard au sol", "Respirer", "Quatrième"],
       postures: [],
     },
   ],
@@ -155,6 +155,7 @@ describe("PlayerView : disposition", () => {
     expect(primary().text()).toBe("Démarrer");
     await openCues();
     expect(w.findAll("[data-testid=cues] li")).toHaveLength(4);
+    expect(w.findAll("[data-testid=cues] strong").map((x) => x.text())).toEqual(["Dos"]);
     checkLayout();
     await openCues(); // refermées
 

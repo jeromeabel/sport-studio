@@ -152,7 +152,7 @@ que dans `catalogue/` et `data/catalogue/`, propose avant d'écrire, et ne publi
 
 - **Nouveau** (« ajoute un exercice … ») : le skill propose slug, nom, type, zones, geste (renfo),
   muscles, articulations, matériel,
-  dose générique, consignes et postures prévues. Il donne ensuite le prompt Gemini, une copie par
+  dose générique, consignes (voir « Consignes » dans `donnees.md`) et postures prévues. Il donne ensuite le prompt Gemini, une copie par
   posture. Vous générez l'image dans Gemini et donnez le chemin du PNG ; le skill lance
   `pnpm exo:image`, écrit la note (privée, dans `data/catalogue/`) après accord, puis
   `pnpm compile`.

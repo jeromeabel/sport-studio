@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BodyMap from "@/components/BodyMap.vue";
+import CueText from "@/components/CueText.vue";
 import PostureFigure from "@/components/PostureFigure.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed } from "vue";
@@ -94,7 +95,7 @@ const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[
       <section v-if="exo.cues.length" data-testid="cues" class="flex flex-col gap-2">
         <h2 class="section-label">Comment faire</h2>
         <ul class="flex list-disc flex-col gap-1 pl-5 text-lg">
-          <li v-for="c in exo.cues" :key="c">{{ c }}</li>
+          <li v-for="c in exo.cues" :key="c"><CueText :cue="c" /></li>
         </ul>
       </section>
 

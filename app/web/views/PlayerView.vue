@@ -50,6 +50,7 @@ import BilanEnd from "@/components/BilanEnd.vue";
 import type { Sides } from "../../domain/journal";
 import BilanStep from "@/components/BilanStep.vue";
 import ConseilList from "@/components/ConseilList.vue";
+import CueText from "@/components/CueText.vue";
 import DoseText from "@/components/DoseText.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import PlayerNav from "@/components/PlayerNav.vue";
@@ -950,7 +951,7 @@ onMounted(async () => {
                 class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
                 data-testid="cues"
               >
-                <li v-for="c in cues" :key="c">{{ c }}</li>
+                <li v-for="c in cues" :key="c"><CueText :cue="c" /></li>
               </ul>
               <ConseilList :lines="conseils" clamp />
               <Button

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRaw } from "vue";
 import { Info, Pause, Play, SkipForward, TriangleAlert } from "@lucide/vue";
+import CueText from "@/components/CueText.vue";
 import StepCard from "@/components/StepCard.vue";
 import { Button } from "@/components/ui/button";
 import { formatClock } from "../../../domain/player-view";
@@ -199,7 +200,7 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
         <p v-if="exercise.dose" class="text-muted-foreground">{{ exercise.dose }}</p>
         <p v-if="exercise.kit" class="text-sm text-muted-foreground">{{ exercise.kit }}</p>
         <ul v-if="exercise.cues.length" class="list-disc pl-5 text-sm">
-          <li v-for="(c, i) in exercise.cues" :key="i">{{ c }}</li>
+          <li v-for="(c, i) in exercise.cues" :key="i"><CueText :cue="c" /></li>
         </ul>
         <ul
           v-if="exercise.conseils.length"

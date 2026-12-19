@@ -16,7 +16,7 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 
 1. `app/domain/schema.ts` : champs, types, matériel et lieux autorisés (`ExerciseFrontmatter`).
 2. Le catalogue (`catalogue/`, `data/catalogue/`) : éviter les doublons de slug ou de nom,
-   reprendre le ton des consignes existantes.
+   décrire avec les neuf mots (plus bas), même si les notes voisines ne les ont pas encore.
 3. `docs/donnees.md` : format d'une note d'exercice.
 4. `data/sources/<id>/fiche.md` quand l'exercice vient d'une source (skill `sources`) : nom,
    type, zones, matériel, dose, consignes et image proposés.
@@ -24,8 +24,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 ## Mode nouveau (« ajoute un exercice … »)
 
 1. Proposer **en une fois** : slug (`a-z`, `0-9`, `-`), `name`, `type`, `zones[]`, `movement` (renfo
-   seulement), `muscles`, `joints[]` (voir « Geste, muscles, articulations »), `equipment[]`, `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 2 à 4
-   consignes courtes, `gaps[]` pour un étirement ou une posture tenue (2 à 4 écarts de forme
+   seulement), `muscles`, `joints[]` (voir « Geste, muscles, articulations »), `equipment[]`, `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 4 à 7
+   consignes (voir « Décrire un exercice : les neuf mots »), `gaps[]` pour un étirement ou une posture tenue (2 à 4 écarts de forme
    visibles, en deux ou trois mots : « Dos rond » ; ce qu'on voit, jamais une sensation ni une
    douleur ; pas plus qu'utile), et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
    Pour un test à paliers (`data/reperes/`), `images` liste une posture par palier, dans l'ordre, ou
@@ -55,7 +55,8 @@ note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
 ## Mode reprise (« reprends <slug> »), un exercice à la fois
 
 1. Lire la note et son image. Dire ce qui manque : zones vides, geste (renfo),
-   muscles ou articulations absents, une seule consigne, image opaque
+   muscles ou articulations absents, consignes sans les neuf mots
+   utiles (départ, dos, regard, sens du geste…), état nommé sans image, image opaque
    ou hétérogène. Pour l'image, donner le prompt si l'utilisateur veut la refaire.
 2. Proposer un **avant / après** du frontmatter et des consignes : ajouts et corrections seulement.
    Aucune consigne n'est effacée ni réécrite sans accord explicite sur cette consigne. Le reste
@@ -70,6 +71,45 @@ note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
 
 `pnpm exo:image` n'écrit que l'image, jamais la note : ajouter ou modifier `{image, label}` dans
 `postures[]` se fait ici, avec accord, dans le même pas que l'écriture de la note.
+
+## Décrire un exercice : les neuf mots
+
+Un coach place le corps avant de lancer le geste. Les consignes font pareil : une ligne par mot,
+toujours dans cet ordre (`CUE_WORDS`, `app/domain/cue.ts` ; l'appli met le mot en gras).
+
+| Mot | Ce que la ligne dit |
+| --- | --- |
+| **Départ** | position de départ, appuis, où sont les mains |
+| **Pieds** | écart, direction, à plat ou sur la pointe |
+| **Jambes** | genoux pliés ou tendus, laquelle bouge |
+| **Hanches** | hauteur, direction, ce qui ne bascule pas |
+| **Dos** | plat, droit, penché ; ce qui reste immobile |
+| **Bras** | coudes, mains, épaules pendant le geste |
+| **Regard** | où poser les yeux (c'est lui qui place la tête) |
+| **Geste** | ce qui bouge, dans quel sens, jusqu'où, et le retour |
+| **Souffle** | quand souffler, ou le rythme |
+
+- Forme : `- Dos : plat, immobile`. Le mot exact, avec sa majuscule, puis « : ».
+- 4 à 7 lignes, une idée courte par ligne. **Départ** et **Geste** toujours ; les autres seulement
+  s'ils changent quelque chose dans cet exercice. Jamais de ligne pour remplir.
+- Un repère visible plutôt qu'une sensation : « Regard : vers le sol, entre les mains », pas
+  « nuque neutre ».
+- **Geste** répond aux questions qu'on se pose en le faisant : dans quel sens, combien de chaque
+  côté, remonte-t-on ou reste-t-on plié au milieu, que fait-on au retour.
+- Les images montrent chaque état nommé : « Fermé · Ouvert » = deux images. Il en manque une : le
+  dire.
+- Vérifier : quelqu'un qui n'a jamais vu l'exercice peut-il le faire avec ces lignes seules ?
+
+```markdown
+- Départ : sur le dos, genoux pliés, bras le long du corps
+- Pieds : à plat, écartés comme les hanches
+- Dos : il décolle et se repose d'un bloc
+- Regard : vers le plafond
+- Geste : monter le bassin jusqu'à aligner épaules, hanches et genoux, puis redescendre au sol
+- Souffle : souffler en montant
+```
+
+Une ancienne note sans ces mots reste valide ; elle se reprend en mode reprise, avec accord.
 
 ## Geste, muscles, articulations
 

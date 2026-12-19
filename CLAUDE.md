@@ -100,7 +100,7 @@ Trois lieux de données, jamais mélangés :
 | Bundle importé, journal, ajustements | IndexedDB du téléphone | la PWA |
 
 - **Catalogue** : une note par exercice — frontmatter `name`, `type`, `zones[]`, `movement?` (geste, renfo seulement), `muscles?` `{principal, aide}`, `joints?` (listes fermées, lot 16a), `equipment[]`, `place?`, `dose` par défaut,
-  `postures[]` (image + libellé), `gaps[]?` (écarts de forme, en puces dans la note d'exercice ; écrits dans la note, pas de champ au journal), `private` ; cues = liste en tête du corps de la note.
+  `postures[]` (image + libellé), `gaps[]?` (écarts de forme, en puces dans la note d'exercice ; écrits dans la note, pas de champ au journal), `private` ; cues = liste en tête du corps de la note, une ligne par mot parmi Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle (`app/domain/cue.ts`, méthode dans le skill `catalogue`).
   **Règle de partage** : la note décrit l'exercice pour n'importe qui ; tout ce qui parle de
   l'utilisateur (son dosage, son palier, statuts, avis de soignant, douleur) vit dans `data/`.
   `private: true` → note et PNG sous `data/catalogue/`. Supprimer un exercice utilisé : refusé.

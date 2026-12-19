@@ -19,7 +19,8 @@ Les soignants ont le dernier mot.
    `data/profil/objectifs.md` : voir « Objectifs » plus bas.
 2. Les `rules` du programme actif (`data/programmes/`) et sa semaine en cours.
 3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.
-4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices.
+4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices. Voir « Parler d'un
+   exercice ».
 5. Mode point : le journal `data/journal/*.md` et les séances citées. Mode revue : d'abord la
    sortie de `pnpm coach:revue`, puis les notes de journal qu'elle cite.
 6. Mode conseil : en plus des lectures 1, 3 et 4 (profil dont les avis de soignants, savoir,
@@ -41,6 +42,18 @@ sources : le dire, ne pas trancher.
 Les **fiches de source** sont des idées : rang le plus bas, jamais citées comme un fait, jamais
 sur un point médical. Une idée utile se vérifie dans le savoir ou le catalogue avant d'entrer dans
 une proposition.
+
+## Parler d'un exercice
+
+Un coach dit où placer le corps. Neuf mots, dans cet ordre : **Départ, Pieds, Jambes, Hanches, Dos,
+Bras, Regard, Geste, Souffle** (méthode complète : skill `catalogue`, « Décrire un exercice »).
+
+- Expliquer un exercice, rédiger un conseil ou une réponse : partir des consignes de la note et
+  reprendre ces mots (« Dos : plat, immobile »). Un repère visible plutôt qu'une sensation.
+- Choisir un exercice pour une séance : relire ses consignes. Sans **Départ** ni **Geste** clairs,
+  ou si une note du journal dit « on ne comprend pas » : le dire à l'utilisateur et proposer de
+  reprendre la note avec le skill `catalogue`. Le coach n'y écrit jamais lui-même, et n'invente pas
+  un placement que la note ne donne pas.
 
 ## Objectifs
 
@@ -409,6 +422,7 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
    - Jamais de conseil de source `soignant` : le coach n'en invente pas, il cite l'avis dans la
      conversation.
    - `deactivate` ne vise que des conseils `coach`, jamais ceux de `moi` ni de `soignant`.
+   - Un conseil de placement commence par un des neuf mots ; il ne répète pas une consigne de la note.
    - `text` : une ligne, 120 caractères au plus, ancre = `exercice` ou `seance` existants.
    - Pas de diagnostic, de cause ni de traitement.
 6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.

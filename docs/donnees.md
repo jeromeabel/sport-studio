@@ -22,7 +22,9 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
 Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `movement`, `muscles` et `joints` (facultatifs, voir plus bas), `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
-vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des repères (cues), puis des notes.
+vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des consignes, puis des notes.
+
+**Consignes.** Une ligne par mot, dans cet ordre, seulement les mots utiles : Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle. Forme : `- Dos : plat, immobile` ; l'appli met le mot en gras. Une consigne sans ces mots reste valide et s'affiche telle quelle.
 
 **Geste, muscles, articulations.** Trois champs facultatifs, en listes fermées (`app/domain/schema.ts`,
 libellés dans `app/domain/body.ts`). C'est une lecture du geste, pas une mesure.

@@ -64,8 +64,8 @@ pnpm source:add <url|fichier|dossier> [--titre "…"] [--groupe]
    - matériel : <valeurs de EQUIPMENT, ou aucun>
    - dose indiquée : <ce que dit la source>
    - consignes :
-     - <consigne réécrite>
-     - <consigne réécrite>
+     - Départ : <position de départ, réécrite>
+     - Geste : <ce qui bouge, sens, retour>
    - image : images/<fichier> (posture visible)
 
    ## Savoir repéré
@@ -79,7 +79,9 @@ pnpm source:add <url|fichier|dossier> [--titre "…"] [--groupe]
 
    - `<id>` du frontmatter = `id` de `source.md`. Un exercice = un bloc de frontmatter et une
      section `##` du même nom.
-   - 2 à 4 consignes **réécrites** avec ses mots, jamais recopiées de la source.
+   - 4 à 7 consignes **réécrites** avec ses mots, jamais recopiées de la source, avec les neuf mots
+     du skill `catalogue` (Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle). Ce que
+     la source ne dit ni ne montre : le signaler, ne pas l'inventer.
    - `type` parmi les 7 types, `zones[]` libres, `equipment[]` seulement dans `EQUIPMENT`.
      Matériel absent de la liste : le noter dans la fiche, ne pas l'inventer en valeur.
    - Image : chemin de la ou des images de la source qui montrent la posture ; aucune → le dire.
