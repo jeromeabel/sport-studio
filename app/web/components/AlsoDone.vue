@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { dayDone } from "../../domain/calendar";
+import DoneToggle from "@/components/DoneToggle.vue";
+import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import { activityIcon, seanceIcon } from "../lib/seance-icons";
 import { useAppStore } from "../stores/app";
 
@@ -20,8 +22,25 @@ const lines = computed(() => {
       ...l,
       icon:
         l.subject.kind === "seance" ? seanceIcon(l.subject.type) : activityIcon(l.subject.activity),
+      // Déclarée ou activité : « Fait » se défait ; une séance faite au lecteur, non.
+      undo: store.journal.find(
+        (e): e is SeanceEntry | ActivityEntry =>
+          e.id === l.id &&
+          (e.kind === "activity" || (e.kind === "seance" && e.status === "declared")),
+      ),
     }));
 });
+
+const busy = ref(false);
+async function undo(e: SeanceEntry | ActivityEntry): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await store.undoDone(e);
+  } finally {
+    busy.value = false;
+  }
+}
 </script>
 
 <template>
@@ -49,6 +68,7 @@ const lines = computed(() => {
         <p class="line-clamp-2 text-lg font-semibold">{{ l.title }}</p>
         <p class="line-clamp-2 text-sm">{{ l.sub }}</p>
       </div>
+      <DoneToggle v-if="l.undo" done inverted :name="l.title" @toggle="undo(l.undo)" />
     </div>
   </div>
 </template>

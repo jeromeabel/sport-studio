@@ -203,7 +203,7 @@ type Mini = {
   entryId?: string;
   /** Dernière déclaration (« Fait ») de cette séance ce jour-là : seule annulable. */
   declaredId?: string;
-  activity?: { activity: ActivityEntry["activity"]; label: string; entryId?: string };
+  activity?: { activity: ActivityEntry["activity"]; label: string; entry?: ActivityEntry };
 };
 
 const seanceRoute = (slug: string): RouteLocationRaw => ({
@@ -248,9 +248,9 @@ const secondary = computed<Mini[]>(() => {
             e.kind === "activity" && e.date === date && sameActivity(e, item),
         );
         const entry = mine.at(-1);
-        // Une entrée qui porte une note ou une durée ne s'efface pas d'un tap : « Fait » vise la
-        // dernière entrée simple, même si une entrée avec note est plus récente.
-        const removable = mine.findLast((e) => !e.note && e.durationMin === undefined);
+        // « Fait » défait d'abord la dernière entrée simple, même si une entrée avec note ou durée
+        // est plus récente ; celle-ci ensuite (sa note passe à la note du jour).
+        const undoTarget = mine.findLast((e) => !e.note && e.durationMin === undefined) ?? entry;
         return {
           key: `${i}-${item.activity}`,
           title: item.label,
@@ -260,7 +260,7 @@ const secondary = computed<Mini[]>(() => {
           activity: {
             activity: item.activity,
             label: item.label,
-            ...(removable && { entryId: removable.id }),
+            ...(undoTarget && { entry: undoTarget }),
           },
         };
       })
@@ -421,12 +421,7 @@ function onPick(choice: ModifyChoice): void {
 function onUndeclare(): void {
   const e = cardEntry.value;
   if (card.value.state !== "done" || (e?.kind !== "seance" && e?.kind !== "activity")) return;
-  const undone = undeclare(e, store.journal, now());
-  if (!undone) return;
-  void once(async () => {
-    if (undone.keep) await store.addEntry(undone.keep);
-    await store.removeEntry(undone.remove);
-  });
+  void once(() => store.undoDone(e));
 }
 
 /** « Fait » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
@@ -573,14 +568,17 @@ function onMiniDone(m: Mini): void {
     return;
   }
   const a = m.activity;
-  if (!a || (m.done && a.entryId === undefined)) return;
-  if (a.entryId === undefined) {
+  if (!a) return;
+  const done = a.entry;
+  if (!done) {
+    // Faite autrement (une activité à la place) : rien à défaire ici.
+    if (m.done) return;
     signals.unlock();
     signals.touch();
   }
   void once(() =>
-    a.entryId !== undefined
-      ? store.removeEntry(a.entryId)
+    done
+      ? store.undoDone(done)
       : store.addEntry(
           activityEntry({
             date,

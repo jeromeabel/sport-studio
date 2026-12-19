@@ -692,7 +692,7 @@ describe("HomeView", () => {
     expect(store.journal).toHaveLength(1);
   });
 
-  test("activité secondaire : « Fait » efface l'entrée simple, pas celle avec note plus récente", async () => {
+  test("activité secondaire : « Fait » efface l'entrée simple d'abord, pas celle avec note plus récente", async () => {
     const days: Days = {
       lun: {
         items: [
@@ -724,7 +724,7 @@ describe("HomeView", () => {
     await vi.waitFor(() => expect(store.journal.map((e) => e.id)).toEqual(["a-2"]));
   });
 
-  test("activité secondaire avec note : « Fait » ne l'efface pas", async () => {
+  test("activité secondaire avec note et durée : « Fait » la défait, la note reste au jour", async () => {
     const days: Days = {
       lun: {
         items: [
@@ -739,7 +739,8 @@ describe("HomeView", () => {
       date: "2026-11-23",
       label: "Marche",
       activity: "marche",
-      note: "x",
+      durationMin: 30,
+      note: "Sous la pluie",
     } as JournalEntry;
     const { w, store } = await mountHome({
       today: "2026-11-23",
@@ -747,9 +748,13 @@ describe("HomeView", () => {
       journal: [walk],
     });
     await miniDone(w).trigger("click");
-    await new Promise((r) => setTimeout(r, 100));
+    await vi.waitFor(() =>
+      expect(store.journal).toMatchObject([
+        { kind: "note", date: "2026-11-23", text: "Sous la pluie" },
+      ]),
+    );
     await flushPromises();
-    expect(store.journal).toHaveLength(1);
+    expect(miniDone(w).attributes("aria-pressed")).toBe("false");
   });
 
   test("séance prévue à la place : la flèche ouvre la fiche avec ?replaces=<slug>", async () => {

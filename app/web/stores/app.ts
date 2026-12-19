@@ -2,8 +2,13 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef, toRaw } from "vue";
 import { BundleSchema, type Bundle } from "../../domain/bundle";
 import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
-import { markRemoved } from "../../domain/gestures";
-import { liveEntries, type JournalEntry, type SeanceEntry } from "../../domain/journal";
+import { markRemoved, undeclare } from "../../domain/gestures";
+import {
+  liveEntries,
+  type ActivityEntry,
+  type JournalEntry,
+  type SeanceEntry,
+} from "../../domain/journal";
 import { settle } from "../../domain/settle";
 import { programmeWeek } from "../../domain/week";
 import {
@@ -192,6 +197,14 @@ export const useAppStore = defineStore("app", () => {
     journal.value = journal.value.filter((x) => x.id !== id);
   }
 
+  /** Défait un « Fait » : la note d'abord (gardée au jour), puis l'entrée s'efface. */
+  async function undoDone(e: SeanceEntry | ActivityEntry): Promise<void> {
+    const undone = undeclare(e, journal.value, new Date().toISOString());
+    if (!undone) return;
+    if (undone.keep) await addEntry(undone.keep);
+    await removeEntry(undone.remove);
+  }
+
   /** Seul chemin d'effacement de la séance en cours (le lecteur passe sa propre base). */
   async function discard(target: SportDb = appDeps.db): Promise<void> {
     // D'abord le store : le lecteur ouvert lâche la séance avant l'effacement en base.
@@ -231,6 +244,7 @@ export const useAppStore = defineStore("app", () => {
     exportEntries,
     saveSessionEntry,
     removeEntry,
+    undoDone,
     setAdjustment,
     clearAdjustment,
     discard,

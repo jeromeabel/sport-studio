@@ -401,8 +401,9 @@ describe("DayView", () => {
     expect(also.text()).not.toContain("Renfo");
     // Pas de « Voir » ; le titre ouvre l'entrée, seulement pour la séance avec étapes.
     expect(also.findAll("a, button").filter((b) => b.text().trim() === "Voir")).toHaveLength(0);
-    expect(also.findAll("button")).toHaveLength(1);
-    await also.get("button").trigger("click");
+    const titles = also.findAll("button").filter((b) => b.attributes("aria-pressed") === undefined);
+    expect(titles).toHaveLength(1);
+    await titles[0]!.trigger("click");
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe("/jour/2026-11-30/entree/s-2026-11-30-mixte"),
     );
@@ -510,14 +511,41 @@ describe("DayView", () => {
     for (const s of spans) expect(s.classes()).not.toContain("block");
   });
 
-  test("AlsoDone sans détail : titre en texte, pas de contrôle", async () => {
+  test("AlsoDone sans détail : titre en texte, seul contrôle « Fait »", async () => {
     const { w } = await mountDay("2026-11-30", [
       seanceEntry("2026-11-30", "renfo"),
       velo("2026-11-30"),
     ]);
     const also = w.get("[data-testid=also]");
     expect(also.text()).toContain("Vélo");
-    expect(also.findAll("button, a")).toHaveLength(0);
+    const controls = also.findAll("button, a");
+    expect(controls.map((c) => c.attributes("aria-label"))).toEqual(["Fait : Vélo"]);
+    expect(controls[0]!.attributes("aria-pressed")).toBe("true");
+  });
+
+  test("AlsoDone : « Fait » défait une activité avec note et durée, la note reste au jour", async () => {
+    const { w, store } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo"),
+      { ...velo("2026-11-30"), durationMin: 40, note: "Vent de face" } as JournalEntry,
+    ]);
+    await w.get("[data-testid=also] [aria-pressed]").trigger("click");
+    await vi.waitFor(() =>
+      expect(store.journal.map((e) => e.kind).sort()).toEqual(["note", "seance"]),
+    );
+    expect(store.journal.find((e) => e.kind === "note")).toMatchObject({
+      date: "2026-11-30",
+      text: "Vent de face",
+    });
+    await flushPromises();
+    expect(w.find("[data-testid=also]").exists()).toBe(false);
+  });
+
+  test("AlsoDone : une séance faite au lecteur ne se défait pas", async () => {
+    const { w } = await mountDay("2026-11-30", [
+      seanceEntry("2026-11-30", "renfo"),
+      seanceEntry("2026-11-30", "mixte"),
+    ]);
+    expect(w.find("[data-testid=also] [aria-pressed]").exists()).toBe(false);
   });
 
   test("jour sans entrée : pas de section Aussi ce jour-là", async () => {
