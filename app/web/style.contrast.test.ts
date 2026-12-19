@@ -170,7 +170,7 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
         expect(hueGap(t[a]!, t[b]!), `${a} / ${b}`).toBeGreaterThanOrEqual(20);
   });
   it(`${label} : lecteur, texte ≥ 12:1 et atténué ≥ 7:1 sur les fonds d'état`, () => {
-    for (const s of ["--state-work", "--state-rest", "--state-prep"]) {
+    for (const s of ["--state-work", "--state-prep"]) {
       expect(ratio(t["--foreground"]!, t[s]!), `foreground sur ${s}`).toBeGreaterThanOrEqual(12);
       expect(ratio(t["--muted-foreground"]!, t[s]!), `muted sur ${s}`).toBeGreaterThanOrEqual(7);
     }
@@ -183,7 +183,7 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
       ).toBeGreaterThanOrEqual(3);
       expect(ratio(t["--accent"]!, t[bg]!), `accent sur ${bg}`).toBeGreaterThanOrEqual(3);
     }
-    for (const bg of ["--background", "--state-rest", "--state-prep"]) {
+    for (const bg of ["--background", "--state-prep"]) {
       expect(ratio(t["--timer-ring"]!, t[bg]!), `timer-ring sur ${bg}`).toBeGreaterThanOrEqual(3);
       expect(ratio(t["--ring"]!, t[bg]!), `ring sur ${bg}`).toBeGreaterThanOrEqual(3);
     }
@@ -199,6 +199,10 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
       4.5,
     );
   });
+  it(`${label} : repos orange, encre ≥ 7:1 ; abricot ≥ 4,5:1 sur le panneau`, () => {
+    expect(ratio(t["--plate-action-foreground"]!, t["--state-rest"]!)).toBeGreaterThanOrEqual(7);
+    expect(ratio(t["--state-rest"]!, t["--player-panel"]!)).toBeGreaterThanOrEqual(4.5);
+  });
   it(`${label} : sélection de liste ≥ 4,5:1`, () => {
     expect(ratio(t["--select-foreground"]!, t["--select"]!)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(t["--select"]!, t["--surface"]!)).toBeGreaterThanOrEqual(3);
@@ -209,7 +213,7 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
   it(`${label} : caution ≥ 4,5:1 en texte, ≥ 3:1 au lecteur, distincte de l'accent`, () => {
     for (const bg of ["--background", "--surface"])
       expect(ratio(t["--state-caution"]!, t[bg]!), `sur ${bg}`).toBeGreaterThanOrEqual(4.5);
-    for (const s of ["--state-work", "--state-rest", "--state-prep"])
+    for (const s of ["--state-work", "--state-prep"])
       expect(ratio(t["--state-caution"]!, t[s]!), `sur ${s}`).toBeGreaterThanOrEqual(3);
     // Écart de teinte OKLCH >= 25° : deux teintes voisines se confondent pour un oeil fatigué.
     expect(hueGap(t["--state-caution"]!, t["--accent"]!)).toBeGreaterThanOrEqual(25);

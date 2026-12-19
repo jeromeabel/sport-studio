@@ -2,17 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useTimeoutFn, useWakeLock } from "@vueuse/core";
-import {
-  Check,
-  EllipsisVertical,
-  Info,
-  Menu,
-  Pause,
-  Play,
-  SkipForward,
-  TriangleAlert,
-  X,
-} from "@lucide/vue";
+import { ChevronRight, Ellipsis, Info, Menu, Pause, Play, TriangleAlert, X } from "@lucide/vue";
 import { bilanWhere, testPosition } from "../../domain/bilan";
 import { levels } from "../../domain/depart";
 import { conseilLines } from "../../domain/conseil-lines";
@@ -119,6 +109,12 @@ const running = computed(
 );
 
 const tone = computed(() => toneOf(seg.value) ?? "prep");
+/** Fond : neutre (chargement, fin), orange au repos, papier à l'exercice ; un test garde son fond d'état. */
+const surface = computed(() => {
+  if (atEnd.value || !ready.value) return "bg-background";
+  if (item.value?.repere) return "";
+  return resting.value ? "player-rest" : "plate player-paper";
+});
 const label = computed(() => segmentLabel(seg.value, paused.value));
 const timed = computed(() => player.remaining.value !== null);
 const clock = computed(() =>
@@ -130,7 +126,7 @@ const reps = computed(() =>
     : null,
 );
 const resting = computed(() => seg.value?.kind === "rest");
-/** « Série 1 sur 2 » sous le minuteur ; rien pour une seule série ni au repos (« Ensuite » le dit). */
+/** « Série 1 sur 2 » au-dessus du minuteur ; rien pour une seule série ni au repos (« Ensuite » le dit). */
 const setTag = computed(() => {
   const s = state.value;
   const sets = item.value?.segments.find((g) => g.kind === "work")?.sets ?? 1;
@@ -232,16 +228,15 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   if (s.kind === "work" && s.mode === "manual")
     return { text: s.label, run: () => player.send({ type: "primary" }) };
   if (s.kind === "rest")
-    return { text: "Fin du repos", run: () => player.send({ type: "skipRest" }) };
+    return { text: "Passer le repos", run: () => player.send({ type: "skipRest" }) };
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
 });
 
-/** Icône du rond : lecture pour démarrer / reprendre / finir le repos, pause en marche, coche sinon. */
+/** Icône du rond : pause en marche, lecture pour démarrer ou reprendre ; sinon cercle vide à toucher. */
 const primaryIcon = computed(() => {
   const t = primary.value?.text;
   if (t === "Pause") return Pause;
-  if (t === "Démarrer" || t === "Reprendre" || t === "Fin du repos") return Play;
-  return Check;
+  return t === "Démarrer" || t === "Reprendre" ? Play : null;
 });
 
 /** Premier geste : son débloqué, écran gardé allumé (un refus ne bloque rien). */
@@ -553,8 +548,8 @@ onMounted(async () => {
 <template>
   <div
     class="player-surface fixed inset-0 flex flex-col text-foreground"
-    :class="{ 'bg-background': atEnd || !ready }"
-    :style="{ backgroundColor: atEnd || !ready ? undefined : `var(--state-${tone})` }"
+    :class="surface"
+    :style="{ backgroundColor: surface ? undefined : `var(--state-${tone})` }"
     :data-tone="tone"
     data-testid="player"
   >
@@ -593,7 +588,10 @@ onMounted(async () => {
     </section>
 
     <div v-else class="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
-      <div class="flex shrink-0 flex-col gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <div
+        v-if="testStep"
+        class="flex shrink-0 flex-col gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]"
+      >
         <div class="flex min-h-12 items-center gap-1">
           <p
             class="min-w-0 flex-1 truncate text-base text-muted-foreground tabular-nums"
@@ -609,7 +607,6 @@ onMounted(async () => {
             {{ testAt.n }} / {{ testAt.total }}
           </p>
           <Button
-            v-if="testStep"
             variant="ghost"
             class="-mr-3 size-12 shrink-0 p-0"
             aria-label="Menu de la séance"
@@ -634,6 +631,53 @@ onMounted(async () => {
         </ol>
       </div>
 
+      <!-- Exercice et repos : frise courte et position à gauche, ⓘ (ou le menu au repos) à droite. -->
+      <div
+        v-else
+        class="flex shrink-0 items-center gap-4 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <ol class="flex max-w-48 gap-[3px]" aria-hidden="true" data-testid="track">
+            <li
+              v-for="(cell, i) in track"
+              :key="i"
+              class="h-1 flex-1 rounded-full"
+              :class="{
+                'bg-foreground': cell === 'done',
+                'bg-timer-ring': cell === 'now',
+                'bg-timer-ring-track': cell === 'todo',
+              }"
+              :data-state="cell"
+            />
+          </ol>
+          <p class="truncate text-base text-muted-foreground tabular-nums" data-testid="where">
+            {{ where }}
+          </p>
+        </div>
+        <Button
+          v-if="resting"
+          variant="ghost"
+          class="-mr-2 size-12 shrink-0 p-0 hover:bg-transparent"
+          aria-label="Menu de la séance"
+          aria-haspopup="dialog"
+          @click="holdFor(() => (menuOpen = true))"
+        >
+          <Ellipsis class="size-6" aria-hidden="true" />
+        </Button>
+        <Button
+          v-else
+          variant="ghost"
+          class="-mr-2 size-12 shrink-0 p-0 hover:bg-transparent"
+          data-testid="hints-toggle"
+          aria-label="Consignes et conseils"
+          :aria-expanded="showHints"
+          :aria-controls="showHints ? 'player-hints' : undefined"
+          @click="showHints = !showHints"
+        >
+          <component :is="showHints ? X : Info" class="size-7" aria-hidden="true" />
+        </Button>
+      </div>
+
       <p
         v-if="testStep && answerFailed"
         role="alert"
@@ -654,17 +698,82 @@ onMounted(async () => {
         @previous="onPrevious"
         @note="state && openNote(state.stepIndex, false)"
       />
+      <!-- Repos (lot 20) : l'écran bascule en orange, sans image ni panneau ; le chiffre et la suite. -->
+      <section
+        v-else-if="resting"
+        class="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        data-testid="rest"
+      >
+        <div
+          :key="`t${ringKey}`"
+          class="player-pulse flex min-h-0 flex-1 flex-col items-center justify-center text-center"
+        >
+          <p class="text-xl font-semibold" data-testid="label">
+            {{ paused ? "En pause" : "Repos" }}
+          </p>
+          <p
+            role="timer"
+            class="player-rest-timer"
+            :class="{ 'opacity-40': paused }"
+            data-testid="timer"
+          >
+            {{ clock }}
+          </p>
+          <div class="mt-8 flex w-full flex-col items-center gap-1" data-testid="upcoming">
+            <p class="text-base">Ensuite</p>
+            <h1 class="line-clamp-2 text-2xl leading-tight font-bold" data-testid="name">
+              {{ shown ? stepName(shown) : "" }}
+            </h1>
+            <p v-if="next" class="text-lg first-letter:uppercase" data-testid="upcoming-dose">
+              {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
+            </p>
+            <p v-if="next?.kind === 'step' && kitOf(next.step)" class="text-base">
+              À prévoir : {{ kitOf(next.step) }}
+            </p>
+          </div>
+          <p
+            v-if="shown?.caution"
+            class="mt-4 flex items-center gap-2 text-base font-semibold"
+            data-testid="caution"
+          >
+            <TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
+            <span>Passer à la moindre douleur</span>
+          </p>
+        </div>
+        <div class="grid shrink-0 grid-cols-2 gap-3" data-testid="actions">
+          <Button
+            variant="outline"
+            size="xl"
+            class="min-h-16 bg-transparent text-lg tabular-nums hover:bg-transparent"
+            :disabled="paused"
+            @click="player.send({ type: 'restDelta', seconds: 15 })"
+          >
+            +15 s
+          </Button>
+          <Button
+            v-if="primary"
+            size="primary-action"
+            class="min-h-16 text-lg"
+            :aria-label="paused ? undefined : primary.text"
+            data-testid="primary"
+            @click="onPrimary"
+          >
+            {{ paused ? primary.text : "Passer" }}
+          </Button>
+        </div>
+      </section>
+
       <template v-else>
         <main
-          class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3"
+          class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-3"
           data-testid="stage"
         >
-          <!-- Plaque papier toujours réservée, à hauteur fixe ; ⓘ dessus, les consignes prennent sa place. -->
-          <div class="player-plate-box relative" data-stable="image" data-testid="posture">
+          <!-- Image à hauteur fixe, à même le papier ; les consignes (ⓘ) prennent sa place. -->
+          <div class="player-plate-box" data-stable="image" data-testid="posture">
             <div
               v-if="showHints"
               id="player-hints"
-              class="flex size-full flex-col gap-2 overflow-y-auto rounded-lg bg-surface/60 p-3 pr-16"
+              class="flex size-full flex-col gap-2 overflow-y-auto rounded-lg bg-surface-2 p-3"
               data-testid="hints"
             >
               <ul
@@ -676,7 +785,6 @@ onMounted(async () => {
               </ul>
               <ConseilList :lines="conseils" clamp />
               <Button
-                v-if="!(resting && next?.kind === 'step')"
                 variant="outline"
                 size="xl"
                 class="mt-auto shrink-0"
@@ -688,50 +796,25 @@ onMounted(async () => {
                 }}
               </Button>
             </div>
-            <div
-              v-else
-              class="plate player-plate flex size-full items-center justify-center rounded-lg border border-border p-2"
-            >
+            <div v-else class="flex size-full items-center justify-center">
               <img
                 v-if="postureUrl"
                 :src="postureUrl"
                 :alt="posture?.label ?? ''"
-                class="min-h-0 w-full flex-1 object-contain"
+                class="size-full object-contain"
               />
               <component
                 :is="plateIcon"
                 v-else
-                class="size-12 text-muted-foreground"
+                class="size-16 text-muted-foreground"
                 aria-hidden="true"
                 data-testid="plate-icon"
               />
             </div>
-            <Button
-              variant="ghost"
-              class="absolute top-1 right-1 size-12 p-0 text-[var(--plate-foreground)] hover:bg-transparent hover:text-[var(--plate-foreground)]"
-              data-testid="hints-toggle"
-              aria-label="Consignes et conseils"
-              :aria-expanded="showHints"
-              :aria-controls="showHints ? 'player-hints' : undefined"
-              @click="showHints = !showHints"
-            >
-              <component :is="showHints ? X : Info" class="size-7" aria-hidden="true" />
-            </Button>
           </div>
 
-          <!-- Nom et dose centrés, une ligne chacun ; au repos, la même zone annonce la suite. -->
-          <div
-            class="flex min-h-[5.5rem] shrink-0 flex-col items-center gap-1 text-center"
-            data-stable="info"
-            :data-testid="resting ? 'upcoming' : undefined"
-          >
-            <p
-              class="section-label"
-              :class="{ invisible: !(resting && next) }"
-              :aria-hidden="!(resting && next)"
-            >
-              Ensuite
-            </p>
+          <!-- Le prévu : nom et dose, sur le papier. L'état en cours est dans le panneau. -->
+          <div class="flex shrink-0 flex-col items-center gap-1 text-center" data-stable="info">
             <h1
               class="w-full truncate text-2xl leading-tight font-bold"
               data-stable="nom"
@@ -740,15 +823,7 @@ onMounted(async () => {
               {{ shown ? stepName(shown) : "" }}
             </h1>
             <p
-              v-if="resting && next"
-              class="max-w-full truncate rounded-full border border-border-strong px-3 py-0.5 text-lg first-letter:uppercase"
-              data-testid="upcoming-dose"
-            >
-              {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
-            </p>
-            <p
-              v-else
-              class="max-w-full truncate rounded-full border border-border-strong px-3 py-0.5 text-lg first-letter:uppercase"
+              class="min-h-7 max-w-full truncate text-lg text-muted-foreground first-letter:uppercase"
               data-testid="dose"
             >
               <DoseText
@@ -758,18 +833,12 @@ onMounted(async () => {
                 :adjusted="item?.adjusted ?? false"
               />
             </p>
-            <p
-              v-if="resting && next?.kind === 'step' && kitOf(next.step)"
-              class="max-w-full truncate text-base text-muted-foreground"
-            >
-              À prévoir : {{ kitOf(next.step) }}
-            </p>
           </div>
         </main>
 
-        <!-- Panneau sombre (lot 19d) : chiffres, barre, pastilles, commandes ; chaque zone garde sa hauteur. -->
+        <!-- Panneau sombre : l'état en cours, le chiffre, la barre, les commandes ; hauteurs fixes. -->
         <div class="relative shrink-0">
-          <!-- Quelques secondes, du côté de « Passer » ; « Précédent » revient sur l'étape. -->
+          <!-- Quelques secondes, du côté de « Suiv. » ; « Préc. » revient sur l'étape. -->
           <div class="absolute right-4 bottom-full left-16 z-10 mb-2 flex justify-end">
             <SkipBanner
               v-if="player.lastSkip.value && skipShown"
@@ -778,187 +847,161 @@ onMounted(async () => {
             />
           </div>
           <footer
-            class="mx-auto flex w-full flex-col gap-1 rounded-t-3xl bg-player-panel px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-player-panel-foreground"
+            class="player-panel flex w-full flex-col overflow-hidden rounded-t-3xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             data-testid="panel"
           >
-            <!-- Avertissement de prudence : dans le panneau, jamais rogné ni défilé. -->
+            <!-- Avertissement de prudence : bandeau en haut du panneau, jamais rogné ni défilé. -->
             <p
               v-if="shown?.caution"
-              class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-state-caution px-3 py-1 text-base font-semibold"
+              class="player-caution flex w-full shrink-0 items-center justify-center gap-2 px-6 py-2 text-base font-semibold"
               data-testid="caution"
             >
               <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
               <span>Passer à la moindre douleur</span>
             </p>
 
-            <!-- Zone chiffre : un seul gabarit (libellé, chiffres à police unique, barre réservée). -->
-            <div
-              :key="`t${ringKey}`"
-              class="player-pulse relative flex flex-col items-start"
-              data-stable="chiffre-zone"
-            >
-              <p
-                class="flex h-6 w-full items-center gap-2 pr-12 text-base font-semibold tracking-widest"
+            <div class="flex flex-col px-4 pt-1">
+              <!-- L'état en cours : série et côté, ou la suite entre deux tenus. -->
+              <div
+                class="relative flex h-12 items-center justify-center px-11"
+                data-stable="pastilles"
               >
-                <span v-if="timed" data-testid="label">{{ label }}</span>
-                <span v-else-if="reps">RÉPÉTITIONS</span>
-                <span v-else-if="paused" data-testid="paused">EN PAUSE</span>
-                <span
-                  v-if="reps?.range"
-                  class="font-normal tracking-normal text-player-panel-muted-foreground"
-                  >{{ reps.range }}</span
+                <p
+                  v-if="next"
+                  class="min-w-0 truncate text-lg font-semibold"
+                  data-testid="upcoming"
                 >
-              </p>
-              <Button
-                variant="ghost"
-                class="absolute -top-1 -right-3 size-12 p-0 text-player-panel-foreground hover:bg-player-panel-foreground/15"
-                aria-label="Menu de la séance"
-                aria-haspopup="dialog"
-                @click="holdFor(() => (menuOpen = true))"
+                  Ensuite :
+                  <template v-if="next.kind === 'set'">{{ next.text }}</template>
+                  <template v-else>{{ next.step.step.label }}</template>
+                </p>
+                <p v-else class="min-w-0 truncate text-lg font-semibold tabular-nums">
+                  <span v-if="setTag" data-testid="set-tag">{{ setTag }}</span>
+                  <template v-if="setTag && side"> · </template>
+                  <span v-if="side" data-testid="side">{{ side.now }}</span>
+                </p>
+                <Button
+                  variant="ghost"
+                  class="absolute top-0 -right-2 size-12 p-0 hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
+                  aria-label="Menu de la séance"
+                  aria-haspopup="dialog"
+                  @click="holdFor(() => (menuOpen = true))"
+                >
+                  <Ellipsis class="size-6" aria-hidden="true" />
+                </Button>
+              </div>
+
+              <!-- Zone chiffre : un seul gabarit (libellé, chiffres à police unique, barre réservée). -->
+              <div
+                :key="`t${ringKey}`"
+                class="player-pulse flex flex-col items-center text-center"
+                data-stable="chiffre-zone"
               >
-                <EllipsisVertical class="size-6" aria-hidden="true" />
-              </Button>
-              <p
-                v-if="timed"
-                role="timer"
-                class="player-timer"
-                :class="{ 'opacity-40': paused }"
-                data-stable="chiffre"
-                data-chiffre="minuteur"
-                data-testid="timer"
+                <p
+                  class="flex h-6 items-center gap-2 text-base font-semibold tracking-widest text-player-panel-muted-foreground"
+                >
+                  <span v-if="timed" data-testid="label">{{ label }}</span>
+                  <span v-else-if="reps">RÉPÉTITIONS</span>
+                  <span v-else-if="paused" data-testid="paused">EN PAUSE</span>
+                  <span v-if="reps?.range" class="font-normal tracking-normal">{{
+                    reps.range
+                  }}</span>
+                </p>
+                <p
+                  v-if="timed"
+                  role="timer"
+                  class="player-timer"
+                  :class="{ 'opacity-40': paused }"
+                  data-stable="chiffre"
+                  data-chiffre="minuteur"
+                  data-testid="timer"
+                >
+                  {{ clock }}
+                </p>
+                <p
+                  v-else-if="startDigits"
+                  class="player-timer opacity-40"
+                  aria-hidden="true"
+                  data-stable="chiffre"
+                  data-chiffre="avant"
+                  data-testid="start-clock"
+                >
+                  {{ startDigits }}
+                </p>
+                <p
+                  v-else-if="reps"
+                  class="player-timer"
+                  :class="{ 'opacity-40': paused }"
+                  data-stable="chiffre"
+                  data-chiffre="reps"
+                  data-testid="reps"
+                >
+                  {{ reps.big }}
+                </p>
+                <p
+                  v-else
+                  class="player-timer invisible"
+                  aria-hidden="true"
+                  data-stable="chiffre"
+                  data-chiffre="vide"
+                >
+                  0
+                </p>
+                <div class="my-3 h-2.5 w-full" data-stable="barre">
+                  <TimerBar
+                    v-if="timed && ring !== null"
+                    :key="ringKey"
+                    :fraction="ring"
+                    :frozen="paused"
+                  />
+                </div>
+              </div>
+
+              <!-- « Préc. » · rond · « Suiv. » ; une série se compte en touchant le cercle vide. -->
+              <div
+                class="grid grid-cols-[1fr_auto_1fr] items-center"
+                data-stable="actions"
+                data-testid="actions"
               >
-                {{ clock }}
-              </p>
-              <p
-                v-else-if="startDigits"
-                class="player-timer opacity-40"
-                aria-hidden="true"
-                data-stable="chiffre"
-                data-chiffre="avant"
-                data-testid="start-clock"
-              >
-                {{ startDigits }}
-              </p>
-              <p
-                v-else-if="reps"
-                class="player-timer"
-                :class="{ 'opacity-40': paused }"
-                data-stable="chiffre"
-                data-chiffre="reps"
-                data-testid="reps"
-              >
-                {{ reps.big }}
-              </p>
-              <p
-                v-else
-                class="player-timer invisible"
-                aria-hidden="true"
-                data-stable="chiffre"
-                data-chiffre="vide"
-              >
-                0
-              </p>
-              <div class="my-2 h-1.5 w-full" data-stable="barre">
-                <TimerBar
-                  v-if="timed && ring !== null"
-                  :key="ringKey"
-                  :fraction="ring"
-                  :frozen="paused"
+                <PrevButton
+                  short
+                  class="justify-self-start hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
+                  label="Précédent : revenir à l'exercice d'avant"
+                  :disabled="first"
+                  @click="onPrevious"
                 />
+                <Button
+                  v-if="primary"
+                  size="primary-action"
+                  class="size-[72px] min-h-0 w-[72px] rounded-full p-0"
+                  :class="{
+                    'border-4 border-accent bg-transparent hover:bg-transparent': !primaryIcon,
+                  }"
+                  data-stable="bouton"
+                  data-testid="primary"
+                  @click="onPrimary"
+                >
+                  <component
+                    :is="primaryIcon"
+                    v-if="primaryIcon"
+                    class="size-8"
+                    aria-hidden="true"
+                  />
+                  <span class="sr-only">{{ primary.text }}</span>
+                </Button>
+                <span v-else class="size-[72px]" aria-hidden="true" />
+                <Button
+                  variant="ghost"
+                  size="xl"
+                  class="justify-self-end px-2 text-base hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
+                  aria-label="Suivant : passer cet exercice"
+                  data-testid="action-skip"
+                  @click="onSkip"
+                >
+                  Suiv.<ChevronRight class="size-5" aria-hidden="true" />
+                </Button>
               </div>
             </div>
-
-            <!-- Pastilles : série, côté, suite, repos ±15 s ; rangée de 48 px toujours réservée. -->
-            <div
-              class="flex h-12 shrink-0 items-center gap-2 overflow-hidden"
-              data-stable="pastilles"
-              data-testid="pills"
-            >
-              <p
-                v-if="setTag"
-                class="shrink-0 rounded-full border border-player-panel-foreground/50 px-3 py-0.5 text-base font-semibold tabular-nums"
-                data-testid="set-tag"
-              >
-                {{ setTag }}
-              </p>
-              <p
-                v-if="side"
-                class="min-w-0 truncate rounded-full bg-player-panel-foreground px-3 py-0.5 text-base font-bold text-player-panel"
-                data-testid="side"
-              >
-                {{ side.now }}<span v-if="side.then" class="font-normal"> · {{ side.then }}</span>
-              </p>
-              <!-- Changement de côté, préparation entre deux tenus : la suite en une ligne. -->
-              <p
-                v-if="next && !resting"
-                class="min-w-0 truncate text-base text-player-panel-muted-foreground"
-                data-testid="upcoming"
-              >
-                <span class="font-semibold">Ensuite : </span>
-                <template v-if="next.kind === 'set'">{{ next.text }}</template>
-                <template v-else>{{ next.step.step.label }}</template>
-              </p>
-              <template v-if="resting && !paused">
-                <Button
-                  variant="outline"
-                  size="xl"
-                  class="flex-1 border-player-panel-foreground/50 bg-transparent text-base text-player-panel-foreground tabular-nums hover:bg-player-panel-foreground/15"
-                  @click="player.send({ type: 'restDelta', seconds: -15 })"
-                >
-                  −15 s
-                </Button>
-                <Button
-                  variant="outline"
-                  size="xl"
-                  class="flex-1 border-player-panel-foreground/50 bg-transparent text-base text-player-panel-foreground tabular-nums hover:bg-player-panel-foreground/15"
-                  @click="player.send({ type: 'restDelta', seconds: 15 })"
-                >
-                  +15 s
-                </Button>
-              </template>
-            </div>
-
-            <!-- Commandes : « Précédent » · rond · « Passer » ; la légende dit l'action du rond. -->
-            <div
-              class="grid grid-cols-[1fr_auto_1fr] items-center"
-              data-stable="actions"
-              data-testid="actions"
-            >
-              <PrevButton
-                class="justify-self-start text-player-panel-foreground"
-                label="Précédent : revenir à l'exercice d'avant"
-                :disabled="first"
-                @click="onPrevious"
-              />
-              <Button
-                v-if="primary"
-                size="primary-action"
-                class="size-[72px] min-h-0 w-[72px] rounded-full p-0"
-                data-stable="bouton"
-                data-testid="primary"
-                @click="onPrimary"
-              >
-                <component :is="primaryIcon" class="size-8" aria-hidden="true" />
-                <span class="sr-only">{{ primary.text }}</span>
-              </Button>
-              <span v-else class="size-[72px]" aria-hidden="true" />
-              <Button
-                variant="ghost"
-                size="xl"
-                class="justify-self-end px-2 text-base text-player-panel-foreground hover:bg-player-panel-foreground/15"
-                data-testid="action-skip"
-                @click="onSkip"
-              >
-                <SkipForward class="size-5" aria-hidden="true" />Passer
-              </Button>
-            </div>
-            <p
-              class="h-6 text-center text-base font-semibold"
-              aria-hidden="true"
-              data-testid="primary-legend"
-            >
-              {{ primary?.text }}
-            </p>
           </footer>
         </div>
       </template>

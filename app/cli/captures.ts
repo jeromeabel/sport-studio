@@ -263,7 +263,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       // L'échauffement passé, puis l'essai de souplesse à deux images.
       const pair = page.getByTestId("choices-pair");
       for (let i = 0; i < 10 && !(await pair.isVisible()); i++) {
-        await page.getByRole("button", { name: "Passer", exact: true }).click();
+        await page.getByTestId("action-skip").click();
         await settle();
       }
       await shot("depart-essai-souplesse", false);
@@ -383,7 +383,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
         if (!skipShown && text === "Pause") {
           skipShown = true;
-          await page.getByRole("button", { name: "Passer", exact: true }).click();
+          await page.getByTestId("action-skip").click();
           await page.getByTestId("skip-banner").waitFor({ timeout: 5000 });
           await shot("lecteur-passe", false);
         } else if (!menuShown && skipShown) {
@@ -596,7 +596,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
       const player = page.getByTestId("player");
       await player.waitFor({ timeout: 5000 });
-      await page.getByRole("button", { name: "Passer", exact: true }).click();
+      await page.getByTestId("action-skip").click();
       await page.getByTestId("choices-pair").waitFor({ timeout: 5000 });
       await shot("lecteur-test-2-images", false);
       await page.getByTestId("palier-tile").last().click();
@@ -780,7 +780,7 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await measure(p);
     const pair = page.getByTestId("choices-pair");
     for (let i = 0; i < 10 && !(await pair.isVisible()); i++) {
-      await page.getByRole("button", { name: "Passer", exact: true }).click();
+      await page.getByTestId("action-skip").click();
       await settle();
     }
     await measure(p);
@@ -850,7 +850,7 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await page.getByRole("button", { name: "Commencer", exact: true }).first().click();
     const player = page.getByTestId("player");
     await player.waitFor({ timeout: 5000 });
-    await page.getByRole("button", { name: "Passer", exact: true }).click();
+    await page.getByTestId("action-skip").click();
     await page.getByTestId("choices-pair").waitFor({ timeout: 5000 });
     await measure(p);
     await page.getByTestId("palier-tile").last().click();

@@ -9,7 +9,7 @@ const emit = defineEmits<{ undo: []; note: [] }>();
 <template>
   <div
     role="status"
-    class="flex items-center gap-1 rounded-lg border border-border bg-background/70 pl-3"
+    class="flex items-center gap-1 rounded-lg bg-surface-2 pl-3 text-foreground"
     data-testid="skip-banner"
   >
     <p class="min-w-0 flex-1 truncate text-base">Passé : {{ label }}</p>

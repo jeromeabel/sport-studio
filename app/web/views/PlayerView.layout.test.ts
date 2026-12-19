@@ -116,9 +116,9 @@ async function openCues() {
   await info().trigger("click");
   await flushPromises();
 }
-/** « Passer » : un tap, sans raison. */
+/** « Suiv. » passe l'exercice : un tap, sans raison. */
 async function skipFirst() {
-  await byLabel("Passer").trigger("click");
+  await w.get("[data-testid=action-skip]").trigger("click");
   await flushPromises();
 }
 /** La boucle du lecteur tourne toutes les 250 ms : un pas de plus pour franchir la fin. */
@@ -170,34 +170,36 @@ describe("PlayerView : disposition", () => {
     checkLayout();
 
     await advance(20 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
     expect(w.get("[data-testid=timer]").text()).toBe("30");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Ensuite");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Gainage");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Série 2 sur 2");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false); // la carte le dit déjà
-    expect(primary().text()).toBe("Fin du repos");
+    expect(primary().text()).toBe("Passer");
+    expect(primary().attributes("aria-label")).toBe("Passer le repos");
     expect(w.get("[data-testid=upcoming-dose]").text()).toBe("Série 2 sur 2 · 20 s");
     // Plus de « Pause » en texte : le rond est la seule action principale (lot 19d).
     expect(w.find("[data-testid=action-pause]").exists()).toBe(false);
     checkLayout();
   });
 
-  test("repos : « +15 s » ajoute 15 s ; « −15 s » sous 15 s restantes finit le repos", async () => {
+  test("repos : « +15 s » ajoute 15 s ; plus de « −15 s », « Passer » finit le repos", async () => {
     await mountPlayer();
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
     expect(w.get("[data-testid=timer]").text()).toBe("30");
     await byLabel("+15 s").trigger("click");
     await flushPromises();
     expect(w.get("[data-testid=timer]").text()).toBe("45");
     await advance(35 * SEC);
     expect(w.get("[data-testid=timer]").text()).toBe("10");
-    await byLabel("−15 s").trigger("click");
+    expect(byLabel("−15 s")).toBeUndefined();
+    await primary().trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).not.toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).not.toBe("Repos");
     expect(primary().text()).toBe("Pause");
   });
 
@@ -212,18 +214,18 @@ describe("PlayerView : disposition", () => {
     expect(w.findAll("[data-testid=label]")).toHaveLength(1);
     await primary().trigger("click"); // Reprendre
     await advance(25 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
     expect(w.findAll("[data-testid=timer]")).toHaveLength(1);
   });
 
-  test("repos : « Fin du repos » plein passe à la série suivante", async () => {
+  test("repos : « Passer » plein passe à la série suivante", async () => {
     await mountPlayer();
     await primary().trigger("click");
     await advance(25 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
     await primary().trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).not.toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).not.toBe("Repos");
     expect(primary().text()).toBe("Pause");
   });
 
@@ -240,46 +242,41 @@ describe("PlayerView : disposition", () => {
 
     await primary().trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Série 2 sur 2");
     expect(w.find("[data-testid=undo]").exists()).toBe(false);
-    expect(w.findAll("button").some((b) => b.text() === "Passer")).toBe(true);
     expect(w.find("[data-testid=caution]").exists()).toBe(true);
     checkLayout();
   });
 
-  test("cibles ≥ 48 px : ⓘ, ⋮, « Précédent », rond, « Passer »", async () => {
+  test("cibles ≥ 48 px : ⓘ, ⋮, « Préc. », rond, « Suiv. »", async () => {
     await mountPlayer();
     expect(info().classes()).toContain("size-12");
     expect(menuButton().classes()).toContain("size-12");
-    expect(byLabel("Passer").classes()).toContain("min-h-12");
+    expect(w.get("[data-testid=action-skip]").classes()).toContain("min-h-12");
     expect(w.get("[data-testid=action-back]").classes()).toContain("min-h-12");
     expect(primary().classes()).toContain("size-[72px]");
   });
 
-  test("rangée d'actions : « Précédent » · rond · « Passer » ; la légende dit l'action du rond", async () => {
+  test("rangée d'actions : « Préc. » · rond · « Suiv. », sans légende ; au repos « +15 s » et « Passer »", async () => {
     await mountPlayer();
     const labels = () => w.findAll("[data-testid=actions] button").map((b) => b.text());
-    const legend = () => w.get("[data-testid=primary-legend]").text();
-    expect(labels()).toEqual(["Précédent", "Démarrer", "Passer"]);
-    expect(legend()).toBe("Démarrer");
+    expect(labels()).toEqual(["Préc.", "Démarrer", "Suiv."]);
     expect(w.get("[data-testid=action-back]").attributes("disabled")).toBeDefined(); // 1er exercice
     await primary().trigger("click"); // Démarrer
     await flushPromises();
     expect(primary().text()).toBe("Pause");
-    expect(legend()).toBe("Pause");
     expect(w.find("[data-testid=action-pause]").exists()).toBe(false); // un seul « Pause »
     expect(w.find("[data-testid=action-redo]").exists()).toBe(false); // « Refaire » est au menu
     await advance(5 * SEC);
     await advance(20 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(labels()).toEqual(["Précédent", "Fin du repos", "Passer"]);
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
+    expect(labels()).toEqual(["+15 s", "Passer"]);
     checkLayout();
     await primary().trigger("click"); // Fin du repos : série 2
     await primary().trigger("click"); // Pause
     await flushPromises();
     expect(primary().text()).toBe("Reprendre");
-    expect(legend()).toBe("Reprendre");
     checkLayout();
   });
 
@@ -351,27 +348,14 @@ describe("PlayerView : disposition", () => {
     expect(await db.journal.count()).toBe(0);
   });
 
-  test("« Passer » pendant le dernier repos de la séance : bandeau « Annuler », rien d'écrit", async () => {
-    const step = bundle.seances[0]!.phases[0]!.steps[0]!;
-    const { router } = await mountPlayer({
-      ...bundle,
-      seances: [
-        {
-          slug: "s",
-          title: "Essai",
-          phases: [{ title: "Corps", steps: [{ ...step, dose: { sets: 2, hold: 20, rest: 30 } }] }],
-        },
-      ],
-    });
+  test("répétitions : cercle vide à toucher (sans icône) ; en marche, l'icône pause", async () => {
+    await mountPlayer();
     await primary().trigger("click"); // Démarrer
-    await advance(5 * SEC);
-    await advance(20 * SEC); // première tenue finie : repos
-    expect(w.text()).toContain("Fin du repos");
-    await skipFirst();
-    expect(w.find("[data-testid=skip-banner]").exists()).toBe(true);
-    expect(w.find("[data-testid=skip-undo]").exists()).toBe(true);
-    expect(router.currentRoute.value.name).toBe("player");
-    expect(await db.journal.count()).toBe(0);
+    await flushPromises();
+    expect(primary().find("svg").exists()).toBe(true);
+    await skipFirst(); // Squats
+    expect(primary().find("svg").exists()).toBe(false);
+    expect(primary().text()).toBe("Série faite"); // pour le lecteur d'écran
   });
 
   test("« Passer » le dernier exercice sans annuler : la séance finit après le bandeau", async () => {
@@ -472,8 +456,8 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=timer-bar-fill]").attributes("style")).toBe(width);
     await primary().trigger("click"); // Reprendre
     await advance(20 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(w.find("[data-testid=timer-bar]").exists()).toBe(true);
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
+    expect(w.find("[data-testid=timer-bar]").exists()).toBe(false); // repos : le chiffre seul
 
     w.unmount();
     await mountPlayer();
@@ -481,14 +465,13 @@ describe("PlayerView : disposition", () => {
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(false); // répétitions : pas de barre
   });
 
-  test("posture : sur la plaque papier arrondie, hauteur souple (elle cède la première)", async () => {
+  test("posture : à même le papier, à hauteur fixe", async () => {
     await mountWithPosture();
     const box = w.get("[data-testid=posture]");
     expect(box.classes()).toContain("player-plate-box");
     expect(box.classes().some((c) => c.startsWith("min-h-"))).toBe(false);
-    const plate = box.get(".plate");
-    expect(plate.classes()).toContain("rounded-lg");
-    expect(plate.find("img").exists()).toBe(true);
+    expect(w.get(".player-surface").classes()).toContain("plate");
+    expect(box.find("img").exists()).toBe(true);
     expect(w.get("[data-testid=name]").text()).toBe("Gainage");
     expect(w.find("[data-testid=cue]").exists()).toBe(false); // aucune consigne sous le nom : tout sous ⓘ
     expect(w.find("[data-testid=cues]").exists()).toBe(false);
@@ -504,15 +487,16 @@ describe("PlayerView : disposition", () => {
     expect(w.find("[data-testid=cue-lines]").exists()).toBe(false);
   });
 
-  test("repos : même plaque, même place, pour l'exercice qui vient", async () => {
+  test("repos : écran orange, sans image, la suite en texte", async () => {
     await mountWithPosture();
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("REPOS");
-    expect(w.find("[data-testid=posture] img").exists()).toBe(true);
+    expect(w.get("[data-testid=label]").text()).toBe("Repos");
+    expect(w.get(".player-surface").classes()).toContain("player-rest");
+    expect(w.find("[data-testid=posture]").exists()).toBe(false);
+    expect(menuButton().classes()).toContain("size-12"); // arrêter reste possible
     expect(w.get("[data-testid=upcoming]").element.contains(w.get("h1").element)).toBe(true);
-    expect(byLabel("−15 s").exists()).toBe(true);
     expect(byLabel("+15 s").exists()).toBe(true);
   });
 
@@ -587,11 +571,11 @@ describe("PlayerView : disposition", () => {
       ],
     });
     const side = () => w.get("[data-testid=side]").text().replace(/\s+/g, " ");
-    expect(side()).toBe("Côté gauche · puis droit"); // avant « Démarrer »
+    expect(side()).toBe("Côté gauche"); // avant « Démarrer »
     await primary().trigger("click");
-    expect(side()).toBe("Côté gauche · puis droit"); // PRÊT
+    expect(side()).toBe("Côté gauche"); // PRÊT
     await advance(5 * SEC);
-    expect(side()).toBe("Côté gauche · puis droit"); // TENIR
+    expect(side()).toBe("Côté gauche"); // TENIR
     await advance(20 * SEC);
     expect(w.find("[data-testid=side]").exists()).toBe(false); // changement : « Ensuite » le dit
     expect(w.get("[data-testid=upcoming]").text()).toContain("Côté droit");

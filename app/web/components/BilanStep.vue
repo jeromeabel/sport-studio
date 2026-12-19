@@ -161,7 +161,7 @@ function answer(value: number | null): void {
         </p>
         <p
           role="timer"
-          class="player-timer"
+          class="player-timer text-center"
           data-stable="chiffre"
           data-chiffre="chrono"
           data-testid="chrono-clock"

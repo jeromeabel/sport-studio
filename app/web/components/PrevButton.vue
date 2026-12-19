@@ -3,8 +3,9 @@ import { ChevronLeft } from "@lucide/vue";
 
 import { Button } from "@/components/ui/button";
 
-// « ‹ Précédent » : une seule forme dans le lecteur, le bilan et le départ (lot 19c).
-defineProps<{ label: string; disabled?: boolean }>();
+// « ‹ Précédent » : une seule forme dans le lecteur, le bilan et le départ (lot 19c) ;
+// `short` : « ‹ Préc. » au lecteur (lot 20).
+defineProps<{ label: string; short?: boolean; disabled?: boolean }>();
 defineEmits<{ click: [] }>();
 </script>
 
@@ -18,6 +19,6 @@ defineEmits<{ click: [] }>();
     data-testid="action-back"
     @click="$emit('click')"
   >
-    <ChevronLeft class="size-5" aria-hidden="true" />Précédent
+    <ChevronLeft class="size-5" aria-hidden="true" />{{ short ? "Préc." : "Précédent" }}
   </Button>
 </template>

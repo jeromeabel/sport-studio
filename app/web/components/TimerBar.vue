@@ -9,7 +9,7 @@ defineProps<{ fraction: number; frozen?: boolean }>();
 
 <template>
   <div
-    class="h-1.5 w-full max-w-64 overflow-hidden rounded-full bg-timer-ring-track"
+    class="h-2.5 w-full overflow-hidden rounded-full bg-timer-ring-track"
     :data-paused="frozen ? 'true' : 'false'"
     data-testid="timer-bar"
     aria-hidden="true"

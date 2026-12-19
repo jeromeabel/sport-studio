@@ -176,10 +176,7 @@ const tap = async (sel: string) => {
   await flushPromises();
 };
 const skip = async () => {
-  await w
-    .findAll("button")
-    .find((b) => b.text() === "Passer")!
-    .trigger("click");
+  await w.get("[data-testid=action-skip]").trigger("click");
   await flushPromises();
 };
 /** Ouvre ☰ puis touche un choix. */

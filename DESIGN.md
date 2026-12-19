@@ -119,7 +119,7 @@ existent.
   #c4bcb3 / #4d4740) : ≥ 7:1 sur fond, surface et surface pressée.
 
 ### États
-- **Repos** (`--state-rest`, #0e2627 / #d2eef0) : fond du lecteur pendant le repos, bleu-vert sourd.
+- **Repos** (`--state-rest`, #f4a25c, deux thèmes) : écran de repos orange, encre sombre (`--plate-action-foreground`) ; aussi l'accent du panneau du lecteur.
 - **Prudence** (`--state-caution`, #efd956 / #655406) : étape `caution`, avertissements. ≥ 4,5:1
   en texte ; écart de teinte ≥ 25° avec l'accent.
 - **Erreur** (`--destructive`, #f8a49d / #972527) : messages d'erreur, action destructive.
@@ -304,26 +304,25 @@ Décidé au lot 11a, codé au plan 11c :
 - PNG dans le bundle ; vignette de 64 px dans les listes.
 
 ### Lecteur (composant signature)
-Fond d'état (`--state-work` = fond, `--state-rest`, `--state-prep` = surface pressée), libellé
-d'état en capitales (« PRÊT », « TENIR », « REPOS », « EN PAUSE »). De haut en bas (lot 14c) :
+Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes :
 
-- **Gabarit fixe** (lot 19d, d'après Figma 190-7905 / 192-8326) : mêmes zones, mêmes hauteurs d'un état
-  à l'autre (avec ou sans posture, minuteur ou répétitions) ; `pnpm captures --sauts --demo` exige 0 écart.
-  Vaut pour le **lecteur seul** (décision du 2026-12-16) ; départ, saisie et test changent de type
-  d'écran (grille, mesure, chrono) : seuls bouton et chiffre sont suivis, entre états d'un même type.
-  Plus de contrainte de lecture à 2 m.
-- **En-tête** : « Phase · n / N » et la frise des étapes. ☰ seulement aux étapes de test (bilan).
-- **Plaque** papier (`.plate`) à hauteur fixe, **toujours réservée** : sans posture, l'icône du type.
-  ⓘ posé sur la plaque, icône seule (pas de cercle autour du cercle) ; les consignes ouvertes s'y affichent, aucune consigne sous le nom.
-- **Nom** de l'exercice sur une ligne (tronqué, centré), dose en pastille.
-- **Panneau** sombre (`--player-panel`) : zone du chiffre unique (police unique, `.player-timer`, plus de
-  « jamais sous 6rem ») et fine barre réservée ; pastilles série et côté, hauteur réservée (±15 s au repos) ;
-  ⋮ pour le menu (« Refaire », « Ajuster la dose » avec le réglage). Plus d'anneau ni de réglage « Minuteur ».
-- **Commandes** : « ‹ Précédent » · **rond de 72 px** Play / Pause / Fait (un seul plein ; légende fixe
-  dessous) · « Passer ». Un seul « Pause » ; ouvrir ⋮ met en pause. Au repos le rond est « Fin du repos »
-  et la carte « Ensuite » reste dans le panneau.
-- **Pied** : avertissement de prudence (toujours visible, jamais rogné) ; bandeau « Annuler » en
-  surimpression, il ne pousse rien.
+- **Gabarit fixe** : à l'exercice, mêmes zones et mêmes hauteurs d'un état à l'autre (avec ou sans
+  posture, minuteur ou répétitions) ; `pnpm captures --sauts --demo` exige 0 écart. Le repos est un
+  autre écran, non suivi par cette mesure. Départ, saisie et test : seuls bouton et chiffre sont
+  suivis, entre états d'un même type.
+- **Exercice, haut en papier** (`.plate.player-paper`, à fond perdu) : frise courte et « Phase · n / N » à
+  gauche, ⓘ à droite ; image centrée à hauteur fixe, toujours réservée (sans posture, l'icône du type),
+  les consignes ouvertes prennent sa place ; nom sur une ligne, puis le **prévu** (dose) en texte atténué.
+- **Panneau sombre** (`.player-panel`, accent abricot) : l'**état en cours** en tête (« Série 1 sur 2 ·
+  Côté gauche », ou « Ensuite : … » entre deux tenus), ••• à droite, libellé en capitales (« PRÊT »,
+  « TENIR », « RÉPÉTITIONS », « EN PAUSE »), chiffre centré (`.player-timer`), barre pleine largeur.
+- **Commandes** : « ‹ Préc. » · rond de 72 px · « Suiv. › », sans légende. Rond plein Play / Pause ; pour
+  une série à compter, **cercle vide à toucher**. Le toucher compte la série et enchaîne (repos, ou
+  exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé ».
+- **Repos** (`.player-rest`) : tout l'écran orange, sans image ni barre ; « Repos », chiffre géant,
+  « Ensuite » et la suite en texte ; « +15 s » et « Passer » (le repos). Menu en haut à droite.
+- **Prudence** : bandeau en haut du panneau (une ligne au repos), toujours visible, jamais rogné.
+  Bandeau « Passé » en surimpression, il ne pousse rien.
 - **Bilan** (`BilanStep`) : même gabarit, plaque 18dvh (une icône : la place va à la réponse, qui tient à 360×640), zone de réponse à hauteur fixe, chrono dans la zone chiffre.
 
 ### Sons (lot 15, `app/web/lib/sounds.ts`)
