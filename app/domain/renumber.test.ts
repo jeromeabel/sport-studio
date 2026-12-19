@@ -128,3 +128,41 @@ describe("relevé noté par côté (lot 20)", () => {
     expect(applyRenumber(r, map, AVANT)).toBe(r);
   });
 });
+
+describe("relevé dont le texte porte une quantité", () => {
+  const map = { 2: 3, 3: 4, 4: 2 };
+
+  it("remappe le rang et garde le texte et la quantité", () => {
+    const s30 = { value: 2, text: "Surélevé, 30 s", amount: 30 };
+    expect(applyRenumber(s30, map, AVANT)).toEqual({ ...s30, value: 3 });
+    const x15 = { value: 4, text: "Dos surélevé, 15 fois", amount: 15 };
+    expect(applyRenumber(x15, map, AVANT)).toEqual({ ...x15, value: 2 });
+  });
+
+  it("laisse un texte dont la quantité ou le libellé ne colle pas", () => {
+    const other = { value: 2, text: "Surélevé, 20 s", amount: 30 };
+    expect(applyRenumber(other, map, AVANT)).toBe(other);
+    const none = { value: 2, text: "Surélevé, 30 s" };
+    expect(applyRenumber(none, map, AVANT)).toBe(none);
+    const label = { value: 2, text: "Autre, 30 s", amount: 30 };
+    expect(applyRenumber(label, map, AVANT)).toBe(label);
+  });
+
+  it("par côté : garde la quantité si le même niveau reste retenu", () => {
+    const r = { value: 2, text: "Surélevé, 30 s", amount: 30, sides: { left: 2, right: 3 } };
+    expect(applyRenumber(r, map, AVANT)).toEqual({
+      ...r,
+      value: 3,
+      sides: { left: 3, right: 4 },
+    });
+  });
+
+  it("par côté : retire la quantité si le niveau retenu passe à l'autre côté", () => {
+    const r = { value: 2, text: "Surélevé, 30 s", amount: 30, sides: { left: 2, right: 4 } };
+    expect(applyRenumber(r, map, AVANT)).toEqual({
+      value: 2,
+      text: "Dos surélevé",
+      sides: { left: 3, right: 2 },
+    });
+  });
+});

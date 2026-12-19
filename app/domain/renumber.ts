@@ -22,25 +22,42 @@ export function renumberMap(
   return map;
 }
 
+/** Le texte est ce libellé, seul ou suivi de la quantité du relevé (« Surélevé, 30 s »). */
+function textMatches(text: string, label: string | undefined, amount?: number): boolean {
+  if (label === undefined) return false;
+  if (text === label) return true;
+  if (amount === undefined) return false;
+  return text === `${label}, ${amount} fois` || text === `${label}, ${amount} s`;
+}
+
 /**
  * Relevé remappé si son texte est le libellé de l'ancien rang ; la même référence sinon.
  * Noté par côté : chaque côté suit la table, le niveau retenu reste celui du moins haut des deux.
+ * La quantité va avec le niveau retenu : elle part si l'autre côté devient le moins haut.
  */
 export function applyRenumber<
-  T extends { value: number; text: string; sides?: { left: number; right: number } },
+  T extends {
+    value: number;
+    text: string;
+    amount?: number;
+    sides?: { left: number; right: number };
+  },
 >(releve: T, map: RenumberMap, avant: readonly string[]): T {
+  const matches = textMatches(releve.text, avant[releve.value - 1], releve.amount);
   if (releve.sides) {
     const { left, right } = releve.sides;
-    if (releve.value > 0 && avant[releve.value - 1] !== releve.text) return releve;
+    if (releve.value > 0 && !matches) return releve;
     const sides = { left: map[left] ?? left, right: map[right] ?? right };
     if (sides.left === left && sides.right === right) return releve;
     const value = Math.min(sides.left, sides.right);
     const old = value === sides.left ? left : right;
-    return { ...releve, sides, value, text: value > 0 ? avant[old - 1]! : releve.text };
+    if (value <= 0 || old === releve.value) return { ...releve, sides, value };
+    const next = { ...releve, sides, value, text: avant[old - 1]! };
+    delete next.amount;
+    return next;
   }
-  if (releve.value < 1) return releve;
   const to = map[releve.value];
-  if (to === undefined || avant[releve.value - 1] !== releve.text) return releve;
+  if (to === undefined || !matches) return releve;
   return { ...releve, value: to };
 }
 
