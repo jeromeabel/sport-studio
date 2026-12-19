@@ -7,6 +7,7 @@ import {
   moveEntry,
   firstFreeDay,
   dayNoteEntry,
+  undeclare,
   dayNoteOf,
   noteTarget,
   pauseCount,
@@ -268,5 +269,43 @@ describe("dayNoteOf", () => {
   test("une note effacée ne compte pas", () => {
     const gone = dayNoteEntry({ date: "2026-11-23", text: "", now: "2026-11-23T20:00:00.000Z" });
     expect(dayNoteOf([gone], "2026-11-23")).toBeUndefined();
+  });
+});
+
+describe("undeclare", () => {
+  const now = "2026-12-01T08:00:00.000Z";
+  const velo = activityEntry({ date: "2026-11-30", label: "Vélo", activity: "velo", now, id: "a" });
+
+  test("« Fait » simple : rien à garder", () => {
+    expect(undeclare(velo, [velo], now)).toEqual({ remove: "a" });
+  });
+
+  test("durée et note : se défait aussi, la note devient la note du jour", () => {
+    const e = { ...velo, durationMin: 30, note: "Pas fait" };
+    expect(undeclare(e, [e], now)).toEqual({
+      remove: "a",
+      keep: dayNoteEntry({ date: "2026-11-30", text: "Pas fait", now }),
+    });
+  });
+
+  test("note du jour déjà écrite : la note s'ajoute à la suite, la douleur aussi", () => {
+    const day = dayNoteEntry({ date: "2026-11-30", text: "Fatigue", now });
+    const e = {
+      ...declaredSeanceEntry({ date: "2026-11-30", seance: "renfo", now, id: "s" }),
+      note: "Erreur",
+      pain: 4,
+    };
+    expect(undeclare(e, [day, e], now)?.keep).toMatchObject({
+      id: day.id,
+      text: "Fatigue\nErreur\nDouleur 4/10",
+    });
+  });
+
+  test("séance faite au lecteur ou arrêtée : jamais défaite", () => {
+    const s = declaredSeanceEntry({ date: "2026-11-30", seance: "renfo", now, id: "s" });
+    expect(undeclare({ ...s, status: "stopped" }, [], now)).toBeUndefined();
+    const played = { ...s };
+    delete played.status;
+    expect(undeclare(played, [], now)).toBeUndefined();
   });
 });

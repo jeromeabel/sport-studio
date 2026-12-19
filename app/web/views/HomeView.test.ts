@@ -411,7 +411,11 @@ describe("HomeView", () => {
       });
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("done");
-      expect(w.find("[data-testid=card-modify]").exists()).toBe(false);
+      // Déjà reportée : il ne reste qu'à défaire l'activité.
+      await w.get("[data-testid=card-modify]").trigger("click");
+      await flushPromises();
+      expect(document.querySelector("[data-testid=modify-move]")).toBeNull();
+      expect(document.querySelector("[data-testid=modify-undeclare]")).not.toBeNull();
     });
   });
 

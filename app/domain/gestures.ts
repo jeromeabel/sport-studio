@@ -174,3 +174,23 @@ export function dayNoteOf(entries: readonly JournalEntry[], date: string): NoteE
   const e = entries.find((x) => x.kind === "note" && x.id === id && !x.removed);
   return e?.kind === "note" ? e : undefined;
 }
+
+/**
+ * « Pas fait » : défait un « Fait » déclaré (séance déclarée ou activité), même s'il porte une
+ * durée ou une note. Ce qui a été écrit n'est pas perdu : la note passe à la note du jour (`keep`).
+ * Une séance faite au lecteur, ou arrêtée, ne se défait pas → `undefined`.
+ */
+export function undeclare(
+  e: SeanceEntry | ActivityEntry,
+  entries: readonly JournalEntry[],
+  now: string,
+): { remove: string; keep?: NoteEntry } | undefined {
+  if (e.kind === "seance" && e.status !== "declared") return undefined;
+  const written = [
+    e.note?.trim(),
+    e.kind === "seance" && e.pain !== undefined ? `Douleur ${e.pain}/10` : undefined,
+  ].filter((t) => t !== undefined && t !== "");
+  if (written.length === 0) return { remove: e.id };
+  const text = [dayNoteOf(entries, e.date)?.text, ...written].filter(Boolean).join("\n");
+  return { remove: e.id, keep: dayNoteEntry({ date: e.date, text, now }) };
+}

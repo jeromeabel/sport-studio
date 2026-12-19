@@ -262,6 +262,31 @@ describe("DayView", () => {
     expect(card(w).attributes("data-state")).toBe("planned");
   });
 
+  test("« Fait » avec une note et une durée : « Pas fait » le défait, la note reste au jour", async () => {
+    const { w, store } = await mountDay("2026-11-30", [
+      {
+        kind: "activity",
+        id: "a-1",
+        date: "2026-11-30",
+        activity: "marche",
+        label: "Marche",
+        durationMin: 30,
+        note: "Appuyé par erreur",
+        replaces: "renfo",
+        updatedAt: "2026-11-30T18:00:00.000Z",
+      },
+    ]);
+    expect(card(w).attributes("data-state")).toBe("done");
+    await modify(w, "Pas fait");
+    await vi.waitFor(() =>
+      expect(store.journal).toMatchObject([
+        { kind: "note", date: "2026-11-30", text: "Appuyé par erreur" },
+      ]),
+    );
+    await flushPromises();
+    expect(card(w).attributes("data-state")).toBe("planned");
+  });
+
   test("Pas faite : imprévu dropped sans raison daté du jour vu ; « Remettre ce jour-là » l'efface", async () => {
     const { w, store } = await mountDay("2026-11-30");
     await modify(w, "Pas faite");

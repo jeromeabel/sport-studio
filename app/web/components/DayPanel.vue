@@ -12,6 +12,7 @@ import {
   dayNoteEntry,
   dayNoteOf,
   noteTarget,
+  undeclare,
   withNote,
 } from "../../domain/gestures";
 import {
@@ -122,12 +123,11 @@ const cardEntry = computed(() => {
   const c = card.value;
   return c.state === "done" || c.state === "stopped" ? entryById(c.entryId) : undefined;
 });
-/** « Fait » posé en un tap (séance déclarée, activité sans note ni durée) : il se défait. */
+/** « Fait » déclaré (séance ou activité), avec ou sans note : il se défait. */
 const undoable = computed(() => {
   const e = cardEntry.value;
-  if (card.value.state !== "done" || !e) return false;
-  if (e.kind === "seance") return e.status === "declared" && !e.note;
-  return e.kind === "activity" && !e.note && e.durationMin === undefined;
+  if (card.value.state !== "done" || (e?.kind !== "seance" && e?.kind !== "activity")) return false;
+  return undeclare(e, store.journal, now()) !== undefined;
 });
 /** La carte montre-t-elle déjà la séance en cours (ou sa reprise) ? */
 const cardHoldsSession = computed(
@@ -407,8 +407,7 @@ function onPick(choice: ModifyChoice): void {
         void once(() => store.removeEntry(c.imprevuId));
       return;
     case "undeclare":
-      if (c.state === "done" && undoable.value) void once(() => store.removeEntry(c.entryId));
-      return;
+      return onUndeclare();
     case "drop":
       if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));
       return;
@@ -416,6 +415,18 @@ function onPick(choice: ModifyChoice): void {
       if (slug !== undefined)
         void once(() => store.addEntry(moveEntry({ ...ctx(slug), to: choice.to })));
   }
+}
+
+/** « Pas fait » : la note d'abord (gardée au jour), puis l'entrée s'efface. */
+function onUndeclare(): void {
+  const e = cardEntry.value;
+  if (card.value.state !== "done" || (e?.kind !== "seance" && e?.kind !== "activity")) return;
+  const undone = undeclare(e, store.journal, now());
+  if (!undone) return;
+  void once(async () => {
+    if (undone.keep) await store.addEntry(undone.keep);
+    await store.removeEntry(undone.remove);
+  });
 }
 
 /** « Fait » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */

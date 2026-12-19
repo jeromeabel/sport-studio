@@ -39,8 +39,8 @@ export function moveLabel(to: string, today: string): string {
  * - prévue : reporter, changer, retirer ;
  * - arrêtée : comme prévue, le reste de la séance peut encore changer ;
  * - retirée : reporter, changer, remettre ; décalée : remettre ;
- * - faite : reporter la séance qu'une activité a remplacée (`moveTo`), défaire un « Fait » posé en
- *   un tap (`undoable`) ; souvent rien.
+ * - faite : reporter la séance qu'une activité a remplacée (`moveTo`), défaire un « Fait »
+ *   déclaré (`undoable`) ; séance faite au lecteur : rien.
  */
 export function modifyChoices(a: {
   state: ModifiableState;
