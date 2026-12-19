@@ -49,6 +49,8 @@ export const SeanceEntry = z
     status: z.enum(SEANCE_STATUSES).optional(),
     plannedSteps: z.number().int().min(1).optional(),
     updatedAt: z.string().optional(),
+    /** Effacé : l'entrée reste pour que l'effacement se propage à la fusion. */
+    removed: z.literal(true).optional(),
   })
   .strict()
   .superRefine((e, ctx) => {
@@ -72,6 +74,8 @@ export const ActivityEntry = z
     note: z.string().optional(),
     replaces: z.string().optional(),
     updatedAt: z.string().optional(),
+    /** Effacé : l'entrée reste pour que l'effacement se propage à la fusion. */
+    removed: z.literal(true).optional(),
   })
   .strict();
 export type ActivityEntry = z.infer<typeof ActivityEntry>;
@@ -110,6 +114,8 @@ export const ImprevuEntry = z
     pain: Pain.optional(),
     note: z.string().optional(),
     updatedAt: z.string().optional(),
+    /** Effacé : l'entrée reste pour que l'effacement se propage à la fusion. */
+    removed: z.literal(true).optional(),
   })
   .strict()
   .superRefine((e, ctx) => {
@@ -181,9 +187,8 @@ export const JournalEntry = z.discriminatedUnion("kind", [
 ]);
 export type JournalEntry = z.infer<typeof JournalEntry>;
 
-/** Seules une note et un relevé s'effacent par `removed`. */
-export const isLive = (e: JournalEntry): boolean =>
-  !((e.kind === "note" || e.kind === "releve") && e.removed === true);
+/** Toute entrée s'efface par `removed`, jamais en dur : l'ordinateur doit l'apprendre. */
+export const isLive = (e: JournalEntry): boolean => e.removed !== true;
 
 /** Le seul filtre des entrées effacées : à poser à l'entrée de toute lecture. */
 export const liveEntries = (entries: readonly JournalEntry[]): JournalEntry[] =>

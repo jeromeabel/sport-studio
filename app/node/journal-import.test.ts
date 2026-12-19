@@ -196,4 +196,31 @@ describe("effacement", () => {
     expect(r.updated).toBe(0);
     expect(await loadEntries(join(root, "data/journal"))).toEqual([]);
   });
+
+  it.each([
+    { kind: "activity", id: "x", date: "2026-11-20", label: "Marche" },
+    {
+      kind: "seance",
+      id: "x",
+      date: "2026-11-20",
+      startedAt: "2026-11-20T08:00:00Z",
+      seance: "renfo",
+      durationSec: 0,
+      note: "",
+      steps: [],
+      status: "declared",
+    },
+    { kind: "imprevu", id: "x", date: "2026-11-20", seance: "renfo", choice: "dropped" },
+  ])(
+    "« Fait » ou imprévu annulé ($kind) après un premier import : sort des lectures",
+    async (e) => {
+      await importJournal(root, send({ ...e, updatedAt: "2026-11-20T08:00:00Z" }));
+      expect(await loadEntries(join(root, "data/journal"))).toHaveLength(1);
+      const undone = { ...e, updatedAt: "2026-11-20T09:00:00Z", removed: true };
+      expect((await importJournal(root, send(undone))).updated).toBe(1);
+      expect(await loadEntries(join(root, "data/journal"))).toEqual([]);
+      const [name] = await files();
+      expect(await readFile(join(root, "data/journal", name!), "utf8")).toContain("(effacé)");
+    },
+  );
 });

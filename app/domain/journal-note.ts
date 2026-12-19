@@ -59,20 +59,22 @@ function seanceBody(e: SeanceEntry): string {
 
 const noteLine = (n?: string) => (n?.trim() ? `\n\n${n.trim()}` : "");
 
+const removedTitle = (e: JournalEntry) =>
+  e.kind === "note" ? "Note du jour" : "seance" in e ? e.seance : e.label;
+
 /** Note de journal : frontmatter = l'entrée telle quelle ; corps régénéré, jamais relu. */
 export function entryToNote(e: JournalEntry): string {
-  const body =
-    (e.kind === "note" || e.kind === "releve") && e.removed
-      ? `# ${e.kind === "note" ? "Note du jour" : e.label} — ${e.date}\n\n(effacé)\n`
-      : e.kind === "note"
-        ? `# Note du jour — ${e.date}\n\n${e.text}\n`
-        : e.kind === "seance"
-          ? seanceBody(e)
-          : e.kind === "imprevu"
-            ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
-            : e.kind === "releve"
-              ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
-              : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
+  const body = e.removed
+    ? `# ${removedTitle(e)} — ${e.date}\n\n(effacé)\n`
+    : e.kind === "note"
+      ? `# Note du jour — ${e.date}\n\n${e.text}\n`
+      : e.kind === "seance"
+        ? seanceBody(e)
+        : e.kind === "imprevu"
+          ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
+          : e.kind === "releve"
+            ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
+            : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
   return serializeNote(e, `\n${body}`);
 }
 

@@ -2,6 +2,9 @@
 import "fake-indexeddb/auto";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, test, vi } from "vitest";
+import { declaredSeanceEntry, dropEntry } from "../../domain/gestures";
+import type { JournalEntry } from "../../domain/journal";
+import { mergeJournal } from "../../domain/journal-note";
 import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import { adjustmentKey, makeDb } from "../db";
 import { appDeps, useAppStore } from "./app";
@@ -273,5 +276,49 @@ describe("store : entrées effacées", () => {
     expect(store.journal).toEqual([]);
     await store.addEntry({ ...live, updatedAt: "2026-11-23T10:00:00.000Z" });
     expect(store.journal).toHaveLength(1);
+  });
+
+  test.each([
+    {
+      kind: "activity",
+      id: "x",
+      date: "2026-11-23",
+      label: "Marche",
+      updatedAt: "2026-11-23T08:00:00.000Z",
+    },
+    declaredSeanceEntry({
+      id: "x",
+      date: "2026-11-23",
+      seance: "renfo",
+      now: "2026-11-23T08:00:00.000Z",
+    }),
+    dropEntry({ date: "2026-11-23", seance: "renfo", now: "2026-11-23T08:00:00.000Z" }),
+  ] as JournalEntry[])(
+    "removeEntry ($kind) : hors du journal, l'effacement part à l'export",
+    async (e) => {
+      const db = makeDb(crypto.randomUUID());
+      appDeps.db = db;
+      appDeps.today = () => "2026-11-23";
+      setActivePinia(createPinia());
+      const store = useAppStore();
+      await store.load();
+      await store.addEntry(e);
+      await store.removeEntry(e.id);
+      expect(store.journal).toEqual([]);
+      const [out] = await store.exportEntries();
+      expect(out).toMatchObject({ id: e.id, removed: true });
+      expect(mergeJournal([e], [out!]).updated).toEqual([out]);
+      await store.load();
+      expect(store.journal).toEqual([]);
+    },
+  );
+
+  test("removeEntry d'un id inconnu n'écrit rien", async () => {
+    const db = makeDb(crypto.randomUUID());
+    appDeps.db = db;
+    setActivePinia(createPinia());
+    const store = useAppStore();
+    await store.removeEntry("absent");
+    expect(await db.journal.count()).toBe(0);
   });
 });

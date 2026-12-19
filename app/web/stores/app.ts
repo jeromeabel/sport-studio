@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef, toRaw } from "vue";
 import { BundleSchema, type Bundle } from "../../domain/bundle";
 import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
+import { markRemoved } from "../../domain/gestures";
 import { liveEntries, type JournalEntry, type SeanceEntry } from "../../domain/journal";
 import { settle } from "../../domain/settle";
 import { programmeWeek } from "../../domain/week";
@@ -184,9 +185,11 @@ export const useAppStore = defineStore("app", () => {
     return appDeps.db.journal.orderBy("date").toArray();
   }
 
+  /** Marque l'entrée effacée, sans la supprimer : sinon l'ordinateur garderait un « Fait » annulé. */
   async function removeEntry(id: string): Promise<void> {
-    await appDeps.db.journal.delete(id);
-    journal.value = journal.value.filter((e) => e.id !== id);
+    const e = await appDeps.db.journal.get(id);
+    if (e) await appDeps.db.journal.put(markRemoved(e, new Date().toISOString()));
+    journal.value = journal.value.filter((x) => x.id !== id);
   }
 
   /** Seul chemin d'effacement de la séance en cours (le lecteur passe sa propre base). */

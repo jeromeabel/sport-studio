@@ -6,7 +6,6 @@ import type {
   JournalEntry,
   NoteEntry,
   Pain,
-  ReleveEntry,
   SeanceEntry,
 } from "./journal.ts";
 import type { Activity } from "./schema.ts";
@@ -149,7 +148,7 @@ export function dayNoteEntry(a: { date: string; text: string; now: string }): No
 }
 
 /** Même entrée, effacée : la fusion propage l'effacement. */
-export function markRemoved<T extends NoteEntry | ReleveEntry>(entry: T, now: string): T {
+export function markRemoved<T extends JournalEntry>(entry: T, now: string): T {
   return { ...entry, removed: true, updatedAt: now };
 }
 
