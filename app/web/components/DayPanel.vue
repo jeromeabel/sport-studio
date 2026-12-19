@@ -646,6 +646,9 @@ function onUndoDeclared(): void {
       @declare="onDeclare"
     />
 
+    <!-- Juste sous la carte : « Le coach a répondu » sur la page d'un jour. -->
+    <slot name="under-card" />
+
     <section v-if="secondaryRows.length" data-testid="secondary" class="flex flex-col gap-2">
       <h2 class="sr-only">{{ SECONDARY_LABEL }}</h2>
       <DayRow

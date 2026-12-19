@@ -38,6 +38,12 @@ export function reponseTo(
   return reponse ? { reponse, stale: squash(reponse.note) !== squash(row.text) } : null;
 }
 
+/** Notes auxquelles le coach a répondu, même si la note a changé depuis. */
+export const answeredNotes = (
+  rows: readonly NoteRow[],
+  reponses: readonly BundleReponse[],
+): NoteRow[] => rows.filter((r) => reponseTo(r, reponses) !== null);
+
 /** Notes sans réponse, ou dont la réponse date d'avant leur modification. */
 export function unansweredNotes(
   rows: readonly NoteRow[],
@@ -75,7 +81,7 @@ export function unansweredLines(rows: readonly NoteRow[]): string[] {
 /** Identité d'une réponse pour « lue » : refaite (date ou texte), elle redevient non lue. */
 export const reponseSeenId = (r: BundleReponse): string => `${reponseKey(r)}|${r.date}|${r.text}`;
 
-/** Réponses pas encore vues dans Mes notes, dont la note existe encore. */
+/** Réponses pas encore vues dans Notes, dont la note existe encore. */
 export function unreadReponses(
   rows: readonly NoteRow[],
   reponses: readonly BundleReponse[],

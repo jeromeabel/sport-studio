@@ -305,6 +305,17 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   await step("séances", async () => {
     await go("/exercices");
     await shot("exercices");
+    await page.getByTestId("order-button").click();
+    await page.getByTestId("order-menu").waitFor({ timeout: 5000 });
+    await shot("exercices-tri", false);
+    await page.keyboard.press("Escape");
+    const body = page.getByTestId("body-button");
+    if (await body.isVisible()) {
+      await body.click();
+      await page.getByTestId("body-sheet").waitFor({ timeout: 5000 });
+      await shot("exercices-filtre", false);
+      await page.getByTestId("sheet-cancel").click();
+    }
     // Fiche d'un exercice du catalogue : premier groupe déplié, premier exercice.
     const group = page.getByTestId("exo-group").first();
     if (await group.isVisible()) {
@@ -587,7 +598,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("note-sheet").locator("textarea").fill("Jambes lourdes ce matin.");
       await page.getByTestId("note-sheet").getByRole("button", { name: "Enregistrer" }).click();
       await settle();
-      // Réponse du coach (démo) : non lue à Suivi, puis lue en ouvrant Mes notes.
+      // Réponse du coach (démo) : non lue à Suivi, puis lue en ouvrant Notes.
       await go("/suivi");
       await shot("suivi-reponse");
       await go("/suivi/notes");
@@ -651,6 +662,11 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       // Une note passée avec la réponse du coach, sur sa page d'un jour.
       await go("/jour/2026-12-03");
       await shot("jour-reponse");
+      if (await page.getByTestId("day-reponse").isVisible()) {
+        await page.getByTestId("day-reponse").click();
+        await page.getByTestId("note-day").first().waitFor({ timeout: 5000 });
+        await shot("notes-jour");
+      }
     });
   }
 

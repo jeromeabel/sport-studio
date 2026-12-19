@@ -1,25 +1,36 @@
 <script setup lang="ts">
+import BodySheet from "@/components/BodySheet.vue";
 import ExoThumb from "@/components/ExoThumb.vue";
+import FilterChip from "@/components/FilterChip.vue";
+import OrderMenu from "@/components/OrderMenu.vue";
 import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
-import { ChevronRight } from "@lucide/vue";
+import { ChevronRight, ListFilter } from "@lucide/vue";
 import { computed, ref } from "vue";
+import { shortDate } from "../../domain/home";
 import {
+  BODY_ZONES,
+  bodyFilter,
   exoGroups,
   gridSeances,
   hubFilters,
   hubSeances,
+  lastDone,
   seanceCardSub,
+  sortSeances,
+  type BodyZone,
   type HubFilter,
 } from "../../domain/hub";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
 import { seanceCover } from "../lib/covers";
 import { useFavorites } from "../composables/useFavorites";
+import { useSeanceOrder } from "../composables/useSeanceOrder";
 import { useAppStore } from "../stores/app";
 
 /** Page « Séances » (lots 14b, 17a) : les séances en grille illustrée, puis le catalogue. */
 const store = useAppStore();
 const { favorites } = useFavorites();
+const order = useSeanceOrder();
 const filter = ref<HubFilter>("toutes");
 const seances = computed(() => gridSeances(store.bundle?.seances ?? []));
 
@@ -27,25 +38,41 @@ const filterLabel = (f: HubFilter): string =>
   f === "toutes" ? "Toutes" : f === "autres" ? OTHER_GROUP_LABEL : SEANCE_TYPE_LABEL[f];
 
 const filters = computed(() => hubFilters(seances.value));
+const last = computed(() => lastDone(store.journal));
+const sorted = computed(() => sortSeances(seances.value, order.value, last.value));
+/** Triées par date, la date remplace la durée : elle dit pourquoi la carte est là. */
+const doneOn = (slug: string): string | undefined =>
+  order.value === "recentes" ? last.value.get(slug) : undefined;
 const tiles = computed(() =>
-  hubSeances(seances.value, { filter: filter.value, favorites: favorites.value }).map((s) => ({
+  hubSeances(sorted.value, { filter: filter.value, favorites: favorites.value }).map((s) => ({
     slug: s.slug,
     title: s.title,
-    sub: seanceCardSub({
-      minutes: s.minutes,
-      steps: s.phases.flatMap((p) => p.steps).filter((st) => st.status !== "paused").length,
-    }),
+    sub: doneOn(s.slug)
+      ? shortDate(doneOn(s.slug)!)
+      : seanceCardSub({
+          minutes: s.minutes,
+          steps: s.phases.flatMap((p) => p.steps).filter((st) => st.status !== "paused").length,
+        }),
     cover: seanceCover(s),
     icon: iconOfSeance(s),
     favorite: favorites.value.includes(s.slug),
   })),
 );
-const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
+
+const exos = computed(() => store.bundle?.exos ?? []);
+const zone = ref<BodyZone | null>(null);
+const zoneSheet = ref(false);
+const zoneLabel = computed(() => BODY_ZONES.find((z) => z.id === zone.value)?.label);
+/** Sans muscle au bundle, le filtre viderait le catalogue : pas de bouton. */
+const canFilter = computed(() => exos.value.some((e) => e.muscles));
+const groups = computed(() => exoGroups(bodyFilter(exos.value, zone.value)));
 </script>
 
 <template>
   <section class="mx-auto flex max-w-xl flex-col gap-6 p-4">
-    <ViewHeader title="Séances" root />
+    <ViewHeader title="Séances" root>
+      <template v-if="seances.length > 1" #actions><OrderMenu v-model="order" /></template>
+    </ViewHeader>
 
     <section v-if="seances.length" data-testid="hub-seances" class="flex flex-col gap-3">
       <div
@@ -54,21 +81,15 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
         aria-label="Type de séance"
         class="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
       >
-        <!-- Cible de 48 px, puce de 36. Une seule ligne, jusqu'aux bords : une puce coupée dit qu'elle glisse. -->
-        <button
+        <!-- Une seule ligne, jusqu'aux bords : une puce coupée dit qu'elle glisse. -->
+        <FilterChip
           v-for="f in filters"
           :key="f"
-          type="button"
           :data-testid="`chip-${f}`"
-          :aria-pressed="filter === f"
-          class="group/chip flex min-h-12 shrink-0 items-center border-0 bg-transparent p-0"
+          :pressed="filter === f"
           @click="filter = f"
+          >{{ filterLabel(f) }}</FilterChip
         >
-          <span
-            class="flex h-9 items-center rounded-full border border-border-strong px-3.5 group-aria-pressed/chip:border-foreground group-aria-pressed/chip:bg-foreground group-aria-pressed/chip:font-semibold group-aria-pressed/chip:text-background"
-            >{{ filterLabel(f) }}</span
-          >
-        </button>
       </div>
       <ul class="grid grid-cols-2 gap-3">
         <li v-for="t in tiles" :key="t.slug">
@@ -77,8 +98,27 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
       </ul>
     </section>
 
-    <section v-if="groups.length" data-testid="hub-exos" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">Catalogue</h2>
+    <section v-if="exos.length" data-testid="hub-exos" class="flex flex-col gap-3">
+      <div class="flex min-h-12 items-center gap-3">
+        <h2 class="text-lg font-bold">Catalogue</h2>
+        <span data-testid="body-label" class="flex-1 text-muted-foreground">{{ zoneLabel }}</span>
+        <button
+          v-if="canFilter"
+          type="button"
+          data-testid="body-button"
+          :aria-label="zoneLabel ? `Filtrer : ${zoneLabel}` : 'Filtrer'"
+          class="flex size-12 shrink-0 items-center justify-center rounded-full border"
+          :class="
+            zone
+              ? 'border-foreground bg-foreground text-background'
+              : 'hover-tint border-border-strong'
+          "
+          @click="zoneSheet = true"
+        >
+          <ListFilter class="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      <p v-if="!groups.length" class="text-muted-foreground">Aucun exercice ici.</p>
       <details
         v-for="g in groups"
         :key="g.type"
@@ -109,5 +149,6 @@ const groups = computed(() => exoGroups(store.bundle?.exos ?? []));
         </ul>
       </details>
     </section>
+    <BodySheet v-model:open="zoneSheet" v-model:zone="zone" />
   </section>
 </template>

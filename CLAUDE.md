@@ -247,7 +247,11 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   carte faite avec confettis au bord ; Progrès = deux tuiles (Programme, Tests) puis le mois, sans cap
   de la semaine ni légende ; Programme montre toutes les semaines ; chrono d'un test : 5 s pour se
   placer, puis le temps monte (`ChronoMeasure`) ; test noté par côté (`SidesInput`) ; séance à tours :
-  liste du tour ou image, au choix dans Paramètres (`useRoundsView`).
+  liste du tour ou image, au choix dans Paramètres (`useRoundsView`) ; Notes = une carte par jour repliée
+  sauf la plus récente (`?jour=` en ouvre une autre), puces « Toutes » / « Réponses du coach », « + » en
+  haut ; signe du coach (`CoachBadge`) partout ; page d'un jour : une ligne « Le coach a répondu » vers
+  Notes ; Séances : tri au choix retenu (`useSeanceOrder`), catalogue filtré par partie du corps
+  (`BodySheet`).
 - **Navigation du bas** (lots 14a, 17a, 20, `BottomNav`) : Accueil / Séances / Progrès (`/suivi`) / Paramètres, sur les seules
   pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif.
   « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de

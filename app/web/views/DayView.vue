@@ -3,12 +3,12 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { allNotes } from "../../domain/notes";
 import { daySheets } from "../../domain/print";
-import { reponseTo } from "../../domain/reponses";
+import { answeredNotes } from "../../domain/reponses";
 import { dayOf, weekAt } from "../../domain/week";
-import { Printer } from "@lucide/vue";
+import { ChevronRight, Printer } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import AlsoDone from "@/components/AlsoDone.vue";
-import CoachReponse from "@/components/CoachReponse.vue";
+import CoachBadge from "@/components/CoachBadge.vue";
 import DayHead from "@/components/DayHead.vue";
 import DayPanel from "@/components/DayPanel.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
@@ -43,15 +43,12 @@ function onSelect(target: string): void {
 
 const day = computed(() => dayOf(date.value));
 
-// Les notes du jour qui ont une réponse ; les voir ici ne les marque pas comme lues.
+// La réponse se lit dans Notes : ici, une ligne dit qu'elle existe.
 const { reponses } = useReponses();
 const answered = computed(() =>
-  allNotes(store.bundle, store.journal)
-    .filter((r) => r.date === date.value)
-    .flatMap((r) => {
-      const a = reponseTo(r, reponses.value);
-      return a ? [{ row: r, ...a }] : [];
-    }),
+  answeredNotes(allNotes(store.bundle, store.journal), reponses.value).some(
+    (r) => r.date === date.value,
+  ),
 );
 const printWeek = computed(() => weekAt(store.bundle?.programme, date.value));
 const printDayPref = usePrintDayPref();
@@ -77,22 +74,23 @@ const hasSheet = computed(
     />
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
-    <DayPanel v-else v-slot="{ shownIds }" :date="date">
-      <AlsoDone :date="date" :shown-ids="shownIds" />
+    <DayPanel v-else :date="date">
+      <template #under-card>
+        <RouterLink
+          v-if="answered"
+          :to="{ name: 'notes', query: { jour: date } }"
+          data-testid="day-reponse"
+          class="hover-tint flex min-h-14 items-center gap-3 rounded-2xl bg-surface px-4 py-2.5"
+        >
+          <CoachBadge />
+          <span class="flex-1 font-semibold">Le coach a répondu</span>
+          <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+        </RouterLink>
+      </template>
+      <template #default="{ shownIds }">
+        <AlsoDone :date="date" :shown-ids="shownIds" />
+      </template>
     </DayPanel>
-
-    <ul v-if="answered.length" class="flex flex-col gap-4">
-      <li
-        v-for="a in answered"
-        :key="`${a.row.entryId}-${a.row.step ?? ''}`"
-        data-testid="day-reponse"
-        class="flex flex-col gap-2"
-      >
-        <p class="section-label">{{ a.row.subject }}</p>
-        <p class="text-base whitespace-pre-line">{{ a.row.text }}</p>
-        <CoachReponse :date="a.reponse.date" :text="a.reponse.text" :stale="a.stale" />
-      </li>
-    </ul>
 
     <Button v-if="hasSheet" as-child variant="outline" size="xl" class="self-start">
       <RouterLink

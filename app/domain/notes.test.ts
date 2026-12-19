@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bundleFixture } from "../test/fixtures/bundle.ts";
 import type { JournalEntry, SeanceEntry } from "./journal.ts";
 import { shortDate } from "./home.ts";
-import { allNotes } from "./notes.ts";
+import { allNotes, noteDays, notePreview, type NoteRow } from "./notes.ts";
 
 const seance = (extra: Partial<SeanceEntry> = {}): SeanceEntry => ({
   kind: "seance",
@@ -110,5 +110,29 @@ describe("shortDate", () => {
   it("jour abrégé, numéro, mois abrégé", () => {
     expect(shortDate("2026-12-15")).toBe("mar. 15 déc.");
     expect(shortDate("2026-11-02")).toBe("lun. 2 nov.");
+  });
+});
+
+describe("noteDays, notePreview", () => {
+  const row = (date: string, subject: string, text: string): NoteRow => ({
+    entryId: `${date}-${subject}`,
+    date,
+    subject,
+    text,
+  });
+  it("un groupe par jour, dans l'ordre reçu", () => {
+    const [a, b, c] = [
+      row("2026-11-03", "X", "1"),
+      row("2026-11-03", "Y", "2"),
+      row("2026-11-01", "X", "3"),
+    ];
+    expect(noteDays([a!, b!, c!])).toEqual([
+      { date: "2026-11-03", rows: [a, b] },
+      { date: "2026-11-01", rows: [c] },
+    ]);
+  });
+  it("le sujet devant le texte, sauf pour la note du jour", () => {
+    expect(notePreview(row("2026-11-03", "Pompe", "arrêté à 8"))).toBe("Pompe : arrêté à 8");
+    expect(notePreview(row("2026-11-03", "Note du jour", "Bien dormi"))).toBe("Bien dormi");
   });
 });

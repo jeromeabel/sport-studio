@@ -147,7 +147,7 @@ const canModify = computed(() => {
 });
 /**
  * Une note se pose sur un jour qui a quelque chose à raconter ; à venir, seulement si elle existe.
- * Une note déjà écrite (du jour, par « Mes notes ») reste toujours ouvrable, quel que soit l'état.
+ * Une note déjà écrite (du jour, par la page Notes) reste toujours ouvrable, quel que soit l'état.
  */
 const showNote = computed(() => {
   if (props.note) return true;

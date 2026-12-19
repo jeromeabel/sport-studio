@@ -842,3 +842,22 @@ describe("DayView", () => {
     });
   });
 });
+
+test("le coach a répondu à une note du jour : une ligne ouvre Notes sur ce jour", async () => {
+  const note: JournalEntry = {
+    kind: "note",
+    id: "note-2026-11-30",
+    date: "2026-11-30",
+    text: "Fatigué",
+    updatedAt: "2026-11-30T20:00:00.000Z",
+  };
+  const answered: Bundle = {
+    ...bundle,
+    reponses: [{ date: "2026-12-01", entry: note.id, note: "Fatigué", text: "Repos." }],
+  };
+  const { w } = await mountDay("2026-11-30", [note], answered);
+  const line = w.get("[data-testid=day-reponse]");
+  expect(line.text()).toBe("Le coach a répondu");
+  expect(line.attributes("href")).toBe("/suivi/notes?jour=2026-11-30");
+  expect(w.text()).not.toContain("Repos.");
+});

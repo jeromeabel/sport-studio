@@ -43,7 +43,7 @@ const LABELS: Record<string, string> = {
   suivi: "Progrès",
   tests: "Mes tests",
   test: "Test",
-  notes: "Mes notes",
+  notes: "Notes",
   seances: "Séances",
   programme: "Programme",
   settings: "Paramètres",

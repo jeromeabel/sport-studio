@@ -5,7 +5,7 @@ import { reponseSeenId, unreadReponses } from "../../domain/reponses";
 import { useAppStore } from "../stores/app";
 
 /**
- * Réponses du coach (lot 17b) : lues dans le bundle ; ce qui a déjà été montré dans Mes notes se
+ * Réponses du coach (lot 17b) : lues dans le bundle ; ce qui a déjà été montré dans Notes se
  * garde sur le téléphone, comme les réglages, hors journal et hors export.
  */
 export function useReponses() {
