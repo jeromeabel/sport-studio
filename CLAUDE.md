@@ -24,7 +24,9 @@ bureau, exercices de kiné), et les **exporter en PDF**.
   lisent les notes et **proposent** ; l'utilisateur **décide**. Aucune IA, aucune clé dans l'appli.
 - La **source** de tout est en notes Markdown (+ PNG), lisibles dans Obsidian ; l'appli les
   **compile** en `bundle.zip` pour le téléphone.
-- Le vault `secondbrain` ne porte qu'une note de lien vers ce studio.
+- Le vault `secondbrain` ne porte qu'une note de lien vers ce studio et le plan de la semaine
+  (`INDEX.md`), qui pointe vers le « Prochain geste » de `data/HUB.md` : le tenir à jour quand
+  l'état du projet change. Le skill `coach` ne vit qu'ici.
 - Design de référence : `.specs/01_active/pwa/design.md` (le v1 du 2026-11-25 est gardé à côté pour
   le comportement du minuteur, le journal et le PDF).
 - Le travail est découpé en lots, un plan par lot (voir le design, § Lots).
