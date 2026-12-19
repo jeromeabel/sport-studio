@@ -104,7 +104,9 @@ export async function importBundle(
           (bundle.reperes ?? []).flatMap((r) => (r.kind === "palier" ? [r] : [])),
           done,
         );
-        if (changed.length) await target.journal.bulkPut(changed);
+        // Datés d'ici : le remap gagne à la fusion et arrive aussi dans le journal de l'ordinateur.
+        const updatedAt = now();
+        if (changed.length) await target.journal.bulkPut(changed.map((e) => ({ ...e, updatedAt })));
         if (keys.length) await target.renumbered.bulkPut(keys.map((key) => ({ key })));
         await target.adjustments.clear();
         await target.adjustments.bulkPut(

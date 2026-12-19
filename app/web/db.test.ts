@@ -158,8 +158,12 @@ describe("importBundle : révisions de paliers (lot 19f)", () => {
 
   test("remappe les relevés qui collent, une seule fois", async () => {
     await db.journal.bulkAdd([releve("a", 2, "Surélevé"), releve("b", 2, "autre")]);
-    const r = await importBundle(db, withRepere(true), TODAY);
+    const at = "2026-11-10T08:00:00.000Z";
+    const r = await importBundle(db, withRepere(true), TODAY, () => at);
     expect(r.ok).toBe(true);
+    // Daté du remap : une copie périmée rapportée d'ailleurs ne l'emporte pas.
+    expect(await db.journal.get("a")).toMatchObject({ updatedAt: at });
+    expect(await db.journal.get("b")).not.toHaveProperty("updatedAt");
     expect(
       (await db.journal.get("a"))?.kind === "releve" && (await db.journal.get("a")),
     ).toMatchObject({

@@ -324,9 +324,14 @@ describe("repères : renumbers", () => {
     expect(run(note("renumbers:\n  - { id: r1, avant: [a, b, c] }\n"))).toEqual([]);
   });
 
+  it("niveau ajouté à la fin après la révision : valide", () => {
+    expect(run(note("renumbers:\n  - { id: r1, avant: [a, c] }\n"))).toEqual([]);
+    expect(run(note("renumbers:\n  - { id: r1, avant: [c, a] }\n"))).toEqual([]);
+  });
+
   it("avant qui n'est pas une permutation : erreur", () => {
     expect(run(note("renumbers:\n  - { id: r1, avant: [a, b, d] }\n"))).toEqual([
-      "data/reperes/t.md : renumbers.0 : « avant » doit reprendre les mêmes paliers dans un autre ordre",
+      "data/reperes/t.md : renumbers.0 : « avant » doit reprendre les mêmes paliers dans un autre ordre (ajouts à la fin seulement)",
     ]);
   });
 

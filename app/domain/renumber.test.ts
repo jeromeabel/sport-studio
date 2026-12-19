@@ -15,7 +15,12 @@ describe("renumberMap", () => {
 
   it("null si un libellé disparaît ou apparaît", () => {
     expect(renumberMap(AVANT, ["Sol", "Autre", "Une jambe", "Dos surélevé"])).toBeNull();
-    expect(renumberMap(AVANT, [...APRES, "Neuf"])).toBeNull();
+    expect(renumberMap([...AVANT, "Ancien"], APRES)).toBeNull();
+  });
+
+  it("accepte des niveaux ajoutés à la fin depuis la révision, pas insérés", () => {
+    expect(renumberMap(AVANT, [...APRES, "Neuf"])).toEqual({ 2: 3, 3: 4, 4: 2 });
+    expect(renumberMap(AVANT, ["Neuf", ...APRES])).toBeNull();
   });
 
   it("null si un libellé est en double", () => {

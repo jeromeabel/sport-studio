@@ -213,7 +213,7 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
         ids.add(rev.id);
         if (renumberMap(rev.avant, r.paliers) === null)
           errors.push(
-            `${at}renumbers.${i} : « avant » doit reprendre les mêmes paliers dans un autre ordre`,
+            `${at}renumbers.${i} : « avant » doit reprendre les mêmes paliers dans un autre ordre (ajouts à la fin seulement)`,
           );
       }
     }

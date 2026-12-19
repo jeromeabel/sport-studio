@@ -6,17 +6,20 @@
 
 export type RenumberMap = Record<number, number>;
 
-/** Table des rangs qui bougent ; `null` si `apres` n'est pas une permutation de `avant`. */
+/**
+ * Table des rangs qui bougent ; `null` si les premiers paliers d'`apres` ne sont pas une permutation
+ * d'`avant`. Des paliers ajoutés à la fin depuis la révision ne changent aucun rang.
+ */
 export function renumberMap(
   avant: readonly string[],
   apres: readonly string[],
 ): RenumberMap | null {
-  if (avant.length !== apres.length) return null;
+  if (avant.length > apres.length) return null;
   if (new Set(avant).size !== avant.length || new Set(apres).size !== apres.length) return null;
   const map: RenumberMap = {};
   for (const [i, label] of avant.entries()) {
     const j = apres.indexOf(label);
-    if (j < 0) return null;
+    if (j < 0 || j >= avant.length) return null;
     if (j !== i) map[i + 1] = j + 1;
   }
   return map;
