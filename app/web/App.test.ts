@@ -95,6 +95,7 @@ describe("App", () => {
       date: "2026-11-23",
     });
     appDeps.db = db;
+    appDeps.checkMs = 0;
     appDeps.today = () => "2026-11-23"; // séance du jour : pas réglée au chargement
     const router = makeRouter(createMemoryHistory());
     router.push("/seance/renfo/go");
@@ -157,6 +158,7 @@ describe("App : base locale inaccessible", () => {
     db.bundle.get = (() =>
       Promise.reject(new Error("stockage bloqué"))) as unknown as typeof db.bundle.get;
     appDeps.db = db;
+    appDeps.checkMs = 0;
     const router = makeRouter(createMemoryHistory());
     router.push("/");
     await router.isReady();

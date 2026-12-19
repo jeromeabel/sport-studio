@@ -72,6 +72,7 @@ let w: VueWrapper;
 async function mountPlayer(b: Bundle = bundle, postures: string[] = []) {
   db = makeDb(crypto.randomUUID());
   appDeps.db = db;
+  appDeps.checkMs = 0;
   appDeps.today = () => "2026-11-23";
   await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
   for (const path of postures)
@@ -348,14 +349,33 @@ describe("PlayerView : disposition", () => {
     expect(await db.journal.count()).toBe(0);
   });
 
-  test("répétitions : cercle vide à toucher (sans icône) ; en marche, l'icône pause", async () => {
+  test("répétitions : rond à cocher ; touché, il se coche un instant, puis la série compte une fois", async () => {
     await mountPlayer();
-    await primary().trigger("click"); // Démarrer
-    await flushPromises();
-    expect(primary().find("svg").exists()).toBe(true);
     await skipFirst(); // Squats
-    expect(primary().find("svg").exists()).toBe(false);
     expect(primary().text()).toBe("Série faite"); // pour le lecteur d'écran
+    expect(primary().find("svg").exists()).toBe(true);
+    expect(primary().attributes("data-checked")).toBeUndefined();
+    appDeps.checkMs = 400;
+    await primary().trigger("click");
+    await primary().trigger("click"); // double tap : une seule série
+    await skipFirst(); // pendant la coche, « Suiv. » ne passe rien
+    expect(primary().attributes("data-checked")).toBe("true");
+    expect(w.find("[data-testid=rest]").exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    expect(w.find("[data-testid=rest]").exists()).toBe(true);
+    const state = (await db.session.get("current"))!.state;
+    expect(state.setsDone[1]).toBe(1);
+  });
+
+  test("quitter pendant la coche : la série est gardée", async () => {
+    const { router } = await mountPlayer();
+    await skipFirst(); // Squats
+    appDeps.checkMs = 400;
+    await primary().trigger("click");
+    await router.push({ name: "home" });
+    await flushPromises();
+    expect((await db.session.get("current"))!.state.setsDone[1]).toBe(1);
   });
 
   test("« Passer » le dernier exercice sans annuler : la séance finit après le bandeau", async () => {
@@ -585,6 +605,7 @@ describe("PlayerView : fond aux états neutres", () => {
   test("pendant « Chargement… », la surface prend le fond normal", async () => {
     db = makeDb(crypto.randomUUID());
     appDeps.db = db;
+    appDeps.checkMs = 0;
     appDeps.today = () => "2026-11-23";
     await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
     await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });

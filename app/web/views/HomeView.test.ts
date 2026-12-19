@@ -68,6 +68,7 @@ async function mountHome(o: {
 }) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
+  appDeps.checkMs = 0;
   appDeps.today = () => o.today;
   if (o.bundle !== null) {
     await db.bundle.put({

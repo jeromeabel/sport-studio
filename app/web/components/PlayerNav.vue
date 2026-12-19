@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { ChevronRight, Pause, Play } from "@lucide/vue";
+import { Check, ChevronRight, Pause, Play } from "@lucide/vue";
 import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
 
 /**
- * « Préc. » · rond · « Suiv. » du panneau sombre ; `icon` absent : cercle vide, une série se compte
- * en le touchant. `text` : ce que fait le rond, pour les lecteurs d'écran ; vide, sa place reste.
+ * « Préc. » · rond · « Suiv. » du panneau sombre ; `icon` absent : une case ronde à cocher, une série
+ * se compte en la touchant (`checked` : cochée, le temps de le voir). `text` : ce que fait le rond, pour les lecteurs d'écran ; vide, sa place reste.
  */
 defineProps<{
   text: string;
   icon?: "play" | "pause" | undefined;
+  checked?: boolean;
   first: boolean;
   skipLabel?: string | undefined;
 }>();
@@ -33,15 +34,18 @@ defineEmits<{ previous: []; primary: []; skip: [] }>();
       v-if="text"
       size="primary-action"
       class="size-[72px] min-h-0 w-[72px] rounded-full p-0"
-      :class="{ 'border-4 border-accent bg-transparent hover:bg-transparent': !icon }"
+      :class="{
+        'border-4 border-accent bg-transparent text-accent hover:bg-transparent': !icon && !checked,
+      }"
+      :data-checked="checked || undefined"
       data-stable="bouton"
       data-testid="primary"
       @click="$emit('primary')"
     >
       <component
-        :is="icon === 'pause' ? Pause : Play"
-        v-if="icon"
+        :is="icon === 'pause' ? Pause : icon === 'play' ? Play : Check"
         class="size-8"
+        :stroke-width="icon ? undefined : 3"
         aria-hidden="true"
       />
       <span class="sr-only">{{ text }}</span>

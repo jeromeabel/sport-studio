@@ -154,13 +154,14 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 1. Accueil : la carte du jour, puis « Commencer ».
 2. Une étape à la fois. En haut, sur papier : la phase et la position (« Corps · 2 / 5 »), **ⓘ**
    (consignes et conseils), la posture, le nom et la dose prévue. En bas, le panneau sombre : la
-   série et le côté en cours, le chiffre, puis « ‹ Préc. », le rond (Play / Pause, ou le cercle à
-   toucher quand une série est faite) et « Suiv. › ». L'écran reste allumé ; son et vibration marquent
+   série et le côté en cours, le chiffre, puis « ‹ Préc. », le rond (Play / Pause, ou la coche
+   à toucher quand une série est faite) et « Suiv. › ». L'écran reste allumé ; son et vibration marquent
    la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible.
 3. **Passer** : « Suiv. › », sans raison. L'exercice est noté « passé ».
 4. **Repos** : tout l'écran change de couleur ; le temps, la suite, « +15 s » et « Passer ».
 5. **Menu •••** : un champ de note pour l'exercice en cours, « Refaire l'exercice », « Toute la
-   séance », « Arrêter la séance » (ce qui est fait est gardé), et « Ajuster la dose » si le réglage
+   séance », « Arrêter la séance » (ce qui est fait est gardé), « Ajouter un tour » dans une séance en tours
+   (le journal garde le nombre prévu et le nombre fait), et « Ajuster la dose » si le réglage
    est allumé dans Paramètres.
 6. **Séance en tours** : les exercices s'enchaînent seuls, avec un court repos entre deux et un plus
    long entre les tours ; on ne touche l'écran que pour la pause. Paramètres → « Séance en tours »

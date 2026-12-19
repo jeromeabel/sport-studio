@@ -10,6 +10,7 @@ import { formatKit } from "../../domain/kit";
 import { doseText, plannedDose } from "../../domain/dose-view";
 import { isNoChange } from "../../domain/adjust";
 import {
+  addRound,
   adjustStep,
   currentSegment,
   exerciseAt,
@@ -290,7 +291,7 @@ const primary = computed<{ text: string; run: () => Promise<void> } | null>(() =
   return { text: "Pause", run: () => player.send({ type: "pause" }) };
 });
 
-/** Icône du rond : pause en marche, lecture pour démarrer ou reprendre ; sinon cercle vide à toucher. */
+/** Icône du rond : pause en marche, lecture pour démarrer ou reprendre ; sinon la coche. */
 const primaryIcon = computed(() => {
   const t = primary.value?.text;
   if (t === "Pause") return "pause";
@@ -305,15 +306,32 @@ async function gesture(): Promise<void> {
   }
 }
 
+/** Série faite : le rond se coche un instant, puis l'écran passe à la suite. */
+const checked = ref(false);
+let checkTimer: ReturnType<typeof setTimeout> | null = null;
+/** Fin de la coche, ou départ avant la fin : la série compte, une seule fois. */
+async function settleCheck(): Promise<void> {
+  if (checkTimer !== null) clearTimeout(checkTimer);
+  checkTimer = null;
+  if (!checked.value) return;
+  checked.value = false;
+  await player.send({ type: "primary" });
+}
+
 async function onPrimary(): Promise<void> {
+  if (checked.value) return;
   void gesture();
-  await primary.value?.run();
+  const manual = seg.value?.kind === "work" && seg.value.mode === "manual" && !paused.value;
+  if (!manual || appDeps.checkMs === 0) return primary.value?.run();
+  checked.value = true;
+  checkTimer = setTimeout(() => void settleCheck(), appDeps.checkMs);
 }
 
 /** Ouvrir ☰ met en pause ; refermer sans choix relance si ça tournait. */
 let resumeOnClose = false;
 async function holdFor(open: () => void): Promise<void> {
   void gesture();
+  await settleCheck();
   resumeOnClose = running.value;
   if (resumeOnClose) await player.send({ type: "pause" });
   open();
@@ -333,6 +351,7 @@ watch(holding, (h) => {
 });
 
 async function onSkip(): Promise<void> {
+  if (checked.value) return;
   void gesture();
   // Liste du tour : pendant la pause, « Suiv. » commence l'exercice qui attend.
   if (listMode.value && resting.value) {
@@ -406,6 +425,13 @@ async function onAdjust(dose: Dose, scope: "once" | "always"): Promise<void> {
   else await store.setAdjustment({ seance: r.seance, step: p.step.id, basedOn: t.planned, dose });
 }
 
+/** Un tour de plus, décidé sur le moment ; le minuteur reprend à la fermeture du menu. */
+async function onAddRound(): Promise<void> {
+  if (!state.value) return;
+  const next = addRound(plan.value, state.value);
+  await player.replace(next.plan, next.state);
+}
+
 const answerFailed = ref(false);
 
 /** « Valider » (valeur) ou « Passer » (`null`) sur un test : relevé écrit aussitôt. */
@@ -421,6 +447,7 @@ async function onAnswer(value: number | null, amount?: number, sides?: Sides): P
 }
 
 async function onPrevious(): Promise<void> {
+  if (checked.value) return;
   void gesture();
   resumeOnClose = false; // l'étape repart à son début : rien à relancer.
   await player.send({ type: "previous" });
@@ -585,6 +612,7 @@ watch(atEnd, (end) => {
 });
 
 onBeforeRouteLeave(async () => {
+  await settleCheck();
   // Bilan fini : le retour fait comme « Terminer ».
   if (bilanSaved.value) await player.discard();
   else await player.leave();
@@ -681,6 +709,7 @@ onMounted(async () => {
         <PlayerNav
           :text="primary?.text ?? ''"
           :icon="primaryIcon"
+          :checked="checked"
           :first="first"
           :skip-label="resting ? 'Suivant : passer le repos' : undefined"
           @previous="onPrevious"
@@ -1079,10 +1108,11 @@ onMounted(async () => {
                 </div>
               </div>
 
-              <!-- « Préc. » · rond · « Suiv. » ; une série se compte en touchant le cercle vide. -->
+              <!-- « Préc. » · rond · « Suiv. » ; une série se compte en cochant le rond. -->
               <PlayerNav
                 :text="primary?.text ?? ''"
                 :icon="primaryIcon"
+                :checked="checked"
                 :first="first"
                 @previous="onPrevious"
                 @primary="onPrimary"
@@ -1100,8 +1130,10 @@ onMounted(async () => {
       :note="(state && state.notes?.[state.stepIndex]?.note) || ''"
       :adjustable="adjustPref && !item?.repere && !item?.round"
       :redoable="!item?.repere"
+      :rounds="!!item?.round"
       @stop="stop"
       @redo="onRestart"
+      @round="onAddRound"
       @adjust="adjustOpen = true"
       @notes="notesOpen = true"
       @note="onMenuNote"

@@ -21,9 +21,11 @@ export function localToday(d = new Date()): string {
 }
 
 /** Dépendances injectables (les tests remplacent `db` et `today`). */
-export const appDeps: { db: SportDb; today: () => string } = {
+export const appDeps: { db: SportDb; today: () => string; checkMs: number } = {
   db: defaultDb,
   today: () => localToday(),
+  /** Lecteur : le temps que le rond d'une série reste coché avant la suite (0 dans les tests). */
+  checkMs: 400,
 };
 
 /**

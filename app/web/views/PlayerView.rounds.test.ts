@@ -37,6 +37,7 @@ let w: VueWrapper;
 async function mountPlayer() {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
+  appDeps.checkMs = 0;
   appDeps.today = () => "2026-11-23";
   await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
   await seedSession(db, { bundle, seance: "s", day: "lun", date: "2026-11-23" });
@@ -92,6 +93,21 @@ describe("séance en tours, liste", () => {
     await tap("action-skip");
     expect(text("primary")).toBe("Pause");
     expect(states()).toEqual(["done", "now"]);
+  });
+
+  test("menu : « Ajouter un tour » allonge la phase, le minuteur repart où il en était", async () => {
+    await mountPlayer();
+    await tap("action-skip");
+    const before = text("timer");
+    await w.get("[aria-label='Menu de la séance']").trigger("click");
+    const row = () => document.querySelector<HTMLElement>("[data-testid=menu-round]");
+    await vi.waitFor(() => expect(row()).not.toBeNull());
+    row()!.click();
+    await flushPromises();
+    expect(text("where")).toBe("Tour 1 sur 3");
+    expect(states()).toEqual(["done", "now"]);
+    await vi.waitFor(() => expect(text("label")).toBe("Repos")); // relancé, pas en pause
+    expect(text("timer")).toBe(before);
   });
 
   test("deuxième tour : la liste repart", async () => {

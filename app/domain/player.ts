@@ -371,6 +371,55 @@ export function adjustStep(
   return { plan: nextPlan, state: enter(nextPlan, base, now) };
 }
 
+/**
+ * Un tour de plus dans la phase en cours, décidé sur le moment : il s'ajoute après le dernier tour,
+ * l'exercice et le minuteur en cours ne bougent pas. Hors d'une phase en tours : rien.
+ */
+export function addRound(
+  plan: PlanStep[],
+  s: PlayerState,
+): { plan: PlanStep[]; state: PlayerState } {
+  const cur = plan[s.stepIndex];
+  if (!cur?.round || !cur.rounds) return { plan, state: s };
+  const { of, size } = cur.round;
+  const { group, rest } = cur.rounds;
+  const end = plan.findLastIndex((p) => p.rounds?.group === group) + 1;
+  const raised = plan.map((p) =>
+    p.round && p.rounds?.group === group ? { ...p, round: { ...p.round, of: of + 1 } } : p,
+  );
+  const extra = raised.slice(end - size, end).map((p, index): PlanStep => {
+    // Après un tour unique, le premier exercice portait « Démarrer » : la pause le remplace.
+    const work = p.segments.filter((g) => g.kind === "work" || g.kind === "switch");
+    const lead: Segment[] = rest > 0 ? [{ kind: "rest", seconds: rest }] : [];
+    return {
+      ...p,
+      segments: index === 0 ? [...lead, ...work] : p.segments,
+      round: { ...p.round!, n: of + 1 },
+    };
+  });
+  const insert = <T>(list: T[], items: T[]): T[] => [
+    ...list.slice(0, end),
+    ...items,
+    ...list.slice(end),
+  ];
+  return {
+    plan: insert(raised, extra),
+    state: {
+      ...s,
+      setsDone: insert(
+        s.setsDone,
+        extra.map(() => 0),
+      ),
+      skipped: insert(
+        s.skipped,
+        extra.map(() => null),
+      ),
+      // Même exercice à chaque tour : sa note vaut aussi pour le tour ajouté.
+      ...(s.notes && { notes: insert(s.notes, s.notes.slice(end - size, end)) }),
+    },
+  };
+}
+
 function tick(plan: PlanStep[], s: PlayerState, now: number): PlayerState {
   let out = s;
   while (out.timer && "endsAt" in out.timer && now >= out.timer.endsAt) {
@@ -641,7 +690,8 @@ export function toSeanceEntry(
     const dose = p.step.repere === undefined ? doneDose(p, s.setsDone[i] ?? 0) : undefined;
     return withNote({ ...base, state: "done", ...(dose ? { done: dose } : {}) }, i);
   });
-  // Phase en tours : un seul journal par exercice, les tours faits comptés comme des séries.
+  // Phase en tours : un seul journal par exercice, les tours faits comptés comme des séries ; un
+  // tour ajouté sur le moment compte dans le fait, jamais dans le prévu.
   const groups = stepGroups(plan);
   const merged = (at: number[]): StepLog => {
     const p = plan[at[0]!]!;
@@ -650,7 +700,7 @@ export function toSeanceEntry(
     const log = passes[rounds[0] ?? at[0]!]!;
     return {
       ...log,
-      ...(p.dose && { planned: { ...p.dose, sets: p.round.of } }),
+      ...(p.dose && { planned: { ...p.dose, sets: p.rounds?.count ?? p.round.of } }),
       ...(p.dose && rounds.length > 0 && { done: { ...p.dose, sets: rounds.length } }),
     };
   };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, type Component } from "vue";
-import { ClipboardList, RotateCcw, SlidersHorizontal, Square, X } from "@lucide/vue";
+import { ClipboardList, Plus, RotateCcw, SlidersHorizontal, Square, X } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import SheetHandle from "./SheetHandle.vue";
@@ -18,12 +18,15 @@ const props = defineProps<{
   /** Réglage « Ajuster les doses sur le téléphone » (coupé par défaut). */
   adjustable?: boolean;
   redoable?: boolean;
+  /** Phase en tours : « Ajouter un tour ». */
+  rounds?: boolean;
 }>();
-type Choice = "redo" | "adjust" | "notes" | "stop";
+type Choice = "round" | "redo" | "adjust" | "notes" | "stop";
 const emit = defineEmits<{
   stop: [];
   adjust: [];
   redo: [];
+  round: [];
   notes: [];
   note: [text: string];
 }>();
@@ -53,17 +56,22 @@ function pick(e: Choice): void {
   if (e === "stop") emit("stop");
   else if (e === "adjust") emit("adjust");
   else if (e === "redo") emit("redo");
+  else if (e === "round") emit("round");
   else emit("notes");
 }
 
 const ROWS: { id: Choice; label: string; icon: Component; fill?: boolean }[] = [
+  { id: "round", label: "Ajouter un tour", icon: Plus },
   { id: "redo", label: "Refaire l'exercice", icon: RotateCcw },
   { id: "adjust", label: "Ajuster la dose", icon: SlidersHorizontal },
   { id: "notes", label: "Toute la séance", icon: ClipboardList },
   { id: "stop", label: "Arrêter la séance", icon: Square, fill: true },
 ];
-const shown = (id: Choice) =>
-  id === "redo" ? props.redoable : id === "adjust" ? props.adjustable : true;
+const shown = (id: Choice) => {
+  if (id === "round") return props.rounds;
+  if (id === "redo") return props.redoable;
+  return id === "adjust" ? props.adjustable : true;
+};
 </script>
 
 <template>

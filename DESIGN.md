@@ -324,7 +324,8 @@ Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes
   Côté gauche », ou « Ensuite : … » entre deux tenus), ••• à droite, libellé en capitales (« PRÊT »,
   « TENIR », « RÉPÉTITIONS », « EN PAUSE »), chiffre centré (`.player-timer`), barre pleine largeur.
 - **Commandes** : « ‹ Préc. » · rond de 72 px · « Suiv. › », sans légende. Rond plein Play / Pause ; pour
-  une série à compter, **cercle vide à toucher**. Le toucher compte la série et enchaîne (repos, ou
+  une série à compter, **coche en contour**. Le toucher la remplit un court instant (`checkMs`), puis
+  la série compte et l'écran enchaîne (repos, ou
   exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé ».
 - **Repos** (`.player-rest`) : tout l'écran citron, sans image ni barre ; « Repos », chiffre géant,
   « Ensuite » et la suite en texte ; « +15 s » et « Passer » (le repos). Menu en haut à droite.

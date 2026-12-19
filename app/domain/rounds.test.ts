@@ -4,6 +4,7 @@ import type { Bundle } from "./bundle.ts";
 import { estimateMinutes } from "./minutes.ts";
 import {
   PREP_SECONDS,
+  addRound,
   buildPlan,
   createPlayer,
   exerciseAt,
@@ -156,6 +157,72 @@ describe("journal", () => {
     const noted = send(s, { type: "note", now, step: 3, note: { note: "Bien" } });
     expect(noted.notes?.map((n) => n?.note ?? null)).toEqual([null, "Bien", null, "Bien", null]);
     expect(entry(noted, now, true).steps[1]).toMatchObject({ note: "Bien" });
+  });
+});
+
+describe("addRound : un tour de plus, sur le moment", () => {
+  const run = (p: typeof plan, s: PlayerState, now: number) => {
+    for (; s.stepIndex < p.length;) {
+      if (s.timer && "endsAt" in s.timer) now = s.timer.endsAt;
+      s = reducePlayer(p, s, { type: s.timer ? "tick" : "primary", now });
+    }
+    return { s, now };
+  };
+
+  test("le tour s'ajoute à la fin de la phase, l'exercice et le minuteur en cours ne bougent pas", () => {
+    const { s } = playTo(2);
+    const next = addRound(plan, s);
+    expect(next.plan.map((p) => p.step.id)).toEqual([
+      "chaud",
+      ...["jab", "cote"],
+      ...["jab", "cote"],
+      ...["jab", "cote"],
+    ]);
+    expect(next.plan.map((p) => p.round && [p.round.n, p.round.of])).toEqual([
+      undefined,
+      ...[1, 1, 2, 2, 3, 3].map((n) => [n, 3]),
+    ]);
+    expect(next.state).toMatchObject({ stepIndex: 2, segmentIndex: s.segmentIndex });
+    expect(next.state.timer).toEqual(s.timer);
+    expect(next.state.setsDone).toEqual([...s.setsDone, 0, 0]);
+    expect(next.state.skipped).toHaveLength(7);
+  });
+
+  test("ce qui suit la phase reste après, avec ce qui en est noté", () => {
+    const tail = { ...plan[0]!, step: { ...plan[0]!.step, id: "fin" } };
+    const long = [...plan, tail];
+    const s = { ...createPlayer(long, T0), stepIndex: 1 };
+    s.notes = [null, { note: "Bien" }, null, { note: "Bien" }, null, { note: "Fin" }];
+    const next = addRound(long, s);
+    expect(next.plan.map((p) => p.step.id).slice(-3)).toEqual(["jab", "cote", "fin"]);
+    expect(next.state.notes?.slice(-3)).toEqual([{ note: "Bien" }, null, { note: "Fin" }]);
+  });
+
+  test("après un tour unique : la pause entre deux tours, pas un nouveau « Démarrer »", () => {
+    const one = unrollRounds(
+      base.map((x) => (x.rounds ? { ...x, rounds: { ...x.rounds, count: 1 } } : x)),
+    );
+    const next = addRound(one, { ...createPlayer(one, T0), stepIndex: 1 });
+    expect(next.plan[3]!.segments.map((g) => g.kind)).toEqual(["rest", "work"]);
+    expect(next.plan[3]!.segments[0]).toEqual({ kind: "rest", seconds: 60 });
+  });
+
+  test("hors d'une phase en tours : rien ne change", () => {
+    const { s } = playTo(0);
+    expect(addRound(plan, s)).toEqual({ plan, state: s });
+  });
+
+  test("journal : le prévu reste le prévu, le tour en plus est compté", () => {
+    const { s, now } = playTo(2);
+    const next = addRound(plan, s);
+    const end = run(next.plan, next.state, now);
+    const e = toSeanceEntry(next.plan, end.s, {
+      id: "e",
+      seance: "tours",
+      date: "2026-11-23",
+      now: end.now,
+    });
+    expect(e.steps[1]).toMatchObject({ planned: { sets: 2 }, done: { sets: 3 } });
   });
 });
 

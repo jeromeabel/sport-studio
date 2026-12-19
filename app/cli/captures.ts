@@ -84,6 +84,15 @@ type Shot = { combo: string; name: string; file: string };
 const shots: Shot[] = [];
 const findings: string[] = [];
 
+/** Touche le rond du lecteur ; une série faite reste cochée un instant avant la suite. */
+async function tapPrimary(page: Page): Promise<void> {
+  const primary = page.getByTestId("primary");
+  await primary.click();
+  if ((await primary.count()) && (await primary.getAttribute("data-checked"))) {
+    await page.clock.runFor(500);
+  }
+}
+
 /** Débordement horizontal et cibles tactiles visibles de moins de 48 px. */
 async function audit(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -254,10 +263,10 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await page.getByTestId("ladder-row").first().click();
       await page.getByRole("button", { name: "Augmenter : Combien ?" }).click();
       await shot("depart-combien", false);
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       await page.getByTestId("essai").waitFor({ timeout: 5000 });
       await shot("depart-essais", false);
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       await page.getByTestId("player").waitFor({ timeout: 5000 });
       await shot("depart-lecteur", false);
       // L'échauffement passé, puis l'essai de souplesse à deux images.
@@ -268,7 +277,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       }
       await shot("depart-essai-souplesse", false);
       await page.getByTestId("palier-tile").last().click();
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       await page.getByTestId("fini").waitFor({ timeout: 5000 });
       await shot("depart-fini", false);
       await go("/");
@@ -436,7 +445,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
         await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       }
       if (text === "Pause") await page.clock.runFor(65_000);
-      else if (text) await primary.click();
+      else if (text) await tapPrimary(page);
       else await page.clock.runFor(1_000);
       await page.waitForTimeout(50);
     }
@@ -631,30 +640,30 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await shot("lecteur-test-2-images", false);
       await page.getByTestId("palier-tile").last().click();
       await shot("lecteur-test-choisi", false);
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       // Test chiffré avec prudence : chrono, puis la valeur à la main.
       await page.getByTestId("chrono-start").waitFor({ timeout: 5000 });
       await shot("lecteur-test-chiffre-caution", false);
       await page.getByTestId("chrono-start").click();
       await shot("lecteur-test-chrono-avant", false);
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       await page.clock.runFor(1_000);
       await shot("lecteur-test-chrono-place", false);
       await page.clock.runFor(41_000);
       await shot("lecteur-test-chrono", false);
       await page.getByTestId("chrono-stop").click();
       await shot("lecteur-test-mesure", false);
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       // Quatre images, « Pas encore », puis une mesure sans chrono.
       await page.getByTestId("none").waitFor({ timeout: 5000 });
       await shot("lecteur-test-4-images", false);
       await page.getByTestId("none").click();
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       await page.getByTestId("releve-value").waitFor({ timeout: 5000 });
       await page.getByTestId("releve-value").fill("2");
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       // Retour au calme, puis l'écran de fin, puis « Terminer » (sans fête).
-      await page.getByTestId("primary").click();
+      await tapPrimary(page);
       await page.getByTestId("bilan-end").waitFor({ timeout: 5000 });
       await shot("lecteur-test-fin", false);
       await page.getByTestId("bilan-done").click();
@@ -696,7 +705,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
         await player.waitFor({ timeout: 5000 });
         await shot(`tours-${view}-debut`, false);
         const primary = page.getByTestId("primary");
-        if ((await primary.textContent())?.trim() === "Démarrer") await primary.click();
+        if ((await primary.textContent())?.trim() === "Démarrer") await tapPrimary(page);
         await page.clock.runFor(12_000);
         await shot(`tours-${view}-travail`, false);
         await page.clock.runFor(22_000);
@@ -847,10 +856,10 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await page.getByTestId("ladder-row").first().click();
     await page.getByRole("button", { name: "Augmenter : Combien ?" }).click();
     await measure(p);
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.getByTestId("essai").waitFor({ timeout: 5000 });
     await measure(p);
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.getByTestId("player").waitFor({ timeout: 5000 });
     await measure(p);
     const pair = page.getByTestId("choices-pair");
@@ -860,7 +869,7 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     }
     await measure(p);
     await page.getByTestId("palier-tile").last().click();
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.getByTestId("fini").waitFor({ timeout: 5000 });
     await measure(p);
     await go("/");
@@ -883,7 +892,7 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
             : "";
           await measure(p);
           if (text === "Démarrer") {
-            await primary.click();
+            await tapPrimary(page);
             await page.clock.runFor(3_000);
             await measure(p);
             continue;
@@ -899,7 +908,7 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
               : "";
           if (/gauche/i.test(sideNow)) await page.clock.runFor(11_000);
           else if (text === "Pause") await page.clock.runFor(65_000);
-          else if (text) await primary.click();
+          else if (text) await tapPrimary(page);
           else await page.clock.runFor(1_000);
           await page.waitForTimeout(50);
         }
@@ -931,29 +940,29 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await measure(p);
     await page.getByTestId("palier-tile").last().click();
     await measure(p);
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.getByTestId("chrono-start").waitFor({ timeout: 5000 });
     await measure(p);
     // La mesure a son propre gabarit (celui du lecteur), comparé entre ses quatre états.
     await page.getByTestId("chrono-start").click();
     await measure("chrono");
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.clock.runFor(1_000);
     await measure("chrono");
     await page.clock.runFor(6_000);
     await measure("chrono");
     await page.getByTestId("chrono-stop").click();
     await measure("chrono");
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.getByTestId("none").waitFor({ timeout: 5000 });
     await measure(p);
     await page.getByTestId("none").click();
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
     await page.getByTestId("releve-value").waitFor({ timeout: 5000 });
     await page.getByTestId("releve-value").fill("2");
     await measure(p);
-    await page.getByTestId("primary").click();
-    await page.getByTestId("primary").click();
+    await tapPrimary(page);
+    await tapPrimary(page);
     await page.getByTestId("bilan-end").waitFor({ timeout: 5000 });
     await measure(p);
   });

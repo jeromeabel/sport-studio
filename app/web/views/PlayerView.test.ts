@@ -137,6 +137,7 @@ async function mountAt(
   const b = o.bundle ?? bundle;
   db = makeDb(crypto.randomUUID());
   appDeps.db = db;
+  appDeps.checkMs = 0;
   appDeps.today = () => o.today ?? "2026-11-23";
   await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
   if (o.journal) await db.journal.bulkPut(o.journal);
@@ -211,6 +212,7 @@ describe("lecteur sans séance en cours", () => {
   test("fin puis retour arrière : le lecteur n'est pas dans l'historique, rien ne redémarre", async () => {
     db = makeDb(crypto.randomUUID());
     appDeps.db = db;
+    appDeps.checkMs = 0;
     appDeps.today = () => "2026-11-23";
     await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
     router = makeRouter(createMemoryHistory());

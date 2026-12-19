@@ -52,6 +52,7 @@ let w: VueWrapper;
 async function open(reperes: Repere[], journal: JournalEntry[] = [], withSeance = true) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
+  appDeps.checkMs = 0;
   appDeps.today = () => TODAY;
   const echauffe = {
     slug: "demo-echauffe",

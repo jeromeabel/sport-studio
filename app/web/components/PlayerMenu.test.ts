@@ -44,6 +44,15 @@ describe("PlayerMenu", () => {
     expect($("menu-close")!.textContent).toContain("Fermer");
   });
 
+  test("dans une phase en tours : « Ajouter un tour »", async () => {
+    const w = await open({ rounds: true });
+    expect($("menu-round")!.textContent!.trim()).toBe("Ajouter un tour");
+    $("menu-round")!.click();
+    await flushPromises();
+    expect(w.emitted("round")).toHaveLength(1);
+    expect(w.props("open")).toBe(false);
+  });
+
   test("la note part à la fermeture, une seule fois, et seulement si elle a changé", async () => {
     const w = await open({ note: "Coude" });
     await write(" Coude bas ");
