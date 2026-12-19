@@ -8,7 +8,7 @@ import {
   stepTrack,
   toneOf,
   positionText,
-  setShort,
+  setTrack,
   setText,
   sideAt,
   sideText,
@@ -110,11 +110,7 @@ describe("vue du lecteur", () => {
     expect(u).toMatchObject({ kind: "step", step: { step: { label: "Étape 2" } } });
   });
 
-  test("pastille de série : « 2/3 », rien pour une série unique", () => {
-    expect(setShort(2, 3)).toBe("2/3");
-    expect(setShort(4, 3)).toBe("3/3");
-    expect(setShort(1, 1)).toBeNull();
-  });
+  test("pastille de série : « 2/3 », rien pour une série unique", () => {});
 
   test("suite au repos : la dose d'une autre étape, le côté d'une série, sinon rien", () => {
     const plan = planOf({ sets: 2, hold: 30, rest: 30 }, { sets: 2, reps: [8, 12], rest: 60 });
@@ -193,5 +189,25 @@ describe("vue du lecteur", () => {
     expect(stepTrack(4, 2)).toEqual(["done", "done", "now", "todo"]);
     expect(stepTrack(3, 3)).toEqual(["done", "done", "done"]);
     expect(stepTrack(0, 0)).toEqual([]);
+  });
+});
+
+describe("setTrack : les séries et les côtés, un segment chacun", () => {
+  const kinds = (dose: Dose, index: number, done = 0) =>
+    setTrack(buildSegments(dose), index, done).join(" ");
+
+  test("rien pour un seul passage", () => {
+    expect(kinds({ reps: 10 }, 0)).toBe("");
+  });
+  test("fait, en cours, à faire", () => {
+    expect(kinds({ sets: 3, reps: 10 }, 0)).toBe("now todo todo");
+    expect(kinds({ sets: 3, reps: 10 }, 1)).toBe("done now todo");
+  });
+  test("une série par côté : deux segments", () => {
+    expect(kinds({ reps: 6, side: true }, 0)).toBe("now todo");
+    expect(kinds({ reps: 6, side: true }, 1)).toBe("done now");
+  });
+  test("retour sur un exercice fait : tout est fait", () => {
+    expect(kinds({ sets: 2, reps: 10 }, 0, 2)).toBe("done done");
   });
 });

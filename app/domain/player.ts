@@ -328,13 +328,19 @@ function enter(plan: PlanStep[], s: PlayerState, at: number): PlayerState {
   return { ...s, timer: seconds === null ? null : { endsAt: at + seconds * 1000 } };
 }
 
+/** Toutes les séries de l'étape sont faites : elle le reste quand on revient dessus. */
+export function isComplete(plan: PlanStep[], s: PlayerState, i: number): boolean {
+  const last = plan[i]?.segments.findLast((g) => g.kind === "work");
+  return last?.kind === "work" && (s.setsDone[i] ?? 0) >= last.set;
+}
+
 /** Termine le segment courant à l'instant `at` et entre dans le suivant. */
 function advance(plan: PlanStep[], s: PlayerState, at: number): PlayerState {
   const segments = plan[s.stepIndex]!.segments;
   const seg = segments[s.segmentIndex]!;
   const setsDone =
     seg.kind === "work" && seg.side !== "G"
-      ? s.setsDone.map((n, i) => (i === s.stepIndex ? seg.set : n))
+      ? s.setsDone.map((n, i) => (i === s.stepIndex ? Math.max(n, seg.set) : n))
       : s.setsDone;
   const last = s.segmentIndex + 1 >= segments.length;
   const next = last
@@ -359,7 +365,9 @@ export function adjustStep(
   if (!cur) return { plan, state: s };
   const segments = segmentsOf(cur.step, dose);
   const nextPlan = plan.map((p, j) => (j === i ? { ...p, dose, adjusted: true, segments } : p));
-  const k = s.setsDone[i] ?? 0;
+  // Séries faites avant l'endroit où l'on est (et non au total : on peut refaire une étape finie).
+  const here = cur.segments.slice(s.segmentIndex).find((g) => g.kind === "work");
+  const k = here?.kind === "work" ? Math.min(s.setsDone[i] ?? 0, here.set - 1) : 0;
   let at = 0;
   if (k > 0) {
     at = segments.findIndex((g) => g.kind === "work" && g.set === k + 1);
@@ -367,7 +375,8 @@ export function adjustStep(
   }
   const pos = at < 0 ? { stepIndex: i + 1, segmentIndex: 0 } : { stepIndex: i, segmentIndex: at };
   const pausedMs = s.pausedAt === null ? s.pausedMs : s.pausedMs + (now - s.pausedAt);
-  const base = { ...s, ...pos, pausedAt: null, pausedMs, endedAt: null };
+  const setsDone = s.setsDone.map((n, j) => (j === i ? k : n));
+  const base = { ...s, ...pos, setsDone, pausedAt: null, pausedMs, endedAt: null };
   return { plan: nextPlan, state: enter(nextPlan, base, now) };
 }
 
@@ -518,10 +527,12 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
     case "previous": {
       if (plan.length === 0) return s;
       const to = s.stepIndex === 0 ? 0 : Math.min(s.stepIndex, plan.length) - 1;
-      // Un test déjà répondu garde sa réponse (état de l'étape comme relevé) : un arrêt ensuite
-      // n'écrit pas « pas fait » à côté d'un relevé resté au journal.
+      // Un exercice entièrement fait le reste. Un test déjà répondu garde sa réponse (état de
+      // l'étape comme relevé) : un arrêt ensuite n'écrit pas « pas fait » à côté d'un relevé resté au journal.
       const clear = (i: number) =>
-        (i === to || i === s.stepIndex) && s.tests?.[plan[i]?.step.id ?? ""] === undefined;
+        (i === to || i === s.stepIndex) &&
+        !isComplete(plan, s, i) &&
+        s.tests?.[plan[i]?.step.id ?? ""] === undefined;
       return enter(
         plan,
         {
@@ -584,7 +595,8 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
         ...(e.reason !== undefined && { reason: e.reason }),
         ...(e.pain !== undefined && { pain: e.pain }),
       };
-      const skipped = s.skipped.map((x, i) => (i === s.stepIndex ? mark : x));
+      const done = isComplete(plan, s, s.stepIndex);
+      const skipped = s.skipped.map((x, i) => (i === s.stepIndex && !done ? mark : x));
       return enter(plan, { ...s, skipped, stepIndex: s.stepIndex + 1, segmentIndex: 0 }, e.now);
     }
   }
@@ -618,10 +630,10 @@ function activeSeconds(s: PlayerState, now: number): number {
   return Math.max(0, Math.round((end - s.startedAt - paused) / 1000));
 }
 
-/** Étape faite : passée à la main jamais ; avant l'étape courante, ou courante avec une série finie. */
+/** Étape faite : passée à la main jamais ; avant l'étape courante, ou avec une série finie. */
 function isStepDone(s: PlayerState, i: number): boolean {
   if (s.skipped[i]) return false;
-  return i < s.stepIndex || (i === s.stepIndex && (s.setsDone[i] ?? 0) > 0);
+  return i < s.stepIndex || (s.setsDone[i] ?? 0) > 0;
 }
 
 /** Une série finie, une étape passée ou notée : il y a quelque chose à garder. */
@@ -634,11 +646,12 @@ export function hasProgress(s: PlayerState): boolean {
   );
 }
 
-/** Étape atteinte : avant la courante, ou courante avec une série finie, passée ou notée. */
+/** Étape atteinte : avant la courante, avec une série finie, ou courante passée ou notée. */
 function isReached(s: PlayerState, i: number): boolean {
   return (
     i < s.stepIndex ||
-    (i === s.stepIndex && ((s.setsDone[i] ?? 0) > 0 || !!s.skipped[i] || !!s.notes?.[i]))
+    (s.setsDone[i] ?? 0) > 0 ||
+    (i === s.stepIndex && (!!s.skipped[i] || !!s.notes?.[i]))
   );
 }
 

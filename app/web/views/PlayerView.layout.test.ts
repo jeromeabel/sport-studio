@@ -154,7 +154,7 @@ describe("PlayerView : disposition", () => {
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
     await openCues();
-    expect(w.findAll("[data-testid=cues] li")).toHaveLength(3);
+    expect(w.findAll("[data-testid=cues] li")).toHaveLength(4);
     checkLayout();
     await openCues(); // refermées
 
@@ -167,8 +167,10 @@ describe("PlayerView : disposition", () => {
     await advance(5 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("TENIR");
     expect(w.get("[data-testid=timer]").text()).toBe("20");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
-    expect(w.get("[data-testid=set-tag]").attributes("aria-label")).toBe("Série 1 sur 2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
+    expect(
+      w.findAll("[data-testid=set-track] [data-state]").map((x) => x.attributes("data-state")),
+    ).toEqual(["now", "todo"]);
     checkLayout();
 
     await advance(20 * SEC);
@@ -288,7 +290,7 @@ describe("PlayerView : disposition", () => {
     await advance(20 * SEC); // série 1 tenue : repos
     await primary().trigger("click"); // Fin du repos : série 2
     await flushPromises();
-    expect(w.get("[data-testid=set-tag]").text()).toBe("2/2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
     await menuButton().trigger("click");
     await flushPromises();
     await vi.waitFor(() =>
@@ -298,7 +300,7 @@ describe("PlayerView : disposition", () => {
     await flushPromises();
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
     expect((await db.session.get("current"))!.state.skipped.every((x) => x === null)).toBe(true);
   });
 
@@ -309,6 +311,34 @@ describe("PlayerView : disposition", () => {
     await w.get("[data-testid=action-back]").trigger("click");
     await flushPromises();
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
+  });
+
+  test("la dose n'est plus sous le nom : elle ouvre les infos ⓘ, en entier", async () => {
+    await mountPlayer();
+    expect(w.find("[data-testid=dose]").exists()).toBe(false);
+    await openCues();
+    expect(w.get("[data-testid=hints] [data-testid=dose]").text()).not.toBe("");
+    expect(w.get("[data-testid=dose]").classes()).not.toContain("truncate");
+  });
+
+  test("retour sur un exercice fait : « Fait », et « Suiv. » ne le dit pas passé", async () => {
+    await mountPlayer();
+    await primary().trigger("click"); // Démarrer
+    await advance(5 * SEC);
+    await advance(20 * SEC);
+    await advance(30 * SEC);
+    await advance(5 * SEC);
+    await advance(20 * SEC); // deux séries tenues
+    for (let i = 0; i < 4 && !where().includes("2 / 2"); i++) await advance(30 * SEC);
+    expect(where()).toBe("Corps · 2 / 2 · Squats");
+    await w.get("[data-testid=action-back]").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=already-done]").text()).toBe("Fait");
+    await w.get("[data-testid=action-skip]").trigger("click");
+    await flushPromises();
+    expect(where()).toBe("Corps · 2 / 2 · Squats");
+    expect(w.text()).not.toContain("Passé");
+    expect((await db.session.get("current"))!.state.skipped[0]).toBeNull();
   });
 
   test("fin au minuteur : entrée écrite sans douleur, séance jetée, accueil", async () => {

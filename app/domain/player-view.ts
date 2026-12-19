@@ -103,9 +103,20 @@ export function setText(set: number, sets: number): string | null {
   return sets < 2 ? null : `Série ${Math.min(set, sets)} sur ${sets}`;
 }
 
-/** La même en pastille : « 2/3 » ; le texte entier reste pour les lecteurs d'écran. */
-export function setShort(set: number, sets: number): string | null {
-  return sets < 2 ? null : `${Math.min(set, sets)}/${sets}`;
+/** Passage (une série, ou un côté d'une série) : fait, en cours ou à faire. */
+export type SetState = "done" | "now" | "todo";
+
+/**
+ * Les passages de l'étape, un segment chacun. `setsDone` : séries déjà finies (retour sur un
+ * exercice fait). Vide pour un seul passage : rien à situer.
+ */
+export function setTrack(segments: Segment[], index: number, setsDone = 0): SetState[] {
+  const works = segments.flatMap((g, i) => (g.kind === "work" ? [{ i, set: g.set }] : []));
+  if (works.length < 2) return [];
+  const current = works.find((w) => w.i >= index)?.i;
+  return works.map((w) =>
+    w.i < index || w.set <= setsDone ? "done" : w.i === current ? "now" : "todo",
+  );
 }
 
 /** En-tête du lecteur : « Corps · 2 / 5 » ; sans titre de phase, « 2 / 5 ». */

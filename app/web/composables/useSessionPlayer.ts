@@ -163,7 +163,8 @@ export function useSessionPlayer(db: SportDb, now: () => number = Date.now) {
     const next =
       e.type === "tick" ? ticked : reducePlayer(row.plan, ticked, { ...e, now: at } as PlayerEvent);
     if (e.type !== "tick") clearSkip();
-    if (e.type === "skip" && next !== ticked) {
+    // Un exercice déjà fait reste fait : pas de « Passé ».
+    if (e.type === "skip" && next !== ticked && next.skipped[ticked.stepIndex]) {
       const i = ticked.stepIndex;
       beforeSkip = { state: ticked, at };
       lastSkip.value = { step: i, label: row.plan[i]?.step.label ?? "" };

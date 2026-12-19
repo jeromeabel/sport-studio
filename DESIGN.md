@@ -319,14 +319,17 @@ Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes
   suivis, entre états d'un même type.
 - **Exercice, haut en papier** (`.plate.player-paper`, à fond perdu) : frise courte et « Phase · n / N » à
   gauche, ⓘ à droite ; image centrée à hauteur fixe, toujours réservée (sans posture, l'icône du type),
-  les consignes ouvertes prennent sa place ; nom sur une ligne, puis le **prévu** (dose) en texte atténué.
-- **Panneau sombre** (`.player-panel`, accent citron) : l'**état en cours** en tête (« Série 1 sur 2 ·
-  Côté gauche », ou « Ensuite : … » entre deux tenus), ••• à droite, libellé en capitales (« PRÊT »,
+  les consignes ouvertes prennent sa place ; nom collé à l'image, vide
+  avant le panneau. Pas de dose sous le nom : elle est en tête des consignes (ⓘ).
+- **Panneau sombre** (`.player-panel`, accent citron) : l'**état en cours** en tête (« Côté gauche ·
+  Série 1 sur 2 », « Ensuite : … » entre deux tenus, « Fait » de retour sur un exercice fini) et, dessous,
+  un segment court par passage (`SetTrack`, série ou côté : coché = fait, contour = en cours, éteint = à faire), ••• à droite, libellé en capitales (« PRÊT »,
   « TENIR », « RÉPÉTITIONS », « EN PAUSE »), chiffre centré (`.player-timer`), barre pleine largeur.
 - **Commandes** : « ‹ Préc. » · rond de 72 px · « Suiv. › », sans légende. Rond plein Play / Pause ; pour
   une série à compter, **coche en contour**. Le toucher la remplit un court instant (`checkMs`), puis
   la série compte et l'écran enchaîne (repos, ou
-  exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé ».
+  exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé » ; un exercice fini
+  le reste quand on y revient, « Refaire » seul l'efface.
 - **Repos** (`.player-rest`) : tout l'écran citron, sans image ni barre ; « Repos », chiffre géant,
   « Ensuite » et la suite en texte ; « +15 s » et « Passer » (le repos). Menu en haut à droite.
 - **Prudence** : bandeau en haut du panneau (une ligne au repos), toujours visible, jamais rogné.

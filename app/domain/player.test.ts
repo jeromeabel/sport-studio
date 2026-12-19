@@ -20,6 +20,7 @@ import {
   type PlanStep,
   type PlayerEvent,
   type PlayerState,
+  adjustStep,
 } from "./player.ts";
 
 const SEC = 1000;
@@ -657,7 +658,7 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     expect(s.pausedAt).toBe(1);
   });
 
-  test("previous : revient à l'étape d'avant, efface passé et séries, garde la note", () => {
+  test("previous : revient à l'étape d'avant, efface « passé », garde une étape faite et sa note", () => {
     const plan = planOf({ sets: 2, reps: 10 }, { reps: 10 }, { reps: 10 }, { reps: 10 });
     let s = run(plan, createPlayer(plan, 0), [
       { type: "primary", now: 1 },
@@ -673,8 +674,54 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     expect(s.skipped[2]).toBeNull();
     s = reducePlayer(plan, s, { type: "previous", now: 7 });
     expect(s.stepIndex).toBe(1);
-    expect(s.setsDone[1]).toBe(0);
+    expect(s.setsDone[1]).toBe(1);
     expect(s.notes?.[1]).toEqual({ note: "n" });
+  });
+
+  describe("revenir sur un exercice fait", () => {
+    const plan = planOf({ sets: 2, reps: 10 }, { reps: 10 }, { reps: 10 });
+    /** Les deux premiers faits, puis deux fois « Préc. » : retour sur le premier. */
+    const back = () =>
+      run(plan, createPlayer(plan, 0), [
+        { type: "primary", now: 1 },
+        { type: "primary", now: 2 },
+        { type: "primary", now: 3 },
+        { type: "previous", now: 4 },
+        { type: "previous", now: 5 },
+      ]);
+
+    test("« Suiv. » le laisse fait, avec toutes ses séries", () => {
+      const s = run(plan, back(), [{ type: "skip", now: 6 }]);
+      expect(s.stepIndex).toBe(1);
+      expect(s.skipped[0]).toBeNull();
+      const entry = toSeanceEntry(plan, s, entryArgs(SEC));
+      expect(entry.steps[0]).toMatchObject({ state: "done", done: { sets: 2 } });
+    });
+
+    test("une série refaite puis « Suiv. » : toujours toutes ses séries", () => {
+      const s = run(plan, back(), [
+        { type: "primary", now: 6 },
+        { type: "skip", now: 7 },
+      ]);
+      expect(toSeanceEntry(plan, s, entryArgs(SEC)).steps[0]).toMatchObject({
+        state: "done",
+        done: { sets: 2 },
+      });
+    });
+
+    test("séance arrêtée là : les exercices faits plus loin restent au journal", () => {
+      const entry = toSeanceEntry(plan, back(), { ...entryArgs(SEC), stopped: true });
+      expect(entry.steps.map((x) => x.state)).toEqual(["done", "done"]);
+    });
+
+    test("ajuster sa dose le reprend au début, sans sauter au suivant", () => {
+      const { state } = adjustStep(plan, back(), { sets: 3, reps: 10 }, 6);
+      expect(state).toMatchObject({ stepIndex: 0, segmentIndex: 0 });
+    });
+
+    test("« Refaire » l'efface : c'est voulu", () => {
+      expect(run(plan, back(), [{ type: "restart", now: 6 }]).setsDone[0]).toBe(0);
+    });
   });
 
   test("previous à l'étape 0 : recommence l'étape 0 ; au bout du plan : dernière étape", () => {

@@ -250,7 +250,7 @@ describe("écran du lecteur", () => {
     expect(w.get("[data-testid=where]").text()).toBe("Corps · 1 / 3");
     expect(w.get("h1[data-testid=name]").text()).toBe("Pompes");
     expect(where()).toBe("Corps · 1 / 3 · Pompes");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("1/3");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 3");
     await skip();
     expect(where()).toBe("Corps · 2 / 3 · Squats");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false);
@@ -506,7 +506,7 @@ describe("passer, note, ajuster", () => {
     expect(once.checked).toBe(true);
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     await click(document.querySelector("[data-testid=adjust-validate]"));
-    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("1/2"));
+    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2"));
     expect((await db.session.get("current"))!.plan[0]!.dose).toMatchObject({ sets: 2 });
     expect(await db.adjustments.count()).toBe(0);
   });
@@ -525,7 +525,7 @@ describe("passer, note, ajuster", () => {
     expect(await db.adjustments.toArray()).toMatchObject([
       { seance: "s", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose: { sets: 2 } },
     ]);
-    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
   });
 
   test("☰ « Les prochaines fois aussi » efface le « Cette fois » du jour (comme l'aperçu)", async () => {

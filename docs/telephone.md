@@ -153,11 +153,12 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
 
 1. Accueil : la carte du jour, puis « Commencer ».
 2. Une étape à la fois. En haut, sur papier : la phase et la position (« Corps · 2 / 5 »), **ⓘ**
-   (consignes et conseils), la posture, le nom et la dose prévue. En bas, le panneau sombre : la
-   série et le côté en cours, le chiffre, puis « ‹ Préc. », le rond (Play / Pause, ou la coche
+   (dose prévue, consignes et conseils), la posture et le nom. En bas, le panneau sombre : la
+   série et le côté en cours avec un segment par passage (coché = fait), le chiffre, puis « ‹ Préc. », le rond (Play / Pause, ou la coche
    à toucher quand une série est faite) et « Suiv. › ». L'écran reste allumé ; son et vibration marquent
    la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible.
-3. **Passer** : « Suiv. › », sans raison. L'exercice est noté « passé ».
+3. **Passer** : « Suiv. › », sans raison. L'exercice est noté « passé », sauf s'il était déjà
+   fini : revenir dessus ne l'efface pas.
 4. **Repos** : tout l'écran change de couleur ; le temps, la suite, « +15 s » et « Passer ».
 5. **Menu •••** : un champ de note pour l'exercice en cours, « Refaire l'exercice », « Toute la
    séance », « Arrêter la séance » (ce qui est fait est gardé), « Ajouter un tour » dans une séance en tours

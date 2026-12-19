@@ -203,7 +203,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   mouvement) : `DESIGN.md`. Jetons dans `app/web/style.css`, contrastes vérifiés par
   `app/web/style.contrast.test.ts`.
 - **Statuts et états** (lot 19e) : `--status-*` et `StatusCard` pour les messages de système (import, saisie, avertissement) ; « fait » reste une inversion, jamais de série ni de badge. Carte du jour arrêtée : un tiret par exercice (lot 20), fin de séance sans bouton « Note », Autre chose en grille de 3, Programme en grille semaines × jours, fiche d'exercice avec silhouette puis une liste.
-- **Écran de séance** (lots 19d, 20) : gabarit fixe à l'exercice (`pnpm captures --sauts --demo` : 0 écart). Haut en papier à fond perdu : frise et « Phase · n / N », ⓘ, image toujours réservée (icône du type sans posture), nom, dose prévue atténuée. Panneau sombre (`--player-panel`) : état en cours (série, côté), •••, chiffre centré à police unique, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, coche en contour pour compter une série, pleine un instant avant la suite) · « Suiv. › » (passe l'exercice), sans légende ; menu (« Ajouter un tour » dans une phase à tours : en plus, jamais compté dans le prévu ; « Refaire », « Ajuster la dose » avec le réglage). Repos = autre écran, tout citron, sans image : « +15 s » et « Passer ». `caution` : bandeau en haut du panneau, jamais rogné, visible aussi au repos. Wake Lock, vibration + bip.
+- **Écran de séance** (lots 19d, 20) : gabarit fixe à l'exercice (`pnpm captures --sauts --demo` : 0 écart). Haut en papier à fond perdu : frise et « Phase · n / N », ⓘ, image toujours réservée (icône du type sans posture), nom collé à l'image (dose en tête de ⓘ). Panneau sombre (`--player-panel`) : état en cours (série, côté), •••, chiffre centré à police unique, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, coche en contour pour compter une série, pleine un instant avant la suite) · « Suiv. › » (passe l'exercice), sans légende ; menu (« Ajouter un tour » dans une phase à tours : en plus, jamais compté dans le prévu ; « Refaire », « Ajuster la dose » avec le réglage). Repos = autre écran, tout citron, sans image : « +15 s » et « Passer ». `caution` : bandeau en haut du panneau, jamais rogné, visible aussi au repos. Wake Lock, vibration + bip.
 - **Fiche séance** (lot 14b) : couverture sur plaque papier avec contrôles ronds de 48 px (retour,
   « Imprimer » cette seule séance, « Favori »), titre, tuiles durée / exercices / matériel, bouton
   plein « Commencer » collant (la séance part d'ici) ; « Fait » en contour pour une pause ou
@@ -241,7 +241,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
   semaine qui glisse, avec « Revenir » ; bilan de départ non fini = sa carte remplace celle du jour, la
   séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
-  du lecteur sans Son ni Vibration, avec le champ de note dedans, série en « 2 / 2 » ; `StatusCard` pastel ;
+  du lecteur sans Son ni Vibration, avec le champ de note dedans, un segment par passage sous « Série 1 sur 2 » (`SetTrack`), exercice fini gardé quand on y revient ; `StatusCard` pastel ;
   niveaux d'un test en lignes (`LevelRow`), barre de niveaux sur les cartes de Mes tests ; images
   d'un exercice ensemble ; fin « Bravo » sans compte des jours tenus ;
   carte faite avec confettis au bord ; Progrès = deux tuiles (Programme, Tests) puis le mois, sans cap

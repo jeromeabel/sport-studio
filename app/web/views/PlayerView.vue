@@ -15,6 +15,7 @@ import {
   currentSegment,
   exerciseAt,
   isAtEnd,
+  isComplete,
   stepGroups,
   stepName,
   type PlayerState,
@@ -31,7 +32,7 @@ import {
   repsView,
   ringFraction,
   segmentLabel,
-  setShort,
+  setTrack,
   setText,
   sideAt,
   sideText,
@@ -56,6 +57,7 @@ import PlayerMenu from "@/components/PlayerMenu.vue";
 import PlayerNotes from "@/components/PlayerNotes.vue";
 import RoundList from "@/components/RoundList.vue";
 import SkipBanner from "@/components/SkipBanner.vue";
+import SetTrack from "@/components/SetTrack.vue";
 import TimerBar from "@/components/TimerBar.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { usePostureUrl } from "../composables/usePostureUrl";
@@ -164,13 +166,33 @@ const reps = computed(() =>
     : null,
 );
 const resting = computed(() => seg.value?.kind === "rest");
-/** Pastille « 1/2 » au-dessus du minuteur ; rien pour une seule série ni au repos (« Ensuite » le dit). */
-const setTag = computed(() => {
+/** Retour sur un exercice déjà fait, avant d'en refaire une série. */
+const alreadyDone = computed(() => {
+  const s = state.value;
+  return (
+    !!s &&
+    isComplete(plan.value, s, s.stepIndex) &&
+    !item.value?.segments.slice(0, s.segmentIndex).some((g) => g.kind === "work")
+  );
+});
+/** « Série 1 sur 2 » ; rien pour une seule série ni entre deux (« Ensuite » le dit). */
+const setLine = computed(() => {
   const s = state.value;
   const sets = item.value?.segments.find((g) => g.kind === "work")?.sets ?? 1;
   if (!s || resting.value) return null;
-  const k = seg.value?.kind === "work" ? seg.value.set : (s.setsDone[s.stepIndex] ?? 0) + 1;
-  return { text: setText(k, sets), short: setShort(k, sets) };
+  return setText(
+    seg.value?.kind === "work" ? seg.value.set : (s.setsDone[s.stepIndex] ?? 0) + 1,
+    sets,
+  );
+});
+const sets = computed(() => {
+  const s = state.value;
+  if (!s || !item.value) return [];
+  return setTrack(
+    item.value.segments,
+    s.segmentIndex,
+    alreadyDone.value ? s.setsDone[s.stepIndex] : 0,
+  );
 });
 const next = computed(() => (state.value ? upcoming(plan.value, state.value) : null));
 /** Ce que la série suivante demande : l'exercice en cours, ou l'étape suivante. */
@@ -196,7 +218,7 @@ const nextInRound = computed(() => {
 });
 /** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
 const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
-const cues = computed(() => shown.value?.exo?.cues.slice(0, 3) ?? []);
+const cues = computed(() => shown.value?.exo?.cues ?? []);
 /** Réglage : « Ajuster la dose » au menu. */
 const adjustPref = useAdjustPref();
 const conseilPrefs = useConseilPrefs();
@@ -912,6 +934,17 @@ onMounted(async () => {
               class="flex size-full flex-col gap-2 overflow-y-auto rounded-lg bg-surface-2 p-3"
               data-testid="hints"
             >
+              <p
+                class="text-lg font-semibold first-letter:uppercase empty:hidden"
+                data-testid="dose"
+              >
+                <DoseText
+                  :detail="item?.step.detail"
+                  :dose="item?.dose"
+                  :base="item?.step.dose"
+                  :adjusted="item?.adjusted ?? false"
+                />
+              </p>
               <ul
                 v-if="cues.length"
                 class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
@@ -937,7 +970,7 @@ onMounted(async () => {
                 v-if="postureUrl"
                 :src="postureUrl"
                 :alt="posture?.label ?? ''"
-                class="size-full object-contain"
+                class="size-full object-contain object-bottom"
               />
               <component
                 :is="plateIcon"
@@ -949,7 +982,7 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- Le prévu : nom et dose, sur le papier. L'état en cours est dans le panneau. -->
+          <!-- Le nom, collé à son image ; la dose est dans les infos (ⓘ), l'état en cours dans le panneau. -->
           <div class="flex shrink-0 flex-col items-center gap-1 text-center" data-stable="info">
             <h1
               class="w-full truncate text-2xl leading-tight font-bold"
@@ -958,17 +991,6 @@ onMounted(async () => {
             >
               {{ shown ? stepName(shown) : "" }}
             </h1>
-            <p
-              class="min-h-7 max-w-full truncate text-lg text-muted-foreground first-letter:uppercase"
-              data-testid="dose"
-            >
-              <DoseText
-                :detail="item?.step.detail"
-                :dose="item?.dose"
-                :base="item?.step.dose"
-                :adjusted="item?.adjusted ?? false"
-              />
-            </p>
           </div>
         </main>
 
@@ -999,12 +1021,12 @@ onMounted(async () => {
             <div class="flex flex-col px-4 pt-1">
               <!-- L'état en cours : série et côté, ou la suite entre deux tenus. -->
               <div
-                class="relative flex h-12 items-center justify-center px-11"
+                class="relative flex h-12 flex-col items-center justify-center gap-1 px-11"
                 data-stable="pastilles"
               >
                 <p
                   v-if="next"
-                  class="min-w-0 truncate text-lg font-semibold"
+                  class="max-w-full truncate text-lg leading-6 font-semibold"
                   data-testid="upcoming"
                 >
                   Ensuite :
@@ -1012,25 +1034,23 @@ onMounted(async () => {
                   <template v-else>{{ next.step.step.label }}</template>
                 </p>
                 <p
-                  v-else
-                  class="flex min-w-0 items-center gap-2 truncate text-lg font-semibold tabular-nums"
+                  v-else-if="alreadyDone || side || setLine || nextInRound"
+                  class="max-w-full truncate text-lg leading-6 font-semibold tabular-nums"
                 >
+                  <span v-if="alreadyDone" data-testid="already-done">Fait</span>
+                  <template v-else-if="side || setLine">
+                    <span v-if="side" data-testid="side">{{ side.now }}</span>
+                    <template v-if="side && setLine"> · </template>
+                    <span v-if="setLine" data-testid="set-tag">{{ setLine }}</span>
+                  </template>
                   <span
-                    v-if="setTag?.short"
-                    role="img"
-                    :aria-label="setTag.text ?? undefined"
-                    class="rounded-full border-2 border-current px-3 leading-7"
-                    data-testid="set-tag"
-                    >{{ setTag.short }}</span
-                  >
-                  <span v-if="side" data-testid="side">{{ side.now }}</span>
-                  <span
-                    v-else-if="nextInRound"
-                    class="truncate font-normal text-player-panel-muted-foreground"
+                    v-else
+                    class="font-normal text-player-panel-muted-foreground"
                     data-testid="next-in-round"
                     >Ensuite : {{ nextInRound }}</span
                   >
                 </p>
+                <SetTrack v-if="sets.length" :states="sets" />
                 <Button
                   variant="ghost"
                   class="absolute top-0 -right-2 size-12 p-0 hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
