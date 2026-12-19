@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { ChevronLeft, NotebookPen } from "@lucide/vue";
 import { dayMonth } from "../../domain/home";
 import type { ReleveEntry } from "../../domain/journal";
-import { isOldMeasure, isValidValue, repereQuestion, type RepereView } from "../../domain/reperes";
+import { isOldMeasure, isValidValue, type RepereView } from "../../domain/reperes";
 import RepereInput from "./RepereInput.vue";
-import SheetActions from "@/components/SheetActions.vue";
-import SheetHandle from "@/components/SheetHandle.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * Noter un test (lot 17) : la question, le résultat, « Date » (jamais dans le futur), un mot.
+ * Noter un test (lots 17, 20), en plein écran : la question, le résultat, « Date » (jamais dans le futur), un mot.
  * `editing` : le résultat qu'on corrige ou efface. La première valeur proposée est la dernière.
  */
 const open = defineModel<boolean>("open", { required: true });
@@ -42,9 +41,6 @@ watch(
   { immediate: true },
 );
 
-const illustrated = computed(
-  () => repere.value.kind === "palier" && !!repere.value.images?.some((i) => i),
-);
 const dateOk = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(date.value) && date.value <= props.today);
 /** Un poids à zéro serait une faute de frappe. */
 const valid = computed(
@@ -79,71 +75,107 @@ function remove(): void {
   <Dialog v-model:open="open">
     <DialogContent
       data-testid="releve-sheet"
-      class="top-auto bottom-0 left-0 max-h-dvh max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
+      class="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-background p-0 sm:max-w-none"
     >
-      <SheetHandle />
-      <DialogTitle>{{ repereQuestion(repere) }}</DialogTitle>
-      <DialogDescription class="sr-only">Note ce que tu as fait, sans forcer.</DialogDescription>
-      <div class="-mt-2 flex items-center justify-between gap-3">
-        <label for="releve-date" class="text-base">Date</label>
-        <input
-          id="releve-date"
-          v-model="date"
-          type="date"
-          :max="today"
-          data-testid="releve-date"
-          class="min-h-12 rounded-xl border border-border bg-background px-3 text-base"
-        />
-      </div>
-      <p v-if="replaced" data-testid="releve-replaces" class="-mt-2 text-sm text-muted-foreground">
-        Remplace le résultat du {{ dayMonth(replaced.date) }}.
-      </p>
+      <header class="mx-auto flex w-full max-w-xl shrink-0 items-center gap-3 px-4 pt-3">
+        <Button
+          type="button"
+          variant="ghost"
+          class="size-12 shrink-0 rounded-full bg-surface"
+          aria-label="Retour sans enregistrer"
+          data-testid="releve-close"
+          @click="open = false"
+        >
+          <ChevronLeft class="size-6" aria-hidden="true" />
+        </Button>
+        <DialogTitle class="min-w-0 flex-1 text-xl leading-tight font-bold text-balance">{{
+          repere.label
+        }}</DialogTitle>
+        <Button
+          type="button"
+          variant="outline"
+          class="size-12 shrink-0 rounded-full"
+          aria-label="Ajouter une note"
+          :aria-expanded="noteOpen"
+          @click="noteOpen = true"
+        >
+          <NotebookPen class="size-5" aria-hidden="true" />
+        </Button>
+      </header>
 
-      <!-- Grille illustrée : sa dernière rangée passe au-dessus de la barre collée (hauteur de la barre). -->
-      <div :class="illustrated && 'pb-[4.5rem]'" @keydown.enter="onEnter">
-        <RepereInput v-model="value" :repere="repere" />
-      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <div class="mx-auto flex max-w-xl flex-col gap-4 px-4 pt-4 pb-4">
+          <div class="flex flex-col gap-1">
+            <DialogDescription v-if="!repere.question" class="sr-only"
+              >Résultat du test</DialogDescription
+            >
+            <DialogDescription
+              v-else
+              data-testid="releve-question"
+              class="text-lg text-balance text-foreground"
+              >{{ repere.question }}</DialogDescription
+            >
+            <p
+              v-if="view.last && !editing"
+              data-testid="releve-last"
+              class="text-base text-muted-foreground"
+            >
+              Dernière fois : {{ view.last.text }}, {{ dayMonth(view.last.date) }}
+            </p>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <label for="releve-date" class="text-base">Date</label>
+            <input
+              id="releve-date"
+              v-model="date"
+              type="date"
+              :max="today"
+              data-testid="releve-date"
+              class="min-h-12 rounded-xl border border-border bg-background px-3 text-base"
+            />
+          </div>
+          <p v-if="replaced" data-testid="releve-replaces" class="text-sm text-muted-foreground">
+            Remplace le résultat du {{ dayMonth(replaced.date) }}.
+          </p>
 
-      <label v-if="noteOpen" class="flex flex-col gap-1">
-        <span class="text-base">Un mot (facultatif)</span>
-        <textarea
-          v-model="note"
-          rows="2"
-          class="rounded-lg border border-border bg-background p-2 text-base"
-        />
-      </label>
-      <button
-        v-else
-        type="button"
-        class="min-h-12 self-start text-base underline"
-        @click="noteOpen = true"
-      >
-        Ajouter une note
-      </button>
+          <label v-if="noteOpen" class="flex flex-col gap-1">
+            <span class="text-base">Note</span>
+            <textarea
+              v-model="note"
+              rows="2"
+              class="rounded-lg border border-border bg-background p-2 text-base"
+            />
+          </label>
 
-      <Button
-        v-if="editing"
-        type="button"
-        variant="ghost"
-        size="xl"
-        class="self-start"
-        data-testid="releve-remove"
-        @click="remove"
-        >Effacer</Button
-      >
-      <div class="sticky bottom-0 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4">
-        <SheetActions @cancel="open = false">
+          <div @keydown.enter="onEnter">
+            <RepereInput v-model="value" :repere="repere" />
+          </div>
+
           <Button
+            v-if="editing"
             type="button"
-            size="primary-action"
-            class="w-auto min-w-0 flex-1"
-            :disabled="!valid"
-            data-stable="bouton"
-            @click="save"
-            >Enregistrer</Button
+            variant="ghost"
+            size="xl"
+            class="self-start"
+            data-testid="releve-remove"
+            @click="remove"
+            >Effacer</Button
           >
-        </SheetActions>
+        </div>
       </div>
+
+      <footer
+        class="mx-auto w-full max-w-xl shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        <Button
+          type="button"
+          size="primary-action"
+          :disabled="!valid"
+          data-stable="bouton"
+          @click="save"
+          >Enregistrer</Button
+        >
+      </footer>
     </DialogContent>
   </Dialog>
 </template>

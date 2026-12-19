@@ -13,8 +13,8 @@ import { useCelebrationStore } from "../stores/celebration";
 
 /**
  * Fin de séance (lot 15) : la couverture de la séance sur papier, des taches d'aquarelle en confettis
- * autour, une phrase de valeur et deux faits au plus, sans bouton de note (elle se prend sur la carte). Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série, de
- * badge ni de comparaison.
+ * autour, « Bravo » et « Fermer ». Une citation un jour sur deux ; deux faits seulement pour un palier
+ * atteint. Posé par-dessus l'accueil : un tap et on y est déjà. Jamais de série ni de badge.
  */
 const store = useAppStore();
 const celebration = useCelebrationStore();
@@ -149,21 +149,25 @@ const open = computed({
           ref="figure"
           :src="cover"
           alt=""
-          class="celebrate-cover relative -top-3 max-h-[60%] w-auto max-w-[80%]"
+          class="celebrate-cover relative max-h-[88%] w-auto max-w-full object-contain"
         />
       </div>
       <div class="celebrate-text flex w-full shrink-0 flex-col items-center gap-1 pt-4">
-        <!-- Citation : bloc à part, contour crème fin ; un mot simple reste un titre. -->
+        <DialogTitle class="text-4xl leading-tight font-bold">{{ view.phrase }}</DialogTitle>
+        <!-- Séance : son nom n'est dit qu'au lecteur d'écran, on vient de la faire. -->
+        <DialogDescription :class="view.facts.length ? 'text-lg text-foreground' : 'sr-only'">{{
+          view.title
+        }}</DialogDescription>
         <blockquote
-          v-if="view.author"
+          v-if="view.quote"
           data-testid="celebration-quote"
-          class="celebrate-quote flex flex-col items-center gap-0.5 px-4 py-2"
+          class="max-w-xs text-base text-balance"
         >
-          <DialogTitle class="text-xl leading-tight font-bold">{{ view.phrase }}</DialogTitle>
-          <cite data-testid="celebration-author" class="text-sm not-italic">{{ view.author }}</cite>
+          {{ view.quote.text }}
+          <cite data-testid="celebration-author" class="block text-sm not-italic">{{
+            view.quote.author
+          }}</cite>
         </blockquote>
-        <DialogTitle v-else class="text-3xl leading-tight font-bold">{{ view.phrase }}</DialogTitle>
-        <DialogDescription class="text-lg text-foreground">{{ view.title }}</DialogDescription>
         <p
           v-for="f in view.facts.slice(0, 2)"
           :key="f"
@@ -174,7 +178,13 @@ const open = computed({
         </p>
       </div>
       <div class="mt-6 flex w-full max-w-sm shrink-0 flex-col gap-2">
-        <Button size="primary-action" data-testid="celebration-close" @click="celebration.clear()">
+        <!-- Encre sur papier : le calme de l'affiche, sans l'accent. -->
+        <Button
+          size="primary-action"
+          class="bg-[var(--plate-foreground)] text-[var(--plate)] hover:bg-[var(--plate-foreground)]"
+          data-testid="celebration-close"
+          @click="celebration.clear()"
+        >
           Fermer
         </Button>
       </div>

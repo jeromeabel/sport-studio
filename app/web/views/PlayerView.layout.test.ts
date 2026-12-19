@@ -166,7 +166,8 @@ describe("PlayerView : disposition", () => {
     await advance(5 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("TENIR");
     expect(w.get("[data-testid=timer]").text()).toBe("20");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
+    expect(w.get("[data-testid=set-tag]").attributes("aria-label")).toBe("Série 1 sur 2");
     checkLayout();
 
     await advance(20 * SEC);
@@ -174,11 +175,11 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=timer]").text()).toBe("30");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Ensuite");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Gainage");
-    expect(w.get("[data-testid=upcoming]").text()).toContain("Série 2 sur 2");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false); // la carte le dit déjà
     expect(primary().text()).toBe("Passer");
     expect(primary().attributes("aria-label")).toBe("Passer le repos");
-    expect(w.get("[data-testid=upcoming-dose]").text()).toBe("Série 2 sur 2 · 20 s");
+    // Même exercice : on sait déjà quoi faire, ni série ni dose (lot 20).
+    expect(w.find("[data-testid=upcoming-dose]").exists()).toBe(false);
     // Plus de « Pause » en texte : le rond est la seule action principale (lot 19d).
     expect(w.find("[data-testid=action-pause]").exists()).toBe(false);
     checkLayout();
@@ -243,7 +244,6 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click");
     await flushPromises();
     expect(w.get("[data-testid=label]").text()).toBe("Repos");
-    expect(w.get("[data-testid=upcoming]").text()).toContain("Série 2 sur 2");
     expect(w.find("[data-testid=undo]").exists()).toBe(false);
     expect(w.find("[data-testid=caution]").exists()).toBe(true);
     checkLayout();
@@ -287,7 +287,7 @@ describe("PlayerView : disposition", () => {
     await advance(20 * SEC); // série 1 tenue : repos
     await primary().trigger("click"); // Fin du repos : série 2
     await flushPromises();
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("2/2");
     await menuButton().trigger("click");
     await flushPromises();
     await vi.waitFor(() =>
@@ -297,7 +297,7 @@ describe("PlayerView : disposition", () => {
     await flushPromises();
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
     expect((await db.session.get("current"))!.state.skipped.every((x) => x === null)).toBe(true);
   });
 
@@ -381,7 +381,7 @@ describe("PlayerView : disposition", () => {
     const party = () => document.querySelector<HTMLElement>("[data-testid=celebration]");
     await vi.waitFor(() => expect(party()).not.toBeNull());
     expect(party()!.textContent).toContain("Essai");
-    expect(party()!.textContent).toContain("1 exercice");
+    expect(party()!.textContent).toContain("Bravo");
     document.querySelector<HTMLElement>("[data-testid=celebration-close]")!.click();
     await vi.waitFor(() => expect(party()).toBeNull());
   });

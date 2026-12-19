@@ -144,7 +144,9 @@ describe("niveau courant (lot 18)", () => {
     expect(p.find('[data-testid="test-declared"]').exists()).toBe(false);
     const l = w.get('[data-testid="test-lacets"]');
     expect(l.get('[data-testid="test-declared"]').text()).toBe("déclaré");
-    expect(l.get('[data-testid="test-declared"]').classes()).toContain("text-muted-foreground");
+    // Déclaré se lit à côté du résultat, sans répéter le niveau.
+    expect(l.get('[data-testid="test-last"]').text()).toContain("déclaré");
+    expect(l.find('[data-testid="test-level"]').exists()).toBe(false);
   });
 
   test("niveau différent du dernier résultat (ancienne mesure plus récente) : « Niveau » reste", async () => {
@@ -162,6 +164,20 @@ describe("niveau courant (lot 18)", () => {
     ]);
     const p = w.get('[data-testid="test-pompes"]');
     expect(p.get('[data-testid="test-level"]').text()).toContain("12 fois");
+  });
+
+  test("niveaux : une barre, les atteints pleins ; pas de barre pour un nombre", async () => {
+    await open(TestsView, "/suivi/tests", [
+      releve(pompes, "2026-11-25", 12),
+      releve(lacets, "2026-11-26", 1),
+    ]);
+    const l = w.get('[data-testid="test-lacets"]');
+    const steps = l.findAll("[data-reached]").map((s) => s.attributes("data-reached"));
+    expect(steps).toEqual(lacets.paliers.map((_, i) => String(i === 0)));
+    expect(l.get('[data-testid="test-levels"]').attributes("aria-label")).toBe(
+      `Niveau 1 sur ${lacets.paliers.length}`,
+    );
+    expect(w.find('[data-testid="test-pompes"] [data-testid="test-levels"]').exists()).toBe(false);
   });
 
   test("sans relevé : aucun niveau", async () => {

@@ -6,36 +6,42 @@ import type { Level } from "../../domain/depart";
 import { imageOf, isOldMeasure, type RepereView } from "../../domain/reperes";
 import ExoThumb from "./ExoThumb.vue";
 
-/** Une ligne de Mes tests : vignette, nom, dernier résultat et sa date ; toucher ouvre la fiche. */
+/**
+ * Une carte de Mes tests (lot 20) : image, nom, dernier résultat, barre des niveaux ; toucher ouvre
+ * la fiche. La barre ne montre que les niveaux atteints : un déclaré ne l'est pas.
+ */
 const props = defineProps<{ view: RepereView; level?: Level }>();
 
-/** Image du dernier résultat, sinon la première du test ; rien si le test n'en a pas. */
 /** « Niveau » seulement s'il dit autre chose que la ligne du dernier résultat. */
-const showLevel = computed(
-  () => !!props.level && (props.level.declared || props.level.text !== props.view.last?.text),
-);
+const showLevel = computed(() => !!props.level && props.level.text !== props.view.last?.text);
 
+/** Image du dernier résultat, sinon la première du test ; rien si le test n'en a pas. */
 const image = computed(() => {
   const { repere, last } = props.view;
   const own = last && !isOldMeasure(repere, last) ? imageOf(repere, last.value) : null;
   return own ?? repere.images?.find((i) => i) ?? undefined;
 });
+
+const levelCount = computed(() =>
+  props.view.repere.kind === "palier" ? props.view.repere.paliers.length : 0,
+);
 </script>
 
 <template>
   <RouterLink
     :to="{ name: 'test', params: { slug: view.repere.slug } }"
     :data-testid="`test-${view.repere.slug}`"
-    class="hover-tint flex min-h-14 items-center gap-3 rounded-2xl py-2"
+    class="hover-tint flex min-h-20 items-center gap-3 rounded-2xl bg-surface p-3"
   >
-    <ExoThumb v-if="image" :image="image" small />
+    <ExoThumb v-if="image" :image="image" />
     <div class="min-w-0 flex-1">
       <p class="text-lg leading-tight font-semibold">{{ view.repere.label }}</p>
       <p data-testid="test-last" class="text-sm text-muted-foreground">
         <template v-if="view.last"
           >{{ view.last.text }} · {{ dayMonth(view.last.date)
-          }}<template v-if="isOldMeasure(view.repere, view.last)">
-            (ancienne mesure)</template
+          }}<template v-if="isOldMeasure(view.repere, view.last)"> (ancienne mesure)</template
+          ><template v-if="level?.declared && !showLevel">
+            · <span data-testid="test-declared">déclaré</span></template
           ></template
         >
         <template v-else>Pas encore fait</template>
@@ -47,6 +53,21 @@ const image = computed(() => {
           <span data-testid="test-declared" class="text-muted-foreground">déclaré</span></template
         >
       </p>
+      <div
+        v-if="levelCount"
+        role="img"
+        :aria-label="`Niveau ${view.reached} sur ${levelCount}`"
+        data-testid="test-levels"
+        class="mt-2 flex gap-1"
+      >
+        <span
+          v-for="i in levelCount"
+          :key="i"
+          :data-reached="i <= view.reached"
+          class="h-1.5 flex-1 rounded-full"
+          :class="i <= view.reached ? 'bg-foreground' : 'bg-foreground/20'"
+        />
+      </div>
     </div>
     <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
   </RouterLink>

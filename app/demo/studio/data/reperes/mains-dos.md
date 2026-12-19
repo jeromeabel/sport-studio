@@ -1,6 +1,6 @@
 ---
 label: Mains jointes dans le dos
-question: Les doigts se touchent-ils dans le dos ?
+question: "Une main par-dessus l'épaule, l'autre par en bas. Tes doigts se touchent-ils ?"
 kind: palier
 part: souplesse
 depart: true

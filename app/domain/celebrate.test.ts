@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { celebratePhrase, celebrationOf } from "./celebrate.ts";
+import { celebrateQuote, celebrationOf } from "./celebrate.ts";
 import type { SeanceEntry } from "./journal.ts";
 import { bundleFixture } from "../test/fixtures/bundle.ts";
 
@@ -19,34 +19,18 @@ const entry: SeanceEntry = {
 const at = { bundle: bundleFixture, entries: [entry], id: "e1", today: "2026-11-23" };
 
 describe("celebrate", () => {
-  test("phrase stable dans la journée, autre le lendemain", () => {
-    expect(celebratePhrase("2026-11-23")).toEqual(celebratePhrase("2026-11-23"));
-    expect(celebratePhrase("2026-11-23")).not.toEqual(celebratePhrase("2026-11-24"));
+  test("citation stable dans la journée, un jour sur deux, chacune à son tour", () => {
+    const days = Array.from({ length: 10 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+    expect(celebrateQuote("2026-11-23")).toEqual(celebrateQuote("2026-11-23"));
+    const quotes = days.map(celebrateQuote).filter((q) => q !== null);
+    expect(quotes).toHaveLength(5);
+    expect(new Set(quotes.map((q) => q.author)).size).toBe(5);
   });
 
-  test("une citation garde son auteur jusqu'à l'écran", () => {
-    const days = Array.from({ length: 12 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
-    const quoted = days.find((d) => celebratePhrase(d).author !== undefined)!;
-    const c = celebrationOf({ ...at, entries: [{ ...entry, date: quoted }] })!;
-    expect(c.author).toBe(celebratePhrase(quoted).author);
-    expect(days.some((d) => celebratePhrase(d).author === undefined)).toBe(true);
-  });
-
-  test("durée, exercices faits (les passés ne comptent pas), jours tenus", () => {
+  test("une séance finie : « Bravo », sans chiffre à lire", () => {
     const c = celebrationOf(at)!;
-    expect(c.facts[0]).toBe("42 min · 2 exercices");
-    expect(c.facts.at(-1)).toBe("1 jour tenu sur 2 prévus cette semaine");
-  });
-
-  test("seul un jour non prévu tenu : « Et 1 jour en plus »", () => {
-    const off = { ...entry, id: "e2", date: "2026-11-26" };
-    const c = celebrationOf({ ...at, entries: [off], id: "e2", today: "2026-11-26" })!;
-    expect(c.facts.at(-1)).toBe("Et 1 jour en plus");
-  });
-
-  test("déclarée : pas de durée inventée", () => {
-    const declared = { ...entry, status: "declared", steps: [] } as SeanceEntry;
-    expect(celebrationOf({ ...at, entries: [declared] })!.facts.join()).not.toContain("min");
+    expect(c.phrase).toBe("Bravo");
+    expect(c.facts).toEqual([]);
   });
 
   test("entrée introuvable (annulée) : rien à montrer", () => {

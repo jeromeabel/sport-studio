@@ -24,6 +24,8 @@ export type CardSubject =
       daily?: boolean;
       minutes?: number;
       exercises: number;
+      /** Bilan : nombre de tests (échauffement non compté) ; absent pour une autre séance. */
+      tests?: number;
       kit: string;
     }
   | { kind: "activity"; activity?: Activity; label: string };
@@ -113,6 +115,7 @@ export function dayCard(a: {
       adjustments: a.adjustments,
       today: a.date,
     });
+    const tests = steps.filter((p) => p.step.repere !== undefined).length;
     return {
       kind: "seance",
       slug,
@@ -121,6 +124,7 @@ export function dayCard(a: {
       ...(seance?.daily && { daily: true }),
       ...(seance?.minutes !== undefined && { minutes: seance.minutes }),
       exercises: steps.length,
+      ...(tests > 0 && { tests }),
       kit: formatKit(planEquipment(steps), planPlace(steps)),
     };
   };
@@ -370,7 +374,10 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       return join([
         !short && mode === "past" && "Pas notée",
         !short && duration(card),
-        !short && s.kind === "seance" && s.exercises > 0 && plural(s.exercises, "exercice"),
+        s.kind === "seance" &&
+          (s.tests
+            ? plural(s.tests, "test")
+            : !short && s.exercises > 0 && plural(s.exercises, "exercice")),
         s.kind === "seance" ? s.kit : formatKit(s.activity ? ACTIVITY_EQUIPMENT[s.activity] : []),
         !short && card.replaces !== undefined && `remplace ${card.replaces.title}`,
       ]);

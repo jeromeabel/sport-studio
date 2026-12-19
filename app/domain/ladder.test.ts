@@ -4,16 +4,16 @@ import { visibleSteps, type LadderRow } from "./ladder";
 const step = (index: number): LadderRow => ({ kind: "step", index });
 
 describe("visibleSteps", () => {
-  it("six versions ou moins : tout, du plus dur au plus simple", () => {
-    expect(visibleSteps(6, 0)).toEqual([5, 4, 3, 2, 1, 0].map(step));
+  it("six versions ou moins : tout, du plus simple au plus dur", () => {
+    expect(visibleSteps(6, 0)).toEqual([0, 1, 2, 3, 4, 5].map(step));
     expect(visibleSteps(1, null)).toEqual([step(0)]);
   });
 
   it("dix versions : un trou d'une version est montré, deux sont repliés", () => {
     expect(visibleSteps(10, 5)).toEqual([
-      ...[9, 8, 7, 6, 5, 4, 3].map(step),
-      { kind: "fold", from: 1, to: 2 },
       step(0),
+      { kind: "fold", from: 1, to: 2 },
+      ...[3, 4, 5, 6, 7, 8, 9].map(step),
     ]);
   });
 
@@ -23,9 +23,9 @@ describe("visibleSteps", () => {
 
   it("version courante au bout : l'autre bout reste visible, le milieu se replie", () => {
     expect(visibleSteps(10, 0)).toEqual([
-      step(9),
+      ...[0, 1, 2].map(step),
       { kind: "fold", from: 3, to: 8 },
-      ...[2, 1, 0].map(step),
+      step(9),
     ]);
   });
 });

@@ -47,7 +47,12 @@ describe("ExerciceView", () => {
   test("nom, type et zones, repères, dose de départ ; retour vers « Séances »", async () => {
     const w = await mountAt("pompe");
     expect(w.get("h1").text()).toBe("Pompe");
-    expect(w.get("[data-testid=sub]").text()).toBe("Renfo · haut du corps");
+    expect(w.findAll("[data-testid=exo-chips] li").map((c) => c.text())).toEqual([
+      "Renfo",
+      "haut du corps",
+    ]);
+    expect(w.get("[data-testid=cues] h2").text()).toBe("Comment faire");
+    expect(w.get("[data-testid=exo-dose]").text()).toContain("Pour commencer");
     expect(w.get("[data-testid=cues]").text()).toContain("Corps gainé");
     expect(w.get("[data-testid=exo-dose]").text()).toContain("2 × 5 rép.");
     expect(w.get("[data-testid=back]").text()).toBe("Séances");
@@ -77,10 +82,26 @@ describe("ExerciceView", () => {
     expect(w.get("[data-testid=exo-muscles]").text()).not.toContain("En aide");
     expect(w.findAll("[data-joint]").map((j) => j.text())).toEqual(["épaules", "coudes"]);
     const html = w.html();
-    expect(html.indexOf("exo-muscles")).toBeLessThan(html.indexOf("exo-dose"));
+    expect(html.indexOf("exo-dose")).toBeLessThan(html.indexOf("exo-muscles"));
     const sans = await mountAt("etirement");
     expect(sans.find("[data-testid=exo-muscles]").exists()).toBe(false);
     expect(sans.find("[data-testid=exo-joints]").exists()).toBe(false);
+  });
+
+  test("images ensemble : la première en grand, les autres à côté", async () => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL: () => "blob:posture", revokeObjectURL: () => {} }),
+    );
+    const pompe = bundle.exos.find((e) => e.slug === "pompe")!;
+    const images = ["postures/a.png", "postures/b.png", "postures/c.png"];
+    pompe.postures = images.map((image, i) => ({ image, label: `Position ${i + 1}` }));
+    const w = await mountAt("pompe", images);
+    await vi.waitFor(() => expect(w.findAll("[data-testid=posture]")).toHaveLength(3));
+    const figs = w.findAll("[data-testid=posture]");
+    expect(figs[0]!.classes()).toContain("row-span-2");
+    expect(figs[1]!.classes()).not.toContain("row-span-2");
+    pompe.postures = [];
   });
 
   test("slug inconnu : message, pas de fiche", async () => {

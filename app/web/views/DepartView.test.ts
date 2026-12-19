@@ -99,7 +99,10 @@ describe("bilan de départ, partie déclarée", () => {
   test("ouvre sur le premier repère manquant, sans consigne ni chrono", async () => {
     await open([version, reps]);
     expect(w.get('[data-testid="name"]').text()).toBe("Quelle version fais-tu ?");
-    expect(w.text()).toContain("Ce que tu fais d'habitude, sans essayer maintenant");
+    expect(w.get('[data-testid="declare-hint"]').text()).toBe(
+      "De la plus facile à la plus dure. Choisis la dernière que tu fais déjà, sans essayer maintenant.",
+    );
+    expect(w.get('[data-testid="depart-count"]').text()).toBe("Bilan de départ · 1 / 2");
     expect(w.text()).not.toContain("Une consigne.");
     expect(w.find('[data-testid="chrono-start"]').exists()).toBe(false);
     expect(w.find('[data-testid="back"]').exists()).toBe(true);
@@ -144,6 +147,9 @@ describe("bilan de départ, partie déclarée", () => {
 
   test("repère non palier : saisie, mode declare", async () => {
     const { store } = await open([reps]);
+    expect(w.get('[data-testid="declare-hint"]').text()).toBe(
+      "Ce que tu fais d'habitude, sans essayer maintenant.",
+    );
     const input = w.get<HTMLInputElement>('[data-testid="releve-value"]');
     await input.setValue("12");
     await tap("primary");
@@ -163,7 +169,7 @@ describe("bilan de départ, partie déclarée", () => {
     await tap("action-back");
     expect(w.get('[data-testid="name"]').text()).toBe("Quelle version fais-tu ?");
     expect(w.find('[aria-label="Combien ? : 3 fois"]').exists()).toBe(true);
-    await rows()[0]!.trigger("click");
+    await rows()[2]!.trigger("click");
     await tap("primary");
     const all = releves(store);
     expect(all).toHaveLength(1);

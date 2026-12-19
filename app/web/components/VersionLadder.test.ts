@@ -40,16 +40,22 @@ const selected = () => rows().filter((r) => r.attributes("aria-pressed") === "tr
 afterEach(() => w?.unmount());
 
 describe("échelle des versions", () => {
-  test("rangées du plus dur au plus simple, bouts nommés", async () => {
+  test("une version par ligne, numérotée, du plus simple au plus dur, bouts nommés", async () => {
     await show(4, null);
     expect(rows().map((r) => r.text())).toEqual([
-      expect.stringContaining("Version 4"),
-      expect.stringContaining("Version 3"),
-      expect.stringContaining("Version 2"),
       expect.stringContaining("Version 1"),
+      expect.stringContaining("Version 2"),
+      expect.stringContaining("Version 3"),
+      expect.stringContaining("Version 4"),
     ]);
-    expect(rows()[0]!.text()).toContain("le plus dur");
-    expect(rows()[3]!.text()).toContain("le plus simple");
+    expect(rows()[0]!.text()).toContain("le plus simple");
+    expect(rows()[3]!.text()).toContain("le plus dur");
+    expect(w.findAll("[data-testid=level-rank]").map((r) => r.text())).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
   });
 
   test("à l'ouverture, la version courante est choisie, avec « La dernière fois »", async () => {
@@ -62,7 +68,7 @@ describe("échelle des versions", () => {
 
   test("toucher une rangée change le choix et émet la valeur (1-based)", async () => {
     await show(4, 2);
-    await rows()[0]!.trigger("click");
+    await rows()[3]!.trigger("click");
     expect(w.emitted("update:modelValue")?.at(-1)).toEqual([4]);
     expect(selected()[0]!.text()).toContain("Version 4");
   });
@@ -84,23 +90,13 @@ describe("échelle des versions", () => {
   });
 });
 
-describe("grille de 2", () => {
-  test("deux colonnes, contour épais présent partout (la sélection ne change pas la taille)", async () => {
+describe("rangées", () => {
+  test("même contour partout : la sélection ne change pas la taille ; texte entier, sans ⓘ", async () => {
     await show(4, 2);
-    expect(w.get("[data-testid=ladder]").classes()).toContain("grid-cols-2");
-    const frames = rows().map((r) => r.element.parentElement!.className);
-    expect(frames.every((c) => c.includes("border-4"))).toBe(true);
-    expect(frames.filter((c) => c.includes("border-accent"))).toHaveLength(1);
-  });
-
-  test("ⓘ déplie le texte complet d'une version", async () => {
-    await show(4, null);
-    const info = w.findAll("[data-testid=ladder-info]")[0]!;
-    expect(info.attributes("aria-expanded")).toBe("false");
-    expect(rows()[0]!.find("span.line-clamp-2").exists()).toBe(true);
-    await info.trigger("click");
-    expect(info.attributes("aria-expanded")).toBe("true");
-    expect(rows()[0]!.find("span.line-clamp-2").exists()).toBe(false);
+    expect(rows().every((r) => r.classes().includes("border-2"))).toBe(true);
+    expect(rows().filter((r) => r.classes().includes("border-foreground"))).toHaveLength(1);
+    expect(w.find("[data-testid=ladder-info]").exists()).toBe(false);
+    expect(w.find(".line-clamp-2").exists()).toBe(false);
   });
 });
 

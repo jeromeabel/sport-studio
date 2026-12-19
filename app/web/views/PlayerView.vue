@@ -28,6 +28,7 @@ import {
   repsView,
   ringFraction,
   segmentLabel,
+  setShort,
   setText,
   sideAt,
   sideText,
@@ -86,8 +87,8 @@ const ready = ref(false);
 const menuOpen = ref(false);
 const adjustOpen = ref(false);
 const notesOpen = ref(false);
-/** Note ouverte : sur l'exercice en cours (ⓘ, propose de passer) ou sur l'étape passée. */
-const noteFor = ref<{ step: number; offerSkip: boolean } | null>(null);
+/** Note ouverte : sur l'exercice en cours (ⓘ) ou sur l'étape passée. */
+const noteFor = ref<{ step: number } | null>(null);
 const noteOpen = computed({
   get: () => noteFor.value !== null,
   set: (o) => {
@@ -126,20 +127,20 @@ const reps = computed(() =>
     : null,
 );
 const resting = computed(() => seg.value?.kind === "rest");
-/** « Série 1 sur 2 » au-dessus du minuteur ; rien pour une seule série ni au repos (« Ensuite » le dit). */
+/** Pastille « 1/2 » au-dessus du minuteur ; rien pour une seule série ni au repos (« Ensuite » le dit). */
 const setTag = computed(() => {
   const s = state.value;
   const sets = item.value?.segments.find((g) => g.kind === "work")?.sets ?? 1;
   if (!s || resting.value) return null;
   const k = seg.value?.kind === "work" ? seg.value.set : (s.setsDone[s.stepIndex] ?? 0) + 1;
-  return setText(k, sets);
+  return { text: setText(k, sets), short: setShort(k, sets) };
 });
 const next = computed(() => (state.value ? upcoming(plan.value, state.value) : null));
 /** Ce que la série suivante demande : l'exercice en cours, ou l'étape suivante. */
 const nextStep = computed(() =>
   next.value?.kind === "step" ? next.value.step : next.value ? item.value : undefined,
 );
-const nextDose = computed(() => (item.value ? upcomingDose(item.value, next.value) : ""));
+const nextDose = computed(() => upcomingDose(next.value));
 /** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
 const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
 const cues = computed(() => shown.value?.exo?.cues.slice(0, 3) ?? []);
@@ -279,8 +280,8 @@ async function onSkip(): Promise<void> {
   await player.send({ type: "skip" });
 }
 
-function openNote(step: number, offerSkip: boolean): void {
-  void holdFor(() => (noteFor.value = { step, offerSkip }));
+function openNote(step: number): void {
+  void holdFor(() => (noteFor.value = { step }));
 }
 
 /** Notes des exercices déjà vus, celui d'à présent compris (☰ → « Notes de la séance »). */
@@ -293,17 +294,10 @@ const noteItems = computed(() =>
   })),
 );
 
-/** Les deux émissions (save puis skip) se suivent : on les enchaîne dans l'ordre. */
-let noteSaved: Promise<void> = Promise.resolve();
 function onNoteSave(n: StepNote): void {
   const step = noteFor.value?.step;
   if (step === undefined) return;
-  noteSaved = player.send({ type: "note", step, note: n });
-}
-async function onNoteSkip(): Promise<void> {
-  resumeOnClose = false; // l'exercice suivant démarre de lui-même.
-  await noteSaved;
-  await player.send({ type: "skip" });
+  void player.send({ type: "note", step, note: n });
 }
 
 const adjustTarget = computed(() => {
@@ -582,7 +576,7 @@ onMounted(async () => {
         undoable
         :label="player.lastSkip.value.label"
         @undo="player.undoSkip()"
-        @note="openNote(player.lastSkip.value.step, false)"
+        @note="openNote(player.lastSkip.value.step)"
       />
       <p v-else class="m-auto text-lg text-muted-foreground">Enregistrement…</p>
     </section>
@@ -696,7 +690,7 @@ onMounted(async () => {
         :can-go-back="!first"
         @answer="onAnswer"
         @previous="onPrevious"
-        @note="state && openNote(state.stepIndex, false)"
+        @note="state && openNote(state.stepIndex)"
       />
       <!-- Repos (lot 20) : l'écran bascule en orange, sans image ni panneau ; le chiffre et la suite. -->
       <section
@@ -724,8 +718,8 @@ onMounted(async () => {
             <h1 class="line-clamp-2 text-2xl leading-tight font-bold" data-testid="name">
               {{ shown ? stepName(shown) : "" }}
             </h1>
-            <p v-if="next" class="text-lg first-letter:uppercase" data-testid="upcoming-dose">
-              {{ [next.kind === "set" ? next.text : "", nextDose].filter(Boolean).join(" · ") }}
+            <p v-if="nextDose" class="text-lg first-letter:uppercase" data-testid="upcoming-dose">
+              {{ nextDose }}
             </p>
             <p v-if="next?.kind === 'step' && kitOf(next.step)" class="text-base">
               À prévoir : {{ kitOf(next.step) }}
@@ -789,7 +783,7 @@ onMounted(async () => {
                 size="xl"
                 class="mt-auto shrink-0"
                 data-testid="hint-note"
-                @click="state && openNote(state.stepIndex, true)"
+                @click="state && openNote(state.stepIndex)"
               >
                 {{
                   state?.notes?.[state.stepIndex]?.note ? "Modifier la note" : "Ajouter une note"
@@ -843,7 +837,7 @@ onMounted(async () => {
             <SkipBanner
               v-if="player.lastSkip.value && skipShown"
               :label="player.lastSkip.value.label"
-              @note="openNote(player.lastSkip.value.step, false)"
+              @note="openNote(player.lastSkip.value.step)"
             />
           </div>
           <footer
@@ -875,9 +869,18 @@ onMounted(async () => {
                   <template v-if="next.kind === 'set'">{{ next.text }}</template>
                   <template v-else>{{ next.step.step.label }}</template>
                 </p>
-                <p v-else class="min-w-0 truncate text-lg font-semibold tabular-nums">
-                  <span v-if="setTag" data-testid="set-tag">{{ setTag }}</span>
-                  <template v-if="setTag && side"> · </template>
+                <p
+                  v-else
+                  class="flex min-w-0 items-center gap-2 truncate text-lg font-semibold tabular-nums"
+                >
+                  <span
+                    v-if="setTag?.short"
+                    role="img"
+                    :aria-label="setTag.text ?? undefined"
+                    class="rounded-full border-2 border-current px-3 leading-7"
+                    data-testid="set-tag"
+                    >{{ setTag.short }}</span
+                  >
                   <span v-if="side" data-testid="side">{{ side.now }}</span>
                 </p>
                 <Button
@@ -1026,19 +1029,13 @@ onMounted(async () => {
       scoped
       @validate="onAdjust"
     />
-    <PlayerNotes
-      v-model:open="notesOpen"
-      :items="noteItems"
-      @edit="noteFor = { step: $event, offerSkip: false }"
-    />
+    <PlayerNotes v-model:open="notesOpen" :items="noteItems" @edit="noteFor = { step: $event }" />
     <NoteSheet
       v-model:open="noteOpen"
       :note="(noteFor && state?.notes?.[noteFor.step]?.note) || ''"
       :pain="(noteFor && state?.notes?.[noteFor.step]?.pain) ?? undefined"
-      :offer-skip="noteFor?.offerSkip ?? false"
-      :gaps="noteFor ? plan[noteFor.step]?.exo?.gaps : undefined"
+      hide-pain
       @save="onNoteSave"
-      @skip="onNoteSkip"
     />
   </div>
 </template>

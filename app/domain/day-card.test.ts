@@ -115,6 +115,26 @@ describe("dayCard", () => {
     expect(cardSummary(c, "today", true)).toBe("matelas");
   });
 
+  test("bilan : compte ses tests (pas l'échauffement), même en résumé court", () => {
+    const tests = [1, 2].map((n) => ({ id: `t${n}`, label: `Test ${n}`, repere: `r${n}` }));
+    const c = card([], {
+      bundle: {
+        ...bundle,
+        seances: [
+          {
+            slug: "renfo",
+            title: "Bilan",
+            phases: [{ title: "C", steps: [...steps(1), ...tests] }],
+          },
+        ],
+      },
+    });
+    if (c.state !== "planned" || c.subject.kind !== "seance") throw new Error("attendu");
+    expect(c.subject.tests).toBe(2);
+    expect(cardSummary(c, "today", true)).toBe("2 tests · matelas");
+    expect(cardSummary(c)).toBe("2 tests · matelas");
+  });
+
   test("singulier et segments vides omis", () => {
     const c = card([], {
       bundle: {

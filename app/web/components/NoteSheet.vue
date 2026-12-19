@@ -85,10 +85,10 @@ function saveAndSkip(): void {
         <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
       </div>
       <label class="flex flex-col gap-1">
-        <span class="text-base">Un mot (facultatif)</span>
+        <span class="sr-only">Note</span>
         <textarea
           v-model="text"
-          rows="2"
+          rows="3"
           class="rounded-lg border border-border bg-background p-2 text-base"
         />
       </label>

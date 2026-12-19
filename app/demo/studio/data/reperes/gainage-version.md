@@ -1,6 +1,6 @@
 ---
 label: Le gainage le plus dur, 5 fois
-question: Le gainage le plus dur que tu tiens 5 fois ?
+question: "Fais 5 répétitions propres. Quelle version fais-tu ?"
 kind: palier
 part: force
 depart: true

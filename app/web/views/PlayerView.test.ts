@@ -248,7 +248,7 @@ describe("écran du lecteur", () => {
     expect(w.get("[data-testid=where]").text()).toBe("Corps · 1 / 3");
     expect(w.get("h1[data-testid=name]").text()).toBe("Pompes");
     expect(where()).toBe("Corps · 1 / 3 · Pompes");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 3");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/3");
     await skip();
     expect(where()).toBe("Corps · 2 / 3 · Squats");
     expect(w.find("[data-testid=set-tag]").exists()).toBe(false);
@@ -430,13 +430,11 @@ describe("arrêter", () => {
 describe("passer, note, ajuster", () => {
   const banner = () => w.find("[data-testid=skip-banner]");
   const sheet = () => document.querySelector("[data-testid=note-sheet]");
-  async function writeNote(text: string, pain: number) {
+  async function writeNote(text: string) {
     await vi.waitFor(() => expect(sheet()).not.toBeNull());
     const area = sheet()!.querySelector("textarea")!;
     area.value = text;
     area.dispatchEvent(new Event("input"));
-    await click(sheet()!.querySelector("[data-testid=pain-open]"));
-    await click(sheet()!.querySelector(`[data-testid=pain-${pain}]`));
   }
 
   test("séance réglée par le store (jour passé) : retour à l'accueil, rien de réécrit", async () => {
@@ -464,12 +462,11 @@ describe("passer, note, ajuster", () => {
     expect(banner().exists()).toBe(false);
   });
 
-  test("bandeau « Note » : note et douleur portées par l'étape passée", async () => {
+  test("bandeau « Note » : note portée par l'étape passée", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await skip();
     await tap("[data-testid=skip-note]");
-    await writeNote("Trop dur", 5);
-    expect(sheet()!.textContent).not.toContain("Passer cet exercice");
+    await writeNote("Trop dur");
     await click(byText("Enregistrer"));
     await tap("[data-testid=primary]"); // Squats
     await tap("[data-testid=primary]"); // Garde : fin
@@ -479,24 +476,21 @@ describe("passer, note, ajuster", () => {
       id: "pompes",
       state: "skipped",
       note: "Trop dur",
-      pain: 5,
     });
   });
 
-  test("ⓘ « Ajouter une note », douleur 5 : « Passer cet exercice » plein passe avec la note", async () => {
+  test("ⓘ « Ajouter une note » : juste un champ texte (lot 20)", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await tap("[aria-label='Consignes et conseils']");
     await tap("[data-testid=hint-note]");
-    await writeNote("Coude", 5);
-    expect(sheet()!.textContent).toContain("Au-delà de 3, on arrête l'exercice, pas la séance.");
-    const pass = byText("Passer cet exercice")!;
-    expect(pass.getAttribute("data-variant")).toBe("default");
-    expect(sheet()!.querySelectorAll('[data-variant="default"]')).toHaveLength(1);
-    await click(pass);
-    await vi.waitFor(() => expect(where()).toBe("Corps · 2 / 3 · Squats"));
-    const row = await db.session.get("current");
-    expect(row!.state.notes?.[0]).toEqual({ note: "Coude", pain: 5 });
-    expect(row!.state.skipped[0]).not.toBeNull();
+    await writeNote("Coude");
+    expect(sheet()!.querySelector("[data-testid=pain-open]")).toBeNull();
+    expect(sheet()!.querySelector("[data-testid=note-gap]")).toBeNull();
+    await click(byText("Enregistrer"));
+    await vi.waitFor(async () =>
+      expect((await db.session.get("current"))!.state.notes?.[0]).toEqual({ note: "Coude" }),
+    );
+    expect(where()).toBe("Corps · 1 / 3 · Pompes");
   });
 
   test("☰ « Ajuster la dose », « Cette fois » : 2 séries maintenant, rien en base", async () => {
@@ -510,7 +504,7 @@ describe("passer, note, ajuster", () => {
     expect(once.checked).toBe(true);
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     await click(document.querySelector("[data-testid=adjust-validate]"));
-    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2"));
+    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("1/2"));
     expect((await db.session.get("current"))!.plan[0]!.dose).toMatchObject({ sets: 2 });
     expect(await db.adjustments.count()).toBe(0);
   });
@@ -529,7 +523,7 @@ describe("passer, note, ajuster", () => {
     expect(await db.adjustments.toArray()).toMatchObject([
       { seance: "s", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose: { sets: 2 } },
     ]);
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
+    expect(w.get("[data-testid=set-tag]").text()).toBe("1/2");
   });
 
   test("☰ « Les prochaines fois aussi » efface le « Cette fois » du jour (comme l'aperçu)", async () => {

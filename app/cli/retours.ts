@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
-import { copyFile, readdir } from "node:fs/promises";
+import { copyFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
-import { buildRetours, retoursServer, retoursSummary } from "../node/retours.ts";
+import { buildRetours, latestRetours, retoursServer, retoursSummary } from "../node/retours.ts";
 
 const USAGE = `usage : pnpm retours [dossier]                 ouvrir et répondre (réponses enregistrées seules)
         pnpm retours creer [dossier]           questions.json → index.html
@@ -16,11 +16,7 @@ const command = args[0] === "creer" || args[0] === "lire" ? args.shift()! : "ouv
 async function folder(name: string | undefined): Promise<string> {
   const base = join(root, "data/retours");
   if (name) return name.includes("/") ? resolve(root, name) : join(base, name);
-  const last = (await readdir(base, { withFileTypes: true }).catch(() => []))
-    .filter((e) => e.isDirectory())
-    .map((e) => e.name)
-    .sort()
-    .at(-1);
+  const last = await latestRetours(base);
   if (!last) throw new Error("aucun document dans data/retours/");
   return join(base, last);
 }

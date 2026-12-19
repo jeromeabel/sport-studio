@@ -7,7 +7,6 @@ import type { PlanStep } from "../../domain/player";
 import { repereQuestion, valueText, type Repere } from "../../domain/reperes";
 import PrevButton from "@/components/PrevButton.vue";
 import { Button } from "@/components/ui/button";
-import PalierPlate from "./PalierPlate.vue";
 import RepereInput from "./RepereInput.vue";
 import Stepper from "./Stepper.vue";
 import TimerBar from "./TimerBar.vue";
@@ -49,13 +48,6 @@ const countStep = computed(() => (countKind.value === "secondes" ? 5 : 1));
 const countUnit = computed(() => (countKind.value === "secondes" ? "s" : "fois"));
 const ready = computed(() => canValidate(repere.value, choice.value));
 const how = computed(() => repere.value.how);
-const pairs = computed(() =>
-  repere.value.paliers.map((_, i) => ({
-    value: i + 1,
-    text: valueText(repere.value, i + 1),
-    image: repere.value.images?.[i] ?? null,
-  })),
-);
 
 /** ⓘ : toutes les consignes et la note ; la scène n'en montre qu'une. */
 const showHints = ref(false);
@@ -172,34 +164,8 @@ function answer(value: number | null): void {
       </div>
 
       <template v-else>
-        <!-- Deux paliers, deux images : deux grandes images, on touche la bonne. -->
-        <fieldset
-          v-if="mode === 'pair'"
-          class="flex min-h-0 flex-1 flex-col gap-2"
-          data-stable="image"
-          data-testid="choices-pair"
-        >
-          <legend class="sr-only">Résultat</legend>
-          <label
-            v-for="c in pairs"
-            :key="c.value"
-            data-testid="palier-tile"
-            class="flex min-h-0 flex-1 cursor-pointer flex-col gap-1 rounded-xl border-2 border-transparent p-0.5 has-checked:border-accent has-focus-visible:ring-2 has-focus-visible:ring-ring"
-          >
-            <input
-              v-model="choice"
-              type="radio"
-              name="palier"
-              :value="c.value"
-              :aria-label="c.text"
-              class="sr-only"
-            />
-            <PalierPlate :image="c.image" :text="c.text" fill />
-            <span class="text-center text-sm">{{ c.text }}</span>
-          </label>
-        </fieldset>
         <VersionLadder
-          v-else-if="mode === 'ladder' && repere.kind === 'palier'"
+          v-if="mode === 'ladder' && repere.kind === 'palier'"
           v-model="choice"
           :repere="repere"
           :current="current ?? null"
@@ -209,7 +175,7 @@ function answer(value: number | null): void {
           v-model="choice"
           :repere="repere"
           :allow-none="mode === 'list'"
-          data-testid="choices"
+          :data-testid="mode === 'pair' ? 'choices-pair' : 'choices'"
         />
 
         <div v-if="mode === 'ladder' || hold" class="grid shrink-0 grid-cols-2 gap-2">

@@ -99,7 +99,7 @@ const sheetOpen = computed({
       v-for="g in groups"
       :key="g.part"
       :data-testid="`tests-${g.part}`"
-      class="flex flex-col"
+      class="flex flex-col gap-2"
     >
       <h2 class="section-label">{{ g.title }}</h2>
       <TestRow
@@ -116,7 +116,7 @@ const sheetOpen = computed({
         v-for="v in paused"
         :key="v.repere.slug"
         :to="{ name: 'test', params: { slug: v.repere.slug } }"
-        class="hover-tint flex min-h-12 flex-col justify-center rounded-2xl py-2"
+        class="hover-tint flex min-h-12 flex-col justify-center rounded-2xl bg-surface p-3"
       >
         <span class="text-lg leading-tight font-semibold">{{ v.repere.label }}</span>
         <span class="text-sm text-muted-foreground">{{ v.repere.statusNote ?? "En pause." }}</span>

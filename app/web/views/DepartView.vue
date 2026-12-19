@@ -78,7 +78,11 @@ const startEssai = async (): Promise<void> => {
   <div class="mx-auto flex h-dvh max-w-xl flex-col" data-testid="depart">
     <header class="flex shrink-0 items-center gap-3 px-4 pt-3">
       <BackButton :fallback="{ name: 'suivi' }" />
-      <p class="text-base text-muted-foreground">Bilan de départ</p>
+      <p class="text-base text-muted-foreground tabular-nums" data-testid="depart-count">
+        Bilan de départ<template v-if="state === 'declare'">
+          · {{ index + 1 }} / {{ declare.length }}</template
+        >
+      </p>
     </header>
 
     <DepartDeclareStep

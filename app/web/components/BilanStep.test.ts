@@ -84,10 +84,11 @@ describe("écran d'un test", () => {
     expect(w.find("[data-testid=cover] [data-testid=hints]").exists()).toBe(true);
   });
 
-  test("deux paliers, deux images : deux grandes images, sans « Pas encore »", async () => {
+  test("deux paliers, deux images : deux lignes de niveau, sans « Pas encore »", async () => {
     show(steps(2, img(2)));
     expect(w.find("[data-testid=choices-pair]").exists()).toBe(true);
     expect(w.findAll("[data-testid=palier-tile]")).toHaveLength(2);
+    expect(w.findAll("[data-testid=level-rank]").map((r) => r.text())).toEqual(["1", "2"]);
     expect(w.find("[data-testid=none]").exists()).toBe(false);
     await w.findAll("input[type=radio]")[1]!.setValue();
     expect(valider().element.disabled).toBe(false);
@@ -109,7 +110,7 @@ describe("écran d'un test", () => {
     show(steps(4, img(4)), { current: 3 });
     await flushPromises();
     expect(w.get("[data-testid=ladder]").text()).toContain("La dernière fois");
-    expect(w.findAll("[data-testid=ladder-row]")[1]!.attributes("aria-pressed")).toBe("true");
+    expect(w.findAll("[data-testid=ladder-row]")[2]!.attributes("aria-pressed")).toBe("true");
     expect(valider().element.disabled).toBe(false);
     await valider().trigger("click");
     expect(answers()).toEqual([3]);
@@ -123,7 +124,7 @@ describe("écran d'un test", () => {
 
   test("toucher une version : « Valider » émet son rang", async () => {
     show(steps(4, img(4)));
-    await w.findAll("[data-testid=ladder-row]")[0]!.trigger("click");
+    await w.findAll("[data-testid=ladder-row]")[3]!.trigger("click");
     await valider().trigger("click");
     expect(answers()).toEqual([4]);
     expect(w.emitted<[number, number?]>("answer")![0]).toEqual([4]);
@@ -137,7 +138,7 @@ describe("écran d'un test", () => {
     async (amount, step, unit) => {
       show({ ...steps(4, img(4)), amount } as Repere);
       expect(w.find("[data-testid=amount]").exists()).toBe(false);
-      await w.findAll("[data-testid=ladder-row]")[1]!.trigger("click");
+      await w.findAll("[data-testid=ladder-row]")[2]!.trigger("click");
       const how = w.get("footer [data-testid=amount]");
       expect(how.text()).toContain("Combien ?");
       expect(how.text()).toContain(`0 ${unit}`);
@@ -155,10 +156,10 @@ describe("écran d'un test", () => {
     expect(w.emitted("answer")![0]).toEqual([0]);
   });
 
-  test("une image absente : le texte du palier sur la grande plaque une fois choisi", async () => {
+  test("une image absente : la ligne garde le texte du palier", async () => {
     show(steps(4, ["a.png", null, "c.png", "d.png"]));
-    await w.findAll("[data-testid=ladder-row]")[2]!.trigger("click");
-    expect(w.findAll("[data-testid=palier-text]").map((t) => t.text())).toEqual(["Marche 2"]);
+    await w.findAll("[data-testid=ladder-row]")[1]!.trigger("click");
+    expect(w.findAll("[data-testid=ladder-row]")[1]!.text()).toContain("Marche 2");
   });
 
   test("paliers sans image : liste, « Pas encore » compris", async () => {
@@ -180,7 +181,7 @@ describe("écran d'un test", () => {
 
   test("retour sur un test validé dans ce bilan : le choix est remis", () => {
     show(steps(4, img(4)), { value: 3 });
-    expect(w.findAll("[data-testid=ladder-row]")[1]!.attributes("aria-pressed")).toBe("true");
+    expect(w.findAll("[data-testid=ladder-row]")[2]!.attributes("aria-pressed")).toBe("true");
     expect(valider().element.disabled).toBe(false);
   });
 

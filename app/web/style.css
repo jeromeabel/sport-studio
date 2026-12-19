@@ -402,10 +402,6 @@ input[type="checkbox"] {
 .celebrate-cover {
   animation: celebrate-rise 600ms 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.celebrate-quote {
-  border: 1px solid color-mix(in oklab, var(--plate-foreground, currentColor) 35%, transparent);
-  border-radius: 1rem;
-}
 .celebrate-text {
   animation: celebrate-rise 500ms 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

@@ -1,4 +1,4 @@
-import { doseText, formatDose } from "./dose-view.ts";
+import { doseText } from "./dose-view.ts";
 import { low } from "./journal.ts";
 import type { PlanStep, PlayerState, Segment, Side } from "./player.ts";
 import type { Range } from "./schema.ts";
@@ -103,6 +103,11 @@ export function setText(set: number, sets: number): string | null {
   return sets < 2 ? null : `Série ${Math.min(set, sets)} sur ${sets}`;
 }
 
+/** La même en pastille : « 2/3 » ; le texte entier reste pour les lecteurs d'écran. */
+export function setShort(set: number, sets: number): string | null {
+  return sets < 2 ? null : `${Math.min(set, sets)}/${sets}`;
+}
+
 /** En-tête du lecteur : « Corps · 2 / 5 » ; sans titre de phase, « 2 / 5 ». */
 export function positionText(phase: string | undefined, stepIndex: number, length: number): string {
   const at = `${stepIndex + 1} / ${length}`;
@@ -118,7 +123,8 @@ function nextWork(segments: Segment[], from: number) {
   return undefined;
 }
 
-export type Upcoming = { kind: "set"; text: string } | { kind: "step"; step: PlanStep } | null;
+export type Upcoming =
+  { kind: "set"; text: string; side?: string } | { kind: "step"; step: PlanStep } | null;
 
 /**
  * Ligne « Ensuite : … » pendant un repos, un prep d'entre deux séries ou un changement de côté :
@@ -140,33 +146,29 @@ export function upcoming(plan: PlanStep[], s: PlayerState): Upcoming {
       ...(work.side ? [sideLabel(work.side)] : []),
     ];
     const text = parts.join(" · ");
-    return { kind: "set", text: text.charAt(0).toUpperCase() + text.slice(1) };
+    return {
+      kind: "set",
+      text: text.charAt(0).toUpperCase() + text.slice(1),
+      ...(work.side && { side: sideLabel(work.side) }),
+    };
   }
   const next = plan[s.stepIndex + 1];
   return next ? { kind: "step", step: next } : null;
 }
 
 /**
- * Dose de la carte « Ensuite » : la mesure d'une série de l'étape en cours (« 30 s », « 8–12
- * rép. »), ou la dose affichée de l'étape suivante.
+ * Ce qu'il faut savoir pendant le repos (lot 20) : la dose d'un autre exercice, pour se préparer ;
+ * le côté d'une autre série ; rien de plus, le même exercice se refait à la même dose.
  */
-export function upcomingDose(current: PlanStep, next: Upcoming): string {
+export function upcomingDose(next: Upcoming): string {
   if (!next) return "";
-  if (next.kind === "step") {
-    const p = next.step;
-    return doseText({
-      detail: p.step.detail,
-      dose: p.dose,
-      base: p.step.dose,
-      adjusted: p.adjusted,
-    });
-  }
-  const d = current.dose;
-  if (!d) return "";
-  return formatDose({
-    ...(d.reps !== undefined && { reps: d.reps }),
-    ...(d.hold !== undefined && { hold: d.hold }),
-    ...(d.duration !== undefined && { duration: d.duration }),
+  if (next.kind === "set") return next.side ?? "";
+  const p = next.step;
+  return doseText({
+    detail: p.step.detail,
+    dose: p.dose,
+    base: p.step.dose,
+    adjusted: p.adjusted,
   });
 }
 

@@ -25,6 +25,13 @@ describe("couvertures de séance", () => {
     expect(cardFrame({ type: "cardio" })!.bottom).toBeLessThan(0);
     expect(cardFrame({})).toBeNull();
   });
+  it("bilan (séance de tests, avec ou sans type) → équilibre", () => {
+    const phases = [{ steps: [{}, { repere: "planche" }] }];
+    expect(coverFamily({ phases })).toBe("equilibre");
+    expect(coverFamily({ type: "renfo", phases })).toBe("equilibre");
+    expect(coverFamily({ type: "renfo", phases: [{ steps: [{}] }] })).toBe("renfo");
+    expect(coverFamily({ tests: 5 })).toBe("equilibre");
+  });
   it("séance sans type : pas de couverture", () => {
     expect(coverFamily({})).toBeNull();
     expect(seanceCover({})).toBeNull();

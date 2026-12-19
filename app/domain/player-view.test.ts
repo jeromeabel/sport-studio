@@ -8,6 +8,7 @@ import {
   stepTrack,
   toneOf,
   positionText,
+  setShort,
   setText,
   sideAt,
   sideText,
@@ -83,10 +84,12 @@ describe("vue du lecteur", () => {
     expect(upcoming(plan, at(plan, 3))).toEqual({
       kind: "set",
       text: "Série 1 sur 2 · côté droit",
+      side: "côté droit",
     });
     expect(upcoming(plan, at(plan, 5))).toEqual({
       kind: "set",
       text: "Série 2 sur 2 · côté gauche",
+      side: "côté gauche",
     });
     const reps = planOf({ sets: 2, reps: 10, rest: 60 }, { hold: 20 });
     const s = reducePlayer(reps, createPlayer(reps, 0), { type: "primary", now: 0 });
@@ -107,17 +110,22 @@ describe("vue du lecteur", () => {
     expect(u).toMatchObject({ kind: "step", step: { step: { label: "Étape 2" } } });
   });
 
-  test("dose de la suite : la mesure d'une série, la dose entière d'une autre étape", () => {
+  test("pastille de série : « 2/3 », rien pour une série unique", () => {
+    expect(setShort(2, 3)).toBe("2/3");
+    expect(setShort(4, 3)).toBe("3/3");
+    expect(setShort(1, 1)).toBeNull();
+  });
+
+  test("suite au repos : la dose d'une autre étape, le côté d'une série, sinon rien", () => {
     const plan = planOf({ sets: 2, hold: 30, rest: 30 }, { sets: 2, reps: [8, 12], rest: 60 });
-    expect(upcomingDose(plan[0]!, { kind: "set", text: "Série 2 sur 2" })).toBe("30 s");
-    expect(upcomingDose(plan[1]!, { kind: "set", text: "Série 2 sur 2" })).toBe("8–12 rép.");
-    expect(upcomingDose(plan[0]!, { kind: "step", step: plan[1]! })).toBe(
-      "2 × 8–12 rép. · repos 60 s",
-    );
+    expect(upcomingDose({ kind: "set", text: "Série 2 sur 2" })).toBe("");
+    expect(
+      upcomingDose({ kind: "set", text: "Série 2 sur 2 · côté droit", side: "côté droit" }),
+    ).toBe("côté droit");
+    expect(upcomingDose({ kind: "step", step: plan[1]! })).toBe("2 × 8–12 rép. · repos 60 s");
     const text: PlanStep = { ...plan[1]!, step: { ...plan[1]!.step, detail: "2 séries lentes" } };
-    expect(upcomingDose(plan[0]!, { kind: "step", step: text })).toBe("2 séries lentes");
-    expect(upcomingDose(plan[0]!, null)).toBe("");
-    expect(upcomingDose({ ...plan[0]!, dose: undefined }, { kind: "set", text: "x" })).toBe("");
+    expect(upcomingDose({ kind: "step", step: text })).toBe("2 séries lentes");
+    expect(upcomingDose(null)).toBe("");
   });
 
   test("avant « Démarrer » : la durée du premier tenu, rien sans tenu", () => {
@@ -139,7 +147,11 @@ describe("vue du lecteur", () => {
 
   test("Ensuite : un côté seul prend la capitale", () => {
     const plan = planOf({ hold: 20, side: true });
-    expect(upcoming(plan, at(plan, 3))).toEqual({ kind: "set", text: "Côté droit" });
+    expect(upcoming(plan, at(plan, 3))).toEqual({
+      kind: "set",
+      text: "Côté droit",
+      side: "côté droit",
+    });
   });
 
   test("série : « Série 2 sur 3 », bornée, rien pour une seule", () => {

@@ -155,7 +155,7 @@ Trois lieux de données, jamais mélangés :
   non structurable → « Fait ». Étapes filtrées par jour.
 - **Jour tenu** = élément principal du jour fait (séance légère ou activité `replaces` comprises) ; une séance arrêtée ne tient pas le jour (la carte la montre arrêtée) ;
   le repos santé n'en est plus un ; jour sans élément principal = tenu s'il porte une activité ou
-  une séance hors `quick` (des pauses bureau déclarées ne tiennent pas un jour) ; activités non guidées (vélo, marche, karaté) = cochées « Fait ». Un seul compte (`app/domain/held.ts`, `heldWeek` / `heldMonth`) pour Suivi, la fin de séance et `coach:revue` : la **semaine** dit « tenus sur prévus » (prévus = éléments principaux effectifs ; une séance décalée compte au jour d'arrivée, « Pas aujourd'hui » sort des prévus ; les autres jours tenus sont « en plus »), le **mois** dit seulement « n jours tenus » ; jamais de série ni de badge.
+  une séance hors `quick` (des pauses bureau déclarées ne tiennent pas un jour) ; activités non guidées (vélo, marche, karaté) = cochées « Fait ». Un seul compte (`app/domain/held.ts`, `heldWeek` / `heldMonth`) pour Suivi et `coach:revue` : la **semaine** dit « tenus sur prévus » (prévus = éléments principaux effectifs ; une séance décalée compte au jour d'arrivée, « Pas aujourd'hui » sort des prévus ; les autres jours tenus sont « en plus »), le **mois** dit seulement « n jours tenus » ; jamais de série ni de badge.
 - **PDF** : vues d'impression dans l'appli (`@page`, `window.print()`) ; `pnpm pdf` en Chrome
   headless.
 - **Sauvegarde** : `data/` = dépôt git local sans remote ; `pnpm backup` vers un disque local.
@@ -241,7 +241,9 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
   semaine qui glisse, avec « Revenir » ; bilan de départ non fini = sa carte remplace celle du jour, la
   séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
-  du lecteur sans Son ni Vibration ; `StatusCard` pastel.
+  du lecteur sans Son ni Vibration, note à un seul champ, série en « 2 / 2 » ; `StatusCard` pastel ;
+  niveaux d'un test en lignes (`LevelRow`), barre de niveaux sur les cartes de Mes tests ; images
+  d'un exercice ensemble ; fin « Bravo » sans compte des jours tenus.
 - **Navigation du bas** (lots 14a, 17a, 20, `BottomNav`) : Accueil / Séances / Progrès (`/suivi`) / Paramètres, sur les seules
   pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif.
   « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de

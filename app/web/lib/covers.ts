@@ -1,3 +1,4 @@
+import { hasTests } from "../../domain/bilan-days";
 import type { Activity, SeanceType } from "../../domain/schema";
 
 /**
@@ -18,7 +19,13 @@ export type CoverFamily =
   | "libre";
 
 /** Ce que la couverture lit d'une séance. */
-export type CoverSubject = { type?: SeanceType | undefined; daily?: boolean | undefined };
+export type CoverSubject = {
+  type?: SeanceType | undefined;
+  daily?: boolean | undefined;
+  /** Étapes de la séance, ou nombre de tests déjà compté (carte du jour) : reconnaît un bilan. */
+  phases?: { steps: { repere?: string | undefined }[] }[] | undefined;
+  tests?: number | undefined;
+};
 
 // URL statiques : Vite les suit une à une au build (pas de chemin calculé).
 const COVER_URL: Record<CoverFamily, string> = {
@@ -45,8 +52,9 @@ const TYPE_FAMILY: Record<SeanceType, CoverFamily> = {
   bureau: "pause",
 };
 
-/** Famille de couverture : le type ; mobilité « chaque jour » → sa couverture ; sans type → rien. */
+/** Famille de couverture : un bilan → équilibre ; sinon le type ; mobilité « chaque jour » → sa couverture ; sans type → rien. */
 export function coverFamily(s: CoverSubject): CoverFamily | null {
+  if (s.tests || (s.phases && hasTests({ phases: s.phases }))) return "equilibre";
   if (!s.type) return null;
   if (s.type === "mobilite" && s.daily) return "mobilite-quotidienne";
   return TYPE_FAMILY[s.type];

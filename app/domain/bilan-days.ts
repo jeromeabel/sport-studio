@@ -2,7 +2,7 @@ import type { Bundle } from "./bundle.ts";
 import type { JournalEntry } from "./journal.ts";
 import { dayOf, effectiveItems, imprevuFor, programmeWeek } from "./week.ts";
 
-type StepLike = { repere?: string };
+type StepLike = { repere?: string | undefined };
 export const hasTests = (s: { phases: { steps: StepLike[] }[] }): boolean =>
   s.phases.some((p) => p.steps.some((st) => st.repere !== undefined));
 

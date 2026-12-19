@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import {
   attachmentFiles,
@@ -134,4 +134,22 @@ export function retoursServer(dir: string): Server {
     }
   });
   return server;
+}
+
+/** Document le plus récent : date en tête du nom, puis dernier `questions.json` écrit. */
+export async function latestRetours(base: string): Promise<string | undefined> {
+  const dirs = (await readdir(base, { withFileTypes: true }).catch(() => [])).filter((e) =>
+    e.isDirectory(),
+  );
+  const docs = await Promise.all(
+    dirs.map(async ({ name }) => ({
+      name,
+      day: name.slice(0, 10),
+      written: await stat(join(base, name, "questions.json")).then(
+        (f) => f.mtimeMs,
+        () => 0,
+      ),
+    })),
+  );
+  return docs.sort((a, b) => a.day.localeCompare(b.day) || a.written - b.written).at(-1)?.name;
 }

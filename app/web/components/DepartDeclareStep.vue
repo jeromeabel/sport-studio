@@ -24,6 +24,11 @@ const emit = defineEmits<{
 }>();
 
 const ladder = computed(() => (props.repere.kind === "palier" ? props.repere : null));
+const hint = computed(() =>
+  ladder.value
+    ? "De la plus facile à la plus dure. Choisis la dernière que tu fais déjà, sans essayer maintenant."
+    : "Ce que tu fais d'habitude, sans essayer maintenant.",
+);
 const countKind = computed(() => ladder.value?.amount);
 const initial = props.value && props.value > 0 ? props.value : null;
 const choice = ref<number | null>(initial ?? ladder.value?.debut ?? null);
@@ -52,7 +57,7 @@ function validate(): void {
         {{ repereQuestion(repere) }}
       </h1>
       <p class="mt-1 text-base text-muted-foreground" data-testid="declare-hint">
-        Ce que tu fais d'habitude, sans essayer maintenant
+        {{ hint }}
       </p>
     </div>
 

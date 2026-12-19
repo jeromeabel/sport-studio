@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import { imprevuId, type ImprevuEntry, type JournalEntry } from "./journal.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
-import { celebrationOf } from "./celebrate.ts";
 import { buildReview, reviewPeriod } from "./revue.ts";
 import {
   heldExtraText,
@@ -236,14 +235,12 @@ describe("heldWeek", () => {
     expect(week(entries, "2026-12-01")).toEqual({ held: 2, planned: 2, extra: 0 });
   });
 
-  test("même chiffre à l'écran, en fin de séance et dans la revue", () => {
+  test("même chiffre à l'écran et dans la revue", () => {
     const entries = [seance("2026-11-30"), seance("2026-12-02", "mixte")];
     const today = "2026-12-02";
     const w = week(entries, today);
     const r = buildReview({ entries, bundle, period: reviewPeriod("semaine", today, today) });
     expect([r.held, r.heldPlanned, r.heldExtra]).toEqual([w.held, w.planned, w.extra]);
-    const c = celebrationOf({ bundle, entries, today, id: entries[1]!.id })!;
-    expect(c.facts.at(-1)).toBe(`${heldWeekText(w)} cette semaine. ${heldExtraText(w)}`);
   });
 });
 

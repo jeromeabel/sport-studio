@@ -55,6 +55,14 @@ const mk = (r: Repere, date: string, value: number) =>
 afterEach(() => w.unmount());
 
 describe("feuille de saisie", () => {
+  test("la question ne répète pas le titre", async () => {
+    await show(pompes);
+    expect(document.querySelector("[data-testid=releve-question]")).toBeNull();
+    w.unmount();
+    await show({ ...pompes, question: "Combien de pompes fais-tu ?" });
+    expect(q("[data-testid=releve-question]").textContent).toContain("Combien de pompes");
+  });
+
   test("« Enregistrer » est inactif sans valeur", async () => {
     await show(pompes);
     expect(saveButton().disabled).toBe(true);
@@ -92,11 +100,29 @@ describe("feuille de saisie", () => {
     expect(q('[data-testid="releve-remove"]')).toBeTruthy();
   });
 
+  test("plein écran : nom du test, question, dernière fois ; retour sans enregistrer", async () => {
+    await show(
+      { ...pompes, question: "Combien de pompes ?" },
+      { entries: [mk(pompes, "2026-11-12", 4)] },
+    );
+    const sheet = q('[data-testid="releve-sheet"]');
+    expect(sheet.className).toContain("h-dvh");
+    expect(sheet.textContent).toContain("Pompes");
+    expect(sheet.textContent).toContain("Combien de pompes ?");
+    expect(q('[data-testid="releve-last"]').textContent).toContain(
+      "Dernière fois : 4 fois, 12 nov.",
+    );
+    q('[data-testid="releve-close"]').click();
+    await flushPromises();
+    expect(w.emitted("update:open")).toEqual([[false]]);
+    expect(w.emitted("save")).toBeUndefined();
+  });
+
   test("« Ajouter une note » ouvre le champ", async () => {
     await show(pompes);
     expect(document.querySelector("textarea")).toBeNull();
     all("button")
-      .find((b) => b.textContent?.includes("Ajouter une note"))!
+      .find((b) => b.getAttribute("aria-label") === "Ajouter une note")!
       .click();
     await flushPromises();
     expect(document.querySelector("textarea")).not.toBeNull();
@@ -122,21 +148,18 @@ describe("feuille de saisie", () => {
 });
 
 describe("saisie des marches", () => {
-  const cols = () => q("fieldset").className;
-  test.each([
-    [2, "grid-cols-2"],
-    [4, "grid-cols-2"],
-    [6, "grid-cols-3"],
-  ])("%i paliers avec images : grille, %s", async (n, cls) => {
+  test.each([2, 4, 6])("%i paliers avec images : une ligne numérotée chacun", async (n) => {
     const images = Array.from({ length: n }, (_, i) => `postures/p${i}.png`);
     await show(lacets(n, images));
     expect(all('[data-testid="palier-tile"]')).toHaveLength(n);
-    expect(cols()).toContain(cls);
+    expect(all('[data-testid="level-rank"]').map((e) => e.textContent?.trim())).toEqual(
+      Array.from({ length: n }, (_, i) => String(i + 1)),
+    );
   });
 
-  test("image nulle : le texte sur la plaque ; sans image : liste radio", async () => {
+  test("image nulle : la ligne garde son texte ; sans image : liste radio", async () => {
     await show(lacets(2, ["postures/a.png", null]));
-    expect(all('[data-testid="palier-text"]').map((e) => e.textContent)).toContain("Marche 2");
+    expect(all('[data-testid="palier-tile"]')[1]!.textContent).toContain("Marche 2");
     w.unmount();
     await show(lacets(2));
     expect(all('[data-testid="palier-tile"]')).toHaveLength(0);
