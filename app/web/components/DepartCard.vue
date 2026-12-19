@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { DEPART_LABEL, DEPART_MINUTES } from "../../domain/depart";
 
 /**
- * Bilan de départ (lot 18), à l'accueil quand il n'y a pas encore de programme : prend la place de
- * la carte du jour. Un seul bouton plein, vers le bilan ; « Reprendre » si des relevés sont déjà là.
+ * Bilan de départ (lot 18), à l'accueil tant qu'il n'est pas fini : prend la place de la carte du
+ * jour, avec ou sans programme (lot 20). Un seul bouton plein, vers le bilan ; « Reprendre » si des relevés sont déjà là.
  */
 defineProps<{ resume: boolean; secondary?: boolean }>();
 const emit = defineEmits<{ start: [] }>();

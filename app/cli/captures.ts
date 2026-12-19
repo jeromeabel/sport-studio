@@ -240,17 +240,13 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     await shot("notes-vide");
   });
 
-  await step("accueil, avant", async () => {
-    await go("/");
-    await shot("accueil-avant");
-  });
-
   // Bilan de départ (lot 18) : échelle à six versions, combien, essais, puis la fin. Fait en
   // entier ici : tant qu'il manque, l'accueil et Mes tests ne proposent pas de test de la semaine.
   if (args.demo) {
     await step("bilan de départ", async () => {
-      // La rangée vient après les sections du jour : capture à l'écran, défilée jusqu'à elle.
-      await page.getByTestId("depart-row").evaluate((el) => el.scrollIntoView({ block: "center" }));
+      // Lot 20 : tant qu'il manque, sa carte prend la place de la séance du jour.
+      await go("/");
+      await page.getByTestId("depart-card").waitFor({ timeout: 5000 });
       await shot("accueil-depart", false);
       await go("/suivi/depart");
       await page.getByTestId("ladder").waitFor({ timeout: 5000 });
@@ -278,6 +274,11 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
       await go("/");
     });
   }
+
+  await step("accueil, avant", async () => {
+    await go("/");
+    await shot("accueil-avant");
+  });
 
   await step("accueil, pas aujourd'hui", async () => {
     // Lot 14b : un seul contrôle « Modifier » (⇄), les choix en feuille.
@@ -338,7 +339,8 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
   await step("lecteur", async () => {
     await go("/");
-    let start = page.getByRole("button", { name: "Commencer", exact: true }).first();
+    // Lot 20 : une flèche ouvre la fiche de la séance, la carte n'écrit plus « Commencer ».
+    let start = page.getByTestId("card-open");
     if (!(await start.isVisible())) {
       // Pas de séance ce jour-là : le lecteur est quand même capturé, via la 1re séance du bundle.
       if (!seances[0]) throw new Error("aucune séance dans le bundle");
@@ -348,7 +350,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     }
     await start.click();
     await settle();
-    // Lot 14b : « Commencer » de l'accueil ouvre la fiche ; la séance part de la fiche.
+    // Depuis l'accueil, on arrive sur la fiche ; la séance part de la fiche.
     if (!(await page.getByTestId("player").isVisible())) {
       await shot("seance-du-jour");
       await page.getByRole("button", { name: "Commencer", exact: true }).first().click();

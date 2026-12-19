@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { declaredSeanceEntry } from "../../domain/gestures";
 import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -993,9 +994,30 @@ describe("bilan de départ (lot 18)", () => {
   const noted = (r: Repere): JournalEntry =>
     releveEntry({ repere: r, date: "2026-11-20", value: 6, now: "2026-11-20T08:00:00.000Z" });
 
-  test("départ manquant, programme présent : rangée sous la carte, pas de test de la semaine", async () => {
-    const { w, router } = await mountHome({ today: "2026-11-23", bundle: withDepart(true) });
+  test("départ manquant, programme présent : il remplace la séance du jour, qui passe en rangée", async () => {
+    const { w } = await mountHome({ today: "2026-11-23", bundle: withDepart(true) });
+    expect(w.find("[data-testid=day-card]").exists()).toBe(false);
+    expect(w.find("[data-testid=depart-row]").exists()).toBe(false);
+    expect(w.get("[data-testid=depart-card] [data-variant=default]").text()).toBe("Commencer");
+    expect(w.get("[data-testid=secondary]").text()).toContain("Renfo");
+    expect(full(w)).toHaveLength(1);
+    expect(w.text()).not.toContain("Le test de la semaine");
+  });
+
+  test("départ manquant, séance du jour déjà faite : sa carte reste, le départ en rangée", async () => {
+    const { w, router } = await mountHome({
+      today: "2026-11-23",
+      bundle: withDepart(true),
+      journal: [
+        declaredSeanceEntry({
+          date: "2026-11-23",
+          seance: "renfo",
+          now: "2026-11-23T08:00:00.000Z",
+        }),
+      ],
+    });
     expect(w.find("[data-testid=day-card]").exists()).toBe(true);
+    expect(w.find("[data-testid=depart-card]").exists()).toBe(false);
     const row = w.get("[data-testid=depart-row]");
     expect(row.text()).toContain("Bilan de départ");
     expect(row.get("[data-testid=row-sub]").text()).toBe("25 min");

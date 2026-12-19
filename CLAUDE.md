@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 19 livrés**, ainsi que les dettes 2 et 3 et l'apprentissage des sources.
+> **État : lots 1 à 20 livrés** (lot 20 : partie décidée seulement, maquettes à voter), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -235,7 +235,12 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   plus, ligne « durée » ; séance avec étapes : ▶ → sa fiche, puis « Fait » une fois faite, retap pour
   défaire ; activité ou séance sans étape : bascule « Fait »), pause en rangée (`PauseLine`, titre de
   la séance `quick`, « durée · compte », ▶ → sa fiche avec « Fait »).
-- **Navigation du bas** (lots 14a, 17a, `BottomNav`) : Accueil / Séances / Suivi / Paramètres, sur les seules
+- **Lot 20, l'emporte sur les lignes ci-dessus** : la carte du jour s'ouvre par une flèche (pas de
+  bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
+  semaine qui glisse, avec « Revenir » ; bilan de départ non fini = sa carte remplace celle du jour, la
+  séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
+  du lecteur sans Son ni Vibration ; `StatusCard` pastel.
+- **Navigation du bas** (lots 14a, 17a, 20, `BottomNav`) : Accueil / Séances / Progrès (`/suivi`) / Paramètres, sur les seules
   pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif.
   « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de
   type, favorites d'abord avec une étoile) et catalogue du bundle replié par type → fiche d'exercice

@@ -30,7 +30,6 @@ const departStarted = computed(
     departMissing(bundle.value?.reperes ?? [], store.journal).length <
     departReperes(bundle.value?.reperes ?? []).length,
 );
-const noProgramme = computed(() => !bundle.value?.programme);
 
 const week = useWeekNav(today);
 
@@ -85,28 +84,29 @@ const testLine = computed(() => {
         @select="onSelect"
       />
 
-      <!-- Sans programme, la carte du bilan de départ prend la place de la carte du jour seulement. -->
-      <DayPanel :date="today">
-        <template v-if="departTodo && noProgramme" #card="{ sessionShown }">
+      <!-- Le bilan de départ passe avant la séance du jour ; une séance déjà faite garde sa carte. -->
+      <DayPanel :date="today" :replace-card="departTodo">
+        <template #card="{ sessionShown }">
           <DepartCard
             :resume="departStarted"
             :secondary="sessionShown"
             @start="router.push({ name: 'depart' })"
           />
         </template>
+        <template #default="{ replaced }">
+          <DayRow
+            v-if="departTodo && !replaced"
+            data-testid="depart-row"
+            :title="DEPART_LABEL"
+            :icon="ClipboardList"
+            :done="false"
+            :can-toggle="false"
+            :sub="`${DEPART_MINUTES} min`"
+            :to="{ name: 'depart' }"
+            play
+          />
+        </template>
       </DayPanel>
-
-      <DayRow
-        v-if="departTodo && !noProgramme"
-        data-testid="depart-row"
-        :title="DEPART_LABEL"
-        :icon="ClipboardList"
-        :done="false"
-        :can-toggle="false"
-        :sub="`${DEPART_MINUTES} min`"
-        :to="{ name: 'depart' }"
-        play
-      />
 
       <section v-if="test" class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">

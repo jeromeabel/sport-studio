@@ -51,7 +51,11 @@ import { useCelebrationStore } from "../stores/celebration";
 import { useUndoStore } from "../stores/undo";
 
 /** Un jour : sa carte, ses gestes selon le mode (aujourd'hui, passé, à venir) et ses à-côtés. */
-const props = defineProps<{ date: string }>();
+const props = defineProps<{
+  date: string;
+  /** Le slot « card » prend la place de la carte du jour, tant qu'elle n'a rien à montrer de fait. */
+  replaceCard?: boolean;
+}>();
 
 const store = useAppStore();
 const router = useRouter();
@@ -101,6 +105,15 @@ const card = computed<Card>(() => {
     week: pw.value?.week ?? null,
     session: sessionView.value,
   });
+});
+
+/** Carte remplacée : jamais une séance faite, commencée, retirée, décalée ou changée. */
+const replaced = computed(() => {
+  const c = card.value;
+  return (
+    props.replaceCard === true &&
+    (c.state === "empty" || (c.state === "planned" && c.replaces === undefined))
+  );
 });
 
 const entryById = (id: string) => store.journal.find((e) => e.id === id);
@@ -203,50 +216,53 @@ const secondary = computed<Mini[]>(() => {
   if (!b) return [];
   const main = mainItem.value;
   const date = props.date;
-  return items.value
-    .filter((item) => item !== main)
-    .filter((item) => {
-      if (!("seance" in item)) return true;
-      const s = b.seances.find((x) => x.slug === item.seance);
-      return !s?.quick && !s?.daily;
-    })
-    .map((item, i) => {
-      if ("seance" in item) {
+  return (
+    items.value
+      // Carte remplacée : la séance du jour passe en rangée, elle reste à portée.
+      .filter((item) => item !== main || replaced.value)
+      .filter((item) => {
+        if (!("seance" in item)) return true;
         const s = b.seances.find((x) => x.slug === item.seance);
+        return !s?.quick && !s?.daily;
+      })
+      .map((item, i) => {
+        if ("seance" in item) {
+          const s = b.seances.find((x) => x.slug === item.seance);
+          return {
+            key: `${i}-${item.seance}`,
+            title: titleOf(item.seance),
+            icon: seanceIcon(s?.type),
+            ...(s?.minutes !== undefined && { sub: `${s.minutes} min` }),
+            to: seanceRoute(item.seance),
+            seance: item.seance,
+            play: isToday.value && !!s && hasSteps(s),
+            ...seanceDayState(store.journal, date, item.seance),
+            // `replaces` compte (séance légère, activité à la place) ; une séance arrêtée non.
+            done: isItemDone(item, date, store.journal),
+          };
+        }
+        const mine = store.journal.filter(
+          (e): e is ActivityEntry =>
+            e.kind === "activity" && e.date === date && sameActivity(e, item),
+        );
+        const entry = mine.at(-1);
+        // Une entrée qui porte une note ou une durée ne s'efface pas d'un tap : « Fait » vise la
+        // dernière entrée simple, même si une entrée avec note est plus récente.
+        const removable = mine.findLast((e) => !e.note && e.durationMin === undefined);
         return {
-          key: `${i}-${item.seance}`,
-          title: titleOf(item.seance),
-          icon: seanceIcon(s?.type),
-          ...(s?.minutes !== undefined && { sub: `${s.minutes} min` }),
-          to: seanceRoute(item.seance),
-          seance: item.seance,
-          play: isToday.value && !!s && hasSteps(s),
-          ...seanceDayState(store.journal, date, item.seance),
-          // `replaces` compte (séance légère, activité à la place) ; une séance arrêtée non.
+          key: `${i}-${item.activity}`,
+          title: item.label,
+          icon: activityIcon(item.activity),
           done: isItemDone(item, date, store.journal),
+          ...(entry && { entryId: entry.id }),
+          activity: {
+            activity: item.activity,
+            label: item.label,
+            ...(removable && { entryId: removable.id }),
+          },
         };
-      }
-      const mine = store.journal.filter(
-        (e): e is ActivityEntry =>
-          e.kind === "activity" && e.date === date && sameActivity(e, item),
-      );
-      const entry = mine.at(-1);
-      // Une entrée qui porte une note ou une durée ne s'efface pas d'un tap : « Fait » vise la
-      // dernière entrée simple, même si une entrée avec note est plus récente.
-      const removable = mine.findLast((e) => !e.note && e.durationMin === undefined);
-      return {
-        key: `${i}-${item.activity}`,
-        title: item.label,
-        icon: activityIcon(item.activity),
-        done: isItemDone(item, date, store.journal),
-        ...(entry && { entryId: entry.id }),
-        activity: {
-          activity: item.activity,
-          label: item.label,
-          ...(removable && { entryId: removable.id }),
-        },
-      };
-    });
+      })
+  );
 });
 
 /** « Petits plus » : séances `daily` (hors élément principal) puis pauses. */
@@ -597,25 +613,25 @@ function onUndoDeclared(): void {
       >
     </div>
 
-    <!-- Slot « card » : remplace seulement la carte du jour (carte du bilan de départ, lot 18). -->
-    <slot name="card" :session-shown="session !== null">
-      <DayCard
-        :card="card"
-        :date="date"
-        :mode="mode"
-        :secondary="session !== null"
-        :modifiable="choices.length > 0"
-        v-bind="cardNote ? { note: cardNote } : {}"
-        @start="onStart"
-        @resume="onResume"
-        @modify="onModify"
-        @view="onView"
-        @other="onOther()"
-        @note="onNote"
-        @done-activity="onDoneActivity"
-        @declare="onDeclare"
-      />
-    </slot>
+    <!-- Slot « card » : remplace seulement la carte du jour (bilan de départ, lots 18 et 20). -->
+    <slot v-if="replaced" name="card" :session-shown="session !== null" />
+    <DayCard
+      v-else
+      :card="card"
+      :date="date"
+      :mode="mode"
+      :secondary="session !== null"
+      :modifiable="choices.length > 0"
+      v-bind="cardNote ? { note: cardNote } : {}"
+      @start="onStart"
+      @resume="onResume"
+      @modify="onModify"
+      @view="onView"
+      @other="onOther()"
+      @note="onNote"
+      @done-activity="onDoneActivity"
+      @declare="onDeclare"
+    />
 
     <section v-if="secondaryRows.length" data-testid="secondary" class="flex flex-col gap-2">
       <h2 class="sr-only">{{ SECONDARY_LABEL }}</h2>
@@ -673,7 +689,7 @@ function onUndoDeclared(): void {
       @undo="onUndoDeclared"
     />
 
-    <slot :shown-ids="shownIds" />
+    <slot :shown-ids="shownIds" :replaced="replaced" />
 
     <!-- Une séance ou une activité en plus ; un jour vide a déjà ce bouton sur sa carte. -->
     <Button
