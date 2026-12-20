@@ -21,6 +21,7 @@ const bundle: Bundle = {
             ...e,
             muscles: { principal: ["poitrine"], aide: ["epaules", "bras"] },
             joints: ["epaules", "coudes"],
+            variants: ["Plus facile : au mur", "Plus dur : lent"],
           }
         : { ...e },
   ),
@@ -57,6 +58,20 @@ describe("ExerciceView", () => {
     expect(w.get("[data-testid=exo-dose]").text()).toContain("2 × 5 rép.");
     expect(w.get("[data-testid=back]").text()).toBe("Séances");
     expect(w.get("[data-testid=back]").attributes("href")).toBe("/exercices");
+  });
+
+  test("variantes après les consignes ; sans variantes, pas de titre", async () => {
+    const w = await mountAt("pompe");
+    expect(w.get("[data-testid=variants] h2").text()).toBe("Variantes");
+    expect(w.findAll("[data-testid=variants] li").map((x) => x.text())).toEqual([
+      "Plus facile : au mur",
+      "Plus dur : lent",
+    ]);
+    expect(w.html().indexOf('data-testid="cues"')).toBeLessThan(
+      w.html().indexOf('data-testid="variants"'),
+    );
+    const none = await mountAt("etirement");
+    expect(none.find("[data-testid=variants]").exists()).toBe(false);
   });
 
   test("lecture seule : aucun bouton, aucun champ", async () => {

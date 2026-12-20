@@ -19,6 +19,16 @@ const btn = (w: ReturnType<typeof make>, text: string) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe("PhonePreview", () => {
+  test("exercice : variantes sous leur titre ; pas de titre sans variantes", () => {
+    const e = studio.exercises[0]!;
+    const notes = "Variantes et repères :\n\n- Plus facile : au mur\n";
+    const w = make({ exercise: previewExercise(studio, { ...e, notes }) });
+    expect(w.text()).toContain("Variantes");
+    expect(w.get("[data-testid=phone-variants]").text()).toBe("Plus facile : au mur");
+    const none = make({ exercise: previewExercise(studio, { ...e, notes: "" }) });
+    expect(none.text()).not.toContain("Variantes");
+  });
+
   test("titre, largeurs 360 / 412", async () => {
     const w = make({ seance });
     expect(w.text()).toContain("Aperçu téléphone");

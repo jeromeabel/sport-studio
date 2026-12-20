@@ -209,6 +209,34 @@ describe("buildBundle", () => {
     expect(parsed.exos[0]?.place).toBeUndefined();
   });
 
+  it("variantes de la note recopiées ; sans liste, pas de clé ; un bundle sans elles se lit", async () => {
+    const base = await load();
+    const studio = {
+      ...base,
+      exercises: base.exercises.map((e) =>
+        e.slug === "planche"
+          ? { ...e, notes: "Variantes et repères :\n\n- Plus facile : sur les genoux\n" }
+          : { ...e, notes: "Note libre.\n" },
+      ),
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    const exos = parse(r.files, "exos.json") as { slug: string; variants?: string[] }[];
+    expect(exos.find((e) => e.slug === "planche")?.variants).toEqual([
+      "Plus facile : sur les genoux",
+    ]);
+    expect(exos.filter((e) => "variants" in e)).toHaveLength(1);
+    const read = BundleSchema.parse({
+      manifest: parse(r.files, "manifest.json"),
+      exos,
+      seances: [],
+      programme: null,
+      conseils: [],
+    });
+    expect(read.exos.filter((e) => e.variants !== undefined).map((e) => e.slug)).toEqual([
+      "planche",
+    ]);
+  });
+
   it("geste, muscles et articulations recopiés ; absents, pas de clé et bundle lisible", async () => {
     const studio = await load();
     const body = {

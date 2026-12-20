@@ -36,6 +36,7 @@ const bundle: Bundle = {
       zones: [],
       equipment: [],
       cues: ["Dos : plat", "Regard au sol", "Respirer", "Quatrième"],
+      variants: ["Plus facile : sur les genoux"],
       postures: [],
     },
   ],
@@ -156,6 +157,10 @@ describe("PlayerView : disposition", () => {
     await openCues();
     expect(w.findAll("[data-testid=cues] li")).toHaveLength(4);
     expect(w.findAll("[data-testid=cues] strong").map((x) => x.text())).toEqual(["Dos"]);
+    expect(w.get("[data-testid=hints] [data-testid=variants]").text()).toContain("Variantes");
+    expect(w.findAll("[data-testid=variants] li").map((x) => x.text())).toEqual([
+      "Plus facile : sur les genoux",
+    ]);
     checkLayout();
     await openCues(); // refermées
 

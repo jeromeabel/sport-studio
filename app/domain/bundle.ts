@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bodyFields } from "./body.ts";
+import { variantsOf } from "./note.ts";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
 import { BundleReponse } from "./reponses.ts";
 import { Repere } from "./reperes.ts";
@@ -66,6 +67,8 @@ const BundleExercise = z.object({
   /** Écarts de forme ; facultatif : un bundle plus ancien se lit. */
   gaps: z.array(z.string()).optional(),
   cues: z.array(z.string()),
+  /** « Variantes et repères » de la note ; facultatif : un bundle plus ancien se lit. */
+  variants: z.array(z.string()).optional(),
   postures: z.array(z.object({ image: z.string().startsWith("postures/"), label: z.string() })),
 });
 
@@ -136,6 +139,12 @@ export type Bundle = z.infer<typeof BundleSchema>;
 
 const postureFile = (image: string) => `postures/${image}`;
 
+/** Variantes d'un exercice, au format du bundle : pas de clé quand la note n'en a pas. */
+export const variantsField = (e: Exercise): { variants?: string[] } => {
+  const variants = variantsOf(e.notes);
+  return variants.length > 0 ? { variants } : {};
+};
+
 const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   slug: e.slug,
   name: e.name,
@@ -148,6 +157,7 @@ const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
   ...(e.gaps?.length && { gaps: e.gaps }),
   cues: e.cues,
+  ...variantsField(e),
   postures: e.postures.map((p) => ({ image: postureFile(p.image), label: p.label })),
 });
 

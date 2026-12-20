@@ -1,7 +1,9 @@
 import { bodyFields } from "../../domain/body";
+import { variantsField } from "../../domain/bundle";
 import { conseilLines } from "../../domain/conseil-lines";
 import { doseText, formatDose } from "../../domain/dose-view";
 import { formatKit } from "../../domain/kit";
+import { variantsOf } from "../../domain/note";
 import { buildSegments, type PlanStep } from "../../domain/player";
 import { resolveSchedule } from "../../domain/programme";
 import type { Exercise, Seance } from "../../domain/schema";
@@ -38,6 +40,7 @@ export type PreviewExercise = {
   dose: string;
   kit: string;
   cues: string[];
+  variants: string[];
   conseils: string[];
   posture?: { url: string; label: string };
 };
@@ -139,6 +142,7 @@ const bundleExo = (e: Exercise, withPostures: boolean): NonNullable<PlanStep["ex
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
   ...(e.gaps?.length && { gaps: e.gaps }),
   cues: e.cues,
+  ...variantsField(e),
   postures: withPostures ? e.postures : [],
 });
 
@@ -163,6 +167,7 @@ export function previewExercise(
     dose: exercise.dose ? formatDose(exercise.dose) : "",
     kit: formatKit(exercise.equipment, exercise.place),
     cues: exercise.cues,
+    variants: variantsOf(exercise.notes),
     conseils: lines.map((l) => `${l.prefix} ${l.text}`),
     ...(first && url ? { posture: { url, label: first.label } } : {}),
   };

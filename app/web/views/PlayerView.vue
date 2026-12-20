@@ -220,6 +220,7 @@ const nextInRound = computed(() => {
 /** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
 const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
 const cues = computed(() => shown.value?.exo?.cues ?? []);
+const variants = computed(() => shown.value?.exo?.variants ?? []);
 /** Réglage : « Ajuster la dose » au menu. */
 const adjustPref = useAdjustPref();
 const conseilPrefs = useConseilPrefs();
@@ -953,6 +954,12 @@ onMounted(async () => {
               >
                 <li v-for="c in cues" :key="c"><CueText :cue="c" /></li>
               </ul>
+              <div v-if="variants.length" data-testid="variants">
+                <h2 class="section-label">Variantes</h2>
+                <ul class="flex list-disc flex-col gap-0.5 pl-5 text-lg">
+                  <li v-for="(v, i) in variants" :key="i"><CueText :cue="v" /></li>
+                </ul>
+              </div>
               <ConseilList :lines="conseils" clamp />
               <Button
                 variant="outline"

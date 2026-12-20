@@ -100,6 +100,23 @@ describe("previewExercise", () => {
     expect(p.posture?.url).toContain(e.postures[0]!.image);
   });
 
+  test("variantes de la note, dans la fiche et dans l'étape", () => {
+    const e = studio.exercises.find((x) => x.slug === "planche")!;
+    const notes = "Variantes et repères :\n\n- Plus dur : pieds surélevés\n";
+    expect(previewExercise(studio, { ...e, notes }).variants).toEqual([
+      "Plus dur : pieds surélevés",
+    ]);
+    expect(previewExercise(studio, { ...e, notes: "" }).variants).toEqual([]);
+    const changed = {
+      ...studio,
+      exercises: studio.exercises.map((x) => (x === e ? { ...x, notes } : x)),
+    };
+    const p = previewSeance(changed, seance("renfo-demo"), "2026-12-15");
+    expect(p.plan.find((s) => s.step.id === "planche")?.exo?.variants).toEqual([
+      "Plus dur : pieds surélevés",
+    ]);
+  });
+
   test("image absente du disque : pas de posture", () => {
     const e = studio.exercises.find((x) => x.slug === "planche")!;
     const missing = ["catalogue/planche.md : postures.0.image : catalogue/planche.png introuvable"];

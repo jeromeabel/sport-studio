@@ -6,6 +6,7 @@ import {
   parseNote,
   serializeNote,
   splitCues,
+  variantsOf,
 } from "./note.ts";
 
 test("aller-retour", () => {
@@ -77,4 +78,23 @@ test("BOM et CRLF : frontmatter et cues lus", () => {
 test("cue réduit à un `-` nu : ignoré, la liste continue", () => {
   const { body } = parseNote("---\nname: x\n---\n- a\n-\n- b\n");
   expect(splitCues(body).cues).toEqual(["a", "b"]);
+});
+
+test("variantsOf : la liste sous « Variantes et repères : », rien d'autre", () => {
+  expect(
+    variantsOf(
+      "Variantes et repères :\n\n- Plus facile : au mur\n- Plus dur : lent\n\nMigré.\n\n- autre liste\n",
+    ),
+  ).toEqual(["Plus facile : au mur", "Plus dur : lent"]);
+  expect(variantsOf("Note libre.\n\n- une puce\n")).toEqual([]);
+  expect(variantsOf("Variantes et repères :\n\nMigré.\n\n- une puce\n")).toEqual([]);
+  expect(variantsOf("")).toEqual([]);
+});
+
+test("variantes : lire puis réécrire la note rend le même texte", () => {
+  const body =
+    "- Départ : debout\n- Geste : plier\n\nVariantes et repères :\n\n- Plus facile : au mur\n\nMigré.\n";
+  const { cues, rest } = splitCues(body);
+  expect(variantsOf(rest)).toEqual(["Plus facile : au mur"]);
+  expect(joinCues(cues, rest)).toBe(body);
 });

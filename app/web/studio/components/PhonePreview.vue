@@ -202,6 +202,12 @@ const phoneButton = "!border-2 !border-accent pointer-events-none";
         <ul v-if="exercise.cues.length" class="list-disc pl-5 text-sm">
           <li v-for="(c, i) in exercise.cues" :key="i"><CueText :cue="c" /></li>
         </ul>
+        <template v-if="exercise.variants.length">
+          <h4 class="text-sm font-semibold">Variantes</h4>
+          <ul class="list-disc pl-5 text-sm" data-testid="phone-variants">
+            <li v-for="(v, i) in exercise.variants" :key="i"><CueText :cue="v" /></li>
+          </ul>
+        </template>
         <ul
           v-if="exercise.conseils.length"
           class="flex flex-col gap-1 text-sm text-muted-foreground"

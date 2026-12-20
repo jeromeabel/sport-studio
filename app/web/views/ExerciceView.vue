@@ -99,6 +99,13 @@ const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[
         </ul>
       </section>
 
+      <section v-if="exo.variants?.length" data-testid="variants" class="flex flex-col gap-2">
+        <h2 class="section-label">Variantes</h2>
+        <ul class="flex list-disc flex-col gap-1 pl-5 text-lg">
+          <li v-for="(v, i) in exo.variants" :key="i"><CueText :cue="v" /></li>
+        </ul>
+      </section>
+
       <section v-if="hasMuscles" data-testid="exo-muscles" class="flex flex-col gap-2">
         <h2 class="section-label">Muscles</h2>
         <div class="-mx-2 rounded-2xl bg-surface p-2"><BodyMap :roles="roles" /></div>

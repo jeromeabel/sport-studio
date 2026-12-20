@@ -70,6 +70,16 @@ export function joinCues(cues: string[], rest: string): string {
   return cues.length > 0 && rest !== "" ? `${list}\n${rest}` : list + rest;
 }
 
+/**
+ * Variantes : la liste qui suit le titre « Variantes et repères : » dans le reste de la note
+ * (`splitCues(body).rest`). Toute autre liste est une note libre.
+ */
+export function variantsOf(rest: string): string[] {
+  const lines = rest.split("\n");
+  const at = lines.findIndex((l) => /^Variantes et repères\s*:\s*$/.test(l));
+  return at < 0 ? [] : splitCues(lines.slice(at + 1).join("\n")).cues;
+}
+
 /** Vrai si le frontmatter porte des commentaires YAML (perdus à la réécriture). */
 export function hasFrontmatterComments(raw: string): boolean {
   const text = normalize(raw);
