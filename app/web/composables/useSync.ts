@@ -1,5 +1,13 @@
 import { ref, shallowRef } from "vue";
-import { allowed, canSync, pickFolder, syncFolder, syncText, type SyncDir } from "../sync";
+import {
+  allowed,
+  canSync,
+  JournalNotWritten,
+  pickFolder,
+  syncFolder,
+  syncText,
+  type SyncDir,
+} from "../sync";
 import { appDeps, useAppStore } from "../stores/app";
 import { useLastExport } from "./useLastExport";
 
@@ -48,11 +56,14 @@ export function useSync() {
       failed.value = r.imported?.ok === false;
       checked.value = !failed.value;
       if (r.exported > 0) lastExportAt.value = now;
-    } catch {
+    } catch (e) {
       // Sans geste, un échec se tait : importer et exporter restent là.
       if (ask) {
         failed.value = true;
-        message.value = "Synchronisation impossible. Importer et exporter marchent toujours.";
+        message.value =
+          e instanceof JournalNotWritten
+            ? e.message
+            : "Synchronisation impossible. Importer et exporter marchent toujours.";
       }
     } finally {
       busy.value = false;

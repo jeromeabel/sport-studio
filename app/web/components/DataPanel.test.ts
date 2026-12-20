@@ -255,14 +255,39 @@ describe("Données : synchroniser", () => {
     expect(w.find("[data-testid=sync]").exists()).toBe(false);
   });
 
+  test("journal relu vide : le dire, ne pas compter l'export", async () => {
+    syncDeps.picker = () => async () => ({
+      name: "SportStudio",
+      getFileHandle: async () => ({
+        getFile: async () => new Blob([]),
+        createWritable: async () => ({
+          write: async () => undefined,
+          close: async () => undefined,
+        }),
+      }),
+    });
+    const { w, store } = await mountView();
+    await store.addEntry(activity);
+    await w.get("[data-testid=sync]").trigger("click");
+    await vi.waitFor(() => expect(w.text()).toContain("Journal non écrit, réessaie."));
+    expect(w.get("[data-testid=sync]").text()).not.toBe("Synchronisé");
+    expect(w.get("[data-testid=pill-export]").text()).not.toBe("À jour");
+    await w.get("[data-testid=forget-folder]").trigger("click");
+    await flushPromises();
+  });
+
   test("premier appui : choisir le dossier, importer et écrire le journal", async () => {
     const written: string[] = [];
+    let journal: Blob | null = null;
     const dir: SyncDir = {
       name: "SportStudio",
       getFileHandle: async (name) => ({
-        getFile: async () => fileOf(validZip()),
+        getFile: async () => (name !== "bundle.zip" && journal ? journal : fileOf(validZip())),
         createWritable: async () => ({
-          write: async () => void written.push(name),
+          write: async (text) => {
+            written.push(name);
+            journal = new Blob([text]);
+          },
           close: async () => undefined,
         }),
       }),

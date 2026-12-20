@@ -49,6 +49,13 @@ describe("pullJournals", () => {
     expect(await readdir(join(root, "data/journal"))).toEqual(["2026-11-20-marche-a.md"]);
   });
 
+  it("journal vide : dit quoi faire, les autres sont importés", async () => {
+    const gio = phone({ "journal-2026-11-01.json": "", "journal-2026-11-27.json": valid });
+    const r = await pullJournals(root, gio, "mtp://P/Download");
+    expect(r.map((x) => x.ok)).toEqual([false, true]);
+    expect(r[0].message).toBe("journal vide, refaire l'export depuis le téléphone");
+  });
+
   it("même nom dans Download/ et Download/SportStudio/ : les deux passent", async () => {
     const r = await pullJournals(
       root,

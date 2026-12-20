@@ -25,7 +25,9 @@ export async function pullJournals(
         // Préfixe d'index : un même nom peut être dans Download/ et Download/SportStudio/.
         const local = join(tmp, `${i}-${f.name}`);
         await copyFromPhone(gio, f.uri, local);
-        const r = await importJournal(root, await readFile(local, "utf8"));
+        const text = await readFile(local, "utf8");
+        if (text === "") throw new Error("journal vide, refaire l'export depuis le téléphone");
+        const r = await importJournal(root, text);
         results.push({ name: f.name, ok: true, message: importSummary(r) });
       } catch (e) {
         results.push({

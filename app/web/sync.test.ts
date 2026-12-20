@@ -23,14 +23,19 @@ const entry: JournalEntry = {
   label: "Marche",
 };
 
-function folder(files: Record<string, Blob>, permission: PermissionState = "granted") {
+/** `onDisk` : ce que le téléphone garde vraiment du texte écrit. */
+function folder(
+  files: Record<string, Blob>,
+  permission: PermissionState = "granted",
+  onDisk: (text: string) => string = (text) => text,
+) {
   const written: Record<string, string> = {};
   const dir: SyncDir = {
     name: "SportStudio",
     getFileHandle: async (name, o) => {
       if (!files[name] && !o?.create) throw new DOMException("absent", "NotFoundError");
       return {
-        getFile: async () => files[name]!,
+        getFile: async () => (name in written ? new Blob([onDisk(written[name]!)]) : files[name]!),
         createWritable: async () => ({
           write: async (d) => void (written[name] = d),
           close: async () => undefined,
@@ -69,6 +74,20 @@ test("même fichier ou pas de fichier : rien d'importé", async () => {
     expect(importFile).not.toHaveBeenCalled();
     expect(syncText(r)).toBe("Séances déjà à jour · journal vide.");
   }
+});
+
+test.each([
+  ["vide", () => ""],
+  ["tronqué", (text: string) => text.slice(0, -1)],
+])("journal relu %s : erreur, jamais « journal écrit »", async (_, onDisk) => {
+  const { dir } = folder({}, "granted", onDisk);
+  await expect(run(dir)).rejects.toThrow("Journal non écrit, réessaie.");
+});
+
+test("journal avec des accents : relu à la bonne taille", async () => {
+  const { dir } = folder({});
+  const { r } = await run(dir, { journal: [{ ...entry, label: "Marche à l'été — forêt" }] });
+  expect(r.exported).toBe(1);
 });
 
 test("fichier daté du futur : refusé, le journal est écrit quand même", async () => {

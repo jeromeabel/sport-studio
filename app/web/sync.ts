@@ -79,7 +79,17 @@ async function readNewer(dir: SyncDir, than: string | null): Promise<Found | nul
   return than === null || compiledAt > than ? { file, compiledAt } : null;
 }
 
-/** Écrit le journal du jour dans le dossier (le même fichier est remplacé dans la journée). */
+/** Le fichier relu n'a pas la taille du texte écrit. */
+export class JournalNotWritten extends Error {
+  constructor() {
+    super("Journal non écrit, réessaie.");
+  }
+}
+
+/**
+ * Écrit le journal du jour dans le dossier (le même fichier est remplacé dans la journée), puis le
+ * relit : un fichier vide ou tronqué n'est jamais annoncé comme écrit.
+ */
 export async function writeJournal(
   dir: SyncDir,
   o: { journal: JournalEntry[]; today: string; now: string },
@@ -87,8 +97,11 @@ export async function writeJournal(
   const data = buildJournalExport(o.journal, o.now);
   const handle = await dir.getFileHandle(`journal-${o.today}.json`, { create: true });
   const out = await handle.createWritable();
-  await out.write(JSON.stringify(data, null, 2));
+  const text = JSON.stringify(data, null, 2);
+  await out.write(text);
   await out.close();
+  const { size } = await handle.getFile();
+  if (size !== new Blob([text]).size) throw new JournalNotWritten();
 }
 
 export type SyncResult = { imported: ImportResult | null; exported: number };
