@@ -130,8 +130,9 @@ Une ancienne note sans ces mots reste valide ; elle se reprend en mode reprise, 
 À remplir pour **toute nouvelle note** ; valeurs fermées dans `app/domain/schema.ts` (`MOVEMENTS`,
 `MUSCLES`, `JOINTS`), jamais une valeur inventée.
 
-- `movement` : un seul, **renfo seulement** (refusé ailleurs). Aucun ne convient : le laisser
-  absent et dire pourquoi dans la proposition.
+- `movement` : un seul, **renfo seulement** (refusé ailleurs). Aucun ne convient : ne pas
+  forcer le plus proche (il fausserait le compte des séries) ; proposer une valeur de plus dans
+  `MOVEMENTS`, car la compilation refuse une note de renfo sans geste.
 - `muscles: { principal, aide }` : 1 à 3 principaux (ceux qui font le geste), 0 à 4 en aide, sans
   doublon entre les deux. Souplesse : le muscle **étiré** en principal.
 - `joints` : celles qui bougent ou portent nettement, pas toutes celles du corps.

@@ -36,7 +36,8 @@ joints: [epaules, coudes, poignets]
 ```
 
 - `movement` (« geste » à l'écran), **renfo seulement** : `pousser`, `tirer`, `cuisses`,
-  `arriere-hanches`, `tronc-face`, `tronc-cote`, `tronc-rotation`, `mollets`.
+  `arriere-hanches`, `tronc-face`, `tronc-cote`, `tronc-rotation`, `mollets`,
+  `cotes-hanches` (écarter ou serrer la jambe), `rotation-epaule`.
 - `muscles.principal` (1 à 3) et `muscles.aide` (0 à 4), sans doublon entre les deux : `poitrine`,
   `haut-du-dos`, `epaules`, `bras`, `ventre`, `flancs`, `bas-du-dos`, `fessiers`, `avant-cuisses`,
   `ischios`, `adducteurs`, `flechisseurs-hanche`, `mollets`, `nuque`. Souplesse : le muscle étiré.
@@ -497,7 +498,7 @@ La semaine affichée se calcule depuis `start` : `semaine = (jours écoulés ÷ 
 
 | Commande                        | Rôle                                                                  |
 | ------------------------------- | --------------------------------------------------------------------- |
-| `pnpm compile`                  | Valide les notes et écrit `data/build/bundle.zip` (atomique)          |
+| `pnpm compile`                  | Valide les notes et écrit `data/build/bundle.zip` (atomique) ; refuse les défauts de `pnpm exo:check`          |
 | `pnpm migrate <dossier>`        | Migration unique depuis des scripts sources ; `--start AAAA-MM-JJ` ; refuse si `data/catalogue` ou `data/seances` contient déjà des notes |
 | `pnpm exo:publish <slug>`       | Déplace un exercice (note et PNG) de `data/catalogue/` vers `catalogue/` ; retire la ligne « Migré du vault le … » et affiche le corps, la dose et `doseNote` publiés |
 | `pnpm leak-guard`               | Refuse un commit touchant `data/` ou une note publique à champ perso (hook pre-commit) |

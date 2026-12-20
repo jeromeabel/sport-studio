@@ -2,7 +2,7 @@ import { zipSync } from "fflate";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildBundle } from "../domain/bundle.ts";
-import { checkStudio } from "../domain/studio.ts";
+import { checkStudio, type Studio } from "../domain/studio.ts";
 import { loadStudioFiles } from "./load.ts";
 
 /** Résultat de compilation : le zip prêt à écrire, ou les erreurs (alors aucun zip). */
@@ -10,15 +10,21 @@ export type ZipResult =
   | { zip: Uint8Array; count: number; sources: string[]; errors: []; warnings: string[] }
   | { errors: string[] };
 
-/** Compile le studio situé sous `root` (notes + PNG) en `bundle.zip`, en mémoire. */
+/**
+ * Compile le studio situé sous `root` (notes + PNG) en `bundle.zip`, en mémoire.
+ * `guard` : défauts de contenu qui refusent la compilation (aucun par défaut, ex. la démo).
+ */
 export async function compileBundleZip(
   root: string,
   today: string,
   nowIso: string,
+  guard: (studio: Studio) => string[] = () => [],
 ): Promise<ZipResult> {
   const loaded = await loadStudioFiles(root);
   const { studio, errors } = checkStudio(loaded);
   if (errors.length > 0) return { errors };
+  const faults = guard(studio);
+  if (faults.length > 0) return { errors: faults };
 
   const bundle = buildBundle(studio, today, nowIso);
   if (bundle.errors.length > 0) return { errors: bundle.errors };

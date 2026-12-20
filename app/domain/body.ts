@@ -10,6 +10,8 @@ export const MOVEMENT_LABELS: Record<Movement, string> = {
   "tronc-cote": "Tronc de côté",
   "tronc-rotation": "Tronc en rotation",
   mollets: "Mollets",
+  "cotes-hanches": "Côtés des hanches",
+  "rotation-epaule": "Rotation d'épaule",
 };
 
 export const MUSCLE_LABELS: Record<Muscle, string> = {

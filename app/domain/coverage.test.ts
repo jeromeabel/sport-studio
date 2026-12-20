@@ -67,7 +67,7 @@ describe("weekCoverage : séries par geste", () => {
       total: 8,
     });
     expect(gesture(c, "tirer")).toEqual({ movement: "tirer", sets: {}, total: 0 });
-    expect(c.gestures).toHaveLength(8);
+    expect(c.gestures).toHaveLength(10);
   });
 
   it("borne basse d'un intervalle ; deux côtés = une série", () => {
@@ -144,6 +144,18 @@ describe("gestureText", () => {
     );
     expect(gestureText(c)).toBe(
       "Pousser 6 séries, tirer 1. À zéro : cuisses, arrière des hanches, tronc de face, tronc de côté, tronc en rotation, mollets. Sans geste, non comptées : coquillage.",
+    );
+  });
+
+  it("un petit geste est compté s'il est prévu, jamais nommé à zéro", () => {
+    const list = [...exercises, exo("clam", { movement: "cotes-hanches" })];
+    const s = seance([step("c1", "clam")]);
+    const days = { lun: key("s") };
+    expect(gestureText(weekCoverage({ days, doses: {} }, [s], list))).toMatch(
+      /^Côtés des hanches 1 série\. /,
+    );
+    expect(gestureText(cover([seance([step("p1", "pompes")])], days))).not.toMatch(
+      /côtés des hanches|rotation d'épaule/i,
     );
   });
 

@@ -244,7 +244,12 @@ describe("buildBundle", () => {
       muscles: { principal: ["ventre" as const], aide: ["epaules" as const] },
       joints: ["epaules" as const],
     };
-    const exercises = studio.exercises.map((e) => (e.slug === "planche" ? { ...e, ...body } : e));
+    const exercises = studio.exercises.map((e) => {
+      if (e.slug === "planche") return { ...e, ...body };
+      const bare = { ...e };
+      delete bare.movement;
+      return bare;
+    });
     const r = buildBundle({ ...studio, exercises }, "2026-11-26", NOW);
     const exos = parse(r.files, "exos.json") as Record<string, unknown>[];
     expect(exos.find((e) => e.slug === "planche")).toMatchObject(body);

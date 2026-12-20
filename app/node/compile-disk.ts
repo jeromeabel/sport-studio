@@ -1,5 +1,6 @@
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { catalogueFaults } from "../domain/exercise-check.ts";
 import { compileBundleZip } from "./bundle-zip.ts";
 import { writeFileAtomic } from "./write.ts";
 
@@ -13,9 +14,14 @@ export type CompileResult =
   | { ok: true; path: string; bytes: number; count: number; warnings: string[] }
   | { ok: false; errors: string[] };
 
-/** Compile le studio de `root` et écrit `data/build/bundle.zip` (rien d'écrit si erreur). */
+/** Compile le studio de `root` et écrit `data/build/bundle.zip` (rien d'écrit si erreur ou note non conforme, voir `pnpm exo:check`). */
 export async function compileToDisk(root: string, now: Date): Promise<CompileResult> {
-  const result = await compileBundleZip(root, localDate(now), now.toISOString());
+  const result = await compileBundleZip(
+    root,
+    localDate(now),
+    now.toISOString(),
+    (studio) => catalogueFaults(studio).lines,
+  );
   if (!("zip" in result)) return { ok: false, errors: result.errors };
 
   const buildDir = join(root, "data", "build");

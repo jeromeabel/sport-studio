@@ -116,10 +116,13 @@ export function weekRoles(c: Pick<Coverage, "muscles">): Partial<Record<Muscle, 
 
 const upperFirst = (s: string): string => s.charAt(0).toLocaleUpperCase("fr") + s.slice(1);
 
+/** Petits gestes : comptés s'ils sont prévus, mais leur absence n'est pas un manque à nommer. */
+const MINOR: readonly Movement[] = ["cotes-hanches", "rotation-epaule"];
+
 /** « À zéro : mollets. » et « Sans geste, non comptées : … » ; vide s'il n'y a rien à nommer. */
 export function gestureGaps(c: Coverage): string[] {
   const zeros = c.gestures
-    .filter((g) => g.total === 0)
+    .filter((g) => g.total === 0 && !MINOR.includes(g.movement))
     .map((g) => MOVEMENT_LABELS[g.movement].toLowerCase());
   return [
     ...(zeros.length ? [`À zéro : ${zeros.join(", ")}.`] : []),

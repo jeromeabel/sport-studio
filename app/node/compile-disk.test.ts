@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,6 +28,26 @@ describe("compileToDisk", () => {
   it("une erreur disque autre que ENOENT remonte telle quelle", async () => {
     hooks.accessError = Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
     await expect(compileToDisk(root, new Date())).rejects.toThrow(/EACCES/);
+  });
+
+  it("une note non conforme : refus, aucun bundle écrit", async () => {
+    await cp("app/test/fixtures/studio", root, { recursive: true });
+    const note = join(root, "catalogue", "planche.md");
+    await writeFile(note, (await readFile(note, "utf8")).replace(/^- Geste : .*\n/m, ""));
+    const r = await compileToDisk(root, new Date("2026-11-26T10:00:00Z"));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toContain("planche : consignes : « Geste » absent");
+    await expect(access(join(root, "data", "build", "bundle.zip"))).rejects.toThrow(/ENOENT/);
+  });
+
+  it("un libellé de séance non conforme : refus", async () => {
+    await cp("app/test/fixtures/studio", root, { recursive: true });
+    const note = join(root, "data", "seances", "renfo-base.md");
+    const raw = await readFile(note, "utf8");
+    await writeFile(note, raw.replace("label: Pont fessier", "label: Planche"));
+    const r = await compileToDisk(root, new Date("2026-11-26T10:00:00Z"));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join()).toContain("même libellé « Planche »");
   });
 
   it("rend les avertissements", async () => {

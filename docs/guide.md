@@ -29,7 +29,7 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 
 | But | Commande | Résultat |
 | --- | --- | --- |
-| Valider les notes, fabriquer le bundle | `pnpm compile` | `data/build/bundle.zip` (refusé si une note est invalide) |
+| Valider les notes, fabriquer le bundle | `pnpm compile` | `data/build/bundle.zip` (refusé si une note est invalide ou si `pnpm exo:check` y trouve un défaut) |
 | Travailler sur l'appli | `pnpm dev` | <http://127.0.0.1:5173> (rechargement à chaud, sans service worker) |
 | Construire l'appli | `pnpm build` | `dist/`, servi sous `/sport-studio/` (GitHub Pages) |
 | Voir le build comme en vrai | `pnpm preview` | <http://localhost:4173/sport-studio/>, avec service worker et hors ligne |

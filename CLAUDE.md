@@ -41,7 +41,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm dev`                  | Appli + studio en local sur 127.0.0.1 (dev seulement)              |
 | `pnpm build`                | Typecheck puis build de la PWA (GitHub Pages)                       |
 | `pnpm preview`              | Sert le build localement                                            |
-| `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip`                     |
+| `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip` ; refuse si `exo:check` trouve un défaut |
 | `pnpm migrate <dossier>`    | Migration unique depuis les scripts du vault (refuse si déjà fait)  |
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
 | `pnpm exo:check`           | Défauts d'écriture du catalogue (nom, consignes, tenue, geste) et des libellés de séance ; sortie ≠ 0 s'il y en a |

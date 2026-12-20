@@ -91,6 +91,8 @@ export const MOVEMENTS = [
   "tronc-cote",
   "tronc-rotation",
   "mollets",
+  "cotes-hanches",
+  "rotation-epaule",
 ] as const;
 export type Movement = (typeof MOVEMENTS)[number];
 
