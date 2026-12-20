@@ -271,6 +271,22 @@ describe("fiche d'un test", () => {
     expect(rows[1]!.find('[data-testid="history-declared"]').exists()).toBe(false);
   });
 
+  test("historique : courbe dès deux résultats, la liste reste dessous", async () => {
+    await open(TestView, "/suivi/tests/pompes", [releve(pompes, "2026-11-18", 6)]);
+    expect(w.find('[data-testid="history-curve"]').exists()).toBe(false);
+    w.unmount();
+    await open(TestView, "/suivi/tests/pompes", [
+      releve(pompes, "2026-11-18", 6),
+      releve(pompes, "2026-11-25", 12),
+    ]);
+    const points = w.findAll('[data-testid="curve-point"]');
+    expect(points).toHaveLength(2);
+    expect(points[1]!.text()).toContain("12");
+    expect(points[1]!.text()).toContain("25 nov.");
+    expect(w.get('[data-testid="history-curve"]').text()).toContain("En nombre de fois.");
+    expect(w.findAll('[data-testid="history-row"]')).toHaveLength(2);
+  });
+
   test("effacer le dernier résultat : le précédent redevient le dernier", async () => {
     await open(TestView, "/suivi/tests/pompes", [
       releve(pompes, "2026-11-18", 6),

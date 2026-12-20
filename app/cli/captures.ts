@@ -597,6 +597,20 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
         .click();
       await page.getByTestId("test-history").waitFor({ timeout: 5000 });
       await shot("test-corrige");
+      // Deuxième résultat : la courbe apparaît au-dessus de la liste.
+      await page.getByTestId("test-note").click();
+      await page.getByTestId("releve-value").fill("40");
+      await page
+        .getByTestId("releve-sheet")
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
+      await page.getByTestId("history-curve").waitFor({ timeout: 5000 });
+      await page.getByTestId("releve-sheet").waitFor({ state: "detached", timeout: 5000 });
+      // Centrée à l'écran : en page entière, « Noter » (collant) la couvrirait.
+      await page
+        .getByTestId("history-curve")
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await shot("test-courbe", false);
     });
 
     await step("mes notes", async () => {

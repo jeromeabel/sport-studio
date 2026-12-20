@@ -206,7 +206,8 @@ sur une séance faite, il garde la note de la séance. « Mes notes » les liste
 **Mes tests.** De petits tests choisis à l'ordinateur (`data/reperes/`), un par semaine, chacun avec son
 chemin de paliers. L'accueil propose celui de la semaine ; « Mes tests » les range par partie (Force,
 Gestes, Souplesse, Mesures, puis « En pause » avec sa raison). Un tap sur un test ouvre sa fiche : le
-résultat actuel en image, les paliers, ce que le résultat change, comment faire, l'historique.
+résultat actuel en image, les paliers, ce que le résultat change, comment faire, l'historique
+(dès deux résultats, une courbe des cinq derniers, puis la liste complète).
 
 **Bilan.** Une séance « bilan » enchaîne des tests : un écran par test (vignettes à choisir, chiffre,
 chrono ou mesure), « Je passe » sans rien demander, et une fin de bilan qui résume ce qui a été noté.

@@ -220,7 +220,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   (« Cette semaine : … »), Mes notes. Plus de listes « À venir » / « Fait » ni de ligne de régularité
   (jamais de série ni de badge). **Mes tests** (`/suivi/tests`) : « Cette semaine » avec « Noter », puis
   Force / Gestes / Souplesse / Mesures, « En pause » ; fiche `/suivi/tests/:slug` (image du résultat, paliers,
-  « Ce que ça change », historique corrigeable, « Noter »). **Mes notes** (`/suivi/notes`) : toutes les notes,
+  « Ce que ça change », historique en courbe dès deux résultats (cinq derniers, `releveCurve`) puis liste corrigeable, « Noter »). **Mes notes** (`/suivi/notes`) : toutes les notes,
   « Noter pour aujourd'hui ».
 - **Page d'un jour** : bande de la semaine en tête (jour affiché en contour épais, aujourd'hui en
   contour franc ; toucher un jour remplace la page, aujourd'hui ramène à l'accueil). Lot 14b : en

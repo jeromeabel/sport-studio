@@ -12,7 +12,9 @@ import {
   repereView,
   sidesText,
 } from "../../domain/reperes";
+import { releveCurve } from "../../domain/releve-curve";
 import PalierPlate from "@/components/PalierPlate.vue";
+import ReleveCurve from "@/components/ReleveCurve.vue";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,7 @@ const image = computed(() => {
   return own ?? v.repere.images?.find((i) => i) ?? undefined;
 });
 
+const curve = computed(() => view.value && releveCurve(view.value.repere, view.value.releves));
 const history = computed(() => [...(view.value?.releves ?? [])].reverse());
 
 function eraseOld(id: string): void {
@@ -113,6 +116,7 @@ const sheetOpen = computed({
 
       <section v-if="history.length" data-testid="test-history" class="flex flex-col">
         <h2 class="section-label">Historique</h2>
+        <ReleveCurve v-if="curve" :curve="curve" class="my-2" />
         <template v-for="e in history" :key="e.id">
           <div
             v-if="isOldMeasure(view.repere, e)"
