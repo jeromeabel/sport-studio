@@ -92,16 +92,34 @@ export function sameNameFaults(exercises: Exercise[]): string[] {
   );
 }
 
-/** Libellés des étapes qui citent un exercice : règle du nom, un libellé par exercice. */
-export function labelFaults(seances: Seance[], exercises: Exercise[]): string[] {
-  const known = new Set(exercises.map((e) => e.slug));
-  const steps = seances.flatMap((s) =>
+/** Étapes qui citent un exercice du catalogue, avec le nom actuel de celui-ci. */
+function citedSteps(seances: Seance[], exercises: Exercise[]) {
+  const names = new Map(exercises.map((e) => [e.slug, e.name]));
+  return seances.flatMap((s) =>
     s.phases.flatMap((p) =>
-      p.steps.flatMap(({ id, slug, label }) =>
-        slug !== undefined && known.has(slug) ? [{ where: `${s.slug}#${id}`, slug, label }] : [],
-      ),
+      p.steps.flatMap(({ id, slug, label }) => {
+        const name = slug === undefined ? undefined : names.get(slug);
+        return slug === undefined || name === undefined
+          ? []
+          : [{ where: `${s.slug}#${id}`, slug, label, name }];
+      }),
     ),
   );
+}
+
+/**
+ * Libellés qui ne reprennent pas le nom de l'exercice : une version voulue (« Pompes au mur ») ou un
+ * ancien nom oublié. À relire, jamais compté comme un défaut.
+ */
+export function labelsToReview(seances: Seance[], exercises: Exercise[]): string[] {
+  return citedSteps(seances, exercises)
+    .filter(({ label, name }) => label !== name)
+    .map(({ where, label, name }) => `${where} : libellé « ${label} », nom « ${name} »`);
+}
+
+/** Libellés des étapes qui citent un exercice : règle du nom, un libellé par exercice. */
+export function labelFaults(seances: Seance[], exercises: Exercise[]): string[] {
+  const steps = citedSteps(seances, exercises);
   return [
     ...steps.flatMap(({ where, label }) =>
       nameFaults("libellé", label).map((fault) => `${where} : ${fault}`),

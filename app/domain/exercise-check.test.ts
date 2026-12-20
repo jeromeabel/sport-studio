@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { catalogueFaults, exerciseFaults, labelFaults, sameNameFaults } from "./exercise-check.ts";
+import {
+  catalogueFaults,
+  exerciseFaults,
+  labelFaults,
+  labelsToReview,
+  sameNameFaults,
+} from "./exercise-check.ts";
 import { ExerciseFrontmatter, SeanceFrontmatter, type Exercise, type Seance } from "./schema.ts";
 
 const CUES = [
@@ -180,6 +186,23 @@ describe("labelFaults", () => {
 
   it("étape en texte seul : ignorée", () => {
     expect(labelFaults([seance({ label: "Marche (dehors)" })], list)).toEqual([]);
+  });
+});
+
+describe("labelsToReview", () => {
+  const list = [exo({ slug: "a", name: "Crapaud" })];
+
+  it("libellé différent du nom : à vérifier, sans être un défaut", () => {
+    const s = seance({ slug: "a", label: "Saut" }, { slug: "a", label: "Crapaud" });
+    expect(labelsToReview([s], list)).toEqual([
+      "inventee#etape-0 : libellé « Saut », nom « Crapaud »",
+    ]);
+    expect(catalogueFaults({ exercises: list, seances: [s] }).lines).toEqual([]);
+  });
+
+  it("étape en texte seul ou slug inconnu : ignorée", () => {
+    const s = seance({ label: "Marche" }, { slug: "z", label: "Autre" });
+    expect(labelsToReview([s], list)).toEqual([]);
   });
 });
 

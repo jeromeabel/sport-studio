@@ -78,7 +78,9 @@ Le nom dit le geste ou la position, comme on le dirait à voix haute : « Grenou
 jambe ». Pas de tiret long, de numéro cerclé, de parenthèse ni de barre (« Hanche 90/90 » passe), pas
 de « actif » ni « passif » : la tenue se lit dans la dose et dans le Geste. Deux exercices ne portent
 jamais le même nom. Le libellé d'une étape de séance reprend le nom, ou le raccourcit selon la même
-règle ; le libellé d'une posture dit la position montrée (« En bas »), pas le nom.
+règle ; seule une version voulue de l'exercice garde son propre libellé (« Pompes au mur »). Le libellé
+d'une posture dit la position montrée (« En bas »), pas le nom. `pnpm exo:check` liste en « à vérifier »
+les libellés qui diffèrent du nom : après un changement de nom, y chercher l'ancien.
 
 Après toute écriture : `pnpm exo:check` ne doit rien dire sur la note touchée.
 
