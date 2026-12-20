@@ -4,6 +4,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { strToU8, zipSync } from "fflate";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { defineComponent } from "vue";
 import { createMemoryHistory } from "vue-router";
 import { JournalExport, type JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
@@ -12,6 +13,7 @@ import { makeRouter } from "../router";
 import { SHARE_CACHE, SHARED_KEY, shareDeps } from "../share-target";
 import { appDeps, useAppStore } from "../stores/app";
 import { syncDeps, type SyncDir } from "../sync";
+import { useSync } from "../composables/useSync";
 import DataPanel from "./DataPanel.vue";
 
 const json = (v: unknown) => strToU8(JSON.stringify(v));
@@ -272,6 +274,43 @@ describe("Données : synchroniser", () => {
     await vi.waitFor(() => expect(w.text()).toContain("Journal non écrit, réessaie."));
     expect(w.get("[data-testid=sync]").text()).not.toBe("Synchronisé");
     expect(w.get("[data-testid=pill-export]").text()).not.toBe("À jour");
+    await w.get("[data-testid=forget-folder]").trigger("click");
+    await flushPromises();
+  });
+
+  test("à l'ouverture, journal relu vide : l'export du jour n'est plus « À jour »", async () => {
+    let full = true;
+    let text = "";
+    const dir: SyncDir = {
+      name: "SportStudio",
+      queryPermission: async () => "granted",
+      getFileHandle: async (name) => {
+        if (name === "bundle.zip") throw new DOMException("absent", "NotFoundError");
+        return {
+          getFile: async () => new Blob([full ? text : ""]),
+          createWritable: async () => ({
+            write: async (data: string) => {
+              text = data;
+            },
+            close: async () => undefined,
+          }),
+        };
+      },
+    };
+    syncDeps.picker = () => async () => dir;
+    const { w, store } = await mountView();
+    await store.addEntry(activity);
+    await w.get("[data-testid=sync]").trigger("click");
+    await vi.waitFor(() => expect(w.get("[data-testid=pill-export]").text()).toBe("À jour"));
+
+    full = false;
+    // Un faux dossier ne se range pas dans IndexedDB : il est rendu comme s'il y était.
+    vi.spyOn(appDeps.db.folder, "get").mockResolvedValue({ id: "current", handle: dir });
+    const opening = mount(defineComponent({ setup: () => useSync(), render: () => null }));
+    await opening.vm.auto();
+    await flushPromises();
+    expect(w.get("[data-testid=pill-export]").text()).not.toBe("À jour");
+    expect(w.text()).toContain("Journal non écrit, réessaie.");
     await w.get("[data-testid=forget-folder]").trigger("click");
     await flushPromises();
   });

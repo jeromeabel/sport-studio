@@ -57,13 +57,15 @@ export function useSync() {
       checked.value = !failed.value;
       if (r.exported > 0) lastExportAt.value = now;
     } catch (e) {
-      // Sans geste, un échec se tait : importer et exporter restent là.
-      if (ask) {
+      if (e instanceof JournalNotWritten) {
+        // Le fichier du jour vient d'être abîmé : le dernier envoi ne vaut plus, même sans geste.
+        lastExportAt.value = null;
         failed.value = true;
-        message.value =
-          e instanceof JournalNotWritten
-            ? e.message
-            : "Synchronisation impossible. Importer et exporter marchent toujours.";
+        message.value = e.message;
+      } else if (ask) {
+        // Sans geste, les autres échecs se taisent : importer et exporter restent là.
+        failed.value = true;
+        message.value = "Synchronisation impossible. Importer et exporter marchent toujours.";
       }
     } finally {
       busy.value = false;
