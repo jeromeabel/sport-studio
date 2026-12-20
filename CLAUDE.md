@@ -239,7 +239,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   la séance `quick`, « durée · compte », ▶ → sa fiche avec « Fait »).
 - **Lot 20, l'emporte sur les lignes ci-dessus** : la carte du jour s'ouvre par une flèche (pas de
   bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
-  semaine qui glisse, avec « Revenir » ; bilan de départ non fini = sa carte remplace celle du jour, la
+  semaine qui glisse, sous une ligne fixe ‹ dates ›, sans saut (l'onglet Accueil ramène à la semaine en cours) ; bilan de départ non fini = sa carte remplace celle du jour, la
   séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
   du lecteur sans Son ni Vibration, avec le champ de note dedans, un segment par passage sous « Série 1 sur 2 » (`SetTrack`), exercice fini gardé quand on y revient ; `StatusCard` pastel ;
   niveaux d'un test en lignes (`LevelRow`), barre de niveaux sur les cartes de Mes tests ; images

@@ -77,10 +77,10 @@ const testLine = computed(() => {
 
       <WeekStrip
         :days="week.days.value"
-        :label="week.label.value"
+        :range="week.range.value"
+        :relation="week.relation.value"
         :selected="today"
         @shift="week.shift"
-        @reset="week.reset"
         @select="onSelect"
       />
 

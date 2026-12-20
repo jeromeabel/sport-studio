@@ -9,6 +9,8 @@ import {
   isSessionActive,
   msToNextMidnight,
   startedLabel,
+  weekRange,
+  weekRelation,
 } from "./home.ts";
 
 describe("home", () => {
@@ -65,4 +67,18 @@ describe("headDate", () => {
 test("dayMonth : numéro et mois abrégé", () => {
   expect(dayMonth("2026-12-05")).toBe("5 déc.");
   expect(dayMonth("2026-05-12")).toBe("12 mai");
+});
+
+test("weekRange : du lundi au dimanche, le mois répété seulement s'il change", () => {
+  expect(weekRange("2026-12-16")).toBe("14 – 20 déc.");
+  expect(weekRange("2026-12-30")).toBe("28 déc. – 3 janv.");
+});
+
+test("weekRelation : la semaine par rapport à aujourd'hui", () => {
+  const today = "2026-12-20"; // un dimanche
+  expect(weekRelation("2026-12-14", today)).toBe("Cette semaine");
+  expect(weekRelation("2026-12-21", today)).toBe("Semaine prochaine");
+  expect(weekRelation("2026-12-13", today)).toBe("Semaine dernière");
+  expect(weekRelation("2027-01-04", today)).toBe("Dans 3 semaines");
+  expect(weekRelation("2026-11-30", today)).toBe("Il y a 2 semaines");
 });

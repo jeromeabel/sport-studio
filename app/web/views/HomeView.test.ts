@@ -14,6 +14,7 @@ import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
+import { backToWeek } from "../composables/useWeekStrip";
 import HomeView from "./HomeView.vue";
 
 type Days = Partial<Record<"lun" | "mar" | "mer" | "jeu" | "ven" | "sam" | "dim", DayPlan>>;
@@ -200,8 +201,7 @@ describe("HomeView", () => {
       expect(w.text()).not.toContain(t);
     // Lot 14a : plus de pied de liens ; la navigation du bas vit dans App.vue (BottomNav).
     expect(w.find("nav").exists()).toBe(false);
-    for (const t of ["semaine", "Plus", "jours tenus", "manqué", "Imprévu"])
-      expect(w.text()).not.toContain(t);
+    for (const t of ["Plus", "jours tenus", "manqué", "Imprévu"]) expect(w.text()).not.toContain(t);
   });
 
   test("titre et « Autre chose »", async () => {
@@ -831,15 +831,17 @@ describe("HomeView", () => {
   });
 
   describe("bande de la semaine", () => {
-    test("semaine suivante puis « Revenir » : la bande change, pas la page", async () => {
+    test("semaine suivante puis l'onglet Accueil : la bande change, pas la page", async () => {
       const { w, router } = await mountHome({ today: "2026-11-23" });
-      expect(w.find("[data-testid=week-label]").exists()).toBe(false);
+      expect(w.get("[data-testid=week-nav]").text()).toContain("23 – 29 nov.");
+      expect(w.get("[data-testid=week-nav]").text()).toContain("Cette semaine");
       await buttons(w, "Semaine suivante")[0]!.trigger("click");
-      expect(w.get("[data-testid=week-label]").text()).toContain("Semaine du 30 nov.");
+      expect(w.get("[data-testid=week-nav]").text()).toContain("30 nov. – 6 déc.");
       expect(w.get("[data-testid=day-lun]").text()).toContain("30");
       expect(router.currentRoute.value.name).toBe("home");
-      await tap(w, "Revenir");
-      expect(w.find("[data-testid=week-label]").exists()).toBe(false);
+      backToWeek();
+      await flushPromises();
+      expect(w.get("[data-testid=week-nav]").text()).toContain("Cette semaine");
       expect(w.get("[data-testid=day-lun]").text()).toContain("23");
     });
 

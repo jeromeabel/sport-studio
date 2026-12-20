@@ -1,4 +1,4 @@
-import { dayOf } from "./week.ts";
+import { dayOf, mondayOf, weekDates } from "./week.ts";
 
 export const DAY_NAMES = {
   lun: "Lundi",
@@ -37,6 +37,24 @@ const MONTHS = [
 /** « 15 déc. » (numéro, mois abrégé). */
 export function dayMonth(date: string): string {
   return `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]?.[1] ?? ""}`;
+}
+
+/** Semaine de `date`, du lundi au dimanche : « 14 – 20 déc. », « 28 déc. – 3 janv. ». */
+export function weekRange(date: string): string {
+  const days = weekDates(date);
+  const [first, last] = [days[0]!, days[6]!];
+  const from =
+    first.slice(0, 7) === last.slice(0, 7) ? Number(first.slice(8, 10)) : dayMonth(first);
+  return `${from} – ${dayMonth(last)}`;
+}
+
+/** Semaine de `date` dite par rapport à aujourd'hui : « Cette semaine », « Dans 3 semaines ». */
+export function weekRelation(date: string, today: string): string {
+  const weeks = (dayNumber(mondayOf(date)) - dayNumber(mondayOf(today))) / 7;
+  if (weeks === 0) return "Cette semaine";
+  if (weeks === 1) return "Semaine prochaine";
+  if (weeks === -1) return "Semaine dernière";
+  return weeks > 0 ? `Dans ${weeks} semaines` : `Il y a ${-weeks} semaines`;
 }
 
 /** « Samedi 2 janvier ». */

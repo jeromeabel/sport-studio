@@ -66,10 +66,10 @@ const hasSheet = computed(
     <WeekStrip
       v-if="store.bundle"
       :days="week.days.value"
-      :label="week.label.value"
+      :range="week.range.value"
+      :relation="week.relation.value"
       :selected="date"
       @shift="week.shift"
-      @reset="week.reset"
       @select="onSelect"
     />
 

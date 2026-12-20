@@ -840,10 +840,18 @@ describe("DayView", () => {
     test("jour hors programme, avant le premier jour du journal : bande présente, marques vides", async () => {
       const { w } = await mountDay("2026-06-10");
       expect(strip(w).findAll("button")).toHaveLength(7);
-      // Lot 14d : une semaine sans aucune marque ne garde pas la ligne des marques (tuiles basses).
-      expect(w.findAll("[data-testid=week-strip] [data-mark]")).toHaveLength(0);
-      for (const b of strip(w).findAll("button")) expect(b.classes()).toContain("min-h-14");
+      // Une semaine sans marque garde la même hauteur : feuilleter ne déplace rien.
+      expect(w.findAll('[data-testid=week-strip] [data-mark="none"]')).toHaveLength(7);
+      for (const b of strip(w).findAll("button")) expect(b.classes()).toContain("min-h-20");
       expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-mer");
+    });
+
+    test("semaine feuilletée : la page ne change pas, ‹ ramène", async () => {
+      const { w } = await mountDay("2026-12-03");
+      await w.get("[data-testid=week-next]").trigger("click");
+      expect(w.get("[data-testid=week-nav]").text()).toContain("7 – 13 déc.");
+      await w.get("[data-testid=week-prev]").trigger("click");
+      expect(w.get("[data-testid=week-nav]").text()).toContain("30 nov. – 6 déc.");
     });
 
     test("toucher un autre jour : router.replace vers ce jour", async () => {
