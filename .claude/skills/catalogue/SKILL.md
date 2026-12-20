@@ -72,6 +72,16 @@ note, mettre à jour `fiche.md` : `statut: ajoute`, `slug`,
 `pnpm exo:image` n'écrit que l'image, jamais la note : ajouter ou modifier `{image, label}` dans
 `postures[]` se fait ici, avec accord, dans le même pas que l'écriture de la note.
 
+## Nommer un exercice
+
+Le nom dit le geste ou la position, comme on le dirait à voix haute : « Grenouille », « Pont sur une
+jambe ». Pas de tiret long, de numéro cerclé, de parenthèse ni de barre (« Hanche 90/90 » passe), pas
+de « actif » ni « passif » : la tenue se lit dans la dose et dans le Geste. Deux exercices ne portent
+jamais le même nom. Le libellé d'une étape de séance reprend le nom, ou le raccourcit selon la même
+règle ; le libellé d'une posture dit la position montrée (« En bas »), pas le nom.
+
+Après toute écriture : `pnpm exo:check` ne doit rien dire sur la note touchée.
+
 ## Décrire un exercice : les neuf mots
 
 Un coach place le corps avant de lancer le geste. Les consignes font pareil : une ligne par mot,
@@ -96,6 +106,8 @@ toujours dans cet ordre (`CUE_WORDS`, `app/domain/cue.ts` ; l'appli met le mot e
   « nuque neutre ».
 - **Geste** répond aux questions qu'on se pose en le faisant : dans quel sens, combien de chaque
   côté, remonte-t-on ou reste-t-on plié au milieu, que fait-on au retour.
+- Dose tenue sans répétitions (`hold` seul) : **Geste** dit « tenir », « rester » ou « continuer
+  jusqu'à la fin du temps ».
 - Les images montrent chaque état nommé : « Fermé · Ouvert » = deux images. Il en manque une : le
   dire.
 - Vérifier : quelqu'un qui n'a jamais vu l'exercice peut-il le faire avec ces lignes seules ?

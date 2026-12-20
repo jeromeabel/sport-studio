@@ -17,6 +17,7 @@
     "coach:revue": "tsx app/cli/coach-revue.ts",
     "migrate": "tsx app/cli/migrate.ts",
     "exo:publish": "tsx app/cli/publish-exo.ts",
+    "exo:check": "tsx app/cli/exo-check.ts",
     "exo:image": "tsx app/cli/exo-image.ts",
     "exo:generer": "tsx app/cli/exo-generer.ts",
     "postures:reprise": "tsx app/cli/postures-reprise.ts",

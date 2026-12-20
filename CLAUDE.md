@@ -33,7 +33,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:image`, `exo:generer`, `postures:reprise`, `postures:encre`, `covers:detour`, `covers:lavis`, `leak-guard`, `captures`, `figma:tokens`, `figma:diff`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `retours`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:check`, `exo:image`, `exo:generer`, `postures:reprise`, `postures:encre`, `covers:detour`, `covers:lavis`, `leak-guard`, `captures`, `figma:tokens`, `figma:diff`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `retours`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -44,6 +44,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm compile`              | Valide les notes, écrit `data/build/bundle.zip`                     |
 | `pnpm migrate <dossier>`    | Migration unique depuis les scripts du vault (refuse si déjà fait)  |
 | `pnpm exo:publish <slug>`   | Publie un exercice : `data/catalogue/` → `catalogue/`               |
+| `pnpm exo:check`           | Défauts d'écriture du catalogue (nom, consignes, tenue, geste) et des libellés de séance ; sortie ≠ 0 s'il y en a |
 | `pnpm exo:image <png> <slug> [--posture <n>] [--couleur]` | Posture sur fond transparent, recadrée, 768 px → `catalogue/` ou `data/catalogue/` |
 | `pnpm exo:generer <liste\|envoyer\|suivre\|poser\|refaire\|depenses>` | Postures du suivi générées par l'API Gemini (lot ou direct, `--oui` pour payer), planche, pose |
 | `pnpm postures:reprise [--ecrire]` | Détoure toutes les postures existantes (mode couleur), à sec par défaut |
