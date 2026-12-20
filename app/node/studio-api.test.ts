@@ -1866,6 +1866,8 @@ describe("proposition de programme", () => {
     expect(data.blocks.map((b) => b.weeks)).toEqual([1, 2]);
     expect(data.weeks).toBe(3);
     expect(prog.body).toContain("Mes notes.");
+    expect(data).not.toHaveProperty("slug");
+    expect(data).not.toHaveProperty("notes");
     expect((parseNote(await read(P)).data as { status: string }).status).toBe("done");
   });
 

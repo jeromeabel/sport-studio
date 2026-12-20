@@ -853,7 +853,11 @@ async function programmeFromProposition(root: string, slug: string, input: Json,
     const result = proposedProgramme(p, studio, today);
     if (!result.ok) throw unprocessable(result.reason);
     const body = studio.programmes.find((g) => g.slug === p.programme)?.notes ?? "";
-    text = serializeNote(result.programme, body);
+    // Le programme lu porte aussi son slug et son corps : ils ne vont pas dans l'en-tête.
+    const fm: Partial<Programme> = { ...result.programme };
+    delete fm.slug;
+    delete fm.notes;
+    text = serializeNote(fm, body);
   }
   const ops: WriteOp[] = [{ path, text, before }];
   refuseNewErrors(checkFuture(files, ops));

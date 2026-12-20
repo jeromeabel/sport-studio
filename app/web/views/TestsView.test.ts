@@ -139,6 +139,8 @@ describe("niveau courant (lot 18)", () => {
     ]);
     const p = w.get('[data-testid="test-pompes"]');
     // Même texte que le dernier résultat : pas de ligne « Niveau » en double.
+    // Sans image, la place est gardée : les textes restent alignés.
+    expect(p.find('[data-testid="posture-slot"]').exists()).toBe(true);
     expect(p.get('[data-testid="test-last"]').text()).toContain("12 fois");
     expect(p.find('[data-testid="test-level"]').exists()).toBe(false);
     expect(p.find('[data-testid="test-declared"]').exists()).toBe(false);
