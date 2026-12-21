@@ -192,6 +192,14 @@
     {
       "figma": "Couleur/player/muted",
       "css": "--player-panel-muted-foreground"
+    },
+    {
+      "figma": "Couleur/primary/default",
+      "css": "--primary"
+    },
+    {
+      "figma": "Couleur/primary/foreground",
+      "css": "--primary-foreground"
     }
   ],
   "textStyles": [
@@ -247,13 +255,19 @@
   ],
   "ignore": {
     "code": {
-      "--primary": "lot 20, à créer dans Figma",
-      "--primary-foreground": "lot 20, à créer dans Figma",
       "--duration-state": "mouvement, pas de variable Figma",
       "--ease-state": "mouvement, pas de variable Figma"
     },
     "figma": {
-      "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code"
+      "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code",
+      "Couleur/archive/plate-pause": "archivé (lot 21) : plus de plaque pause dans le code, gardé sans suppression",
+      "Primitives/archive/abricot-500": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Primitives/archive/abricot-encre": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Primitives/archive/repos-sombre": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Primitives/archive/repos-clair": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Primitives/archive/rouille-500": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Primitives/archive/orange-500": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Primitives/archive/papier-pause": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression"
     }
   }
 }

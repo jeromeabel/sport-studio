@@ -11,15 +11,21 @@
       "name": "Accueil — avant",
       "route": "/",
       "capture": "accueil-avant",
-      "figma": { "sombre": "146:740", "clair": "162:4974" },
+      "figma": {
+        "sombre": "229:3269",
+        "clair": "231:4347"
+      },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:740 (sombre), 118:1455 (clair)."
+      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). Icône ronde Calendrier dans l'en-tête. Ancien cadre gardé : sombre 146:740, clair 162:4974."
     },
     {
       "name": "Accueil — faite",
       "route": "/",
       "capture": "accueil-faite",
-      "figma": { "sombre": "146:957", "clair": "162:4999" },
+      "figma": {
+        "sombre": "146:957",
+        "clair": "162:4999"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:743 (sombre), 118:1458 (clair)."
     },
@@ -27,7 +33,10 @@
       "name": "Accueil — arrêtée",
       "route": "/",
       "capture": "accueil-arretee",
-      "figma": { "sombre": "199:2858", "clair": "199:6786" },
+      "figma": {
+        "sombre": "199:2858",
+        "clair": "199:6786"
+      },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:1147, clair 162:5024. Dessin simplifié (emplacements pour image et silhouette)."
     },
@@ -35,7 +44,10 @@
       "name": "Accueil — pas aujourd'hui",
       "route": "/",
       "capture": "accueil-pas-aujourdhui",
-      "figma": { "sombre": "146:1320", "clair": "162:5049" },
+      "figma": {
+        "sombre": "146:1320",
+        "clair": "162:5049"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 132:2155 (sombre), 132:2161 (clair)."
     },
@@ -43,7 +55,10 @@
       "name": "Feuille Modifier",
       "route": "/",
       "capture": "accueil-modifier",
-      "figma": { "sombre": "146:1485", "clair": "162:5074" },
+      "figma": {
+        "sombre": "146:1485",
+        "clair": "162:5074"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:749 (sombre), 118:1464 (clair)."
     },
@@ -51,7 +66,10 @@
       "name": "Fiche séance",
       "route": "/seance/:slug",
       "capture": "seance-renfo-demo",
-      "figma": { "sombre": "146:1662", "clair": "162:5111" },
+      "figma": {
+        "sombre": "146:1662",
+        "clair": "162:5111"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:752 (sombre), 118:1467 (clair)."
     },
@@ -59,7 +77,10 @@
       "name": "Séance rapide",
       "route": "/seance/:slug",
       "capture": "seance-pause-bureau",
-      "figma": { "sombre": "146:1758", "clair": "162:5134" },
+      "figma": {
+        "sombre": "146:1758",
+        "clair": "162:5134"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:755 (sombre), 118:1470 (clair)."
     },
@@ -67,7 +88,10 @@
       "name": "Exercices",
       "route": "/exercices",
       "capture": "exercices",
-      "figma": { "sombre": "146:1800", "clair": "162:5151" },
+      "figma": {
+        "sombre": "146:1800",
+        "clair": "162:5151"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:758 (sombre), 118:1473 (clair)."
     },
@@ -75,7 +99,10 @@
       "name": "Exercice",
       "route": "/exercice/:slug",
       "capture": "exercice",
-      "figma": { "sombre": "199:2937", "clair": "199:6865" },
+      "figma": {
+        "sombre": "199:2937",
+        "clair": "199:6865"
+      },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:1956, clair 162:5191. Dessin simplifié (emplacements pour image et silhouette)."
     },
@@ -83,7 +110,10 @@
       "name": "Jour — passé",
       "route": "/jour/:date",
       "capture": "jour-passe",
-      "figma": { "sombre": "146:1979", "clair": "162:5212" },
+      "figma": {
+        "sombre": "146:1979",
+        "clair": "162:5212"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:764 (sombre), 118:1479 (clair)."
     },
@@ -91,23 +121,32 @@
       "name": "Jour — à venir",
       "route": "/jour/:date",
       "capture": "jour-futur",
-      "figma": { "sombre": "146:2109", "clair": "162:5234" },
+      "figma": {
+        "sombre": "146:2109",
+        "clair": "162:5234"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:767 (sombre), 118:1482 (clair)."
     },
     {
-      "name": "Suivi",
+      "name": "Progrès",
       "route": "/suivi",
-      "capture": "suivi",
-      "figma": { "sombre": "146:2228", "clair": "162:5256" },
+      "capture": "suivi-tests-cles",
+      "figma": {
+        "sombre": "229:2809",
+        "clair": "231:4185"
+      },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:770 (sombre), 118:1485 (clair)."
+      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). « Cette semaine », tests clés avec leur courbe, tous les tests. Ancien cadre gardé : sombre 146:2228, clair 162:5256. Ancien « Mes tests » gardé : sombre 162:2316, clair 162:5783."
     },
     {
       "name": "Paramètres",
       "route": "/parametres",
       "capture": "parametres",
-      "figma": { "sombre": "146:2559", "clair": "162:5426" },
+      "figma": {
+        "sombre": "146:2559",
+        "clair": "162:5426"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:773 (sombre), 118:1488 (clair)."
     },
@@ -115,23 +154,32 @@
       "name": "Autre chose",
       "route": "/autre",
       "capture": "autre-chose",
-      "figma": { "sombre": "199:2869", "clair": "199:6797" },
+      "figma": {
+        "sombre": "199:2869",
+        "clair": "199:6797"
+      },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:2705, clair 162:5504. Dessin simplifié (emplacements pour image et silhouette)."
     },
     {
-      "name": "Programme",
+      "name": "Calendrier",
       "route": "/calendrier",
       "capture": "calendrier",
-      "figma": { "sombre": "199:2897", "clair": "199:6825" },
+      "figma": {
+        "sombre": "229:2888",
+        "clair": "231:4207"
+      },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:2822, clair 162:5527. Dessin simplifié (emplacements pour image et silhouette)."
+      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). Grille du mois (Case du mois) et carte Programme à segments. Ancien cadre gardé : sombre 199:2897, clair 199:6825."
     },
     {
       "name": "Lecteur — prêt",
       "route": "/seance/:slug/go",
       "capture": "lecteur-debut",
-      "figma": { "sombre": "197:2736", "clair": "197:6665" },
+      "figma": {
+        "sombre": "197:2736",
+        "clair": "197:6665"
+      },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:2921, clair 162:5598."
     },
@@ -139,31 +187,43 @@
       "name": "Lecteur — tenir",
       "route": "/seance/:slug/go",
       "capture": "lecteur-6",
-      "figma": { "sombre": "197:2766", "clair": "197:6695" },
+      "figma": {
+        "sombre": "232:3232",
+        "clair": "234:7614"
+      },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:2970, clair 162:5624."
+      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Ancien cadre gardé : sombre 197:2766, clair 197:6695."
     },
     {
       "name": "Lecteur — séries",
       "route": "/seance/:slug/go",
       "capture": "lecteur-7",
-      "figma": { "sombre": "197:2799", "clair": "197:6728" },
+      "figma": {
+        "sombre": "232:3283",
+        "clair": "234:7650"
+      },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:3026, clair 162:5657."
+      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Suivi des séries sous l'état. Ancien cadre gardé : sombre 197:2799, clair 197:6728."
     },
     {
       "name": "Lecteur — repos",
       "route": "/seance/:slug/go",
       "capture": "lecteur-3",
-      "figma": { "sombre": "197:2831", "clair": "197:6760" },
+      "figma": {
+        "sombre": "233:3274",
+        "clair": "234:7725"
+      },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:3080, clair 162:5690."
+      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Écran tout citron, « +15 s » et « Passer ». Ancien cadre gardé : sombre 197:2831, clair 197:6760."
     },
     {
       "name": "Lecteur — ajouter une note",
       "route": "/seance/:slug/go",
       "capture": "lecteur-note",
-      "figma": { "sombre": "197:6797", "clair": "197:6811" },
+      "figma": {
+        "sombre": "197:6797",
+        "clair": "197:6811"
+      },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 184:3566, clair 184:3748."
     },
@@ -171,7 +231,10 @@
       "name": "Détail d'une entrée",
       "route": "/jour/:date/entree/:id",
       "capture": "entree",
-      "figma": { "sombre": "146:3199", "clair": "162:5755" },
+      "figma": {
+        "sombre": "146:3199",
+        "clair": "162:5755"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:797 (sombre), 118:1512 (clair)."
     },
@@ -179,7 +242,10 @@
       "name": "Accueil — activité prévue",
       "route": "/",
       "capture": "accueil-activite-prevue",
-      "figma": { "sombre": "162:4797", "clair": "162:5865" },
+      "figma": {
+        "sombre": "162:4797",
+        "clair": "162:5865"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
@@ -187,39 +253,43 @@
       "name": "Fin de séance",
       "route": "/seance/:slug/go",
       "capture": "fin-de-seance",
-      "figma": { "sombre": "199:2849", "clair": "199:6777" },
+      "figma": {
+        "sombre": "199:2849",
+        "clair": "199:6777"
+      },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 162:2525, clair 162:5838. Dessin simplifié (emplacements pour image et silhouette)."
-    },
-    {
-      "name": "Mes tests",
-      "route": "/suivi",
-      "capture": "suivi-tests-cles",
-      "figma": { "sombre": "162:2316", "clair": "162:5783" },
-      "status": "livré",
-      "note": "Lot 21 : Mes tests fondu dans Progrès (/suivi/tests redirige vers /suivi) ; cadre Figma gardé, à redessiner. Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Mes tests — après",
       "route": "/suivi/tests/planche",
       "capture": "tests-apres",
-      "figma": { "sombre": "184:3485", "clair": "184:3671" },
+      "figma": {
+        "sombre": "184:3485",
+        "clair": "184:3671"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
-      "name": "Noter un test",
+      "name": "Saisie de test — chiffre",
       "route": "/suivi/tests/:slug",
       "capture": "test-noter",
-      "figma": { "sombre": "162:2429", "clair": "162:5800" },
+      "figma": {
+        "sombre": "237:3943",
+        "clair": "237:8563"
+      },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Section « Bilan, bilan de départ, saisie de test ». Ancien « Noter un test » gardé : sombre 162:2429, clair 162:5800."
     },
     {
       "name": "Nouveau palier",
       "route": "/suivi/tests/:slug",
       "capture": "test-palier-atteint",
-      "figma": { "sombre": "162:2585", "clair": "162:5852" },
+      "figma": {
+        "sombre": "162:2585",
+        "clair": "162:5852"
+      },
       "status": "livré",
       "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
@@ -227,55 +297,226 @@
       "name": "Données",
       "route": "/parametres/donnees",
       "capture": "parametres-donnees-importe",
-      "figma": { "sombre": "199:2951", "clair": "199:6879" },
+      "figma": {
+        "sombre": "199:2951",
+        "clair": "199:6879"
+      },
       "status": "livré",
       "note": "Lot 19h : statuts, pastilles, « Synchroniser » (cadre 360×640 en calques, dessin simplifié)."
+    },
+    {
+      "name": "Calendrier — feuille d'un jour",
+      "route": "/calendrier",
+      "capture": "calendrier-feuille",
+      "figma": {
+        "sombre": "229:3078",
+        "clair": "231:4274"
+      },
+      "status": "livré",
+      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). Feuille CalendarDaySheet : prévu, « Modifier », « Voir le jour ›»."
+    },
+    {
+      "name": "Lecteur — prudence",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-test-chiffre-caution",
+      "figma": {
+        "sombre": "232:3333",
+        "clair": "234:7686"
+      },
+      "status": "livré",
+      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Bandeau caution en haut du panneau, teinte à 16 % ; en Clair, le bandeau garde la valeur sombre de --state-caution comme le code. Aucune capture de démo ne montre une étape caution d'une séance : la plus proche est celle d'un test."
+    },
+    {
+      "name": "Lecteur — menu",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-menu",
+      "figma": {
+        "sombre": "233:3300",
+        "clair": "234:7748"
+      },
+      "status": "livré",
+      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Feuille du menu : note, Ajouter un tour, Refaire, Ajuster la dose."
+    },
+    {
+      "name": "Bilan — fiche de la séance",
+      "route": "/seance/:slug",
+      "capture": "seance-bilan-demo",
+      "figma": {
+        "sombre": "235:3315",
+        "clair": "237:8402"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+    },
+    {
+      "name": "Bilan — test au chrono, en place",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-test-chrono-place",
+      "figma": {
+        "sombre": "235:3362",
+        "clair": "237:8440"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant). Panneau du chrono en mode sombre dans les deux thèmes."
+    },
+    {
+      "name": "Bilan — test au chrono, en cours",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-test-chrono",
+      "figma": {
+        "sombre": "235:3410",
+        "clair": "237:8460"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant). Panneau du chrono en mode sombre dans les deux thèmes."
+    },
+    {
+      "name": "Bilan de départ — accueil",
+      "route": "/",
+      "capture": "accueil-depart",
+      "figma": {
+        "sombre": "235:3454",
+        "clair": "237:8480"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+    },
+    {
+      "name": "Bilan de départ — échelle de versions",
+      "route": "/suivi/depart",
+      "capture": "depart-echelle",
+      "figma": {
+        "sombre": "235:3524",
+        "clair": "237:8506"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+    },
+    {
+      "name": "Bilan de départ — essais",
+      "route": "/suivi/depart",
+      "capture": "depart-essais",
+      "figma": {
+        "sombre": "237:3606",
+        "clair": "237:8522"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+    },
+    {
+      "name": "Bilan de départ — fini",
+      "route": "/suivi/depart",
+      "capture": "depart-fini",
+      "figma": {
+        "sombre": "237:3659",
+        "clair": "237:8530"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+    },
+    {
+      "name": "Saisie de test — par côté",
+      "route": "/suivi/tests/:slug",
+      "capture": "test-saisie-cotes",
+      "figma": {
+        "sombre": "237:3710",
+        "clair": "237:8536"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+    },
+    {
+      "name": "Saisie de test — niveaux",
+      "route": "/suivi/tests/:slug",
+      "capture": "test-saisie-4-images",
+      "figma": {
+        "sombre": "237:3829",
+        "clair": "237:8548"
+      },
+      "status": "livré",
+      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant). « Enregistrer » désactivé tant qu'aucun niveau n'est choisi."
     }
   ],
   "components": [
     {
-      "figma": { "name": "Bouton", "node": "5:64", "page": "composants" },
+      "figma": {
+        "name": "Bouton",
+        "node": "5:64",
+        "page": "composants"
+      },
       "vue": "app/web/components/ui/button/Button.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Bascule Fait", "node": "5:70", "page": "composants" },
+      "figma": {
+        "name": "Bascule Fait",
+        "node": "5:70",
+        "page": "composants"
+      },
       "vue": "app/web/components/DoneToggle.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Point du jour", "node": "5:93", "page": "composants" },
+      "figma": {
+        "name": "Point du jour",
+        "node": "5:93",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayDot.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Jour de la bande", "node": "5:125", "page": "composants" },
+      "figma": {
+        "name": "Jour de la bande",
+        "node": "5:125",
+        "page": "composants"
+      },
       "vue": "app/web/components/WeekStrip.vue",
       "status": "livré",
       "note": "un jour de WeekStrip : pas de composant Vue à part"
     },
     {
-      "figma": { "name": "Lien de liste", "node": "6:36", "page": "composants" },
+      "figma": {
+        "name": "Lien de liste",
+        "node": "6:36",
+        "page": "composants"
+      },
       "vue": "app/web/components/ListLink.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Rangée du jour", "node": "6:49", "page": "composants" },
+      "figma": {
+        "name": "Rangée du jour",
+        "node": "6:49",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayRow.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Ligne pause", "node": "6:61", "page": "composants" },
+      "figma": {
+        "name": "Ligne pause",
+        "node": "6:61",
+        "page": "composants"
+      },
       "vue": "app/web/components/PauseLine.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "En-tête d'écran", "node": "6:73", "page": "composants" },
+      "figma": {
+        "name": "En-tête d'écran",
+        "node": "6:73",
+        "page": "composants"
+      },
       "vue": "app/web/components/ViewHeader.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Segment (avant lot 14)", "node": "6:85", "page": "composants" },
+      "figma": {
+        "name": "Segment (avant lot 14)",
+        "node": "6:85",
+        "page": "composants"
+      },
       "vue": "app/web/components/Segmented.vue",
       "status": "livré",
       "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
@@ -291,266 +532,562 @@
       "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
     },
     {
-      "figma": { "name": "Bandeau Annuler", "node": "6:92", "page": "composants" },
+      "figma": {
+        "name": "Bandeau Annuler",
+        "node": "6:92",
+        "page": "composants"
+      },
       "vue": "app/web/components/UndoBanner.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Pied (avant lot 14)", "node": "6:104", "page": "composants" },
+      "figma": {
+        "name": "Pied (avant lot 14)",
+        "node": "6:104",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "Dépassé par « Navigation du bas » ; gardé pour les écrans archivés."
     },
     {
-      "figma": { "name": "Carte du jour (avant lot 14)", "node": "8:139", "page": "composants" },
+      "figma": {
+        "name": "Carte du jour (avant lot 14)",
+        "node": "8:139",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayCard.vue",
       "status": "livré",
       "note": "Dépassé par « Carte du jour » (129:498) ; gardé pour les écrans archivés."
     },
     {
-      "figma": { "name": "Rangée d'étape", "node": "8:141", "page": "composants" },
+      "figma": {
+        "name": "Rangée d'étape",
+        "node": "8:141",
+        "page": "composants"
+      },
       "vue": "app/web/components/StepCard.vue",
       "status": "livré"
     },
     {
-      "figma": { "name": "Avertissement", "node": "8:158", "page": "composants" },
+      "figma": {
+        "name": "Avertissement",
+        "node": "8:158",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "avertissement caution écrit dans les vues : pas de composant Vue à part"
     },
     {
-      "figma": { "name": "Progression de séance", "node": "8:163", "page": "composants" },
+      "figma": {
+        "name": "Progression de séance",
+        "node": "8:163",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "écrit dans PlayerView : pas de composant Vue à part"
     },
     {
-      "figma": { "name": "En-tête du lecteur", "node": "8:169", "page": "composants" },
+      "figma": {
+        "name": "En-tête du lecteur",
+        "node": "8:169",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "écrit dans PlayerView : pas de composant Vue à part"
     },
     {
-      "figma": { "name": "Anneau du minuteur", "node": "8:181", "page": "composants" },
+      "figma": {
+        "name": "Anneau du minuteur",
+        "node": "8:181",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "Anneau retiré du lecteur (lot 19d) : dessin Figma gardé pour mémoire."
     },
     {
-      "figma": { "name": "Carte de séance / Illustrée", "node": "86:1105", "page": "essais" },
+      "figma": {
+        "name": "Carte de séance / Illustrée",
+        "node": "86:1105",
+        "page": "essais"
+      },
       "vue": "app/web/components/SeanceTile.vue",
       "status": "essai",
       "note": "lot 14b : carte de la grille « Exercices » (essai E4, 29:719)"
     },
     {
-      "figma": { "name": "Fiche séance / Couverture", "node": "29:593", "page": "essais" },
+      "figma": {
+        "name": "Fiche séance / Couverture",
+        "node": "29:593",
+        "page": "essais"
+      },
       "vue": "app/web/components/SeanceCover.vue",
       "status": "essai",
       "note": "lot 14b : en-tête de l'essai E5 (couverture, contrôles ronds) ; tuiles dans FactTiles.vue, feuille « Modifier » dans ModifySheet.vue (pas de composant Figma)"
     },
     {
-      "figma": { "name": "Onglet", "node": "122:102", "page": "composants" },
+      "figma": {
+        "name": "Onglet",
+        "node": "122:102",
+        "page": "composants"
+      },
       "vue": "app/web/components/BottomNav.vue",
       "status": "livré",
       "note": "Un onglet de la navigation du bas ; actif = texte à l'accent en demi-gras, sans pastille."
     },
     {
-      "figma": { "name": "Navigation du bas", "node": "122:104", "page": "composants" },
+      "figma": {
+        "name": "Navigation du bas",
+        "node": "122:104",
+        "page": "composants"
+      },
       "vue": "app/web/components/BottomNav.vue",
       "status": "livré",
-      "note": "Trois onglets (Accueil, Exercices, Paramètres). L'essai « Navigation / Bottom navigation » (page Essais, quatre onglets) est dépassé."
+      "note": "Trois onglets (Accueil, Exercices, Paramètres). L'essai « Navigation / Bottom navigation » (page Essais, quatre onglets) est dépassé. Lot 21 : 4 onglets (Accueil, Séances, Progrès, Paramètres), icône trending-up."
     },
     {
-      "figma": { "name": "Tuile du jour", "node": "122:191", "page": "composants" },
+      "figma": {
+        "name": "Tuile du jour",
+        "node": "122:191",
+        "page": "composants"
+      },
       "vue": "app/web/components/WeekStrip.vue",
       "status": "livré",
       "note": "Tuile de 80 px, écart de 2 px, bande à la largeur de la carte (380 px sur un écran de 412), point de 24 px avec icône de type, aujourd'hui en gras (12 px gras, sans style de texte) avec un point de 6 px `plate/action` ancré au coin haut droit (4 px / 10 px). L'essai « Calendrier / Jour v2 » est dépassé."
     },
     {
-      "figma": { "name": "Bouton retour", "node": "122:199", "page": "composants" },
+      "figma": {
+        "name": "Bouton retour",
+        "node": "122:199",
+        "page": "composants"
+      },
       "vue": "app/web/components/BackButton.vue",
       "status": "livré",
       "note": "Rond de 48 px : Fond=Page discret (`bg/surface`, chevron `text/foreground`), Fond=Plaque plein (`plate/foreground`, chevron `plate/background`)."
     },
     {
-      "figma": { "name": "Rangée à bascule", "node": "122:211", "page": "composants" },
+      "figma": {
+        "name": "Rangée à bascule",
+        "node": "122:211",
+        "page": "composants"
+      },
       "vue": "app/web/components/SwitchRow.vue",
       "status": "livré",
       "note": "Interrupteur « Oui » / « Non » des paramètres."
     },
     {
-      "figma": { "name": "Carte du jour", "node": "129:498", "page": "composants" },
+      "figma": {
+        "name": "Carte du jour",
+        "node": "129:498",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayCard.vue",
       "status": "livré",
       "note": "Six états (Prévue, Arrêtée, Faite, Retirée, À venir, Remplacée), tous à 216 px : étiquette d'état à côté de « Séance du jour », bouton carnet en haut à droite, boutons en bas."
     },
     {
-      "figma": { "name": "Étiquette d'état", "node": "166:581", "page": "composants" },
+      "figma": {
+        "name": "Étiquette d'état",
+        "node": "166:581",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayCard.vue",
       "status": "livré",
       "note": "État de la carte du jour, en texte et icône, à côté du surtitre."
     },
     {
-      "figma": { "name": "Bouton carnet", "node": "166:599", "page": "composants" },
+      "figma": {
+        "name": "Bouton carnet",
+        "node": "166:599",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayCard.vue",
       "status": "livré",
       "note": "Note du jour ; un point signale une note déjà écrite."
     },
     {
-      "figma": { "name": "Rangée du jour (lot 14)", "node": "143:1029", "page": "composants" },
+      "figma": {
+        "name": "Rangée du jour (lot 14)",
+        "node": "143:1029",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayRow.vue",
       "status": "livré",
       "note": "Trois fins : lecture (▶), bascule « Fait », rien. Sert aussi à la pause (PauseLine.vue). « Rangée du jour » (6:49) est l'ancien dessin."
     },
     {
-      "figma": { "name": "Minuteur — chiffres et barre", "node": "123:177", "page": "composants" },
+      "figma": {
+        "name": "Minuteur — chiffres et barre",
+        "node": "123:177",
+        "page": "composants"
+      },
       "vue": "app/web/components/TimerBar.vue",
       "status": "livré",
       "note": "Grands chiffres (style Timer) et fine barre de 6 px ; la barre seule est « Barre du minuteur »."
     },
     {
-      "figma": { "name": "Marque du jour", "node": "143:1027", "page": "composants" },
+      "figma": {
+        "name": "Marque du jour",
+        "node": "143:1027",
+        "page": "composants"
+      },
       "vue": "app/web/components/DayDot.vue",
       "status": "livré",
       "note": "Prévu ou fait, en 24 px (tuiles, listes) et 14 px (légende). « Point du jour » (5:93) est l'ancien dessin."
     },
     {
-      "figma": { "name": "Bouton de l'appli", "node": "143:1028", "page": "composants" },
+      "figma": {
+        "name": "Bouton de l'appli",
+        "node": "143:1028",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "Les formes de bouton écrites en classes dans les vues (plein, contour, puce, icône, texte, sur plaque) : pas de composant Vue unique."
     },
     {
-      "figma": { "name": "Segments", "node": "143:1032", "page": "composants" },
+      "figma": {
+        "name": "Segments",
+        "node": "143:1032",
+        "page": "composants"
+      },
       "vue": "app/web/components/Segmented.vue",
       "status": "livré",
       "note": "Deux ou trois choix (réglages « Sonorité », « Minuteur » et « Thème »)."
     },
     {
-      "figma": { "name": "Choix", "node": "143:1033", "page": "composants" },
+      "figma": {
+        "name": "Choix",
+        "node": "143:1033",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "Rangée de « Faire autre chose », écrite dans OtherView : pas de composant Vue à part."
     },
     {
-      "figma": { "name": "Bascule Fait (lot 14)", "node": "143:847", "page": "composants" },
+      "figma": {
+        "name": "Bascule Fait (lot 14)",
+        "node": "143:847",
+        "page": "composants"
+      },
       "vue": "app/web/components/DoneToggle.vue",
       "status": "livré",
       "note": "Utilisée dans « Rangée du jour » (143:1029)."
     },
     {
-      "figma": { "name": "Couverture de séance", "node": "143:711", "page": "composants" },
+      "figma": {
+        "name": "Couverture de séance",
+        "node": "143:711",
+        "page": "composants"
+      },
       "vue": "app/web/components/SeanceCover.vue",
       "status": "livré",
       "note": "Couverture sur plaque papier et contrôles ronds de 48 px."
     },
     {
-      "figma": { "name": "Fait de séance", "node": "143:726", "page": "composants" },
+      "figma": {
+        "name": "Fait de séance",
+        "node": "143:726",
+        "page": "composants"
+      },
       "vue": "app/web/components/FactTiles.vue",
       "status": "livré",
       "note": "Une tuile (durée, exercices ou matériel)."
     },
     {
-      "figma": { "name": "Conseil", "node": "143:729", "page": "composants" },
+      "figma": {
+        "name": "Conseil",
+        "node": "143:729",
+        "page": "composants"
+      },
       "vue": "app/web/components/ConseilList.vue",
       "status": "livré",
       "note": "Une ligne, source en demi-gras."
     },
     {
-      "figma": { "name": "Étape", "node": "143:1030", "page": "composants" },
+      "figma": {
+        "name": "Étape",
+        "node": "143:1030",
+        "page": "composants"
+      },
       "vue": "app/web/components/StepCard.vue",
       "status": "livré",
       "note": "Avec ou sans posture, matériel, avertissement. « Rangée d'étape » (8:141) est l'ancien dessin."
     },
     {
-      "figma": { "name": "Lien de liste (lot 14)", "node": "143:1031", "page": "composants" },
+      "figma": {
+        "name": "Lien de liste (lot 14)",
+        "node": "143:1031",
+        "page": "composants"
+      },
       "vue": "app/web/components/ListLink.vue",
       "status": "livré",
       "note": "Titre seul, avec détail, avec icône et détail."
     },
     {
-      "figma": { "name": "Tuile de séance", "node": "143:796", "page": "composants" },
+      "figma": {
+        "name": "Tuile de séance",
+        "node": "143:796",
+        "page": "composants"
+      },
       "vue": "app/web/components/SeanceTile.vue",
       "status": "livré",
       "note": "Carte de la grille « Exercices »."
     },
     {
-      "figma": { "name": "Ligne d'exercice", "node": "143:802", "page": "composants" },
+      "figma": {
+        "name": "Ligne d'exercice",
+        "node": "143:802",
+        "page": "composants"
+      },
       "vue": "app/web/components/ExoThumb.vue",
       "status": "livré",
       "note": "Vignette et nom, dans le catalogue replié de « Exercices »."
     },
     {
-      "figma": { "name": "Barre du minuteur", "node": "143:1034", "page": "composants" },
+      "figma": {
+        "name": "Barre du minuteur",
+        "node": "143:1034",
+        "page": "composants"
+      },
       "vue": "app/web/components/TimerBar.vue",
       "status": "livré",
       "note": "Barre seule de 6 px, pleine ou entamée."
     },
     {
-      "figma": { "name": "Anneau du minuteur (lot 14)", "node": "143:995", "page": "composants" },
+      "figma": {
+        "name": "Anneau du minuteur (lot 14)",
+        "node": "143:995",
+        "page": "composants"
+      },
       "vue": null,
       "status": "livré",
       "note": "Anneau retiré du lecteur (lot 19d) : dessin Figma gardé pour mémoire."
     },
     {
-      "figma": { "name": "Carte de repère", "node": "181:699", "page": "composants" },
+      "figma": {
+        "name": "Carte de repère",
+        "node": "181:699",
+        "page": "composants"
+      },
       "vue": "app/web/components/TestRow.vue",
       "status": "livré",
       "note": "Ligne de Mes tests (`TestRow`, vue `TestsView`) : vignette, nom, dernier résultat et sa date, ou « Pas encore fait » ; elle ouvre la fiche `/suivi/tests/:slug` (`TestView`). Le dessin Figma garde l'ancienne carte (bouton « Noter », paliers) : à refaire."
     },
     {
-      "figma": { "name": "Silhouette", "node": "181:614", "page": "composants" },
+      "figma": {
+        "name": "Silhouette",
+        "node": "181:614",
+        "page": "composants"
+      },
       "vue": "app/web/components/BodyMap.vue",
       "status": "livré",
       "note": "Face et dos : muscles principaux pleins, muscles d'aide à 35 %."
     },
     {
-      "figma": { "name": "Actions de feuille", "node": "181:700", "page": "composants" },
+      "figma": {
+        "name": "Actions de feuille",
+        "node": "181:700",
+        "page": "composants"
+      },
       "vue": "app/web/components/SheetActions.vue",
       "status": "livré",
       "note": "« Annuler » et l'action sur une rangée, au pied d'une feuille à saisie. Ancien maître (lot 15), gardé : le maître du lot 19h est 195:642."
     },
     {
-      "figma": { "name": "Carte de statut", "node": "195:632", "page": "composants" },
+      "figma": {
+        "name": "Carte de statut",
+        "node": "195:632",
+        "page": "composants"
+      },
       "vue": "app/web/components/StatusCard.vue",
       "status": "livré",
       "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
     },
     {
-      "figma": { "name": "Bouton Précédent", "node": "195:633", "page": "composants" },
+      "figma": {
+        "name": "Bouton Précédent",
+        "node": "195:633",
+        "page": "composants"
+      },
       "vue": "app/web/components/PrevButton.vue",
       "status": "livré",
       "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
     },
     {
-      "figma": { "name": "Champ −/+", "node": "195:635", "page": "composants" },
+      "figma": {
+        "name": "Champ −/+",
+        "node": "195:635",
+        "page": "composants"
+      },
       "vue": "app/web/components/Stepper.vue",
       "status": "livré",
       "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; boutons à contour (`border/strong`, sans fond) et valeur fixe 96 px comme le code (2026-12-16)."
     },
     {
-      "figma": { "name": "Actions de feuille", "node": "195:642", "page": "composants" },
+      "figma": {
+        "name": "Actions de feuille",
+        "node": "195:642",
+        "page": "composants"
+      },
       "vue": "app/web/components/SheetActions.vue",
       "status": "livré",
       "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
     },
     {
-      "figma": { "name": "Tuile d'échelle de version", "node": "195:659", "page": "composants" },
+      "figma": {
+        "name": "Tuile d'échelle de version",
+        "node": "195:659",
+        "page": "composants"
+      },
       "vue": "app/web/components/VersionLadder.vue",
       "status": "livré",
       "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
     },
     {
-      "figma": { "name": "Tuile Autre chose", "node": "195:660", "page": "composants" },
+      "figma": {
+        "name": "Tuile Autre chose",
+        "node": "195:660",
+        "page": "composants"
+      },
       "vue": "app/web/views/OtherView.vue",
       "status": "livré",
       "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
     },
     {
-      "figma": { "name": "Case du programme", "node": "195:670", "page": "composants" },
+      "figma": {
+        "name": "Case du programme",
+        "node": "195:670",
+        "page": "composants"
+      },
       "vue": "app/web/components/ProgrammeCard.vue",
       "status": "essai",
-      "note": "Lot 21b : la grille du programme a disparu avec la page Programme ; la carte Programme du Calendrier (segments de semaine) la remplace, cadre à refaire."
+      "note": "Lot 21b : remplacée par « Carte du programme » (227:692) ; gardée sans suppression."
+    },
+    {
+      "figma": {
+        "name": "Bouton Calendrier",
+        "node": "227:621",
+        "page": "composants"
+      },
+      "vue": "app/web/components/DayHead.vue",
+      "status": "livré",
+      "note": "Lot 21a."
+    },
+    {
+      "figma": {
+        "name": "Barre de détail",
+        "node": "227:633",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ViewHeader.vue",
+      "status": "livré",
+      "note": "Lot 21a : h-14, ‹ rond 48 px puis titre text-lg. Règles de navigation dessinées à côté des écrans du lot 21 (229:3436, 231:4372)."
+    },
+    {
+      "figma": {
+        "name": "Ligne du test de la semaine",
+        "node": "227:646",
+        "page": "composants"
+      },
+      "vue": "app/web/components/WeekTestRow.vue",
+      "status": "livré",
+      "note": "Lot 21c."
+    },
+    {
+      "figma": {
+        "name": "Mini-courbe",
+        "node": "227:656",
+        "page": "composants"
+      },
+      "vue": "app/web/components/MiniCurve.vue",
+      "status": "livré",
+      "note": "Lot 21c."
+    },
+    {
+      "figma": {
+        "name": "Tuile de test clé",
+        "node": "227:661",
+        "page": "composants"
+      },
+      "vue": "app/web/components/KeyTestTile.vue",
+      "status": "livré",
+      "note": "Lot 21c."
+    },
+    {
+      "figma": {
+        "name": "Case du mois",
+        "node": "227:691",
+        "page": "composants"
+      },
+      "vue": "app/web/components/MonthGrid.vue",
+      "status": "livré",
+      "note": "Lot 21b."
+    },
+    {
+      "figma": {
+        "name": "Carte du programme",
+        "node": "227:692",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ProgrammeCard.vue",
+      "status": "livré",
+      "note": "Lot 21b : segments par semaine."
+    },
+    {
+      "figma": {
+        "name": "Signe du coach",
+        "node": "227:709",
+        "page": "composants"
+      },
+      "vue": "app/web/components/CoachBadge.vue",
+      "status": "livré",
+      "note": "Lot 20."
+    },
+    {
+      "figma": {
+        "name": "Suivi des séries",
+        "node": "227:712",
+        "page": "composants"
+      },
+      "vue": "app/web/components/SetTrack.vue",
+      "status": "livré",
+      "note": "Lot 20."
+    },
+    {
+      "figma": {
+        "name": "Ligne de niveau",
+        "node": "227:718",
+        "page": "composants"
+      },
+      "vue": "app/web/components/LevelRow.vue",
+      "status": "livré",
+      "note": "Lot 20."
+    },
+    {
+      "figma": {
+        "name": "Choix par côté",
+        "node": "227:728",
+        "page": "composants"
+      },
+      "vue": "app/web/components/SidesInput.vue",
+      "status": "livré",
+      "note": "Lot 20."
+    },
+    {
+      "figma": {
+        "name": "Panneau du chrono",
+        "node": "227:805",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ChronoMeasure.vue",
+      "status": "livré",
+      "note": "Lot 20 : variantes En place / En cours."
     }
   ]
 }
