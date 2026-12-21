@@ -370,7 +370,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           size="icon"
           data-testid="card-open"
           class="size-12 rounded-full"
-          :class="cover && outlined ? 'bg-plate' : ''"
+          :class="cover ? ['mr-24', outlined ? 'bg-plate' : ''] : ''"
           @click="onMain"
         >
           <component :is="main.icon" class="size-5" aria-hidden="true" />
