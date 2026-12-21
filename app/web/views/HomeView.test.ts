@@ -231,7 +231,7 @@ describe("HomeView", () => {
     expect(sheet("modify-sheet")!.querySelector('[data-variant="default"]')).toBeNull();
   });
 
-  test("« Reporter à demain » : imprévu `moved` vers le lendemain libre, carte « Reportée · À mardi »", async () => {
+  test("« Reporter à demain » : imprévu `moved` vers le lendemain libre, carte « À mardi » en étiquette", async () => {
     const { w, store } = await mountHome({ today: "2026-11-23" });
     await modify(w, "Reporter à demain");
     await vi.waitFor(() =>
@@ -244,8 +244,9 @@ describe("HomeView", () => {
     );
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("moved");
-    expect(card(w).get("[data-testid=card-status]").text()).toBe("Reportée");
-    expect(card(w).get("[data-testid=card-summary]").text()).toBe("À mardi");
+    expect(card(w).get("[data-testid=card-status]").text()).toBe("À mardi");
+    // La ligne d'info reste celle de la carte prévue : rien ne bouge.
+    expect(card(w).find("[data-testid=card-summary]").exists()).toBe(false);
   });
 
   test("la flèche ouvre la fiche de la séance, rien n'est lancé", async () => {
@@ -330,8 +331,8 @@ describe("HomeView", () => {
       expect(store.journal[0]!.id).toBe(imprevuId("2026-11-23", "renfo"));
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("moved");
-      expect(card(w).get("[data-testid=card-status]").text()).toBe("Reportée");
-      expect(card(w).get("[data-testid=card-summary]").text()).toBe("À mardi");
+      expect(card(w).get("[data-testid=card-status]").text()).toBe("À mardi");
+      expect(card(w).find("[data-testid=card-summary]").exists()).toBe(false);
       // Décalée : le même bouton la remet au jour.
       await modify(w, "Remettre aujourd'hui");
       await vi.waitFor(() => expect(store.journal).toHaveLength(0));
@@ -405,7 +406,7 @@ describe("HomeView", () => {
       };
       const { w, store } = await mountHome({ today: "2026-11-23", journal: [activity] });
       // « Remplace … » sur sa propre ligne, sous le résumé.
-      expect(card(w).get("[data-testid=card-minutes]").text()).toBe("40 min");
+      expect(card(w).get("[data-testid=card-summary]").text()).toBe("40 min");
       expect(card(w).get("[data-testid=card-replaces]").text()).toBe("Remplace Renfo");
       await modify(w, "Reporter à demain");
       await vi.waitFor(() => expect(store.journal).toHaveLength(2));
@@ -800,7 +801,7 @@ describe("HomeView", () => {
     const labels = card(w)
       .findAll("button")
       .map((b) => b.text().replace(/\s+/g, " ").trim());
-    expect(labels).toEqual(["Fait", "Modifier"]);
+    expect(labels).toEqual(["Fait", "Modifier", "Ajouter une note"]);
   });
 
   test("activité principale : « Modifier » la reporte, puis « Fait » se défait", async () => {

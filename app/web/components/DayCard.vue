@@ -171,15 +171,12 @@ const canModify = computed(() => {
   return state !== "done" || props.modifiable === true;
 });
 /**
- * Une note se pose sur un jour qui a quelque chose à raconter ; à venir, seulement si elle existe.
- * Une note déjà écrite (du jour, par la page Notes) reste toujours ouvrable, quel que soit l'état.
+ * Note : à la même place dans tous les états (prévue, retirée, reportée, faite…), pour que la carte
+ * ne change pas d'allure quand on la modifie ; ni en cours, ni à venir, sauf si elle existe déjà.
  */
 const showNote = computed(() => {
   if (props.note) return true;
-  const { state } = props.card;
-  if (state === "running" || isFuture.value) return false;
-  if (state === "empty") return true;
-  return state !== "planned" || (isPast.value && !isActivity.value);
+  return props.card.state !== "running" && !isFuture.value;
 });
 /** Faite : la note rejoint « Modifier » en bas à gauche ; ailleurs, en haut à droite. */
 const noteBelow = computed(() => showNote.value && props.card.state === "done");

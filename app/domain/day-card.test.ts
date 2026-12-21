@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Bundle } from "./bundle.ts";
 import {
   cardReplaces,
+  cardMinutes,
   cardStatus,
   cardSession,
   dayCard,
@@ -215,7 +216,7 @@ describe("dayCard", () => {
       state: { stepIndex: 3, finished: false },
     };
     expect(cardSummary(card([stopped], { session }), "today", true)).toBe("Exercice 4 sur 9");
-    expect(cardSummary(card([stopped]), "today", true)).toBe("");
+    expect(cardSummary(card([stopped]), "today", true)).toBe("4 exercices sur 9");
     const done = seanceEntry({
       steps: steps(9).map((s, i) => ({
         id: s.id,
@@ -223,7 +224,7 @@ describe("dayCard", () => {
         state: i < 4 ? "done" : "skipped",
       })),
     });
-    expect(cardSummary(card([done]), "today", true)).toBe("");
+    expect(cardSummary(card([done]), "today", true)).toBe("4 exercices sur 9");
     expect(cardSummary(card([done]))).toBe("Faite · 32 min · 4 exercices sur 9");
     const replaced: DayCard = {
       state: "done",
@@ -233,7 +234,7 @@ describe("dayCard", () => {
       declared: false,
       replaces: { slug: "renfo", title: "Renfo" },
     };
-    expect(cardSummary(replaced, "today", true)).toBe("");
+    expect(cardSummary(replaced, "today", true)).toBe("40 min");
     expect(cardSummary(replaced)).toBe("Fait · 40 min · remplace Renfo");
     expect(cardReplaces(replaced)).toBe("Renfo");
     expect(cardReplaces({ state: "empty" })).toBeNull();
@@ -310,7 +311,29 @@ describe("dayCard", () => {
     expect(cardSummary(m)).toBe("Mise à mardi");
     // Carte : l'état est dans `cardStatus`, le résumé garde le reste.
     expect(cardSummary(d, "today", true)).toBe("matelas");
-    expect(cardSummary(m, "today", true)).toBe("À mardi");
+    expect(cardSummary(m, "today", true)).toBe("matelas");
+  });
+
+  // La carte du jour garde ses lignes d'un état à l'autre : durée, puis une ligne d'info.
+  test("même squelette dans tous les états d'une séance", () => {
+    const stoppedEntry = seanceEntry({
+      status: "stopped",
+      plannedSteps: 9,
+      durationSec: 12 * 60,
+      steps: steps(4).map((s) => ({ id: s.id, label: s.label, state: "done" })),
+    });
+    const cards = [
+      card([]),
+      card([imprevu({ choice: "dropped" })]),
+      card([imprevu({ choice: "moved", to: MAR })]),
+      card([seanceEntry()]),
+      card([seanceEntry({ status: "declared", durationSec: 0, steps: [] })]),
+      card([stoppedEntry]),
+    ];
+    for (const c of cards) {
+      expect(cardMinutes(c), c.state).toBeDefined();
+      expect(cardSummary(c, "today", true), c.state).not.toBe("");
+    }
   });
 
   test("état du jour : rien à faire, sinon un mot", () => {
@@ -327,7 +350,7 @@ describe("dayCard", () => {
       tone: "open",
     });
     expect(label(card([imprevu({ choice: "dropped" })]), "past")).toBe("Pas faite");
-    expect(label(card([imprevu({ choice: "moved", to: MAR })]))).toBe("Reportée");
+    expect(label(card([imprevu({ choice: "moved", to: MAR })]))).toBe("À mardi");
   });
 
   describe("arrêtée, puis un autre choix", () => {

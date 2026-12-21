@@ -315,7 +315,8 @@ export function cardStatus(
     case "dropped":
       return { label: DROP_LABEL[mode], tone: "open" };
     case "moved":
-      return { label: "Reportée", tone: "open" };
+      // Le jour d'arrivée est dans l'étiquette : la ligne d'info reste celle de la carte prévue.
+      return { label: `À ${DAY_NAMES[dayOf(card.to)].toLowerCase()}`, tone: "open" };
   }
 }
 
@@ -332,18 +333,16 @@ const duration = (card: DayCard): string | false =>
   card.subject.minutes !== undefined &&
   `${card.subject.minutes} min`;
 
-/** Durée de la carte, en pastille : prévue, ou réelle une fois faite ou arrêtée. */
+/**
+ * Durée de la carte : celle de la séance dans tous les états (réelle une fois faite ou arrêtée),
+ * pour que la carte garde ses lignes d'un état à l'autre. Une activité n'en a pas : sa durée
+ * faite passe dans le résumé (`cardSummary`).
+ */
 export function cardMinutes(card: DayCard): number | undefined {
-  switch (card.state) {
-    case "done":
-    case "stopped":
-      return card.minutes;
-    case "planned":
-    case "dropped":
-      return card.subject.kind === "seance" ? card.subject.minutes : undefined;
-    default:
-      return undefined;
-  }
+  if (card.state === "empty" || card.subject.kind !== "seance") return undefined;
+  if (card.state === "stopped") return card.minutes;
+  if (card.state === "done") return card.minutes ?? card.subject.minutes;
+  return card.subject.minutes;
 }
 
 /** Jour sans rien de prévu : un mot court, le même toute la journée, différent d'un jour à l'autre. */
@@ -364,13 +363,12 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       return "Rien de prévu";
     case "dropped":
       // Court : la même ligne que prévue, la carte ne bouge pas quand on la retire.
+      return short ? plannedLine(card.subject, mode) : DROP_LABEL[mode];
+    case "moved":
+      // Court : idem, le jour d'arrivée est dans l'étiquette (`cardStatus`).
       return short
-        ? cardSummary({ state: "planned", subject: card.subject }, mode, true)
-        : DROP_LABEL[mode];
-    case "moved": {
-      const day = DAY_NAMES[dayOf(card.to)].toLowerCase();
-      return short ? `À ${day}` : `Mise à ${day}`;
-    }
+        ? plannedLine(card.subject, mode)
+        : `Mise à ${DAY_NAMES[dayOf(card.to)].toLowerCase()}`;
     case "running":
       return `Exercice ${card.at} sur ${card.of}`;
     case "planned": {
@@ -387,19 +385,32 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       ]);
     }
     case "done":
+      // Court : toujours une ligne, à la place de celle de la carte prévue.
+      if (short) {
+        if (card.subject.kind === "activity")
+          return card.minutes !== undefined
+            ? `${card.minutes} min`
+            : plannedLine(card.subject, mode);
+        return card.done !== undefined && card.of !== undefined
+          ? doneOf(card.done, card.of)
+          : plannedLine(card.subject, mode);
+      }
       return join([
-        !short && (card.subject.kind === "activity" ? "Fait" : "Faite"),
-        !short && card.minutes !== undefined && `${card.minutes} min`,
-        // Court : la durée suffit ; sans durée, le compte seul.
-        card.done !== undefined &&
-          card.of !== undefined &&
-          (!short || card.minutes === undefined) &&
-          doneOf(card.done, card.of),
-        !short && card.replaces !== undefined && `remplace ${card.replaces.title}`,
+        card.subject.kind === "activity" ? "Fait" : "Faite",
+        card.minutes !== undefined && `${card.minutes} min`,
+        card.done !== undefined && card.of !== undefined && doneOf(card.done, card.of),
+        card.replaces !== undefined && `remplace ${card.replaces.title}`,
       ]);
     case "stopped":
       if (short)
-        return card.resumeAt !== undefined ? `Exercice ${card.resumeAt} sur ${card.of}` : "";
+        return card.resumeAt !== undefined
+          ? `Exercice ${card.resumeAt} sur ${card.of}`
+          : doneOf(card.done, card.of);
       return join(["Arrêtée", `${card.minutes} min`, doneOf(card.done, card.of)]);
   }
+}
+
+/** Ligne d'info de la carte prévue (tests ou matériel), gardée quand la carte change d'état. */
+function plannedLine(subject: CardSubject, mode: DayMode): string {
+  return cardSummary({ state: "planned", subject }, mode, true);
 }

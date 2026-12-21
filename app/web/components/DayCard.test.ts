@@ -57,7 +57,7 @@ describe("DayCard", () => {
   test("prévue : flèche ronde pleine, « Modifier » en icône à contour", async () => {
     const w = show({ state: "planned", subject: seance });
     expect(full(w).map((b) => b.attributes("data-testid"))).toEqual(["card-open"]);
-    expect(labels(w)).toEqual(["Renfo A", "Ouvrir la séance", "Modifier"]);
+    expect(labels(w)).toEqual(["Renfo A", "Ouvrir la séance", "Modifier", "Ajouter une note"]);
     const open = w.get('[data-testid="card-open"]');
     expect(open.get("span").classes()).toContain("sr-only");
     expect(open.find("svg.lucide-chevron-right").exists()).toBe(true);
@@ -140,14 +140,15 @@ describe("DayCard", () => {
     expect(show(done).find('[data-testid="card-note-dot"]').exists()).toBe(false);
   });
 
-  test("note : sur un jour qui a quelque chose à raconter ; à venir, seulement si elle existe", () => {
+  // La note garde sa place quand la carte change d'état : seulement absente en cours et à venir.
+  test("note : dans tous les états sauf en cours ; à venir, seulement si elle existe", () => {
     const has = (c: Card, m: Mode, note?: string) =>
       show(c, m, { note }).find('[data-testid="card-note"]').exists();
     // Jour libre : il se raconte aussi (lot 20).
     expect(CARDS.map((c) => has(c, "today"))).toEqual([
       true,
-      false,
-      false,
+      true,
+      true,
       false,
       true,
       true,
@@ -155,7 +156,7 @@ describe("DayCard", () => {
       true,
     ]);
     expect(has(CARDS[1]!, "past")).toBe(true);
-    expect(has(CARDS[2]!, "past")).toBe(false);
+    expect(has(CARDS[2]!, "past")).toBe(true);
     expect(has(CARDS[6]!, "future")).toBe(false);
     expect(has(CARDS[6]!, "future", "voyage")).toBe(true);
   });
@@ -307,7 +308,9 @@ describe("DayCard", () => {
     });
     for (const w of [before, after])
       expect(w.classes()).toEqual(expect.arrayContaining(["border", "border-border"]));
-    expect(after.find('[data-testid="card-minutes"]').text()).toBe("30 min");
+    // Activité : la durée faite prend la ligne d'info, la carte garde ses lignes.
+    expect(after.find('[data-testid="card-minutes"]').exists()).toBe(false);
+    expect(after.find('[data-testid="card-summary"]').text()).toBe("30 min");
     expect(status(after)).toEqual(["Fait", "done"]);
     expect(after.find('[data-testid="card-replaces"]').text()).toBe("Remplace Renfo A");
     expect(after.find('[data-testid="card-replaces"] s').text()).toBe("Renfo A");
@@ -371,7 +374,7 @@ describe("DayCard", () => {
   test("activité principale : Fait plein, « Modifier » comme une séance", () => {
     const w = show({ state: "planned", subject: activity });
     expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
-    expect(labels(w)).toEqual(["Fait", "Modifier"]);
+    expect(labels(w)).toEqual(["Fait", "Modifier", "Ajouter une note"]);
   });
 
   test("past planned : Fait plein, la note à part, Modifier à côté", async () => {
@@ -398,7 +401,7 @@ describe("DayCard", () => {
   test("past activité prévue : Fait et Modifier", () => {
     const w = show({ state: "planned", subject: activity }, "past");
     expect(full(w).map((b) => b.text())).toEqual(["Fait"]);
-    expect(labels(w)).toEqual(["Fait", "Modifier"]);
+    expect(labels(w)).toEqual(["Fait", "Modifier", "Ajouter une note"]);
   });
 
   const done: Card = {
