@@ -98,4 +98,20 @@ describe("modifyChoices", () => {
     expect(labels({ ...base, mode: "past", undoable: true })).toEqual(["Pas fait"]);
     expect(labels({ ...base, mode: "today" })).toEqual([]);
   });
+
+  test("demain d'abord, puis le premier jour libre ; un seul si c'est le même", () => {
+    const go = (moveTo: string) =>
+      modifyChoices({
+        state: "planned",
+        mode: "today",
+        today,
+        target: true,
+        moveTo,
+        tomorrow: "2026-12-01",
+      })
+        .filter((c) => c.id === "move")
+        .map((c) => c.label);
+    expect(go("2026-12-03")).toEqual(["Reporter à demain", "Reporter à jeudi"]);
+    expect(go("2026-12-01")).toEqual(["Reporter à demain"]);
+  });
 });

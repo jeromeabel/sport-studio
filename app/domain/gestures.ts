@@ -35,6 +35,20 @@ export function firstFreeDay(a: {
   return moveTargets(a)[0];
 }
 
+/** Lendemain de `today` s'il peut recevoir la séance, même déjà occupé (même semaine, 48 h jambes). */
+export function tomorrowTarget(a: {
+  bundle: Bundle;
+  date: string;
+  today: string;
+  seance: string;
+  entries: JournalEntry[];
+}): string | undefined {
+  const d = new Date(`${a.today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  const tomorrow = d.toISOString().slice(0, 10);
+  return moveTargets({ ...a, busy: true }).includes(tomorrow) ? tomorrow : undefined;
+}
+
 export function moveEntry(a: Ctx & { to: string }): ImprevuEntry {
   return buildImprevuEntry({
     ...ctx(a),

@@ -56,6 +56,8 @@ export function moveTargets(a: {
   today: string;
   seance: string;
   entries: JournalEntry[];
+  /** Jour déjà occupé par une autre séance accepté (« Reporter à demain ») ; 48 h jambes gardées. */
+  busy?: boolean;
 }): string[] {
   const p = a.bundle.programme;
   if (!p) return [];
@@ -84,7 +86,7 @@ export function moveTargets(a: {
     if (d <= a.today || d === a.date) return false;
     const there = effectiveItems(planOf(d), d, entries, a.bundle);
     // Une activité ne se reporte pas sur un jour où elle est déjà prévue.
-    if (there.some((i) => "seance" in i || itemKey(i) === a.seance)) return false;
+    if (there.some((i) => itemKey(i) === a.seance || (!a.busy && "seance" in i))) return false;
     return !legs || (!hardOn(shiftDate(d, -1)) && !hardOn(shiftDate(d, 1)));
   });
 }

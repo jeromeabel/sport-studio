@@ -375,7 +375,7 @@ describe("HomeView", () => {
       ).toEqual(["Pas fait", "Annuler"]);
     });
 
-    test("pas de « Reporter » sans jour libre", async () => {
+    test("sans jour libre : « Reporter à demain » quand même", async () => {
       const busy: Days = Object.fromEntries(
         (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const).map((d) => [
           d,
@@ -389,7 +389,8 @@ describe("HomeView", () => {
       await w.get("[data-testid=card-modify]").trigger("click");
       await flushPromises();
       expect(document.querySelector("[data-testid=modify-restore]")).not.toBeNull();
-      expect(document.querySelector("[data-testid=modify-move]")).toBeNull();
+      const moves = [...document.querySelectorAll("[data-testid=modify-move]")];
+      expect(moves.map((b) => b.textContent?.trim())).toEqual(["Reporter à demain"]);
     });
 
     test("activité faite à la place : « Modifier » reporte la séance → `moved`", async () => {

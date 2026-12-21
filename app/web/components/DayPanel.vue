@@ -280,6 +280,12 @@ const {
   pick: onPick,
 } = useDayModify(day, { onOther: () => onOther() });
 
+/** « Remettre » de la carte : le même geste que dans la feuille « Modifier ». */
+function onRestore(): void {
+  const c = choices.value.find((x) => x.id === "restore");
+  if (c) void onPick(c);
+}
+
 /** « Fait » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
 function onDeclare(): void {
   const c = card.value;
@@ -498,6 +504,7 @@ function onUndoDeclared(): void {
       @note="onNote"
       @done-activity="onDoneActivity"
       @declare="onDeclare"
+      @restore="onRestore"
     />
 
     <!-- Juste sous la carte : « Le coach a répondu » sur la page d'un jour. -->

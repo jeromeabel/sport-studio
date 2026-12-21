@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { computed, type Component } from "vue";
-import { ChevronRight, Check, Circle, NotebookPen, Pause, Pencil, Play, Plus } from "@lucide/vue";
+import {
+  ChevronRight,
+  Check,
+  Circle,
+  NotebookPen,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Undo2,
+} from "@lucide/vue";
 import {
   cardMinutes,
   cardReplaces,
@@ -36,6 +46,8 @@ const emit = defineEmits<{
   note: [];
   doneActivity: [];
   declare: [];
+  /** Retirée ou décalée : « Remettre », à la place du bouton qu'elle avait. */
+  restore: [];
 }>();
 
 const subject = computed(() => (props.card.state === "empty" ? null : props.card.subject));
@@ -105,8 +117,10 @@ const tappable = computed(() => subject.value?.kind === "seance");
 /** Le bouton principal : plein, sauf si une autre séance tourne déjà (`secondary`). */
 type Main = {
   label: string;
-  event: "start" | "resume" | "declare" | "doneActivity";
+  event: "start" | "resume" | "declare" | "doneActivity" | "restore";
   plain?: boolean;
+  /** En contour, même sans autre séance en cours. */
+  outline?: boolean;
   icon: Component;
   /** Rond noir sans mot : flèche (ouvre la fiche, qui porte « Commencer ») ou lecture (reprend). */
   iconOnly?: boolean;
@@ -126,14 +140,25 @@ const main = computed<Main | null>(() => {
   // Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue.
   if (state === "stopped" && !isFuture.value)
     return { label: "Fait", event: "declare", icon: Circle };
+  // Retirée ou décalée : « Remettre » prend la place et la forme du bouton qu'elle avait, rien ne bouge.
+  if ((state === "dropped" || state === "moved") && !isFuture.value) {
+    const label = isToday.value ? "Remettre aujourd'hui" : "Remettre ce jour-là";
+    return canStart.value && isToday.value && !isActivity.value
+      ? { label, event: "restore", icon: Undo2, iconOnly: true, outline: true }
+      : { label: "Remettre", event: "restore", icon: Undo2, outline: true };
+  }
   return null;
 });
+const outlined = computed(
+  () => !!main.value && (main.value.outline === true || (props.secondary && !main.value.plain)),
+);
 function onMain(): void {
   const m = main.value;
   if (!m) return;
   if (m.event === "start") emit("start");
   else if (m.event === "resume") emit("resume");
   else if (m.event === "declare") emit("declare");
+  else if (m.event === "restore") emit("restore");
   else emit("doneActivity");
 }
 /**
@@ -363,11 +388,11 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         <Button
           v-if="main?.iconOnly"
           type="button"
-          :variant="secondary && !main.plain ? 'outline' : 'default'"
+          :variant="outlined ? 'outline' : 'default'"
           size="icon"
           data-testid="card-open"
           class="size-12 rounded-full"
-          :class="cover && secondary && !main.plain ? 'bg-plate' : ''"
+          :class="cover && outlined ? 'bg-plate' : ''"
           @click="onMain"
         >
           <component :is="main.icon" class="size-5" aria-hidden="true" />
@@ -376,9 +401,10 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         <Button
           v-else-if="main"
           type="button"
-          :variant="secondary && !main.plain ? 'outline' : 'default'"
+          :variant="outlined ? 'outline' : 'default'"
           :size="cover ? 'xl' : 'primary-action'"
-          :class="cover ? (secondary && !main.plain ? 'bg-plate' : '') : 'flex-1'"
+          :data-testid="main.event === 'restore' ? 'card-restore' : undefined"
+          :class="cover ? ['min-w-36', outlined ? 'bg-plate' : ''] : 'flex-1'"
           @click="onMain"
         >
           <component :is="main.icon" class="size-5" aria-hidden="true" />

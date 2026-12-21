@@ -34,8 +34,8 @@ export function moveLabel(to: string, today: string): string {
 }
 
 /**
- * Choix de « Modifier » selon l'état de la carte, dans l'ordre : reporter (séance ou activité, premier jour
- * libre `moveTo`, jamais au passé), changer de séance, puis retirer ou remettre.
+ * Choix de « Modifier » selon l'état de la carte, dans l'ordre : reporter (séance ou activité, à demain
+ * `tomorrow` puis au premier jour libre `moveTo`, jamais au passé), changer de séance, puis retirer ou remettre.
  * - prévue : reporter, changer, retirer ;
  * - arrêtée : comme prévue, le reste de la séance peut encore changer ;
  * - retirée : reporter, changer, remettre ; décalée : remettre ;
@@ -49,11 +49,15 @@ export function modifyChoices(a: {
   /** Un élément du jour est visé (il peut se reporter ou se retirer). */
   target: boolean;
   moveTo?: string;
+  /** Lendemain d'aujourd'hui, même s'il porte déjà une séance : « Reporter à demain » en premier. */
+  tomorrow?: string;
   undoable?: boolean;
 }): ModifyChoice[] {
   const out: ModifyChoice[] = [];
-  if (a.state !== "moved" && a.target && a.mode !== "past" && a.moveTo !== undefined)
-    out.push({ id: "move", label: moveLabel(a.moveTo, a.today), to: a.moveTo });
+  if (a.state !== "moved" && a.target && a.mode !== "past") {
+    for (const to of new Set([a.tomorrow, a.moveTo]))
+      if (to !== undefined) out.push({ id: "move", label: moveLabel(to, a.today), to });
+  }
   if (a.state === "planned" || a.state === "stopped" || a.state === "dropped")
     out.push({
       id: "change",

@@ -227,7 +227,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   lavis à droite sur plaque papier, agrandie et coupée par le bord, `app/web/lib/covers.ts`), un seul bouton plein (« Commencer »,
   « C'est fait », « Reprendre »), bouton ⇄ « Modifier » → feuille `ModifySheet` (« Reporter à demain », « Changer
   de séance » → `/autre`, « Pas aujourd'hui » sans question ; aucun choix plein), « Commencer » ouvre
-  la fiche de la séance, carte faite, arrêtée ou retirée sur la même plaque et à la même place (lot 14e), texte au-dessus de la couverture, carte retirée ou décalée : « Modifier » → « Remettre aujourd'hui » (lot 14f), note par le carnet rond en haut à droite. Sous la carte : « Aussi au
+  la fiche de la séance, carte faite, arrêtée ou retirée sur la même plaque et à la même place (lot 14e), texte au-dessus de la couverture, carte retirée ou décalée : « Remettre » en contour à la place du bouton qu'elle avait, crayon et ligne de matériel au même endroit (rien ne bouge), « Modifier » → « Remettre aujourd'hui » aussi (lot 14f) ; « Reporter à demain » proposé même si demain porte déjà une séance (même semaine, 48 h jambes gardées), puis le premier jour libre, note par le carnet rond en haut à droite. Sous la carte : « Aussi au
   programme » et « Petits plus » en rangées à contour (`DayRow`, icône, titre sur deux lignes au
   plus, ligne « durée » ; séance avec étapes : ▶ → sa fiche, puis « Fait » une fois faite, retap pour
   défaire ; activité ou séance sans étape : bascule « Fait »), pause en rangée (`PauseLine`, titre de

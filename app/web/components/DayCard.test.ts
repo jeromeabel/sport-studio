@@ -339,14 +339,33 @@ describe("DayCard", () => {
     }
   });
 
-  test("retirée ou décalée : « Modifier » nommé, aucun bouton plein", async () => {
+  test("retirée ou décalée : « Remettre » en contour à la place de la flèche, puis Modifier", async () => {
     for (const c of [CARDS[6]!, CARDS[7]!]) {
       const w = show(c);
-      expect(labels(w)).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
+      expect(labels(w)).toEqual([
+        "Renfo A",
+        "Remettre aujourd'hui",
+        "Modifier",
+        "Ajouter une note",
+      ]);
       expect(full(w)).toHaveLength(0);
+      await w.get('[data-testid="card-open"]').trigger("click");
+      expect(w.emitted("restore")).toHaveLength(1);
       await w.get('[data-testid="card-modify"]').trigger("click");
       expect(w.emitted("modify")).toHaveLength(1);
     }
+  });
+
+  test("activité retirée : « Remettre » nommé à la place de « Fait », même ligne de matériel", async () => {
+    const planned = show({ state: "planned", subject: activity });
+    const w = show({ state: "dropped", subject: activity, imprevuId: "i1" });
+    expect(labels(w)).toEqual(["Remettre", "Modifier", "Ajouter une note"]);
+    expect(full(w)).toHaveLength(0);
+    expect(w.find('[data-testid="card-summary"]').exists()).toBe(
+      planned.find('[data-testid="card-summary"]').exists(),
+    );
+    await w.get('[data-testid="card-restore"]').trigger("click");
+    expect(w.emitted("restore")).toHaveLength(1);
   });
 
   test("activité principale : Fait plein, « Modifier » comme une séance", () => {
@@ -455,8 +474,13 @@ describe("DayCard", () => {
     expect(line("future")).toBe("Pas ce jour-là");
   });
 
-  test("dropped : note et Modifier nommé en past, Modifier seul en future", () => {
-    expect(labels(show(CARDS[6]!, "past"))).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
+  test("dropped : Remettre, Modifier et note en past, Modifier seul en future", () => {
+    expect(labels(show(CARDS[6]!, "past"))).toEqual([
+      "Renfo A",
+      "Remettre",
+      "Modifier",
+      "Ajouter une note",
+    ]);
     expect(labels(show(CARDS[6]!, "future"))).toEqual(["Renfo A", "Modifier"]);
   });
 

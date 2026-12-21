@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import { dropEntry, firstFreeDay, moveEntry } from "../../domain/gestures";
+import { dropEntry, firstFreeDay, moveEntry, tomorrowTarget } from "../../domain/gestures";
 import { modifyChoices, type ModifyChoice } from "../../domain/modify";
 import { useAppStore } from "../stores/app";
 import type { DayState } from "./useDayState";
@@ -46,22 +46,26 @@ export function useDayModify(state: DayState, opts: { onOther: () => void }) {
     const { state: cardState } = state.card.value;
     if (!b || cardState === "empty" || cardState === "running") return [];
     const key = modifyKey.value;
-    const to =
+    const at =
       key !== undefined
-        ? firstFreeDay({
+        ? {
             bundle: b,
             date: state.date.value,
             today: store.today,
             seance: key,
             entries: store.journal,
-          })
+          }
         : undefined;
+    const to = at && firstFreeDay(at);
+    // Demain se dit d'aujourd'hui seulement : un jour à venir ne recule pas.
+    const tomorrow = at && state.mode.value === "today" ? tomorrowTarget(at) : undefined;
     return modifyChoices({
       state: cardState,
       mode: state.mode.value,
       today: store.today,
       target: key !== undefined,
       ...(to !== undefined && { moveTo: to }),
+      ...(tomorrow !== undefined && { tomorrow }),
       undoable: state.undoable.value,
     });
   });

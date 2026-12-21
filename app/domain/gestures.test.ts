@@ -6,6 +6,7 @@ import {
   dropEntry,
   moveEntry,
   firstFreeDay,
+  tomorrowTarget,
   dayNoteEntry,
   undeclare,
   dayNoteOf,
@@ -118,6 +119,35 @@ describe("firstFreeDay", () => {
   test("jambes dures : respecte les 48 h", () => {
     const bundle = withDays({ lun: main("jambes"), mer: main("jambes2"), sam: main("haut") });
     expect(firstFreeDay({ ...base, bundle, seance: "jambes" })).toBe("2026-11-27");
+  });
+});
+
+describe("tomorrowTarget", () => {
+  const base = { date: LUN, today: LUN, seance: "haut", entries: [] as JournalEntry[] };
+
+  test("demain occupé par une autre séance : proposé quand même ; par la même : non", () => {
+    const week = (other: string) =>
+      withDays(
+        Object.fromEntries(
+          (["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as Day[]).map((d) => [
+            d,
+            main(d === "lun" ? "haut" : other),
+          ]),
+        ),
+      );
+    expect(tomorrowTarget({ ...base, bundle: week("jambes2") })).toBe("2026-11-24");
+    expect(tomorrowTarget({ ...base, bundle: week("haut") })).toBeUndefined();
+  });
+
+  test("jambes dures : pas demain si les 48 h ne tiennent pas", () => {
+    const bundle = withDays({ lun: main("jambes"), mer: main("jambes2") });
+    expect(tomorrowTarget({ ...base, bundle, seance: "jambes" })).toBeUndefined();
+  });
+
+  test("dimanche : demain est une autre semaine, rien", () => {
+    const dim = "2026-11-29";
+    const bundle = withDays({ dim: main("haut") });
+    expect(tomorrowTarget({ ...base, bundle, date: dim, today: dim })).toBeUndefined();
   });
 });
 

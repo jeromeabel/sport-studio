@@ -363,7 +363,10 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
     case "empty":
       return "Rien de prévu";
     case "dropped":
-      return short ? join([card.subject.kind === "seance" && card.subject.kit]) : DROP_LABEL[mode];
+      // Court : la même ligne que prévue, la carte ne bouge pas quand on la retire.
+      return short
+        ? cardSummary({ state: "planned", subject: card.subject }, mode, true)
+        : DROP_LABEL[mode];
     case "moved": {
       const day = DAY_NAMES[dayOf(card.to)].toLowerCase();
       return short ? `À ${day}` : `Mise à ${day}`;
