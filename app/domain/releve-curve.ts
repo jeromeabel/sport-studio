@@ -14,7 +14,9 @@ export type CurvePoint = {
   /** Hauteur, de 0 (bas) à 1 (haut). */
   height: number;
 };
-export type Curve = { points: CurvePoint[]; caption: string };
+/** Ligne de repère : même formule de hauteur que les points ; `label` = libellé de l'utilisateur. */
+export type CurveLine = { height: number; label: string };
+export type Curve = { points: CurvePoint[]; caption: string; lines: CurveLine[] };
 
 const UNITS = {
   nombre: "En nombre de fois.",
@@ -36,16 +38,23 @@ export function releveCurve(r: Repere, releves: readonly ReleveEntry[]): Curve |
 
   const values = shown.map((e) => e.value);
   const steps = r.kind === "palier";
-  const low = steps ? Math.min(1, ...values) : Math.min(...values);
-  const high = steps ? Math.max(r.paliers.length, ...values) : Math.max(...values);
+  const marks = steps
+    ? []
+    : ((r as { lignes?: { valeur: number; libelle: string }[] }).lignes ?? []);
+  const low = steps ? Math.min(1, ...values) : Math.min(...values, ...marks.map((l) => l.valeur));
+  const high = steps
+    ? Math.max(r.paliers.length, ...values)
+    : Math.max(...values, ...marks.map((l) => l.valeur));
+  const heightOf = (v: number) => (high === low ? 0.5 : (v - low) / (high - low));
   return {
     points: shown.map((e, i) => ({
       id: e.id,
       date: e.date,
       text: String(Math.round(e.value * 10) / 10).replace(".", ","),
       x: i / (shown.length - 1),
-      height: high === low ? 0.5 : (e.value - low) / (high - low),
+      height: heightOf(e.value),
     })),
+    lines: marks.map((l) => ({ height: heightOf(l.valeur), label: l.libelle })),
     caption: steps ? `Hauteur = niveau, de ${low} à ${high}.` : UNITS[r.kind],
   };
 }

@@ -115,6 +115,8 @@ describe("SeancesView (page « Séances »)", () => {
     const groups = w.get("[data-testid=hub-exos]").findAll("[data-testid=exo-group]");
     expect(groups.map((g) => g.get("summary").text())).toEqual(["Renfo5", "Souplesse1"]);
     expect(groups[0]!.attributes("open")).toBeUndefined();
+    // Dépliage sur place : ˅ (lot 21a).
+    expect(groups[0]!.get("summary svg").classes()).toContain("lucide-chevron-down");
     const links = groups[0]!.findAll("[data-testid=exo-link]");
     expect(links.map((l) => l.text())).toEqual([
       "Chaise contre le mur",

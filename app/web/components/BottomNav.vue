@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { previous } from "@/composables/useBack";
-import { backToWeek } from "@/composables/useWeekStrip";
 import { Dumbbell, House, Settings, TrendingUp } from "@lucide/vue";
 
 /**
@@ -43,7 +42,6 @@ const current = computed(() => {
               ? 'bg-primary font-semibold text-primary-foreground'
               : 'text-muted-foreground'
           "
-          @click="t.name === 'home' && backToWeek()"
         >
           <component :is="t.icon" class="size-6" aria-hidden="true" />
           {{ t.label }}

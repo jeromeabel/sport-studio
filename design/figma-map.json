@@ -121,8 +121,8 @@
     },
     {
       "name": "Programme",
-      "route": "/programme",
-      "capture": "programme",
+      "route": "/calendrier",
+      "capture": "calendrier",
       "figma": { "sombre": "199:2897", "clair": "199:6825" },
       "status": "livré",
       "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:2822, clair 162:5527. Dessin simplifié (emplacements pour image et silhouette)."
@@ -193,15 +193,15 @@
     },
     {
       "name": "Mes tests",
-      "route": "/suivi/tests",
-      "capture": "tests",
+      "route": "/suivi",
+      "capture": "suivi-tests-cles",
       "figma": { "sombre": "162:2316", "clair": "162:5783" },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Lot 21 : Mes tests fondu dans Progrès (/suivi/tests redirige vers /suivi) ; cadre Figma gardé, à redessiner. Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
     },
     {
       "name": "Mes tests — après",
-      "route": "/suivi/tests",
+      "route": "/suivi/tests/planche",
       "capture": "tests-apres",
       "figma": { "sombre": "184:3485", "clair": "184:3671" },
       "status": "livré",
@@ -281,7 +281,11 @@
       "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
     },
     {
-      "figma": { "name": "Sélecteur segmenté (avant lot 14)", "node": "6:86", "page": "composants" },
+      "figma": {
+        "name": "Sélecteur segmenté (avant lot 14)",
+        "node": "6:86",
+        "page": "composants"
+      },
       "vue": "app/web/components/Segmented.vue",
       "status": "livré",
       "note": "Ancien dessin, gardé pour les écrans archivés ; Segmented.vue fait foi."
@@ -544,9 +548,9 @@
     },
     {
       "figma": { "name": "Case du programme", "node": "195:670", "page": "composants" },
-      "vue": "app/web/views/ProgrammeView.vue",
-      "status": "livré",
-      "note": "Lot 19h : maître créé la nuit du 2026-12-16, lié aux variables ; à relire à l'écran."
+      "vue": "app/web/components/ProgrammeCard.vue",
+      "status": "essai",
+      "note": "Lot 21b : la grille du programme a disparu avec la page Programme ; la carte Programme du Calendrier (segments de semaine) la remplace, cadre à refaire."
     }
   ]
 }

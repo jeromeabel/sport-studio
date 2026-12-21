@@ -103,7 +103,7 @@ describe("bilan de départ, partie déclarée", () => {
     expect(w.get('[data-testid="declare-hint"]').text()).toBe(
       "De la plus facile à la plus dure. Choisis la dernière que tu fais déjà, sans essayer maintenant.",
     );
-    expect(w.get('[data-testid="depart-count"]').text()).toBe("Bilan de départ · 1 / 2");
+    expect(w.get('[data-testid="detail-bar"] h1').text()).toBe("Bilan de départ · 1 / 2");
     expect(w.text()).not.toContain("Une consigne.");
     expect(w.find('[data-testid="chrono-start"]').exists()).toBe(false);
     expect(w.find('[data-testid="back"]').exists()).toBe(true);

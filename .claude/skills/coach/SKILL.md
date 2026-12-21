@@ -460,7 +460,17 @@ Déclencheur : « fais-moi un programme », « bloc suivant », « suite du prog
    - `repartition` : une ligne par objectif, `ou` = noms d'activité (`karate`, `velo`, `marche`,
      `footing`) ou slugs de séance présents dans la semaine type (chaque bloc doit travailler chaque
      objectif) ;
-   - `sources` : `{ text, ref? }`.
+   - `sources` : `{ text, ref? }` ;
+   - **`cles`** (tests clés montrés sur Progrès) : dans `complet` (`cles:` au même niveau que
+     `blocks`) ou dans `suite` (`suite.cles`). Règle : **un test par famille d'objectif
+     `prioritaire`** (choisi dans `data/reperes/` parmi ceux dont `objectifs` cite l'objectif),
+     **le test de poids toujours, s'il est mesuré**, **4 au plus** (2 au moins), aucun repère en
+     pause (`status: paused`), pas de doublon. Dans la conversation, dire quels repères et
+     pourquoi, pour que l'utilisateur puisse en retirer un. Une `suite` sans `cles` **garde**
+     ceux du programme ; un `complet` sans `cles` n'en a pas. `pnpm coach:check` les valide comme la
+     compilation. Pour un programme déjà en cours, une proposition `suite` qui ne change que
+     `cles` reprend les blocs encore à venir tels quels. Les `lignes` d'un repère chiffré
+     (valeurs et libellés dits par l'utilisateur) ne se proposent pas : elles viennent de lui.
 
    Programme complet :
 

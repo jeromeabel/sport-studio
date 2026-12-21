@@ -1,131 +1,50 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { ChevronLeft, ChevronRight, NotebookPen } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronRight, NotebookPen } from "@lucide/vue";
+import KeyTestTile from "@/components/KeyTestTile.vue";
 import ListLink from "@/components/ListLink.vue";
-import ProgressTile from "@/components/ProgressTile.vue";
+import ReleveSheet from "@/components/ReleveSheet.vue";
+import TestRow from "@/components/TestRow.vue";
+import WeekTestRow from "@/components/WeekTestRow.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
-import { calendarMonth, type CalDay, type MarkSubject } from "../../domain/calendar";
-import { heldMonth, heldMonthText } from "../../domain/held";
-import { DAY_NAMES, fullDay } from "../../domain/home";
-import { MONTHS_FR } from "../../domain/print";
-import { programmeSummary, shortDate } from "../../domain/programme-view";
-import { nextBilan } from "../../domain/bilan";
+import { levels } from "../../domain/depart";
+import { keyTiles } from "../../domain/key-tests";
 import { unreadText } from "../../domain/reponses";
+import { repereGroups, repereViews, weekTest } from "../../domain/reperes";
+import { useReleve } from "../composables/useReleve";
 import { useReponses } from "../composables/useReponses";
-import { weekTest } from "../../domain/reperes";
-import { DAYS } from "../../domain/schema";
-import { dayOf } from "../../domain/week";
-import { MARK_TEXT } from "@/components/DayDot.vue";
-import { activityIcon, seanceDotIcon } from "../lib/seance-icons";
-import { useCalendarInput } from "../composables/useCalendarInput";
 import { useAppStore } from "../stores/app";
 
 /**
- * Progrès (lot 20), page de premier niveau : deux tuiles (Programme, Tests), le mois (‹ ›) en
- * grille, puis Notes. Un jour tenu = tuile inversée ; aujourd'hui = contour épais.
- * Toucher un jour ouvre sa page ; aujourd'hui ramène à l'accueil.
+ * Progrès (lot 21), page de premier niveau : le test de la semaine (feuille, sans signe), les
+ * tests clés du programme, tous les tests par partie (ceux en pause repliés), puis Notes.
+ * Le mois vit au Calendrier.
  */
 const store = useAppStore();
-const route = useRoute();
-const router = useRouter();
-
-const today = computed(() => store.today);
+const releve = useReleve();
 const { unread } = useReponses();
 const notesSub = computed(() => unreadText(unread.value.length) ?? undefined);
 
-const input = useCalendarInput();
-
-/** Le mois affiché vit dans l'URL (`?mois=AAAA-MM`) : le retour depuis un jour le retrouve. */
-const month = computed(() =>
-  input.value
-    ? calendarMonth(
-        input.value,
-        typeof route.query.mois === "string" ? route.query.mois : undefined,
-      )
-    : null,
-);
-function showMonth(m: string | null): void {
-  if (m) void router.replace({ query: { ...route.query, mois: m } });
-}
-
-/** Tuile Programme : où on en est, en nombre de semaines. */
-const programme = computed(() => {
-  const b = store.bundle;
-  const s = b ? programmeSummary({ bundle: b, today: today.value }) : null;
-  if (!s) return null;
-  if (s.phase === "before")
-    return {
-      main: `${s.weeks} semaines`,
-      sub: `commence le ${shortDate(s.start)}`,
-      steps: { on: 0, total: s.weeks },
-    };
-  if (s.phase === "after" || s.current === null)
-    return {
-      main: "Terminé",
-      sub: `le ${shortDate(s.end)}`,
-      steps: { on: s.weeks, total: s.weeks },
-    };
-  return {
-    main: `${s.current} / ${s.weeks}`,
-    sub: "semaines",
-    steps: { on: s.current, total: s.weeks },
-  };
-});
-
-/** Jours tenus du mois affiché, pas du mois en cours. */
-const monthText = computed(() =>
-  month.value
-    ? heldMonthText(
-        heldMonth({
-          bundle: store.bundle,
-          entries: store.journal,
-          month: month.value.month,
-          today: today.value,
-        }),
-      )
-    : "",
+const week = computed(() =>
+  weekTest({ bundle: store.bundle, entries: store.journal, today: store.today }),
 );
 
-/** Tuile Tests : celui de la semaine et ses niveaux, sinon le prochain bilan, sinon le compte. */
-const tests = computed(() => {
-  const reperes = store.bundle?.reperes ?? [];
-  if (!reperes.length) return null;
-  const t = weekTest({ bundle: store.bundle, entries: store.journal, today: today.value });
-  if (t)
-    return {
-      main: t.repere.label,
-      sub: "à faire cette semaine",
-      ...(t.repere.kind === "palier" && {
-        steps: { on: t.reached, total: t.repere.paliers.length },
-      }),
-    };
-  const b = nextBilan({ bundle: store.bundle, entries: store.journal, today: today.value });
-  if (b)
-    return {
-      main: "Bilan",
-      sub: b.date === today.value ? "aujourd'hui" : fullDay(b.date).toLowerCase(),
-    };
-  const n = reperes.filter((r) => r.status !== "paused").length;
-  return { main: String(n), sub: n > 1 ? "tests" : "test" };
+const tiles = computed(() => keyTiles({ bundle: store.bundle, entries: store.journal }));
+const programmeName = computed(() => store.bundle?.programme?.name ?? "");
+
+const views = computed(() => repereViews(store.bundle?.reperes ?? [], store.journal, store.today));
+const groups = computed(() => repereGroups(views.value));
+const paused = computed(() => views.value.filter((v) => v.paused));
+const levelOf = computed(
+  () => new Map(levels(store.bundle?.reperes ?? [], store.journal).map((l) => [l.repere.slug, l])),
+);
+
+const sheetOpen = computed({
+  get: () => !!releve.view.value,
+  set: (o) => {
+    if (!o) releve.close();
+  },
 });
-
-const iconOf = (s: MarkSubject | null) =>
-  !s ? null : s.kind === "seance" ? seanceDotIcon(s.type) : activityIcon(s.activity);
-
-const monthOf = (date: string) => MONTHS_FR[Number(date.slice(5, 7)) - 1] ?? "";
-
-/** « Jeudi 26 novembre, fait » (+ « , aujourd'hui »). */
-const cellLabel = (d: CalDay) =>
-  `${DAY_NAMES[dayOf(d.date)]} ${d.num} ${monthOf(d.date)}, ${MARK_TEXT[d.mark]}${
-    d.isToday ? ", aujourd'hui" : ""
-  }`;
-
-/** Aujourd'hui vit à l'accueil ; tout autre jour, sur sa page. */
-function open(date: string): void {
-  void router.push(date === today.value ? { name: "home" } : { name: "day", params: { date } });
-}
 </script>
 
 <template>
@@ -134,122 +53,67 @@ function open(date: string): void {
 
     <p v-if="!store.bundle" class="text-muted-foreground">Aucune séance pour l'instant.</p>
 
-    <template v-else-if="month">
-      <div
-        v-if="programme || tests"
-        data-testid="tiles"
-        class="grid gap-3"
-        :class="programme && tests ? 'grid-cols-2' : 'grid-cols-1'"
-      >
-        <ProgressTile
-          v-if="programme"
-          data-testid="programme-tile"
-          :to="{ name: 'programme' }"
-          title="Programme"
-          v-bind="programme"
-        />
-        <ProgressTile
-          v-if="tests"
-          data-testid="tests-tile"
-          :to="{ name: 'tests' }"
-          title="Tests"
-          plate
-          v-bind="tests"
-        />
-      </div>
+    <template v-else>
+      <section v-if="week" class="flex flex-col gap-2">
+        <h2 class="section-label">Le test de la semaine</h2>
+        <WeekTestRow :view="week" @open="releve.open(week)" />
+      </section>
 
-      <div class="flex flex-col gap-3">
-        <!-- Titre du mois à gauche, ‹ › groupés à droite en icônes discrètes (48 px). -->
-        <div class="flex items-center gap-1">
-          <div class="min-w-0 flex-1">
-            <h2
-              data-testid="cal-month"
-              :data-month="month.month"
-              class="truncate text-xl font-semibold"
-              aria-live="polite"
+      <section v-if="tiles.length" data-testid="key-tests" class="flex flex-col gap-2">
+        <h2 class="section-label">Tests clés · {{ programmeName }}</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <KeyTestTile v-for="t in tiles" :key="t.repere.slug" :tile="t" />
+        </div>
+      </section>
+
+      <p v-if="!views.length" class="text-muted-foreground">Aucun test pour l'instant.</p>
+      <section v-else data-testid="all-tests" class="flex flex-col gap-4">
+        <h2 class="section-label">Tous les tests</h2>
+        <section
+          v-for="g in groups"
+          :key="g.part"
+          :data-testid="`tests-${g.part}`"
+          class="flex flex-col gap-2"
+        >
+          <h3 class="section-label">{{ g.title }}</h3>
+          <TestRow
+            v-for="v in g.views"
+            :key="v.repere.slug"
+            :view="v"
+            v-bind="levelOf.get(v.repere.slug) ? { level: levelOf.get(v.repere.slug)! } : {}"
+          />
+        </section>
+
+        <details v-if="paused.length" data-testid="tests-paused" class="group">
+          <summary
+            class="hover-tint flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-1 py-2 [&::-webkit-details-marker]:hidden"
+          >
+            <span class="section-label flex-1">En pause</span>
+            <span class="text-sm text-muted-foreground">{{ paused.length }}</span>
+            <ChevronDown
+              class="size-5 shrink-0 transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div class="flex flex-col gap-2 pt-2">
+            <RouterLink
+              v-for="v in paused"
+              :key="v.repere.slug"
+              :to="{ name: 'test', params: { slug: v.repere.slug } }"
+              data-testid="paused-row"
+              class="hover-tint flex min-h-12 items-center gap-3 rounded-2xl bg-surface p-3"
             >
-              {{ month.label }}
-            </h2>
-            <p data-testid="month-held" class="text-sm text-muted-foreground">{{ monthText }}</p>
+              <span class="flex min-w-0 flex-1 flex-col justify-center">
+                <span class="text-lg leading-tight font-semibold">{{ v.repere.label }}</span>
+                <span class="text-sm text-muted-foreground">{{
+                  v.repere.statusNote ?? "En pause."
+                }}</span>
+              </span>
+              <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+            </RouterLink>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            class="size-12 shrink-0"
-            data-testid="month-prev"
-            aria-label="Mois précédent"
-            :disabled="!month.prev"
-            @click="showMonth(month.prev)"
-          >
-            <ChevronLeft class="size-6" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            class="size-12 shrink-0"
-            data-testid="month-next"
-            aria-label="Mois suivant"
-            :disabled="!month.next"
-            @click="showMonth(month.next)"
-          >
-            <ChevronRight class="size-6" aria-hidden="true" />
-          </Button>
-        </div>
-
-        <!--
-          Une tuile par jour, l'état est la tuile elle-même : tenu = inversée, prévu = icône, pas ce
-          jour-là = contour tireté, jour d'un mois voisin = atténué.
-        -->
-        <div class="flex flex-col gap-0.5">
-          <div
-            class="grid grid-cols-7 gap-0.5 pb-1 text-center text-xs text-muted-foreground uppercase"
-            aria-hidden="true"
-          >
-            <span v-for="d in DAYS" :key="d">{{ d }}</span>
-          </div>
-          <ul
-            v-for="w in month.weeks"
-            :key="w.monday"
-            data-testid="cal-week"
-            class="grid grid-cols-7 gap-0.5"
-          >
-            <li v-for="d in w.days" :key="d.date">
-              <button
-                type="button"
-                :data-testid="`cal-${d.date}`"
-                :data-outside="d.outside || undefined"
-                :aria-current="d.isToday ? 'date' : undefined"
-                :aria-label="cellLabel(d)"
-                :data-mark="d.mark"
-                class="flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 py-1 text-base leading-6 font-semibold transition-colors duration-(--duration-state)"
-                :class="[
-                  d.mark === 'done' ? 'bg-select text-select-foreground' : 'hover-tint',
-                  d.mark !== 'done' && (d.outside ? 'text-muted-foreground' : 'bg-surface'),
-                  d.mark === 'done' && d.outside && 'opacity-70',
-                  d.isToday
-                    ? d.mark === 'done'
-                      ? 'border-accent'
-                      : 'border-foreground'
-                    : d.mark === 'dropped'
-                      ? 'border-dashed border-border-strong'
-                      : 'border-transparent',
-                ]"
-                @click="open(d.date)"
-              >
-                <span>{{ d.num }}</span>
-                <component
-                  :is="iconOf(d.subject)"
-                  v-if="iconOf(d.subject) && d.mark !== 'none'"
-                  class="size-4"
-                  aria-hidden="true"
-                />
-              </button>
-            </li>
-          </ul>
-        </div>
-      </div>
+        </details>
+      </section>
 
       <ListLink
         data-testid="notes-row"
@@ -259,5 +123,15 @@ function open(date: string): void {
         :sub="notesSub"
       />
     </template>
+
+    <ReleveSheet
+      v-if="releve.view.value"
+      v-model:open="sheetOpen"
+      :view="releve.view.value"
+      :today="store.today"
+      v-bind="releve.editing.value ? { editing: releve.editing.value } : {}"
+      @save="releve.save"
+      @remove="releve.remove"
+    />
   </section>
 </template>

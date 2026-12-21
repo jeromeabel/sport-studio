@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { departMissing, departParts, departReperes, levels } from "../../domain/depart";
 import { dayOf } from "../../domain/week";
 import { releveChanges, type ReleveMode } from "../../domain/reperes";
-import BackButton from "@/components/BackButton.vue";
+import ViewHeader from "@/components/ViewHeader.vue";
 import PrevButton from "@/components/PrevButton.vue";
 import DepartDeclareStep from "@/components/DepartDeclareStep.vue";
 import { Button } from "@/components/ui/button";
@@ -76,14 +76,15 @@ const startEssai = async (): Promise<void> => {
 
 <template>
   <div class="mx-auto flex h-dvh max-w-xl flex-col" data-testid="depart">
-    <header class="flex shrink-0 items-center gap-3 px-4 pt-3">
-      <BackButton :fallback="{ name: 'suivi' }" />
-      <p class="text-base text-muted-foreground tabular-nums" data-testid="depart-count">
-        Bilan de départ<template v-if="state === 'declare'">
-          · {{ index + 1 }} / {{ declare.length }}</template
-        >
-      </p>
-    </header>
+    <ViewHeader
+      class="shrink-0 px-4 pt-3"
+      :title="
+        state === 'declare'
+          ? `Bilan de départ · ${index + 1} / ${declare.length}`
+          : 'Bilan de départ'
+      "
+      :fallback="{ name: 'suivi' }"
+    />
 
     <DepartDeclareStep
       v-if="state === 'declare' && current"

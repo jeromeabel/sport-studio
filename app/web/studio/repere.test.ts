@@ -67,6 +67,25 @@ describe("aller-retour", () => {
     const minimal = repereFrontmatter({ ...emptyRepereForm(), label: " X ", paliers: ["3"] });
     expect(minimal).toEqual({ kind: "nombre", label: "X", paliers: [3] });
   });
+  test("lignes gardées à l'enregistrement, absentes si vides", () => {
+    const poids = {
+      slug: "poids-demo",
+      kind: "poids",
+      label: "Poids demo",
+      how: [],
+      every: 1,
+      order: 100,
+      paliers: [1, 2],
+      lignes: [{ valeur: 70, libelle: "Bas" }],
+    } as Repere;
+    expect(repereFrontmatter(repereForm(poids))).toMatchObject({
+      lignes: [{ valeur: 70, libelle: "Bas" }],
+    });
+    const [a, b] = roundTrip(poids);
+    expect(a).toEqual(b);
+    expect(repereFrontmatter(repereForm(nombre))).not.toHaveProperty("lignes");
+    expect(emptyRepereForm().lignes).toEqual([]);
+  });
   test("renumbers gardés à l'enregistrement", () => {
     const withRev = {
       ...marches,

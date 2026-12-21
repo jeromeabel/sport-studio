@@ -49,7 +49,7 @@ describe("App", () => {
   });
 
   test("pas de navigation du bas sur une page de détail", async () => {
-    for (const path of ["/suivi/tests", "/programme", "/autre"]) {
+    for (const path of ["/suivi/tests/x", "/programme", "/autre"]) {
       const w = await mountAt(path);
       expect(w.find('nav[aria-label="Navigation principale"]').exists()).toBe(false);
       w.unmount();
@@ -110,15 +110,14 @@ describe("App", () => {
 });
 
 describe("App : routes retirées", () => {
-  test("/journal et /calendrier redirigent vers /suivi, /reperes vers /suivi/tests", async () => {
+  test("/journal redirige vers /suivi, /suivi?mois vers /calendrier, /reperes vers /suivi", async () => {
     const router = makeRouter(createMemoryHistory());
+    await router.push("/suivi?mois=2026-11");
+    expect(router.currentRoute.value.fullPath).toBe("/calendrier?mois=2026-11");
     await router.push("/journal");
     expect(router.currentRoute.value.fullPath).toBe("/suivi");
-    await router.push("/calendrier?mois=2026-11");
-    expect(router.currentRoute.value.fullPath).toBe("/suivi?mois=2026-11");
     await router.push("/reperes");
-    expect(router.currentRoute.value.fullPath).toBe("/suivi/tests");
-    expect(router.currentRoute.value.name).toBe("tests");
+    expect(router.currentRoute.value.fullPath).toBe("/suivi");
   });
 });
 

@@ -1,6 +1,6 @@
 import { ConseilFrontmatter, type Conseil } from "./conseil.ts";
 import { variantIssues } from "./variant.ts";
-import { bilanIssues, programmeTestIssues } from "./bilan.ts";
+import { bilanIssues, programmeKeyIssues, programmeTestIssues } from "./bilan.ts";
 import { BundleReponse, ReponseFrontmatter, reponseKey } from "./reponses.ts";
 import { renumberMap } from "./renumber.ts";
 import { RepereFrontmatter, type Repere } from "./reperes.ts";
@@ -282,6 +282,8 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
   const departSlugs = new Set(departs.map((v) => v.slug));
   for (const p of studio.programmes) {
     for (const m of programmeTestIssues(p.tests, testMap))
+      errors.push(`data/programmes/${p.slug}.md : ${m}`);
+    for (const m of programmeKeyIssues(p.cles, testMap))
       errors.push(`data/programmes/${p.slug}.md : ${m}`);
     p.blocks.forEach((block, bi) => {
       for (const [day, plan] of Object.entries(block.days)) {

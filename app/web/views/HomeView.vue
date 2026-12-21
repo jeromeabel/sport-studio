@@ -8,11 +8,13 @@ import DepartCard from "@/components/DepartCard.vue";
 import DayRow from "@/components/DayRow.vue";
 import ReleveSheet from "@/components/ReleveSheet.vue";
 import WeekStrip from "@/components/WeekStrip.vue";
-import { ChevronRight, ClipboardList, Footprints } from "@lucide/vue";
+import WeekTestRow from "@/components/WeekTestRow.vue";
+import { ClipboardList } from "@lucide/vue";
 import { DEPART_LABEL, DEPART_MINUTES, departMissing, departReperes } from "../../domain/depart";
 import { weekTest } from "../../domain/reperes";
 import { useReleve } from "../composables/useReleve";
-import { useWeekNav } from "../composables/useWeekStrip";
+import { useShowWeek } from "../composables/useShowWeek";
+import { useWeekStrip } from "../composables/useWeekStrip";
 import { useAppStore } from "../stores/app";
 
 const store = useAppStore();
@@ -31,7 +33,8 @@ const departStarted = computed(
     departReperes(bundle.value?.reperes ?? []).length,
 );
 
-const week = useWeekNav(today);
+const showWeek = useShowWeek();
+const weekDays = useWeekStrip(today);
 
 /** Test de la semaine (lot 15) : une seule proposition, dans la semaine ; rien quand elle est faite. */
 const test = computed(() =>
@@ -49,11 +52,6 @@ const sheetOpen = computed({
 function onSelect(date: string): void {
   if (date !== today.value) void router.push({ name: "day", params: { date } });
 }
-/** Espace insécable entre le nombre et son unité : « 20 s » ne se coupe pas. */
-const testLine = computed(() => {
-  const next = test.value?.next?.replace(/(\d) /g, "$1\u00a0");
-  return next ? `Prochain palier : ${next}` : "Une minute, sans forcer";
-});
 </script>
 
 <template>
@@ -75,14 +73,7 @@ const testLine = computed(() => {
     <template v-else>
       <DayHead data-testid="home-head" :date="today" :today="today" />
 
-      <WeekStrip
-        :days="week.days.value"
-        :range="week.range.value"
-        :relation="week.relation.value"
-        :selected="today"
-        @shift="week.shift"
-        @select="onSelect"
-      />
+      <WeekStrip v-if="showWeek" :days="weekDays" :selected="today" @select="onSelect" />
 
       <!-- Le bilan de départ passe avant la séance du jour ; une séance déjà faite garde sa carte. -->
       <DayPanel :date="today" :replace-card="departTodo">
@@ -112,25 +103,13 @@ const testLine = computed(() => {
         <div class="flex items-center justify-between gap-2">
           <h2 class="section-label">Le test de la semaine</h2>
           <RouterLink
-            :to="{ name: 'tests' }"
+            :to="{ name: 'suivi' }"
             data-testid="other-tests"
             class="flex min-h-12 items-center text-base underline underline-offset-4"
             >Autre test</RouterLink
           >
         </div>
-        <button
-          type="button"
-          data-testid="weekly-test"
-          class="hover-tint flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-border-strong px-4 py-3 text-left"
-          @click="releve.open(test)"
-        >
-          <Footprints class="size-6 shrink-0" aria-hidden="true" />
-          <span class="min-w-0 flex-1">
-            <span class="block text-lg font-semibold">{{ test.repere.label }}</span>
-            <span class="block text-sm text-muted-foreground">{{ testLine }}</span>
-          </span>
-          <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
-        </button>
+        <WeekTestRow :view="test" @open="releve.open(test)" />
       </section>
       <ReleveSheet
         v-if="releve.view.value"

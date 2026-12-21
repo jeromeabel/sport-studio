@@ -5,8 +5,9 @@ import { isHeldDay } from "./held.ts";
 import type { JournalEntry } from "./journal.ts";
 import { targetTitle } from "./kit.ts";
 import { MONTHS_FR } from "./print.ts";
+import type { Repere } from "./reperes.ts";
 import type { Activity, SeanceType } from "./schema.ts";
-import { mondayOf, programmeWeek } from "./week.ts";
+import { dayOf, mondayOf, programmeWeek } from "./week.ts";
 
 export type Mark = "done" | "planned" | "dropped" | "none";
 export type MarkSubject =
@@ -16,6 +17,18 @@ export type MarkSubject =
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10);
+}
+
+/** Tests que le programme prévoit ce jour-là (semaine et jour) ; slugs inconnus ignorés. */
+export function plannedTestsOn(bundle: Bundle, date: string): Repere[] {
+  const p = bundle.programme;
+  if (!p?.tests) return [];
+  const pw = programmeWeek(p, date);
+  if (pw.phase !== "during") return [];
+  const day = dayOf(date);
+  return p.tests
+    .filter((t) => t.week === pw.week && t.day === day)
+    .flatMap((t) => (bundle.reperes ?? []).find((r) => r.slug === t.repere) ?? []);
 }
 
 const sundayOf = (date: string) => addDays(mondayOf(date), 6);
@@ -113,6 +126,8 @@ export type CalDay = {
   past: boolean;
   mark: Mark;
   subject: MarkSubject | null;
+  /** Au moins un test prévu ce jour-là : un point en coin, la marque ne change pas. */
+  test: boolean;
 };
 export type CalInput = {
   bundle: Bundle;
@@ -207,6 +222,7 @@ export function calendarMonth(a: CalInput, asked?: string): CalMonth {
         past: date < a.today,
         mark,
         subject,
+        test: plannedTestsOn(a.bundle, date).length > 0,
         outside: date.slice(0, 7) !== month,
       });
     }

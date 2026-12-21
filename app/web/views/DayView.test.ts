@@ -167,6 +167,9 @@ describe("DayView", () => {
     expect(w.get("[data-testid=day-relation]").text()).toBe("Jour à venir");
     expect(w.find("[data-testid=back]").exists()).toBe(false);
     expect(w.find("[data-testid=month]").exists()).toBe(false);
+    const cal = w.get("[data-testid=to-calendar]");
+    expect(cal.attributes("href")).toBe("/calendrier?mois=2026-12");
+    expect(cal.attributes("aria-label")).toBe("Calendrier");
   });
 
   test("lecture seule : jamais de « Commencer », ni passé ni à venir", async () => {
@@ -846,12 +849,15 @@ describe("DayView", () => {
       expect(strip(w).get("[aria-current=page]").attributes("data-testid")).toBe("day-mer");
     });
 
-    test("semaine feuilletée : la page ne change pas, ‹ ramène", async () => {
-      const { w } = await mountDay("2026-12-03");
-      await w.get("[data-testid=week-next]").trigger("click");
-      expect(w.get("[data-testid=week-nav]").text()).toContain("7 – 13 déc.");
-      await w.get("[data-testid=week-prev]").trigger("click");
-      expect(w.get("[data-testid=week-nav]").text()).toContain("30 nov. – 6 déc.");
+    test("réglage « Montrer la semaine » décoché : la page d'un jour garde sa bande", async () => {
+      localStorage.setItem("accueil-semaine", "false");
+      try {
+        const { w } = await mountDay("2026-12-03");
+        expect(w.find("[data-testid=week-strip]").exists()).toBe(true);
+        expect(w.find("[data-testid=week-nav]").exists()).toBe(false);
+      } finally {
+        localStorage.removeItem("accueil-semaine");
+      }
     });
 
     test("toucher un autre jour : router.replace vers ce jour", async () => {

@@ -8,7 +8,7 @@ import {
   canValidate,
   choiceMode,
   isBilan,
-  nextBilan,
+  programmeKeyIssues,
   programmeTestIssues,
   testPosition,
 } from "./bilan.ts";
@@ -62,6 +62,24 @@ describe("programmeTestIssues", () => {
     expect(a).toContain("tests.0");
     expect(a).toContain("« nope » introuvable");
     expect(b).toContain("« pause » en pause");
+  });
+});
+
+describe("programmeKeyIssues", () => {
+  it("rien sans clés ou avec des clés connues", () => {
+    expect(programmeKeyIssues(undefined, reperes)).toEqual([]);
+    expect(programmeKeyIssues(["planche", "pont"], reperes)).toEqual([]);
+  });
+  it("clé inconnue ou en pause", () => {
+    expect(programmeKeyIssues(["planche", "nope", "pause"], reperes)).toEqual([
+      "cles.1 : test « nope » introuvable",
+      "cles.2 : test « pause » en pause",
+    ]);
+  });
+  it("clé en double", () => {
+    expect(programmeKeyIssues(["planche", "planche", "pont"], reperes)).toEqual([
+      "cles.1 : test « planche » en double",
+    ]);
   });
 });
 
@@ -507,103 +525,6 @@ describe("bilanResult", () => {
   it("étape ordinaire ignorée, ordre du plan gardé", () => {
     const r = run({ t1: { before: null, value: 1 }, t2: { before: null, value: 5 } }, []);
     expect(r.first.map((x) => x.slug)).toEqual(["planche", "pompes"]);
-  });
-});
-
-describe("nextBilan", () => {
-  const bilan = {
-    slug: "bilan",
-    title: "Bilan de forme",
-    minutes: 20,
-    phases: [
-      {
-        title: "Tout",
-        steps: [
-          { id: "e1", label: "Marche" },
-          { id: "t1", repere: "planche", label: "" },
-          { id: "t2", repere: "pont", label: "" },
-        ],
-      },
-    ],
-  };
-  // Samedi de la semaine 2 : 2026-11-14.
-  const bundleOn = (days: string[] = ["sam"], weeks = [2]) =>
-    ({
-      ...bundleFixture,
-      seances: [...bundleFixture.seances, bilan],
-      programme: {
-        ...bundleFixture.programme!,
-        schedule: bundleFixture.programme!.schedule.map((w) =>
-          weeks.includes(w.week)
-            ? {
-                ...w,
-                days: {
-                  ...w.days,
-                  ...Object.fromEntries(
-                    days.map((d) => [d, { items: [{ seance: "bilan", main: true }] }]),
-                  ),
-                },
-              }
-            : w,
-        ),
-      },
-    }) as unknown as typeof bundleFixture;
-  const imprevu = (choice: string, date: string, extra: object = {}) =>
-    ({
-      kind: "imprevu",
-      id: `i-${date}`,
-      date,
-      seance: "bilan",
-      choice,
-      ...extra,
-    }) as unknown as JournalEntry;
-
-  it("le prochain bilan du programme, avec ses tests et sa durée", () => {
-    expect(nextBilan({ bundle: bundleOn(), entries: [], today: "2026-11-03" })).toEqual({
-      date: "2026-11-14",
-      seance: "bilan",
-      title: "Bilan de forme",
-      tests: 2,
-      minutes: 20,
-    });
-  });
-  it("aujourd'hui compte tant qu'il n'est pas fait", () => {
-    const b = bundleOn();
-    expect(nextBilan({ bundle: b, entries: [], today: "2026-11-14" })?.date).toBe("2026-11-14");
-    const done = {
-      kind: "seance",
-      id: "s",
-      date: "2026-11-14",
-      seance: "bilan",
-      status: "done",
-    } as unknown as JournalEntry;
-    expect(nextBilan({ bundle: b, entries: [done], today: "2026-11-14" })).toBeNull();
-    expect(
-      nextBilan({ bundle: bundleOn(["sam"], [2, 3]), entries: [done], today: "2026-11-14" })?.date,
-    ).toBe("2026-11-21");
-  });
-  it("décalé : au jour d'arrivée ; retiré : suivant ou rien", () => {
-    const b = bundleOn();
-    const moved = imprevu("moved", "2026-11-14", { to: "2026-11-16" });
-    expect(nextBilan({ bundle: b, entries: [moved], today: "2026-11-03" })?.date).toBe(
-      "2026-11-16",
-    );
-    const dropped = imprevu("dropped", "2026-11-14");
-    expect(nextBilan({ bundle: b, entries: [dropped], today: "2026-11-03" })).toBeNull();
-  });
-  it("aucun : sans bilan, sans programme, après la fin", () => {
-    expect(nextBilan({ bundle: bundleFixture, entries: [], today: "2026-11-03" })).toBeNull();
-    expect(
-      nextBilan({ bundle: { ...bundleOn(), programme: null }, entries: [], today: "2026-11-03" }),
-    ).toBeNull();
-    expect(nextBilan({ bundle: bundleOn(), entries: [], today: "2026-11-15" })).toBeNull();
-  });
-  it("durée absente : null", () => {
-    const b = bundleOn();
-    const s = b.seances.map((x) => (x.slug === "bilan" ? { ...x, minutes: undefined } : x));
-    expect(
-      nextBilan({ bundle: { ...b, seances: s }, entries: [], today: "2026-11-03" })?.minutes,
-    ).toBeNull();
   });
 });
 

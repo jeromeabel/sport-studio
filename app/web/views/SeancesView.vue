@@ -5,7 +5,7 @@ import FilterChip from "@/components/FilterChip.vue";
 import OrderMenu from "@/components/OrderMenu.vue";
 import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
-import { ChevronRight, ListFilter } from "@lucide/vue";
+import { ChevronDown, ListFilter } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { shortDate } from "../../domain/home";
 import {
@@ -130,8 +130,8 @@ const groups = computed(() => exoGroups(bodyFilter(exos.value, zone.value)));
         >
           <span class="flex-1 text-lg font-semibold">{{ SEANCE_TYPE_LABEL[g.type] }}</span>
           <span class="text-sm text-muted-foreground">{{ g.exos.length }}</span>
-          <ChevronRight
-            class="size-5 shrink-0 transition-transform group-open:rotate-90"
+          <ChevronDown
+            class="size-5 shrink-0 transition-transform group-open:rotate-180"
             aria-hidden="true"
           />
         </summary>

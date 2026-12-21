@@ -102,6 +102,7 @@ const BundleProgramme = z.object({
   goal: z.string(),
   rules: z.array(z.object({ title: z.string(), items: z.array(z.string()) })),
   tests: z.array(ProgrammeTest).optional(),
+  keys: z.array(z.string()).optional(),
   schedule: z
     .array(
       z.object({
@@ -215,6 +216,7 @@ export function buildBundle(
           goal: active.goal,
           rules: active.rules,
           ...(active.tests ? { tests: active.tests } : {}),
+          ...(active.cles ? { keys: active.cles } : {}),
           schedule: resolved.weeks,
         }
       : null;

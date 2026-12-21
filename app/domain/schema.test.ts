@@ -120,6 +120,16 @@ describe("ProgrammeFrontmatter", () => {
     expect(r.success).toBe(false);
     expect(messages(r)).toContain("3 semaines au lieu de 4");
   });
+  it("cles : 2 à 4 repères, sans doublon", () => {
+    const ok = (cles: string[]) => ProgrammeFrontmatter.safeParse(programme({ cles })).success;
+    expect(ok(["a-demo", "b-demo"])).toBe(true);
+    expect(ok(["a-demo", "b-demo", "c-demo", "d-demo"])).toBe(true);
+    expect(ok(["a-demo"])).toBe(false);
+    expect(ok(["a", "b", "c", "d", "e"])).toBe(false);
+    const r = ProgrammeFrontmatter.safeParse(programme({ cles: ["a-demo", "a-demo"] }));
+    expect(r.success).toBe(false);
+    expect(messages(r)).toContain("test clé « a-demo » en double");
+  });
   it("refuse un start qui n'est pas un lundi", () => {
     const r = ProgrammeFrontmatter.safeParse(programme({ start: "2026-11-24" }));
     expect(r.success).toBe(false);

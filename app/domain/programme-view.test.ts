@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Bundle } from "./bundle";
 import { bundleFixture } from "../test/fixtures/bundle";
 import { estimateMinutes } from "./minutes";
-import { programGrid, programmeSummary, shortDate } from "./programme-view";
+import { programmeSummary, shortDate } from "./programme-view";
 
 type Programme = NonNullable<Bundle["programme"]>;
 
@@ -143,52 +143,5 @@ describe("programmeSummary", () => {
     const rest: Partial<Bundle> = { ...bundle };
     delete rest.programme;
     expect(programmeSummary({ bundle: rest as Bundle, today: "2026-12-01" })).toBeNull();
-  });
-});
-
-describe("programGrid", () => {
-  const grid = (today: string, entries: Parameters<typeof programGrid>[0]["entries"] = []) =>
-    programGrid({ bundle, today, entries });
-
-  it("une ligne par semaine, sept cases lun → dim", () => {
-    const g = grid("2026-12-02");
-    expect(g.map((w) => w.week)).toEqual([1, 2, 3, 4]);
-    expect(g[0]!.cells.map((c) => c.day)).toEqual([
-      "lun",
-      "mar",
-      "mer",
-      "jeu",
-      "ven",
-      "sam",
-      "dim",
-    ]);
-    expect(g[0]!.cells[0]).toMatchObject({ kind: "seance", seance: "renfo", date: "2026-11-30" });
-    expect(g[1]!.cells[0]!.date).toBe("2026-12-07");
-  });
-
-  it("jour sans élément = libre ; activité nommée", () => {
-    const [w1] = grid("2026-12-02");
-    expect(w1!.cells[1]).toMatchObject({ kind: "rest", label: "Libre", done: false });
-    expect(w1!.cells[4]).toMatchObject({ kind: "activity", label: "Karaté" });
-  });
-
-  it("semaine en cours repérée ; aucune hors programme", () => {
-    expect(grid("2026-12-09").map((w) => w.current)).toEqual([false, true, false, false]);
-    expect(grid("2027-02-01").some((w) => w.current)).toBe(false);
-  });
-
-  it("fait vient du journal, un jour passé non fait n'est pas signalé", () => {
-    const entries = [
-      { id: "e1", kind: "seance", date: "2026-11-30", seance: "renfo", steps: [] },
-    ] as unknown as Parameters<typeof programGrid>[0]["entries"];
-    const [w1] = grid("2026-12-09", entries);
-    expect(w1!.cells[0]!.done).toBe(true);
-    expect(w1!.cells[3]!.done).toBe(false);
-  });
-
-  it("sans programme : vide", () => {
-    expect(
-      programGrid({ bundle: { ...bundle, programme: null }, today: "2026-12-02", entries: [] }),
-    ).toEqual([]);
   });
 });

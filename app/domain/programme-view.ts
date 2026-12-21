@@ -4,8 +4,7 @@ import { formatDose } from "./dose-view.ts";
 import { estimateMinutes } from "./minutes.ts";
 import { addWeeks } from "./programme.ts";
 import { DAYS, type Activity, type Day, type SeanceType } from "./schema.ts";
-import type { JournalEntry } from "./journal.ts";
-import { isItemDone, principalItem, programmeWeek, weekAt } from "./week.ts";
+import { principalItem, programmeWeek } from "./week.ts";
 
 export type WeeklyLine = {
   key: string;
@@ -118,63 +117,4 @@ export function programmeSummary(a: { bundle: Bundle; today: string }): Programm
     changes,
     rules: p.rules,
   };
-}
-
-export type GridCell = {
-  day: Day;
-  date: string;
-  /** `rest` : jour sans élément principal. */
-  kind: "seance" | "activity" | "rest";
-  label: string;
-  seance?: string;
-  type?: SeanceType;
-  activity?: Activity;
-  /** Séance ou activité principale déjà faite ce jour-là (jamais de « pas fait » : pas de retard). */
-  done: boolean;
-};
-
-export type GridWeek = {
-  week: number;
-  /** Semaine contenant `today`. */
-  current: boolean;
-  cells: GridCell[];
-};
-
-/**
- * Grille du programme : une ligne par semaine, une case par jour (élément principal prévu).
- * Le « fait » vient du journal ; un jour passé non fait n'est pas signalé.
- */
-export function programGrid(a: {
-  bundle: Bundle;
-  today: string;
-  entries: JournalEntry[];
-}): GridWeek[] {
-  const p = a.bundle.programme;
-  if (!p) return [];
-  const current = weekAt(p, a.today);
-  return [...p.schedule]
-    .sort((x, y) => x.week - y.week)
-    .map((w) => ({
-      week: w.week,
-      current: w.week === current,
-      cells: DAYS.map((day, i): GridCell => {
-        const date = addDays(addWeeks(p.start, w.week - 1), i);
-        const main = principalItem(w.days[day] ?? { items: [] });
-        if (!main) return { day, date, kind: "rest", label: "Libre", done: false };
-        const done = isItemDone(main, date, a.entries);
-        if ("seance" in main) {
-          const seance = a.bundle.seances.find((s) => s.slug === main.seance);
-          return {
-            day,
-            date,
-            kind: "seance",
-            label: seance?.title ?? main.seance,
-            seance: main.seance,
-            ...(seance?.type !== undefined && { type: seance.type }),
-            done,
-          };
-        }
-        return { day, date, kind: "activity", label: main.label, activity: main.activity, done };
-      }),
-    }));
 }

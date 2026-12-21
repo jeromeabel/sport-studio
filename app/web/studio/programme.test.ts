@@ -97,6 +97,19 @@ describe("programmePayload", () => {
   });
 });
 
+describe("tests clés", () => {
+  test("gardés par le formulaire, jamais édités", () => {
+    const cles = ["a-demo", "b-demo"];
+    expect(programmePayload(form({ cles })).data.cles).toEqual(cles);
+    expect(programmePayload(form()).data).not.toHaveProperty("cles");
+    const f = programmeForm(programmeFrontmatter(form({ cles })), "");
+    expect(f.cles).toEqual(cles);
+    expect(
+      programmeFrontmatter(programmeForm(programmeFrontmatter(form({ cles })), "")).cles,
+    ).toEqual(cles);
+  });
+});
+
 describe("tests prévus", () => {
   const tests = [{ week: 1, day: "mer" as const, repere: "planche" }];
   test("gardés à l'enregistrement, absents quand il n'y en a pas", () => {

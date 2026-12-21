@@ -48,11 +48,11 @@ describe("retour", () => {
     expect(router.currentRoute.value.name).toBe("home");
   });
 
-  test("Suivi → mardi → retour : Suivi (avec ?mois gardé)", async () => {
-    await open("/suivi?mois=2026-11", "/jour/2026-12-01");
-    expect(back().text()).toContain("Progrès");
+  test("Calendrier → mardi → retour : Calendrier (avec ?mois gardé)", async () => {
+    await open("/calendrier?mois=2026-11", "/jour/2026-12-01");
+    expect(back().text()).toContain("Calendrier");
     await click();
-    expect(router.currentRoute.value.name).toBe("suivi");
+    expect(router.currentRoute.value.name).toBe("calendrier");
     expect(router.currentRoute.value.query.mois).toBe("2026-11");
   });
 
@@ -63,8 +63,22 @@ describe("retour", () => {
     expect(router.currentRoute.value.name).toBe("home");
   });
 
-  test("Mes tests ouvert à froid : « ‹ Progrès »", async () => {
-    await open("/suivi/tests");
+  test("fiche d'un test ouverte à froid : « ‹ Progrès »", async () => {
+    await open("/suivi/tests/pompes");
+    expect(back().text()).toContain("Progrès");
+    await click();
+    expect(router.currentRoute.value.name).toBe("suivi");
+  });
+
+  test("Calendrier ouvert à froid : « ‹ Accueil »", async () => {
+    await open("/calendrier");
+    expect(back().text()).toContain("Accueil");
+    await click();
+    expect(router.currentRoute.value.name).toBe("home");
+  });
+
+  test("Calendrier ouvert depuis Progrès : retour à Progrès", async () => {
+    await open("/suivi", "/calendrier");
     expect(back().text()).toContain("Progrès");
     await click();
     expect(router.currentRoute.value.name).toBe("suivi");
@@ -87,7 +101,12 @@ describe("retour", () => {
 
 test("parentOf et backLabel", () => {
   expect(parentOf(router.resolve("/autre"), TODAY)).toEqual({ name: "home" });
+  expect(parentOf({ name: "test", params: { slug: "x" }, query: {} }, TODAY)).toEqual({
+    name: "suivi",
+  });
   expect(parentOf(router.resolve("/autre?date=2026-11-30"), TODAY)).toEqual({ name: "home" });
+  expect(parentOf({ name: "calendrier", params: {}, query: {} }, TODAY)).toEqual({ name: "home" });
+  expect(backLabel(router, { name: "calendrier" })).toBe("Calendrier");
   expect(backLabel(router, { name: "settings" })).toBe("Paramètres");
   expect(backLabel(router, "/exercices")).toBe("Séances"); // lot 17a : onglet « Séances »
   expect(backLabel(router, { name: "day", params: { date: "2026-12-01" } })).toBe("Mardi 1");

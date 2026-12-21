@@ -52,6 +52,29 @@ describe("note de repère", () => {
   });
 });
 
+describe("lignes de repère", () => {
+  const poidsBase = { label: "x", kind: "poids", paliers: [1, 2] };
+  const lignes = [
+    { valeur: 70, libelle: "Ligne basse" },
+    { valeur: 80, libelle: "Ligne haute" },
+  ];
+  test("poids avec deux lignes : valide ; palier avec lignes : refusé", () => {
+    expect(RepereFrontmatter.safeParse({ ...poidsBase, lignes }).success).toBe(true);
+    expect(
+      RepereFrontmatter.safeParse({ label: "x", kind: "palier", paliers: ["a"], lignes }).success,
+    ).toBe(false);
+  });
+  test("bornes : 1 à 3 lignes, valeur > 0, libellé non vide, clé inconnue refusée", () => {
+    const ok = (l: unknown) => RepereFrontmatter.safeParse({ ...poidsBase, lignes: l }).success;
+    expect(ok([{ valeur: 5, libelle: "a" }])).toBe(true);
+    expect(ok([])).toBe(false);
+    expect(ok([...lignes, { valeur: 90, libelle: "c" }, { valeur: 95, libelle: "d" }])).toBe(false);
+    expect(ok([{ valeur: 0, libelle: "a" }])).toBe(false);
+    expect(ok([{ valeur: 5, libelle: " " }])).toBe(false);
+    expect(ok([{ valeur: 5, libelle: "a", zut: 1 }])).toBe(false);
+  });
+});
+
 describe("relevé", () => {
   test("entrée valide, un par jour et par repère", () => {
     const e = at(pompes, "2026-11-02", 7);
@@ -292,6 +315,29 @@ describe("bundle et journal", () => {
     const r = read.ok ? read.bundle.reperes?.[0] : undefined;
     expect(r).toMatchObject({ decides: "Plus dur ensuite.", movements: ["pousser"] });
     expect(r).not.toHaveProperty("objectifs");
+  });
+
+  test("lignes : gardées dans le bundle ; sans lignes, aucune clé", () => {
+    const poids = (extra: string) => ({
+      path: "data/reperes/poids-demo.md",
+      text: `---\nlabel: Poids demo\nkind: poids\npaliers: [1, 2]\n${extra}---\n`,
+    });
+    const lire = (extra: string) => {
+      const { studio, errors } = files([poids(extra)]);
+      expect(errors).toEqual([]);
+      const built = buildBundle(studio, "2026-11-02", "2026-11-02T08:00:00.000Z");
+      const read = readBundle(zipSync(built.files));
+      return read.ok ? read.bundle.reperes?.[0] : undefined;
+    };
+    expect(
+      lire("lignes:\n  - { valeur: 70, libelle: Bas }\n  - { valeur: 80, libelle: Haut }\n"),
+    ).toMatchObject({
+      lignes: [
+        { valeur: 70, libelle: "Bas" },
+        { valeur: 80, libelle: "Haut" },
+      ],
+    });
+    expect(lire("")).not.toHaveProperty("lignes");
   });
 
   test("studio sans repère : bundle lisible, sans la clé", () => {

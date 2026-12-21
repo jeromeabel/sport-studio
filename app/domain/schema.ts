@@ -334,8 +334,21 @@ export const ProgrammeFrontmatter = z
     rules: z.array(z.object({ title: z.string(), items: z.array(z.string()) })).default([]),
     blocks: z.array(Block).min(1),
     tests: z.array(ProgrammeTest).min(1).optional(),
+    /** Tests clés (2 à 4 repères), montrés par Progrès. */
+    cles: z.array(z.string().trim().min(1)).min(2).max(4).optional(),
   })
   .superRefine((p, ctx) => {
+    const seenKeys = new Set<string>();
+    (p.cles ?? []).forEach((c, i) => {
+      if (seenKeys.has(c)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `test clé « ${c} » en double`,
+          path: ["cles", i],
+        });
+      }
+      seenKeys.add(c);
+    });
     if (/^\d{4}-\d{2}-\d{2}$/.test(p.start) && !isMondayIso(p.start)) {
       ctx.addIssue({
         code: "custom",

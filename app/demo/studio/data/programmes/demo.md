@@ -3,6 +3,7 @@ name: Démo
 start: 2026-11-30
 weeks: 4
 goal: Régularité
+cles: [poids-demo, planche, orteils]
 rules:
   - { title: Séries, items: [Finir avec 1 à 2 répétitions en réserve] }
 tests:

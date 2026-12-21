@@ -3,7 +3,14 @@
  * Rangée de réglage à bascule : toute la rangée est la cible (≥ 48 px), l'état se lit à droite
  * (« Oui » / « Non » et l'interrupteur). Allumé = inversion, jamais de vert.
  */
-defineProps<{ label: string; modelValue: boolean; disabled?: boolean; indent?: boolean }>();
+defineProps<{
+  label: string;
+  /** Sous-titre sous le libellé. */
+  hint?: string;
+  modelValue: boolean;
+  disabled?: boolean;
+  indent?: boolean;
+}>();
 const emit = defineEmits<{ "update:modelValue": [on: boolean] }>();
 </script>
 
@@ -17,7 +24,10 @@ const emit = defineEmits<{ "update:modelValue": [on: boolean] }>();
     :class="{ 'pl-8': indent }"
     @click="emit('update:modelValue', !modelValue)"
   >
-    <span class="min-w-0 flex-1">{{ label }}</span>
+    <span class="min-w-0 flex-1">
+      {{ label }}
+      <span v-if="hint" class="block text-sm text-muted-foreground">{{ hint }}</span>
+    </span>
     <span class="text-sm text-muted-foreground" aria-hidden="true">{{
       modelValue ? "Oui" : "Non"
     }}</span>

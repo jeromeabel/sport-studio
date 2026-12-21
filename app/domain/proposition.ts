@@ -222,7 +222,11 @@ export const ProgrammeProposition = z
     programme: z.string().regex(SLUG, "slug invalide (a-z, 0-9, -)"),
     complet: ProgrammeFrontmatter.optional(),
     suite: z
-      .object({ blocks: z.array(Block).min(1), tests: z.array(ProgrammeTest).min(1).optional() })
+      .object({
+        blocks: z.array(Block).min(1),
+        cles: z.array(z.string().trim().min(1)).min(2).max(4).optional(),
+        tests: z.array(ProgrammeTest).min(1).optional(),
+      })
       .strict()
       .optional(),
     /** Slugs des notes de proposition de séance citées (pas les slugs de séance). */

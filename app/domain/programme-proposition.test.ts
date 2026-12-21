@@ -167,6 +167,16 @@ describe("applySuite", () => {
     if (r.ok) expect(r.programme.blocks.map((b) => b.weeks)).toEqual([4, 2]);
   });
 
+  it("cles : absent garde ceux du programme, fourni les remplace", () => {
+    const p = programme({ cles: ["a-demo", "b-demo"] });
+    const kept = applySuite(p, next, "2026-11-18");
+    expect(kept.ok && kept.programme.cles).toEqual(["a-demo", "b-demo"]);
+    const replaced = applySuite(p, next, "2026-11-18", [], ["c-demo", "d-demo"]);
+    expect(replaced.ok && replaced.programme.cles).toEqual(["c-demo", "d-demo"]);
+    const none = applySuite(programme(), next, "2026-11-18");
+    expect(none.ok && none.programme).not.toHaveProperty("cles");
+  });
+
   it("pas commencé : seuls les nouveaux blocs", () => {
     const r = applySuite(programme(), next, "2026-10-30");
     expect(r).toMatchObject({ ok: true, kept: 0, fromWeek: 1 });
@@ -345,6 +355,24 @@ describe("crossCheckProgrammes", () => {
     );
     expect(errorsOf(suite([t("lun"), t("mar")]), [], objectifs, st).join("\n")).not.toContain(
       "au plus deux",
+    );
+  });
+
+  it("tests clés en double, suite comme complet", () => {
+    const reperes = [
+      { slug: "a-demo", label: "A", kind: "nombre", paliers: [10] },
+      { slug: "b-demo", label: "B", kind: "nombre", paliers: [10] },
+    ] as unknown as Studio["reperes"];
+    const st = studio({ reperes });
+    const cles = ["a-demo", "a-demo", "b-demo"];
+    const suite = progProp({
+      complet: undefined,
+      programme: "automne",
+      suite: { blocks: [block({ lun: day("mobilite-a") }, 2)], cles },
+    });
+    expect(errorsOf(suite, [], objectifs, st)).toContain("cles.1 : test « a-demo » en double");
+    expect(errorsOf(progProp({ complet: complet({ cles }) }), [], objectifs, st)).toContain(
+      "cles.1 : test « a-demo » en double",
     );
   });
 

@@ -1,5 +1,4 @@
-import { bilansOn, hasTests } from "./bilan-days.ts";
-import type { Bundle } from "./bundle.ts";
+import { hasTests } from "./bilan-days.ts";
 import { markRemoved } from "./gestures.ts";
 import type { JournalEntry, ReleveEntry, Sides } from "./journal.ts";
 import type { PlanStep, PlayerEvent, PlayerState, TestState } from "./player.ts";
@@ -55,6 +54,20 @@ export function programmeTestIssues(
   return (tests ?? []).flatMap((t, i) => {
     const at = `tests.${i} (semaine ${t.week}) : test « ${t.repere} »`;
     const test = reperes.get(t.repere);
+    if (!test) return [`${at} introuvable`];
+    return test.status === "paused" ? [`${at} en pause`] : [];
+  });
+}
+
+/** Erreurs des tests clés d'un programme : test inconnu, en pause ou en double. */
+export function programmeKeyIssues(
+  keys: readonly string[] | undefined,
+  reperes: ReadonlyMap<string, { status?: "paused" }>,
+): string[] {
+  return (keys ?? []).flatMap((k, i) => {
+    const at = `cles.${i} : test « ${k} »`;
+    if (keys!.indexOf(k) < i) return [`${at} en double`];
+    const test = reperes.get(k);
     if (!test) return [`${at} introuvable`];
     return test.status === "paused" ? [`${at} en pause`] : [];
   });
@@ -202,43 +215,4 @@ export function bilanResult(a: {
     else out.changed.push({ slug, label, from: valueText(repere, ref.value), to });
   }
   return out;
-}
-
-const DAY_MS = 86_400_000;
-const addDays = (date: string, n: number): string =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
-
-type NextBilan = {
-  date: string;
-  seance: string;
-  title: string;
-  tests: number;
-  minutes: number | null;
-};
-
-/**
- * Prochain bilan du programme actif, par les éléments effectifs des jours (décalages, retraits
- * compris) ; aujourd'hui compte tant qu'il n'est pas fait. `null` sans bilan à venir.
- */
-export function nextBilan(a: {
-  bundle: Bundle | null;
-  entries: readonly JournalEntry[];
-  today: string;
-}): NextBilan | null {
-  const programme = a.bundle?.programme;
-  if (!a.bundle || !programme) return null;
-  const last = addDays(programme.start, programme.weeks * 7 - 1);
-  for (let date = a.today; date <= last; date = addDays(date, 1)) {
-    const slug = bilansOn({ bundle: a.bundle, entries: a.entries, date }, true)[0];
-    if (slug === undefined) continue;
-    const seance = a.bundle.seances.find((s) => s.slug === slug)!;
-    return {
-      date,
-      seance: slug,
-      title: seance.title,
-      tests: seance.phases.flatMap((p) => p.steps).filter((s) => s.repere !== undefined).length,
-      minutes: seance.minutes ?? null,
-    };
-  }
-  return null;
 }

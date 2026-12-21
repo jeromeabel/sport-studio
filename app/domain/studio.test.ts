@@ -395,6 +395,36 @@ describe("checkStudio : tests du programme", () => {
   });
 });
 
+describe("checkStudio : tests clés du programme", () => {
+  const rep = (status = "") => `---\nlabel: Planche\nkind: nombre\npaliers: [10]\n${status}---\n`;
+  const prog = (cles: string) => programme("s").replace("blocks:", `cles: [${cles}]\nblocks:`);
+  const errorsOf = (cles: string, status = "") =>
+    checkStudio(
+      withNote(
+        withNote(
+          withNote(base(), "data/reperes/planche.md", rep(status)),
+          "data/reperes/pont.md",
+          rep().replace("Planche", "Pont"),
+        ),
+        "data/programmes/p.md",
+        prog(cles),
+      ),
+    ).errors;
+
+  it("clés connues : aucune erreur", () => {
+    expect(errorsOf("planche, pont")).toEqual([]);
+  });
+  it("clé inconnue : erreur de compilation", () => {
+    expect(errorsOf("planche, nope")).toEqual([
+      "data/programmes/p.md : cles.1 : test « nope » introuvable",
+    ]);
+  });
+  it("clé en pause", () => {
+    expect(errorsOf("planche, pont", "status: paused\n")[0]).toContain("cles.0");
+    expect(errorsOf("planche, pont", "status: paused\n")[0]).toContain("en pause");
+  });
+});
+
 describe("réponses du coach", () => {
   const rep = (note = "Genou raide", body = "Merci, noté.\n", extra = "") =>
     `---\ndate: 2026-12-02\nentry: e1\n${extra}note: ${note}\n---\n${body}`;

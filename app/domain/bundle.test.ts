@@ -309,6 +309,25 @@ describe("buildBundle", () => {
     expect(exos.find((e) => e.slug === "planche")?.dose).toBeDefined();
   });
 
+  it("keys : copie de cles du programme actif, absent sans cles", async () => {
+    const studio = await load();
+    const p = studio.programmes[0]!;
+    const without = buildBundle(
+      { ...studio, programmes: [{ ...p, cles: undefined }] },
+      "2026-11-26",
+      NOW,
+    );
+    expect(parse(without.files, "programme.json")).not.toHaveProperty("keys");
+    const withKeys = buildBundle(
+      { ...studio, programmes: [{ ...p, cles: ["poids-demo", "souplesse-demo"] }] },
+      "2026-11-26",
+      NOW,
+    );
+    expect(parse(withKeys.files, "programme.json")).toMatchObject({
+      keys: ["poids-demo", "souplesse-demo"],
+    });
+  });
+
   it("résout tous les programmes : l'erreur d'un programme inactif bloque aussi", async () => {
     const studio = await load();
     const p = studio.programmes[0]!;

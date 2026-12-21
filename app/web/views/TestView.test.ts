@@ -13,7 +13,6 @@ import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
 import HomeView from "./HomeView.vue";
-import TestsView from "./TestsView.vue";
 import TestView from "./TestView.vue";
 
 const TODAY = "2026-12-02";
@@ -53,7 +52,7 @@ const releve = (repere: Repere, date: string, value: number): JournalEntry =>
 
 let w: VueWrapper;
 async function open(
-  component: typeof TestsView | typeof TestView | typeof HomeView,
+  component: typeof TestView | typeof HomeView,
   path: string,
   journal: JournalEntry[] = [],
 ) {
@@ -88,106 +87,6 @@ const save = () => click("Enregistrer", '[data-testid="releve-sheet"]');
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => w.unmount());
 
-describe("Mes tests", () => {
-  test("cette semaine, groupes par partie, puis ceux en pause sans « Noter »", async () => {
-    await open(TestsView, "/suivi/tests");
-    expect(w.get('[data-testid="tests-week"]').text()).toContain("Pompes");
-    expect(w.get('[data-testid="tests-force"]').text()).toContain("Pompes");
-    expect(w.get('[data-testid="tests-geste"]').text()).toContain("Lacets");
-    expect(w.get('[data-testid="tests-geste"]').text()).toContain("Pas encore fait");
-    expect(w.find('[data-testid="tests-souplesse"]').exists()).toBe(false);
-    const paused = w.get('[data-testid="tests-paused"]').text();
-    expect(paused).toContain("Saut");
-    expect(paused).toContain("Avec le soignant.");
-    expect(paused).not.toContain("Noter");
-  });
-
-  test("dernier résultat et date ; toucher une ligne ouvre la fiche", async () => {
-    const router = await open(TestsView, "/suivi/tests", [releve(pompes, "2026-11-25", 12)]);
-    expect(w.get('[data-testid="test-pompes"]').text()).toContain("12 fois · 25 nov.");
-    await w.get('[data-testid="test-pompes"]').trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe("test");
-    expect(router.currentRoute.value.params.slug).toBe("pompes");
-  });
-
-  test("noter : relevé écrit, palier franchi → fête", async () => {
-    await open(TestsView, "/suivi/tests");
-    await click("Noter", '[data-testid="tests-week"]');
-    await type("11");
-    await save();
-    await vi.waitFor(() =>
-      expect(useAppStore().journal).toMatchObject([
-        { kind: "releve", repere: "pompes", date: TODAY, value: 11, text: "11 fois" },
-      ]),
-    );
-    expect(useCelebrationStore().entryId).toBe(`releve-${TODAY}-pompes`);
-  });
-});
-
-describe("niveau courant (lot 18)", () => {
-  test("niveau par repère, « déclaré » en atténué, rien sans relevé", async () => {
-    await open(TestsView, "/suivi/tests", [
-      releve(pompes, "2026-11-25", 12),
-      releveEntry({
-        repere: lacets,
-        date: "2026-11-26",
-        value: 2,
-        mode: "declare",
-        now: "2026-11-26T08:00:00.000Z",
-      }),
-    ]);
-    const p = w.get('[data-testid="test-pompes"]');
-    // Même texte que le dernier résultat : pas de ligne « Niveau » en double.
-    // Sans image, la place est gardée : les textes restent alignés.
-    expect(p.find('[data-testid="posture-slot"]').exists()).toBe(true);
-    expect(p.get('[data-testid="test-last"]').text()).toContain("12 fois");
-    expect(p.find('[data-testid="test-level"]').exists()).toBe(false);
-    expect(p.find('[data-testid="test-declared"]').exists()).toBe(false);
-    const l = w.get('[data-testid="test-lacets"]');
-    expect(l.get('[data-testid="test-declared"]').text()).toBe("déclaré");
-    // Déclaré se lit à côté du résultat, sans répéter le niveau.
-    expect(l.get('[data-testid="test-last"]').text()).toContain("déclaré");
-    expect(l.find('[data-testid="test-level"]').exists()).toBe(false);
-  });
-
-  test("niveau différent du dernier résultat (ancienne mesure plus récente) : « Niveau » reste", async () => {
-    await open(TestsView, "/suivi/tests", [
-      releve(pompes, "2026-11-25", 12),
-      {
-        ...releveEntry({
-          repere: pompes,
-          date: "2026-11-30",
-          value: 3,
-          now: "2026-11-30T08:00:00.000Z",
-        }),
-        unit: "temps",
-      },
-    ]);
-    const p = w.get('[data-testid="test-pompes"]');
-    expect(p.get('[data-testid="test-level"]').text()).toContain("12 fois");
-  });
-
-  test("niveaux : une barre, les atteints pleins ; pas de barre pour un nombre", async () => {
-    await open(TestsView, "/suivi/tests", [
-      releve(pompes, "2026-11-25", 12),
-      releve(lacets, "2026-11-26", 1),
-    ]);
-    const l = w.get('[data-testid="test-lacets"]');
-    const steps = l.findAll("[data-reached]").map((s) => s.attributes("data-reached"));
-    expect(steps).toEqual(lacets.paliers.map((_, i) => String(i === 0)));
-    expect(l.get('[data-testid="test-levels"]').attributes("aria-label")).toBe(
-      `Niveau 1 sur ${lacets.paliers.length}`,
-    );
-    expect(w.find('[data-testid="test-pompes"] [data-testid="test-levels"]').exists()).toBe(false);
-  });
-
-  test("sans relevé : aucun niveau", async () => {
-    await open(TestsView, "/suivi/tests");
-    expect(w.find('[data-testid="test-level"]').exists()).toBe(false);
-  });
-});
-
 describe("noter avec un résultat déjà là aujourd'hui", () => {
   const setDate = async (d: string) => {
     const input = q<HTMLInputElement>('[data-testid="releve-date"]');
@@ -219,11 +118,8 @@ describe("noter avec un résultat déjà là aujourd'hui", () => {
 });
 
 describe("test dont la mesure a changé", () => {
-  test("la feuille s'ouvre vide, « Enregistrer » inactif ; fiche et ligne disent « ancienne mesure »", async () => {
+  test("la feuille s'ouvre vide, « Enregistrer » inactif", async () => {
     const old = { ...releve(lacets, "2026-11-20", 1), text: "25 s", unit: "temps" } as JournalEntry;
-    await open(TestsView, "/suivi/tests", [old]);
-    expect(w.get('[data-testid="test-lacets"]').text()).toContain("(ancienne mesure)");
-    w.unmount();
     await open(TestView, "/suivi/tests/lacets", [old]);
     await click("Noter");
     expect(q('[data-testid="releve-sheet"]').querySelector("input:checked")).toBeNull();
@@ -331,6 +227,9 @@ describe("accueil", () => {
   test("un toucher ouvre la feuille ; la rangée part une fois noté", async () => {
     const router = await open(HomeView, "/");
     expect(w.get('[data-testid="weekly-test"]').text()).toContain("Pompes");
+    // Ouvre une feuille : aucun › (lot 21a).
+    expect(w.find('[data-testid="weekly-test"] svg.lucide-chevron-right').exists()).toBe(false);
+    expect(w.findComponent({ name: "WeekTestRow" }).exists()).toBe(true);
     await w.get('[data-testid="weekly-test"]').trigger("click");
     await flushPromises();
     expect(q('[data-testid="releve-sheet"]')).toBeTruthy();
@@ -342,54 +241,13 @@ describe("accueil", () => {
     expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
   });
 
+  test("« Autre test » mène à Progrès", async () => {
+    await open(HomeView, "/");
+    expect(w.get('[data-testid="other-tests"]').attributes("href")).toBe("/suivi");
+  });
+
   test("rien si le test de la semaine est fait", async () => {
     await open(HomeView, "/", [releve(pompes, TODAY, 6)]);
     expect(w.find('[data-testid="weekly-test"]').exists()).toBe(false);
-  });
-});
-
-describe("Prochain bilan", () => {
-  test("carte : jour, tests, durée ; toucher ouvre la fiche à ce jour", async () => {
-    const bilan = {
-      slug: "bilan",
-      title: "Bilan de forme",
-      minutes: 20,
-      phases: [{ title: "Tout", steps: [{ id: "t1", repere: "pompes", label: "" }] }],
-    };
-    const p = bundleFixture.programme!;
-    // TODAY = mercredi 2026-12-02 ; bilan le samedi suivant (2026-12-05) dans la semaine 1.
-    const b = {
-      ...bundle,
-      seances: [...bundle.seances, bilan],
-      programme: {
-        ...p,
-        start: "2026-11-30",
-        schedule: p.schedule.map((w) => ({
-          ...w,
-          days: { ...w.days, sam: { items: [{ seance: "bilan", main: true }] } },
-        })),
-      },
-    } as unknown as Bundle;
-    const db = makeDb(crypto.randomUUID());
-    appDeps.db = db;
-    appDeps.today = () => TODAY;
-    await db.bundle.put({ id: "current", bundle: b, importedAt: "2026-11-01T08:00:00.000Z" });
-    await useAppStore().load();
-    const router = makeRouter(createMemoryHistory());
-    await router.push("/suivi/tests");
-    w = mount(TestsView, { global: { plugins: [router] }, attachTo: document.body });
-    await flushPromises();
-    const card = w.get('[data-testid="tests-bilan"]');
-    expect(card.text()).toContain("Bilan de forme");
-    expect(card.text()).toContain("Samedi 5 décembre · 1 test · 20 min");
-    await card.get("a").trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.params.slug).toBe("bilan");
-    expect(router.currentRoute.value.query.jour).toBe("2026-12-05");
-  });
-
-  test("pas de bilan au programme : pas de carte", async () => {
-    await open(TestsView, "/suivi/tests");
-    expect(w.find('[data-testid="tests-bilan"]').exists()).toBe(false);
   });
 });

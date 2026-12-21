@@ -3,6 +3,7 @@ import type { Bundle } from "./bundle.ts";
 import { calendarMonth, calendarRange, dayDone, dayMark } from "./calendar.ts";
 import type { DayCard } from "./day-card.ts";
 import { imprevuId, type JournalEntry } from "./journal.ts";
+import { releveEntry, RepereFrontmatter, type Repere } from "./reperes.ts";
 import { bundleFixture, programmeFixture } from "../test/fixtures/bundle.ts";
 
 const withProgramme = (start: string, weeks = 4): Bundle => ({
@@ -157,6 +158,43 @@ describe("calendarMonth : marques des jours", () => {
     const days = calendarMonth(a, "2026-11").weeks.flatMap((w) => w.days);
     const day = days.find((d) => d.date === "2026-11-09");
     expect(day?.mark).toBe("dropped");
+  });
+});
+
+describe("calendarMonth : test prévu", () => {
+  const demo: Repere = {
+    ...RepereFrontmatter.parse({ label: "Test démo", kind: "nombre", paliers: [5] }),
+    slug: "demo",
+  };
+  const base = withProgramme("2026-11-02");
+  // Semaine 2, mardi = 10 novembre.
+  const b: Bundle = {
+    ...base,
+    reperes: [demo],
+    programme: { ...base.programme!, tests: [{ week: 2, day: "mar", repere: "demo" }] },
+  };
+  const day = (entries: JournalEntry[], date: string) =>
+    calendarMonth(input(b, entries), "2026-11")
+      .weeks.flatMap((w) => w.days)
+      .find((d) => d.date === date)!;
+
+  test("`test: true` le jour d'un test prévu, `false` ailleurs", () => {
+    expect(day([], "2026-11-10").test).toBe(true);
+    expect(day([], "2026-11-09").test).toBe(false);
+    expect(day([], "2026-11-17").test).toBe(false);
+  });
+
+  test("un test noté ne change pas la marque du jour", () => {
+    const noted = releveEntry({
+      repere: demo,
+      date: "2026-11-10",
+      value: 6,
+      now: "2026-11-10T08:00:00.000Z",
+    });
+    const without = calendarMonth(input(base), "2026-11")
+      .weeks.flatMap((w) => w.days)
+      .find((d) => d.date === "2026-11-10")!;
+    expect(day([noted], "2026-11-10")).toMatchObject({ test: true, mark: without.mark });
   });
 });
 

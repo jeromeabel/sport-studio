@@ -1,4 +1,4 @@
-import { programmeTestIssues } from "./bilan.ts";
+import { programmeKeyIssues, programmeTestIssues } from "./bilan.ts";
 import { DAY_NAMES } from "./home.ts";
 import type { Objectif } from "./profil.ts";
 import { withTotalWeeks } from "./programme-edit.ts";
@@ -81,6 +81,7 @@ export function applySuite(
   blocks: Block[],
   today: string,
   tests: ProgrammeTest[] = [],
+  cles?: string[],
 ): SuiteResult {
   const started = startedWeeks(p, today);
   const total = blocks.reduce((sum, b) => sum + b.weeks, 0) + started;
@@ -106,12 +107,14 @@ export function applySuite(
     kept.push({ ...block, weeks });
     covered += weeks;
   }
+  const keys = cles ?? p.cles;
   return {
     ok: true,
     programme: withTotalWeeks({
       ...p,
       blocks: [...kept, ...blocks],
       tests: [...(p.tests ?? []).filter((t) => t.week <= started), ...tests],
+      ...(keys ? { cles: keys } : {}),
     }),
     kept: kept.length,
     fromWeek: started + 1,
@@ -127,7 +130,7 @@ export function proposedProgramme(
   if (p.complet) return { ok: true, programme: p.complet, kept: 0, fromWeek: 1 };
   const target = studio.programmes.find((g) => g.slug === p.programme);
   if (!target) return { ok: false, reason: `programme « ${p.programme} » introuvable` };
-  return applySuite(target, p.suite?.blocks ?? [], today, p.suite?.tests);
+  return applySuite(target, p.suite?.blocks ?? [], today, p.suite?.tests, p.suite?.cles);
 }
 
 const itemKeys = (block: Block): Set<string> =>
@@ -223,6 +226,7 @@ function programmeErrors(
 
   const testMap = new Map((studio.reperes ?? []).map((r) => [r.slug, r]));
   out.push(...programmeTestIssues(p.complet?.tests ?? p.suite?.tests, testMap));
+  out.push(...programmeKeyIssues(p.complet?.cles ?? p.suite?.cles, testMap));
 
   if (p.complet) {
     if (studio.programmes.some((g) => g.slug === p.programme)) {

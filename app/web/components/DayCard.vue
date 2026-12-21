@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from "vue";
-import { ArrowRight, Check, Circle, NotebookPen, Pause, Pencil, Play, Plus } from "@lucide/vue";
+import { ChevronRight, Check, Circle, NotebookPen, Pause, Pencil, Play, Plus } from "@lucide/vue";
 import {
   cardMinutes,
   cardReplaces,
@@ -116,7 +116,7 @@ const main = computed<Main | null>(() => {
   if (state === "planned" && isActivity.value && !isFuture.value)
     return { label: "Fait", event: "doneActivity", icon: Circle };
   if (state === "planned" && canStart.value && isToday.value)
-    return { label: "Ouvrir la séance", event: "start", icon: ArrowRight, iconOnly: true };
+    return { label: "Ouvrir la séance", event: "start", icon: ChevronRight, iconOnly: true };
   if (state === "planned" && canStart.value && isPast.value)
     return { label: "Fait", event: "declare", icon: Circle };
   if (state === "running" && isToday.value)

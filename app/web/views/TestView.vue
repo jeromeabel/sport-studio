@@ -70,7 +70,7 @@ const sheetOpen = computed({
 
 <template>
   <section class="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 p-4 pb-4">
-    <ViewHeader :title="repere?.label ?? 'Test'" :fallback="{ name: 'tests' }" />
+    <ViewHeader :title="repere?.label ?? 'Test'" :fallback="{ name: 'suivi' }" />
 
     <p v-if="!view" data-testid="test-unknown" class="text-muted-foreground">
       Ce test n'existe pas ou n'est plus dans les séances importées.

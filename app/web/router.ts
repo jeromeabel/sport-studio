@@ -5,7 +5,6 @@ import SuiviView from "@/views/SuiviView.vue";
 import EntryView from "@/views/EntryView.vue";
 import OtherView from "@/views/OtherView.vue";
 import NotesView from "@/views/NotesView.vue";
-import TestsView from "@/views/TestsView.vue";
 import TestView from "@/views/TestView.vue";
 import DepartView from "@/views/DepartView.vue";
 import SeancesView from "@/views/SeancesView.vue";
@@ -13,7 +12,7 @@ import SeanceView from "@/views/SeanceView.vue";
 import ExerciceView from "@/views/ExerciceView.vue";
 import PlayerView from "@/views/PlayerView.vue";
 import SettingsView from "@/views/SettingsView.vue";
-import ProgrammeView from "@/views/ProgrammeView.vue";
+import CalendarView from "@/views/CalendarView.vue";
 import PrintSeances from "./print/PrintSeances.vue";
 import PrintDay from "./print/PrintDay.vue";
 import PrintMonth from "./print/PrintMonth.vue";
@@ -47,19 +46,30 @@ export function makeRouter(history: RouterHistory): Router {
         meta: { nav: true },
       },
       { path: "/jour/:date/entree/:id", name: "entry", component: EntryView },
-      { path: "/suivi", name: "suivi", component: SuiviView, meta: { nav: true } },
+      {
+        path: "/suivi",
+        name: "suivi",
+        component: SuiviView,
+        meta: { nav: true },
+        // Le mois vit au Calendrier (lot 21) : un ancien lien `?mois=` y mène.
+        beforeEnter: (to) =>
+          typeof to.query.mois === "string"
+            ? { name: "calendrier", query: { mois: to.query.mois } }
+            : true,
+      },
       { path: "/suivi/depart", name: "depart", component: DepartView },
-      { path: "/suivi/tests", name: "tests", component: TestsView },
+      // Lot 21 : tous les tests vivent dans Progrès ; la fiche d'un test reste.
+      { path: "/suivi/tests", redirect: { name: "suivi" } },
       { path: "/suivi/tests/:slug", name: "test", component: TestView },
       { path: "/suivi/notes", name: "notes", component: NotesView },
-      // Le calendrier est devenu la page Suivi : le mois demandé (`?mois=`) suit.
-      { path: "/calendrier", redirect: (to) => ({ name: "suivi", query: to.query }) },
+      // Lot 21 : le Calendrier (mois, programme, feuille d'un jour) redevient une page.
+      { path: "/calendrier", name: "calendrier", component: CalendarView },
       { path: "/autre", name: "autre", component: OtherView },
       { path: "/exercices", name: "seances", component: SeancesView, meta: { nav: true } },
       { path: "/seances", redirect: { name: "seances" } },
       { path: "/exercice/:slug", name: "exercice", component: ExerciceView },
-      { path: "/programme", name: "programme", component: ProgrammeView },
-      { path: "/reperes", redirect: { name: "tests" } },
+      { path: "/programme", redirect: { name: "calendrier" } },
+      { path: "/reperes", redirect: { name: "suivi" } },
       { path: "/journal", redirect: { name: "suivi" } },
       { path: "/parametres", name: "settings", component: SettingsView, meta: { nav: true } },
       // Lots 14d et 15 : réglages, impression et données tiennent dans l'écran Paramètres.

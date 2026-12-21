@@ -336,9 +336,24 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
     }
   });
 
-  await step("programme", async () => {
-    await go("/programme");
-    await shot("programme");
+  await step("calendrier", async () => {
+    await go("/calendrier");
+    await shot("calendrier");
+    // Feuille d'un jour : un jour de la grille, puis la carte du programme dépliée.
+    const day = page.locator("[data-testid^=cal-20]").nth(10);
+    if (await day.isVisible()) {
+      await day.click();
+      await page.getByTestId("day-sheet").waitFor({ timeout: 5000 });
+      await shot("calendrier-feuille", false);
+      await page.keyboard.press("Escape");
+      await page.getByTestId("day-sheet").waitFor({ state: "detached", timeout: 5000 });
+    }
+    const toggle = page.getByTestId("programme-toggle");
+    if (await toggle.isVisible()) {
+      await toggle.click();
+      await page.getByTestId("programme-body").waitFor({ timeout: 5000 });
+      await shot("calendrier-programme");
+    }
   });
 
   for (const slug of seances) {
@@ -528,17 +543,10 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
   await step("suivi", async () => {
     await go("/suivi");
     await shot("suivi");
-    const prev = page.getByTestId("month-prev");
-    if (await prev.isEnabled()) {
-      await prev.click();
-      await shot("suivi-mois-precedent");
-    }
   });
 
   if (args.demo) {
     await step("mes tests", async () => {
-      await go("/suivi/tests");
-      await shot("tests");
       // Test à paliers illustrés : fiche, puis saisie à 2 images.
       await go("/suivi/tests/appui-lateral");
       await shot("test-palier");
@@ -611,6 +619,31 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
         .getByTestId("history-curve")
         .evaluate((el) => el.scrollIntoView({ block: "center" }));
       await shot("test-courbe", false);
+      // Tests clés (lot 21) : deux pesées datées, puis Progrès avec ses tuiles et mini-courbes.
+      for (const [value, back] of [
+        ["61.2", 2],
+        ["60.4", 0],
+      ] as const) {
+        await go("/suivi/tests/poids-demo");
+        await page.getByTestId("test-note").click();
+        await page.getByTestId("releve-value").fill(value);
+        if (back) {
+          const day = page.getByTestId("releve-date");
+          const d = new Date(`${await day.inputValue()}T12:00:00Z`);
+          d.setUTCDate(d.getUTCDate() - back);
+          await day.fill(d.toISOString().slice(0, 10));
+        }
+        await page
+          .getByTestId("releve-sheet")
+          .getByRole("button", { name: "Enregistrer", exact: true })
+          .click();
+        await page.getByTestId("releve-sheet").waitFor({ state: "detached", timeout: 5000 });
+        const party = page.getByTestId("celebration-close");
+        if (await party.isVisible()) await party.click();
+      }
+      await go("/suivi");
+      await page.getByTestId("key-tests").waitFor({ timeout: 5000 });
+      await shot("suivi-tests-cles");
     });
 
     await step("mes notes", async () => {
@@ -860,6 +893,14 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
 
   await step("import du bundle", async () => {
     await importInPage(page, url, zip);
+  });
+
+  // La tête d'un jour est la même à l'accueil et sur un autre jour (lot 21b).
+  await step("tete", async () => {
+    await go("/");
+    await measure("tete");
+    await go("/jour/2026-12-01");
+    await measure("tete");
   });
 
   await step("depart", async () => {

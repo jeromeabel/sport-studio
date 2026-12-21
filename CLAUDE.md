@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 20 livrés** (lot 20 : votes codés, reste dans `.specs/01_active/pwa/suivi-lot20.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
+> **État : lots 1 à 21 livrés** (lot 21 : navigation, Calendrier, Progrès ; reste dans `.specs/01_active/pwa/design-lot21.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -111,7 +111,7 @@ Trois lieux de données, jamais mélangés :
   chaque jour à l'accueil et à la page du jour, sauf si elle est l'élément principal ; exclusive avec
   `quick`, la compilation refuse les deux ; `type` conseillé).
   **`detail` = texte affiché ; `dose` ne sert qu'au minuteur.**
-- **Programme** (`data/programmes/`) : `start`, `weeks`, `goal`, `rules[]`, `tests?` (test prévu un jour donné, 2 par semaine au plus, 1 par jour, lot 17b), `blocks[]`. Bloc = une
+- **Programme** (`data/programmes/`) : `start`, `weeks`, `goal`, `rules[]`, `tests?` (test prévu un jour donné, 2 par semaine au plus, 1 par jour, lot 17b), `cles?` (tests clés de Progrès, slugs de repères uniques, bundle `keys`, lot 21c), `blocks[]`. Bloc = une
   semaine type répétée N semaines + `changes[]` (ce qui diffère du bloc précédent). La note de
   séance est la **base**, les blocs des surcouches **cumulatives** ; la compilation résout les doses
   par semaine. Tout vise `seance` + `id` d'étape, jamais un index.
@@ -129,7 +129,7 @@ Trois lieux de données, jamais mélangés :
   sa place ; jamais « manqué » ; le programme et le bundle ne changent pas.
 - **Réponse du coach** (`data/reponses/`, lot 17b) : réponse à une note du journal, écrite par le skill `coach` (mode réponses), dans le bundle (`reponses.json`), montrée sous la note ; « Avant ta modification » si le texte de la note a changé depuis.
 - **Repère** (`data/reperes/`, lot 15) : `label`, `how[]`, `kind` (`nombre | temps | distance | poids | palier`),
-  `paliers`, `every`, `status?: paused`, `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `sides?: true` (`palier` noté par côté, lot 20 : le relevé garde G et D, le niveau retenu est le moins haut), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
+  `paliers`, `every`, `status?: paused`, `lignes?` (lignes repères tracées sur la courbe, jamais le profil, lot 21c), `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `sides?: true` (`palier` noté par côté, lot 20 : le relevé garde G et D, le niveau retenu est le moins haut), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
   semaine, un palier atteint le reste, jamais de retard ni de série. **Renumérotation** (lot 19f) : réordonner les paliers d'un test `palier` passe par `renumbers: [{id, avant: [anciens libellés]}]` (permutation des paliers actuels, ids uniques, vérifiée à la compilation, passée dans `reperes.json`) ; à l'import, le téléphone remappe une seule fois par révision les relevés dont le `text` colle à l'ancien libellé (`app/domain/renumber.ts`, table Dexie `renumbered`), jamais de renumérotation silencieuse ni devinée.
 - **Savoir** (`data/savoir/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
   `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
@@ -203,7 +203,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   par écran. Cadre produit : `PRODUCT.md` ; système visuel (jetons, typo, icônes, postures,
   mouvement) : `DESIGN.md`. Jetons dans `app/web/style.css`, contrastes vérifiés par
   `app/web/style.contrast.test.ts`.
-- **Statuts et états** (lot 19e) : `--status-*` et `StatusCard` pour les messages de système (import, saisie, avertissement) ; « fait » reste une inversion, jamais de série ni de badge. Carte du jour arrêtée : un tiret par exercice (lot 20), fin de séance sans bouton « Note », Autre chose en grille de 3, Programme en grille semaines × jours, fiche d'exercice avec silhouette puis une liste.
+- **Statuts et états** (lot 19e) : `--status-*` et `StatusCard` pour les messages de système (import, saisie, avertissement) ; « fait » reste une inversion, jamais de série ni de badge. Carte du jour arrêtée : un tiret par exercice (lot 20), fin de séance sans bouton « Note », Autre chose en grille de 3, Programme en carte à segments par semaine (lot 21), fiche d'exercice avec silhouette puis une liste.
 - **Écran de séance** (lots 19d, 20) : gabarit fixe à l'exercice (`pnpm captures --sauts --demo` : 0 écart). Haut en papier à fond perdu : frise et « Phase · n / N », ⓘ, image toujours réservée (icône du type sans posture), nom collé à l'image (dose en tête de ⓘ). Panneau sombre (`--player-panel`) : état en cours (série, côté), •••, chiffre centré à police unique, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, coche en contour pour compter une série, pleine un instant avant la suite) · « Suiv. › » (passe l'exercice), sans légende ; menu (« Ajouter un tour » dans une phase à tours : en plus, jamais compté dans le prévu ; « Refaire », « Ajuster la dose » avec le réglage). Repos = autre écran, tout citron, sans image : « +15 s » et « Passer ». `caution` : bandeau en haut du panneau, jamais rogné, visible aussi au repos. Wake Lock, vibration + bip.
 - **Fiche séance** (lot 14b) : couverture sur plaque papier avec contrôles ronds de 48 px (retour,
   « Imprimer » cette seule séance, « Favori »), titre, tuiles durée / exercices / matériel, bouton
@@ -214,20 +214,14 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   une rangée par étape, « Ajuster » (seulement si le réglage « Ajuster les doses sur le
   téléphone » est coché, décoché par défaut) compact aligné sur le nom, vignettes alignées (la place d'une
   posture est gardée si une étape de la séance en a une).
-- **Suivi** (lot 17a, `/suivi`, ex-Calendrier) : cap de la semaine (« 3 jours tenus sur 4 prévus », un
-  segment par jour prévu, « Et n jours en plus »), titre du mois à gauche avec « n jours tenus » (tous,
-  sans « sur »), ‹ › à droite (`?mois=AAAA-MM`), grille en tuiles (aujourd'hui en tuile inversée, jours
-  hors du mois atténués, marque d'état par jour), légende, puis trois rangées : Programme, Mes tests
-  (« Cette semaine : … »), Mes notes. Plus de listes « À venir » / « Fait » ni de ligne de régularité
-  (jamais de série ni de badge). **Mes tests** (`/suivi/tests`) : « Cette semaine » avec « Noter », puis
-  Force / Gestes / Souplesse / Mesures, « En pause » ; fiche `/suivi/tests/:slug` (image du résultat, paliers,
-  « Ce que ça change », historique en courbe dès deux résultats (cinq derniers, `releveCurve`) puis liste corrigeable, « Noter »). **Mes notes** (`/suivi/notes`) : toutes les notes,
-  « Noter pour aujourd'hui ».
+- **Progrès** (`/suivi`, lots 17a, 21c ; ex-Suivi) : ligne « Cette semaine » des tests prévus (`WeekTestRow`, « Noter »), « Tests clés » (`KeyTestTile` + `MiniCurve`, choisis par `cles` du programme, écart « depuis le départ » par `keyTiles` / `gapText` dans `app/domain/key-tests.ts`), « Tous les tests » (en pause repliés), Mes notes. Sans `cles` (bundle d'avant), pas de section « Tests clés ». Plus de mois, de carte « Prochain bilan » ni de « n jours tenus » (jamais de série ni de badge). `/suivi/tests` y redirige ; fiche `/suivi/tests/:slug` (image du résultat, paliers, « Ce que ça change », courbe dès deux résultats avec `lignes`, `releveCurve`, liste corrigeable, « Noter »). **Mes notes** (`/suivi/notes`) : toutes les notes, « Noter pour aujourd'hui ».
+- **Calendrier** (lot 21b, `/calendrier`, `?mois=AAAA-MM`) : mois ‹ › en tuiles (`MonthGrid`, aujourd'hui en contour, jours tenus inversés, point de test), `ProgrammeCard` (carte à segments par semaine), feuille d'un jour (`CalendarDaySheet` : prévu, « Modifier », « Voir le jour › »). `/programme` et `/suivi?mois` y redirigent. Icône ronde Calendrier (`to-calendar`) dans `DayHead` de l'accueil et des pages de jour (qui n'ont plus de ‹).
+- **Navigation** (lot 21a) : signes › nouvelle page, ˅/˄ dépliage sur place, aucun signe = feuille, ‹ rond 48 px = retour ; barre de détail h-14, ‹ puis titre `text-lg` ; garde `app/web/signs.test.ts` ; règles dans `DESIGN.md` § « Règles de navigation ». Domaine `dayAgenda`, composables `useDayState` / `useDayModify`.
 - **Page d'un jour** : bande de la semaine en tête (jour affiché en contour épais, aujourd'hui en
   contour franc ; toucher un jour remplace la page, aujourd'hui ramène à l'accueil). Lot 14b : en
   lecture (ni « Commencer » ni ▶), libellé « Jour passé » / « Jour à venir », « Modifier » en feuille. « Imprimer » seulement si le réglage est coché (lot 14f).
 - **Accueil** (lot 14a) : en-tête « Aujourd'hui » + date au palier Headline (sans soulignement, sur
-  une ligne : mois abrégé si elle est longue, `headDate`) (plus de bouton « Calendrier » : l'onglet Suivi le remplace) ; bande de la
+  une ligne : mois abrégé si elle est longue, `headDate`) ; bande de la
   semaine en tuiles (numéro, jour, marque d'état ; jour tapable → page du jour) ; carte du jour
   illustrée (surtitre « Séance du jour » + étiquette d'état, toute la carte → fiche de la séance, « durée · matériel », couverture au
   lavis à droite sur plaque papier, agrandie et coupée par le bord, `app/web/lib/covers.ts`), un seul bouton plein (« Commencer »,
@@ -238,9 +232,10 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   plus, ligne « durée » ; séance avec étapes : ▶ → sa fiche, puis « Fait » une fois faite, retap pour
   défaire ; activité ou séance sans étape : bascule « Fait »), pause en rangée (`PauseLine`, titre de
   la séance `quick`, « durée · compte », ▶ → sa fiche avec « Fait »).
+- **Lot 21 l'emporte sur le lot 20 et les lignes Suivi / Programme / calendrier ci-dessus** (voir Progrès, Calendrier, Navigation) ; l'accueil porte l'icône ronde Calendrier en tête.
 - **Lot 20, l'emporte sur les lignes ci-dessus** : la carte du jour s'ouvre par une flèche (pas de
   bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
-  semaine qui glisse, sous une ligne fixe ‹ dates ›, sans saut (l'onglet Accueil ramène à la semaine en cours) ; bilan de départ non fini = sa carte remplace celle du jour, la
+  bande de la semaine figée (lot 21 : plus de glissement, réglage « Montrer la semaine » dans Paramètres › Affichage, `useShowWeek`, clé `accueil-semaine`, accueil seulement) ; bilan de départ non fini = sa carte remplace celle du jour, la
   séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
   du lecteur sans Son ni Vibration, avec le champ de note dedans, un segment par passage sous « Série 1 sur 2 » (`SetTrack`), exercice fini gardé quand on y revient ; `StatusCard` pastel ;
   niveaux d'un test en lignes (`LevelRow`), barre de niveaux sur les cartes de Mes tests ; images
@@ -258,7 +253,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de
   type, favorites d'abord avec une étoile) et catalogue du bundle replié par type → fiche d'exercice
   en lecture seule (`/exercice/:slug`) ; `/seances` y redirige.
-  `/parametres` (lot 14d) : un seul écran en groupes — Téléphone (importer, exporter → Données), Séance (son, vibration, minuteur, ajuster, conseils), Affichage (thème), Impression (fiches séance, calendrier du mois, fiche du jour, bouton « Imprimer » sur chaque jour en option). Pas d'en-tête d'appli ; la version se lit dans
+  `/parametres` (lot 14d) : un seul écran en groupes — Téléphone (importer, exporter → Données), Séance (son, vibration, minuteur, ajuster, conseils), Affichage (thème, « Montrer la semaine »), Impression (fiches séance, calendrier du mois, fiche du jour, bouton « Imprimer » sur chaque jour en option). Pas d'en-tête d'appli ; la version se lit dans
   Paramètres.
 - **Studio** : mise en page commune (liste à gauche, fiche ou détail au centre, aperçu téléphone à
   droite) ; accueil « À relire / Cette semaine / Téléphone » ; éditeur de séance en lignes (une

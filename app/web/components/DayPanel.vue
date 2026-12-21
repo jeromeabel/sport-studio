@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, type Component } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
-import { cardSession, dayCard, type DayCard as Card } from "../../domain/day-card";
 import {
   activityEntry,
   declaredSeanceEntry,
-  dropEntry,
-  firstFreeDay,
-  moveEntry,
   withImprevuNote,
   dayNoteEntry,
   dayNoteOf,
   noteTarget,
-  undeclare,
   withNote,
 } from "../../domain/gestures";
 import {
@@ -23,20 +18,10 @@ import {
   pauseRows,
   seanceDayState,
 } from "../../domain/day-extras";
-import { modifyChoices, type ModifyChoice } from "../../domain/modify";
 import { exerciseAt } from "../../domain/player";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
-import type { Day } from "../../domain/schema";
-import {
-  dayOf,
-  effectiveItems,
-  isItemDone,
-  itemKey,
-  principalItem,
-  programmeWeek,
-  sameActivity,
-} from "../../domain/week";
+import { isItemDone, sameActivity } from "../../domain/week";
 import { Plus } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import ActivitySheet from "@/components/ActivitySheet.vue";
@@ -47,6 +32,8 @@ import NoteSheet from "@/components/NoteSheet.vue";
 import PauseLine from "@/components/PauseLine.vue";
 import UndoBanner from "@/components/UndoBanner.vue";
 import { activityIcon, dailyIcon, seanceIcon } from "../lib/seance-icons";
+import { useDayModify } from "../composables/useDayModify";
+import { useDayState } from "../composables/useDayState";
 import { useSignals } from "../composables/useSignals";
 import { useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
@@ -74,40 +61,12 @@ function celebrate(id: string): void {
 
 const bundle = computed(() => store.bundle);
 const today = computed(() => store.today);
-const programme = computed(() => bundle.value?.programme ?? null);
-const mode = computed<"today" | "past" | "future">(() =>
-  props.date === today.value ? "today" : props.date < today.value ? "past" : "future",
-);
+const day = useDayState(() => props.date);
+const { mode, card, cardEntry, items, mainItem, mainSlug } = day;
 const isToday = computed(() => mode.value === "today");
-const dayKey = computed<Day>(() => dayOf(props.date));
 
 const titleOf = (slug: string) => bundle.value?.seances.find((s) => s.slug === slug)?.title ?? slug;
 const now = () => new Date().toISOString();
-
-/** Semaine du programme au jour vu ; hors programme, `null` et rien de prévu. */
-const pw = computed(() => {
-  const p = programme.value;
-  if (!p) return null;
-  const w = programmeWeek(p, props.date);
-  return w.phase === "during" ? w : null;
-});
-
-/** Séance en cours vue par la carte. */
-const sessionView = computed(() => cardSession(store.session));
-
-const card = computed<Card>(() => {
-  const b = bundle.value;
-  if (!b) return { state: "empty" };
-  return dayCard({
-    bundle: b,
-    entries: store.journal,
-    adjustments: store.adjustments,
-    date: props.date,
-    today: today.value,
-    week: pw.value?.week ?? null,
-    session: sessionView.value,
-  });
-});
 
 /** Carte remplacée : jamais une séance faite, commencée, retirée, décalée ou changée. */
 const replaced = computed(() => {
@@ -119,34 +78,11 @@ const replaced = computed(() => {
 });
 
 const entryById = (id: string) => store.journal.find((e) => e.id === id);
-const cardEntry = computed(() => {
-  const c = card.value;
-  return c.state === "done" || c.state === "stopped" ? entryById(c.entryId) : undefined;
-});
-/** « Fait » déclaré (séance ou activité), avec ou sans note : il se défait. */
-const undoable = computed(() => {
-  const e = cardEntry.value;
-  if (card.value.state !== "done" || (e?.kind !== "seance" && e?.kind !== "activity")) return false;
-  return undeclare(e, store.journal, now()) !== undefined;
-});
 /** La carte montre-t-elle déjà la séance en cours (ou sa reprise) ? */
 const cardHoldsSession = computed(
   () =>
     card.value.state === "running" ||
     (card.value.state === "stopped" && card.value.resumeAt !== undefined),
-);
-
-/** Éléments du jour vu (programme ou décalés), hors programme : aucun. */
-const items = computed(() => {
-  const b = bundle.value;
-  const w = pw.value;
-  if (!b || !w) return [];
-  return effectiveItems(w.plan.days[dayKey.value], props.date, store.journal, b);
-});
-const mainItem = computed(() => principalItem({ items: items.value }));
-const mainKey = computed(() => (mainItem.value ? itemKey(mainItem.value) : undefined));
-const mainSlug = computed(() =>
-  mainItem.value && "seance" in mainItem.value ? mainItem.value.seance : undefined,
 );
 
 /**
@@ -178,16 +114,6 @@ const session = computed(() => {
     started: startedLabel(dateOfMs(row.state.startedAt), today.value),
   };
 });
-
-const ctx = (seance: string) => {
-  const week = pw.value?.week;
-  const slug = programme.value?.slug;
-  return {
-    date: props.date,
-    seance,
-    ...(week !== undefined && slug !== undefined && { programme: slug, week }),
-  };
-};
 
 type Mini = {
   key: string;
@@ -347,82 +273,12 @@ function onView(): void {
   void goSeance(c.subject.slug, replaces);
 }
 
-const modifyOpen = ref(false);
-/**
- * Élément que la feuille « Modifier » vise (slug de séance ou identifiant d'activité) : le
- * principal du jour, ou la séance qu'une activité faite remplace et qui n'est pas déjà reportée.
- */
-const modifyKey = computed(() => {
-  const c = card.value;
-  if (c.state !== "done") return mainKey.value;
-  const e = cardEntry.value;
-  // Une activité principale remplacée ne se reporte pas : c'est un geste de séance.
-  if (e?.kind !== "activity" || mainSlug.value === undefined) return undefined;
-  const moved = store.journal.some(
-    (x) =>
-      x.kind === "imprevu" &&
-      x.date === props.date &&
-      x.seance === e.replaces &&
-      x.choice === "moved",
-  );
-  return moved ? undefined : e.replaces;
-});
-const choices = computed<ModifyChoice[]>(() => {
-  const b = bundle.value;
-  const { state } = card.value;
-  if (!b || state === "empty" || state === "running") return [];
-  const key = modifyKey.value;
-  const to =
-    key !== undefined
-      ? firstFreeDay({
-          bundle: b,
-          date: props.date,
-          today: today.value,
-          seance: key,
-          entries: store.journal,
-        })
-      : undefined;
-  return modifyChoices({
-    state,
-    mode: mode.value,
-    today: today.value,
-    target: key !== undefined,
-    ...(to !== undefined && { moveTo: to }),
-    undoable: undoable.value,
-  });
-});
-/** Seul « Changer » reste : pas de feuille, la page des choix directement. */
-function onModify(): void {
-  if (choices.value.length === 1 && choices.value[0]?.id === "change") onOther();
-  else modifyOpen.value = true;
-}
-function onPick(choice: ModifyChoice): void {
-  const c = card.value;
-  const slug = modifyKey.value;
-  switch (choice.id) {
-    case "change":
-      return onOther();
-    case "restore":
-      if (c.state === "dropped" || c.state === "moved")
-        void once(() => store.removeEntry(c.imprevuId));
-      return;
-    case "undeclare":
-      return onUndeclare();
-    case "drop":
-      if (slug !== undefined) void once(() => store.addEntry(dropEntry(ctx(slug))));
-      return;
-    case "move":
-      if (slug !== undefined)
-        void once(() => store.addEntry(moveEntry({ ...ctx(slug), to: choice.to })));
-  }
-}
-
-/** « Pas fait » : la note d'abord (gardée au jour), puis l'entrée s'efface. */
-function onUndeclare(): void {
-  const e = cardEntry.value;
-  if (card.value.state !== "done" || (e?.kind !== "seance" && e?.kind !== "activity")) return;
-  void once(() => store.undoDone(e));
-}
+const {
+  open: modifyOpen,
+  choices,
+  modify: onModify,
+  pick: onPick,
+} = useDayModify(day, { onOther: () => onOther() });
 
 /** « Fait » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
 function onDeclare(): void {

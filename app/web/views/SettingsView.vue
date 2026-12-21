@@ -8,6 +8,7 @@ import SwitchRow from "@/components/SwitchRow.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { ROUNDS_VIEWS, useRoundsView, type RoundsView } from "../composables/useRoundsView";
+import { useShowWeek } from "../composables/useShowWeek";
 import { usePrintDayPref } from "../composables/usePrintDayPref";
 import { useSignalPrefs, useSignals } from "../composables/useSignals";
 import { useThemePrefs } from "../composables/useThemePrefs";
@@ -33,6 +34,7 @@ const CONSEIL_SOURCES = [
 const adjustPref = useAdjustPref();
 const roundsView = useRoundsView();
 const printDayPref = usePrintDayPref();
+const showWeek = useShowWeek();
 const themePrefs = useThemePrefs();
 const MODE_CHOICES = [
   { id: "system", label: "Système" },
@@ -109,6 +111,12 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
             @update:model-value="themePrefs.mode = $event as ThemePrefs['mode']"
           />
         </div>
+        <SwitchRow
+          v-model="showWeek"
+          label="Montrer la semaine"
+          hint="Sur l'accueil"
+          data-testid="pref-show-week"
+        />
       </div>
     </section>
 

@@ -38,7 +38,10 @@ test("lien nommé, titre, sous-titre, contenu ; fallback sans historique", async
 test("ViewHeader : h1 au palier Headline (font-bold, 1.75rem, leading 1.2)", async () => {
   const router = makeRouter(createTrackedHistory());
   await router.push("/donnees");
-  const w = mount(ViewHeader, { props: { title: "Données" }, global: { plugins: [router] } });
+  const w = mount(ViewHeader, {
+    props: { title: "Données", root: true },
+    global: { plugins: [router] },
+  });
   await flushPromises();
   const cls = w.get("h1").classes();
   expect(cls).toContain("text-xl");
@@ -63,4 +66,34 @@ test("page de premier niveau (`root`) : pas de lien de retour", async () => {
   await flushPromises();
   expect(w.find("[data-testid=back]").exists()).toBe(false);
   expect(w.get("h1").text()).toBe("Paramètres");
+});
+
+test("détail : barre compacte de 56 px, ‹ en premier, titre sur une ligne, actions à droite", async () => {
+  const router = makeRouter(createTrackedHistory());
+  await router.push("/donnees");
+  const w = mount(ViewHeader, {
+    props: { title: "Pompes mains sur une chaise" },
+    slots: { actions: "<button data-testid='act'>x</button>" },
+    global: { plugins: [router] },
+  });
+  await flushPromises();
+  const bar = w.get("[data-testid=detail-bar]");
+  expect(bar.classes()).toContain("h-14");
+  expect((bar.element.firstElementChild as HTMLElement).dataset.testid).toBe("back");
+  const h1 = bar.get("h1");
+  expect(h1.classes()).toContain("truncate");
+  expect(h1.classes()).toContain("text-lg"); // 1.25rem = 20 px
+  const kids = Array.from(bar.element.children);
+  expect(kids.indexOf(h1.element)).toBeLessThan(kids.indexOf(bar.get("[data-testid=act]").element));
+});
+
+test("root : pas de barre de détail", async () => {
+  const router = makeRouter(createTrackedHistory());
+  await router.push("/parametres");
+  const w = mount(ViewHeader, {
+    props: { title: "Paramètres", root: true },
+    global: { plugins: [router] },
+  });
+  await flushPromises();
+  expect(w.find("[data-testid=detail-bar]").exists()).toBe(false);
 });

@@ -60,6 +60,8 @@ describe("DayCard", () => {
     expect(labels(w)).toEqual(["Renfo A", "Ouvrir la séance", "Modifier"]);
     const open = w.get('[data-testid="card-open"]');
     expect(open.get("span").classes()).toContain("sr-only");
+    expect(open.find("svg.lucide-chevron-right").exists()).toBe(true);
+    expect(open.find("svg.lucide-arrow-right").exists()).toBe(false);
     expect(open.classes()).toEqual(expect.arrayContaining(["size-12", "rounded-full"]));
     const modify = w.find('[data-testid="card-modify"]');
     expect(modify.find("span").classes()).toContain("sr-only");

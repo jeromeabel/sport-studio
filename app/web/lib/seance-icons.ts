@@ -11,10 +11,12 @@ import {
   MoveHorizontal,
   PersonStanding,
   Rotate3d,
+  Ruler,
   SportShoe,
   Sunrise,
 } from "@lucide/vue";
 import type { Activity, SeanceType } from "../../domain/schema";
+import type { ReperePart } from "../../domain/reperes";
 
 /**
  * Icônes de type (DESIGN.md, § Icônes ; table 9.3 des références). Lot 14a : les deux séances
@@ -86,3 +88,12 @@ export const activityIconOfLabel = (label: string): Component => {
   });
   return activityIcon(known);
 };
+
+/** Icône de la partie d'un test (tuiles des tests clés) : celle du type le plus proche. */
+const PART_ICON: Record<ReperePart, Component> = {
+  force: Dumbbell,
+  geste: Rotate3d,
+  souplesse: MoveHorizontal,
+  mesure: Ruler,
+};
+export const partIcon = (part: ReperePart): Component => PART_ICON[part];

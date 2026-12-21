@@ -144,6 +144,16 @@ describe("SettingsView", () => {
     expect(localStorage.getItem("imprimer-jour")).toBe("true");
   });
 
+  test("« Montrer la semaine » : coché par défaut, basculer l'écrit", async () => {
+    const w = await mountView();
+    const box = w.get("[data-testid=pref-show-week]");
+    expect(box.attributes("aria-checked")).toBe("true");
+    expect(box.text()).toContain("Sur l'accueil");
+    await box.trigger("click");
+    await flushPromises();
+    expect(localStorage.getItem("accueil-semaine")).toBe("false");
+  });
+
   test("Séance en tours : liste par défaut, grande image au choix, gardée", async () => {
     const w = await mountView();
     const row = w.get("[data-testid=rounds-view]");

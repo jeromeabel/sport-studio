@@ -51,12 +51,22 @@ const ascending = (p: number[]) => p.every((x, i) => i === 0 || x > p[i - 1]!);
 /**
  * Nombre (répétitions), temps (secondes), distance (km) ; poids : kilos en moins depuis le premier
  * relevé, jamais un poids visé dans le fichier ; palier : des marches en toutes lettres.
+ * Un test chiffré peut porter jusqu'à trois `lignes` de repère (lot 21) : des valeurs et des
+ * libellés choisis par l'utilisateur, jamais une catégorie.
  */
 const Valued = z
   .object({
     kind: z.enum(["nombre", "temps", "distance", "poids"]),
     ...common,
     paliers: z.array(z.number().positive()).min(1).refine(ascending, "paliers croissants attendus"),
+    /** Lignes de repère neutres, tracées en tirets sur la courbe ; libellés écrits par l'utilisateur. */
+    lignes: z
+      .array(
+        z.object({ valeur: z.number().positive(), libelle: z.string().trim().min(1) }).strict(),
+      )
+      .min(1)
+      .max(3)
+      .optional(),
   })
   .strict();
 const Steps = z

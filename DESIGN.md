@@ -227,7 +227,7 @@ Votées par l'utilisateur ; le code les applique en 19c à 19f. Là où elles di
 - **Lecteur** : zones fixes d'un état à l'autre (avec ou sans posture, minuteur ou répétitions) ; **refait d'après les maquettes Figma** (nœuds 190-7905 et 192-8326 du fichier Sport-Studio) ; ⓘ posé sur l'icône / l'image ; un seul « Pause » (aujourd'hui il y en a deux) ; **plus de contrainte de lecture à 2 m** — les chiffres n'ont pas à être aussi grands (remplace « lisible à 2 m », « jamais sous 6rem », « sans posture, pas de plaque vide » et « la posture cède la première »). Aucune consigne sous le nom : tout sous ⓘ, ou consignes déplacées (à fixer au plan 19d).
 - **Test (bilan)** : couverture pleine largeur en tête, hauteur la plus efficace à mesurer.
 - **Carte d'exercice haute** : l'image garde sa taille, centrée verticalement.
-- **Données** : pastilles d'état sur chaque ligne. **Carte du jour arrêtée** : plaque teintée « en pause ». **Autre chose** : grille de 3 colonnes, durée en petit, même tuile que Séances. **Programme** : grille semaines × jours, semaine en cours entourée, fait / pas fait signalé. **Fin de séance** : carte postale, citation à redessiner (bloc distinct, contour crème fin), pas de bouton « Note » (la note reste à la carte du jour). **Fiche d'exercice** : silhouette puis une seule liste ; toutes les informations dans les légendes de la silhouette, une couleur pour le muscle, une autre pour l'articulation, principal souligné ou entouré.
+- **Données** : pastilles d'état sur chaque ligne. **Carte du jour arrêtée** : plaque teintée « en pause ». **Autre chose** : grille de 3 colonnes, durée en petit, même tuile que Séances. **Programme** : carte à segments par semaine (lot 21), semaine en cours entourée. **Fin de séance** : carte postale, citation à redessiner (bloc distinct, contour crème fin), pas de bouton « Note » (la note reste à la carte du jour). **Fiche d'exercice** : silhouette puis une seule liste ; toutes les informations dans les légendes de la silhouette, une couleur pour le muscle, une autre pour l'articulation, principal souligné ou entouré.
 - **Mots** : « Passer » / « Passé », « Fait », « Autre chose », « Enregistrer » pour une écriture durable, « Valider » pour un chiffre de test, « Pas fait » pour défaire un « Fait », « Passer » remplace « Jamais essayé » au départ, titre de feuille « Modifier la séance » sans nom de séance.
 
 - **Mise en œuvre 19e** : statuts = jetons `--status-error / -warning / -success / -info` (deux thèmes, contrastes testés) et `StatusCard` (fond pastel de la couleur du statut depuis le lot 20, icône + titre + texte, `role` alert / status) ; Données : import en `StatusCard`, pastilles « À jour » / « À vérifier » / « Pas encore », « Synchroniser » plein quand séances et dossier sont prêts. Carte du jour arrêtée (lot 20) : même papier que les autres, un tiret par exercice, plein pour ceux faits (`plate-pause` retiré). Carte faite : confettis d'aquarelle au bord (`CardConfetti`). Fin de séance : citation en `blockquote` à contour fin, deux faits au plus, « Fermer » seul. Autre chose : grille de 3 tuiles. Programme : `programGrid`, « Semaine par semaine », semaine en cours en contour épais, jamais de marque de retard. Fiche d'exercice : silhouette des muscles avant la liste unique, articulations en pastilles `--joint`. Carte d'exercice : vignette centrée à la verticale.
@@ -240,7 +240,7 @@ Votées par l'utilisateur ; le code les applique en 19c à 19f. Là où elles di
 - Carte retirée ou décalée : titre en `--muted-foreground`, sans barre ; couverture estompée.
 - Toute la carte du jour, image comprise, ouvre la fiche de la séance (zone du titre étendue à la carte), dans tous les états ; la fiche d'un jour noté porte une rangée vers le détail de ce qui a été fait. Un seul contrôle « Modifier » (lot 14b) : bouton ⇄ de 48 px à côté du bouton plein (nom accessible « Modifier la séance »), bouton à contour « Modifier » libellé sur un jour à venir ; il ouvre la feuille `ModifySheet` (« Reporter à demain », « Changer de séance », « Pas aujourd'hui », ou « Remettre aujourd'hui » et « Marquer non faite » selon l'état, `modifyChoices`), aucun choix plein. « Commencer » ouvre la fiche de la séance ; la séance part de la fiche.
 - Rangée (`DayRow`, `PauseLine`) sous la carte, sections « Aussi au programme » et « Petits plus » : contour `--border`, rayon 16 px, icône 32 px, titre sur deux lignes au plus, ligne de détail atténuée (« 10 min », « 5 min · 2 aujourd'hui »), titre sur une ligne à 360 px. Séance avec étapes, aujourd'hui : ▶ à droite, toute la rangée ouvre la fiche (« Commencer » plein, « Déjà fait » en contour, bandeau « Annuler » `UndoBanner` 6 s à l'accueil) ; une fois faite, bascule « Fait » (retap pour défaire). Activité non guidée ou séance sans étape : bascule « Fait » (`DoneToggle`).
-- En-tête de l'accueil : « Aujourd'hui » en petit, date au palier Headline sans soulignement (toujours sur une ligne : au-delà de 17 caractères le mois s'abrège, « Mercredi 30 sept. » ; même règle à la page d'un jour). Plus de bouton « Calendrier » (lot 17a) : l'onglet Suivi le remplace.
+- En-tête de l'accueil : « Aujourd'hui » en petit, date au palier Headline sans soulignement (toujours sur une ligne : au-delà de 17 caractères le mois s'abrège, « Mercredi 30 sept. » ; même règle à la page d'un jour). L'icône ronde Calendrier est de retour dans `DayHead` (lot 21) : elle ouvre `/calendrier`.
 - Navigation du bas (`BottomNav`, lots 17a, 20) : Accueil / Séances / Progrès / Paramètres, sur les seules pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. « Programme » se rejoint depuis la rangée de Progrès.
 - Type `bureau` libellé « Pause », icône `Coffee` ; mobilité = `Rotate3d`, mobilité de chaque jour = `Sunrise` ; séance sans type = point vide.
 
@@ -259,7 +259,7 @@ Votées par l'utilisateur ; le code les applique en 19c à 19f. Là où elles di
 - Séances (lot 20) : bouton rond « Trier » (`OrderMenu` : Programme, Alphabétique, Récentes ; choix retenu, favorites toujours devant ; en « Récentes » la date remplace la durée). Catalogue : bouton rond « Filtrer » (`BodySheet` : Haut, Ventre et dos, Jambes, selon les muscles principaux), inversé quand un filtre est choisi.
 - Cap de la semaine (lot 14e, `WeekCap`) : retiré au lot 20, les tuiles le remplacent. Le compte « tenus sur prévus » reste dans le domaine (`heldWeek`) pour `coach:revue`.
 - Jour passé (lot 15) : même en-tête et même navigation du bas que l'accueil. Séance non notée : couverture et tuile atténuées, « Faite », « Pas faite » et « Autre chose » ; ni « Petits plus » ni « Aussi au programme » non faits. « Ajouter une note » marche aussi sans séance faite. Jour sans séance : carte postale (« Rien de prévu »).
-- Tests (lots 15, 17a ; « repère » dans le code, « test » à l'écran) : le test de la semaine est une rangée sur surface en bas de l'accueil qui ouvre directement la feuille de saisie. Mes tests (`TestsView`, `/suivi/tests`) : « Cette semaine » avec « Noter » en contour, puis les parties en rangées `TestRow` (vignette `ExoThumb`, nom, dernier résultat et date, ou « Pas encore fait », puis une barre d'un segment par niveau, pleins jusqu'au niveau atteint) ; la fiche (`TestView`, `/suivi/tests/:slug`) montre le résultat actuel, les paliers, « Ce que ça change », l'historique (dès deux résultats, une courbe `ReleveCurve` des cinq derniers, trait `--border-strong`, dernier point en `--foreground`, vote du 2026-12-20 ; la liste reste dessous, toucher une ligne la corrige) et un seul bouton plein « Noter » collant. La feuille (`ReleveSheet`, `RepereInput`) : niveaux en lignes (`LevelRow` : numéro, image si elle existe, texte), ou nombre ; « Fait le » ; « Enregistrer » plein, « Annuler » en texte. Un test en pause est montré avec sa raison, jamais proposé. Ni accent, ni retard, ni série.
+- Tests (lots 15, 17a ; « repère » dans le code, « test » à l'écran) : le test de la semaine est une rangée sur surface en bas de l'accueil qui ouvre directement la feuille de saisie. Progrès (lot 21c, `/suivi` ; `/suivi/tests` y redirige) : « Cette semaine » avec « Noter » en contour (`WeekTestRow`), « Tests clés » en tuiles `KeyTestTile` à mini-courbe (`MiniCurve`) et ligne « depuis le départ », puis « Tous les tests » en rangées (vignette `ExoThumb`, nom, dernier résultat et date, ou « Pas encore fait », puis une barre d'un segment par niveau, pleins jusqu'au niveau atteint) ; la fiche (`TestView`, `/suivi/tests/:slug`) montre le résultat actuel, les paliers, « Ce que ça change », l'historique (dès deux résultats, une courbe `ReleveCurve` des cinq derniers, trait `--border-strong`, dernier point en `--foreground`, vote du 2026-12-20 ; la liste reste dessous, toucher une ligne la corrige) et un seul bouton plein « Noter » collant. La feuille (`ReleveSheet`, `RepereInput`) : niveaux en lignes (`LevelRow` : numéro, image si elle existe, texte), ou nombre ; « Fait le » ; « Enregistrer » plein, « Annuler » en texte. Un test en pause est montré avec sa raison, jamais proposé. Ni accent, ni retard, ni série.
 - Fête (lot 15, `CelebrationOverlay`) : plein écran à la fin d'une séance ou à un nouveau palier ; couverture sur papier, taches d'aquarelle semées en confettis jusqu'aux bords de l'écran (`app/domain/confetti.ts` : canons, pluie, gerbe, ruban, éclat, à tour de rôle ; tailles mêlées, jamais symétrique, jamais sur la figure ; un mouvement par composition, `confetti-motion.ts` : arc, chute de papier, vague, éclat qui dépasse puis revient ; les grandes taches flottent ensuite une dizaine de secondes au plus, puis s'arrêtent), « Bravo », une citation avec son auteur un jour sur deux (`celebrateQuote`), les faits seulement pour un palier atteint, « Fermer » à l'encre sur papier. Un tap ferme. Mouvement réduit : l'image est posée d'emblée.
 - Aperçu d'impression (lot 14e) : feuille blanche à l'écran dans les deux thèmes, pour que les postures à l'encre se lisent.
 - Bandeau « Annuler » : `--surface-2`, contour `--border-strong`, collé au-dessus de la navigation du bas, fond opaque.
@@ -357,6 +357,39 @@ tout.
   linéaire.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.
 - Pas de View Transitions (écartées du lot 11).
+
+## Règles de navigation
+
+Un signe garde le même sens partout ; `app/web/signs.test.ts` le vérifie (hors `studio/` et `print/`).
+
+| Signe | Sens |
+| ----- | ---- |
+| **›** à droite d'une rangée ou d'une carte | ouvre une **nouvelle page** |
+| **˅** à droite (devient ˄ ouvert, rotation 180°) | **déplie sur place** |
+| **aucun signe** | ouvre une **feuille en bas** (aperçu, action rapide) |
+| **‹** rond 48 px en haut à gauche | **retour** ; seulement sur les pages sans navigation du bas |
+
+Le geste retour d'Android marche partout, en plus de ‹ (la PWA installée n'a pas de barre de
+navigateur). Pas de flèche → : le › des boutons ronds d'ouverture est un chevron. Les flèches de
+défilement (« Suiv. », semaine ou mois suivant) ne sont pas des pages : elles sont listées dans
+`PAGERS` de la garde.
+
+Aucune page de jour n'a ‹ : on navigue par la bande de la semaine, le Calendrier (rond 48 px à droite
+de la tête) et le retour d'Android. `DayHead` est identique sur l'accueil et sur un autre jour
+(`pnpm captures --sauts --demo` mesure la tête entre `/` et `/jour/<lendemain de la date démo>` : 0 écart).
+
+### En-têtes
+
+- **Pages de premier niveau** (Accueil, Séances, Progrès, Paramètres) : grand titre à gauche, au
+  plus une icône d'action à droite. Accueil : `DayHead` (« Aujourd'hui » + date) + icône Calendrier.
+- **Pages de détail** : barre compacte de 56 px — ‹ à gauche, titre **aligné à gauche juste après ‹**
+  (palier Title, 20 px, une ligne, coupé par « … »), au plus une action à droite (icône 48 px).
+  Titre à gauche et non centré : convention Android (barre d'appli Material), et les titres longs
+  (« Pompes mains sur une chaise ») se coupent mal centrés.
+- **Page d'un jour** : même tête que l'accueil (« Hier » / « Demain » / jour + date, icône Calendrier
+  à droite), **sans ‹** : on passe d'un jour à l'autre par la bande de la semaine, par le Calendrier
+  ou par le retour d'Android. Aucun décalage en passant de l'accueil à un jour.
+- `ViewHeader` porte les deux formes (`root` = grand titre ; sinon barre compacte).
 
 ## Do's and Don'ts
 

@@ -1,0 +1,101 @@
+import { computed, ref } from "vue";
+import { dropEntry, firstFreeDay, moveEntry } from "../../domain/gestures";
+import { modifyChoices, type ModifyChoice } from "../../domain/modify";
+import { useAppStore } from "../stores/app";
+import type { DayState } from "./useDayState";
+
+/**
+ * « Modifier » d'un jour (n'importe lequel) : les choix de la feuille et leur geste, sur l'élément
+ * principal du jour. `onOther` ouvre la page des choix (« Changer »).
+ */
+export function useDayModify(state: DayState, opts: { onOther: () => void }) {
+  const store = useAppStore();
+  const open = ref(false);
+  const busy = ref(false);
+
+  async function once(fn: () => Promise<unknown>): Promise<void> {
+    if (busy.value) return;
+    busy.value = true;
+    try {
+      await fn();
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /**
+   * Élément que la feuille « Modifier » vise (slug de séance ou identifiant d'activité) : le
+   * principal du jour, ou la séance qu'une activité faite remplace et qui n'est pas déjà reportée.
+   */
+  const modifyKey = computed(() => {
+    const c = state.card.value;
+    if (c.state !== "done") return state.mainKey.value;
+    const e = state.cardEntry.value;
+    // Une activité principale remplacée ne se reporte pas : c'est un geste de séance.
+    if (e?.kind !== "activity" || state.mainSlug.value === undefined) return undefined;
+    const date = state.date.value;
+    const moved = store.journal.some(
+      (x) =>
+        x.kind === "imprevu" && x.date === date && x.seance === e.replaces && x.choice === "moved",
+    );
+    return moved ? undefined : e.replaces;
+  });
+
+  const choices = computed<ModifyChoice[]>(() => {
+    const b = store.bundle;
+    const { state: cardState } = state.card.value;
+    if (!b || cardState === "empty" || cardState === "running") return [];
+    const key = modifyKey.value;
+    const to =
+      key !== undefined
+        ? firstFreeDay({
+            bundle: b,
+            date: state.date.value,
+            today: store.today,
+            seance: key,
+            entries: store.journal,
+          })
+        : undefined;
+    return modifyChoices({
+      state: cardState,
+      mode: state.mode.value,
+      today: store.today,
+      target: key !== undefined,
+      ...(to !== undefined && { moveTo: to }),
+      undoable: state.undoable.value,
+    });
+  });
+
+  /** Seul « Changer » reste : pas de feuille, la page des choix directement. */
+  function modify(): void {
+    if (choices.value.length === 1 && choices.value[0]?.id === "change") opts.onOther();
+    else open.value = true;
+  }
+
+  async function pick(choice: ModifyChoice): Promise<void> {
+    const c = state.card.value;
+    const slug = modifyKey.value;
+    switch (choice.id) {
+      case "change":
+        return opts.onOther();
+      case "restore":
+        if (c.state === "dropped" || c.state === "moved")
+          return once(() => store.removeEntry(c.imprevuId));
+        return;
+      case "undeclare": {
+        // « Pas fait » : la note d'abord (gardée au jour), puis l'entrée s'efface.
+        const e = state.cardEntry.value;
+        if (c.state !== "done" || (e?.kind !== "seance" && e?.kind !== "activity")) return;
+        return once(() => store.undoDone(e));
+      }
+      case "drop":
+        if (slug !== undefined) return once(() => store.addEntry(dropEntry(state.ctx(slug))));
+        return;
+      case "move":
+        if (slug !== undefined)
+          return once(() => store.addEntry(moveEntry({ ...state.ctx(slug), to: choice.to })));
+    }
+  }
+
+  return { open, choices, modify, pick };
+}

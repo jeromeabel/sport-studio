@@ -31,6 +31,8 @@ export type RepereForm = {
   decides: string;
   movements: Movement[];
   objectifs: string[];
+  /** Lignes de repère (test chiffré), gardées telles quelles, sans champ d'édition. */
+  lignes: { valeur: number; libelle: string }[];
   /** Révisions de l'ordre des paliers, gardées telles quelles (écrites à la main). */
   renumbers: { id: string; avant: string[] }[];
   depart: boolean;
@@ -65,6 +67,7 @@ export const emptyRepereForm = (kind: RepereKind = "nombre"): RepereForm => ({
   decides: "",
   movements: [],
   objectifs: [],
+  lignes: [],
   renumbers: [],
   depart: false,
   paliers: [""],
@@ -92,6 +95,7 @@ export function repereForm(r: Repere): RepereForm {
     decides: r.decides ?? "",
     movements: [...(r.movements ?? [])],
     objectifs: [...(r.objectifs ?? [])],
+    lignes: r.kind === "palier" ? [] : (r.lignes ?? []).map((l) => ({ ...l })),
     renumbers:
       r.kind === "palier"
         ? (r.renumbers ?? []).map((x) => ({ id: x.id, avant: [...x.avant] }))
@@ -123,6 +127,7 @@ export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   if (f.decides.trim()) out.decides = f.decides.trim();
   if (f.movements.length) out.movements = MOVEMENTS.filter((m) => f.movements.includes(m));
   if (f.objectifs.length) out.objectifs = [...f.objectifs];
+  if (f.lignes.length && isValued(f.kind)) out.lignes = f.lignes.map((l) => ({ ...l }));
   if (f.part) out.part = f.part;
   if (f.question.trim()) out.question = f.question.trim();
   if (f.images.some((i) => i !== null)) out.images = f.images.map((i) => i || null);

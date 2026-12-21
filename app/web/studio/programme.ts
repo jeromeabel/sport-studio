@@ -44,6 +44,8 @@ export type ProgrammeForm = {
   blocks: Block[];
   /** Tests prévus : lus et gardés, pas édités ici (panneau du jour en lecture). */
   tests?: ProgrammeTest[];
+  /** Tests clés : lus et gardés, jamais édités ici. */
+  cles?: string[];
   body: string;
 };
 
@@ -84,6 +86,7 @@ export function programmeFrontmatter(f: ProgrammeForm): ProgrammeFrontmatter {
     rules: f.rules.map((r) => ({ title: r.title, items: [...r.items] })),
     blocks: f.blocks.map(cleanBlock),
     ...(f.tests && { tests: f.tests.map((t) => ({ ...t })) }),
+    ...(f.cles && { cles: [...f.cles] }),
   });
 }
 
@@ -110,6 +113,7 @@ export function programmeForm(p: ProgrammeFrontmatter, body: string): ProgrammeF
     rules: fm.rules,
     blocks: fm.blocks,
     tests: fm.tests ?? [],
+    ...(fm.cles && { cles: fm.cles }),
     body,
   };
 }

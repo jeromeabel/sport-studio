@@ -14,7 +14,6 @@ import { bundleFixture, programmeFixture } from "../../test/fixtures/bundle";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
 import { appDeps, useAppStore } from "../stores/app";
-import { backToWeek } from "../composables/useWeekStrip";
 import HomeView from "./HomeView.vue";
 
 type Days = Partial<Record<"lun" | "mar" | "mer" | "jeu" | "ven" | "sam" | "dim", DayPlan>>;
@@ -174,6 +173,10 @@ describe("HomeView", () => {
     expect(date.classes()).not.toContain("underline");
     expect(date.find("svg").exists()).toBe(false);
     expect(w.find("[data-testid=month]").exists()).toBe(false);
+    expect(head.find("[data-testid=back]").exists()).toBe(false);
+    expect(head.get("[data-testid=to-calendar]").attributes("href")).toBe(
+      "/calendrier?mois=2026-11",
+    );
     expect(w.text()).not.toContain("lundi 23");
   });
 
@@ -831,18 +834,20 @@ describe("HomeView", () => {
   });
 
   describe("bande de la semaine", () => {
-    test("semaine suivante puis l'onglet Accueil : la bande change, pas la page", async () => {
-      const { w, router } = await mountHome({ today: "2026-11-23" });
-      expect(w.get("[data-testid=week-nav]").text()).toContain("23 – 29 nov.");
-      expect(w.get("[data-testid=week-nav]").text()).toContain("Cette semaine");
-      await buttons(w, "Semaine suivante")[0]!.trigger("click");
-      expect(w.get("[data-testid=week-nav]").text()).toContain("30 nov. – 6 déc.");
-      expect(w.get("[data-testid=day-lun]").text()).toContain("30");
-      expect(router.currentRoute.value.name).toBe("home");
-      backToWeek();
-      await flushPromises();
-      expect(w.get("[data-testid=week-nav]").text()).toContain("Cette semaine");
-      expect(w.get("[data-testid=day-lun]").text()).toContain("23");
+    test("bande présente par défaut, sans rangée de dates", async () => {
+      const { w } = await mountHome({ today: "2026-11-23" });
+      expect(w.find("[data-testid=week-strip]").exists()).toBe(true);
+      expect(w.find("[data-testid=week-nav]").exists()).toBe(false);
+    });
+
+    test("« Montrer la semaine » décoché : plus de bande sur l'accueil", async () => {
+      localStorage.setItem("accueil-semaine", "false");
+      try {
+        const { w } = await mountHome({ today: "2026-11-23" });
+        expect(w.find("[data-testid=week-strip]").exists()).toBe(false);
+      } finally {
+        localStorage.removeItem("accueil-semaine");
+      }
     });
 
     test("marques et icônes tirées de la carte de chaque jour", async () => {
