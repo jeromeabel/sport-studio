@@ -163,7 +163,7 @@ function onMain(): void {
 }
 /**
  * À côté du bouton principal, un seul geste : « Modifier ». Seul, il porte son nom.
- * La note a son bouton en haut à droite, ou juste avant lui sur une carte faite (`noteBelow`).
+ * La note a son bouton à part, toujours en haut à droite.
  */
 const canModify = computed(() => {
   const { state } = props.card;
@@ -178,9 +178,8 @@ const showNote = computed(() => {
   if (props.note) return true;
   return props.card.state !== "running" && !isFuture.value;
 });
-/** Faite : la note rejoint « Modifier » en bas à gauche ; ailleurs, en haut à droite. */
-const noteBelow = computed(() => showNote.value && props.card.state === "done");
-const noteOnTop = computed(() => showNote.value && !noteBelow.value);
+/** La note est toujours en haut à droite, au même endroit dans tous les états. */
+const noteOnTop = showNote;
 const noteLabel = computed(() => (props.note ? "Modifier la note" : "Ajouter une note"));
 /** Encre pleine pour les petites lignes : faite, ou posées sur la couverture (le gris s'y perd). */
 const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value));
@@ -254,7 +253,6 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           <component :is="badge" class="size-3.5" />
         </span>
         <p
-          v-if="card.state !== 'stopped'"
           data-testid="card-overline"
           class="text-sm font-semibold"
           :class="badge ? '' : 'text-muted-foreground'"
@@ -269,12 +267,10 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           :class="
             card.state === 'done'
               ? 'sr-only'
-              : badge
-                ? ''
-                : [
-                    'flex h-6 items-center rounded-full border border-border-strong px-2 text-shadow-none',
-                    cover ? 'bg-plate' : '',
-                  ]
+              : [
+                  'flex h-6 items-center rounded-full border border-border-strong px-2 text-shadow-none',
+                  cover ? 'bg-plate' : '',
+                ]
           "
         >
           {{ status.label }}
@@ -313,14 +309,36 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           >
             {{ title }}
           </p>
-          <p
-            v-if="minutes !== undefined"
-            data-testid="card-minutes"
-            class="mt-0.5 text-sm"
-            :class="fullInk ? '' : 'text-muted-foreground'"
-          >
-            {{ minutes }} min
-          </p>
+          <!-- Séance arrêtée : les tirets sur la ligne de la durée, la carte garde sa hauteur. -->
+          <div v-if="minutes !== undefined || dashes.length" class="mt-0.5 flex items-center gap-3">
+            <p
+              v-if="minutes !== undefined"
+              data-testid="card-minutes"
+              class="text-sm"
+              :class="fullInk ? '' : 'text-muted-foreground'"
+            >
+              {{ minutes }} min
+            </p>
+            <div
+              v-if="dashes.length"
+              data-testid="card-dashes"
+              class="flex w-30 gap-1"
+              aria-hidden="true"
+            >
+              <span
+                v-for="(d, i) in dashes"
+                :key="i"
+                :data-fill="d"
+                class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/20"
+              >
+                <span
+                  v-if="d !== 'empty'"
+                  class="block h-full rounded-l-full bg-foreground"
+                  :class="d === 'half' ? 'w-1/2' : 'w-full'"
+                />
+              </span>
+            </div>
+          </div>
           <p
             v-if="summary"
             data-testid="card-summary"
@@ -329,25 +347,6 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           >
             {{ summary }}
           </p>
-          <div
-            v-if="dashes.length"
-            data-testid="card-dashes"
-            class="mt-2.5 flex max-w-30 gap-1"
-            aria-hidden="true"
-          >
-            <span
-              v-for="(d, i) in dashes"
-              :key="i"
-              :data-fill="d"
-              class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/20"
-            >
-              <span
-                v-if="d !== 'empty'"
-                class="block h-full rounded-l-full bg-foreground"
-                :class="d === 'half' ? 'w-1/2' : 'w-full'"
-              />
-            </span>
-          </div>
           <!-- Ce qui était prévu : gris et barré, sous ce qui a pris sa place. -->
           <p
             v-if="replaced"
@@ -360,28 +359,10 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
       </div>
 
       <div
-        v-if="main || canModify || noteBelow"
-        class="pointer-events-none relative z-10 mt-auto flex items-center gap-2 *:pointer-events-auto"
+        data-testid="card-actions"
+        class="pointer-events-none relative z-10 mt-auto flex min-h-12 items-center gap-2 *:pointer-events-auto"
       >
-        <Button
-          v-if="noteBelow"
-          type="button"
-          variant="ghost"
-          size="icon"
-          data-testid="card-note"
-          class="relative size-12 rounded-full"
-          :class="cover ? 'bg-white' : 'bg-surface-2'"
-          @click="emit('note')"
-        >
-          <NotebookPen class="size-5" aria-hidden="true" />
-          <span
-            v-if="note"
-            data-testid="card-note-dot"
-            class="absolute top-2 right-2 size-2.5 rounded-full bg-foreground"
-            aria-hidden="true"
-          />
-          <span class="sr-only">{{ noteLabel }}</span>
-        </Button>
+        <!-- Rangée toujours réservée, même vide (faite sans autre choix) : la carte garde sa hauteur. -->
         <Button
           v-if="main?.iconOnly"
           type="button"
@@ -409,7 +390,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         </Button>
         <!-- Sans bouton plein : le geste porte son nom, à la même place. -->
         <Button
-          v-else-if="!noteBelow"
+          v-else-if="canModify"
           type="button"
           variant="outline"
           size="xl"
@@ -421,17 +402,11 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
           Modifier
         </Button>
         <button
-          v-if="(main || noteBelow) && canModify"
+          v-if="main && canModify"
           type="button"
           data-testid="card-modify"
-          class="flex size-12 shrink-0 items-center justify-center rounded-full"
-          :class="
-            noteBelow
-              ? cover
-                ? 'bg-white'
-                : 'bg-surface-2'
-              : ['border border-border-strong', cover ? 'bg-plate' : 'bg-surface-2']
-          "
+          class="flex size-12 shrink-0 items-center justify-center rounded-full border border-border-strong"
+          :class="cover ? 'bg-plate' : 'bg-surface-2'"
           @click="emit('modify')"
         >
           <Pencil class="size-5" aria-hidden="true" />

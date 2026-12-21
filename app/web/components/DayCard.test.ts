@@ -232,7 +232,7 @@ describe("DayCard", () => {
     expect(full(w)).toHaveLength(0);
   });
 
-  test("faite : plaque papier, coche inversée avant le surtitre, confettis au bord, note en bas", () => {
+  test("faite : plaque papier, coche inversée avant le surtitre, confettis au bord, note en haut à droite", () => {
     const w = show(CARDS[4]!);
     expect(w.classes()).toContain("plate");
     expect(w.get('[data-testid="card-badge"]').classes()).toEqual(
@@ -246,9 +246,9 @@ describe("DayCard", () => {
       expect(show(c).find('[data-testid="card-confetti"]').exists()).toBe(false);
     expect(w.find('[data-testid="card-minutes"]').text()).toBe("30 min");
     expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
-    const note = w.get('[data-testid="card-note"]');
-    expect(note.classes()).toContain("bg-white");
-    expect(note.element.parentElement).not.toBe(w.element);
+    expect(w.get('[data-testid="card-note"]').classes()).toEqual(
+      expect.arrayContaining(["absolute", "top-2"]),
+    );
     expect(full(w)).toHaveLength(0);
   });
 
@@ -259,7 +259,9 @@ describe("DayCard", () => {
     expect(w.find('[data-testid="card-summary"]').text()).toBe("Exercice 5 sur 6");
     expect(status(w)).toEqual(["Arrêtée", "open"]);
     expect(w.find('[data-testid="card-badge"]').exists()).toBe(true);
-    expect(w.find('[data-testid="card-overline"]').exists()).toBe(false);
+    // Même squelette que les autres états : surtitre et étiquette gardés.
+    expect(w.get('[data-testid="card-overline"]').text()).toBe("Séance du jour");
+    expect(w.get('[data-testid="card-status"]').classes()).not.toContain("sr-only");
   });
 
   test("arrêtée : un trait par exercice, celui de la reprise à moitié", () => {
@@ -414,9 +416,9 @@ describe("DayCard", () => {
     declared: false,
   };
 
-  test("faite avec un choix restant : note puis « Modifier », côte à côte en bas", async () => {
+  test("faite avec un choix restant : « Modifier » en bas, note en haut à droite", async () => {
     const w = show({ ...done, declared: true } as Card, "past", { modifiable: true });
-    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note", "Modifier"]);
+    expect(labels(w)).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
     await w.get('[data-testid="card-modify"]').trigger("click");
     expect(w.emitted("modify")).toHaveLength(1);
   });
