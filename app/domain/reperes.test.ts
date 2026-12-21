@@ -92,9 +92,9 @@ describe("relevé", () => {
   });
 
   test("saisie : virgule ou point, rien d'autre", () => {
-    expect([" 74,2 ", "74.2", "", "abc", "-3"].map(parseValue)).toEqual([
-      74.2,
-      74.2,
+    expect([" 60,2 ", "60.2", "", "abc", "-3"].map(parseValue)).toEqual([
+      60.2,
+      60.2,
       null,
       null,
       null,

@@ -295,7 +295,7 @@ function reachedCount(r: Repere, all: readonly ReleveEntry[]): number {
   if (r.kind === "palier")
     return Math.min(r.paliers.length, Math.max(...releves.map((e) => e.value)));
   const first = releves[0]!.value;
-  // Dixièmes entiers : 74,2 − 73,7 doit valoir 0,5.
+  // Dixièmes entiers : 60,2 − 59,7 doit valoir 0,5.
   const gains = releves.map((e) =>
     Math.round((r.kind === "poids" ? first - e.value : e.value) * 10),
   );
@@ -471,7 +471,7 @@ export function newPalier(
   return after > before ? palierText(repere, after - 1) : null;
 }
 
-/** Saisie « 74,2 » ou « 74.2 » ; `null` si ce n'est pas un nombre utilisable. */
+/** Saisie « 60,2 » ou « 60.2 » ; `null` si ce n'est pas un nombre utilisable. */
 export function parseValue(text: string): number | null {
   const t = text.trim().replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(t)) return null;
