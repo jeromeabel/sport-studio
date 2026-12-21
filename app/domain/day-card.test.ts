@@ -347,10 +347,11 @@ describe("dayCard", () => {
     expect(label(card([activityEntry({ replaces: "renfo" })]))).toBe("Fait");
     expect(cardStatus(card([seanceEntry({ status: "stopped" })]), "today")).toEqual({
       label: "Arrêtée",
-      tone: "open",
+      tone: "stopped",
     });
     expect(label(card([imprevu({ choice: "dropped" })]), "past")).toBe("Pas faite");
     expect(label(card([imprevu({ choice: "moved", to: MAR })]))).toBe("À mardi");
+    expect(cardStatus(card([imprevu({ choice: "moved", to: MAR })]), "today")?.tone).toBe("open");
   });
 
   describe("arrêtée, puis un autre choix", () => {

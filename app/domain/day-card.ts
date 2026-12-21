@@ -296,10 +296,16 @@ export const DROP_LABEL: Record<DayMode, string> = {
  * État du jour, à droite du surtitre de la carte : toujours à la même place, en toutes lettres.
  * Rien pour une séance encore à faire (aujourd'hui ou à venir).
  */
+/**
+ * Ton de la pastille d'état de la carte du jour : faite, arrêtée et en cours ont chacune leur
+ * couleur de statut (en contour) ; `open` (pas notée, retirée, décalée) reste neutre.
+ */
+export type StatusTone = "done" | "stopped" | "running" | "open";
+
 export function cardStatus(
   card: DayCard,
   mode: DayMode,
-): { label: string; tone: "done" | "open" } | null {
+): { label: string; tone: StatusTone } | null {
   switch (card.state) {
     case "empty":
       return null;
@@ -307,11 +313,11 @@ export function cardStatus(
       // Jour passé sans nouvelle : ni faite ni « pas faite », on ne sait pas.
       return mode === "past" ? { label: "Pas notée", tone: "open" } : null;
     case "running":
-      return { label: "En cours", tone: "open" };
+      return { label: "En cours", tone: "running" };
     case "done":
       return { label: card.subject.kind === "activity" ? "Fait" : "Faite", tone: "done" };
     case "stopped":
-      return { label: "Arrêtée", tone: "open" };
+      return { label: "Arrêtée", tone: "stopped" };
     case "dropped":
       return { label: DROP_LABEL[mode], tone: "open" };
     case "moved":

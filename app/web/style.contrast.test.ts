@@ -236,6 +236,14 @@ describe("plaque papier (couvertures)", () => {
   it("encre ≥ 7:1 sur la plaque éteinte (prévue, pas faite)", () => {
     expect(ratio(t["--plate-foreground"]!, t["--plate-dim"]!)).toBeGreaterThanOrEqual(7);
   });
+  it("carte du jour pas faite : encre ≥ 4,5:1 sur le papier à 60 %, dans les deux modes", () => {
+    for (const m of [t, resolve("light")])
+      expect(ratio(m["--plate-foreground"]!, m["--card-off"]!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("pastille de statut sur la plaque ≥ 4,5:1", () => {
+    for (const k of ["--plate-status-success", "--plate-status-warning", "--plate-status-info"])
+      expect(ratio(t[k]!, t["--plate"]!), k).toBeGreaterThanOrEqual(4.5);
+  });
   it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
     expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
     expect(ratio(t["--plate-ring"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);

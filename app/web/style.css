@@ -5,7 +5,7 @@
  * si `data-mode="light"`, ou si le système est clair et que `data-mode` n'est pas « dark ».
  * « Fait » = inversion (fond `--foreground`, texte `--background`), jamais de vert de réussite ni de
  * rouge d'échec (sauf `--status-*` : erreur rouge, avertissement orange, réussite vert, information
- * bleu, statuts de système seulement, jamais sur « fait » ni sur un jour) ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
+ * bleu, statuts de système seulement, jamais sur « fait » ni sur un jour, sauf la pilule d'état de la carte du jour, en contour) ; `--destructive` ne sert qu'aux erreurs de saisie du studio et aux suppressions.
  * `--border` est décoratif ; tout contour de contrôle prend `--border-strong`.
  * `--state-work/rest/prep` : fond du lecteur, lus par `PlayerView` selon l'état.
  * Une seule famille : Atkinson Hyperlegible Next (variable, latin, auto-hébergée).
@@ -66,6 +66,16 @@
   /* Plaque papier (lot 14) : les couvertures au lavis sont à l'encre, toujours sur papier, en
      sombre comme en clair. Ces jetons ne changent pas avec le mode. */
   --plate: oklch(0.96 0.005 95); /* #f3f2ee */
+  --plate-paper: oklch(
+    0.96 0.005 95
+  ); /* = plate, jamais redéfini (boutons sur une plaque éteinte) */
+  /* Carte du jour pas faite (passée, retirée, décalée) : papier à 60 % sur le fond sombre, les
+     boutons restent sur papier plein. En clair, le mélange ne se verrait pas : papier éteint. */
+  --card-off: oklch(0.644 0.006 85); /* = 60 % plate + 40 % background */
+  /* Statuts posés sur le papier (pastille de la carte du jour) : les valeurs du thème clair. */
+  --plate-status-success: oklch(0.42 0.1 150);
+  --plate-status-warning: oklch(0.47 0.11 75);
+  --plate-status-info: oklch(0.45 0.12 250);
   --plate-dim: oklch(0.74 0.012 75); /* #b0aaa2 : papier éteint, séance pas faite */
   --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
   --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
@@ -105,6 +115,7 @@
     --status-warning: oklch(0.47 0.11 75);
     --status-success: oklch(0.42 0.1 150);
     --status-info: oklch(0.45 0.12 250);
+    --card-off: oklch(0.74 0.012 75); /* = plate-dim */
     --joint: oklch(0.45 0.12 250); /* articulations, pas l'accent des muscles */
     --state-work: oklch(0.975 0.006 80); /* = background */
     --state-rest: oklch(0.906 0.145 120); /* #d4ee7a : écran de repos citron, deux thèmes */
@@ -140,6 +151,7 @@
   --status-warning: oklch(0.47 0.11 75);
   --status-success: oklch(0.42 0.1 150);
   --status-info: oklch(0.45 0.12 250);
+  --card-off: oklch(0.74 0.012 75); /* = plate-dim */
   --joint: oklch(0.45 0.12 250); /* articulations, pas l'accent des muscles */
   --state-work: oklch(0.975 0.006 80); /* = background */
   --state-rest: oklch(0.906 0.145 120); /* #d4ee7a : écran de repos citron, deux thèmes */
@@ -193,6 +205,7 @@
   --color-status-error: var(--status-error);
   --color-status-warning: var(--status-warning);
   --color-status-success: var(--status-success);
+  --color-plate-paper: var(--plate-paper);
   --color-status-info: var(--status-info);
   --color-joint: var(--joint);
   --color-timer-ring: var(--timer-ring);
@@ -261,15 +274,18 @@ body {
   --accent-foreground: var(--plate-action-foreground);
   --primary: var(--plate-action);
   --primary-foreground: var(--plate-action-foreground);
+  --status-success: var(--plate-status-success);
+  --status-warning: var(--plate-status-warning);
+  --status-info: var(--plate-status-info);
   background: var(--plate);
   color: var(--plate-foreground);
 }
 /*
  * Jour passé resté au programme, séance retirée ou décalée (lot 15) : le papier s'éteint, il se fond
- * dans la page au lieu de s'y détacher. Toujours assez clair pour que l'encre y garde son contraste.
+ * dans la page au lieu de s'y détacher. Les boutons gardent le papier plein (`bg-plate-paper`).
  */
 .plate-off {
-  --plate: var(--plate-dim);
+  --plate: var(--card-off);
   --muted-foreground: var(--plate-foreground);
   --border-strong: var(--plate-foreground);
 }

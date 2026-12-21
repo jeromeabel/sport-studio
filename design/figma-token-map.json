@@ -256,7 +256,12 @@
   "ignore": {
     "code": {
       "--duration-state": "mouvement, pas de variable Figma",
-      "--ease-state": "mouvement, pas de variable Figma"
+      "--ease-state": "mouvement, pas de variable Figma",
+      "--plate-paper": "carte du jour (2026-12-21) : pas encore en variable Figma",
+      "--card-off": "carte du jour (2026-12-21) : pas encore en variable Figma",
+      "--plate-status-success": "carte du jour (2026-12-21) : pas encore en variable Figma",
+      "--plate-status-warning": "carte du jour (2026-12-21) : pas encore en variable Figma",
+      "--plate-status-info": "carte du jour (2026-12-21) : pas encore en variable Figma"
     },
     "figma": {
       "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code",

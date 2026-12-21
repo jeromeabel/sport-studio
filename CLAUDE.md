@@ -232,6 +232,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   plus, ligne « durée » ; séance avec étapes : ▶ → sa fiche, puis « Fait » une fois faite, retap pour
   défaire ; activité ou séance sans étape : bascule « Fait »), pause en rangée (`PauseLine`, titre de
   la séance `quick`, « durée · compte », ▶ → sa fiche avec « Fait »).
+- **Carte du jour (2026-12-21) l'emporte sur les lignes Accueil, lot 20 et lot 21 pour la carte** : état en pilule à côté du surtitre (icône + mot ; Faite / Arrêtée / En cours en contour de couleur de statut, seule exception aux `--status-*` hors messages ; les autres neutres ; prévue sans pilule) ; carte pas faite = papier à 60 % (`--card-off`), boutons sur papier plein ; en bas une seule rangée : pilule de 40 px (« Ouvrir », « Reprendre », « Fait », « Remettre »), crayon rond, carnet rond (la note n'est plus en haut à droite). Détail : `DESIGN.md` § Cartes et jours.
 - **Lot 21 l'emporte sur le lot 20 et les lignes Suivi / Programme / calendrier ci-dessus** (voir Progrès, Calendrier, Navigation) ; l'accueil porte l'icône ronde Calendrier en tête.
 - **Lot 20, l'emporte sur les lignes ci-dessus** : la carte du jour s'ouvre par une flèche (pas de
   bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
