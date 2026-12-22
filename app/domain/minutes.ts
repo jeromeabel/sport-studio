@@ -1,3 +1,4 @@
+import { RESUME_SECONDS } from "./player.ts";
 import type { Range, SeanceFrontmatter, Step } from "./schema.ts";
 
 /** Secondes par répétition, changement d'étape, et forfait d'une étape sans dose. */
@@ -40,5 +41,8 @@ function stepSeconds(step: Pick<Step, "dose">): number {
         : d.duration !== undefined
           ? bas(d.duration)
           : NO_DOSE_SEC;
-  return sets * sides * effort + (sets - 1) * (d.rest ?? 0);
+  // Un tenu repris après un repos laisse le temps de se replacer (comme `buildSegments`).
+  const timed = d.reps === undefined && (d.hold !== undefined || d.duration !== undefined);
+  const resume = timed && d.rest !== undefined ? RESUME_SECONDS : 0;
+  return sets * sides * effort + (sets - 1) * ((d.rest ?? 0) + resume);
 }

@@ -194,7 +194,7 @@ describe("PlayerView : disposition", () => {
     checkLayout();
   });
 
-  test("repos : « +15 s » ajoute 15 s ; plus de « −15 s », « Passer » finit le repos", async () => {
+  test("repos : « +15 s » ajoute 15 s, « −15 s » en retire, « Passer » finit le repos", async () => {
     await mountPlayer();
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
@@ -206,10 +206,14 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=timer]").text()).toBe("45");
     await advance(35 * SEC);
     expect(w.get("[data-testid=timer]").text()).toBe("10");
-    expect(byLabel("−15 s")).toBeUndefined();
+    await byLabel("+15 s").trigger("click");
+    await byLabel("−15 s").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=timer]").text()).toBe("10");
     await primary().trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).not.toBe("Repos");
+    expect(w.get("[data-testid=label]").text()).toBe("PRÊT");
+    expect(w.get("[data-testid=timer]").text()).toBe("10"); // le temps de se replacer
     expect(primary().text()).toBe("Pause");
   });
 
@@ -267,7 +271,7 @@ describe("PlayerView : disposition", () => {
     expect(primary().classes()).toContain("size-[72px]");
   });
 
-  test("rangée d'actions : « Préc. » · rond · « Suiv. », sans légende ; au repos « +15 s » et « Passer »", async () => {
+  test("rangée d'actions : « Préc. » · rond · « Suiv. », sans légende ; au repos « −15 s », « +15 s » et « Passer »", async () => {
     await mountPlayer();
     const labels = () => w.findAll("[data-testid=actions] button").map((b) => b.text());
     expect(labels()).toEqual(["Préc.", "Démarrer", "Suiv."]);
@@ -280,7 +284,7 @@ describe("PlayerView : disposition", () => {
     await advance(5 * SEC);
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("Repos");
-    expect(labels()).toEqual(["+15 s", "Passer"]);
+    expect(labels()).toEqual(["−15 s", "+15 s", "Passer"]);
     checkLayout();
     await primary().trigger("click"); // Fin du repos : série 2
     await primary().trigger("click"); // Pause
@@ -294,8 +298,8 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
     await advance(20 * SEC); // série 1 tenue : repos
-    await primary().trigger("click"); // Fin du repos : série 2
-    await flushPromises();
+    await primary().trigger("click"); // Fin du repos : mise en place
+    await advance(10 * SEC); // série 2
     expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
     await menuButton().trigger("click");
     await flushPromises();
@@ -605,7 +609,11 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=start-clock]").text()).toBe("20");
     expect(w.get("[data-testid=start-clock]").classes()).toContain("opacity-40");
     expect(w.find("[role=timer]").exists()).toBe(false);
-    expect(w.get("[data-testid=name]").classes()).toContain("truncate");
+    // Un nom long passe sur deux lignes, à une place toujours gardée : rien ne bouge.
+    expect(w.get("[data-testid=name]").classes()).not.toContain("truncate");
+    expect(w.get("[data-testid=name]").classes()).toEqual(
+      expect.arrayContaining(["line-clamp-2", "h-15"]),
+    );
     await primary().trigger("click");
     expect(w.find("[data-testid=start-clock]").exists()).toBe(false);
     await advance(5 * SEC);

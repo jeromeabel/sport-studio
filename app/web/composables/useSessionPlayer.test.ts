@@ -227,7 +227,7 @@ describe("useSessionPlayer", () => {
     const a = player();
     await a.start(startArgs(planOf({ sets: 2, hold: 30, rest: 30 }, { reps: 10 })));
     await a.send({ type: "primary" });
-    clock = 75 * SEC; // prep 5, tenu 30, repos 30 → série 2 à 65 s, 20 s restantes
+    clock = 85 * SEC; // prep 5, tenu 30, repos 30, prep 10 → série 2 à 75 s, 20 s restantes
     reload();
     const b = player();
     expect(await b.resume()).toBe(true);

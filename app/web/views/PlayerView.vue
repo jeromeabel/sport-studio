@@ -900,11 +900,20 @@ onMounted(async () => {
             <span>Passer à la moindre douleur</span>
           </p>
         </div>
-        <div class="grid shrink-0 grid-cols-2 gap-3" data-testid="actions">
+        <div class="grid shrink-0 grid-cols-[1fr_1fr_1.4fr] gap-2" data-testid="actions">
           <Button
             variant="outline"
             size="xl"
-            class="min-h-16 bg-transparent text-lg tabular-nums hover:bg-transparent"
+            class="min-h-16 bg-transparent px-2 text-lg tabular-nums hover:bg-transparent"
+            :disabled="paused"
+            @click="player.send({ type: 'restDelta', seconds: -15 })"
+          >
+            −15 s
+          </Button>
+          <Button
+            variant="outline"
+            size="xl"
+            class="min-h-16 bg-transparent px-2 text-lg tabular-nums hover:bg-transparent"
             :disabled="paused"
             @click="player.send({ type: 'restDelta', seconds: 15 })"
           >
@@ -993,7 +1002,7 @@ onMounted(async () => {
           <!-- Le nom, collé à son image ; la dose est dans les infos (ⓘ), l'état en cours dans le panneau. -->
           <div class="flex shrink-0 flex-col items-center gap-1 text-center" data-stable="info">
             <h1
-              class="w-full truncate text-2xl leading-tight font-bold"
+              class="line-clamp-2 h-15 w-full text-2xl leading-tight font-bold text-balance"
               data-stable="nom"
               data-testid="name"
             >

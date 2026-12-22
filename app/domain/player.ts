@@ -22,6 +22,8 @@ import {
 
 /** Temps de mise en place avant un tenu, et entre deux tenus sans repos. */
 export const PREP_SECONDS = 5;
+/** Après un repos entre deux tenus : le temps de se relever et de se replacer. */
+export const RESUME_SECONDS = 10;
 /** Temps pour changer de côté. */
 export const SWITCH_SECONDS = 5;
 
@@ -79,11 +81,9 @@ export function buildSegments(dose: Dose | undefined): Segment[] {
       out.push(withSide({ kind: "work", mode: "timer", seconds, set, sets } as const, side));
     });
     if (set < sets) {
-      out.push(
-        dose.rest !== undefined
-          ? { kind: "rest", seconds: dose.rest }
-          : { kind: "prep", seconds: PREP_SECONDS },
-      );
+      if (dose.rest !== undefined) {
+        out.push({ kind: "rest", seconds: dose.rest }, { kind: "prep", seconds: RESUME_SECONDS });
+      } else out.push({ kind: "prep", seconds: PREP_SECONDS });
     }
   }
   return out;

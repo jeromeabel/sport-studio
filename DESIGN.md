@@ -332,7 +332,7 @@ Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes
   exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé » ; un exercice fini
   le reste quand on y revient, « Refaire » seul l'efface.
 - **Repos** (`.player-rest`) : tout l'écran citron, sans image ni barre ; « Repos », chiffre géant,
-  « Ensuite » et la suite en texte ; « +15 s » et « Passer » (le repos). Menu en haut à droite.
+  « Ensuite » et la suite en texte ; « −15 s », « +15 s » et « Passer » (le repos). Menu en haut à droite.
 - **Prudence** : bandeau en haut du panneau (une ligne au repos), toujours visible, jamais rogné.
   Bandeau « Passé » en surimpression, il ne pousse rien.
 - **Bilan** (`BilanStep`) : même gabarit, plaque 18dvh (une icône : la place va à la réponse, qui tient à 360×640), zone de réponse à hauteur fixe, chrono dans la zone chiffre.

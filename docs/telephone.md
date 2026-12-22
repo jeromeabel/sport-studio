@@ -159,7 +159,7 @@ les règles seulement. Lecture seule : « Se modifie à l'ordinateur. »
    la fin d'un segment. Un avertissement de prudence (`caution`) reste toujours visible.
 3. **Passer** : « Suiv. › », sans raison. L'exercice est noté « passé », sauf s'il était déjà
    fini : revenir dessus ne l'efface pas.
-4. **Repos** : tout l'écran change de couleur ; le temps, la suite, « +15 s » et « Passer ».
+4. **Repos** : tout l'écran change de couleur ; le temps, la suite, « −15 s », « +15 s » et « Passer ».
 5. **Menu •••** : un champ de note pour l'exercice en cours, « Refaire l'exercice », « Toute la
    séance », « Arrêter la séance » (ce qui est fait est gardé), « Ajouter un tour » dans une séance en tours
    (le journal garde le nombre prévu et le nombre fait), et « Ajuster la dose » si le réglage

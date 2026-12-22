@@ -59,6 +59,7 @@ describe("buildSegments", () => {
       "switch",
       "work",
       "rest",
+      "prep",
       "work",
       "switch",
       "work",
@@ -75,6 +76,15 @@ describe("buildSegments", () => {
     expect(segs[3]).toEqual({ kind: "switch", seconds: SWITCH_SECONDS });
     expect(segs[4]).toMatchObject({ side: "D", set: 1 });
     expect(segs[5]).toEqual({ kind: "rest", seconds: 30 });
+  });
+
+  test("tenu avec repos : 10 s pour se replacer entre le repos et le tenu", () => {
+    const segs = buildSegments({ sets: 2, hold: 20, rest: 45 });
+    expect(segs.slice(3)).toEqual([
+      { kind: "rest", seconds: 45 },
+      { kind: "prep", seconds: 10 },
+      { kind: "work", mode: "timer", seconds: 20, set: 2, sets: 2 },
+    ]);
   });
 
   test("tenu sans repos : prep entre deux séries", () => {
@@ -282,7 +292,7 @@ describe("lecteur", () => {
 
   test("tick après une longue absence rattrape les segments minutés (tenu + repos)", () => {
     const plan = planOf({ sets: 2, hold: 30, rest: 30 });
-    const now = (5 + 30 + 30 + 10) * SEC;
+    const now = (5 + 30 + 30 + 10 + 10) * SEC; // prep, tenu, repos, prep, 10 s de tenu
     let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 }); // Démarrer
     s = reducePlayer(plan, s, { type: "tick", now });
     expect(plan[0]!.segments[s.segmentIndex]!.kind).toBe("work");
