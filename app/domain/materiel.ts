@@ -7,7 +7,7 @@ import type { Studio } from "./studio.ts";
 export const MATERIEL_PATH = "data/profil/materiel.md";
 
 const Item = z.enum([...EQUIPMENT, ...NEEDS]);
-type Item = z.infer<typeof Item>;
+export type Item = z.infer<typeof Item>;
 
 /** Matériel de l'utilisateur ; `dehors` : slugs des séances faites dehors. */
 export const Materiel = z
