@@ -12,6 +12,7 @@ const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   aide: [],
   joints: [],
   equipment: ["matelas"],
+  needs: [],
   place: "",
   dose: { sets: 3, hold: 30 },
   doseNote: "",
@@ -64,6 +65,12 @@ describe("exerciseChanges", () => {
     expect(
       exerciseChanges(form(), form({ zones: ["abdominaux", "dos", ""], equipment: [] })),
     ).toEqual(["Zones : abdominaux → abdominaux, dos", "Matériel : matelas → aucun"]);
+  });
+
+  test("besoins (porte, barre) : avant / après", () => {
+    expect(exerciseChanges(form(), form({ needs: ["porte"] }))).toEqual([
+      "Il faut : aucun → porte",
+    ]);
   });
 
   test("geste, muscles, articulations : libellés avant / après", () => {

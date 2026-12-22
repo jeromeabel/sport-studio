@@ -1,5 +1,5 @@
 import type { Bundle } from "./bundle.ts";
-import { EQUIPMENT, type Activity, type Equipment, type Place } from "./schema.ts";
+import { EQUIPMENT, type Activity, type Equipment, type Need, type Place } from "./schema.ts";
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   elastique: "élastique",
@@ -9,6 +9,12 @@ export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   marche: "marche d'escalier",
   "corde-a-sauter": "corde à sauter",
   chaussures: "chaussures de jogging",
+};
+
+export const NEED_LABELS: Record<Need, string> = {
+  porte: "porte",
+  barre: "barre de traction",
+  montant: "montant ou poteau",
 };
 
 /** Libellé français d'une activité libre. */

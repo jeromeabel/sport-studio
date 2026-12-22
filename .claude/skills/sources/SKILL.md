@@ -82,7 +82,7 @@ pnpm source:add <url|fichier|dossier> [--titre "…"] [--groupe]
    - 4 à 7 consignes **réécrites** avec ses mots, jamais recopiées de la source, avec les neuf mots
      du skill `catalogue` (Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle). Ce que
      la source ne dit ni ne montre : le signaler, ne pas l'inventer.
-   - `type` parmi les 7 types, `zones[]` libres, `equipment[]` seulement dans `EQUIPMENT`.
+   - `type` parmi les 7 types, `zones[]` libres, `equipment[]` seulement dans `EQUIPMENT` ; une porte, une barre ou un montant se dit dans la fiche (champ `needs` de la note).
      Matériel absent de la liste : le noter dans la fiche, ne pas l'inventer en valeur.
    - Image : chemin de la ou des images de la source qui montrent la posture ; aucune → le dire.
    - **Savoir repéré** reste dans la fiche, avec horodatage ou page. Il n'est **jamais promu**

@@ -1,5 +1,5 @@
 import { JOINT_LABELS, MOVEMENT_LABELS, MUSCLE_LABELS } from "../../domain/body";
-import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../domain/kit";
+import { EQUIPMENT_LABELS, NEED_LABELS, PLACE_LABELS } from "../../domain/kit";
 import {
   EXERCISE_TYPES,
   JOINTS,
@@ -10,6 +10,7 @@ import {
   type Joint,
   type Movement,
   type Muscle,
+  type Need,
   type Place,
 } from "../../domain/schema";
 import { exercisePath, TYPE_LABELS } from "./catalogue";
@@ -31,6 +32,7 @@ export type ExerciseForm = {
   aide: Muscle[];
   joints: Joint[];
   equipment: Equipment[];
+  needs: Need[];
   place: Place | "";
   dose: Dose | undefined;
   doseNote: string;
@@ -108,6 +110,8 @@ export function exerciseChanges(before: ExerciseForm, after: ExerciseForm): stri
   pair("Muscles en aide", muscles(was.muscles?.aide), muscles(now.muscles?.aide));
   pair("Articulations", joints(was.joints), joints(now.joints));
   pair("Matériel", kit(before.equipment), kit(after.equipment));
+  const needs = (xs: Need[]) => names(xs.map((n) => NEED_LABELS[n]));
+  pair("Il faut", needs(before.needs), needs(after.needs));
   out.push(...doseChanges("Dose", before.dose, after.dose));
   if (before.doseNote.trim() !== after.doseNote.trim()) out.push("note de dose modifiée");
   out.push(

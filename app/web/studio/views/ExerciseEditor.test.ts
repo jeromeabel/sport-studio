@@ -218,6 +218,20 @@ describe("ExerciseEditor : geste, muscles, articulations", () => {
     for (const key of ["movement", "muscles", "joints"]) expect(data).not.toHaveProperty(key);
   });
 
+  test("« Il faut » : gardé quand on change autre chose, modifiable, absent si vide", async () => {
+    const s = structuredClone(state);
+    s.studio.exercises[0]!.needs = ["porte"];
+    const { w } = await mountEditor("planche", s);
+    expect(w.text()).toContain("Aucune modification");
+    await w.get("[data-field=name]").setValue("Planche haute");
+    expect((await saved(w)).data).toMatchObject({ needs: ["porte"] });
+    const other = (await mountEditor("planche")).w;
+    await box(other, "needs", "barre").setValue(true);
+    expect((await saved(other)).data).toMatchObject({ needs: ["barre"] });
+    await box(other, "needs", "barre").setValue(false);
+    expect((await saved(other)).data).not.toHaveProperty("needs");
+  });
+
   test("saisie des trois choix", async () => {
     const { w } = await mountEditor("planche");
     await w.get("[data-field=movement]").setValue("tronc-face");

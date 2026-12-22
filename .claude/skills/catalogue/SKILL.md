@@ -24,7 +24,7 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
 ## Mode nouveau (« ajoute un exercice … »)
 
 1. Proposer **en une fois** : slug (`a-z`, `0-9`, `-`), `name`, `type`, `zones[]`, `movement` (renfo
-   seulement), `muscles`, `joints[]` (voir « Geste, muscles, articulations »), `equipment[]`, `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 4 à 7
+   seulement), `muscles`, `joints[]` (voir « Geste, muscles, articulations »), `equipment[]`, `needs[]?` (porte, barre, montant : tout ce que le geste exige du lieu, toujours déclaré), `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 4 à 7
    consignes (voir « Décrire un exercice : les neuf mots »), `gaps[]` pour un étirement ou une posture tenue (2 à 4 écarts de forme
    visibles, en deux ou trois mots : « Dos rond » ; ce qu'on voit, jamais une sensation ni une
    douleur ; pas plus qu'utile), et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.

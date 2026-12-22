@@ -4,6 +4,7 @@ import { conseilWarnings } from "../domain/conseil.ts";
 import { departDone } from "../domain/depart.ts";
 import { isLive } from "../domain/journal.ts";
 import { noteToEntry } from "../domain/journal-note.ts";
+import { materielIssues, seanceMaterielIssues } from "../domain/materiel.ts";
 import { crossCheckProgrammes, type ObjectifsState } from "../domain/programme-proposition.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
 import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
@@ -13,6 +14,7 @@ import { checkStudio, type Studio } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
 import { JOURNAL_DIR, loadEntries } from "./journal-import.ts";
 import { loadStudioFiles } from "./load.ts";
+import { loadMateriel } from "./materiel.ts";
 
 export const PROPOSITIONS_DIR = "data/propositions";
 export const SAVOIR_DIRS = ["data/savoir/sport", "data/savoir/medical"] as const;
@@ -144,6 +146,24 @@ async function departWarnings(
   return ["bilan de départ absent du journal du poste (le téléphone est peut-être en avance)"];
 }
 
+/** Séances et propositions de séance ouvertes, infaisables avec le matériel du profil. */
+async function materielErrors(
+  root: string,
+  studio: Studio,
+  notes: readonly PropositionNote[],
+): Promise<string[]> {
+  const { materiel, errors } = await loadMateriel(root);
+  if (materiel === null) return errors;
+  return [
+    ...materielIssues(studio, materiel),
+    ...notes.flatMap(({ path, proposition: p }) =>
+      p?.kind === "seance" && p.status === "open"
+        ? seanceMaterielIssues(path, { ...p.seance, slug: p.slug }, studio, materiel)
+        : [],
+    ),
+  ];
+}
+
 /** Lignes et nombre d'erreurs de `coach:check` ; les avertissements de prudence ne comptent pas. */
 export async function coachCheckLines(
   root: string,
@@ -176,6 +196,7 @@ export async function coachCheckLines(
   }
   const departWarning = await departWarnings(root, studio, all);
   const savoir = await loadSavoirErrors(root);
+  const materiel = await materielErrors(root, studio, all);
   const conseils = errors.filter((e) => e.startsWith("data/conseils/"));
   const seances = errors.filter((e) => e.startsWith("data/seances/"));
   const reponses = [
@@ -196,6 +217,7 @@ export async function coachCheckLines(
     ...reperes,
     ...reponses,
     ...seances,
+    ...materiel,
     ...conseils,
     ...conseilWarnings(studio),
     ...departWarning,
@@ -206,6 +228,7 @@ export async function coachCheckLines(
     reperes.length +
     reponses.length +
     seances.length +
+    materiel.length +
     conseils.length;
   lines.push(`${count} proposition(s), ${errorCount} erreur(s)`);
   return { lines, errorCount };

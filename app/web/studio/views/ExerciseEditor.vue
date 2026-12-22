@@ -19,7 +19,7 @@ import {
 } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { JOINT_LABELS, MOVEMENT_LABELS, MUSCLE_LABELS } from "../../../domain/body";
-import { EQUIPMENT_LABELS, PLACE_LABELS } from "../../../domain/kit";
+import { EQUIPMENT_LABELS, NEED_LABELS, PLACE_LABELS } from "../../../domain/kit";
 import {
   EQUIPMENT,
   EXERCISE_TYPES,
@@ -28,6 +28,7 @@ import {
   MAX_PRINCIPAL,
   MOVEMENTS,
   MUSCLES,
+  NEEDS,
   PLACES,
   type Exercise,
 } from "../../../domain/schema";
@@ -81,6 +82,7 @@ const form = reactive<ExerciseForm>({
   aide: [],
   joints: [],
   equipment: [],
+  needs: [],
   place: "",
   dose: undefined,
   doseNote: "",
@@ -126,6 +128,7 @@ function payload() {
       zones,
       ...bodyData(form),
       equipment: EQUIPMENT.filter((e) => form.equipment.includes(e)),
+      ...(form.needs.length ? { needs: NEEDS.filter((n) => form.needs.includes(n)) } : {}),
       ...(form.place ? { place: form.place } : {}),
       ...(form.dose ? { dose: form.dose } : {}),
       ...(doseNote ? { doseNote } : {}),
@@ -297,6 +300,7 @@ function fill(e: Exercise): void {
     aide: [...(e.muscles?.aide ?? [])],
     joints: [...(e.joints ?? [])],
     equipment: [...e.equipment],
+    needs: [...(e.needs ?? [])],
     place: e.place ?? "",
     dose: e.dose ? { ...e.dose } : undefined,
     doseNote: e.doseNote ?? "",
@@ -349,6 +353,7 @@ const KNOWN = [
   "muscles",
   "joints",
   "equipment",
+  "needs",
   "place",
   "dose",
   "doseNote",
@@ -625,6 +630,13 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
             <label v-for="e in EQUIPMENT" :key="e" class="flex items-center gap-1 text-sm">
               <input v-model="form.equipment" type="checkbox" :value="e" />
               {{ EQUIPMENT_LABELS[e] }}
+            </label>
+          </fieldset>
+          <fieldset data-field="needs" class="flex flex-wrap gap-x-4 gap-y-1">
+            <legend :class="['mb-1', lab]">Il faut</legend>
+            <label v-for="n in NEEDS" :key="n" class="flex items-center gap-1 text-sm">
+              <input v-model="form.needs" type="checkbox" :value="n" />
+              {{ NEED_LABELS[n] }}
             </label>
           </fieldset>
           <div class="flex flex-col items-start gap-1">

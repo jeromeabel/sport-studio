@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import { access, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -57,5 +58,22 @@ describe("compileToDisk", () => {
     if (r.ok) {
       expect(r.warnings).toContain("data/seances/renfo-base.md : pas de « type » (icône absente)");
     }
+  });
+
+  it("exercice infaisable avec le matériel du profil : avertissement, `needs` hors du bundle", async () => {
+    await cp("app/test/fixtures/studio", root, { recursive: true });
+    const note = join(root, "catalogue", "planche.md");
+    const raw = await readFile(note, "utf8");
+    await writeFile(note, raw.replace("---\n", "---\nneeds: [porte]\n"));
+    const seance = join(root, "data", "seances", "renfo-base.md");
+    expect(await readFile(seance, "utf8")).toContain("slug: planche");
+    await writeFile(
+      join(root, "data", "profil", "materiel.md"),
+      "---\ninterieur: [matelas]\n---\n",
+    );
+    const r = await compileToDisk(root, new Date("2026-11-26T10:00:00Z"));
+    expect(r.ok && r.warnings.join()).toContain("demande porte");
+    const zip = unzipSync(new Uint8Array(await readFile(join(root, "data/build/bundle.zip"))));
+    expect(new TextDecoder().decode(zip["exos.json"])).not.toContain("needs");
   });
 });

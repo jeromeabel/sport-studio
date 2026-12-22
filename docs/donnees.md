@@ -21,7 +21,7 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
-Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `movement`, `muscles` et `joints` (facultatifs, voir plus bas), `equipment[]` (facultatif, défaut vide), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
+Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `movement`, `muscles` et `joints` (facultatifs, voir plus bas), `equipment[]` (facultatif, défaut vide), `needs[]` (facultatif, voir « Matériel et lieu »), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
 vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des consignes, puis des notes.
 
 **Consignes.** Une ligne par mot, dans cet ordre, seulement les mots utiles : Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle. Forme : `- Dos : plat, immobile` ; l'appli met le mot en gras. Une consigne sans ces mots reste valide et s'affiche telle quelle.
@@ -72,6 +72,16 @@ l'utilisateur possède n'y figure pas.
 | `marche`         | marche d'escalier       |
 | `corde-a-sauter` | corde à sauter          |
 | `chaussures`     | chaussures de jogging   |
+
+`needs[]` liste ce que l'exercice exige du lieu et qu'on n'emporte pas : `porte` (porte ou cadre de
+porte), `barre` (barre de traction), `montant` (montant ou poteau). Il reste dans la note, jamais
+dans le bundle. Un exercice qui en a besoin et ne le déclare pas échappe au contrôle ci-dessous.
+
+**Ce que l'utilisateur a** : `data/profil/materiel.md`, frontmatter `interieur[]`, `exterieur[]`
+(clés de `equipment` et de `needs`) et `dehors[]` (slugs des séances faites dehors, qui ont droit aux
+deux listes). Une étape de séance dont le matériel manque est une erreur de `pnpm coach:check` (séances
+et propositions ouvertes) et un avertissement de `pnpm compile` ; une étape en pause est ignorée, un
+test est jugé sur l'exercice de ses images. Fichier absent : aucun contrôle.
 
 | Clé `place` | Libellé       |
 | ----------- | ------------- |

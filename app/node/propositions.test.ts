@@ -364,3 +364,50 @@ describe("proposition de programme", () => {
     expect(lines.some((l) => l.includes(WARNING))).toBe(false);
   });
 });
+
+describe("coachCheckLines : matériel", () => {
+  const EXO = "data/catalogue/tirage-test.md";
+  beforeEach(async () => {
+    await mkdir(join(root, "data/catalogue"), { recursive: true });
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(
+      join(root, EXO),
+      "---\nname: Tirage test\ntype: souplesse\nneeds: [porte]\nprivate: true\n---\n- Départ : debout\n",
+    );
+    await writeFile(
+      join(root, "data/seances/porte.md"),
+      "---\ntitle: Porte\nphases:\n  - title: Corps\n    steps:\n      - { id: abc123, slug: tirage-test, label: Tirage }\n---\n",
+    );
+  });
+
+  it("sans liste de matériel : aucun contrôle", async () => {
+    expect((await coachCheckLines(root, [])).errorCount).toBe(0);
+  });
+  it("exercice infaisable avec le matériel de la liste : erreur", async () => {
+    await writeFile(
+      join(root, "data/profil/materiel.md"),
+      "---\ninterieur: [matelas, mur, chaise, elastique]\n---\n",
+    );
+    const r = await coachCheckLines(root, []);
+    expect(r.lines.filter((l) => l.includes("demande porte"))).toHaveLength(1);
+    expect(r.errorCount).toBe(1);
+  });
+  it("proposition ouverte de séance : contrôlée elle aussi", async () => {
+    await rm(join(root, "data/seances/porte.md"));
+    await writeFile(join(root, "data/profil/materiel.md"), "---\ninterieur: [matelas]\n---\n");
+    await writeFile(
+      join(root, "data/propositions/2026-12-08-porte.md"),
+      "---\nkind: seance\ndate: 2026-12-08\nstatus: open\nsummary: Porte\nslug: porte\nseance:\n  title: Porte\n  phases:\n    - title: Corps\n      steps:\n        - { id: abc123, slug: tirage-test, label: Tirage }\nsources:\n  - { text: Test }\n---\nTexte.\n",
+    );
+    const r = await coachCheckLines(root, []);
+    expect(
+      r.lines.some(
+        (l) => l.startsWith("data/propositions/2026-12-08-porte.md") && l.includes("demande porte"),
+      ),
+    ).toBe(true);
+  });
+  it("liste invalide : erreur", async () => {
+    await writeFile(join(root, "data/profil/materiel.md"), "---\ninterieur: [fusee]\n---\n");
+    expect((await coachCheckLines(root, [])).errorCount).toBe(1);
+  });
+});

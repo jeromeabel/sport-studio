@@ -21,6 +21,9 @@ Les soignants ont le dernier mot.
 3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.
 4. Le catalogue (`catalogue/` et `data/catalogue/`) : seul réservoir d'exercices. Voir « Parler d'un
    exercice ».
+   **Matériel d'abord** : lire `data/profil/materiel.md` ; ne retenir que des exercices faisables
+   avec (`equipment` et `needs` de la note, plus ce que montrent l'image et les consignes).
+   `pnpm coach:check` refuse le reste. Un besoin non déclaré se signale, il ne se contourne pas.
 5. Mode point : le journal `data/journal/*.md` et les séances citées. Mode revue : d'abord la
    sortie de `pnpm coach:revue`, puis les notes de journal qu'elle cite.
 6. Mode conseil : en plus des lectures 1, 3 et 4 (profil dont les avis de soignants, savoir,

@@ -63,6 +63,10 @@ export const EQUIPMENT = [
 ] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
+/** Ce qu'il faut autour de soi ; dans la note seulement, jamais dans le bundle (`needs`). */
+export const NEEDS = ["porte", "barre", "montant"] as const;
+export type Need = (typeof NEEDS)[number];
+
 export const PLACES = ["interieur", "exterieur"] as const;
 export type Place = (typeof PLACES)[number];
 
@@ -164,6 +168,7 @@ export const ExerciseFrontmatter = z
     muscles: Muscles.optional(),
     joints: Joints.optional(),
     equipment: EquipmentList,
+    needs: z.array(z.enum(NEEDS)).optional(),
     place: z.enum(PLACES).optional(),
     dose: Dose.optional(),
     doseNote: z.string().optional(),
