@@ -359,6 +359,14 @@ tout.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.
 - Pas de View Transitions (écartées du lot 11).
 
+## Studio (ordinateur, lot 22)
+
+Mêmes jetons que le téléphone, plus dense. Trois colonnes partout : liste, ce qu'on modifie, ce qu'on
+peut ajouter ; largeurs glissées et gardées, colonnes repliables, le centre garde toujours sa largeur
+minimale. Cibles de 36 px au moins. Réglages courants dans la ligne, le reste dans un menu « … ».
+Rien ne bouge quand un état change (`pnpm captures --sauts --demo --studio`) : la place d'un message
+ou d'un bouton est réservée. Mots de tous les jours, jamais un nom de champ.
+
 ## Règles de navigation
 
 Un signe garde le même sens partout ; `app/web/signs.test.ts` le vérifie (hors `studio/` et `print/`).

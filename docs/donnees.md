@@ -18,6 +18,8 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 - `catalogue/` : exercices génériques, publics.
 - `data/catalogue/` : exercices `private: true` (note et PNG).
 - `data/seances/`, `data/programmes/` : séances et programmes.
+- `data/modeles/` : modèles de séance, points de départ d'une nouvelle séance au studio. Même format
+  qu'une séance ; jamais dans le bundle.
 
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
@@ -25,6 +27,20 @@ Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse
 vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des consignes, puis des notes.
 
 **Consignes.** Une ligne par mot, dans cet ordre, seulement les mots utiles : Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle. Forme : `- Dos : plat, immobile` ; l'appli met le mot en gras. Une consigne sans ces mots reste valide et s'affiche telle quelle.
+
+**Références.** `refs[]` (facultatif, 3 au plus, sans doublon), sur un exercice ou une séance
+(`app/domain/refs.ts`) :
+
+```yaml
+refs:
+  - { titre: Planche expliquée, url: https://example.org/planche }
+  - { titre: Planche sur les genoux, vers: "exercice:planche-genoux" }
+```
+
+`titre` (80 caractères au plus) et soit `url` (http ou https), soit `vers` : `exercice:<slug>`,
+`seance:<slug>`, `source:<id>`, `savoir:sport/<note>` ou `savoir:medical/<note>`. Une note publique
+n'accepte que des liens web, et seuls ceux-là entrent au bundle. Une cible interne disparue se
+signale sans bloquer.
 
 **Geste, muscles, articulations.** Trois champs facultatifs, en listes fermées (`app/domain/schema.ts`,
 libellés dans `app/domain/body.ts`). C'est une lecture du geste, pas une mesure.
@@ -127,9 +143,9 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : section « Petits plus », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
 remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `cardio` | `equilibre`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
-compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. Au
-studio, l'éditeur de séance les règle par deux listes : « Type » et « Version courte de » (vide =
-champ absent ; une séance qui sert déjà de base ne peut pas devenir version courte).
+compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. `refs[]` comme
+pour un exercice. Au studio, le menu de la séance règle « Type » et « Version légère de… » (une séance
+qui sert déjà de base ne peut pas devenir version légère).
 Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la séance), `slug`
 (exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
 `status?` (`paused` | `caution`).
@@ -193,8 +209,8 @@ blocks:
 | Fichier          | Contenu                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
-| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `movement?`, `muscles?`, `joints?`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `cues`, `postures` |
-| `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases` |
+| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `movement?`, `muscles?`, `joints?`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `cues`, `postures`, `refs?` (liens web seulement) |
+| `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases`, `refs?` (liens web seulement) |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `reperes.json`   | repères : `slug` et les champs de la note (absent d'un bundle plus ancien : aucun) |
@@ -239,7 +255,7 @@ date: 2026-11-20
 ### Proposition de conseils (`data/propositions/`, `kind: conseil`)
 
 Le coach écrit ses conseils en proposition ; rien n'entre dans `data/conseils/` avant « Appliquer »
-dans le studio (vue Propositions ; la vue Conseils sert à éditer les notes directement). Frontmatter : `kind`, `date`, `status`, `summary`, `items[]`. Un item :
+dans le studio (vue « Idées du coach » ; la vue Conseils sert à éditer les notes directement). Frontmatter : `kind`, `date`, `status`, `summary`, `items[]`. Un item :
 
 | Champ    | Rôle                                                                              |
 | -------- | --------------------------------------------------------------------------------- |
@@ -345,7 +361,8 @@ Frontmatter : `kind`, `date`, `status`, `summary`, `programme` (slug écrit, ou 
 `2026-12-07-mobilite-a`), `repartition[]` (`{objectif, ou[]}` : `ou` = activités ou slugs de séance
 de la semaine type), `sources[]` (`{text, ref?}`). `coach:check` exige que chaque objectif figure
 dans la répartition et que chaque bloc le travaille, que les séances et étapes visées existent,
-qu'un programme complet n'existe pas déjà. Accepter : un `complet` écrit
+qu'un programme complet n'existe pas déjà. Dans le studio, une répartition incomplète ne bloque pas
+« Je prends ». Prendre l'idée : un `complet` écrit
 `data/programmes/<slug>.md` ; une `suite` remplace les blocs pas encore commencés (passé et semaine
 en cours gardés, `weeks` recalculé ; sur un programme pas commencé, le premier bloc proposé n'a pas
 de `changes`). Les séances citées s'acceptent d'abord.

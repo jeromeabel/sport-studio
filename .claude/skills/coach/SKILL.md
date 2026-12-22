@@ -5,7 +5,7 @@ description: Coach sport du studio. Mode séance (« fais-moi une séance de 20 
 
 # coach
 
-Le coach **propose**, l'utilisateur **décide** (dans le studio, vue Propositions). Ce skill décrit
+Le coach **propose**, l'utilisateur **décide** (dans le studio, vue « Idées du coach »). Ce skill décrit
 une méthode : aucun fait du profil ne s'y écrit, tout vient de `data/`. Il n'écrit que dans
 `data/propositions/` et, **en mode réponses seulement**, dans `data/reponses/`. Jamais dans
 `data/seances/`, `data/programmes/` ni `catalogue/`.
@@ -280,7 +280,7 @@ But : une séance courte, à ranger dans la bibliothèque, que l'imprévu « sé
    ```
 
 5. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`. Montrer le `summary`. Dans le
-   studio, « Ouvrir dans l'éditeur » crée la séance ; une fois compilée et importée, l'imprévu du
+   studio, « Je prends » crée la séance ; une fois compilée et importée, l'imprévu du
    téléphone la propose (« Séance légère : … ») à la place d'une séance du programme. Rien à
    changer dans le programme.
 
@@ -380,7 +380,7 @@ Déclencheur : « point », « bilan ».
 
 6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
 7. Montrer le `summary` et le nombre d'items, rien d'autre. Décider et appliquer se fait dans le
-   studio (Propositions) ; le coach ne modifie jamais le programme.
+   studio (Idées du coach) ; le coach ne modifie jamais le programme.
 
 Un point peut joindre une proposition `conseil` séparée (mode conseil), par exemple pour
 désactiver un conseil « commence léger » devenu inutile une fois l'étape propre.
@@ -430,7 +430,7 @@ Déclencheur : « conseils sur … » (un exercice ou une séance).
    - Pas de diagnostic, de cause ni de traitement.
 6. Lancer `pnpm coach:check <fichier>` ; corriger jusqu'à `ok`.
 7. Montrer le `summary` et le nombre d'items, rien d'autre. Décider et appliquer se fait dans le
-   studio (Propositions).
+   studio (Idées du coach).
 
 ## Mode programme
 
@@ -540,8 +540,8 @@ Déclencheur : « fais-moi un programme », « bloc suivant », « suite du prog
 6. Passer la « Grille de qualité », puis lancer `pnpm coach:check` (sans argument : les contrôles croisés voient aussi les propositions
    de séance citées) ; corriger jusqu'à `0 erreur(s)`.
 7. Montrer le `summary` et la semaine type, rien d'autre. Dans le studio, la proposition s'ouvre
-   dans l'éditeur de programme ; « Accepter » reste bloqué tant qu'une séance citée n'est pas
-   acceptée. Le coach n'écrit jamais dans `data/programmes/`.
+   dans l'éditeur de programme ; « Je prends » reste bloqué tant qu'une séance citée n'est pas
+   prise. Le coach n'écrit jamais dans `data/programmes/`.
 
 ## Mode réponses
 

@@ -1,11 +1,8 @@
 # Le studio (éditeurs)
 
-Le studio sert à construire sur l'ordinateur : exercices (PNG + métadonnées), séances, programmes.
-
-Lot 17b : une étape de séance peut être un test (champ `repere`, liste des tests du catalogue de
-tests) ; le bilan est une séance faite de telles étapes. Le programme porte aussi `tests` (un test
-prévu un jour, deux par semaine au plus). Les réponses du coach (`data/reponses/`) s'écrivent avec
-le skill `coach`, pas dans le studio.
+Le studio sert à construire sur l'ordinateur : séances, exercices (PNG + métadonnées), programmes,
+et tout ce que le coach lit de vous (matériel, objectifs, tests, consignes). Les réponses du coach
+(`data/reponses/`) s'écrivent avec le skill `coach`, pas ici.
 Il écrit les mêmes notes que celles décrites dans [donnees.md](donnees.md), sans YAML à la main.
 Gestes du téléphone : [telephone.md](telephone.md).
 
@@ -20,107 +17,102 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-En-tête, de gauche à droite : **Exercices · Séances · Programme**, puis **Conseils ·
-Propositions** (avec le nombre à trancher). À droite, « Ouvrir dans l'appli » ouvre la PWA de cet
-ordinateur et rappelle l'état du bundle qu'elle a chargé.
+Trois rubriques en haut : **Séances · Programme · Moi**. À droite, « Envoyer au téléphone » et le
+menu « … » : « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
+chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
+vérifier avant l'envoi).
 
-Chaque écran a la même mise en page : le contenu à gauche, une colonne à droite (aperçu
-téléphone, ou panneau d'un jour), et en bas une barre d'enregistrement qui dit ce qui a changé
-(« Modifié · Marche sur place : durée 1 → 2 min ») avec « Annuler les modifications » et
-« Enregistrer ». Sans changement, « Enregistrer » reste grisé.
+Chaque rubrique a la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
+peut y mettre **à droite**. Les séparateurs se glissent et les colonnes se replient ; les largeurs
+sont gardées.
 
-### Accueil
+Rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
+d'une note à l'autre garde les changements en attente, tant que la page reste ouverte.
 
-- **À relire** : les propositions du coach encore ouvertes, et les exercices nouveaux qu'elles
-  apportent (« Nouveau », « Sans image »). « Relire » ouvre chacune. Rien n'entre au téléphone
-  avant votre relecture.
-- **Cette semaine** : le programme en cours (semaine N sur M, objectif) et les 7 jours avec la
-  **clé** de chacun (l'élément `main`, sinon le premier : même règle que le téléphone).
-  Aujourd'hui s'ouvre d'office dans le panneau de droite ; cliquer un autre jour l'ouvre à sa
-  place. Le panneau montre la séance principale et sa dose de la semaine, les optionnels et la
-  note du jour ; « Changer la séance », « Ajouter un optionnel » et la note modifient le
-  programme. Un jour modifié affiche « Jour modifié » avec « Annuler » et « Enregistrer ».
-- **Téléphone** : « Préparer pour le téléphone » valide les notes et écrit le bundle, puis
-  `pnpm send` (USB) ou `pnpm share` (wifi) l'envoient. En dev seulement, « Charger dans l'appli de
-  cet ordinateur » importe ce bundle dans la PWA locale, pour vérifier avant l'envoi. Les erreurs
-  des notes s'affichent ici.
+### Séances
 
-### Exercices, Séances
+**À gauche** : « Nouvelle séance », puis « Cette semaine », « Autres séances » et, si le coach en a,
+« n idées · Regarder ».
 
-Une liste à gauche (recherche, filtres), la fiche ou le détail au centre, l'aperçu téléphone à
-droite. La fiche montre où l'exercice ou la séance sert (« Utilisé dans », « Utilisée dans ») ;
-une séance montre aussi ses versions courtes. La liste des séances est une **bibliothèque** en
-groupes : « Dans le programme », « Accès rapide », « Autres » ; les versions courtes sont rangées
-sous leur séance.
+**Au centre**, la séance : couverture, nom, durée, exercices et jours, puis les phases. Une ligne
+par exercice : poignée pour déplacer, posture, « Remplacer », « Retirer », et les réglages (séries,
+secondes ou répétitions, repos) dans la ligne. Le menu « … » d'une ligne porte le reste : consigne
+personnelle, « Compter en », « Des deux côtés », « Seulement certains jours », état (Normal,
+Prudence, En pause), nom affiché, monter, descendre, changer de phase. « Ajouter une ligne de texte »
+sous une phase ajoute une étape sans exercice.
 
-### Éditeur de séance
+Le menu de la séance règle le type, « Se fait dehors », « Pause bureau », « Chaque jour »,
+« Séance légère » et « Version légère de… », la note de la séance et ses références ; on y copie ou
+supprime la séance.
 
-Les phases dans l'ordre (échauffement, corps, retour au calme), une ligne par étape, et les
-doses **dans la ligne** : séries, répétitions, tenue, repos, durée, côté. Le chevron d'une ligne
-déplie le reste (texte affiché, jours, statut). « Ajouter un exercice » et « Ajouter une étape
-texte » sous chaque phase.
+**À droite**, « Ajouter un exercice » : recherche par nom, zone ou muscle, filtres par famille,
+« Avec mon matériel seulement » (d'après `data/profil/materiel.md`). « + » ajoute l'exercice, « ? »
+montre sa fiche, « Nouvel exercice » en crée un. Les notes que le studio ne sait pas lire sont en bas
+de la liste.
+
+**Nouvelle séance** demande « Partir de quoi ? » : un modèle (`data/modeles/`), une copie d'une
+séance, ou une page vide. La note n'est créée qu'au premier enregistrement.
 
 Une phase peut tourner en boucle, dans la note de séance : `rounds: {count: 6, between: 15, rest: 60}`
-= 6 tours, 15 s entre deux exercices, 60 s entre deux tours.
+= 6 tours, 15 s entre deux exercices, 60 s entre deux tours. Une étape peut être un test (champ
+`repere`). Les `id` d'étape sont stables : ils ne changent pas quand on déplace ou renomme.
 
-Deux listes de l'en-tête : **Type** (renfo, mobilité, souplesse, pause bureau, kiné ; donne l'icône
-au téléphone) et **Version courte de** (la séance de base, proposée par « Plus court » au
-téléphone). « — » laisse le champ absent. Une séance qui a déjà des versions courtes montre
-« Base de : … » et ne peut pas devenir elle-même version courte. Sous « Plus » : slug, accès
-rapide, et la case « Séance légère » (remplacement en cas d'imprévu, `light: true`, copié au
-bundle).
-
-Les `id` d'étape sont stables : ils ne changent pas quand on réordonne ou renomme.
-
-**Ouvrir un exercice depuis son étape** (nom souligné) mène à sa fiche sans perdre la séance : les
-saisies non enregistrées sont gardées. Sur la fiche, « Enregistrer l'exercice » écrit la note de
-l'exercice tout de suite (la séance s'enregistre à part) ; « Revenir à la séance » retrouve la
-séance telle que vous l'aviez laissée.
-
-### Aperçu téléphone
-
-La colonne de droite montre la séance ou l'exercice comme le téléphone, avec le thème du studio
-et les doses de la semaine en cours. Deux largeurs (360, 412) ; pour une séance, deux vues :
-**Liste** (la page de la séance) ou **Étape** (l'écran d'une étape, minuteur compris). L'aperçu
-ne joue rien : ni minuteur, ni son, ni bouton actif. « Ouvrir dans l'appli » montre le vrai.
+**La fiche d'un exercice** s'ouvre depuis la liste de droite ou depuis sa ligne, sans perdre la
+séance en cours. Elle s'enregistre à part, tout de suite.
 
 ### Programme
 
-« Programme » ouvre le programme en cours ; « Autres programmes » mène aux autres et à la
-création. La grille vient en tête : semaines × jours, groupées par bloc, avec la séance de chaque
-jour, « changé » quand un bloc modifie une dose, aujourd'hui surligné. Aujourd'hui s'ouvre d'office
-dans le panneau de droite (s'il tombe dans le programme) ; cliquer une case ouvre ce jour. Sous la
-grille, « Séries par geste » : les séries de renfo prévues dans la semaine, par geste et par jour,
-pour le bloc du jour ouvert (sinon celui de la semaine en cours). Les gestes à zéro et les étapes
-sans geste sont nommés ; l'échauffement, les étapes en pause et les activités ne comptent pas. C'est
-un relevé, pas un objectif. Dessous, une silhouette face / dos montre les muscles de la semaine :
-plein = principal, clair = en aide, pointillé = souplesse ou mobilité seulement. Puis les blocs : semaine type, changements, nombre de semaines.
+Un programme = **une semaine type × un nombre de semaines**, plus quelques exceptions.
 
-### Conseils, Propositions
+- **À gauche** : les programmes et « Nouveau programme » (semaine vide, ou semaine type d'un autre
+  programme).
+- **Au centre** : la semaine type en calendrier, la durée (début, nombre de semaines ; raccourcir
+  demande confirmation), puis « Ajouts et modifications » : « Modifier une semaine ou un jour » pour
+  une exception, « Revenir à la semaine type » pour l'enlever. Ensuite objectif, règles et tests.
+- **À droite** : les séances et activités à poser sur un jour.
 
-Liste à gauche, éditeur ou détail à droite ; voir les sections plus bas. Les propositions à
-trancher viennent d'abord ; les traitées sont repliées sous « Traitées (n) ».
+Le menu « … » du programme : « Préparer la suite » (nouveau programme qui garde la semaine type,
+l'objectif, les règles et les tests clés) et « Supprimer ».
+
+### Moi
+
+Matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
+soignants, et « Mes consignes » (`/studio/conseils`). À droite, « À quoi ça sert » dit qui lit la
+note. Ces textes restent dans `data/profil/` : jamais dans le bundle. Un avis de soignant se cite tel
+quel. Les fichiers de `data/profil/pieces/` ne sont ni montrés ni servis.
+
+### Références
+
+Un exercice ou une séance porte jusqu'à trois liens : une page web, ou un lien interne (exercice,
+séance, source, savoir). Une note publique n'accepte que des liens web, et seuls ceux-là partent au
+téléphone. Un lien interne vers une note disparue s'affiche « introuvable » et ne bloque rien.
+
+### Envoyer au téléphone
+
+« Envoyer au téléphone » propose d'abord d'enregistrer ce qui attend, valide les notes, écrit le
+bundle et le copie sur le téléphone branché en USB. Si des notes sont à corriger, elles sont listées
+et rien ne part ; une séance qui demande un matériel absent peut partir « quand même ». En wifi : `pnpm share`.
 
 ### Adresses
 
-| Écran      | Création              |
-| ---------- | --------------------- |
-| Exercices  | `exercices/_nouveau`  |
-| Séances    | `seances/_nouvelle`   |
-| Programmes | `programmes/_nouveau` |
-| Conseils   | `conseils/_nouveau`   |
+| Écran      | Adresse               | Création              |
+| ---------- | --------------------- | --------------------- |
+| Séances    | `seances/<slug>`      | `seances/_nouvelle`   |
+| Exercices  | `exercices/<slug>`    | `exercices/_nouveau`  |
+| Programmes | `programmes/<slug>`   | `programmes/_nouveau` |
+| Tests      | `tests/<slug>`        | `tests/_nouveau`      |
+| Consignes  | `conseils/<slug>`     | `conseils/_nouveau`   |
+| Idées du coach | `propositions/<note>` | le coach seul     |
 
-Les chemins de création commencent par `_`, qui n'entre jamais dans un slug : un exercice de slug
-`nouveau` s'ouvre normalement sur `exercices/nouveau`. L'écran « Exercices » s'appelait
-« Catalogue » : un ancien lien `/studio/catalogue/…` mène au même exercice. Les notes, elles,
-restent dans le dossier `catalogue/`.
+Les chemins de création commencent par `_`, qui n'entre jamais dans un slug. Les anciens liens
+(`catalogue/…`, `propositions/<note>/seance` ou `/programme`) mènent au bon écran.
 
 ## Règle d'écriture
 
 Chaque enregistrement est contrôlé avant d'écrire.
 
 - **Version d'abord.** Si la note a changé sur le disque depuis l'ouverture (Obsidian, Claude),
-  le studio affiche le bandeau « modifiée ailleurs » : « Recharger » reprend la version du disque
+  le studio affiche « La note a changé ailleurs » : « Recharger » reprend la version du disque
   (vos changements sont perdus) ; « Garder ma version » conserve votre saisie, mais le prochain
   enregistrement sera refusé de nouveau tant que vous n'avez pas rechargé.
 - **Pas de nouvelle erreur.** Un enregistrement qui ajouterait des erreurs est refusé, le
@@ -212,9 +204,9 @@ Quand un programme est fini, ses paliers peuvent devenir la nouvelle base des s�
    calculé à l'ouverture ; il se referme si le programme est modifié entre-temps.
 2. Une fenêtre montre l'aperçu avant → après et les programmes concernés, puis demande
    confirmation.
-3. Dans l'éditeur, le bouton est grisé tant que le programme n'est pas enregistré.
+3. Le bouton est grisé tant que le programme n'est pas enregistré.
 
-« Nouveau à la suite » crée le programme suivant.
+« Préparer la suite », dans le menu du programme, crée le programme suivant.
 
 ## Limite connue
 
@@ -226,42 +218,42 @@ En revanche, **à l'enregistrement**, le PNG d'une posture retirée est supprim�
 une autre note le cite). À la création d'un exercice, les PNG ne partent qu'à l'enregistrement, et
 un PNG resté sur le disque sans note qui le cite est écrasé.
 
-## Conseils
+## Consignes
 
-L'écran **Conseils** liste les conseils par ancre (exercices puis séances) : texte, source, date,
-« inactif » le cas échéant, et une mise en garde quand un exercice dépasse 2 conseils actifs ou
-une séance 3 (le téléphone n'en affiche pas plus). On y modifie une note directement, on en crée
-une (« Nouveau conseil », ou « Ajouter » sous une ancre) et on la désactive en décochant
-« Actif ». Un exercice ou une séance visé par un conseil ne peut pas être supprimé. Les
-propositions du coach, elles, se décident dans l'écran Propositions.
+**Moi › Mes consignes** liste les conseils par ancre (exercices puis séances) : texte, source, date,
+« inactif » le cas échéant, et une mise en garde quand un exercice dépasse 2 conseils actifs ou une
+séance 3 (le téléphone n'en affiche pas plus). On y modifie, crée ou désactive une consigne ; « Ma
+consigne », dans le menu d'une ligne de séance, en écrit une sans quitter la séance. Un exercice ou
+une séance visé par une consigne ne peut pas être supprimé.
 
-## Propositions du coach
+## Idées du coach
 
 Le coach est un skill Claude Code (`coach`), pas une fonction de l'appli : il lit le journal, le
-profil et le savoir, puis **propose**. Il n'écrit que dans `data/propositions/` ; vous décidez
-dans le studio, écran **Propositions**.
+profil et le savoir, puis **propose**. Il n'écrit que dans `data/propositions/` ; vous décidez dans le
+studio, depuis « n idées · Regarder » (`/studio/propositions`).
 
-- **Séance** : un brouillon, avec ses sources. « Ouvrir dans l'éditeur » l'ouvre dans l'éditeur
-  de séance, aperçu compris, sans rien créer. Là, « Accepter » enregistre la séance, la range dans
-  Séances et marque la proposition acceptée ; « Enregistrer » garde vos changements dans la note
-  de la proposition, qui reste ouverte, à finir plus tard. Un exercice nouveau apporté par la
-  proposition s'ouvre depuis son étape, comme ailleurs. « Refuser » ne crée rien.
-- **Séance légère** : un brouillon `variantOf: <base>`, `light: true`, marqué « Variante légère
-  de … ». `coach:check` refuse une variante plus dure que sa base (dose plus haute, repos plus
-  court, pause ou prudence levée, ordre changé). Une fois compilée, l'imprévu du téléphone la propose.
+Une idée s'ouvre dans l'éditeur habituel, avec ses raisons et ses sources à droite. On peut la
+modifier avant de décider :
+
+- **« Je prends »** écrit la séance ou le programme. Si quelque chose l'empêche, « n points à régler »
+  mène à chaque point ; par exemple, un programme attend que ses séances soient prises.
+- **« Garder pour plus tard »** garde vos changements dans l'idée, qui reste en attente.
+- **« Non merci »** ne crée rien.
+
+Après une décision, l'idée suivante s'ouvre.
+
+- **Séance légère** : un brouillon `variantOf: <base>`, `light: true`. `coach:check` refuse une
+  variante plus dure que sa base (dose plus haute, repos plus court, pause ou prudence levée, ordre
+  changé). Une fois au téléphone, l'imprévu la propose.
+- **Programme** : complet, ou suite d'un programme existant (elle remplace les blocs pas encore
+  commencés ; le passé et la semaine en cours restent). La répartition des objectifs est montrée ;
+  une répartition incomplète ne bloque pas « Je prends », elle reste une erreur de `coach:check`.
 - **Point** : une ligne par étape (monter, tenir, descendre, voir avec le soignant). Accepter,
-  modifier ou refuser chaque ligne ; « Appliquer » coupe le bloc, le changement prend effet la
-  semaine suivante ; « Clore » traite la proposition sans toucher au programme.
-- **Programme** : un programme complet, ou la suite (blocs) d'un programme existant. Il s'ouvre
-  dans l'éditeur de programme (`/studio/propositions/<note>/programme`) : grille semaines × jours,
-  avec la répartition des objectifs et les sources. Un bandeau « Séances à relire d'abord » liste
-  les propositions de séance citées ; « Accepter » reste bloqué tant que l'une d'elles n'est pas
-  acceptée. « Accepter » écrit le programme (ou remplace les blocs pas encore commencés d'un
-  programme existant : le passé et la semaine en cours restent) ; « Enregistrer » garde vos
-  changements, « Refuser » ne crée rien.
+  modifier ou refuser chaque ligne ; « Appliquer » prend effet la semaine suivante ; « Clore » traite
+  l'idée sans toucher au programme.
 - Étape `paused` / `caution` : seule action permise, voir avec le soignant, jamais de dose.
-- Les éditeurs affichent des avertissements de règles (ordre de séance, tenue passive hors retour
-  au calme, 48 h entre deux jours de jambes). Ils n'empêchent jamais d'enregistrer.
+- Les avertissements de règles (ordre de séance, tenue passive hors retour au calme, 48 h entre deux
+  jours de jambes) n'empêchent jamais d'enregistrer.
 
 **Revue** (« revue de la semaine », « revue du mois ») : le coach lit `pnpm coach:revue
 [semaine|mois] [AAAA-MM-JJ]` (jours tenus, séances, imprévus, douleurs, notes et

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 21 livrés** (lot 21 : navigation, Calendrier, Progrès ; reste dans `.specs/01_active/pwa/design-lot21.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
+> **État : lots 1 à 22 livrés** (lot 22 : studio en trois colonnes ; reste dans `.specs/01_active/pwa/suivi-lot22.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -101,7 +101,7 @@ Trois lieux de données, jamais mélangés :
 | Bundle importé, journal, ajustements | IndexedDB du téléphone | la PWA |
 
 - **Catalogue** : une note par exercice — frontmatter `name`, `type`, `zones[]`, `movement?` (geste, renfo seulement), `muscles?` `{principal, aide}`, `joints?` (listes fermées, lot 16a), `equipment[]`, `needs[]?` (porte, barre, montant ; contrôlé contre `data/profil/materiel.md`), `place?`, `dose` par défaut,
-  `postures[]` (image + libellé), `gaps[]?` (écarts de forme, en puces dans la note d'exercice ; écrits dans la note, pas de champ au journal), `private` ; cues = liste en tête du corps de la note, une ligne par mot parmi Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle (`app/domain/cue.ts`, méthode dans le skill `catalogue`).
+  `postures[]` (image + libellé), `gaps[]?` (écarts de forme, en puces dans la note d'exercice ; écrits dans la note, pas de champ au journal), `refs[]?` (3 liens au plus : `url`, ou `vers` interne ; liens web seulement dans une note publique et dans le bundle, `app/domain/refs.ts`), `private` ; cues = liste en tête du corps de la note, une ligne par mot parmi Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle (`app/domain/cue.ts`, méthode dans le skill `catalogue`).
   **Règle de partage** : la note décrit l'exercice pour n'importe qui ; tout ce qui parle de
   l'utilisateur (son dosage, son palier, statuts, avis de soignant, douleur) vit dans `data/`.
   `private: true` → note et PNG sous `data/catalogue/`. Supprimer un exercice utilisé : refusé.
@@ -109,7 +109,7 @@ Trois lieux de données, jamais mélangés :
   texte seul, `label`, `detail`, `dose` `{sets?, reps?, hold?, rest?, side?, duration?}`, `days?`,
   `status?` (`paused` | `caution`) ; `repere: <slug>` à la place de `slug` = étape de test (séance « bilan », lot 17b) ; `quick: true` sur une séance = accès rapide (ex. Bureau) ; `depart: true` = échauffement du bilan de départ (une seule, ni `quick` ni `daily`, sans étape `repere:`, jamais citée par un programme) ; `daily: true` = section « Petits plus » (montrée
   chaque jour à l'accueil et à la page du jour, sauf si elle est l'élément principal ; exclusive avec
-  `quick`, la compilation refuse les deux ; `type` conseillé).
+  `quick`, la compilation refuse les deux ; `type` conseillé) ; `refs[]?` comme un exercice. Modèles de départ dans `data/modeles/` (même format, hors bundle).
   **`detail` = texte affiché ; `dose` ne sert qu'au minuteur.**
 - **Programme** (`data/programmes/`) : `start`, `weeks`, `goal`, `rules[]`, `tests?` (test prévu un jour donné, 2 par semaine au plus, 1 par jour, lot 17b), `cles?` (tests clés de Progrès, slugs de repères uniques, bundle `keys`, lot 21c), `blocks[]`. Bloc = une
   semaine type répétée N semaines + `changes[]` (ce qui diffère du bloc précédent). La note de
@@ -143,7 +143,8 @@ Trois lieux de données, jamais mélangés :
   jamais dans le bundle. **Proposition de programme** (`kind: programme`) : `complet` ou `suite`
   (remplace les blocs pas encore commencés), `seances[]` (notes de proposition citées),
   `repartition[]` (chaque objectif, où il est travaillé) ; relue et acceptée dans le studio
-  (`/studio/propositions/<note>/programme`), Accepter bloqué tant qu'une séance citée ne l'est pas.
+  (`/studio/propositions/<note>`), « Je prends » bloqué tant qu'une séance citée n'est pas prise ; une
+  répartition incomplète ne bloque pas au studio (erreur de `coach:check` seulement).
 - **Compilation** : notes → `bundle.zip` `{manifest.json, exos.json, seances.json, programme.json,
   conseils.json, reponses.json, postures/}`. Le profil n'y entre jamais.
 - **Échange** : USB (`send` / `pull`) ou wifi (`share`). Sur le téléphone : bouton Importer ou
@@ -256,12 +257,14 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   en lecture seule (`/exercice/:slug`) ; `/seances` y redirige.
   `/parametres` (lot 14d) : un seul écran en groupes — Téléphone (importer, exporter → Données), Séance (son, vibration, minuteur, ajuster, conseils), Affichage (thème, « Montrer la semaine »), Impression (fiches séance, calendrier du mois, fiche du jour, bouton « Imprimer » sur chaque jour en option). Pas d'en-tête d'appli ; la version se lit dans
   Paramètres.
-- **Studio** : mise en page commune (liste à gauche, fiche ou détail au centre, aperçu téléphone à
-  droite) ; accueil « À relire / Cette semaine / Téléphone » ; éditeur de séance en lignes (une
-  étape par ligne, barre « Modifié » avec les changements, aperçu du formulaire en cours),
-  relecture d'une proposition dans l'éditeur, détour vers l'exercice et retour ; programme avec la
-  grille en tête (semaines × jours, clé, changements surlignés) et le panneau du jour ;
-  bibliothèque des séances (« Dans le programme », « Accès rapide », « Autres »). Lot 19g :
+- **Studio** (lot 22, `StudioShell`) : rubriques Séances · Programme · Moi, trois colonnes réglables
+  (liste, ce qu'on modifie, ce qu'on ajoute). Séance en lignes, réglages dans la ligne, le reste dans
+  « … » ; « Ajouter un exercice » à droite ; brouillons gardés d'une note à l'autre, rien d'écrit avant
+  « Enregistrer ». Programme = semaine type × durée, plus « Ajouts et modifications » (les `blocks[]` et
+  `changes[]` de la note ne changent pas). Moi = `data/profil/`, tests, consignes ; jamais de texte du
+  profil dans une URL, `localStorage`, un message d'erreur ou la console ; `data/profil/pieces/` jamais
+  servi. Idées du coach dans l'éditeur (`IdeesDesk`) : « Je prends », « Garder pour plus tard »,
+  « Non merci ». « Envoyer au téléphone » compile et envoie. Détail : `docs/studio.md`. Lot 19g :
   entrée « Tests » (`/studio/tests`) — liste des repères par partie puis « En pause », éditeur
   (libellé, question, partie, type figé après création, comment faire, ce que ça change, gestes,
   rythme, ordre, bilan de départ, pause, paliers avec image du catalogue), aperçu du test,
