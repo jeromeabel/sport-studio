@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate";
-import { access, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,6 +49,27 @@ describe("compileToDisk", () => {
     const r = await compileToDisk(root, new Date("2026-11-26T10:00:00Z"));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.join()).toContain("même libellé « Planche »");
+  });
+
+  it("rien du profil ni des modèles dans le bundle", async () => {
+    await cp("app/test/fixtures/studio", root, { recursive: true });
+    const canary = "canari-profil-7f3a";
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await mkdir(join(root, "data/modeles"), { recursive: true });
+    await writeFile(
+      join(root, "data/profil/materiel.md"),
+      `---\ninterieur: [mur, chaise, support-bas]\n---\n${canary}\n`,
+    );
+    await writeFile(join(root, "data/profil/contexte.md"), `# Contexte\n\n${canary}\n`);
+    await writeFile(join(root, "data/profil/avis-soignants.md"), `# Avis\n\n${canary}\n`);
+    await writeFile(join(root, "data/modeles/essai.md"), `---\ntitle: ${canary}\n---\n`);
+    const r = await compileToDisk(root, new Date("2026-11-26T10:00:00Z"));
+    expect(r).toMatchObject({ ok: true });
+    const entries = unzipSync(await readFile(join(root, "data/build/bundle.zip")));
+    for (const [name, bytes] of Object.entries(entries)) {
+      expect(name).not.toMatch(/profil|modele/);
+      expect(Buffer.from(bytes).toString("utf8"), name).not.toContain(canary);
+    }
   });
 
   it("rend les avertissements", async () => {
