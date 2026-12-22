@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, toRaw } from "vue";
+import { computed, nextTick, onMounted, ref, toRaw, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { Button } from "@/components/ui/button";
@@ -99,13 +99,26 @@ function next(): void {
     to ? { name: "studio-proposition", params: { slug: to } } : { name: "studio-seances" },
   );
 }
+// Rouvrir une idée qu'on vient de refuser, c'est revenir dessus.
+watch(
+  () => props.slug,
+  (slug) => slug && ideas.stay(slug),
+  { immediate: true },
+);
+/** Toujours devant cette idée ? Partie ailleurs entre-temps, la personne n'est pas déplacée. */
+function here(slug: string): boolean {
+  const at = router.currentRoute.value;
+  return at.name === "studio-proposition" && at.params.slug === slug;
+}
 async function take(): Promise<void> {
   if (stuck.value) return;
-  const to = await ideas.take(props.slug!);
-  if (to) await router.push(to);
+  const slug = props.slug!;
+  const to = await ideas.take(slug);
+  if (to && here(slug)) await router.push(to);
 }
 async function keep(): Promise<void> {
-  if (await ideas.keep(props.slug!)) next();
+  const slug = props.slug!;
+  if ((await ideas.keep(slug)) && here(slug)) next();
 }
 function refuse(): void {
   next();
@@ -165,7 +178,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
         </PopoverPortal>
       </PopoverRoot>
     </div>
-    <div class="min-h-0 flex-1">
+    <div class="min-h-0 flex-1" :inert="ideas.busy">
       <p v-if="broken" class="p-6" data-testid="broken">
         Cette idée ne peut plus s'appliquer : {{ broken }}
       </p>

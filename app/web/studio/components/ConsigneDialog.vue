@@ -102,6 +102,7 @@ async function save(): Promise<void> {
   error.value = null;
   let changed = false;
   for (const line of lines.value) {
+    const removed = line.slug !== null && !line.text.trim();
     const res = await write(line);
     if (!res) continue;
     if (!res.ok) {
@@ -111,7 +112,9 @@ async function save(): Promise<void> {
     }
     changed = true;
     store.apply(res.data);
-    if (line.slug === null) {
+    // Retirée : si la ligne suivante échoue, enregistrer à nouveau ne la retire pas deux fois.
+    if (removed) Object.assign(line, { slug: null, base: null });
+    else if (line.slug === null) {
       const known = new Set(lines.value.map((l) => l.slug));
       const made = mine().find((c) => !known.has(c.slug));
       if (made)

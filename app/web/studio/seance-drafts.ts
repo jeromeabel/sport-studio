@@ -14,6 +14,7 @@ import {
   type SeanceForm,
 } from "./seance";
 import { useStudioStore } from "./store";
+import { COMMENTS_MESSAGE } from "./useNoteEditor";
 
 /** Une séance en cours de modification ; jamais modifiée sur place, chaque geste en rend une neuve. */
 export type SeanceDraft = { form: SeanceForm; dehors: boolean };
@@ -235,6 +236,8 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     const e = get(slug);
     if (!e || !store.state || e.saving || e.conflict) return false;
     if (!entryDirty(e) && !force) return true;
+    if (e.base !== null && store.state.comments[pathOf(slug)] && !window.confirm(COMMENTS_MESSAGE))
+      return false;
     const sent = e.draft;
     const steps = e.past.length;
     patch(slug, { saving: true, error: null, fields: null });

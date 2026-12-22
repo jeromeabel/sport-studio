@@ -243,6 +243,30 @@ describe("matériel", () => {
   });
 });
 
+describe("matériel : fins de ligne et fin d'en-tête", () => {
+  const save = async (raw: string, body: string) => {
+    await put("materiel", raw);
+    const r = await call("PUT", "profil/materiel", {
+      version: sha256(raw),
+      data: { interieur: ["mur"], exterieur: [] },
+      body,
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.note).toMatchObject({ data: { interieur: ["mur"] }, body });
+    return read("materiel");
+  };
+
+  it("fins de ligne mêlées : l'en-tête reste entier", async () => {
+    const text = await save("---\r\ninterieur: []\r\n---\r\n\nUn.\nDeux.\nTrois.\n", "\nQuatre.\n");
+    expect(text).toBe("---\r\ninterieur: [ mur ]\r\nexterieur: []\r\n---\r\n\r\nQuatre.\r\n");
+    await save("---\ninterieur: []\n---\nUn.\r\nDeux.\r\n", "Trois.\n");
+  });
+
+  it("note finie juste après l'en-tête : le texte commence à la ligne", async () => {
+    expect(await save("---\ninterieur: []\n---", "Ma remarque")).toMatch(/\n---\nMa remarque$/);
+  });
+});
+
 describe("objectifs", () => {
   const dos = { id: "dos", texte: "Un dos solide", rang: "prioritaire" };
   const souplesse = { id: "souplesse", texte: "Toucher mes pieds", rang: "general" };
@@ -266,6 +290,13 @@ describe("objectifs", () => {
     await put("objectifs", OBJECTIFS);
     expect((await save([])).status).toBe(422);
     expect(await read("objectifs")).toBe(OBJECTIFS);
+  });
+
+  it("commentaires de la liste gardés, même en changeant l'ordre et un texte", async () => {
+    await save([souplesse, { ...dos, texte: "Un dos fort" }]);
+    const text = await read("objectifs");
+    expect(text).toContain("# gardé");
+    expect(text).toContain("texte: Un dos fort");
   });
 
   it("retiré alors que des tests le suivent : nommés, puis retiré partout d'un coup", async () => {

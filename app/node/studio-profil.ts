@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Document } from "yaml";
+import { isMap, isSeq, type Document } from "yaml";
 import { Materiel, MATERIEL_PATH } from "../domain/materiel.ts";
 import { addDatedLine, addPart, replacePart, splitParts } from "../domain/note-parts.ts";
-import { editFrontmatter, NoteError, parseNote } from "../domain/note.ts";
+import { editFrontmatter, NoteError, parseNote, rawHeader } from "../domain/note.ts";
 import { OBJECTIFS_PATH, ObjectifsFrontmatter, type Objectif } from "../domain/profil.ts";
 import { checkStudio } from "../domain/studio.ts";
 import { loadStudioFiles } from "./load.ts";
@@ -154,13 +154,36 @@ function editText(name: ProfilName, raw: string | null, edit: ProfilEdit): strin
 }
 
 /** En-tête modifié en place, texte libre remplacé seulement s'il a changé. */
-function editNote(raw: string, body: string, edit: (doc: Document) => void): string {
+function editNote(raw: string, input: string, edit: (doc: Document) => void): string {
+  const body = input.replace(/\r\n?/g, "\n");
   const next = editFrontmatter(raw, edit);
-  const old = parseNote(next).body;
-  if (old === body) return next;
-  const eol = next.includes("\r\n") ? "\r\n" : "\n";
-  const at = next.length - (next.includes("\r\n") ? old.replace(/\n/g, "\r\n") : old).length;
-  return next.slice(0, at) + body.replace(/\r\n?/g, "\n").replace(/\n/g, eol);
+  if (parseNote(next).body === body) return next;
+  const header = rawHeader(next);
+  const eol = /\r\n/.test(header) ? "\r\n" : "\n";
+  const gap = body !== "" && !header.endsWith("\n") ? eol : "";
+  const text = header + gap + body.replace(/\n/g, eol);
+  // Dernière garde : ce qui part sur le disque se relit tel qu'il a été saisi.
+  if (parseNote(text).body !== body) throw new HttpError(422, UNREADABLE);
+  return text;
+}
+
+/** Objectifs changés dans leur liste : les lignes gardées gardent leurs commentaires. */
+function setObjectifs(doc: Document, next: readonly Objectif[]): void {
+  const seq = doc.get("objectifs");
+  if (!isSeq(seq) || seq.items.length === 0) {
+    doc.set("objectifs", doc.createNode(next));
+    return;
+  }
+  const old = seq.items.filter(isMap);
+  seq.items = next.map((o) => {
+    const item = old.find((m) => m.get("id") === o.id);
+    if (!item) return doc.createNode(o);
+    for (const key of ["texte", "rang", "indicateur"] as const) {
+      if (o[key] === undefined) item.delete(key);
+      else if (item.get(key) !== o[key]) item.set(key, o[key]);
+    }
+    return item;
+  });
 }
 
 function readable(name: "materiel" | "objectifs", raw: string) {
@@ -234,9 +257,7 @@ async function saveObjectifs(
     }
     refuseNewErrors(checkFuture(files, ops));
   }
-  const text = editNote(raw ?? "---\nobjectifs: []\n---\n", body, (doc) =>
-    doc.set("objectifs", doc.createNode(next)),
-  );
+  const text = editNote(raw ?? "---\nobjectifs: []\n---\n", body, (doc) => setObjectifs(doc, next));
   ops.push({ path: OBJECTIFS_PATH, text, before: raw ?? undefined });
   return ops;
 }

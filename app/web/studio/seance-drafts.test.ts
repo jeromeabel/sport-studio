@@ -42,6 +42,7 @@ const state = (
       programmes: [{ slug: "p" }],
     },
     versions: { ...versions, "data/programmes/p.md": "p1" },
+    comments: {},
     materiel: { state: "ok", value: { interieur: [], exterieur: [], dehors: [] }, version: "m1" },
     propositions: [],
   }) as never;
@@ -55,6 +56,21 @@ beforeEach(() => {
 });
 
 describe("useSeanceDrafts", () => {
+  test("note à commentaires : la perte est demandée avant d'écrire", async () => {
+    useStudioStore().apply({ ...(state() as object), comments: { [A]: true } } as never);
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const d = useSeanceDrafts();
+    d.open("a");
+    d.editForm("a", setTitle("A2"));
+    expect(await d.save("a")).toBe(false);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(api.saveSeance).not.toHaveBeenCalled();
+    expect(d.dirty).toEqual(["a"]);
+    api.saveSeance.mockResolvedValue({ ok: true, data: { state: state(), dropped: [] } });
+    ask.mockReturnValue(true);
+    expect(await d.save("a")).toBe(true);
+  });
+
   test("passer à une autre note garde le brouillon", () => {
     const d = useSeanceDrafts();
     d.open("a");

@@ -10,13 +10,16 @@ import { useStudioStore } from "./store";
 
 export type Taken = { name: "studio-seance" | "studio-programme"; params: { slug: string } };
 
+/** `timer` nul : les 6 s sont passées, l'écriture est partie. `base` : version refusée. */
+type Leaving = { slug: string; base: string; timer: ReturnType<typeof setTimeout> | null };
+
 /** Ce que l'on fait d'une idée du coach : la prendre, la garder, ou la refuser. */
 export const useIdeas = defineStore("studio-ideas", () => {
   const store = useStudioStore();
   const seances = useSeanceDrafts();
   const programmes = useProgrammeDrafts();
   /** Refus en attente : 6 s pour changer d'avis, la proposition n'est pas encore touchée. */
-  const leaving = shallowRef<{ slug: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const leaving = shallowRef<Leaving | null>(null);
   const busy = ref(false);
   const error = shallowRef<{ slug: string; text: string } | null>(null);
 
@@ -33,8 +36,18 @@ export const useIdeas = defineStore("studio-ideas", () => {
   const isDirty = (slug: string): boolean =>
     seances.isDirty(ideaKey(slug)) || programmes.isDirty(ideaKey(slug));
 
+  /** L'idée est rouverte, gardée ou prise : un refus encore en attente tombe. */
+  function stay(slug: string): void {
+    const l = leaving.value;
+    if (l?.slug !== slug || l.timer === null) return;
+    clearTimeout(l.timer);
+    leaving.value = null;
+    seances.dropUndo(ideaKey(slug));
+  }
+
   /** Écrit la version à l'écran dans la proposition ; vrai s'il n'y avait rien à écrire. */
   async function keep(slug: string, force = false): Promise<boolean> {
+    stay(slug);
     const key = ideaKey(slug);
     if (seances.get(key)) return seances.save(key, force);
     if (programmes.get(key)) return programmes.save(key, force);
@@ -96,8 +109,9 @@ export const useIdeas = defineStore("studio-ideas", () => {
     }
   }
 
-  async function close(slug: string): Promise<void> {
-    const res = await closeProposition(slug, { base: store.version(propositionPath(slug)) ?? "" });
+  async function close({ slug, base }: Leaving): Promise<void> {
+    if (leaving.value?.slug === slug) leaving.value = { slug, base, timer: null };
+    const res = await closeProposition(slug, { base });
     if (leaving.value?.slug === slug) leaving.value = null;
     if (!res.ok) {
       await store.load();
@@ -110,18 +124,20 @@ export const useIdeas = defineStore("studio-ideas", () => {
   }
   /** « Non merci » : rien n'est écrit avant la fin du message. */
   async function refuse(slug: string): Promise<void> {
+    stay(slug);
     const before = leaving.value;
-    const timer = setTimeout(() => void close(slug), TOAST_MS);
-    leaving.value = { slug, timer };
-    seances.notifyUndo("Idée refusée.", ideaKey(slug), () => {
-      clearTimeout(timer);
-      if (leaving.value?.slug === slug) leaving.value = null;
-    });
-    if (before) {
+    const l: Leaving = {
+      slug,
+      base: store.version(propositionPath(slug)) ?? "",
+      timer: setTimeout(() => void close(l), TOAST_MS),
+    };
+    leaving.value = l;
+    seances.notifyUndo("Idée refusée.", ideaKey(slug), () => stay(slug));
+    if (before?.timer) {
       clearTimeout(before.timer);
-      await close(before.slug);
+      await close(before);
     }
   }
 
-  return { open, leaving, busy, error, kindOf, isDirty, keep, take, refuse };
+  return { open, leaving, busy, error, kindOf, isDirty, keep, take, refuse, stay };
 });

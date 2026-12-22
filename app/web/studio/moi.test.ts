@@ -326,3 +326,39 @@ test("tests : la liste à gauche, l'éditeur au centre, son aperçu à droite", 
   });
   expect(w.get('nav[aria-label="Studio"] [aria-current=page]').text()).toBe("Moi");
 });
+
+describe("saisi pendant l'enregistrement", () => {
+  async function during(name: "materiel" | "objectifs", type: () => void, note: object) {
+    const moi = useMoi();
+    let done!: (v: unknown) => void;
+    api.saveProfilNote.mockReturnValue(new Promise((r) => (done = r)));
+    const saving = moi.save(name, "ok");
+    type();
+    done({ ok: true, data: { note: { ...NOTES[name], version: "v2", ...note }, state: make() } });
+    expect(await saving).toBe(true);
+    return moi;
+  }
+
+  test("matériel : la suite reste à enregistrer, sur la nouvelle version", async () => {
+    const moi = useMoi();
+    await moi.load("materiel");
+    moi.materiel!.body = "Un";
+    await during("materiel", () => (moi.materiel!.body = "Un deux"), { body: "Un" });
+    expect(moi.materiel!.body).toBe("Un deux");
+    expect(moi.isDirty("materiel")).toBe(true);
+    expect(moi.materielNote!.version).toBe("v2");
+  });
+
+  test("objectif nouveau : garde l'identifiant qu'il vient de recevoir", async () => {
+    const moi = useMoi();
+    await moi.load("objectifs");
+    const row = { ...newRow(), texte: "Courir" };
+    moi.objectifs!.rows.push(row);
+    const objectifs = objectifsOf(moi.objectifs!.rows, moi.objectifsNote!.data!.objectifs);
+    await during("objectifs", () => (moi.objectifs!.rows.at(-1)!.texte = "Courir loin"), {
+      data: { objectifs },
+    });
+    expect(moi.objectifs!.rows.at(-1)).toMatchObject({ id: "courir", texte: "Courir loin" });
+    expect(moi.isDirty("objectifs")).toBe(true);
+  });
+});

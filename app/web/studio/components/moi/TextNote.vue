@@ -104,6 +104,7 @@ const field = "mt-1 block w-full rounded-xl border border-border-strong bg-backg
             {{ avis ? "Recopie mot pour mot" : "Texte de la partie" }}
             <textarea
               v-model="edit.text"
+              :readonly="moi.saving"
               rows="12"
               :class="field"
               class="text-base text-foreground"
@@ -149,6 +150,7 @@ const field = "mt-1 block w-full rounded-xl border border-border-strong bg-backg
                 >Date
                 <input
                   v-model="edit.date"
+                  :readonly="moi.saving"
                   type="date"
                   :class="field"
                   class="text-base text-foreground"
@@ -157,6 +159,7 @@ const field = "mt-1 block w-full rounded-xl border border-border-strong bg-backg
                 >Ligne
                 <input
                   v-model="edit.text"
+                  :readonly="moi.saving"
                   :class="field"
                   class="text-base text-foreground"
                   data-first
@@ -188,6 +191,7 @@ const field = "mt-1 block w-full rounded-xl border border-border-strong bg-backg
           >Titre
           <input
             v-model="edit.title"
+            :readonly="moi.saving"
             :class="field"
             class="text-base text-foreground"
             data-first
@@ -196,12 +200,18 @@ const field = "mt-1 block w-full rounded-xl border border-border-strong bg-backg
         <div v-else class="flex gap-3">
           <label class="shrink-0 text-sm text-muted-foreground"
             >Date
-            <input v-model="edit.date" type="date" :class="field" class="text-base text-foreground"
+            <input
+              v-model="edit.date"
+              :readonly="moi.saving"
+              type="date"
+              :class="field"
+              class="text-base text-foreground"
           /></label>
           <label class="min-w-0 flex-1 text-sm text-muted-foreground"
             >Qui
             <input
               v-model="edit.who"
+              :readonly="moi.saving"
               :class="field"
               class="text-base text-foreground"
               data-first
@@ -212,6 +222,7 @@ const field = "mt-1 block w-full rounded-xl border border-border-strong bg-backg
           >{{ avis ? "Recopie mot pour mot" : "Texte" }}
           <textarea
             v-model="edit.text"
+            :readonly="moi.saving"
             rows="8"
             :class="field"
             class="text-base text-foreground"

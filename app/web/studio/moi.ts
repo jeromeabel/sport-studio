@@ -216,11 +216,26 @@ export const useMoi = defineStore("studio-moi", () => {
     return edit ? { version, edit: toEdit(edit) } : null;
   }
 
+  /** Brouillon des formulaires ; les notes de texte sont figées pendant l'enregistrement. */
+  const draftText = (name: ProfilName): string =>
+    JSON.stringify(
+      name === "materiel" ? materiel.value : name === "objectifs" ? objectifs.value : null,
+    );
+  /** Saisi pendant l'enregistrement : le brouillon reste, posé sur la note qui vient d'être écrite. */
+  function follow(note: ProfilNote, sent: readonly number[]): void {
+    notes.value = { ...notes.value, [note.name]: note };
+    if (note.name !== "objectifs" || !objectifs.value) return;
+    const written = (note as ObjectifsNote).data?.objectifs ?? [];
+    for (const row of objectifs.value.rows) row.id ??= written[sent.indexOf(row.key)]?.id ?? null;
+  }
+
   async function save(name: ProfilName, toast: string): Promise<boolean> {
     const req = saving.value || conflicts[name] ? null : request(name);
     if (!req) return false;
     saving.value = true;
     delete errors[name];
+    const sent = name === "objectifs" ? toRaw(objectifs.value)!.rows.map((r) => r.key) : [];
+    const was = draftText(name);
     let res: ApiResult<{ note: ProfilNote; state: NonNullable<typeof store.state> }>;
     try {
       res = await saveProfilNote(name, req);
@@ -237,7 +252,8 @@ export const useMoi = defineStore("studio-moi", () => {
       return false;
     }
     store.apply(res.data.state);
-    fill(res.data.note);
+    if (draftText(name) === was) fill(res.data.note);
+    else follow(res.data.note, sent);
     toasts.notify(toast);
     return true;
   }

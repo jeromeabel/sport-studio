@@ -68,6 +68,10 @@ export function editFrontmatter(raw: string, edit: (doc: Document) => void): str
   return bom + text.slice(0, start) + yaml.replace(/\n/g, eol) + text.slice(start + m[1]!.length);
 }
 
+/** En-tête brut, `---` de fin compris ; vide si la note n'en a pas. */
+export const rawHeader = (raw: string): string =>
+  /^\uFEFF?---[ \t]*\r?\n[\s\S]*?^---[ \t]*(?:\r?\n|$)/m.exec(raw)?.[0] ?? "";
+
 /** Liste `- ` en tête du corps (lignes vides initiales ignorées), puis le reste. */
 export function splitCues(body: string): { cues: string[]; rest: string } {
   const lines = body.split("\n");

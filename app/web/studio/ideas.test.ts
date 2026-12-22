@@ -289,4 +289,35 @@ describe("décider", () => {
     expect(api.closeProposition).toHaveBeenCalledTimes(1);
     expect(api.closeProposition).toHaveBeenCalledWith("s1", { base: "s1v" });
   });
+
+  test("reprise pendant les 6 s : le refus tombe, le message aussi", async () => {
+    vi.useFakeTimers();
+    const ideas = useIdeas();
+    await ideas.refuse("s1");
+    ideas.stay("g1");
+    expect(ideas.leaving?.slug).toBe("s1");
+    ideas.stay("s1");
+    expect(useSeanceDrafts().toast).toBeNull();
+    await ideas.refuse("s1");
+    api.seanceFromProposition.mockResolvedValue({
+      ok: true,
+      data: { state: state([]), slug: "neuve" },
+    });
+    expect(await ideas.take("s1")).not.toBeNull();
+    await ideas.refuse("g1");
+    await ideas.keep("g1");
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(api.closeProposition).not.toHaveBeenCalled();
+  });
+
+  test("refus : posé sur la version qu'on avait sous les yeux", async () => {
+    vi.useFakeTimers();
+    const ideas = useIdeas();
+    api.closeProposition.mockResolvedValue({ ok: false, status: 409, error: "changée" });
+    api.getState.mockResolvedValue({ ok: true, data: state(both) });
+    await ideas.refuse("s1");
+    useStudioStore().apply(state(both, { "data/propositions/s1.md": "s1w" }));
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(api.closeProposition).toHaveBeenCalledWith("s1", { base: "s1v" });
+  });
 });
