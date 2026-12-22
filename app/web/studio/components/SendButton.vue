@@ -11,29 +11,36 @@ import {
 } from "@/components/ui/dialog";
 import { sendToPhone, type SendResult } from "../api";
 import { sendIssue, type SendIssue } from "../send";
+import { useProgrammeDrafts } from "../programme-drafts";
 import { useSeanceDrafts } from "../seance-drafts";
 import { useStudioStore } from "../store";
 
 /** « Envoyer au téléphone » : enregistre si besoin, prépare, copie ; un seul envoi à la fois. */
 const drafts = useSeanceDrafts();
+const programmes = useProgrammeDrafts();
 const store = useStudioStore();
 
 type Infeasible = Extract<SendResult, { code: "infeasible" }>["seances"];
 type View =
-  | { kind: "unsaved"; count: number }
+  | { kind: "unsaved"; text: string }
   | { kind: "message"; title: string; text: string; retry: boolean }
   | { kind: "errors"; issues: SendIssue[] }
   | { kind: "infeasible"; seances: Infeasible };
 
 const view = ref<View | null>(null);
 const sending = ref(false);
-const many = (n: number) =>
-  n > 1 ? `${n} séances pas enregistrées.` : "1 séance pas enregistrée.";
+/** « 2 séances et 1 programme pas enregistrés. » */
+function unsaved(seances: number, others: number): string {
+  const s = seances > 0 ? `${seances} séance${seances > 1 ? "s" : ""}` : "";
+  const p = others > 0 ? `${others} programme${others > 1 ? "s" : ""}` : "";
+  const end = `enregistré${others > 0 ? "" : "e"}${seances + others > 1 ? "s" : ""}`;
+  return `${[s, p].filter(Boolean).join(" et ")} pas ${end}.`;
+}
 
 const title = computed(() => {
   switch (view.value?.kind) {
     case "unsaved":
-      return many(view.value.count);
+      return view.value.text;
     case "message":
       return view.value.title;
     case "errors":
@@ -47,17 +54,38 @@ const title = computed(() => {
 
 function start(): void {
   if (sending.value) return;
-  const count = drafts.dirty.length;
-  if (count > 0) view.value = { kind: "unsaved", count };
+  const [seances, others] = [drafts.dirty.length, programmes.dirty.length];
+  if (seances + others > 0) view.value = { kind: "unsaved", text: unsaved(seances, others) };
   else void send(false);
 }
 
 async function saveThenSend(): Promise<void> {
   if (sending.value) return;
   sending.value = true;
-  const ok = await drafts.saveAll();
+  let ok = await drafts.saveAll();
+  // Les séances d'abord : un programme peut citer une séance toute neuve.
+  let stuck: string | null = null;
+  for (const slug of ok ? [...programmes.dirty] : []) {
+    if (await programmes.save(slug)) continue;
+    ok = false;
+    stuck = slug;
+    break;
+  }
   sending.value = false;
   if (ok) return send(false);
+  if (stuck) {
+    view.value = {
+      kind: "errors",
+      issues: [
+        {
+          name: programmes.get(stuck)?.draft.name || "Un programme",
+          reason: "ne s'enregistre pas. Le détail est sur le programme.",
+          to: `/studio/programmes/${stuck}`,
+        },
+      ],
+    };
+    return;
+  }
   const slug = drafts.dirty[0];
   const name = (slug && drafts.entries[slug]?.draft.form.title) || "Une séance";
   view.value = {

@@ -100,6 +100,17 @@ const boxesOf = (page: Page): Promise<Record<string, Box>> =>
       put(id, document.querySelector(`[data-testid=${id}]`));
     for (const id of ["shelf-title", "shelf-search", "only-mine", "new-seance", "send"])
       put(id, document.querySelector(`[data-testid=${id}]`));
+    for (const id of ["programme-header", "programme-menu", "duration", "week-calendar"])
+      put(id, document.querySelector(`[data-testid=${id}]`));
+    for (const id of ["exceptions", "doses"])
+      put(id, document.querySelector(`[data-testid=${id}]`));
+    document.querySelectorAll("[data-day]").forEach((el) => {
+      put(`jour ${el.getAttribute("data-day")}`, el);
+      put(`jour ${el.getAttribute("data-day")} titre`, el.querySelector("[data-testid=day-main]"));
+    });
+    document
+      .querySelectorAll("[data-programme]")
+      .forEach((el) => put(`programme ${el.getAttribute("data-programme")}`, el));
     put("première tuile", document.querySelector("[data-tile]"));
     document
       .querySelectorAll("[data-seance]")
@@ -139,7 +150,9 @@ async function faultsOf(page: Page): Promise<string[]> {
     });
     const zones = new Map<string, Record<string, { x: number; y: number; w: number; h: number }>>();
     document
-      .querySelectorAll("[data-column] button:not([data-help]), [data-column] input")
+      .querySelectorAll(
+        "[data-column] button:not([data-help]), [data-column] input, [data-column] select",
+      )
       .forEach((el, i) => {
         const column = el.closest("[data-column]")!.getAttribute("data-column")!;
         // Coupé par ce qui défile : seule la partie visible compte.
@@ -287,6 +300,28 @@ async function runCombo(
       });
     }
     await shot("4-fin");
+
+    // Le programme : tenir une séance, la poser, voir une autre semaine. Rien n'est enregistré.
+    await page.goto(hashUrl(baseUrl, "/studio/programmes/demo"));
+    await id("week-calendar").waitFor({ timeout: 20_000 });
+    await settle();
+    await check("programme");
+    await shot("5-programme");
+    // Une exception de plus allonge la liste : seul ce qui la suit descend.
+    const below = () => ["doses"];
+    if (!combo.columns?.rightHidden) {
+      const drop = page.locator('[data-day="mar"] [data-drop=main]');
+      const tile = page.locator('[data-row="seance:renfo-demo"] button');
+      await press("tenir une séance", tile);
+      await shot("6-tenir");
+      await press("poser la séance", drop);
+      await page.locator("[data-testid=pick-week]").click();
+      await act("montrer une semaine", () => page.locator('[data-week="2"]').click());
+      await press("tenir pour une semaine", tile);
+      await act("poser pour une semaine", () => drop.click(), drop, below);
+      await shot("7-semaine");
+      await press("revenir à la semaine type", id("week-done"));
+    }
   } catch (e) {
     problems.push(`${combo.name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
     await shot("arret").catch(() => {});

@@ -165,7 +165,8 @@ export function sameProgrammeForm(a: ProgrammeForm, b: ProgrammeForm): boolean {
       x.tests ?? [],
       y.tests ?? [],
       (t, u) => t.week === u.week && t.day === u.day && t.repere === u.repere,
-    )
+    ) &&
+    sameList(x.cles ?? [], y.cles ?? [], (c, d) => c === d)
   );
 }
 
@@ -390,7 +391,7 @@ export function weekSummary(
   return { ...base, week, days };
 }
 
-const addDays = (iso: string, n: number): string => {
+export const addDays = (iso: string, n: number): string => {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -412,7 +413,7 @@ const fmt = (opts: Intl.DateTimeFormatOptions) => (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { ...opts, timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   );
-const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
+export const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const longDayYear = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const shortDayMonth = fmt({ day: "numeric", month: "short" });
 
@@ -461,13 +462,15 @@ export function rulesLine(rules: ProgrammeFrontmatter["rules"]): string {
 }
 
 /** Dates d'une semaine qui commence le lundi `monday` : « 30 nov. – 6 déc. », « 7 – 13 déc. ». */
-export function weekRange(monday: string): string {
-  const sunday = addDays(monday, 6);
+export const weekRange = (monday: string): string => dayRange(monday, addDays(monday, 6));
+
+/** « 14 – 20 déc. », « 30 nov. – 27 déc. ». */
+export function dayRange(first: string, last: string): string {
   const from =
-    monday.slice(0, 7) === sunday.slice(0, 7)
-      ? String(Number(monday.slice(8, 10)))
-      : shortDayMonth(monday);
-  return `${from} – ${shortDayMonth(sunday)}`;
+    first.slice(0, 7) === last.slice(0, 7)
+      ? String(Number(first.slice(8, 10)))
+      : shortDayMonth(first);
+  return `${from} – ${shortDayMonth(last)}`;
 }
 
 /** Semaines (1-based) couvertes par chaque bloc. */
@@ -490,7 +493,7 @@ export function blockLabel(blocks: Block[], bi: number): string {
     .join(" · ");
 }
 
-const DAY_NAME: Record<Day, string> = {
+export const DAY_NAME: Record<Day, string> = {
   lun: "lundi",
   mar: "mardi",
   mer: "mercredi",

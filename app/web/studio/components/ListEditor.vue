@@ -38,13 +38,13 @@ const add = () => emit("update:modelValue", [...props.modelValue, ""]);
         :value="item"
         :aria-label="`${label} ${i + 1}`"
         :list="suggestions?.length ? `${id}-suggestions` : undefined"
-        class="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1"
+        class="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 min-h-9"
         @input="set(i, ($event.target as HTMLInputElement).value)"
       />
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-lg"
         :disabled="i === 0"
         :aria-label="`Monter ${i + 1}`"
         @click="move(i, -1)"
@@ -54,7 +54,7 @@ const add = () => emit("update:modelValue", [...props.modelValue, ""]);
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-lg"
         :disabled="i === modelValue.length - 1"
         :aria-label="`Descendre ${i + 1}`"
         @click="move(i, 1)"
@@ -64,13 +64,15 @@ const add = () => emit("update:modelValue", [...props.modelValue, ""]);
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-lg"
         :aria-label="`Retirer ${i + 1}`"
         @click="remove(i)"
       >
         <X />
       </Button>
     </div>
-    <Button type="button" variant="outline" class="self-start" @click="add">Ajouter</Button>
+    <Button type="button" variant="outline" size="lg" class="self-start" @click="add"
+      >Ajouter</Button
+    >
   </fieldset>
 </template>

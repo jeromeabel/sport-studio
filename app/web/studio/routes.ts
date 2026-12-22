@@ -4,6 +4,7 @@ import { useDesk } from "./desk";
 import { MOI_NOTES } from "./moi";
 import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
+import { useProgrammeDrafts } from "./programme-drafts";
 import { useStudioStore } from "./store";
 
 const queryString = (route: RouteLocationNormalized, key: string): string | undefined => {
@@ -44,6 +45,13 @@ const seanceSides = {
 const moiSides = {
   left: () => import("./components/moi/MoiNav.vue"),
   right: () => import("./components/moi/MoiAside.vue"),
+};
+
+const ProgrammeDesk = () => import("./views/ProgrammeDesk.vue");
+/** Colonnes de côté des programmes : leur liste à gauche, ce qu'on y pose à droite. */
+const programmeSides = {
+  left: () => import("./components/programme/ProgrammeNav.vue"),
+  right: () => import("./components/programme/ProgrammeShelf.vue"),
 };
 
 /** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la première. */
@@ -99,6 +107,46 @@ export const studioRoutes: RouteRecordRaw[] = [
         name: "studio-seance-exercise",
         components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
         props: { default: detourProps("seance") },
+      },
+      {
+        // Le programme en cours, sinon l'écran vide. L'état peut ne pas être chargé (adresse
+        // tapée) : on le charge avant de décider.
+        path: "programme",
+        name: "studio-programme-current",
+        components: { default: ProgrammeDesk, ...programmeSides },
+        props: { default: { slug: null } },
+        beforeEnter: async () => {
+          const store = useStudioStore();
+          if (!store.state) await store.load();
+          const slug = store.state
+            ? currentProgrammeSlug(store.state.studio.programmes, studioClock.today())
+            : null;
+          return slug
+            ? { name: "studio-programme", params: { slug }, replace: true }
+            : { name: "studio-programmes", replace: true };
+        },
+      },
+      {
+        path: "programmes",
+        name: "studio-programmes",
+        components: { default: ProgrammeDesk, ...programmeSides },
+        props: { default: { slug: null } },
+      },
+      {
+        // Ouvre « Nouveau programme » ; `?suite=<slug>` : à la suite de ce programme.
+        path: "programmes/_nouveau",
+        name: "studio-programme-new",
+        redirect: (to) => {
+          const from = to.query.suite;
+          useProgrammeDrafts().creating = { from: typeof from === "string" && from ? from : null };
+          return { name: "studio-programme-current", query: {} };
+        },
+      },
+      {
+        path: "programmes/:slug",
+        name: "studio-programme",
+        components: { default: ProgrammeDesk, ...programmeSides },
+        props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
       { path: "moi", redirect: "/studio/moi/materiel" },
       {
@@ -191,41 +239,6 @@ export const studioRoutes: RouteRecordRaw[] = [
             hash: to.hash,
           };
         },
-      },
-      {
-        // « Programme » de la nav : le programme en cours, sinon la liste. L'état peut ne pas être
-        // chargé (adresse tapée) : on le charge avant de décider.
-        path: "programme",
-        name: "studio-programme-current",
-        component: () => import("./views/ProgrammeList.vue"),
-        beforeEnter: async () => {
-          const store = useStudioStore();
-          if (!store.state) await store.load();
-          const slug = store.state
-            ? currentProgrammeSlug(store.state.studio.programmes, studioClock.today())
-            : null;
-          return slug
-            ? { name: "studio-programme", params: { slug }, replace: true }
-            : { name: "studio-programmes", replace: true };
-        },
-      },
-      {
-        path: "programmes",
-        name: "studio-programmes",
-        component: () => import("./views/ProgrammeList.vue"),
-      },
-      {
-        // Création, de rien ou à la suite d'un programme (`?suite=<slug>`).
-        path: "programmes/_nouveau",
-        name: "studio-programme-new",
-        component: () => import("./views/ProgrammeEditor.vue"),
-        props: { slug: null },
-      },
-      {
-        path: "programmes/:slug",
-        name: "studio-programme",
-        component: () => import("./views/ProgrammeEditor.vue"),
-        props: (route) => ({ slug: String(route.params.slug) }),
       },
       {
         path: "propositions",

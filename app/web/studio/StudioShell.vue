@@ -13,9 +13,11 @@ import {
 import { appDeps } from "../stores/app";
 import ConsigneDialog from "./components/ConsigneDialog.vue";
 import NewSeance from "./components/NewSeance.vue";
+import NewProgramme from "./components/programme/NewProgramme.vue";
 import SendButton from "./components/SendButton.vue";
 import StudioColumns from "./components/StudioColumns.vue";
 import { useDesk } from "./desk";
+import { useProgrammeDrafts } from "./programme-drafts";
 import { phoneHref, type PhoneTarget } from "./phone";
 import { useSeanceDrafts } from "./seance-drafts";
 import { useStudioStore } from "./store";
@@ -26,6 +28,7 @@ import { useDraftGuard } from "./useDraftGuard";
 const store = useStudioStore();
 const drafts = useSeanceDrafts();
 const desk = useDesk();
+const programmes = useProgrammeDrafts();
 const route = useRoute();
 store.reloadOnFocus();
 useDraftGuard();
@@ -41,7 +44,16 @@ const links = [
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
-const isActive = (to: string) => (to === "/studio/moi" ? inMoi.value : under(to));
+const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
+const isActive = (to: string) =>
+  to === "/studio/moi" ? inMoi.value : to === "/studio/programme" ? inProgramme.value : under(to);
+const labels = computed(() =>
+  inMoi.value
+    ? { left: "Moi", right: "À quoi ça sert" }
+    : inProgramme.value
+      ? { left: "Programmes", right: "Séances et activités" }
+      : { left: "Séances", right: "Ajouter un exercice" },
+);
 
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
 provide("studioPhoneTarget", phoneTarget);
@@ -82,7 +94,11 @@ const bundleLabel = computed(() =>
 
 // Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
 const centreKey = computed(() =>
-  route.name === "studio-seance-exercise" || inMoi.value ? route.fullPath : "seance",
+  route.name === "studio-seance-exercise" || inMoi.value
+    ? route.fullPath
+    : inProgramme.value
+      ? "programme"
+      : "seance",
 );
 
 const inText = (t: EventTarget | null): boolean =>
@@ -100,18 +116,20 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
       ?.click();
     return;
   }
-  if (route.name !== "studio-seance") return;
-  if (!desk.slug) return;
+  const [notes, slug] =
+    route.name === "studio-seance"
+      ? [drafts, desk.slug]
+      : route.name === "studio-programme"
+        ? [programmes, programmes.slug]
+        : [];
+  if (!notes || !slug) return;
   const key = e.key.toLowerCase();
   if (key === "s") e.preventDefault();
   if (document.querySelector("[data-slot=dialog-content]")) return;
   if (key === "s") {
-    void drafts.save(desk.slug);
-  } else if (key === "z" && !inText(e.target) && drafts.undo(desk.slug)) e.preventDefault();
+    void notes.save(slug);
+  } else if (key === "z" && !inText(e.target) && notes.undo(slug)) e.preventDefault();
 });
-const undoToast = () => {
-  if (drafts.toast?.slug) drafts.undo(drafts.toast.slug);
-};
 </script>
 
 <template>
@@ -175,15 +193,13 @@ const undoToast = () => {
         </DropdownMenuRoot>
       </div>
     </header>
-    <StudioColumns
-      :left-label="inMoi ? 'Moi' : 'Séances'"
-      :right-label="inMoi ? 'À quoi ça sert' : 'Ajouter un exercice'"
-    >
+    <StudioColumns :left-label="labels.left" :right-label="labels.right">
       <template #left><RouterView name="left" /></template>
       <template #centre><RouterView :key="centreKey" /></template>
       <template #right><RouterView name="right" /></template>
     </StudioColumns>
     <NewSeance v-if="store.state" />
+    <NewProgramme v-if="store.state" />
     <ConsigneDialog v-if="store.state" />
     <div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2">
       <p
@@ -205,7 +221,7 @@ const undoToast = () => {
             type="button"
             class="min-h-9 rounded-full px-3 font-semibold underline underline-offset-4"
             data-testid="toast-undo"
-            @click="undoToast"
+            @click="drafts.undoToast()"
           >
             Annuler
           </button>

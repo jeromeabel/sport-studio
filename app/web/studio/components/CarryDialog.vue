@@ -121,6 +121,7 @@ async function confirm(): Promise<void> {
     <div class="flex flex-wrap items-center gap-3">
       <Button
         type="button"
+        size="lg"
         variant="outline"
         :disabled="disabledReason !== null || busy"
         :aria-expanded="open"
@@ -157,6 +158,7 @@ async function confirm(): Promise<void> {
       </p>
       <Button
         type="button"
+        size="lg"
         class="self-start"
         :disabled="busy"
         data-action="carry-confirm"

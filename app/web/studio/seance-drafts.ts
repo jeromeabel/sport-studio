@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, toRaw, watch } from "vue";
+import { computed, shallowRef, toRaw, watch } from "vue";
 import { defineStore } from "pinia";
 import { MATERIEL_PATH } from "../../domain/materiel";
 import type { SeanceFrontmatter } from "../../domain/schema";
@@ -35,7 +35,14 @@ export type DeskEntry = {
   error: string | null;
   fields: FieldErrors | null;
 };
-export type Toast = { text: string; slug: string | null; undo: boolean };
+export type Toast = {
+  text: string;
+  slug: string | null;
+  undo: boolean;
+  /** Geste d'un autre écran : sa clé, et ce que fait « Annuler ». */
+  key?: string;
+  run?: () => void;
+};
 
 export const TOAST_MS = 6000;
 const PAST_MAX = 200;
@@ -56,7 +63,7 @@ export function droppedText(dropped: readonly { label: string }[]): string | nul
 export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   const store = useStudioStore();
   const entries = shallowRef<Record<string, DeskEntry>>({});
-  const toast = ref<Toast | null>(null);
+  const toast = shallowRef<Toast | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const get = (slug: string): DeskEntry | null => entries.value[slug] ?? null;
@@ -73,10 +80,26 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     if (toast.value?.slug === slug) toast.value = null;
   }
 
-  function notify(text: string, slug: string | null = null, undoable = false): void {
+  function show(t: Toast): void {
     clearTimeout(timer);
-    toast.value = { text, slug, undo: undoable };
+    toast.value = t;
     timer = setTimeout(() => (toast.value = null), TOAST_MS);
+  }
+  const notify = (text: string, slug: string | null = null, undoable = false): void =>
+    show({ text, slug, undo: undoable });
+  /** Même message pour un geste d'un autre écran ; `key` dit lequel, `run` le défait. */
+  const notifyUndo = (text: string, key: string, run: () => void): void =>
+    show({ text, slug: null, undo: true, key, run });
+  const dropUndo = (key: string): void => {
+    if (toast.value?.key === key) toast.value = null;
+  };
+  /** « Annuler » du message. */
+  function undoToast(): void {
+    const t = toast.value;
+    if (t?.run) {
+      toast.value = null;
+      t.run();
+    } else if (t?.slug) undo(t.slug);
   }
 
   /** Séance telle qu'écrite dans l'état ; `null` si absente ou illisible. */
@@ -283,5 +306,8 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     keepMine,
     forget,
     notify,
+    notifyUndo,
+    dropUndo,
+    undoToast,
   };
 });
