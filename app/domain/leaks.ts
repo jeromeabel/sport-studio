@@ -41,6 +41,13 @@ function checkCatalogueNote({ path, content }: TrackedFile): string[] {
       `${path} : note \`private: true\` interdite dans catalogue/ (public) ; sa place est data/catalogue/`,
     ];
   }
+  const inner = parsed.data.refs?.filter((r) => "vers" in r) ?? [];
+  if (inner.length > 0) {
+    return inner.map(
+      (r) =>
+        `${path} : référence « ${r.titre} » interne au studio ; une note publique ne garde que des liens web`,
+    );
+  }
   const escaping = parsed.data.postures.filter(
     (p) => !resolveImage(path, p.image).startsWith("catalogue/"),
   );

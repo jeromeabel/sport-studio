@@ -17,6 +17,7 @@ const state = {
   materiel: { state: "absent" as const, value: null, version: null },
   objectifs: [],
   modeles: { items: [], errors: [] },
+  cibles: { sources: [], savoir: [] },
 };
 
 beforeEach(() => setActivePinia(createPinia()));

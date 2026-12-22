@@ -22,6 +22,7 @@ const bundle: Bundle = {
             muscles: { principal: ["poitrine"], aide: ["epaules", "bras"] },
             joints: ["epaules", "coudes"],
             variants: ["Plus facile : au mur", "Plus dur : lent"],
+            refs: [{ titre: "La pompe expliquée", url: "https://exemple.org/pompe" }],
           }
         : { ...e },
   ),
@@ -58,6 +59,17 @@ describe("ExerciceView", () => {
     expect(w.get("[data-testid=exo-dose]").text()).toContain("2 × 5 rép.");
     expect(w.get("[data-testid=back]").text()).toBe("Séances");
     expect(w.get("[data-testid=back]").attributes("href")).toBe("/exercices");
+  });
+
+  test("références web, hors de l'appli ; sans référence, pas de titre", async () => {
+    const a = (await mountAt("pompe")).get("[data-testid=refs] a");
+    expect(a.text()).toBe("La pompe expliquée");
+    expect(a.attributes()).toMatchObject({
+      href: "https://exemple.org/pompe",
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    expect((await mountAt("etirement")).find("[data-testid=refs]").exists()).toBe(false);
   });
 
   test("variantes après les consignes ; sans variantes, pas de titre", async () => {

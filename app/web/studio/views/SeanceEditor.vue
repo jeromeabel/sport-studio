@@ -377,6 +377,7 @@ function fill(s: SeanceFrontmatter, body: string): void {
     light: s.light === true,
     type: s.type,
     variantOf: s.variantOf,
+    refs: s.refs,
     phases: withUids(structuredClone(toRaw(s).phases)),
     body,
   });
@@ -440,6 +441,7 @@ watch(
       light: c.light === true,
       type: c.type,
       variantOf: c.variantOf,
+      refs: c.refs,
       phases: withUids(c.phases),
       body: c.notes,
     });

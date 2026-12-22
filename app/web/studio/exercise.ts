@@ -13,6 +13,7 @@ import {
   type Need,
   type Place,
 } from "../../domain/schema";
+import { sameRefs, type Ref } from "../../domain/refs";
 import { exercisePath, TYPE_LABELS } from "./catalogue";
 import { doseChanges } from "./seance";
 import { errorsFor, stripAccents } from "./text";
@@ -39,6 +40,7 @@ export type ExerciseForm = {
   postures: PostureRow[];
   cues: string[];
   gaps: string[];
+  refs: Ref[];
   notes: string;
   private: boolean;
 };
@@ -126,6 +128,7 @@ export function exerciseChanges(before: ExerciseForm, after: ExerciseForm): stri
     ...listChange(cleanLines(before.cues), cleanLines(after.cues), (a, b) => a === b, "consigne"),
   );
   if (!sameLines(before.gaps, after.gaps)) out.push("écarts de forme modifiés");
+  if (!sameRefs(before.refs, after.refs)) out.push("références modifiées");
   if (before.notes !== after.notes) out.push("notes modifiées");
   return out;
 }

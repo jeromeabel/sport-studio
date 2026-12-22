@@ -2,6 +2,7 @@
 import BodyMap from "@/components/BodyMap.vue";
 import CueText from "@/components/CueText.vue";
 import PostureFigure from "@/components/PostureFigure.vue";
+import RefLinks from "@/components/RefLinks.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -124,6 +125,8 @@ const joints = computed(() => (exo.value?.joints ?? []).map((j) => JOINT_LABELS[
           </span>
         </p>
       </section>
+
+      <RefLinks :refs="exo.refs" />
     </template>
   </section>
 </template>

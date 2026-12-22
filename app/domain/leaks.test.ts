@@ -43,6 +43,16 @@ describe("findLeaks", () => {
     expect(r.length).toBeGreaterThan(0);
   });
 
+  test("référence web → rien ; référence interne → refus", () => {
+    const at = (refs: object[]) =>
+      findLeaks([{ path: "catalogue/planche.md", content: note({ refs }) }]);
+    const web = { titre: "Page", url: "https://exemple.org/planche" };
+    expect(at([web])).toEqual([]);
+    const r = at([web, { titre: "Ma source", vers: "source:ma-source" }]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/Ma source.*interne/);
+  });
+
   test("bundle.zip → refus", () => {
     expect(findLeaks([{ path: "bundle.zip", content: "" }])[0]).toMatch(/zip/);
   });

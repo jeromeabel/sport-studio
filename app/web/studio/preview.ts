@@ -1,5 +1,5 @@
 import { bodyFields } from "../../domain/body";
-import { variantsField } from "../../domain/bundle";
+import { refsField, variantsField } from "../../domain/bundle";
 import { conseilLines } from "../../domain/conseil-lines";
 import { doseText, formatDose } from "../../domain/dose-view";
 import { formatKit } from "../../domain/kit";
@@ -143,6 +143,7 @@ const bundleExo = (e: Exercise, withPostures: boolean): NonNullable<PlanStep["ex
   ...(e.gaps?.length && { gaps: e.gaps }),
   cues: e.cues,
   ...variantsField(e),
+  ...refsField(e),
   postures: withPostures ? e.postures : [],
 });
 

@@ -5,6 +5,7 @@ import { ChevronLeft } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { itemLabel } from "../../../../domain/materiel";
 import CueText from "../../../components/CueText.vue";
+import RefList from "../RefList.vue";
 import { useDesk } from "../../desk";
 import { studioImageUrl, useStudioStore } from "../../store";
 import { exerciseUsage } from "../../usage";
@@ -64,6 +65,10 @@ const items = computed(() =>
         <li v-for="c in exercise.cues" :key="c"><CueText :cue="c" /></li>
       </ul>
       <p v-if="items.length" class="text-sm"><strong>Matériel</strong> : {{ items.join(", ") }}</p>
+      <section v-if="exercise.refs?.length" class="text-sm" data-testid="sheet-refs">
+        <h3 class="font-bold">Références</h3>
+        <RefList :refs="exercise.refs" sheet />
+      </section>
       <section class="text-sm">
         <h3 class="font-bold">Utilisé dans</h3>
         <p v-if="used.length === 0" class="text-muted-foreground">Aucune séance.</p>

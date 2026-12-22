@@ -46,6 +46,7 @@ import DoseFields from "../components/DoseFields.vue";
 import PostureList from "../components/PostureList.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import ListEditor from "../components/ListEditor.vue";
+import RefEditor from "../components/RefEditor.vue";
 import ModifiedBanner from "../components/ModifiedBanner.vue";
 import PhonePreview from "../components/PhonePreview.vue";
 import SaveBar from "../components/SaveBar.vue";
@@ -89,6 +90,7 @@ const form = reactive<ExerciseForm>({
   postures: [],
   cues: [],
   gaps: [],
+  refs: [],
   notes: "",
   private: true,
 });
@@ -133,6 +135,7 @@ function payload() {
       ...(form.dose ? { dose: form.dose } : {}),
       ...(doseNote ? { doseNote } : {}),
       ...(gaps.length ? { gaps } : {}),
+      ...(form.refs.length ? { refs: form.refs } : {}),
       postures: form.postures.map((p) => ({ image: p.image, label: p.label })),
       private: form.private,
     },
@@ -307,6 +310,7 @@ function fill(e: Exercise): void {
     postures: e.postures.map((p) => ({ ...p, url: store.imageUrl(e, p.image) })),
     cues: [...e.cues],
     gaps: [...(e.gaps ?? [])],
+    refs: (e.refs ?? []).map((r) => ({ ...r })),
     notes: e.notes,
     private: e.private,
   });
@@ -358,6 +362,7 @@ const KNOWN = [
   "dose",
   "doseNote",
   "gaps",
+  "refs",
   "postures",
 ];
 const otherFields = computed(() =>
@@ -691,6 +696,17 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
             <label for="ex-notes" :class="lab">Notes libres</label>
             <textarea id="ex-notes" v-model="form.notes" rows="5" :class="field" />
           </div>
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="ex-refs">
+          <h2 id="ex-refs" :class="h2">Références</h2>
+          <RefEditor
+            :model-value="form.refs"
+            :self="creating ? undefined : `exercice:${form.slug}`"
+            :web-only="!form.private"
+            @update:model-value="form.refs = $event"
+          />
+          <p v-if="fieldError('refs')" class="text-sm text-destructive">{{ fieldError("refs") }}</p>
         </section>
       </form>
 

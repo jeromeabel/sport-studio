@@ -237,6 +237,25 @@ describe("buildBundle", () => {
     ]);
   });
 
+  it("références : liens web au téléphone, liens internes au studio seulement", async () => {
+    const base = await load();
+    const web = { titre: "Page", url: "https://exemple.org/p" };
+    const refs = [web, { titre: "Ma source", vers: "source:x" }];
+    const only = [{ titre: "Ma source", vers: "source:x" }];
+    const [first, ...others] = base.seances;
+    const studio = {
+      ...base,
+      exercises: base.exercises.map((e) => ({ ...e, refs: e.slug === "planche" ? refs : only })),
+      seances: [{ ...first!, refs }, ...others],
+    };
+    const r = buildBundle(studio, "2026-11-26", NOW);
+    const exos = parse(r.files, "exos.json") as { slug: string; refs?: unknown }[];
+    expect(exos.find((e) => e.slug === "planche")?.refs).toEqual([web]);
+    expect(exos.filter((e) => "refs" in e)).toHaveLength(1);
+    const seances = parse(r.files, "seances.json") as { refs?: unknown }[];
+    expect(seances.filter((s) => "refs" in s).map((s) => s.refs)).toEqual([[web]]);
+  });
+
   it("geste, muscles et articulations recopiés ; absents, pas de clé et bundle lisible", async () => {
     const studio = await load();
     const body = {

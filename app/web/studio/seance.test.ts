@@ -105,6 +105,14 @@ describe("seancePayload", () => {
   });
 });
 
+test("références écrites, absentes si vides, et comparées", () => {
+  const refs = [{ titre: "Page", url: "https://exemple.org/p" }];
+  expect(seancePayload({ ...form(), refs }).data.refs).toEqual(refs);
+  expect("refs" in seancePayload({ ...form(), refs: [] }).data).toBe(false);
+  expect(sameSeanceForm(form(), { ...form(), refs })).toBe(false);
+  expect(sameSeanceForm(form(), { ...form(), refs: [] })).toBe(true);
+});
+
 test("seancePayload garde daily", () => {
   const f = form();
   f.daily = true;

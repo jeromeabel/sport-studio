@@ -3,6 +3,7 @@ import { bodyFields } from "./body.ts";
 import { variantsOf } from "./note.ts";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
 import { BundleReponse } from "./reponses.ts";
+import { WebRef, webRefs, type Ref } from "./refs.ts";
 import { Repere } from "./reperes.ts";
 import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
 import { estimateMinutes } from "./minutes.ts";
@@ -69,6 +70,8 @@ const BundleExercise = z.object({
   cues: z.array(z.string()),
   /** « Variantes et repères » de la note ; facultatif : un bundle plus ancien se lit. */
   variants: z.array(z.string()).optional(),
+  /** Liens web choisis ; facultatif : un bundle plus ancien se lit. */
+  refs: z.array(WebRef).optional(),
   postures: z.array(z.object({ image: z.string().startsWith("postures/"), label: z.string() })),
 });
 
@@ -83,6 +86,7 @@ const BundleSeance = z.object({
   variantOf: z.string().optional(),
   /** Durée estimée (lot 11a) ; facultative : un bundle plus ancien se lit. */
   minutes: z.number().int().min(1).optional(),
+  refs: z.array(WebRef).optional(),
   phases: z.array(
     z.object({
       title: z.string(),
@@ -146,6 +150,12 @@ export const variantsField = (e: Exercise): { variants?: string[] } => {
   return variants.length > 0 ? { variants } : {};
 };
 
+/** Liens web seulement : un lien interne ne s'ouvre que dans le studio et n'en sort pas. */
+export const refsField = (x: { refs?: Ref[] }): { refs?: WebRef[] } => {
+  const refs = webRefs(x.refs);
+  return refs.length > 0 ? { refs } : {};
+};
+
 const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   slug: e.slug,
   name: e.name,
@@ -159,6 +169,7 @@ const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   ...(e.gaps?.length && { gaps: e.gaps }),
   cues: e.cues,
   ...variantsField(e),
+  ...refsField(e),
   postures: e.postures.map((p) => ({ image: postureFile(p.image), label: p.label })),
 });
 
@@ -172,6 +183,7 @@ const toSeance = (s: Seance): Bundle["seances"][number] => ({
   ...(s.type !== undefined && { type: s.type }),
   ...(s.variantOf !== undefined && { variantOf: s.variantOf }),
   minutes: estimateMinutes(s),
+  ...refsField(s),
   phases: s.phases,
 });
 

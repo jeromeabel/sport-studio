@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Refs } from "./refs.ts";
 
 z.config(z.locales.fr());
 
@@ -174,6 +175,8 @@ export const ExerciseFrontmatter = z
     doseNote: z.string().optional(),
     /** Écarts de forme courants (« Dos rond ») : proposés en un tap dans la note d'exercice. */
     gaps: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
+    /** Liens choisis : page web, source, savoir, exercice ou séance du studio. */
+    refs: Refs.optional(),
     postures: z.array(z.object({ image: z.string(), label: z.string() })).default([]),
     private: z.boolean(),
   })
@@ -230,6 +233,8 @@ export const SeanceFrontmatter = z
       .string()
       .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug invalide (a-z, 0-9, -)")
       .optional(),
+    /** Liens choisis, comme sur un exercice. */
+    refs: Refs.optional(),
     phases: z
       .array(
         z

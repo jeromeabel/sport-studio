@@ -4,11 +4,13 @@ import { useRoute } from "vue-router";
 import { Plus } from "@lucide/vue";
 import { deepEqualDose } from "../../../domain/dose-view";
 import { programmeDoses } from "../../../domain/programme-follow";
+import type { Ref } from "../../../domain/refs";
 import { checkSeance } from "../../../domain/rules";
 import { addPhase } from "../../../domain/seance-edit";
 import DeskHeader, { type Issue } from "../components/desk/DeskHeader.vue";
 import DeskPhase from "../components/desk/DeskPhase.vue";
 import InvalidNote from "../components/InvalidNote.vue";
+import RefEditor from "../components/RefEditor.vue";
 import { useDesk } from "../desk";
 import { currentProgrammeSlug } from "../programme";
 import { seancePath } from "../seance";
@@ -127,6 +129,10 @@ function show(i: Issue): void {
       ?.scrollIntoView?.({ block: "nearest" });
   }
 }
+const setRefs = (refs: Ref[]) =>
+  desk.edit(({ refs: _r, ...f }) => (refs.length ? { ...f, refs } : f), {
+    toast: "Références modifiées.",
+  });
 const newPhase = () =>
   desk.edit((f) => ({ ...f, ...addPhase(f, `Phase ${f.phases.length + 1}`) }), {
     toast: "Phase ajoutée.",
@@ -160,6 +166,16 @@ const newPhase = () =>
         >
           <Plus class="size-4" aria-hidden="true" /> Ajouter une phase
         </button>
+        <section class="mx-2.5 mt-6" aria-labelledby="seance-refs">
+          <h2 id="seance-refs" class="mb-1 text-sm font-bold">Références</h2>
+          <RefEditor
+            :key="entry.slug"
+            :model-value="entry.draft.form.refs ?? []"
+            :self="`seance:${entry.slug}`"
+            sheet
+            @update:model-value="setRefs"
+          />
+        </section>
       </div>
     </template>
     <div v-else-if="store.state" class="overflow-y-auto p-6">

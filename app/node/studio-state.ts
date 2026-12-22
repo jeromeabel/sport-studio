@@ -8,10 +8,12 @@ import { hasFrontmatterComments } from "../domain/note.ts";
 import { resolveSchedule } from "../domain/programme.ts";
 import { newErrors } from "../domain/studio-edit.ts";
 import { checkStudio, type Studio, type StudioFiles } from "../domain/studio.ts";
+import type { RefTargets } from "../domain/refs.ts";
 import type { PropositionNote } from "../domain/proposition.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadMateriel } from "./materiel.ts";
 import { loadModeles } from "./modeles.ts";
+import { loadRefTargets } from "./refs.ts";
 import {
   loadJournalIndex,
   loadObjectifs,
@@ -44,6 +46,8 @@ export type StudioState = {
   materiel: { state: "absent" | "invalid" | "ok"; value: Materiel | null; version: string | null };
   objectifs: { id: string; texte: string }[];
   modeles: { items: Modele[]; errors: string[] };
+  /** Sources et savoir qu'une référence peut viser (titres seulement). */
+  cibles: RefTargets;
 };
 
 /** `null` = suppression de la note. */
@@ -184,6 +188,7 @@ export async function readState(root: string): Promise<StudioState> {
       texte,
     })),
     modeles: await loadModeles(root),
+    cibles: await loadRefTargets(root),
   };
 }
 

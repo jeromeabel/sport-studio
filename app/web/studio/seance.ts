@@ -11,6 +11,7 @@ import {
   type SeanceType,
   type Step,
 } from "../../domain/schema";
+import { sameRefs, type Ref } from "../../domain/refs";
 import type { Studio } from "../../domain/studio";
 import { SEANCE_TYPE_LABEL } from "../lib/seance-icons";
 
@@ -28,6 +29,7 @@ export type SeanceForm = {
   /** Vide au formulaire = absent de la note. */
   type?: SeanceType;
   variantOf?: string;
+  refs?: Ref[];
   /** `uid` : clé locale de l'éditeur (stabilité au déplacement), jamais envoyée. */
   phases: (SeanceFrontmatter["phases"][number] & { uid?: string })[];
   body: string;
@@ -64,6 +66,7 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
       ...(f.light ? { light: true } : {}),
       ...(f.type ? { type: f.type } : {}),
       ...(f.variantOf ? { variantOf: f.variantOf } : {}),
+      ...(f.refs?.length ? { refs: f.refs.map((r) => ({ ...r })) } : {}),
       phases: f.phases.map((p) => ({
         title: p.title,
         ...(p.subtitle ? { subtitle: p.subtitle } : {}),
@@ -84,6 +87,7 @@ export const seanceForm = (s: SeanceFrontmatter, body: string): SeanceForm => ({
   ...(s.depart ? { depart: true as const } : {}),
   ...(s.type ? { type: s.type } : {}),
   ...(s.variantOf ? { variantOf: s.variantOf } : {}),
+  ...(s.refs?.length ? { refs: s.refs } : {}),
   phases: s.phases,
   body,
 });
@@ -116,6 +120,7 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
     a.depart === b.depart &&
     (a.type ?? "") === (b.type ?? "") &&
     (a.variantOf ?? "") === (b.variantOf ?? "") &&
+    sameRefs(a.refs, b.refs) &&
     a.body === b.body &&
     sameList(
       a.phases,
@@ -316,6 +321,7 @@ export function seanceChanges(before: SeanceForm, after: SeanceForm, studio: Stu
     out.push(`${DAILY_LABEL} : ${yesNo(before.daily)} → ${yesNo(after.daily)}`);
   if (before.light !== after.light)
     out.push(`Légère : ${yesNo(before.light)} → ${yesNo(after.light)}`);
+  if (!sameRefs(before.refs, after.refs)) out.push("Références modifiées");
   if (before.body !== after.body) out.push("Note modifiée");
 
   const stepsB = new Map(before.phases.flatMap((p) => p.steps.map((s) => [s.id, s] as const)));

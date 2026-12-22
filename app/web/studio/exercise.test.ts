@@ -20,6 +20,7 @@ const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   cues: ["Corps aligné"],
   gaps: [],
   notes: "",
+  refs: [],
   private: false,
   ...over,
 });
@@ -27,6 +28,12 @@ const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
 describe("exerciseChanges", () => {
   test("rien de changé : aucune ligne", () => {
     expect(exerciseChanges(form(), form())).toEqual([]);
+  });
+
+  test("références ajoutées : une ligne", () => {
+    const refs = [{ titre: "Page", url: "https://exemple.org/p" }];
+    expect(exerciseChanges(form(), form({ refs }))).toEqual(["références modifiées"]);
+    expect(exerciseChanges(form({ refs }), form({ refs: [{ ...refs[0]! }] }))).toEqual([]);
   });
 
   test("nom, type, partage et lieu : « A → B »", () => {

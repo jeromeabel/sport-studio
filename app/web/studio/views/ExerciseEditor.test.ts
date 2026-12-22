@@ -53,6 +53,7 @@ const state: StudioState = {
   materiel: { state: "absent", value: null, version: null },
   objectifs: [],
   modeles: { items: [], errors: [] },
+  cibles: { sources: [], savoir: [] },
 };
 
 const Stub = { template: "<div />" };
@@ -304,6 +305,7 @@ describe("ExerciseEditor : fiche", () => {
       "Dose par défaut",
       "Postures",
       "Consignes",
+      "Références",
       "Utilisé dans",
       "Aperçu téléphone",
     ]);

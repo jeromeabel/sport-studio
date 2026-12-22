@@ -29,6 +29,7 @@ import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
 import FactTiles from "@/components/FactTiles.vue";
 import ListLink from "@/components/ListLink.vue";
+import RefLinks from "@/components/RefLinks.vue";
 import SeanceCover from "@/components/SeanceCover.vue";
 import StepCard from "@/components/StepCard.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
@@ -394,6 +395,8 @@ async function resetAdjust(): Promise<void> {
           />
         </ul>
       </section>
+
+      <RefLinks :refs="seance?.refs" />
 
       <!-- Rare : en bas de la fiche, discret (lot 20). -->
       <Button as-child variant="ghost" size="xl" class="self-start text-muted-foreground">
