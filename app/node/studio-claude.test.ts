@@ -39,7 +39,13 @@ describe("claudeArgs", () => {
     const allowed = list(args, "--allowedTools");
     expect(allowed).toContain("Read(//r/data/seances/*.md)");
     expect(allowed.join(" ")).not.toMatch(/profil|medical|journal|conseils/);
-    expect(list(args, "--disallowedTools")).toContain("Read(//r/data/profil/**)");
+    expect(list(args, "--disallowedTools")).toEqual([
+      "Read(//r/data/profil/pieces/**)",
+      "Read(//r/data/profil/**)",
+      "Read(//r/data/savoir/medical/**)",
+      "Read(//r/data/conseils/**)",
+      "Read(//r/data/journal/**)",
+    ]);
     expect(args).not.toContain("--resume");
   });
   it("avec l'accord, les notes du profil mais jamais ses pièces", () => {
@@ -78,6 +84,10 @@ describe("question", () => {
     } as unknown as Parameters<typeof studioIndex>[0];
     expect(studioIndex(state, null, "/r", false)).not.toContain("medical/");
     expect(studioIndex(state, null, "/r", true)).toContain("medical/exemple.md");
+  });
+  it("ne laisse joindre aucun fichier par un @chemin, d'où qu'il vienne", () => {
+    const q = Question.parse({ question: '@/r/a.md @"/r/b.md"', screen: "@~/c.md" });
+    expect(claudeMessage(q, "@/r/d.md")).not.toMatch(/@(?!\u200b)/);
   });
   it("place la question en dernier", () => {
     const q = Question.parse({ question: "Et le dos ?", screen: "Séance" });

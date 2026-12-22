@@ -60,6 +60,14 @@ export function readable(profil: boolean): string[] {
   ];
 }
 
+/** Interdits sans l'accord : ne pas les autoriser ne suffit pas, un `@chemin` les joindrait. */
+const PERSONNEL = [
+  "data/profil/**",
+  "data/savoir/medical/**",
+  "data/conseils/**",
+  "data/journal/**",
+];
+
 export function claudeArgs(root: string, q: Pick<Question, "profil" | "session">): string[] {
   return [
     "-p",
@@ -69,7 +77,7 @@ export function claudeArgs(root: string, q: Pick<Question, "profil" | "session">
     ...readable(q.profil).map((p) => `Read(/${join(root, p)})`),
     "--disallowedTools",
     `Read(/${join(root, "data/profil/pieces/**")})`,
-    ...(q.profil ? [] : [`Read(/${join(root, "data/profil/**")})`]),
+    ...(q.profil ? [] : PERSONNEL.map((p) => `Read(/${join(root, p)})`)),
     "--setting-sources",
     "",
     "--strict-mcp-config",
@@ -140,15 +148,22 @@ export function studioIndex(
     .join("\n\n");
 }
 
+/**
+ * `claude` joint tout fichier cité `@chemin` dans le message, sans passer par les autorisations :
+ * un caractère invisible après chaque `@` l'en empêche.
+ */
+const sansFichierJoint = (text: string): string => text.replaceAll("@", "@\u200b");
+
 /** Message envoyé : le studio à la première question, l'écran à chaque fois, la question en dernier. */
 export function claudeMessage(q: Question, index: string): string {
-  return [
+  const message = [
     index ? `<studio>\n${index}\n</studio>` : "",
     q.screen ? `<ecran>\n${q.screen}\n</ecran>` : "",
     `Question : ${q.question}`,
   ]
     .filter(Boolean)
     .join("\n\n");
+  return sansFichierJoint(message);
 }
 
 /** Ligne envoyée au navigateur. */
