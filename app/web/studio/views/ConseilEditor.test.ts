@@ -203,7 +203,7 @@ describe("ConseilEditor", () => {
   test("mise en page commune : fil, titre, barre d'enregistrement, aperçu téléphone", async () => {
     const { w } = await mountEditor("planche-1");
     expect(w.get('nav[aria-label="Fil d\'Ariane"] a').attributes("href")).toBe("/studio/conseils");
-    expect(w.get("h1").text()).toBe("planche-1");
+    expect(w.get("h1").text()).toBe("Consigne : Planche");
     expect(w.text()).toContain("Aucune modification");
     expect(w.get("[data-testid=save]").attributes("disabled")).toBeDefined();
     await w.get("[data-field=text]").setValue("Expirer en montant");

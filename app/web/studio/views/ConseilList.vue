@@ -31,6 +31,18 @@ const errors = (slug: string) => errorsFor(store.state?.errors ?? [], conseilPat
 const newQuery = (g: (typeof groups.value)[number]) =>
   "exercice" in g.anchor ? { exercice: anchorSlug(g.anchor) } : { seance: anchorSlug(g.anchor) };
 
+const SOURCES: Record<Conseil["source"], string> = {
+  moi: "De moi",
+  soignant: "D'un soignant",
+  coach: "Du coach",
+};
+const day = (iso: string): string =>
+  new Date(`${iso}T12:00`).toLocaleDateString("fr", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
 const busy = ref(false);
 const failed = ref<string | null>(null);
 /** Écrit tout de suite : la consigne se montre, ou plus, au prochain envoi. */
@@ -56,7 +68,7 @@ async function toggle(c: Conseil, box: HTMLInputElement): Promise<void> {
 <template>
   <StudioPage title="Mes consignes" summary="Une ligne, posée sur un exercice ou une séance.">
     <template #head>
-      <Button as-child size="lg">
+      <Button as-child size="lg" variant="outline">
         <RouterLink to="/studio/conseils/_nouveau">Nouvelle consigne</RouterLink>
       </Button>
     </template>
@@ -99,8 +111,8 @@ async function toggle(c: Conseil, box: HTMLInputElement): Promise<void> {
         class="text-sm text-destructive"
         data-testid="overflow"
       >
-        plus de {{ maxShownWord(g.anchor) }} conseils : seuls
-        {{ maxShownWord(g.anchor) }} s'affichent au téléphone
+        Plus de {{ maxShownWord(g.anchor) }} consignes : seules
+        {{ maxShownWord(g.anchor) }} s'affichent au téléphone.
       </p>
       <ul class="flex flex-col divide-y divide-border">
         <li v-for="c in g.items" :key="c.slug" class="flex items-center gap-1">
@@ -123,7 +135,7 @@ async function toggle(c: Conseil, box: HTMLInputElement): Promise<void> {
             <span class="flex-1" :class="{ 'text-muted-foreground line-through': !c.active }">
               {{ c.text }}
               <span class="block text-sm text-muted-foreground">
-                {{ c.source }} · {{ c.date }}{{ c.active ? "" : " · inactif" }}
+                {{ SOURCES[c.source] }} · {{ day(c.date) }}{{ c.active ? "" : " · pas montrée" }}
               </span>
             </span>
             <span

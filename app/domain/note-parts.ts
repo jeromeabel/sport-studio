@@ -261,3 +261,20 @@ export function renderNote(md: string): Block[] {
   flush();
   return blocks;
 }
+
+const inlineText = (list: readonly Inline[]): string => list.map((i) => i.text).join("");
+
+/** Une note sur une ligne, sans signe Markdown : pour un aperçu ou une infobulle. */
+export function plainNote(md: string): string {
+  return renderNote(md)
+    .flatMap((b): string[] => {
+      if (b.type === "rule") return [];
+      if (b.type === "code") return [b.text];
+      if (b.type === "list") return b.items.map((i) => inlineText(i.inlines));
+      if (b.type === "table") return [b.head, ...b.rows].map((r) => r.map(inlineText).join(" "));
+      return [inlineText(b.inlines)];
+    })
+    .map((t) => t.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ");
+}

@@ -74,7 +74,17 @@ const taken = computed(() => (store.state?.studio.conseils ?? []).map((c) => c.s
 const dirty = computed(() => !sameConseilForm(form, snapshot.value));
 const changes = computed(() => (creating.value ? [] : conseilChanges(snapshot.value, form)));
 const phoneLine = computed(() => conseilPhoneLine(form));
-const title = computed(() => (creating.value ? "Nouvelle consigne" : slug.value));
+/** Ce qu'elle vise, en mots ; à défaut (note illisible), le nom de la note. */
+const aim = computed(() => {
+  const a = conseil.value?.anchor;
+  if (!a) return null;
+  return "exercice" in a
+    ? exercises.value.find((e) => e.slug === a.exercice)?.name
+    : seances.value.find((s) => s.slug === a.seance)?.title;
+});
+const title = computed(() =>
+  creating.value ? "Nouvelle consigne" : aim.value ? `Consigne : ${aim.value}` : slug.value,
+);
 const crumbs = computed(() => [
   { label: "Mes consignes", to: "/studio/conseils" },
   { label: title.value },

@@ -27,13 +27,13 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/tests/pompes").name).toBe("studio-test");
   });
 
-  test("Moi s'ouvre sur le matériel ; une note inconnue aussi", async () => {
+  test("Moi s'ouvre sur sa vue d'ensemble ; une note inconnue aussi", async () => {
     await router.push("/studio/moi");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/moi/materiel");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/moi");
     await router.push("/studio/moi/contexte");
     expect(router.currentRoute.value.params.note).toBe("contexte");
     await router.push("/studio/moi/pieces");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/moi/materiel");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/moi");
   });
 
   test("/studio et /studio/seances ouvrent une séance ; `?s=` la choisit", async () => {

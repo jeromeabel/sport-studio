@@ -24,6 +24,11 @@ const diff = computed(() => {
   if (!n.present && !moi.isDirty("materiel")) return null;
   return materielDiff(n.data, draftMateriel(moi.materiel, n.data?.dehors ?? []), studio.value);
 });
+const unchanged = computed(
+  () =>
+    !!diff.value &&
+    !(diff.value.lost.length + diff.value.gained.length + diff.value.seances.length),
+);
 const LISTS = [
   { key: "lost", title: "Exercices perdus" },
   { key: "gained", title: "Exercices gagnés" },
@@ -70,6 +75,8 @@ const WHY: Record<string, string> = {
 };
 const why = computed(() => {
   if (note.value) return WHY[note.value] ?? null;
+  if (route.name === "studio-moi")
+    return "Le coach lit ces notes avant de proposer un programme ou une séance. Elles restent sur cet ordinateur : le téléphone ne les reçoit pas.";
   if (route.name === "studio-tests") return "Choisis un test à gauche pour le modifier.";
   if (route.name === "studio-conseils")
     return "Une consigne s'affiche au téléphone, sous l'exercice ou la séance qu'elle vise.";
@@ -91,7 +98,9 @@ const why = computed(() => {
                 ? "Dans cette note"
                 : target
                   ? "Exercice visé"
-                  : "Aperçu"
+                  : route.name === "studio-moi"
+                    ? "À quoi ça sert"
+                    : "Aperçu"
       }}
     </h2>
     <div
@@ -105,13 +114,16 @@ const why = computed(() => {
           Tant que rien n'est enregistré, tous les exercices sont montrés.
         </p>
         <template v-else>
-          <section v-for="l in LISTS" :key="l.key" :data-testid="l.key">
+          <p v-if="unchanged" class="text-sm text-muted-foreground" data-testid="unchanged">
+            Coche ou décoche du matériel : les exercices gagnés ou perdus s'affichent ici.
+          </p>
+          <section v-for="l in LISTS" v-show="diff[l.key].length" :key="l.key" :data-testid="l.key">
             <h3 class="font-semibold">{{ l.title }} · {{ diff[l.key].length }}</h3>
             <ul class="mt-1 text-sm">
               <li v-for="n in diff[l.key]" :key="n" class="py-0.5">{{ n }}</li>
             </ul>
           </section>
-          <section data-testid="to-fix">
+          <section v-show="diff.seances.length" data-testid="to-fix">
             <h3 class="font-semibold">Séances à corriger · {{ diff.seances.length }}</h3>
             <ul class="mt-1 flex flex-col gap-2 text-sm">
               <li v-for="s in diff.seances" :key="s.slug">

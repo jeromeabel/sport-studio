@@ -59,6 +59,7 @@ import {
   type Json,
   type WriteOp,
 } from "./studio-write.ts";
+import { loadReferences, readReference, searchReferences } from "./references.ts";
 import { writeFileAtomic } from "./write.ts";
 
 export type { ApiResponse } from "./studio-write.ts";
@@ -93,7 +94,7 @@ export function responseHeaders(type: string): Record<string, string> {
 }
 
 /** Garde : loopback, `Host`, `Origin` et `Sec-Fetch-Site` du serveur, type de contenu des écritures. */
-function guard(port: number, req: ApiRequest, upload: boolean): string | null {
+export function guard(port: number, req: ApiRequest, upload: boolean): string | null {
   if (!req.remoteAddress || !LOOPBACK.test(req.remoteAddress)) return "adresse non locale";
   const host = req.headers.host;
   if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return "en-tête Host refusé";
@@ -742,11 +743,21 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
     if (res) return res;
   }
   if (m === "GET" && head === "bundle" && a === undefined) return serveBundle(root);
+  if (m === "GET" && head === "reference" && a !== undefined && b !== undefined) {
+    const found = await readReference(root, a, b);
+    if (!found) throw new HttpError(404, "référence introuvable");
+    return json(found);
+  }
   if (m === "GET" && head === "image") return serveImage(root, a, b);
   if (b === undefined && a === undefined) {
     if (m === "PUT" && head === "note") return putNote(root, parseBody(req.body));
     if (m === "DELETE" && head === "note") return deleteNote(root, parseBody(req.body));
     if (m === "POST" && head === "exercise") return createExercise(root, parseBody(req.body));
+    if (m === "POST" && head === "references") {
+      const { query } = parseBody(req.body);
+      const q = typeof query === "string" ? query.slice(0, 200) : "";
+      return json(searchReferences(await loadReferences(root), q));
+    }
     if (m === "POST" && head === "compile") return compile(root, now());
     if (m === "POST" && head === "send") {
       return json(await sendBundle(root, now(), gio, parseBody(req.body).force === true));

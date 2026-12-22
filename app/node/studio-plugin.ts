@@ -1,6 +1,40 @@
+import type { ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Plugin } from "vite";
-import { handleStudio, MAX_BODY, responseHeaders } from "./studio-api.ts";
+import { guard, handleStudio, MAX_BODY, responseHeaders, type ApiRequest } from "./studio-api.ts";
+import { askClaude, prepareClaude } from "./studio-claude.ts";
+
+/** Réponse de Claude au fil de l'eau, une ligne JSON à la fois ; fermer la page l'arrête. */
+async function answerClaude(
+  root: string,
+  port: number,
+  req: ApiRequest,
+  res: ServerResponse,
+): Promise<void> {
+  const refuse = (status: number, error: string) => {
+    res.statusCode = status;
+    for (const [k, v] of Object.entries(responseHeaders("application/json; charset=utf-8")))
+      res.setHeader(k, v);
+    res.end(JSON.stringify({ error }));
+  };
+  const refused = guard(port, req, false);
+  if (refused) return refuse(403, refused);
+  const ready = await prepareClaude(root, req.body);
+  if ("error" in ready) return refuse(400, ready.error);
+  if (res.destroyed) return;
+  for (const [k, v] of Object.entries(responseHeaders("application/x-ndjson; charset=utf-8")))
+    res.setHeader(k, v);
+  res.flushHeaders();
+  const stop = await askClaude(
+    root,
+    ready.question,
+    ready.index,
+    (line) => res.write(JSON.stringify(line) + "\n"),
+    () => res.end(),
+  );
+  if (res.destroyed) stop();
+  else res.on("close", stop);
+}
 
 /**
  * API du studio, seulement en `pnpm dev` : `/api/studio` sur la racine du dépôt, ou sur
@@ -66,18 +100,21 @@ export function studioPlugin(): Plugin {
           for (const [k, v] of Object.entries(req.headers)) {
             headers[k] = Array.isArray(v) ? v.join(", ") : v;
           }
-          handleStudio(
-            root,
-            port(),
-            {
-              method: req.method ?? "GET",
-              url: req.originalUrl ?? req.url ?? "",
-              headers,
-              remoteAddress: req.socket.remoteAddress,
-              body: new Uint8Array(Buffer.concat(chunks)),
-            },
-            () => new Date(),
-          ).then(
+          const request: ApiRequest = {
+            method: req.method ?? "GET",
+            url: req.originalUrl ?? req.url ?? "",
+            headers,
+            remoteAddress: req.socket.remoteAddress,
+            body: new Uint8Array(Buffer.concat(chunks)),
+          };
+          if (request.method === "POST" && request.url === "/api/studio/claude") {
+            answerClaude(root, port(), request, res).catch(() => {
+              if (!res.headersSent) res.statusCode = 500;
+              res.end(JSON.stringify({ error: "La question n'a pas pu partir." }) + "\n");
+            });
+            return;
+          }
+          handleStudio(root, port(), request, () => new Date()).then(
             (r) =>
               r.type === "png" || r.type === "zip"
                 ? send(

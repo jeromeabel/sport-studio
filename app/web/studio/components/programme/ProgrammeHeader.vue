@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
-import { Button } from "@/components/ui/button";
 import { addDays, currentWeek, dayRange, programmeEnd } from "../../programme";
 import { useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
 import { useStudioToday } from "../../useStudioToday";
 import { MENU } from "../desk/ui";
+import SaveButton from "../SaveButton.vue";
 import ProgrammeMenu from "./ProgrammeMenu.vue";
 
 /** En-tête de hauteur fixe, comme celui d'une séance. */
@@ -30,7 +30,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
 
 <template>
   <header
-    class="grid h-[148px] shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4"
+    class="grid h-[112px] shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4"
     data-testid="programme-header"
   >
     <div class="min-w-0">
@@ -82,15 +82,12 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
       </div>
     </div>
     <div v-if="!drafts.idea" class="flex items-center gap-1">
-      <Button
-        :variant="dirty ? 'default' : 'outline'"
-        class="h-11 w-32 rounded-full"
-        :aria-disabled="!dirty || entry.saving || entry.conflict"
-        data-testid="save"
-        @click="drafts.save(entry.slug)"
-      >
-        {{ entry.saving ? "Enregistre…" : dirty ? "Enregistrer" : "Enregistré" }}
-      </Button>
+      <SaveButton
+        :dirty
+        :saving="entry.saving"
+        :blocked="entry.conflict"
+        @save="drafts.save(entry.slug)"
+      />
       <ProgrammeMenu :entry />
     </div>
   </header>

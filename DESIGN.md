@@ -359,13 +359,17 @@ tout.
 - `prefers-reduced-motion: reduce` : transitions et animations coupées.
 - Pas de View Transitions (écartées du lot 11).
 
-## Studio (ordinateur, lot 22)
+## Studio (ordinateur, lots 22 et 23)
 
 Mêmes jetons que le téléphone, plus dense. Trois colonnes partout : liste, ce qu'on modifie, ce qu'on
 peut ajouter ; largeurs glissées et gardées, colonnes repliables, le centre garde toujours sa largeur
 minimale. Cibles de 36 px au moins. Réglages courants dans la ligne, le reste dans un menu « … ».
 Rien ne bouge quand un état change (`pnpm captures --sauts --demo --studio`) : la place d'un message
 ou d'un bouton est réservée. Mots de tous les jours, jamais un nom de champ.
+
+En-têtes de 112 px sur tous les écrans. Rangées calmes : contours des réglages et actions au survol,
+au focus ou sur la rangée active, toujours visibles sans souris. Textes serrés à 15, 13 et 11 px, au
+studio seulement. Colonne de droite : trois onglets (travail, Références, Claude).
 
 ## Règles de navigation
 

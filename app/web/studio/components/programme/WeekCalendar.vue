@@ -9,7 +9,7 @@ import { activityIcon, iconOfSeance } from "../../../lib/seance-icons";
 import { seanceImages } from "../../nav";
 import { DAY_NAME } from "../../programme";
 import { placeItem, useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
-import { dateOf, itemTitle, repereLabel, weekTitle } from "../../programme-view";
+import { dateOf, itemTitle, noteBeside, repereLabel, weekTitle } from "../../programme-view";
 import { MENU, MENU_FIELD, MENU_ITEM, MENU_LABEL } from "../desk/ui";
 
 /**
@@ -31,6 +31,8 @@ type Cell = {
   plan: DayPlan;
   main: { title: string; images: string[]; icon: Component } | null;
   extras: string[];
+  /** Sans Markdown ni redite du titre. */
+  note: string;
   changed: boolean;
   tests: string[];
 };
@@ -56,6 +58,7 @@ const cells = computed<Cell[]>(() => {
           }
         : null,
       extras: p.items.filter((i) => i !== key).map((i) => itemTitle(i, studio.value)),
+      note: noteBeside(p.note, key ? itemTitle(key, studio.value) : ""),
       changed:
         week.value !== null && w.exceptions.some((e) => e.week === week.value && e.day === day),
       tests:
@@ -203,8 +206,8 @@ const link = "min-h-9 shrink-0 text-sm font-semibold underline underline-offset-
           <li v-for="t in c.tests" :key="t" class="mb-1 line-clamp-2 text-foreground" :title="t">
             Test : {{ t }}
           </li>
-          <li v-if="c.plan.note" class="line-clamp-2 italic" :title="c.plan.note">
-            {{ c.plan.note }}
+          <li v-if="c.note" class="line-clamp-3" :title="c.note">
+            {{ c.note }}
           </li>
         </ul>
         <div class="flex h-[84px] flex-col justify-end gap-1">

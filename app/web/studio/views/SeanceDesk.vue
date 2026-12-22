@@ -8,6 +8,7 @@ import type { Ref } from "../../../domain/refs";
 import { checkSeance } from "../../../domain/rules";
 import { addPhase } from "../../../domain/seance-edit";
 import DeskHeader, { type Issue } from "../components/desk/DeskHeader.vue";
+import SeanceBalance from "../components/desk/SeanceBalance.vue";
 import DeskPhase from "../components/desk/DeskPhase.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import RefEditor from "../components/RefEditor.vue";
@@ -156,6 +157,14 @@ const newPhase = () =>
         class="min-h-0 flex-1 overflow-y-auto px-2 pb-24 [scrollbar-gutter:stable]"
         data-testid="desk-scroll"
       >
+        <SeanceBalance
+          :slug="noteSlug"
+          :phases="entry.draft.form.phases"
+          :programme
+          :seances="studio.seances"
+          :exercises="studio.exercises"
+          :today
+        />
         <DeskPhase
           v-for="(p, i) in entry.draft.form.phases"
           :key="`${entry.slug}:${i}`"

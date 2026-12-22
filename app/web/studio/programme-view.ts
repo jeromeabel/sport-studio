@@ -1,4 +1,5 @@
 import { notIdeas } from "./ideas";
+import { plainNote } from "../../domain/note-parts";
 import type { Exception, WeekType } from "../../domain/week-type";
 import { principalItem } from "../../domain/week";
 import { checkProgramme } from "../../domain/rules";
@@ -30,6 +31,15 @@ export function planText(plan: DayPlan | undefined, studio: Studio): string {
   return [itemTitle(main, studio), extras.length ? `${extras.join(", ")} en plus` : ""]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** Note d'un jour à côté de son titre : sans Markdown, sans redire le titre. */
+export function noteBeside(note: string | undefined, title: string): string {
+  const text = plainNote(note ?? "");
+  const said = title.split(" · ")[0]!;
+  return said && text.toLocaleLowerCase("fr").startsWith(said.toLocaleLowerCase("fr"))
+    ? upper(text.slice(said.length).replace(/^[\s.:·,–—-]+/, ""))
+    : text;
 }
 
 /** Date d'un jour du programme. */

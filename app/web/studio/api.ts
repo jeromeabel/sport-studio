@@ -17,7 +17,10 @@ import type {
   TextNote,
 } from "../../node/studio-profil";
 
-export type { CarryPlan, SendResult, StudioState };
+import type { Reference, ReferenceText } from "../../node/references";
+import type { ClaudeLine, Question } from "../../node/studio-claude";
+
+export type { CarryPlan, ClaudeLine, Reference, ReferenceText, SendResult, StudioState };
 export type { MaterielNote, ObjectifsNote, ProfilEdit, ProfilName, ProfilNote, TextNote };
 export type ApiResult<T> =
   | { ok: true; data: T }
@@ -192,5 +195,49 @@ export async function getBundle(): Promise<ApiResult<Blob>> {
       status: 0,
       error: "serveur de dev injoignable (pnpm dev est-il lancé ?)",
     };
+  }
+}
+
+/** Notes de savoir et sources ; sans mot, toutes. */
+export const findReferences = (query: string) => json<Reference[]>("POST", "references", { query });
+export const getReference = (kind: string, id: string) =>
+  call<ReferenceText>("GET", `reference/${kind}/${id}`);
+
+export type AskClaude = Partial<Question> & { question: string };
+
+/**
+ * Pose une question à Claude ; la réponse arrive par morceaux. Une erreur est un morceau comme un
+ * autre ; arrêter par `signal` ne dit rien de plus.
+ */
+export async function askClaude(
+  req: AskClaude,
+  say: (line: ClaudeLine) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  try {
+    const res = await fetch(`${BASE}/claude`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+      signal,
+    });
+    if (!res.ok || !res.body) {
+      const e = ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+      say({ error: typeof e.error === "string" ? e.error : `erreur HTTP ${res.status}` });
+      return;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let rest = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      rest += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const lines = rest.split("\n");
+      rest = lines.pop()!;
+      for (const line of lines) if (line) say(JSON.parse(line) as ClaudeLine);
+      if (done) return;
+    }
+  } catch {
+    if (!signal.aborted) say({ error: "La discussion s'est coupée. Repose ta question." });
   }
 }

@@ -66,9 +66,10 @@ const ideas = computed(() => useIdeas().open.length);
                 />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="line-clamp-2 text-[15px] leading-tight font-semibold">{{
-                  r.title
-                }}</span>
+                <span
+                  class="line-clamp-2 text-[15px] leading-tight font-semibold hyphens-auto break-words"
+                  >{{ r.title }}</span
+                >
                 <span
                   class="block truncate text-sm text-muted-foreground"
                   :class="r.unreadable && 'text-destructive'"

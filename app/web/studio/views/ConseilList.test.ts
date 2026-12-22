@@ -69,7 +69,7 @@ test("groupes par ancre, libellé = nom de l'exercice / titre de la séance", as
 test("plus de deux conseils actifs : mise en garde ; deux, non ; inactifs non comptés", async () => {
   const w = await mountList([c("a"), c("b"), c("d")]);
   expect(w.find("[data-testid=overflow]").text()).toBe(
-    "plus de deux conseils : seuls deux s'affichent au téléphone",
+    "Plus de deux consignes : seules deux s'affichent au téléphone.",
   );
   const w2 = await mountList([c("a"), c("b"), c("d", { active: false })]);
   expect(w2.find("[data-testid=overflow]").exists()).toBe(false);
@@ -81,7 +81,7 @@ test("séance : trois conseils actifs sans mise en garde, quatre avec (seuls tro
   expect(w.find("[data-testid=overflow]").exists()).toBe(false);
   const w2 = await mountList([sc("a"), sc("b"), sc("d"), sc("e")]);
   expect(w2.find("[data-testid=overflow]").text()).toBe(
-    "plus de trois conseils : seuls trois s'affichent au téléphone",
+    "Plus de trois consignes : seules trois s'affichent au téléphone.",
   );
 });
 

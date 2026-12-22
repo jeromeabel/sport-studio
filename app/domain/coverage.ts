@@ -34,6 +34,15 @@ type CoveredExercise = Pick<Exercise, "slug" | "type" | "movement" | "muscles" |
 
 const RANK: Record<MuscleRole, number> = { souplesse: 0, aide: 1, principal: 2 };
 
+const roleIn = (exo: CoveredExercise, muscle: Muscle): MuscleRole | null => {
+  const role = exo.muscles?.principal.includes(muscle)
+    ? "principal"
+    : exo.muscles?.aide.includes(muscle)
+      ? "aide"
+      : null;
+  return role && (exo.type === "souplesse" || exo.type === "mobilite") ? "souplesse" : role;
+};
+
 /**
  * Ce que travaille une semaine résolue, éléments facultatifs compris : séries de renfo par geste,
  * muscles et articulations par jour. Hors compte : échauffement, étapes `paused` ou d'un autre
@@ -62,15 +71,6 @@ export function weekCoverage(
         });
     }),
   );
-
-  const roleIn = (exo: CoveredExercise, muscle: Muscle): MuscleRole | null => {
-    const role = exo.muscles?.principal.includes(muscle)
-      ? "principal"
-      : exo.muscles?.aide.includes(muscle)
-        ? "aide"
-        : null;
-    return role && (exo.type === "souplesse" || exo.type === "mobilite") ? "souplesse" : role;
-  };
 
   return {
     gestures: MOVEMENTS.map((movement) => {
@@ -140,5 +140,106 @@ export function gestureText(c: Coverage): string {
   });
   return [...(parts.length ? [`${upperFirst(parts.join(", "))}.`] : []), ...gestureGaps(c)].join(
     " ",
+  );
+}
+
+export type SeanceLoad = {
+  /** Gestes présents, du plus au moins de séries. */
+  gestures: { movement: Movement; sets: number; exercises: string[] }[];
+  roles: Partial<Record<Muscle, MuscleRole>>;
+  /** Exercices posés deux fois hors échauffement. */
+  twice: string[];
+  /** Étapes de renfo sans geste connu : nommées, pas comptées. */
+  unsorted: string[];
+};
+type NamedExercise = CoveredExercise & Pick<Exercise, "name">;
+
+/** Ce que travaille une séance seule, avec les mêmes règles que la semaine. */
+export function seanceLoad(
+  seance: Pick<SeanceFrontmatter, "phases">,
+  exercises: readonly NamedExercise[],
+): SeanceLoad {
+  const exoOf = new Map(exercises.map((e) => [e.slug, e]));
+  const worked = seance.phases
+    .filter((ph) => phaseRole(ph.title) !== "warmup")
+    .flatMap((ph) =>
+      ph.steps.flatMap((st) => {
+        const exo = st.slug === undefined ? undefined : exoOf.get(st.slug);
+        if (!exo || st.status === "paused") return [];
+        const sets = ph.rounds?.count ?? st.dose?.sets;
+        return [{ exo, sets: sets === undefined ? 1 : low(sets), days: st.days }];
+      }),
+    );
+  const names = (list: typeof worked) => [...new Set(list.map((w) => w.exo.name))];
+  const roles: SeanceLoad["roles"] = {};
+  for (const { exo } of worked) {
+    for (const muscle of MUSCLES) {
+      const role = roleIn(exo, muscle);
+      const known = roles[muscle];
+      if (role && (!known || RANK[role] > RANK[known])) roles[muscle] = role;
+    }
+  }
+  return {
+    gestures: MOVEMENTS.flatMap((movement) => {
+      const same = worked.filter((w) => w.exo.movement === movement);
+      const sets = same.reduce((n, w) => n + w.sets, 0);
+      return same.length ? [{ movement, sets, exercises: names(same) }] : [];
+    }).sort((a, b) => b.sets - a.sets),
+    roles,
+    // Deux fois à des jours différents : ce n'est pas une répétition.
+    twice: names(
+      worked.filter((w, i) =>
+        worked.some(
+          (o, j) =>
+            j < i &&
+            o.exo.slug === w.exo.slug &&
+            (!o.days || !w.days || o.days.some((d) => w.days!.includes(d))),
+        ),
+      ),
+    ),
+    unsorted: names(worked.filter((w) => w.exo.type === "renfo" && !w.exo.movement)),
+  };
+}
+
+export type SeanceInWeek = {
+  /** Gestes que cette séance est seule à travailler dans la semaine. */
+  alone: Movement[];
+  /** Gestes travaillés aussi par d'autres séances de la semaine. */
+  shared: { movement: Movement; seances: string[] }[];
+  /** Gestes que rien ne travaille cette semaine, petits gestes exceptés. */
+  missing: Movement[];
+};
+
+/** La séance face aux autres séances de la semaine : ce qu'elle répète, ce qu'elle complète. */
+export function seanceInWeek(
+  load: Pick<SeanceLoad, "gestures">,
+  others: readonly { title: string; phases: SeanceFrontmatter["phases"] }[],
+  exercises: readonly NamedExercise[],
+): SeanceInWeek {
+  const loads = others.map((s) => ({ title: s.title, load: seanceLoad(s, exercises) }));
+  const elsewhere = (m: Movement) =>
+    loads.filter((o) => o.load.gestures.some((g) => g.movement === m)).map((o) => o.title);
+  const own = load.gestures.map((g) => g.movement);
+  return {
+    alone: own.filter((m) => elsewhere(m).length === 0),
+    shared: own.flatMap((movement) => {
+      const seances = elsewhere(movement);
+      return seances.length ? [{ movement, seances }] : [];
+    }),
+    missing: MOVEMENTS.filter(
+      (m) => !MINOR.includes(m) && !own.includes(m) && elsewhere(m).length === 0,
+    ),
+  };
+}
+
+/** « Pousser 6 séries, tirer 4 » ; vide sans geste de renfo. */
+export function loadText(load: Pick<SeanceLoad, "gestures">): string {
+  return upperFirst(
+    load.gestures
+      .map(
+        (g, i) =>
+          `${MOVEMENT_LABELS[g.movement].toLowerCase()} ${g.sets}${i > 0 ? "" : g.sets > 1 ? " séries" : " série"}`,
+      )
+      .join(", "),
   );
 }

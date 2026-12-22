@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { ArrowLeftRight, PencilLine, Plus, X } from "@lucide/vue";
+import { ArrowLeftRight, Info, PencilLine, Plus, X } from "@lucide/vue";
 import { CHIPS, filterExercises, fold, type ChipId } from "../../../../domain/exercise-filter";
 import { itemLabel, missingItems } from "../../../../domain/materiel";
 import { replacementOrder } from "../../../../domain/replace-step";
+import { MOVEMENT_LABELS } from "../../../../domain/body";
 import type { Exercise } from "../../../../domain/schema";
+import { TYPE_LABELS } from "../../catalogue";
 import { useDesk } from "../../desk";
 import { exerciseRoute } from "../../ideas";
 import { exerciseImage, stepExercise } from "../../nav";
@@ -15,7 +17,7 @@ import InvalidNote from "../InvalidNote.vue";
 import ExerciseSheet from "./ExerciseSheet.vue";
 
 /**
- * Colonne de droite : le catalogue en tuiles, pour ajouter ou remplacer. À côté d'un exercice
+ * Colonne de droite : le catalogue en lignes, pour ajouter ou remplacer. À côté d'un exercice
  * ouvert seul (`/studio/exercices/…`), une tuile ouvre sa fiche au centre.
  */
 const route = useRoute();
@@ -71,14 +73,12 @@ const found = computed(() =>
     available: onlyMine.value ? desk.available : null,
   }),
 );
-const fresh = computed(
-  () =>
-    new Set(
-      store.state && studio.value
-        ? newExercises(studio.value, toRaw(store.state).propositions).map((e) => e.slug)
-        : [],
-    ),
-);
+/** Jamais servis : dit seulement quand c'est l'exception, sinon le mot est partout. */
+const fresh = computed(() => {
+  const list =
+    store.state && studio.value ? newExercises(studio.value, toRaw(store.state).propositions) : [];
+  return new Set(list.length * 4 <= all.value.length ? list.map((e) => e.slug) : []);
+});
 const testsOn = computed(() => chip.value === "tests" && !query.value.trim() && !browsing.value);
 const invalid = computed(() =>
   (store.state?.invalid ?? []).filter((n) => /^(data\/)?catalogue\//.test(n.path)),
@@ -89,7 +89,8 @@ type Tile = {
   name: string;
   image: string | null;
   missing: string;
-  fresh: boolean;
+  /** Geste ou sorte, pour comparer sans ouvrir la fiche. */
+  sort: string;
   exercise: Exercise | null;
   test: string | null;
 };
@@ -101,7 +102,7 @@ const tiles = computed<Tile[]>(() => {
       name: r.label,
       image: exerciseImage(stepExercise({ repere: r.slug }, studio.value!)),
       missing: "",
-      fresh: false,
+      sort: "Test",
       exercise: null,
       test: r.slug,
     }));
@@ -111,7 +112,10 @@ const tiles = computed<Tile[]>(() => {
     name: e.name,
     image: exerciseImage(e),
     missing: desk.available ? missingItems(e, desk.available).map(itemLabel).join(", ") : "",
-    fresh: fresh.value.has(e.slug),
+    sort: [
+      e.movement ? MOVEMENT_LABELS[e.movement] : TYPE_LABELS[e.type],
+      ...(fresh.value.has(e.slug) ? ["nouveau"] : []),
+    ].join(" · "),
     exercise: e,
     test: null,
   }));
@@ -220,70 +224,64 @@ const searching = computed(() => fold(query.value) !== "");
         </p>
       </div>
       <div class="min-h-0 flex-1 overflow-y-auto px-3.5 pb-24 [scrollbar-gutter:stable]">
-        <ul class="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,236px),1fr))] gap-1.5">
           <li
             v-for="t in tiles"
             :key="t.key"
             :draggable="!browsing"
-            class="relative overflow-hidden rounded-[14px] border border-border bg-surface has-[[data-add]:hover]:border-border-strong"
+            class="flex h-[68px] items-center overflow-hidden rounded-xl border border-border bg-surface has-[[data-add]:hover]:border-border-strong has-[[aria-current=page]]:border-accent"
             :data-tile="t.key"
             @dragstart="lift(t, $event)"
             @dragend="desk.dragged = null"
           >
             <button
               type="button"
-              class="flex w-full flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-xl pl-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               :aria-label="`${browsing ? 'Ouvrir' : desk.replacing ? 'Prendre' : 'Ajouter'} : ${t.name}`"
               :aria-current="browsing && route.params.slug === t.key ? 'page' : undefined"
               data-add
               @click="choose(t)"
             >
-              <span class="block h-20 w-full bg-plate-paper">
+              <span
+                class="size-14 shrink-0 overflow-hidden rounded-lg"
+                :class="t.image && 'bg-plate-paper'"
+              >
                 <img
                   v-if="t.image"
                   :src="t.image"
                   alt=""
                   loading="lazy"
                   draggable="false"
-                  class="size-full object-contain p-1"
+                  class="size-full object-contain p-0.5"
                 />
               </span>
-              <span class="block h-20 w-full px-2 py-1.5 text-[13px] leading-[17px]">
+              <span class="min-w-0 flex-1 text-sm leading-[18px]">
+                <span class="line-clamp-2 font-semibold" :title="t.name">{{ t.name }}</span>
                 <span
-                  class="font-semibold"
-                  :class="t.missing || t.fresh ? 'line-clamp-2' : 'line-clamp-3'"
-                  >{{ t.name }}</span
-                >
-                <span v-if="t.missing" class="line-clamp-2 text-xs leading-4 text-state-caution"
-                  >Il manque : {{ t.missing }}</span
-                >
-                <span v-else-if="t.fresh" class="block text-xs leading-4 text-muted-foreground"
-                  >Nouveau</span
+                  class="block truncate text-[13px]"
+                  :class="t.missing ? 'text-state-caution' : 'text-muted-foreground'"
+                  :title="t.missing ? `Il manque : ${t.missing}` : undefined"
+                  >{{ t.missing ? `Il manque : ${t.missing}` : t.sort }}</span
                 >
               </span>
-              <span
-                class="absolute top-[58px] right-1 grid size-7 place-items-center rounded-full bg-foreground text-background"
+              <component
+                :is="browsing ? PencilLine : desk.replacing ? ArrowLeftRight : Plus"
+                class="size-5 shrink-0"
+                :class="browsing && 'mr-3'"
                 aria-hidden="true"
-              >
-                <component
-                  :is="browsing ? PencilLine : desk.replacing ? ArrowLeftRight : Plus"
-                  class="size-4"
-                />
-              </span>
+              />
             </button>
             <button
-              v-if="t.exercise && !browsing"
+              v-if="!browsing"
               type="button"
-              class="absolute top-0 left-0 grid size-9 place-items-center"
+              class="hover-tint mx-1 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground"
+              :class="!t.exercise && 'invisible'"
               :aria-label="`Fiche : ${t.name}`"
+              title="Voir la fiche"
               data-help
-              @click="desk.sheet = t.exercise.slug"
+              @click="t.exercise && (desk.sheet = t.exercise.slug)"
             >
-              <span
-                class="grid size-6 place-items-center rounded-full border border-border bg-background text-sm font-bold text-foreground"
-                aria-hidden="true"
-                >?</span
-              >
+              <Info class="size-5" aria-hidden="true" />
             </button>
           </li>
           <li v-if="!testsOn && !target && (browsing || desk.slug)">
@@ -293,7 +291,7 @@ const searching = computed(() => fold(query.value) !== "");
                   ? { name: 'studio-exercise-new' }
                   : { ...exerciseRoute(desk.slug, '_nouveau'), query: { titre: desk.form?.title } }
               "
-              class="hover-tint flex h-[162px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border-strong p-2 text-center text-[13px] font-semibold"
+              class="hover-tint flex h-[68px] items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-3 text-sm font-semibold"
               data-testid="new-exercise"
               ><Plus class="size-5" aria-hidden="true" /> Nouvel exercice</RouterLink
             >

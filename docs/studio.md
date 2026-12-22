@@ -17,7 +17,7 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-Trois rubriques en haut : **Séances · Programme · Moi**. À droite, « Envoyer au téléphone » et le
+Quatre rubriques en haut, dans l'ordre du travail : **Moi · Programme · Séances · Idées**. À droite, « Envoyer au téléphone » et le
 menu « … » : « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
 chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
 vérifier avant l'envoi).
@@ -25,6 +25,9 @@ vérifier avant l'envoi).
 Chaque rubrique a la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
 peut y mettre **à droite**. Les séparateurs se glissent et les colonnes se replient ; les largeurs
 sont gardées.
+
+La colonne de droite a trois onglets : ce qui sert à l'écran ouvert
+(« Ajouter » pour une séance ou un programme), **Références** et **Claude**. On passe de l'un à l'autre sans perdre une recherche ni une conversation.
 
 Rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
 d'une note à l'autre garde les changements en attente, tant que la page reste ouverte.
@@ -44,6 +47,9 @@ sous une phase ajoute une étape sans exercice.
 Le menu de la séance règle le type, « Se fait dehors », « Pause bureau », « Chaque jour »,
 « Séance légère » et « Version légère de… », la note de la séance et ses références ; on y copie ou
 supprime la séance.
+
+« Cette séance travaille », au-dessus des phases, compte les séries par geste ; déplié, il montre ce
+qui revient deux fois et ce qui complète le reste de la semaine.
 
 **À droite**, « Ajouter un exercice » : recherche par nom, zone ou muscle, filtres par famille,
 « Avec mon matériel seulement » (d'après `data/profil/materiel.md`). « + » ajoute l'exercice, « ? »
@@ -66,9 +72,10 @@ Un programme = **une semaine type × un nombre de semaines**, plus quelques exce
 
 - **À gauche** : les programmes et « Nouveau programme » (semaine vide, ou semaine type d'un autre
   programme).
-- **Au centre** : la semaine type en calendrier, la durée (début, nombre de semaines ; raccourcir
-  demande confirmation), puis « Ajouts et modifications » : « Modifier une semaine ou un jour » pour
-  une exception, « Revenir à la semaine type » pour l'enlever. Ensuite objectif, règles et tests.
+- **Au centre** : l'objectif, avec le rappel de ceux de « Moi » ; la durée (début, nombre de semaines ;
+  raccourcir demande confirmation) ; la semaine type en calendrier et ce qu'elle travaille ; puis
+  « Ajouts et modifications » : « Modifier une semaine ou un jour » pour une exception, « Revenir à la
+  semaine type » pour l'enlever. Ensuite règles et tests.
 - **À droite** : les séances et activités à poser sur un jour.
 
 Le menu « … » du programme : « Préparer la suite » (nouveau programme qui garde la semaine type,
@@ -76,16 +83,37 @@ l'objectif, les règles et les tests clés) et « Supprimer ».
 
 ### Moi
 
-Matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
+`/studio/moi` ouvre sur une vue d'ensemble : ta santé et tes objectifs, puis le chemin vers le
+programme. Matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
 soignants, et « Mes consignes » (`/studio/conseils`). À droite, « À quoi ça sert » dit qui lit la
 note. Ces textes restent dans `data/profil/` : jamais dans le bundle. Un avis de soignant se cite tel
 quel. Les fichiers de `data/profil/pieces/` ne sont ni montrés ni servis.
 
 ### Références
 
+L'onglet « Références » cherche dans ce qui est déjà sur l'ordinateur : tes notes de savoir et
+tes sources. Il montre la note et, pour une source, ses exercices reconnus, à ajouter à la séance ouverte. Rien n'est cherché sur le web.
+
 Un exercice ou une séance porte jusqu'à trois liens : une page web, ou un lien interne (exercice,
 séance, source, savoir). Une note publique n'accepte que des liens web, et seuls ceux-là partent au
 téléphone. Un lien interne vers une note disparue s'affiche « introuvable » et ne bloque rien.
+
+### Claude
+
+L'onglet « Claude » pose une question sur l'écran ouvert, brouillon compris. Il passe par la commande
+`claude` de cet ordinateur (Claude Code installé et connecté) : aucune clé dans le studio.
+
+- **Il propose, tu décides.** Il lit seulement ; il n'écrit aucune note. Un exercice cité s'ajoute à la
+  séance avec « + », comme un ajout à la main.
+- **Ce qui part.** La question, l'écran ouvert et les notes qu'il lit sont envoyés à Anthropic par
+  ton compte Claude. Sans rien cocher : catalogue, séances, programmes, tests, sources, savoir sport et
+  matériel, y compris l'état d'un exercice (Prudence, En pause) et ce que tu as écrit dans ces notes.
+  Le profil, le journal, les consignes et le savoir médical ne s'ajoutent que si « Avec mon profil et
+  ma santé » est coché. `data/profil/pieces/` n'est jamais lu.
+- **Pas un soignant.** Aucun diagnostic ni traitement ; une étape en pause ou en prudence renvoie au
+  soignant.
+
+« Arrêter » coupe la réponse. Rien de tout cela n'existe dans l'appli publiée ni sur le téléphone.
 
 ### Envoyer au téléphone
 

@@ -101,6 +101,14 @@ describe("ExerciseEditor", () => {
     );
   });
 
+  test("note absente : « introuvable » ne retient pas sur la page", async () => {
+    const { w, router } = await mountEditor("disparu");
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await router.push("/studio/exercices");
+    expect(ask).not.toHaveBeenCalled();
+    expect(w.find("[data-testid=save]").exists()).toBe(false);
+  });
+
   test("édition : le formulaire reprend l'exercice et le slug est figé", async () => {
     const { w } = await mountEditor("planche");
     expect((w.find("[data-field=name]").element as HTMLInputElement).value).toBe("Planche");

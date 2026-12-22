@@ -154,7 +154,11 @@ export const studioRoutes: RouteRecordRaw[] = [
         components: { default: ProgrammeDesk, ...programmeSides },
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
-      { path: "moi", redirect: "/studio/moi/materiel" },
+      {
+        path: "moi",
+        name: "studio-moi",
+        components: { default: () => import("./views/MoiHome.vue"), ...moiSides },
+      },
       {
         // Le chemin porte la liste : une garde d'entrée ne joue pas quand seul le paramètre change.
         path: `moi/:note(${MOI_NOTES.join("|")})`,
@@ -162,7 +166,7 @@ export const studioRoutes: RouteRecordRaw[] = [
         components: { default: () => import("./views/MoiDesk.vue"), ...moiSides },
         props: { default: (route) => ({ note: String(route.params.note) }) },
       },
-      { path: "moi/:autre(.*)*", redirect: "/studio/moi/materiel" },
+      { path: "moi/:autre(.*)*", redirect: "/studio/moi" },
       {
         path: "conseils",
         name: "studio-conseils",

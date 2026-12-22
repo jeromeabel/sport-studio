@@ -149,7 +149,11 @@ const frozen = () => JSON.parse(JSON.stringify(payload())) as unknown;
 // Une dose invalide en saisie n'atteint pas `form.dose` : elle compte quand même comme modifiée.
 // Égalité profonde : une dose ressaisie à l'identique, clés dans un autre ordre, n'est pas une
 // modification.
-const dirty = computed(() => !doseValid.value || !deepEqual(payload(), snapshot.value));
+// Note absente ou pas encore chargée : rien à perdre, donc rien qui retienne sur la page.
+const dirty = computed(
+  () =>
+    (creating.value || loaded.value) && (!doseValid.value || !deepEqual(payload(), snapshot.value)),
+);
 
 // --- Détour depuis une étape -----------------------------------------------------------------
 

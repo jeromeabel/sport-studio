@@ -8,7 +8,12 @@ import { useProgrammeDrafts } from "../programme-drafts";
 import { useStudioStore } from "../store";
 import ProgrammeDesk from "./ProgrammeDesk.vue";
 
-vi.mock("../api", () => ({ saveNote: vi.fn(), deleteNote: vi.fn(), getState: vi.fn() }));
+vi.mock("../api", () => ({
+  saveNote: vi.fn(),
+  deleteNote: vi.fn(),
+  getState: vi.fn(),
+  getProfilNote: vi.fn().mockResolvedValue({ ok: false, error: "absent" }),
+}));
 
 const plan = (seance: string) => ({ items: [{ seance, main: true }] });
 const state = () =>

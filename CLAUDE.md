@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 22 livrés** (lot 22 : studio en trois colonnes ; reste dans `.specs/01_active/pwa/suivi-lot22.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
+> **État : lots 1 à 23 livrés** (lot 23 : studio, parcours, références, Claude ; reste dans `.specs/01_active/pwa/suivi-lot23.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -21,7 +21,7 @@ qui est à la fois dépôt git, coffre Obsidian et projet Claude. Il contient to
 bureau, exercices de kiné), et les **exporter en PDF**.
 
 - Le **coach** n'est pas dans l'appli : ce sont des skills Claude Code (`.claude/skills/`) qui
-  lisent les notes et **proposent** ; l'utilisateur **décide**. Aucune IA, aucune clé dans l'appli.
+  lisent les notes et **proposent** ; l'utilisateur **décide**. Aucune IA, aucune clé dans l'appli publiée ; le studio (dev seulement) a un onglet Claude qui passe par la commande `claude` locale, en lecture seule.
 - La **source** de tout est en notes Markdown (+ PNG), lisibles dans Obsidian ; l'appli les
   **compile** en `bundle.zip` pour le téléphone.
 - Le vault `secondbrain` ne porte qu'une note de lien vers ce studio et le plan de la semaine
@@ -271,6 +271,12 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   « Dupliquer » et « Supprimer » (refusé si une séance ou un programme cite le repère). Sur un
   repère existant, les paliers d'origine ne se retirent ni ne se réordonnent (ajout à la fin et
   retouche de texte seulement : garde de renumérotation) ; `objectifs` en lecture seule.
+- **Lot 23, l'emporte sur le lot 22** : rubriques Moi · Programme · Séances · Idées ; `/studio/moi` = vue
+  d'ensemble (`MoiHome`) ; colonne de droite en onglets (`RightColumn` : travail, Références, Claude) ;
+  « Cette séance travaille » (`SeanceBalance`, `app/domain/coverage.ts`) ; objectif en tête du programme
+  avec ceux de Moi (`GoalsLine`). Chat (`app/node/studio-claude.ts`, `POST /api/studio/claude`) : lecture
+  seule, n'écrit jamais ; profil et santé lus seulement si « Avec mon profil et ma santé » est coché ;
+  `data/profil/pieces/` jamais.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

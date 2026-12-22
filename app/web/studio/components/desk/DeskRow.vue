@@ -108,7 +108,7 @@ const action =
   <li
     :data-step="step.id"
     tabindex="-1"
-    class="mb-2 grid scroll-my-4 items-center gap-x-2.5 rounded-xl border bg-surface pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    class="group/row mb-2 grid scroll-my-4 items-center gap-x-2.5 rounded-xl border bg-surface pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     :class="[
       cols.oneLine
         ? 'h-[78px] grid-cols-[28px_64px_minmax(0,1fr)_auto_36px]'
@@ -169,31 +169,40 @@ const action =
         >
         <template v-else>{{ note.text }}</template>
       </p>
-      <p class="mt-0.5 flex h-5 min-w-0 items-center gap-3 whitespace-nowrap">
-        <button
-          type="button"
-          :class="action"
-          class="w-[4.5rem] shrink-0 text-left"
-          data-testid="replace"
-          @click="replacing ? desk.stopReplace() : desk.startReplace(step.id)"
-        >
-          {{ replacing ? "Annuler" : "Remplacer" }}
-        </button>
-        <button
-          type="button"
-          :class="action"
-          data-testid="remove"
-          @click="desk.removeStep(step.id)"
-        >
-          Retirer
-        </button>
+      <!-- Les actions passent par-dessus la fin du détail : rien ne bouge au survol. -->
+      <div class="relative mt-0.5 flex h-5 min-w-0 items-center whitespace-nowrap">
         <span
-          v-if="tail"
           class="min-w-0 truncate text-[13px] text-muted-foreground"
-          :title="tail"
+          :title="tail || undefined"
           >{{ tail }}</span
         >
-      </p>
+        <span
+          class="absolute inset-y-0 right-0 flex items-center gap-3 pl-3 [@media(hover:none)]:opacity-100"
+          :class="[
+            replacing
+              ? 'bg-surface-2'
+              : 'bg-surface opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100',
+          ]"
+        >
+          <button
+            type="button"
+            :class="action"
+            class="w-[4.5rem] text-right"
+            data-testid="replace"
+            @click="replacing ? desk.stopReplace() : desk.startReplace(step.id)"
+          >
+            {{ replacing ? "Annuler" : "Remplacer" }}
+          </button>
+          <button
+            type="button"
+            :class="action"
+            data-testid="remove"
+            @click="desk.removeStep(step.id)"
+          >
+            Retirer
+          </button>
+        </span>
+      </div>
     </div>
     <div
       class="flex gap-1.5"
@@ -202,6 +211,7 @@ const action =
     >
       <template v-if="main">
         <Stepper
+          quiet
           data-dose="sets"
           :value="sets === null ? null : text(sets)"
           :unit="sets !== null && low(sets) > 1 ? 'séries' : 'série'"
@@ -210,6 +220,7 @@ const action =
           @bump="bump('sets', $event)"
         />
         <Stepper
+          quiet
           :data-dose="main.field"
           :value="main.value"
           :unit="main.unit"
@@ -218,6 +229,7 @@ const action =
           @bump="bump(main.field, $event)"
         />
         <Stepper
+          quiet
           data-dose="rest"
           :value="rest === null ? null : String(rest)"
           unit="s repos"

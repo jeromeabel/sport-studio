@@ -20,7 +20,7 @@ const errors = (slug: string) => errorsFor(store.state?.errors ?? [], referenceP
 <template>
   <StudioPage title="Tests" summary="De petits tests, chacun avec ses paliers.">
     <template #head>
-      <Button as-child size="lg">
+      <Button as-child size="lg" variant="outline">
         <RouterLink to="/studio/tests/_nouveau">Nouveau test</RouterLink>
       </Button>
     </template>

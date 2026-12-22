@@ -16,6 +16,8 @@ Les soignants ont le dernier mot.
 ## Lectures d'abord
 
 1. `data/profil/*` (objectifs, historique, avis de soignants, points faibles), s'il existe.
+   Lire l'historique en entier, depuis sa première date : une gêne qui revient d'une année à l'autre
+   compte autant que les dernières semaines. La citer avec ses dates, sans en chercher la cause.
    `data/profil/objectifs.md` : voir « Objectifs » plus bas.
 2. Les `rules` du programme actif (`data/programmes/`) et sa semaine en cours.
 3. `data/savoir/{sport,medical}/` : les notes dont `concerne[]` recoupe le sujet.

@@ -26,29 +26,39 @@ const toAside = computed(() => inDesk && asideReady?.value === true);
       inDesk && 'h-full scroll-pb-24 overflow-y-auto',
     ]"
   >
-    <component :is="inDesk ? 'div' : 'main'" class="flex min-w-0 flex-col gap-6 px-6 pt-6">
-      <nav
-        v-if="crumbs?.length"
-        aria-label="Fil d'Ariane"
-        class="flex items-center gap-1.5 text-sm"
+    <component
+      :is="inDesk ? 'div' : 'main'"
+      class="flex min-w-0 flex-col gap-6 px-6"
+      :class="!inDesk && 'pt-6'"
+    >
+      <header
+        class="flex flex-wrap items-center gap-x-6 gap-y-2"
+        :class="inDesk && '-mx-6 min-h-[112px] border-b border-border px-6 py-3'"
       >
-        <template v-for="(c, i) in crumbs" :key="i">
-          <span v-if="i > 0" aria-hidden="true" class="text-muted-foreground">›</span>
-          <template v-if="c.to">
-            <RouterLink
-              :to="c.to"
-              class="-my-2 inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
-            >
-              {{ c.label }}
-            </RouterLink>
-            <span v-if="c.note" class="text-muted-foreground">{{ c.note }}</span>
-          </template>
-          <span v-else aria-current="page" class="text-muted-foreground">{{ c.label }}</span>
-        </template>
-      </nav>
-      <header class="flex flex-wrap items-start gap-x-6 gap-y-2">
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 class="text-xl font-semibold">{{ title }}</h1>
+        <div
+          class="flex min-w-0 flex-1 flex-col gap-1"
+          :class="inDesk && !crumbs?.length && 'pb-9'"
+        >
+          <nav
+            v-if="crumbs?.length"
+            aria-label="Fil d'Ariane"
+            class="flex items-center gap-1.5 text-sm"
+          >
+            <template v-for="(c, i) in crumbs" :key="i">
+              <span v-if="i > 0" aria-hidden="true" class="text-muted-foreground">›</span>
+              <template v-if="c.to">
+                <RouterLink
+                  :to="c.to"
+                  class="-my-2 inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
+                >
+                  {{ c.label }}
+                </RouterLink>
+                <span v-if="c.note" class="text-muted-foreground">{{ c.note }}</span>
+              </template>
+              <span v-else aria-current="page" class="text-muted-foreground">{{ c.label }}</span>
+            </template>
+          </nav>
+          <h1 :class="inDesk ? 'text-2xl font-bold' : 'text-xl font-semibold'">{{ title }}</h1>
           <p v-if="summary" class="max-w-[70ch] text-muted-foreground">{{ summary }}</p>
         </div>
         <slot name="head" />

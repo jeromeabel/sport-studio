@@ -4,7 +4,7 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka
 import { X } from "@lucide/vue";
 import { clearException } from "../../../../domain/week-type";
 import { useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
-import { dateTitle, planText, weekTitle } from "../../programme-view";
+import { dateTitle, noteBeside, planText, weekTitle } from "../../programme-view";
 import { MENU, MENU_ITEM } from "../desk/ui";
 
 /** Ce qui diffère de la semaine type, un jour par rangée. */
@@ -17,7 +17,8 @@ const rows = computed(() =>
   plan.value.exceptions.map((e) => ({
     ...e,
     date: dateTitle(props.entry.draft.start, e.week, e.day),
-    text: [planText(e.plan, drafts.studio!), e.plan.note].filter(Boolean).join(" · "),
+    text: planText(e.plan, drafts.studio!),
+    note: noteBeside(e.plan.note, planText(e.plan, drafts.studio!)),
   })),
 );
 function show(week: number): void {
@@ -67,6 +68,9 @@ function show(week: number): void {
           <span class="block text-sm text-muted-foreground"
             >{{ r.date }} · semaine {{ r.week }}</span
           >
+          <span v-if="r.note" class="mt-0.5 line-clamp-2 max-w-[75ch] text-sm" :title="r.note">{{
+            r.note
+          }}</span>
         </button>
         <button
           type="button"

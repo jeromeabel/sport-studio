@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import { Button } from "@/components/ui/button";
 import type { ProfilName } from "../../api";
 import { noteLabel, useMoi } from "../../moi";
+import SaveButton from "../SaveButton.vue";
 
 /** En-tête d'une note : la ligne du bas, toujours réservée, porte conflit et erreur. */
 const props = defineProps<{
@@ -23,7 +23,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
 
 <template>
   <header
-    class="flex h-[116px] shrink-0 items-center gap-4 border-b border-border px-6"
+    class="flex h-[112px] shrink-0 items-center gap-4 border-b border-border px-6"
     data-testid="moi-head"
   >
     <div class="min-w-0 flex-1">
@@ -59,15 +59,12 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
         </template>
       </div>
     </div>
-    <Button
+    <SaveButton
       v-if="saves"
-      :variant="dirty ? 'default' : 'outline'"
-      class="h-11 w-32 shrink-0 rounded-full"
-      :aria-disabled="!dirty || !!blocked || moi.saving || !!moi.conflicts[name]"
-      data-testid="save"
-      @click="emit('save')"
-    >
-      {{ moi.saving ? "Enregistre…" : dirty ? "Enregistrer" : "Enregistré" }}
-    </Button>
+      :dirty
+      :saving="moi.saving"
+      :blocked="!!blocked || !!moi.conflicts[name]"
+      @save="emit('save')"
+    />
   </header>
 </template>

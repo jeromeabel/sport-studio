@@ -86,6 +86,9 @@ function stored(): string | null {
   }
 }
 
+/** Panneaux de la colonne de droite : le travail en cours, les références, la discussion. */
+export type RightTab = "work" | "refs" | "claude";
+
 /** Colonnes communes aux trois entrées du studio, retenues sur cet ordinateur. */
 export const useColumns = defineStore("studio-columns", () => {
   const prefs = ref<ColumnPrefs>(readColumns(stored()));
@@ -94,6 +97,7 @@ export const useColumns = defineStore("studio-columns", () => {
   const over = ref<Record<Side, boolean>>({ left: false, right: false });
   /** Droite ouverte par « Remplacer » : elle se remasque ensuite. */
   const lent = ref(false);
+  const tab = ref<RightTab>("work");
 
   const fitted = computed(() =>
     fitColumns(total.value, {
@@ -143,6 +147,7 @@ export const useColumns = defineStore("studio-columns", () => {
 
   /** Ouvre la droite le temps d'un choix, sans changer la préférence. */
   function lendRight(): void {
+    tab.value = "work";
     if (shown("right")) return;
     lent.value = true;
     if (isOver("right")) over.value = { ...over.value, right: true };
@@ -153,8 +158,16 @@ export const useColumns = defineStore("studio-columns", () => {
     over.value = { ...over.value, right: false };
   }
 
+  /** Ouvre un panneau de droite, colonne comprise. */
+  function openTab(next: RightTab): void {
+    tab.value = next;
+    if (!shown("right")) toggle("right");
+  }
+
   return {
     prefs,
+    tab,
+    openTab,
     total,
     fitted,
     oneLine,

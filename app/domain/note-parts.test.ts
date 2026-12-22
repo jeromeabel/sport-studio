@@ -3,6 +3,7 @@ import {
   addDatedLine,
   addPart,
   partText,
+  plainNote,
   renderNote,
   replacePart,
   splitParts,
@@ -162,5 +163,14 @@ describe("renderNote", () => {
 
   test("frontmatter absent du rendu", () => {
     expect(renderNote("---\na: 1\n---\n# A\n").map((b) => b.type)).toEqual(["heading"]);
+  });
+});
+
+describe("plainNote", () => {
+  test("une ligne, sans signe Markdown", () => {
+    expect(
+      plainNote("**Renfo du haut** : `3` séries\n\n- un *mot*\n- [lien](https://a.fr/x)"),
+    ).toBe("Renfo du haut : 3 séries · un mot · lien");
+    expect(plainNote("")).toBe("");
   });
 });

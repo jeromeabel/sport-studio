@@ -14,6 +14,7 @@ import { appDeps } from "../stores/app";
 import ConsigneDialog from "./components/ConsigneDialog.vue";
 import NewSeance from "./components/NewSeance.vue";
 import NewProgramme from "./components/programme/NewProgramme.vue";
+import RightColumn from "./components/RightColumn.vue";
 import SendButton from "./components/SendButton.vue";
 import StudioColumns from "./components/StudioColumns.vue";
 import { useDesk } from "./desk";
@@ -41,10 +42,12 @@ onMounted(() => {
   void loadImportedAt();
 });
 
+/** Dans l'ordre du travail : qui je suis, ma semaine, mes séances, ce que le coach propose. */
 const links = [
-  { to: "/studio/seances", label: "Séances" },
-  { to: "/studio/programme", label: "Programme" },
   { to: "/studio/moi", label: "Moi" },
+  { to: "/studio/programme", label: "Programme" },
+  { to: "/studio/seances", label: "Séances" },
+  { to: "/studio/propositions", label: "Idées" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
@@ -57,15 +60,18 @@ const isActive = (to: string) =>
     ? inMoi.value
     : to === "/studio/programme"
       ? inProgramme.value
-      : under(to) || inExercices.value;
+      : to === "/studio/propositions"
+        ? inIdees.value
+        : under(to) || inExercices.value;
+/** Liste de gauche, premier onglet de droite. */
 const labels = computed(() =>
   inMoi.value
-    ? { left: "Moi", right: "À quoi ça sert" }
+    ? { left: "Moi", work: route.meta.aside ? "Aperçu" : "À savoir" }
     : inProgramme.value
-      ? { left: "Programmes", right: "Séances et activités" }
+      ? { left: "Programmes", work: "Ajouter" }
       : inIdees.value
-        ? { left: "Idées", right: "Pourquoi" }
-        : { left: "Séances", right: inExercices.value ? "Exercices" : "Ajouter un exercice" },
+        ? { left: "Idées", work: "Idée" }
+        : { left: "Séances", work: inExercices.value ? "Exercices" : "Ajouter" },
 );
 
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
@@ -134,6 +140,11 @@ const centreKey = computed(() =>
         : "seance",
 );
 
+// « Annuler » parle de l'écran qu'on quitte : il ne suit pas sur le suivant.
+watch(centreKey, () => {
+  if (drafts.toast?.undo) drafts.toast = null;
+});
+
 /** Brouillon de l'idée au centre, pour Ctrl+S et Ctrl+Z. */
 const ideaNotes = (slug: string) => {
   const kind = ideas.kindOf(slug);
@@ -196,7 +207,13 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
               ? 'bg-select text-select-foreground'
               : 'text-muted-foreground hover:bg-surface-2'
           "
-          >{{ l.label }}</RouterLink
+          >{{ l.label
+          }}<span
+            v-if="l.to === '/studio/propositions' && ideas.open.length"
+            class="ml-1.5 tabular-nums"
+            data-testid="ideas-count"
+            >{{ ideas.open.length }}</span
+          ></RouterLink
         >
       </nav>
       <div class="ml-auto flex items-center gap-2">
@@ -236,10 +253,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         </DropdownMenuRoot>
       </div>
     </header>
-    <StudioColumns :left-label="labels.left" :right-label="labels.right">
+    <StudioColumns :left-label="labels.left" right-label="Aide">
       <template #left><RouterView name="left" /></template>
       <template #centre><RouterView :key="centreKey" /></template>
-      <template #right><RouterView name="right" /></template>
+      <template #right>
+        <RightColumn :work="labels.work"><RouterView name="right" /></RightColumn>
+      </template>
     </StudioColumns>
     <NewSeance v-if="store.state" />
     <NewProgramme v-if="store.state" />

@@ -65,7 +65,9 @@ const invalid = computed(() =>
 const taken = computed(() => (store.state?.studio.reperes ?? []).map((r) => r.slug));
 
 const dirty = computed(() => repereDirty(form, snapshot.value));
-const title = computed(() => (creating.value ? "Nouveau test" : slug.value));
+const title = computed(() =>
+  creating.value ? "Nouveau test" : (repere.value?.label ?? slug.value),
+);
 const crumbs = computed(() => [{ label: "Tests", to: "/studio/tests" }, { label: title.value }]);
 const changes = computed(() => {
   if (creating.value) return [];
@@ -338,7 +340,7 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
           </div>
           <div v-if="form.kind === 'palier'" class="flex flex-col gap-1">
             <label for="re-debut" class="text-sm text-muted-foreground">
-              Première marche proposée (0 : aucune)
+              Commencer par (0 : rien de proposé)
             </label>
             <input
               id="re-debut"

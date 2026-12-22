@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, toRaw } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
-import { Button } from "@/components/ui/button";
 import { estimateMinutes } from "../../../../domain/minutes";
 import { useColumns } from "../../columns";
 import { useDesk } from "../../desk";
@@ -11,12 +10,13 @@ import { stepCount } from "../../seance";
 import { useSeanceDrafts, type DeskEntry } from "../../seance-drafts";
 import { useStudioStore } from "../../store";
 import { useStudioToday } from "../../useStudioToday";
+import SaveButton from "../SaveButton.vue";
 import SeanceMenu from "./SeanceMenu.vue";
 import { MENU, MENU_ITEM } from "./ui";
 
 export type Issue = { text: string; step?: string; phase?: number };
 
-/** En-tête de 148 px : rien n'y pousse rien, la ligne du bas porte alertes, erreurs et conflit. */
+/** En-tête de 112 px : rien n'y pousse rien, la ligne du bas porte alertes, erreurs et conflit. */
 const props = defineProps<{ entry: DeskEntry; issues: Issue[] }>();
 const emit = defineEmits<{ show: [issue: Issue] }>();
 const store = useStudioStore();
@@ -50,16 +50,16 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
 
 <template>
   <header
-    class="grid h-[148px] shrink-0 items-center border-b border-border px-4"
+    class="grid h-[112px] shrink-0 items-center border-b border-border px-4"
     :class="
       cols.oneLine
-        ? 'grid-cols-[200px_minmax(0,1fr)_auto] gap-4'
-        : 'grid-cols-[168px_minmax(0,1fr)_auto] gap-3'
+        ? 'grid-cols-[184px_minmax(0,1fr)_auto] gap-4'
+        : 'grid-cols-[136px_minmax(0,1fr)_auto] gap-3'
     "
     data-testid="desk-header"
   >
     <span
-      class="grid h-[120px] grid-cols-3 gap-0.5 overflow-hidden rounded-[14px] bg-plate-paper p-0.5"
+      class="grid h-[92px] grid-cols-3 gap-0.5 overflow-hidden rounded-[14px] bg-plate-paper p-0.5"
       aria-hidden="true"
     >
       <img
@@ -125,15 +125,12 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
       </div>
     </div>
     <div v-if="!idea" class="flex items-center gap-1">
-      <Button
-        :variant="dirty ? 'default' : 'outline'"
-        class="h-11 w-32 rounded-full"
-        :aria-disabled="!dirty || entry.saving || entry.conflict"
-        data-testid="save"
-        @click="drafts.save(entry.slug)"
-      >
-        {{ entry.saving ? "Enregistre…" : dirty ? "Enregistrer" : "Enregistré" }}
-      </Button>
+      <SaveButton
+        :dirty
+        :saving="entry.saving"
+        :blocked="entry.conflict"
+        @save="drafts.save(entry.slug)"
+      />
       <SeanceMenu :entry />
     </div>
   </header>

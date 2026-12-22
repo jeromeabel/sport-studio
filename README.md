@@ -9,7 +9,7 @@ Un seul dossier sert de dépôt git, de coffre Obsidian et de projet Claude Code
 - une commande les valide et les compile en `bundle.zip` pour le téléphone ;
 - une PWA hors ligne importe le bundle, guide la séance (minuteur) et tient le journal.
 
-Aucune IA ni clé dans l'appli : le « coach » est un ensemble de skills Claude Code qui proposent,
+Aucune IA ni clé dans l'appli publiée : le « coach » est un ensemble de skills Claude Code qui proposent,
 l'utilisateur décide.
 
 ## Données publiques et personnelles

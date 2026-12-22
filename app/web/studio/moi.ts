@@ -22,17 +22,34 @@ import { useStudioStore } from "./store";
 
 export type TextName = Exclude<ProfilName, "materiel" | "objectifs">;
 
-/** Écrans « Moi », dans l'ordre de la colonne de gauche. */
-export const MOI_ITEMS: { to: string; label: string; note?: ProfilName }[] = [
-  { to: "/studio/moi/materiel", label: "Matériel", note: "materiel" },
-  { to: "/studio/moi/objectifs", label: "Objectifs", note: "objectifs" },
-  { to: "/studio/tests", label: "Tests" },
-  { to: "/studio/moi/points-faibles", label: "Points faibles", note: "points-faibles" },
-  { to: "/studio/moi/contexte", label: "Contexte", note: "contexte" },
-  { to: "/studio/moi/historique-medical", label: "Historique", note: "historique-medical" },
-  { to: "/studio/moi/avis-soignants", label: "Avis de soignants", note: "avis-soignants" },
-  { to: "/studio/conseils", label: "Mes consignes" },
+type MoiItem = { to: string; label: string; note?: ProfilName };
+/** Écrans « Moi », par sujet, dans l'ordre de la colonne de gauche. */
+export const MOI_GROUPS: { title: string; items: MoiItem[] }[] = [
+  {
+    title: "Ma santé",
+    items: [
+      { to: "/studio/moi/contexte", label: "Contexte", note: "contexte" },
+      { to: "/studio/moi/points-faibles", label: "Points faibles", note: "points-faibles" },
+      { to: "/studio/moi/historique-medical", label: "Historique", note: "historique-medical" },
+      { to: "/studio/moi/avis-soignants", label: "Avis de soignants", note: "avis-soignants" },
+    ],
+  },
+  {
+    title: "Ce que je vise",
+    items: [
+      { to: "/studio/moi/objectifs", label: "Objectifs", note: "objectifs" },
+      { to: "/studio/tests", label: "Tests" },
+    ],
+  },
+  {
+    title: "Pour les séances",
+    items: [
+      { to: "/studio/moi/materiel", label: "Matériel", note: "materiel" },
+      { to: "/studio/conseils", label: "Mes consignes" },
+    ],
+  },
 ];
+export const MOI_ITEMS = MOI_GROUPS.flatMap((g) => g.items);
 export const noteLabel = (name: ProfilName): string =>
   MOI_ITEMS.find((i) => i.note === name)!.label;
 export const MOI_NOTES = MOI_ITEMS.flatMap((i) => i.note ?? []);

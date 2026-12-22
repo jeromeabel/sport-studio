@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { gestureText, weekCoverage, weekRoles } from "./coverage.ts";
+import {
+  gestureText,
+  loadText,
+  seanceInWeek,
+  seanceLoad,
+  weekCoverage,
+  weekRoles,
+} from "./coverage.ts";
 import type { DayPlan, Dose, Exercise, Seance, Step } from "./schema.ts";
 
 const exo = (slug: string, over: Partial<Exercise> = {}): Exercise => ({
@@ -163,5 +170,76 @@ describe("gestureText", () => {
     const one = cover([seance([step("p1", "pompes")])], { lun: key("s") });
     expect(gestureText(one)).toMatch(/^Pousser 1 série\. /);
     expect(gestureText(cover([], {}))).toBe("Aucune série de renfo prévue.");
+  });
+});
+
+describe("seanceLoad : une séance seule", () => {
+  it("compte les séries par geste, hors échauffement et hors pause", () => {
+    const load = seanceLoad(
+      {
+        phases: [
+          { title: "Échauffement", steps: [step("e", "tirage")] },
+          {
+            title: "Corps",
+            steps: [
+              step("a", "tirage", { status: "paused" }),
+              step("b", "pompes", { dose: { sets: [3, 4] } }),
+              step("c", "pigeon"),
+            ],
+          },
+        ],
+      },
+      exercises,
+    );
+    expect(load.gestures).toEqual([{ movement: "pousser", sets: 3, exercises: ["pompes"] }]);
+    expect(load.roles).toEqual({ poitrine: "principal", bras: "aide", fessiers: "souplesse" });
+    expect(loadText(load)).toBe("Pousser 3 séries");
+  });
+
+  it("dans une phase à tours, un tour = une série", () => {
+    const load = seanceLoad(
+      {
+        phases: [
+          {
+            title: "Corps",
+            rounds: { count: 3, between: 0, rest: 0 },
+            steps: [step("a", "pompes")],
+          },
+        ],
+      },
+      exercises,
+    );
+    expect(load.gestures[0]!.sets).toBe(3);
+  });
+
+  it("nomme un exercice posé deux fois, sauf à des jours différents", () => {
+    const twice = (days?: [Step["days"], Step["days"]]) =>
+      seanceLoad(
+        seance([
+          step("a", "pompes", days && { days: days[0] }),
+          step("b", "pompes", days && { days: days[1] }),
+        ]),
+        exercises,
+      ).twice;
+    expect(twice()).toEqual(["pompes"]);
+    expect(twice([["lun"], ["mar"]])).toEqual([]);
+  });
+
+  it("nomme le renfo sans geste ; sans geste compté, pas de texte", () => {
+    const load = seanceLoad(seance([step("a", "coquillage")]), exercises);
+    expect(load.unsorted).toEqual(["coquillage"]);
+    expect(loadText(load)).toBe("");
+  });
+});
+
+describe("seanceInWeek : répété, complété, absent", () => {
+  it("compare aux autres séances de la semaine", () => {
+    const load = seanceLoad(seance([step("a", "pompes"), step("b", "tirage")]), exercises);
+    const r = seanceInWeek(load, [seance([step("c", "tirage")], "autre")], exercises);
+    expect(r.alone).toEqual(["pousser"]);
+    expect(r.shared).toEqual([{ movement: "tirer", seances: ["autre"] }]);
+    expect(r.missing).not.toContain("tirer");
+    expect(r.missing).not.toContain("cotes-hanches");
+    expect(r.missing.length).toBeGreaterThan(0);
   });
 });

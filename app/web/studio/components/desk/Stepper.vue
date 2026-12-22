@@ -7,6 +7,8 @@ defineProps<{
   label: string;
   wide?: boolean;
   atMin?: boolean;
+  /** Dans une rangée : le cadre et les signes ne ressortent qu'au survol ou au clavier. */
+  quiet?: boolean;
 }>();
 defineEmits<{ bump: [dir: 1 | -1] }>();
 const button = "hover-tint grid place-items-center text-xl leading-none disabled:opacity-30";
@@ -17,7 +19,11 @@ const button = "hover-tint grid place-items-center text-xl leading-none disabled
     class="grid h-11 shrink-0 grid-cols-[36px_1fr_36px] overflow-hidden rounded-xl border"
     :class="[
       wide ? 'w-[136px]' : 'w-[120px]',
-      value === null ? 'border-transparent' : 'border-border',
+      value === null
+        ? 'border-transparent'
+        : quiet
+          ? 'border-transparent group-focus-within/row:border-border group-hover/row:border-border [&>button]:text-muted-foreground'
+          : 'border-border',
     ]"
     :role="value === null ? undefined : 'group'"
     :aria-label="value === null ? undefined : label"

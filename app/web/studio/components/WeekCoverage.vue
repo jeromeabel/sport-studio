@@ -49,7 +49,7 @@ const label = computed(() =>
     aria-labelledby="pr-coverage"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="pr-coverage" class="text-lg font-semibold">Séries par geste</h2>
+      <h3 id="pr-coverage" class="font-semibold">Séries par geste</h3>
       <p class="text-sm text-muted-foreground" data-testid="coverage-block">{{ label }}</p>
     </div>
     <div class="overflow-x-auto">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronDown } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import CarryDialog from "../components/CarryDialog.vue";
 import InvalidNote from "../components/InvalidNote.vue";
@@ -6,6 +7,7 @@ import WeekCoverage from "../components/WeekCoverage.vue";
 import DoseChanges from "../components/programme/DoseChanges.vue";
 import Duration from "../components/programme/Duration.vue";
 import Exceptions from "../components/programme/Exceptions.vue";
+import GoalsLine from "../components/programme/GoalsLine.vue";
 import ProgrammeHeader from "../components/programme/ProgrammeHeader.vue";
 import ProgrammeRules from "../components/programme/ProgrammeRules.vue";
 import ProgrammeTests from "../components/programme/ProgrammeTests.vue";
@@ -86,8 +88,35 @@ const fold =
               : "La semaine 1, déjà commencée, ne bouge pas."
           }}
         </p>
+        <div v-if="!suite" class="flex flex-col gap-2 px-1">
+          <label class="flex flex-col gap-2">
+            <span class="text-base font-bold">Objectif</span>
+            <textarea
+              :value="entry.draft.goal"
+              rows="1"
+              :class="area"
+              class="field-sizing-content resize-none"
+              data-field="goal"
+              @input="drafts.edit((d) => ({ ...d, goal: value($event) }), { merge: 'goal' })"
+            />
+          </label>
+          <GoalsLine />
+        </div>
         <Duration :entry />
         <WeekCalendar :entry />
+        <details v-if="planned" open class="group" data-testid="coverage">
+          <summary :class="fold">
+            <span class="flex-1">Ce que la semaine travaille</span>
+            <ChevronDown class="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <WeekCoverage
+            :programme
+            :seances="studio.seances"
+            :exercises="studio.exercises"
+            :today
+            :block
+          />
+        </details>
         <Exceptions :entry @show="show" />
         <details :key="`doses:${entry.slug}`" class="group" data-testid="doses">
           <summary :class="fold">
@@ -97,20 +126,10 @@ const fold =
                 >· {{ entry.draft.plan.changes.length || "aucune" }}</span
               ></span
             >
-            <span aria-hidden="true" class="group-open:rotate-180">˅</span>
+            <ChevronDown class="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
           </summary>
           <DoseChanges :entry />
         </details>
-        <label v-if="!suite" class="flex flex-col gap-2 px-1">
-          <span class="text-base font-bold">Objectif</span>
-          <textarea
-            :value="entry.draft.goal"
-            rows="2"
-            :class="area"
-            data-field="goal"
-            @input="drafts.edit((d) => ({ ...d, goal: value($event) }), { merge: 'goal' })"
-          />
-        </label>
         <section v-if="!suite" aria-label="Règles" class="px-1">
           <h2 class="mb-2 text-base font-bold">Règles</h2>
           <ProgrammeRules :key="entry.slug" :entry />
@@ -129,19 +148,6 @@ const fold =
             @input="drafts.edit((d) => ({ ...d, body: value($event) }), { merge: 'body' })"
           />
         </label>
-        <details v-if="planned" class="group" data-testid="coverage">
-          <summary :class="fold">
-            <span class="flex-1">Ce que la semaine travaille</span>
-            <span aria-hidden="true" class="group-open:rotate-180">˅</span>
-          </summary>
-          <WeekCoverage
-            :programme
-            :seances="studio.seances"
-            :exercises="studio.exercises"
-            :today
-            :block
-          />
-        </details>
         <section
           v-if="entry.base !== null && !drafts.idea"
           aria-label="Fin du programme"

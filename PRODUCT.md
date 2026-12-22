@@ -28,7 +28,7 @@ petite séance tenue compte.
 
 Studio personnel hors ligne : la source est en notes Markdown (lisibles dans Obsidian), compilées en
 bundle pour le téléphone. Le coach est hors de l'appli (skills Claude Code) : il propose, la
-personne décide. Aucune IA, aucun compte, aucun serveur dans l'appli. Progression jamais
+personne décide. Aucune IA, aucun compte, aucun serveur dans l'appli (le studio, sur l'ordinateur, peut parler au Claude Code installé). Progression jamais
 automatique.
 
 ## Operating Context

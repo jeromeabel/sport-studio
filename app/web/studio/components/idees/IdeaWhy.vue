@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, toRaw } from "vue";
 import type { PropositionNote } from "../../../../domain/proposition";
+import { renderNote } from "../../../../domain/note-parts";
 import { refText } from "../../propositions";
 import { useStudioStore } from "../../store";
+import NoteBlocks from "../moi/NoteBlocks.vue";
 
 /** « Pourquoi » : les raisons et les sources du coach, telles qu'il les a écrites. */
 const props = defineProps<{ note: PropositionNote }>();
 const store = useStudioStore();
 const state = computed(() => toRaw(store.state!));
+const body = computed(() => renderNote(props.note.body));
 const p = computed(() => props.note.proposition);
 
 type Source = { text: string; ref?: string; step?: string };
@@ -60,7 +63,7 @@ const what = computed(() => {
     <p v-if="p" class="text-base font-bold">{{ p.summary }}</p>
     <p v-if="what">{{ what }}</p>
     <p v-if="base" data-testid="variant-of">Version courte de « {{ base }} ».</p>
-    <p v-if="note.body.trim()" class="whitespace-pre-line">{{ note.body.trim() }}</p>
+    <NoteBlocks v-if="body.length" :blocks="body" />
     <section v-if="spread.length">
       <h3 class="mb-1 font-bold">Pour tes objectifs</h3>
       <ul class="flex flex-col gap-2">
