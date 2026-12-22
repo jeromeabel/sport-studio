@@ -1,6 +1,7 @@
 import { toRaw } from "vue";
 import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { useDesk } from "./desk";
+import { MOI_NOTES } from "./moi";
 import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
 import { useStudioStore } from "./store";
@@ -37,6 +38,12 @@ const SeanceDesk = () => import("./views/SeanceDesk.vue");
 const seanceSides = {
   left: () => import("./components/SeanceNav.vue"),
   right: () => import("./components/desk/ExerciseShelf.vue"),
+};
+
+/** Colonnes de côté de « Moi » : les notes à gauche, à quoi elles servent à droite. */
+const moiSides = {
+  left: () => import("./components/moi/MoiNav.vue"),
+  right: () => import("./components/moi/MoiAside.vue"),
 };
 
 /** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la première. */
@@ -92,6 +99,54 @@ export const studioRoutes: RouteRecordRaw[] = [
         name: "studio-seance-exercise",
         components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
         props: { default: detourProps("seance") },
+      },
+      { path: "moi", redirect: "/studio/moi/materiel" },
+      {
+        // Le chemin porte la liste : une garde d'entrée ne joue pas quand seul le paramètre change.
+        path: `moi/:note(${MOI_NOTES.join("|")})`,
+        name: "studio-moi-note",
+        components: { default: () => import("./views/MoiDesk.vue"), ...moiSides },
+        props: { default: (route) => ({ note: String(route.params.note) }) },
+      },
+      { path: "moi/:autre(.*)*", redirect: "/studio/moi/materiel" },
+      {
+        path: "conseils",
+        name: "studio-conseils",
+        components: { default: () => import("./views/ConseilList.vue"), ...moiSides },
+      },
+      {
+        // Création ; `?exercice=` / `?seance=` pré-remplit l'ancre.
+        path: "conseils/_nouveau",
+        name: "studio-conseil-new",
+        meta: { aside: true },
+        components: { default: () => import("./views/ConseilEditor.vue"), ...moiSides },
+        props: { default: { slug: null } },
+      },
+      {
+        path: "conseils/:slug",
+        name: "studio-conseil",
+        meta: { aside: true },
+        components: { default: () => import("./views/ConseilEditor.vue"), ...moiSides },
+        props: { default: (route) => ({ slug: String(route.params.slug) }) },
+      },
+      {
+        path: "tests",
+        name: "studio-tests",
+        components: { default: () => import("./views/RepereList.vue"), ...moiSides },
+      },
+      {
+        path: "tests/_nouveau",
+        name: "studio-test-new",
+        meta: { aside: true },
+        components: { default: () => import("./views/RepereEditor.vue"), ...moiSides },
+        props: { default: { slug: null } },
+      },
+      {
+        path: "tests/:slug",
+        name: "studio-test",
+        meta: { aside: true },
+        components: { default: () => import("./views/RepereEditor.vue"), ...moiSides },
+        props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
     ],
   },
@@ -170,41 +225,6 @@ export const studioRoutes: RouteRecordRaw[] = [
         path: "programmes/:slug",
         name: "studio-programme",
         component: () => import("./views/ProgrammeEditor.vue"),
-        props: (route) => ({ slug: String(route.params.slug) }),
-      },
-      {
-        path: "conseils",
-        name: "studio-conseils",
-        component: () => import("./views/ConseilList.vue"),
-      },
-      {
-        // Création ; `?exercice=` / `?seance=` pré-remplit l'ancre.
-        path: "conseils/_nouveau",
-        name: "studio-conseil-new",
-        component: () => import("./views/ConseilEditor.vue"),
-        props: { slug: null },
-      },
-      {
-        path: "conseils/:slug",
-        name: "studio-conseil",
-        component: () => import("./views/ConseilEditor.vue"),
-        props: (route) => ({ slug: String(route.params.slug) }),
-      },
-      {
-        path: "tests",
-        name: "studio-tests",
-        component: () => import("./views/RepereList.vue"),
-      },
-      {
-        path: "tests/_nouveau",
-        name: "studio-test-new",
-        component: () => import("./views/RepereEditor.vue"),
-        props: { slug: null },
-      },
-      {
-        path: "tests/:slug",
-        name: "studio-test",
-        component: () => import("./views/RepereEditor.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),
       },
       {

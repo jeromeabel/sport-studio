@@ -37,13 +37,20 @@ onMounted(() => {
 const links = [
   { to: "/studio/seances", label: "Séances" },
   { to: "/studio/programme", label: "Programme" },
-  { to: "/studio/ancien", label: "Moi" },
+  { to: "/studio/moi", label: "Moi" },
 ];
-const isActive = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
+const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
+const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
+const isActive = (to: string) => (to === "/studio/moi" ? inMoi.value : under(to));
 
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
 provide("studioPhoneTarget", phoneTarget);
 provide("studioInDesk", true);
+// Un test ou une consigne pose son aperçu dans la colonne de droite.
+provide(
+  "studioAside",
+  computed(() => route.meta.aside === true),
+);
 watch(
   () => route.fullPath,
   () => (phoneTarget.value = { kind: "accueil" }),
@@ -75,14 +82,25 @@ const bundleLabel = computed(() =>
 
 // Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
 const centreKey = computed(() =>
-  route.name === "studio-seance-exercise" ? route.fullPath : "seance",
+  route.name === "studio-seance-exercise" || inMoi.value ? route.fullPath : "seance",
 );
 
 const inText = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement &&
   (t.isContentEditable || !!t.closest("textarea, select, input:not([type=checkbox])"));
 useEventListener(window, "keydown", (e: KeyboardEvent) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || route.name !== "studio-seance") return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+  if (route.name === "studio-moi-note" && e.key.toLowerCase() === "s") {
+    // Le bouton de l'écran décide : il sait ce qui manque.
+    e.preventDefault();
+    document
+      .querySelector<HTMLElement>(
+        "[data-column=centre] :is([data-testid=save-part], [data-testid=save])",
+      )
+      ?.click();
+    return;
+  }
+  if (route.name !== "studio-seance") return;
   if (!desk.slug) return;
   const key = e.key.toLowerCase();
   if (key === "s") e.preventDefault();
@@ -99,7 +117,9 @@ const undoToast = () => {
 <template>
   <div data-studio class="relative flex h-dvh flex-col overflow-clip bg-background">
     <header class="flex h-14 shrink-0 items-center gap-4 border-b border-border px-5">
-      <RouterLink to="/studio" class="mr-2 text-lg font-bold whitespace-nowrap"
+      <RouterLink
+        to="/studio"
+        class="mr-2 inline-flex min-h-9 items-center text-lg font-bold whitespace-nowrap"
         >Sport Studio</RouterLink
       >
       <nav aria-label="Studio" class="flex items-center gap-0.5">
@@ -143,12 +163,22 @@ const undoToast = () => {
                   <span class="text-sm text-muted-foreground">{{ bundleLabel }}</span>
                 </a>
               </DropdownMenuItem>
+              <DropdownMenuItem as-child>
+                <RouterLink
+                  to="/studio/ancien"
+                  class="hover-tint flex min-h-11 items-center rounded-xl px-4 font-semibold"
+                  >Ancien studio</RouterLink
+                >
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenuPortal>
         </DropdownMenuRoot>
       </div>
     </header>
-    <StudioColumns left-label="Séances" right-label="Ajouter un exercice">
+    <StudioColumns
+      :left-label="inMoi ? 'Moi' : 'Séances'"
+      :right-label="inMoi ? 'À quoi ça sert' : 'Ajouter un exercice'"
+    >
       <template #left><RouterView name="left" /></template>
       <template #centre><RouterView :key="centreKey" /></template>
       <template #right><RouterView name="right" /></template>

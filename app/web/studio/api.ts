@@ -7,8 +7,18 @@ import type {
 import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
 import type { SendResult } from "../../node/studio-send";
+import type {
+  MaterielNote,
+  ObjectifsNote,
+  ProfilEdit,
+  ProfilName,
+  ProfilNote,
+  ProfilSaved,
+  TextNote,
+} from "../../node/studio-profil";
 
 export type { CarryPlan, SendResult, StudioState };
+export type { MaterielNote, ObjectifsNote, ProfilEdit, ProfilName, ProfilNote, TextNote };
 export type ApiResult<T> =
   | { ok: true; data: T }
   | {
@@ -20,6 +30,8 @@ export type ApiResult<T> =
       usedBy?: string[];
       /** Note en cause (conflit sur une autre note que celle enregistrée). */
       path?: string;
+      /** Idées du coach qui citent ce qu'on retire (slugs). */
+      propositions?: string[];
     };
 
 export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere";
@@ -62,6 +74,7 @@ async function call<T>(method: string, path: string, type?: string, body?: BodyI
       errors: e.errors as string[] | undefined,
       usedBy: e.usedBy as string[] | undefined,
       path: typeof e.path === "string" ? e.path : undefined,
+      propositions: e.propositions as string[] | undefined,
     } as const;
   } catch {
     return {
@@ -92,6 +105,14 @@ export type SaveSeanceResult = {
 };
 export const saveSeance = (slug: string, req: SaveSeanceRequest) =>
   json<SaveSeanceResult>("POST", `save-seance/${slug}`, req);
+export const getProfilNote = (name: ProfilName) => call<ProfilNote>("GET", `profil/${name}`);
+/** `version` nulle = note encore absente, créée ici. */
+export type SaveProfilRequest = { version: string | null } & (
+  | { edit: ProfilEdit }
+  | { data: Record<string, unknown>; body: string; bases?: Record<string, string> }
+);
+export const saveProfilNote = (name: ProfilName, req: SaveProfilRequest) =>
+  json<ProfilSaved>("PUT", `profil/${name}`, req);
 export const sendToPhone = (force = false) => json<SendResult>("POST", "send", { force });
 export const createExercise = (req: CreateExerciseRequest) =>
   json<StudioState>("POST", "exercise", req);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, toRaw } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { Ellipsis } from "@lucide/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { Button } from "@/components/ui/button";
@@ -116,8 +116,17 @@ async function remove(): Promise<void> {
           Se fait dehors
         </label>
         <p v-else class="px-1 py-1.5 text-sm text-muted-foreground">
-          « Se fait dehors » : décris d'abord ton matériel dans
-          <code>data/profil/materiel.md</code>.
+          « Se fait dehors » :
+          <RouterLink
+            :to="{ name: 'studio-moi-note', params: { note: 'materiel' } }"
+            class="inline-flex min-h-9 items-center underline underline-offset-4"
+            data-testid="to-materiel"
+            >{{
+              materiel === "invalid"
+                ? "ta note de matériel est illisible"
+                : "décris d'abord ton matériel"
+            }}</RouterLink
+          >
         </p>
         <label :class="MENU_CHECK">
           <input

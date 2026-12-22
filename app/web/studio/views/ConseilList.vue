@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, toRaw } from "vue";
 import { RouterLink } from "vue-router";
 import { Button } from "@/components/ui/button";
+import type { Conseil } from "../../../domain/conseil";
+import { saveNote } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
 import StudioPage from "../components/StudioPage.vue";
 import {
   activeCount,
   anchorSlug,
   conseilPath,
+  conseilPayload,
+  conseilToForm,
   groupConseils,
   maxShown,
   maxShownWord,
@@ -26,13 +30,34 @@ const invalid = computed(() =>
 const errors = (slug: string) => errorsFor(store.state?.errors ?? [], conseilPath(slug));
 const newQuery = (g: (typeof groups.value)[number]) =>
   "exercice" in g.anchor ? { exercice: anchorSlug(g.anchor) } : { seance: anchorSlug(g.anchor) };
+
+const busy = ref(false);
+const failed = ref<string | null>(null);
+/** Écrit tout de suite : la consigne se montre, ou plus, au prochain envoi. */
+async function toggle(c: Conseil, box: HTMLInputElement): Promise<void> {
+  const active = box.checked;
+  // La case suit la note : elle ne change que si l'écriture passe.
+  box.checked = c.active;
+  if (busy.value) return;
+  busy.value = true;
+  failed.value = null;
+  const res = await saveNote({
+    kind: "conseil",
+    slug: c.slug,
+    base: store.version(conseilPath(c.slug)),
+    ...conseilPayload({ ...conseilToForm(toRaw(c)), active }),
+  });
+  busy.value = false;
+  if (res.ok) store.apply(res.data);
+  else failed.value = res.error;
+}
 </script>
 
 <template>
-  <StudioPage title="Conseils" summary="Une ligne, posée sur un exercice ou une séance.">
+  <StudioPage title="Mes consignes" summary="Une ligne, posée sur un exercice ou une séance.">
     <template #head>
-      <Button as-child>
-        <RouterLink to="/studio/conseils/_nouveau">Nouveau conseil</RouterLink>
+      <Button as-child size="lg">
+        <RouterLink to="/studio/conseils/_nouveau">Nouvelle consigne</RouterLink>
       </Button>
     </template>
 
@@ -48,7 +73,8 @@ const newQuery = (g: (typeof groups.value)[number]) =>
     </div>
 
     <p v-if="!store.state" class="text-sm text-muted-foreground">Chargement…</p>
-    <p v-else-if="groups.length === 0" class="text-sm text-muted-foreground">Aucun conseil.</p>
+    <p v-else-if="groups.length === 0" class="text-sm text-muted-foreground">Aucune consigne.</p>
+    <p v-if="failed" role="alert" class="text-sm text-destructive">{{ failed }}</p>
 
     <section
       v-for="g in groups"
@@ -63,7 +89,7 @@ const newQuery = (g: (typeof groups.value)[number]) =>
         </span>
         <RouterLink
           :to="{ name: 'studio-conseil-new', query: newQuery(g) }"
-          class="text-sm underline underline-offset-4"
+          class="inline-flex min-h-9 items-center text-sm underline underline-offset-4"
         >
           Ajouter
         </RouterLink>
@@ -77,8 +103,23 @@ const newQuery = (g: (typeof groups.value)[number]) =>
         {{ maxShownWord(g.anchor) }} s'affichent au téléphone
       </p>
       <ul class="flex flex-col divide-y divide-border">
-        <li v-for="c in g.items" :key="c.slug">
-          <RouterLink :to="`/studio/conseils/${c.slug}`" class="flex items-center gap-3 py-2">
+        <li v-for="c in g.items" :key="c.slug" class="flex items-center gap-1">
+          <label
+            class="hover-tint grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg"
+          >
+            <input
+              type="checkbox"
+              class="size-5 accent-primary"
+              :checked="c.active"
+              :aria-label="`Montrer : ${c.text}`"
+              :data-active="c.slug"
+              @change="toggle(c, $event.target as HTMLInputElement)"
+            />
+          </label>
+          <RouterLink
+            :to="`/studio/conseils/${c.slug}`"
+            class="flex min-w-0 flex-1 items-center gap-3 py-2"
+          >
             <span class="flex-1" :class="{ 'text-muted-foreground line-through': !c.active }">
               {{ c.text }}
               <span class="block text-sm text-muted-foreground">

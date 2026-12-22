@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { materielIssues, parseMateriel, type Materiel } from "./materiel.ts";
+import { materielDiff, materielIssues, parseMateriel, type Materiel } from "./materiel.ts";
 import type { Exercise, Seance, Step } from "./schema.ts";
 import type { Studio } from "./studio.ts";
 
@@ -101,5 +101,37 @@ describe("materielIssues", () => {
     expect(materielIssues(s, owned)).toEqual([
       "data/seances/a.md : étape s0x : « Test » demande porte, absent de data/profil/materiel.md",
     ]);
+  });
+});
+
+describe("materielDiff", () => {
+  const st = studio({
+    exercises: [
+      exo("tapis", { equipment: ["matelas"] }),
+      exo("traction", { needs: ["barre"] }),
+      exo("libre"),
+    ],
+    seances: [
+      seance("maison", [{ slug: "traction", label: "Tractions" }, { slug: "tapis" }]),
+      seance("parc", [{ slug: "traction" }]),
+    ],
+  });
+  it("objet retiré : exercices perdus, séances à corriger", () => {
+    const d = materielDiff(owned, { ...owned, exterieur: [] }, st);
+    expect(d.gained).toEqual([]);
+    expect(d.lost).toEqual(["traction"]);
+    expect(d.seances.map((s) => s.slug)).toEqual(["maison", "parc"]);
+    expect(d.seances[0]!.missing).toMatchObject([{ missing: ["barre de traction"] }]);
+  });
+  it("objet ajouté : exercices gagnés ; dehors ne suffit pas à une séance de la maison", () => {
+    const none: Materiel = { interieur: ["matelas"], exterieur: [], dehors: ["parc"] };
+    const d = materielDiff(none, owned, st);
+    expect(d.gained).toEqual(["traction"]);
+    expect(d.seances.map((s) => s.slug)).toEqual(["maison"]);
+  });
+  it("première description : rien n'était filtré, donc rien de gagné", () => {
+    const d = materielDiff(null, { interieur: [], exterieur: [], dehors: [] }, st);
+    expect(d.gained).toEqual([]);
+    expect(d.lost).toEqual(["tapis", "traction"]);
   });
 });

@@ -181,7 +181,16 @@ const searching = computed(() => fold(query.value) !== "");
           Avec mon matériel seulement
         </label>
         <p v-else class="mt-1 flex h-9 items-center text-sm text-muted-foreground">
-          Matériel pas décrit : tout est montré.
+          <RouterLink
+            :to="{ name: 'studio-moi-note', params: { note: 'materiel' } }"
+            class="flex min-h-9 items-center underline underline-offset-4"
+            data-testid="to-materiel"
+            >{{
+              store.state?.materiel.state === "invalid"
+                ? "Matériel illisible : tout est montré"
+                : "Décris ton matériel : tout est montré"
+            }}</RouterLink
+          >
         </p>
       </div>
       <div class="min-h-0 flex-1 overflow-y-auto px-3.5 pb-24 [scrollbar-gutter:stable]">

@@ -88,3 +88,37 @@ export const materielIssues = (studio: Studio, owned: Materiel): string[] =>
   studio.seances.flatMap((s) =>
     seanceMaterielIssues(`data/seances/${s.slug}.md`, s, studio, owned),
   );
+
+export type MaterielDiff = {
+  /** Exercices qui deviennent faisables, ou ne le sont plus, chez soi ou dehors (noms). */
+  gained: string[];
+  lost: string[];
+  /** Séances infaisables avec le nouveau matériel. */
+  seances: { slug: string; title: string; missing: StepMissing[] }[];
+};
+
+/** Ce qu'un changement de matériel change ; `before` nul = rien n'était filtré. */
+export function materielDiff(
+  before: Materiel | null,
+  after: Materiel,
+  studio: Pick<Studio, "exercises" | "seances" | "reperes">,
+): MaterielDiff {
+  const all = (m: Materiel) => new Set<Item>([...m.interieur, ...m.exterieur]);
+  const can = (e: Exercise, m: Materiel | null) => !m || missingItems(e, all(m)).length === 0;
+  const names = (keep: (e: Exercise) => boolean) =>
+    studio.exercises
+      .filter(keep)
+      .map((e) => e.name)
+      .sort((a, b) => a.localeCompare(b, "fr"));
+  return {
+    gained: names((e) => !can(e, before) && can(e, after)),
+    lost: names((e) => can(e, before) && !can(e, after)),
+    seances: studio.seances
+      .map((s) => ({
+        slug: s.slug,
+        title: s.title,
+        missing: seanceMissing(s, studio, ownedFor(after, s.slug)),
+      }))
+      .filter((s) => s.missing.length > 0),
+  };
+}

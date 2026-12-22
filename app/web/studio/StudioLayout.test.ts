@@ -60,17 +60,10 @@ describe("StudioLayout", () => {
     expect(mounted).toHaveBeenCalledTimes(2);
   });
 
-  test("la navigation : Exercices, Séances, Programme, séparateur, Conseils, Tests, Propositions", async () => {
+  test("la navigation : Exercices, Séances, Programme, séparateur, Moi, Propositions", async () => {
     const w = await mountAt("/studio");
     const labels = w.findAll('nav[aria-label="Studio"] a').map((a) => a.text());
-    expect(labels).toEqual([
-      "Exercices",
-      "Séances",
-      "Programme",
-      "Conseils",
-      "Tests",
-      "Propositions",
-    ]);
+    expect(labels).toEqual(["Exercices", "Séances", "Programme", "Moi", "Propositions"]);
     const nav = w.find('nav[aria-label="Studio"]');
     const kids = [...nav.element.children].map((e) => e.textContent?.trim() || "|");
     expect(kids.indexOf("|")).toBe(3);

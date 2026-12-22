@@ -26,8 +26,7 @@ const before = [
   { to: "/studio/programme", label: "Programme" },
 ];
 const after = computed(() => [
-  { to: "/studio/conseils", label: "Conseils" },
-  { to: "/studio/tests", label: "Tests" },
+  { to: "/studio/moi", label: "Moi" },
   {
     to: "/studio/propositions",
     label: open.value > 0 ? `Propositions (${open.value})` : "Propositions",
@@ -49,8 +48,6 @@ const sections: Record<string, string[]> = {
   "/studio/exercices": ["/studio/exercices"],
   "/studio/seances": ["/studio/seances"],
   "/studio/programme": ["/studio/programme", "/studio/programmes"],
-  "/studio/conseils": ["/studio/conseils"],
-  "/studio/tests": ["/studio/tests"],
   "/studio/propositions": ["/studio/propositions"],
 };
 const isActive = (to: string): boolean =>

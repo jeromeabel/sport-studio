@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -7,6 +7,9 @@ import type { Conseil } from "../../../domain/conseil";
 import type { StudioState } from "../api";
 import { useStudioStore } from "../store";
 import ConseilList from "./ConseilList.vue";
+
+const saveNote = vi.hoisted(() => vi.fn());
+vi.mock("../api", async (original) => ({ ...(await original<object>()), saveNote }));
 
 enableAutoUnmount(afterEach);
 beforeEach(() => setActivePinia(createPinia()));
@@ -89,9 +92,19 @@ test("les warnings du state s'affichent en tête", async () => {
   expect(html.indexOf('data-testid="warnings"')).toBeLessThan(html.indexOf('data-testid="group"'));
 });
 
-test("mise en page commune : titre, résumé, « Nouveau conseil » en tête", async () => {
+test("mise en page commune : titre, résumé, « Nouvelle consigne » en tête", async () => {
   const w = await mountList([c("a")]);
-  expect(w.get("main h1").text()).toBe("Conseils");
+  expect(w.get("main h1").text()).toBe("Mes consignes");
   expect(w.get("header a").attributes("href")).toBe("/studio/conseils/_nouveau");
-  expect(w.get("header").text()).toContain("Nouveau conseil");
+  expect(w.get("header").text()).toContain("Nouvelle consigne");
+});
+
+test("la case coupe la consigne tout de suite, et ne bouge pas si l'écriture est refusée", async () => {
+  const w = await mountList([c("a")]);
+  saveNote.mockResolvedValue({ ok: false, status: 409, error: "note modifiée ailleurs" });
+  await w.get("[data-active=a]").setValue(false);
+  await flushPromises();
+  expect(saveNote.mock.calls[0]![0]).toMatchObject({ slug: "a", data: { active: false } });
+  expect((w.get("[data-active=a]").element as HTMLInputElement).checked).toBe(true);
+  expect(w.get("[role=alert]").text()).toContain("modifiée ailleurs");
 });

@@ -74,9 +74,9 @@ const taken = computed(() => (store.state?.studio.conseils ?? []).map((c) => c.s
 const dirty = computed(() => !sameConseilForm(form, snapshot.value));
 const changes = computed(() => (creating.value ? [] : conseilChanges(snapshot.value, form)));
 const phoneLine = computed(() => conseilPhoneLine(form));
-const title = computed(() => (creating.value ? "Nouveau conseil" : slug.value));
+const title = computed(() => (creating.value ? "Nouvelle consigne" : slug.value));
 const crumbs = computed(() => [
-  { label: "Conseils", to: "/studio/conseils" },
+  { label: "Mes consignes", to: "/studio/conseils" },
   { label: title.value },
 ]);
 

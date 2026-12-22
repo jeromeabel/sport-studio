@@ -28,6 +28,15 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/tests/pompes").name).toBe("studio-test");
   });
 
+  test("Moi s'ouvre sur le matériel ; une note inconnue aussi", async () => {
+    await router.push("/studio/moi");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/moi/materiel");
+    await router.push("/studio/moi/contexte");
+    expect(router.currentRoute.value.params.note).toBe("contexte");
+    await router.push("/studio/moi/pieces");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/moi/materiel");
+  });
+
   test("la fiche d'un exercice s'ouvre sous la liste, qui reste montée", () => {
     const r = router.resolve("/studio/exercices/planche");
     expect(r.matched.map((m) => m.name)).toEqual([

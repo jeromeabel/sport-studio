@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { inject } from "vue";
+import { computed, inject, type Ref } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 /**
  * Coquille d'une vue du studio : fil, titre, résumé (liens à droite : `head`), contenu ; colonne de droite collante
  * (`aside`) et barre collante en bas du contenu (`bar`). Au centre du bureau (lot 22), elle défile
- * elle-même et laisse l'aperçu : la place manque, et la colonne de droite est déjà prise.
+ * elle-même ; l'aperçu passe dans la colonne de droite quand elle l'attend, sinon il est laissé.
  */
 defineProps<{
   /** `note` : précision estompée après le lien (« · étape Corps »). */
@@ -14,6 +14,8 @@ defineProps<{
   summary?: string;
 }>();
 const inDesk = inject("studioInDesk", false);
+const asideReady = inject<Ref<boolean> | null>("studioAside", null);
+const toAside = computed(() => inDesk && asideReady?.value === true);
 </script>
 
 <template>
@@ -58,5 +60,8 @@ const inDesk = inject("studioInDesk", false);
     >
       <slot name="aside" />
     </aside>
+    <Teleport v-if="$slots.aside && toAside" defer to="#studio-aside"
+      ><slot name="aside"
+    /></Teleport>
   </div>
 </template>
