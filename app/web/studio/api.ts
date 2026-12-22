@@ -6,8 +6,9 @@ import type {
 } from "../../domain/schema";
 import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
+import type { SendResult } from "../../node/studio-send";
 
-export type { CarryPlan, StudioState };
+export type { CarryPlan, SendResult, StudioState };
 export type ApiResult<T> =
   | { ok: true; data: T }
   | {
@@ -17,6 +18,8 @@ export type ApiResult<T> =
       fields?: Record<string, string>;
       errors?: string[];
       usedBy?: string[];
+      /** Note en cause (conflit sur une autre note que celle enregistrée). */
+      path?: string;
     };
 
 export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere";
@@ -37,7 +40,7 @@ export type CreateExerciseRequest = {
   images: { name: string; base64: string }[];
 };
 export type DeleteRequest = { kind: Kind; slug: string; base: string };
-export type CompileResult = { path: string; bytes: number };
+export type CompileResult = { path: string; bytes: number; warnings?: string[] };
 
 const BASE = "/api/studio";
 
@@ -58,6 +61,7 @@ async function call<T>(method: string, path: string, type?: string, body?: BodyI
       fields: e.fields as Record<string, string> | undefined,
       errors: e.errors as string[] | undefined,
       usedBy: e.usedBy as string[] | undefined,
+      path: typeof e.path === "string" ? e.path : undefined,
     } as const;
   } catch {
     return {
@@ -73,6 +77,22 @@ const json = <T>(method: string, path: string, body?: unknown): Promise<ApiResul
 
 export const getState = () => call<StudioState>("GET", "state");
 export const saveNote = (req: SaveRequest) => json<StudioState>("PUT", "note", req);
+export type SaveSeanceRequest = {
+  base: string | null;
+  data: SeanceFrontmatter;
+  body: string;
+  /** « Se fait dehors », écrit dans `materiel.md` avec la séance ; absent = inchangé. */
+  dehors?: boolean;
+  /** Versions des notes que l'enregistrement peut toucher, par chemin. */
+  bases: Record<string, string>;
+};
+export type SaveSeanceResult = {
+  state: StudioState;
+  dropped: { programme: string; label: string }[];
+};
+export const saveSeance = (slug: string, req: SaveSeanceRequest) =>
+  json<SaveSeanceResult>("POST", `save-seance/${slug}`, req);
+export const sendToPhone = (force = false) => json<SendResult>("POST", "send", { force });
 export const createExercise = (req: CreateExerciseRequest) =>
   json<StudioState>("POST", "exercise", req);
 export const uploadImage = (slug: string, blob: Blob) =>

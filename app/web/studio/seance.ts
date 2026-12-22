@@ -23,6 +23,8 @@ export type SeanceForm = {
   quick: boolean;
   daily: boolean;
   light: boolean;
+  /** Échauffement du bilan de départ : gardé tel quel, jamais réglé ici. */
+  depart?: true;
   /** Vide au formulaire = absent de la note. */
   type?: SeanceType;
   variantOf?: string;
@@ -58,6 +60,7 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
       title: f.title,
       ...(f.quick ? { quick: true } : {}),
       ...(f.daily ? { daily: true } : {}),
+      ...(f.depart ? { depart: true as const } : {}),
       ...(f.light ? { light: true } : {}),
       ...(f.type ? { type: f.type } : {}),
       ...(f.variantOf ? { variantOf: f.variantOf } : {}),
@@ -72,6 +75,19 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
   };
 }
 
+/** Formulaire d'une séance lue ; `quick`, `daily` et `light` absents valent faux. */
+export const seanceForm = (s: SeanceFrontmatter, body: string): SeanceForm => ({
+  title: s.title,
+  quick: s.quick ?? false,
+  daily: s.daily ?? false,
+  light: s.light ?? false,
+  ...(s.depart ? { depart: true as const } : {}),
+  ...(s.type ? { type: s.type } : {}),
+  ...(s.variantOf ? { variantOf: s.variantOf } : {}),
+  phases: s.phases,
+  body,
+});
+
 const sameList = <T>(a: T[], b: T[], eq: (x: T, y: T) => boolean): boolean =>
   a.length === b.length && a.every((x, i) => eq(x, b[i]!));
 
@@ -81,6 +97,7 @@ function sameStep(a: Step, b: Step): boolean {
   return (
     x.id === y.id &&
     x.slug === y.slug &&
+    x.repere === y.repere &&
     x.label === y.label &&
     x.detail === y.detail &&
     x.status === y.status &&
@@ -96,6 +113,7 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
     a.quick === b.quick &&
     a.daily === b.daily &&
     a.light === b.light &&
+    a.depart === b.depart &&
     (a.type ?? "") === (b.type ?? "") &&
     (a.variantOf ?? "") === (b.variantOf ?? "") &&
     a.body === b.body &&
