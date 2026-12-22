@@ -8,10 +8,12 @@ import { phoneHref, type PhoneTarget } from "./phone";
 import { openCount } from "./propositions";
 import { useStudioStore } from "./store";
 import { ddmmyyyy } from "./text";
+import { useDraftGuard } from "./useDraftGuard";
 
 const store = useStudioStore();
 const route = useRoute();
 store.reloadOnFocus();
+useDraftGuard();
 onMounted(() => {
   void store.load();
   void loadImportedAt();

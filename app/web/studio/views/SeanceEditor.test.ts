@@ -950,7 +950,11 @@ describe("SeanceEditor : proposition de séance", () => {
 });
 
 describe("SeanceEditor : détour vers un exercice", () => {
-  const child = (name: string) => studioRoutes[0]!.children!.find((r) => r.name === name)!;
+  // L'ancien éditeur ne sert plus qu'aux propositions : le détour se monte ici avec ses routes.
+  const child = (name: string) => {
+    const r = studioRoutes[0]!.children!.find((x) => x.name === name)!;
+    return { name, props: (r.props as { default: unknown }).default };
+  };
   const detourState = (): StudioState => {
     const s = structuredClone(state);
     s.studio.exercises.push({

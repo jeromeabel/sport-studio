@@ -1,0 +1,185 @@
+<script setup lang="ts">
+import { computed, onMounted, provide, ref, toRaw, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { RouterLink, RouterView, useRoute } from "vue-router";
+import { Ellipsis } from "@lucide/vue";
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from "reka-ui";
+import { appDeps } from "../stores/app";
+import ConsigneDialog from "./components/ConsigneDialog.vue";
+import NewSeance from "./components/NewSeance.vue";
+import SendButton from "./components/SendButton.vue";
+import StudioColumns from "./components/StudioColumns.vue";
+import { useDesk } from "./desk";
+import { phoneHref, type PhoneTarget } from "./phone";
+import { useSeanceDrafts } from "./seance-drafts";
+import { useStudioStore } from "./store";
+import { ddmmyyyy } from "./text";
+import { useDraftGuard } from "./useDraftGuard";
+
+/** Coquille du studio : en-tête, trois colonnes, message du bas. Seules les colonnes défilent. */
+const store = useStudioStore();
+const drafts = useSeanceDrafts();
+const desk = useDesk();
+const route = useRoute();
+store.reloadOnFocus();
+useDraftGuard();
+onMounted(() => {
+  if (!store.state) void store.load();
+  void loadImportedAt();
+});
+
+const links = [
+  { to: "/studio/seances", label: "Séances" },
+  { to: "/studio/programme", label: "Programme" },
+  { to: "/studio/ancien", label: "Moi" },
+];
+const isActive = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
+
+const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
+provide("studioPhoneTarget", phoneTarget);
+watch(
+  () => route.fullPath,
+  () => (phoneTarget.value = { kind: "accueil" }),
+  { flush: "sync" },
+);
+const target = computed<PhoneTarget>(() =>
+  route.name === "studio-seance" && desk.entry?.base
+    ? { kind: "seance", slug: desk.entry.slug }
+    : phoneTarget.value,
+);
+const href = computed(() =>
+  phoneHref(store.state ? toRaw(store.state).studio : null, target.value),
+);
+const importedAt = ref<string | null>(null);
+async function loadImportedAt(): Promise<void> {
+  try {
+    importedAt.value = (await appDeps.db.bundle.get("current"))?.importedAt ?? null;
+  } catch {
+    importedAt.value = null;
+  }
+}
+provide("studioRefreshImportedAt", loadImportedAt);
+useEventListener(window, "focus", () => void loadImportedAt());
+const bundleLabel = computed(() =>
+  importedAt.value
+    ? `Montre le bundle chargé le ${ddmmyyyy(importedAt.value)}`
+    : "Aucun bundle chargé",
+);
+
+// Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
+const centreKey = computed(() =>
+  route.name === "studio-seance-exercise" ? route.fullPath : "seance",
+);
+
+const inText = (t: EventTarget | null): boolean =>
+  t instanceof HTMLElement &&
+  (t.isContentEditable || !!t.closest("textarea, select, input:not([type=checkbox])"));
+useEventListener(window, "keydown", (e: KeyboardEvent) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || route.name !== "studio-seance") return;
+  if (!desk.slug) return;
+  const key = e.key.toLowerCase();
+  if (key === "s") e.preventDefault();
+  if (document.querySelector("[data-slot=dialog-content]")) return;
+  if (key === "s") {
+    void drafts.save(desk.slug);
+  } else if (key === "z" && !inText(e.target) && drafts.undo(desk.slug)) e.preventDefault();
+});
+const undoToast = () => {
+  if (drafts.toast?.slug) drafts.undo(drafts.toast.slug);
+};
+</script>
+
+<template>
+  <div data-studio class="flex h-dvh flex-col bg-background">
+    <header class="flex h-14 shrink-0 items-center gap-4 border-b border-border px-5">
+      <RouterLink to="/studio" class="mr-2 text-lg font-bold whitespace-nowrap"
+        >Sport Studio</RouterLink
+      >
+      <nav aria-label="Studio" class="flex items-center gap-0.5">
+        <RouterLink
+          v-for="l in links"
+          :key="l.to"
+          :to="l.to"
+          class="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold"
+          :aria-current="isActive(l.to) ? 'page' : undefined"
+          :class="
+            isActive(l.to)
+              ? 'bg-select text-select-foreground'
+              : 'text-muted-foreground hover:bg-surface-2'
+          "
+          >{{ l.label }}</RouterLink
+        >
+      </nav>
+      <div class="ml-auto flex items-center gap-2">
+        <SendButton />
+        <DropdownMenuRoot :modal="false">
+          <DropdownMenuTrigger
+            aria-label="Autres actions du studio"
+            class="hover-tint grid size-10 place-items-center rounded-lg"
+          >
+            <Ellipsis class="size-5" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent
+              align="end"
+              :side-offset="6"
+              class="z-50 min-w-56 rounded-2xl bg-surface-2 p-1 shadow-lg"
+            >
+              <DropdownMenuItem as-child>
+                <a
+                  :href="href"
+                  target="_blank"
+                  rel="noopener"
+                  class="ouvrir hover-tint flex min-h-11 flex-col justify-center rounded-xl px-4 py-1.5"
+                >
+                  <span class="font-semibold">Ouvrir dans l'appli</span>
+                  <span class="text-sm text-muted-foreground">{{ bundleLabel }}</span>
+                </a>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+      </div>
+    </header>
+    <StudioColumns left-label="Séances" right-label="Ajouter un exercice">
+      <template #left><RouterView name="left" /></template>
+      <template #centre><RouterView :key="centreKey" /></template>
+      <template #right><RouterView name="right" /></template>
+    </StudioColumns>
+    <NewSeance v-if="store.state" />
+    <ConsigneDialog v-if="store.state" />
+    <div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2">
+      <p
+        v-if="store.error"
+        role="alert"
+        class="pointer-events-auto max-w-xl rounded-2xl border border-destructive bg-background px-4 py-2"
+      >
+        {{ store.error }}
+      </p>
+      <div role="status" data-testid="toast">
+        <p
+          v-if="drafts.toast"
+          class="pointer-events-auto flex min-h-11 items-center gap-3 rounded-full bg-foreground py-1 pr-2 pl-5 text-background shadow-lg"
+          :class="!drafts.toast.undo && 'pr-5'"
+        >
+          {{ drafts.toast.text }}
+          <button
+            v-if="drafts.toast.undo"
+            type="button"
+            class="min-h-9 rounded-full px-3 font-semibold underline underline-offset-4"
+            data-testid="toast-undo"
+            @click="undoToast"
+          >
+            Annuler
+          </button>
+        </p>
+      </div>
+    </div>
+  </div>
+</template>

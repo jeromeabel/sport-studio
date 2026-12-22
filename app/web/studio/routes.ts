@@ -1,4 +1,7 @@
+import { toRaw } from "vue";
 import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
+import { useDesk } from "./desk";
+import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
 import { useStudioStore } from "./store";
 
@@ -6,6 +9,9 @@ const queryString = (route: RouteLocationNormalized, key: string): string | unde
   const v = route.query[key];
   return typeof v === "string" && v !== "" ? v : undefined;
 };
+
+/** `_` n'entre jamais dans un slug : aucun exercice masqué. */
+const NEW_EXERCISE = "_nouveau";
 
 /**
  * Fiche d'un exercice ouverte depuis une étape : `from` mène le fil et « Revenir à la séance ».
@@ -15,7 +21,7 @@ const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNor
   const slug = String(route.params.slug);
   const q = (k: string) => (typeof route.query[k] === "string" ? route.query[k] : undefined);
   return {
-    slug: String(route.params.exo),
+    slug: route.params.exo === NEW_EXERCISE ? null : String(route.params.exo),
     from: {
       kind,
       slug,
@@ -26,12 +32,75 @@ const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNor
   };
 };
 
+const SeanceDesk = () => import("./views/SeanceDesk.vue");
+/** Colonnes de côté des séances : la liste à gauche, le catalogue à droite. */
+const seanceSides = {
+  left: () => import("./components/SeanceNav.vue"),
+  right: () => import("./components/desk/ExerciseShelf.vue"),
+};
+
+/** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la première. */
+const toOpeningSeance = async (to: RouteLocationNormalized) => {
+  const store = useStudioStore();
+  if (!store.state) await store.load();
+  const state = store.state ? toRaw(store.state) : null;
+  const asked = queryString(to, "s");
+  const slug = asked ?? (state ? openingSeance(state.studio, studioClock.today()) : null);
+  return slug ? { name: "studio-seance", params: { slug }, replace: true } : true;
+};
+
 export const studioRoutes: RouteRecordRaw[] = [
   {
     path: "/studio",
+    component: () => import("./StudioShell.vue"),
+    children: [
+      {
+        path: "",
+        name: "studio",
+        components: { default: SeanceDesk, ...seanceSides },
+        props: { default: { slug: null } },
+        beforeEnter: toOpeningSeance,
+      },
+      {
+        // `?s=<slug>` : adresse d'avant le lot 22.
+        path: "seances",
+        name: "studio-seances",
+        components: { default: SeanceDesk, ...seanceSides },
+        props: { default: { slug: null } },
+        beforeEnter: toOpeningSeance,
+      },
+      {
+        // `_` n'entre jamais dans un slug : ce chemin ne masque aucune note. Ouvre « Partir de
+        // quoi ? » par-dessus la séance d'accueil ; `?depuis=<slug>` : copie de cette séance.
+        path: "seances/_nouvelle",
+        name: "studio-seance-new",
+        redirect: (to) => {
+          const from = to.query.depuis;
+          useDesk().creating = { from: typeof from === "string" && from ? from : null };
+          return { name: "studio-seances", query: {} };
+        },
+      },
+      {
+        path: "seances/:slug",
+        name: "studio-seance",
+        components: { default: SeanceDesk, ...seanceSides },
+        props: { default: (route) => ({ slug: String(route.params.slug) }) },
+      },
+      {
+        // Fiche d'un exercice au centre : le brouillon de la séance reste en mémoire.
+        path: "seances/:slug/exercice/:exo",
+        name: "studio-seance-exercise",
+        components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
+        props: { default: detourProps("seance") },
+      },
+    ],
+  },
+  {
+    // Écrans d'avant le lot 22, remplacés étape par étape.
+    path: "/studio",
     component: () => import("./StudioLayout.vue"),
     children: [
-      { path: "", name: "studio", component: () => import("./views/StudioHome.vue") },
+      { path: "ancien", name: "studio-old", component: () => import("./views/StudioHome.vue") },
       {
         // Liste à gauche, fiche ouverte à droite (enfant). La liste reste montée d'une fiche à
         // l'autre (`layoutKey`) : recherche et filtres tiennent.
@@ -67,39 +136,6 @@ export const studioRoutes: RouteRecordRaw[] = [
             hash: to.hash,
           };
         },
-      },
-      {
-        // Liste à gauche, détail (lecture) de `?s=<slug>` à droite ; la liste reste montée d'une
-        // séance à l'autre (`layoutKey`) : la recherche tient.
-        path: "seances",
-        name: "studio-seances",
-        component: () => import("./views/SeanceList.vue"),
-        meta: { layoutKey: "seances" },
-        props: (route) => ({ selected: queryString(route, "s") ?? null }),
-      },
-      {
-        // `_` n'entre jamais dans un slug : ce chemin ne masque aucune note. `?depuis=<slug>` :
-        // « Dupliquer », le formulaire part d'une copie de cette séance.
-        path: "seances/_nouvelle",
-        name: "studio-seance-new",
-        component: () => import("./views/SeanceEditor.vue"),
-        props: (route) => {
-          const from = queryString(route, "depuis");
-          return from ? { slug: null, from } : { slug: null };
-        },
-      },
-      {
-        path: "seances/:slug",
-        name: "studio-seance",
-        component: () => import("./views/SeanceEditor.vue"),
-        props: (route) => ({ slug: String(route.params.slug) }),
-      },
-      {
-        // Détour depuis une étape : le brouillon de la séance reste en mémoire (`draft.ts`).
-        path: "seances/:slug/exercice/:exo",
-        name: "studio-seance-exercise",
-        component: () => import("./views/ExerciseEditor.vue"),
-        props: detourProps("seance"),
       },
       {
         // « Programme » de la nav : le programme en cours, sinon la liste. L'état peut ne pas être

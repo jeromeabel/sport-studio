@@ -1,0 +1,273 @@
+<script setup lang="ts">
+import { computed, ref, toRaw, watch } from "vue";
+import { RouterLink } from "vue-router";
+import { ArrowLeftRight, Plus, X } from "@lucide/vue";
+import { CHIPS, filterExercises, fold, type ChipId } from "../../../../domain/exercise-filter";
+import { itemLabel, missingItems } from "../../../../domain/materiel";
+import { replacementOrder } from "../../../../domain/replace-step";
+import type { Exercise } from "../../../../domain/schema";
+import { useDesk } from "../../desk";
+import { exerciseImage, stepExercise } from "../../nav";
+import { useStudioStore } from "../../store";
+import { newExercises } from "../../usage";
+import ExerciseSheet from "./ExerciseSheet.vue";
+
+/** Colonne de droite : le catalogue en tuiles, pour ajouter ou remplacer. */
+const store = useStudioStore();
+const desk = useDesk();
+
+const query = ref("");
+const chip = ref<ChipId>("tout");
+const onlyMine = ref(true);
+
+// « Remplacer » part d'une liste entière, puis la recherche d'avant revient.
+const kept = ref<{ query: string; chip: ChipId } | null>(null);
+watch(
+  () => desk.replacing !== null,
+  (on) => {
+    if (on) {
+      kept.value ??= { query: query.value, chip: chip.value };
+      query.value = "";
+      chip.value = "tout";
+    } else if (kept.value) {
+      ({ query: query.value, chip: chip.value } = kept.value);
+      kept.value = null;
+    }
+  },
+);
+
+const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
+const known = computed(() => store.state?.materiel.state === "ok");
+const target = computed(
+  () => desk.form?.phases.flatMap((p) => p.steps).find((s) => s.id === desk.replacing) ?? null,
+);
+const all = computed<Exercise[]>(() => {
+  if (!studio.value) return [];
+  return target.value
+    ? replacementOrder(
+        stepExercise(target.value, studio.value),
+        studio.value.exercises,
+        desk.available,
+      )
+    : [...studio.value.exercises].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+});
+const found = computed(() =>
+  filterExercises(all.value, {
+    chip: chip.value,
+    query: query.value,
+    available: onlyMine.value ? desk.available : null,
+  }),
+);
+const fresh = computed(
+  () =>
+    new Set(
+      store.state && studio.value
+        ? newExercises(studio.value, toRaw(store.state).propositions).map((e) => e.slug)
+        : [],
+    ),
+);
+const chips = computed(() => (target.value ? CHIPS.filter((c) => c.id !== "tests") : CHIPS));
+const testsOn = computed(() => chip.value === "tests" && !query.value.trim());
+
+type Tile = {
+  key: string;
+  name: string;
+  image: string | null;
+  missing: string;
+  fresh: boolean;
+  exercise: Exercise | null;
+  test: string | null;
+};
+const tiles = computed<Tile[]>(() => {
+  if (!studio.value) return [];
+  if (testsOn.value) {
+    return (studio.value.reperes ?? []).map((r) => ({
+      key: `test:${r.slug}`,
+      name: r.label,
+      image: exerciseImage(stepExercise({ repere: r.slug }, studio.value!)),
+      missing: "",
+      fresh: false,
+      exercise: null,
+      test: r.slug,
+    }));
+  }
+  return found.value.shown.map((e) => ({
+    key: e.slug,
+    name: e.name,
+    image: exerciseImage(e),
+    missing: desk.available ? missingItems(e, desk.available).map(itemLabel).join(", ") : "",
+    fresh: fresh.value.has(e.slug),
+    exercise: e,
+    test: null,
+  }));
+});
+const hidden = computed(() => (testsOn.value ? 0 : found.value.hidden));
+
+function choose(t: Tile): void {
+  if (t.exercise) {
+    if (desk.replacing) desk.replaceWith(t.exercise);
+    else desk.addExercise(t.exercise);
+    return;
+  }
+  const r = studio.value?.reperes?.find((x) => x.slug === t.test);
+  if (r) desk.addTest(r);
+}
+function lift(t: Tile, e: DragEvent): void {
+  desk.dragged = t.exercise
+    ? { kind: "exercise", slug: t.exercise.slug }
+    : { kind: "test", slug: t.test! };
+  if (!e.dataTransfer) return;
+  e.dataTransfer.effectAllowed = "copy";
+  e.dataTransfer.setData("text/plain", t.name);
+}
+const searching = computed(() => fold(query.value) !== "");
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 flex-col" data-testid="shelf">
+    <ExerciseSheet v-if="desk.sheet && store.state" :slug="desk.sheet" />
+    <div v-show="!desk.sheet" class="flex min-h-0 flex-1 flex-col">
+      <div class="shrink-0 px-3.5 pb-2">
+        <div class="flex h-12 items-center gap-2 pr-9">
+          <h2 class="min-w-0 flex-1 truncate text-base font-bold" data-testid="shelf-title">
+            {{ target ? `Remplacer ${target.label} par…` : "Ajouter un exercice" }}
+          </h2>
+          <button
+            v-if="target"
+            type="button"
+            class="hover-tint grid size-9 place-items-center rounded-full"
+            aria-label="Annuler le remplacement"
+            data-testid="cancel-replace"
+            @click="desk.stopReplace()"
+          >
+            <X class="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <input
+          v-model="query"
+          type="search"
+          aria-label="Chercher un exercice"
+          placeholder="Nom, zone, muscle"
+          class="h-11 w-full rounded-xl border border-border-strong bg-background px-3"
+          data-testid="shelf-search"
+        />
+        <div
+          class="mt-2 flex h-10 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]"
+          role="group"
+          aria-label="Sorte d'exercice"
+        >
+          <button
+            v-for="c in chips"
+            :key="c.id"
+            type="button"
+            :aria-pressed="chip === c.id && !searching"
+            :data-chip="c.id"
+            class="h-9 shrink-0 rounded-full border border-border px-3 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
+            @click="
+              chip = c.id;
+              query = '';
+            "
+          >
+            {{ c.label }}
+          </button>
+        </div>
+        <label v-if="known" class="mt-1 flex h-9 cursor-pointer items-center gap-2.5 text-sm">
+          <input
+            v-model="onlyMine"
+            type="checkbox"
+            class="size-5 accent-primary"
+            data-testid="only-mine"
+          />
+          Avec mon matériel seulement
+        </label>
+        <p v-else class="mt-1 flex h-9 items-center text-sm text-muted-foreground">
+          Matériel pas décrit : tout est montré.
+        </p>
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto px-3.5 pb-24 [scrollbar-gutter:stable]">
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
+          <li
+            v-for="t in tiles"
+            :key="t.key"
+            draggable="true"
+            class="relative overflow-hidden rounded-[14px] border border-border bg-surface has-[[data-add]:hover]:border-border-strong"
+            :data-tile="t.key"
+            @dragstart="lift(t, $event)"
+            @dragend="desk.dragged = null"
+          >
+            <button
+              type="button"
+              class="flex w-full flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              :aria-label="`${desk.replacing ? 'Prendre' : 'Ajouter'} : ${t.name}`"
+              data-add
+              @click="choose(t)"
+            >
+              <span class="block h-20 w-full bg-plate-paper">
+                <img
+                  v-if="t.image"
+                  :src="t.image"
+                  alt=""
+                  loading="lazy"
+                  draggable="false"
+                  class="size-full object-contain p-1"
+                />
+              </span>
+              <span class="block h-20 w-full px-2 py-1.5 text-[13px] leading-[17px]">
+                <span
+                  class="font-semibold"
+                  :class="t.missing || t.fresh ? 'line-clamp-2' : 'line-clamp-3'"
+                  >{{ t.name }}</span
+                >
+                <span v-if="t.missing" class="line-clamp-2 text-xs leading-4 text-state-caution"
+                  >Il manque : {{ t.missing }}</span
+                >
+                <span v-else-if="t.fresh" class="block text-xs leading-4 text-muted-foreground"
+                  >Nouveau</span
+                >
+              </span>
+              <span
+                class="absolute top-[58px] right-1 grid size-7 place-items-center rounded-full bg-foreground text-background"
+                aria-hidden="true"
+              >
+                <component :is="desk.replacing ? ArrowLeftRight : Plus" class="size-4" />
+              </span>
+            </button>
+            <button
+              v-if="t.exercise"
+              type="button"
+              class="absolute top-0 left-0 grid size-9 place-items-center"
+              :aria-label="`Fiche : ${t.name}`"
+              data-help
+              @click="desk.sheet = t.exercise.slug"
+            >
+              <span
+                class="grid size-6 place-items-center rounded-full border border-border bg-background text-sm font-bold text-foreground"
+                aria-hidden="true"
+                >?</span
+              >
+            </button>
+          </li>
+          <li v-if="!testsOn && !desk.replacing && desk.slug">
+            <RouterLink
+              :to="{
+                name: 'studio-seance-exercise',
+                params: { slug: desk.slug, exo: '_nouveau' },
+                query: { titre: desk.form?.title },
+              }"
+              class="hover-tint flex h-[162px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border-strong p-2 text-center text-[13px] font-semibold"
+              data-testid="new-exercise"
+              ><Plus class="size-5" aria-hidden="true" /> Nouvel exercice</RouterLink
+            >
+          </li>
+        </ul>
+        <p v-if="tiles.length === 0" class="py-4 text-sm text-muted-foreground">
+          {{ testsOn ? "Aucun test." : "Aucun exercice trouvé." }}
+        </p>
+        <p v-if="hidden > 0" class="py-4 text-sm text-muted-foreground" data-testid="hidden-count">
+          {{ hidden }} exercice{{ hidden > 1 ? "s" : "" }} caché{{ hidden > 1 ? "s" : "" }} : le
+          matériel manque.
+        </p>
+      </div>
+    </div>
+  </div>
+</template>

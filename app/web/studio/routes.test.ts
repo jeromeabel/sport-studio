@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { useDesk } from "./desk";
 import { useStudioStore } from "./store";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { studioRoutes } from "./routes";
@@ -37,23 +39,41 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/exercices/_nouveau").meta.layoutKey).toBe("exercices");
   });
 
-  test("séances : `?s=` choisit le détail, la liste reste montée ; `?depuis=` duplique", () => {
-    const propsOf = (path: string) => {
-      const r = router.resolve(path);
-      const fn = r.matched.at(-1)!.props.default as (route: typeof r) => Record<string, unknown>;
-      return { name: r.name, layoutKey: r.meta.layoutKey, props: fn(r) };
+  test("/studio et /studio/seances ouvrent une séance ; `?s=` la choisit", async () => {
+    setActivePinia(createPinia());
+    useStudioStore().state = {
+      studio: {
+        seances: [
+          { slug: "b", title: "B", phases: [] },
+          { slug: "a", title: "A", phases: [] },
+        ],
+        programmes: [],
+      },
+    } as never;
+    const go = async (path: string) => {
+      await router.push(path);
+      return router.currentRoute.value.fullPath;
     };
-    expect(propsOf("/studio/seances?s=renfo-demo")).toEqual({
-      name: "studio-seances",
-      layoutKey: "seances",
-      props: { selected: "renfo-demo" },
-    });
-    expect(propsOf("/studio/seances").props).toEqual({ selected: null });
-    expect(propsOf("/studio/seances/_nouvelle?depuis=renfo-demo").props).toEqual({
-      slug: null,
-      from: "renfo-demo",
-    });
-    expect(propsOf("/studio/seances/_nouvelle").props).toEqual({ slug: null });
+    expect(await go("/studio")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/seances?s=b")).toBe("/studio/seances/b");
+    expect(await go("/studio/ancien")).toBe("/studio/ancien");
+  });
+
+  test("`_nouvelle` ouvre « Partir de quoi ? » ; `?depuis=` part d'une copie", async () => {
+    setActivePinia(createPinia());
+    useStudioStore().state = {
+      studio: { seances: [{ slug: "a", title: "A", phases: [] }], programmes: [] },
+    } as never;
+    await router.push("/studio/seances/_nouvelle?depuis=a");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/a");
+    expect(useDesk().creating).toEqual({ from: "a" });
+  });
+
+  test("sans aucune séance, le bureau vide s'affiche", async () => {
+    setActivePinia(createPinia());
+    useStudioStore().state = { studio: { seances: [], programmes: [] } } as never;
+    await router.push("/studio");
+    expect(router.currentRoute.value.name).toBe("studio");
   });
 
   test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {

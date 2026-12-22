@@ -422,7 +422,9 @@ async function create(): Promise<void> {
   const res = await createExercise({ slug: form.slug, ...payload(), images });
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await leave(() => router.replace({ name: "studio-exercise", params: { slug: form.slug } }));
+  await leave(() =>
+    router.replace(back.value ?? { name: "studio-exercise", params: { slug: form.slug } }),
+  );
 }
 
 async function save(): Promise<void> {
@@ -469,7 +471,7 @@ async function remove(): Promise<void> {
   busy.value = false;
   if (!res.ok) return showFailure(res);
   store.apply(res.data);
-  await leave(() => router.push({ name: "studio-exercises" }));
+  await leave(() => router.push(back.value ?? { name: "studio-exercises" }));
 }
 
 async function reload(): Promise<void> {
