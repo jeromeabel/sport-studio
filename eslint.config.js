@@ -10,6 +10,8 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },
+  // `const { a: _a, ...reste } = x` : la façon courte d'enlever une clé.
+  { rules: { "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }] } },
   ...pluginVue.configs["flat/recommended"].map((c) => ({ ...c, files: ["app/web/**/*.vue"] })),
   ...vueTsEslintConfig().map((c) => ({ ...c, files: ["app/web/**/*.vue"] })),
   vueEslintConfigPrettier,

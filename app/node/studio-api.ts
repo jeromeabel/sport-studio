@@ -1,12 +1,8 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { ZodError } from "zod";
 import { applyConseils } from "../domain/apply-conseils.ts";
 import { applyPoint } from "../domain/apply-point.ts";
-import { ConseilFrontmatter } from "../domain/conseil.ts";
-import { RepereFrontmatter } from "../domain/reperes.ts";
-import { findLeaks } from "../domain/leaks.ts";
-import { joinCues, NoteError, parseNote, serializeNote } from "../domain/note.ts";
+import { NoteError, parseNote, serializeNote } from "../domain/note.ts";
 import { applyCarry, planCarryLevels } from "../domain/programme-edit.ts";
 import {
   crossCheckProgrammes,
@@ -26,13 +22,7 @@ import {
   SeanceProposition,
   type PropositionNote,
 } from "../domain/proposition.ts";
-import {
-  Dose,
-  ExerciseFrontmatter,
-  ProgrammeFrontmatter,
-  SeanceFrontmatter,
-  type Programme,
-} from "../domain/schema.ts";
+import { Dose, SeanceFrontmatter, type Programme } from "../domain/schema.ts";
 import { nextImageName } from "../domain/studio-edit.ts";
 import {
   checkStudio,
@@ -44,16 +34,33 @@ import {
 import { compileToDisk, localDate } from "./compile-disk.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadObjectifs, loadParsedPropositions, loadPropositions } from "./propositions.ts";
+import { realGio, type Gio } from "./phone.ts";
 import { PublishError, publishExercise } from "./publish.ts";
+import { saveSeance } from "./seance-save.ts";
+import { sendBundle } from "./studio-send.ts";
+import { checkFuture, notePath, readState, sha256 } from "./studio-state.ts";
 import {
-  checkFuture,
-  notePath,
-  readState,
-  sha256,
-  type FileOp,
-  type Kind,
-} from "./studio-state.ts";
+  buildNote,
+  checkBase,
+  fieldsOf,
+  HttpError,
+  isRecord,
+  json,
+  kindOf,
+  notePaths,
+  parseBody,
+  refuseNewErrors,
+  slugOf,
+  textAt,
+  writeAll,
+  writeText,
+  type ApiResponse,
+  type Json,
+  type WriteOp,
+} from "./studio-write.ts";
 import { writeFileAtomic } from "./write.ts";
+
+export type { ApiResponse } from "./studio-write.ts";
 
 export type ApiRequest = {
   method: string;
@@ -62,43 +69,15 @@ export type ApiRequest = {
   remoteAddress: string | undefined;
   body: Uint8Array;
 };
-export type ApiResponse = {
-  status: number;
-  type: "json" | "png" | "zip";
-  body: unknown | Uint8Array;
-};
-
 /** Taille maximale d'un corps de requête (PNG compris). */
 export const MAX_BODY = 10 * 1024 * 1024;
 
 const PREFIX = "/api/studio";
-const SLUG = /^[a-z0-9-]+$/;
 const IMAGE = /^[a-z0-9-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3})$/;
-/** Les réponses du coach s'écrivent avec le coach : pas d'éditeur au studio. */
-type EditKind = Exclude<Kind, "reponse">;
-const KINDS: readonly EditKind[] = ["exercise", "seance", "programme", "conseil", "repere"];
-const SCHEMAS = {
-  exercise: ExerciseFrontmatter,
-  seance: SeanceFrontmatter,
-  programme: ProgrammeFrontmatter,
-  conseil: ConseilFrontmatter,
-  repere: RepereFrontmatter,
-} as const;
 const CATALOGUES = ["catalogue", "data/catalogue"] as const;
 
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly extra: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-
-const json = (body: unknown, status = 200): ApiResponse => ({ status, type: "json", body });
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) =>
   json({ error, ...extra }, status);
 
@@ -132,47 +111,6 @@ function guard(port: number, req: ApiRequest, upload: boolean): string | null {
 
 // --- Lecture des entrées -------------------------------------------------------------------
 
-type Json = Record<string, unknown>;
-const isRecord = (v: unknown): v is Json =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
-function parseBody(body: Uint8Array): Json {
-  let value: unknown;
-  try {
-    value = JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    throw new HttpError(400, "corps JSON invalide");
-  }
-  if (!isRecord(value)) throw new HttpError(400, "corps JSON : objet attendu");
-  return value;
-}
-
-function slugOf(v: unknown): string {
-  if (typeof v !== "string" || !SLUG.test(v))
-    throw new HttpError(400, "slug invalide (a-z, 0-9, -)");
-  return v;
-}
-
-function kindOf(v: unknown): EditKind {
-  if (!KINDS.includes(v as EditKind))
-    throw new HttpError(400, "kind : exercise, seance, programme, conseil ou repere");
-  return v as EditKind;
-}
-
-function optString(v: unknown, field: string): string {
-  if (v === undefined) return "";
-  if (typeof v !== "string") throw new HttpError(400, `${field} : texte attendu`);
-  return v;
-}
-
-function cuesOf(v: unknown): string[] {
-  if (v === undefined) return [];
-  if (!Array.isArray(v) || !v.every((c) => typeof c === "string" && !c.includes("\n"))) {
-    throw new HttpError(400, "cues : liste de textes d'une ligne attendue");
-  }
-  return v;
-}
-
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 function decodeBase64(v: string, name: string): Uint8Array {
@@ -189,102 +127,6 @@ function pngOf(data: Uint8Array): Uint8Array {
 }
 
 // --- Règle d'écriture ----------------------------------------------------------------------
-
-const textAt = (files: StudioFiles, path: string) => files.notes.find((n) => n.path === path)?.text;
-
-const notePaths = (kind: Kind, slug: string) =>
-  kind === "exercise"
-    ? [notePath(kind, slug, false), notePath(kind, slug, true)]
-    : [notePath(kind, slug)];
-
-/** Version : création (`null`) → aucune note de ce slug ; sinon `sha256` identique au disque. */
-function checkBase(files: StudioFiles, kind: Kind, slug: string, path: string, base: unknown) {
-  if (base === null) {
-    const taken = notePaths(kind, slug).find((p) => textAt(files, p) !== undefined);
-    if (taken) throw new HttpError(409, `${taken} : existe déjà`);
-    return;
-  }
-  if (typeof base !== "string") throw new HttpError(400, "base : version ou null attendu");
-  const current = textAt(files, path);
-  if (current === undefined) {
-    const other = notePaths(kind, slug).find((p) => textAt(files, p) !== undefined);
-    if (other) throw new HttpError(409, `${other} : la note est dans l'autre dossier`);
-    throw new HttpError(404, `${path} : note introuvable`);
-  }
-  if (sha256(current) !== base) throw new HttpError(409, "note modifiée ailleurs, recharger");
-}
-
-function fieldsOf(e: ZodError): Record<string, string> {
-  const fields: Record<string, string> = {};
-  for (const issue of e.issues) {
-    const key = issue.path.length === 0 ? "(racine)" : issue.path.join(".");
-    fields[key] ??= issue.message;
-  }
-  return fields;
-}
-
-/** Chemin et texte de la note ; schéma, puis fuite (catalogue public) → 422. */
-function buildNote(kind: EditKind, slug: string, input: Json): { path: string; text: string } {
-  const data = input.data;
-  if (!isRecord(data)) throw new HttpError(400, "data : objet attendu");
-  const body =
-    kind === "exercise"
-      ? joinCues(cuesOf(input.cues), optString(input.notes, "notes"))
-      : optString(input.body, "body");
-  const path = notePath(kind, slug, data.private === true);
-  const text = serializeNote(data, body);
-  const parsed = SCHEMAS[kind].safeParse(parseNote(text).data);
-  if (!parsed.success) {
-    throw new HttpError(422, `${path} : note invalide`, { fields: fieldsOf(parsed.error) });
-  }
-  if (path.startsWith("catalogue/")) {
-    const leaks = findLeaks([{ path, content: text }]);
-    if (leaks.length > 0) {
-      throw new HttpError(422, `fuite vers le catalogue public refusée : ${leaks.join(" ; ")}`);
-    }
-  }
-  return { path, text };
-}
-
-function refuseNewErrors(errors: string[]) {
-  if (errors.length > 0) throw new HttpError(422, errors.join("\n"), { errors });
-}
-
-const writeText = async (root: string, path: string, text: string) => {
-  await mkdir(dirname(join(root, path)), { recursive: true });
-  await writeFileAtomic(join(root, path), new TextEncoder().encode(text));
-};
-
-/** `before` = texte d'origine de la note (absent = note nouvelle). */
-type WriteOp = FileOp & { before?: string };
-
-/**
- * Écrit les notes dans l'ordre ; en cas d'échec, restaure les notes déjà écrites (ou supprime les
- * nouvelles). L'écriture qui échoue est atomique : l'original est intact, on ne le supprime jamais.
- */
-async function writeAll(root: string, ops: WriteOp[]) {
-  const written: WriteOp[] = [];
-  let failed: WriteOp | undefined;
-  try {
-    for (const op of ops) {
-      failed = op;
-      await writeText(root, op.path, op.text!);
-      written.push(op);
-    }
-  } catch (e) {
-    const restore = async (op: WriteOp, removeNew: boolean) => {
-      try {
-        if (op.before !== undefined) await writeText(root, op.path, op.before);
-        else if (removeNew) await rm(join(root, op.path), { force: true });
-      } catch {
-        // on continue la restauration des autres notes ; l'erreur d'origine est relancée
-      }
-    };
-    for (const op of written) await restore(op, true);
-    if (failed) await restore(failed, false);
-    throw e;
-  }
-}
 
 /** Images (chemins relatifs à la racine) citées par les postures d'une note ; illisible → aucune. */
 function posturesOf(path: string, text: string): string[] {
@@ -473,7 +315,7 @@ async function compile(root: string, now: Date) {
       errors: result.errors,
     });
   }
-  return json({ path: result.path, bytes: result.bytes });
+  return json({ path: result.path, bytes: result.bytes, warnings: result.warnings });
 }
 
 async function carryPlan(root: string, slug: string, now: Date) {
@@ -882,7 +724,7 @@ async function serveImage(root: string, scope: string | undefined, name: string 
   return { status: 200, type: "png" as const, body: new Uint8Array(data) };
 }
 
-async function route(root: string, req: ApiRequest, parts: string[], now: () => Date) {
+async function route(root: string, req: ApiRequest, parts: string[], now: () => Date, gio: Gio) {
   const [head, a, b, ...rest] = parts;
   const m = req.method;
   if (rest.length > 0) throw new HttpError(404, "route inconnue");
@@ -894,6 +736,9 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
     if (m === "DELETE" && head === "note") return deleteNote(root, parseBody(req.body));
     if (m === "POST" && head === "exercise") return createExercise(root, parseBody(req.body));
     if (m === "POST" && head === "compile") return compile(root, now());
+    if (m === "POST" && head === "send") {
+      return json(await sendBundle(root, now(), gio, parseBody(req.body).force === true));
+    }
   }
   if (head === "proposition" && a !== undefined && b !== undefined) {
     const slug = slugOf(a);
@@ -915,6 +760,9 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
   }
   if (b === undefined && a !== undefined) {
     if (m === "POST" && head === "image") return uploadImage(root, slugOf(a), req.body);
+    if (m === "POST" && head === "save-seance") {
+      return saveSeance(root, slugOf(a), parseBody(req.body));
+    }
     if (m === "POST" && head === "publish") return publish(root, slugOf(a));
     if (head === "carry-levels" && m === "GET") {
       return json((await carryPlan(root, slugOf(a), now())).plan);
@@ -932,6 +780,7 @@ export async function handleStudio(
   port: number,
   req: ApiRequest,
   now: () => Date,
+  gio: Gio = realGio,
 ): Promise<ApiResponse> {
   const pathname = new URL(req.url, "http://studio.invalid").pathname;
   if (pathname !== PREFIX && !pathname.startsWith(`${PREFIX}/`)) return fail(404, "route inconnue");
@@ -940,7 +789,7 @@ export async function handleStudio(
   if (refused) return fail(403, refused);
   if (req.body.length > MAX_BODY) return fail(413, "corps trop volumineux (10 Mo maximum)");
   try {
-    return await route(root, req, parts, now);
+    return await route(root, req, parts, now, gio);
   } catch (e) {
     if (e instanceof HttpError) return fail(e.status, e.message, e.extra);
     if (e instanceof NoteError) return fail(422, e.message);

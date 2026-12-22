@@ -34,26 +34,23 @@ export function parseMateriel(
   }
 }
 
-const itemLabel = (i: Item): string => ({ ...EQUIPMENT_LABELS, ...NEED_LABELS })[i];
+export const itemLabel = (i: Item): string => ({ ...EQUIPMENT_LABELS, ...NEED_LABELS })[i];
 
 /** Ce que l'exercice demande et qui n'est pas dans la liste. */
 export const missingItems = (e: Exercise, available: ReadonlySet<Item>): Item[] =>
   [...e.equipment, ...(e.needs ?? [])].filter((i) => !available.has(i));
 
-/** Étapes infaisables d'une séance (étapes en pause exclues) ; `at` = chemin de la note. */
-export function seanceMaterielIssues(
-  at: string,
-  seance: Pick<Seance, "phases"> & { slug: string },
-  studio: Studio,
-  owned: Materiel,
-): string[] {
-  const available = new Set<Item>([
-    ...owned.interieur,
-    ...(owned.dehors.includes(seance.slug) ? owned.exterieur : []),
-  ]);
+export type StepMissing = { step: string; name: string; missing: string[] };
+
+/** Ce qui manque à chaque étape d'une séance (étapes en pause exclues). */
+export function seanceMissing(
+  seance: Pick<Seance, "phases">,
+  studio: Pick<Studio, "exercises" | "reperes">,
+  available: ReadonlySet<Item>,
+): StepMissing[] {
   const bySlug = new Map(studio.exercises.map((e) => [e.slug, e]));
   const byImage = new Map(studio.exercises.flatMap((e) => e.postures.map((p) => [p.image, e])));
-  const out: string[] = [];
+  const out: StepMissing[] = [];
   for (const step of seance.phases.flatMap((p) => p.steps)) {
     if (step.status === "paused") continue;
     const test = (studio.reperes ?? []).find((r) => r.slug === step.repere);
@@ -62,13 +59,29 @@ export function seanceMaterielIssues(
     const exercise = step.slug ? bySlug.get(step.slug) : image ? byImage.get(image) : undefined;
     const missing = exercise ? missingItems(exercise, available) : [];
     if (!exercise || missing.length === 0) continue;
-    const name = test?.label ?? exercise.name;
-    out.push(
-      `${at} : étape ${step.id} : « ${name} » demande ${missing.map(itemLabel).join(", ")}, absent de ${MATERIEL_PATH}`,
-    );
+    out.push({
+      step: step.id,
+      name: test?.label ?? exercise.name,
+      missing: missing.map(itemLabel),
+    });
   }
   return out;
 }
+
+export const ownedFor = (owned: Materiel, seance: string): Set<Item> =>
+  new Set<Item>([...owned.interieur, ...(owned.dehors.includes(seance) ? owned.exterieur : [])]);
+
+/** Étapes infaisables d'une séance ; `at` = chemin de la note. */
+export const seanceMaterielIssues = (
+  at: string,
+  seance: Pick<Seance, "phases"> & { slug: string },
+  studio: Studio,
+  owned: Materiel,
+): string[] =>
+  seanceMissing(seance, studio, ownedFor(owned, seance.slug)).map(
+    (m) =>
+      `${at} : étape ${m.step} : « ${m.name} » demande ${m.missing.join(", ")}, absent de ${MATERIEL_PATH}`,
+  );
 
 /** Étapes infaisables de toutes les séances du studio. */
 export const materielIssues = (studio: Studio, owned: Materiel): string[] =>

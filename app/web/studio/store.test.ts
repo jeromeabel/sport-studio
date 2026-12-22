@@ -14,6 +14,9 @@ const state = {
   journal: [],
   bundle: null,
   root: "/racine",
+  materiel: { state: "absent" as const, value: null, version: null },
+  objectifs: [],
+  modeles: { items: [], errors: [] },
 };
 
 beforeEach(() => setActivePinia(createPinia()));

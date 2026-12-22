@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bumpDose, lowDose, setUnit, withDose } from "./dose-edit.ts";
-import {
-  insertStep,
-  moveStepTo,
-  phaseFor,
-  replacementOrder,
-  replaceStep,
-} from "./replace-step.ts";
+import { insertStep, moveStepTo, phaseFor, replacementOrder, replaceStep } from "./replace-step.ts";
 import { bumpRounds, fromRounds, roundsBlocker, toRounds } from "./rounds-edit.ts";
 import { SeanceFrontmatter, type Exercise } from "./schema.ts";
 

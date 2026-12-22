@@ -49,6 +49,25 @@ export function serializeNote(data: object, body: string): string {
   return `---\n${doc.toString({ lineWidth: 0 })}---\n${body}`;
 }
 
+/**
+ * Change quelques clés du frontmatter sans réécrire le reste : commentaires, ordre, corps, BOM et
+ * fins de ligne gardés.
+ */
+export function editFrontmatter(raw: string, edit: (doc: Document) => void): string {
+  const bom = raw.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const text = raw.slice(bom.length);
+  const m = /^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m.exec(text);
+  if (!m || m.index !== 0)
+    throw new NoteError("bloc de frontmatter `---` absent en tête de la note");
+  const doc = parseDocument(m[1]!.replace(/\r\n?/g, "\n"));
+  if (doc.errors.length > 0) throw new NoteError(`YAML invalide : ${doc.errors[0]!.message}`);
+  edit(doc as Document);
+  const yaml = doc.toString({ lineWidth: 0 });
+  const start = m[0].indexOf("\n") + 1;
+  const eol = m[0].slice(0, start).endsWith("\r\n") ? "\r\n" : "\n";
+  return bom + text.slice(0, start) + yaml.replace(/\n/g, eol) + text.slice(start + m[1]!.length);
+}
+
 /** Liste `- ` en tête du corps (lignes vides initiales ignorées), puis le reste. */
 export function splitCues(body: string): { cues: string[]; rest: string } {
   const lines = body.split("\n");

@@ -2,13 +2,22 @@ import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { conseilWarnings } from "../domain/conseil.ts";
+import { MATERIEL_PATH, type Materiel } from "../domain/materiel.ts";
+import type { Modele } from "../domain/modeles.ts";
 import { hasFrontmatterComments } from "../domain/note.ts";
 import { resolveSchedule } from "../domain/programme.ts";
 import { newErrors } from "../domain/studio-edit.ts";
 import { checkStudio, type Studio, type StudioFiles } from "../domain/studio.ts";
 import type { PropositionNote } from "../domain/proposition.ts";
 import { loadStudioFiles } from "./load.ts";
-import { loadJournalIndex, loadPropositions, type JournalRef } from "./propositions.ts";
+import { loadMateriel } from "./materiel.ts";
+import { loadModeles } from "./modeles.ts";
+import {
+  loadJournalIndex,
+  loadObjectifs,
+  loadPropositions,
+  type JournalRef,
+} from "./propositions.ts";
 
 export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere" | "reponse";
 
@@ -31,6 +40,10 @@ export type StudioState = {
   bundle: BundleState | null;
   /** Racine absolue du studio (lien `obsidian://open?path=`). */
   root: string;
+  /** Matériel validé, pour le filtre ; aucun texte libre du profil ne sort ici. */
+  materiel: { state: "absent" | "invalid" | "ok"; value: Materiel | null; version: string | null };
+  objectifs: { id: string; texte: string }[];
+  modeles: { items: Modele[]; errors: string[] };
 };
 
 /** `null` = suppression de la note. */
@@ -119,6 +132,13 @@ async function bundleState(root: string, files: StudioFiles): Promise<BundleStat
   return { builtAt: new Date(built).toISOString(), changed };
 }
 
+async function materielState(root: string): Promise<StudioState["materiel"]> {
+  const { materiel, errors } = await loadMateriel(root);
+  const version = await readFile(join(root, MATERIEL_PATH), "utf8").then(sha256, () => null);
+  const state = materiel ? "ok" : errors.length > 0 ? "invalid" : "absent";
+  return { state, value: materiel, version };
+}
+
 export async function readState(root: string): Promise<StudioState> {
   const files = await loadStudioFiles(root);
   const { studio, errors } = allErrors(files);
@@ -158,6 +178,12 @@ export async function readState(root: string): Promise<StudioState> {
     journal,
     bundle: await bundleState(root, files),
     root: resolve(root),
+    materiel: await materielState(root),
+    objectifs: ((await loadObjectifs(root)).objectifs ?? []).map(({ id, texte }) => ({
+      id,
+      texte,
+    })),
+    modeles: await loadModeles(root),
   };
 }
 

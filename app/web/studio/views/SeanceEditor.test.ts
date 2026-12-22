@@ -91,6 +91,9 @@ const state: StudioState = {
   journal: [],
   bundle: null,
   root: "/racine",
+  materiel: { state: "absent", value: null, version: null },
+  objectifs: [],
+  modeles: { items: [], errors: [] },
 };
 
 const Stub = { template: "<div />" };
