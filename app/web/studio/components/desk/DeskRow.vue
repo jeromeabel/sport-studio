@@ -167,6 +167,7 @@ const action =
         <button
           type="button"
           :class="action"
+          class="w-[4.5rem] shrink-0 text-left"
           data-testid="replace"
           @click="replacing ? desk.stopReplace() : desk.startReplace(step.id)"
         >

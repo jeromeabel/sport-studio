@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inject } from "vue";
 import { Button } from "@/components/ui/button";
 
 /** Barre d'enregistrement : état, liste des changements, annuler ; les boutons viennent du parent. */
@@ -25,6 +26,7 @@ withDefaults(
   },
 );
 defineEmits<{ cancel: [] }>();
+const inDesk = inject("studioInDesk", false);
 </script>
 
 <template>
@@ -33,7 +35,11 @@ defineEmits<{ cancel: [] }>();
     :class="{ 'flex-wrap': !compact }"
     :aria-busy="busy"
   >
-    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1" role="status">
+    <div
+      class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
+      :class="{ 'basis-full': inDesk && !compact }"
+      role="status"
+    >
       <span
         aria-hidden="true"
         class="size-2.5 shrink-0 rounded-full"

@@ -43,6 +43,7 @@ const isActive = (to: string) => route.path === to || route.path.startsWith(`${t
 
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
 provide("studioPhoneTarget", phoneTarget);
+provide("studioInDesk", true);
 watch(
   () => route.fullPath,
   () => (phoneTarget.value = { kind: "accueil" }),
@@ -96,7 +97,7 @@ const undoToast = () => {
 </script>
 
 <template>
-  <div data-studio class="flex h-dvh flex-col bg-background">
+  <div data-studio class="relative flex h-dvh flex-col overflow-clip bg-background">
     <header class="flex h-14 shrink-0 items-center gap-4 border-b border-border px-5">
       <RouterLink to="/studio" class="mr-2 text-lg font-bold whitespace-nowrap"
         >Sport Studio</RouterLink

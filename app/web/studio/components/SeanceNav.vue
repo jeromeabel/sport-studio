@@ -40,7 +40,7 @@ const ideas = computed(() => openCount(store.state?.propositions ?? []));
     </div>
     <nav
       aria-label="Séances"
-      class="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-gutter:stable]"
+      class="@container min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-gutter:stable]"
     >
       <section v-for="g in groups" :key="g.id" :data-group="g.id" class="mt-4 first:mt-1">
         <h2 class="px-1 text-sm text-muted-foreground">{{ g.title }}</h2>
@@ -53,7 +53,7 @@ const ideas = computed(() => openCount(store.state?.propositions ?? []));
               :title="r.unreadable ? r.line : undefined"
             >
               <span
-                class="grid h-13 w-19 shrink-0 grid-cols-3 gap-px overflow-hidden rounded-lg bg-plate-paper p-0.5"
+                class="grid h-13 w-19 shrink-0 grid-cols-3 gap-px overflow-hidden rounded-lg bg-plate-paper p-0.5 @max-[230px]:w-11 @max-[230px]:grid-cols-1 @max-[230px]:[&>img+img]:hidden"
                 aria-hidden="true"
               >
                 <img

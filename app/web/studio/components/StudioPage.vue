@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { inject } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 /**
  * Coquille d'une vue du studio : fil, titre, résumé (liens à droite : `head`), contenu ; colonne de droite collante
- * (`aside`) et barre collante en bas du contenu (`bar`).
+ * (`aside`) et barre collante en bas du contenu (`bar`). Au centre du bureau (lot 22), elle défile
+ * elle-même et laisse l'aperçu : la place manque, et la colonne de droite est déjà prise.
  */
 defineProps<{
   /** `note` : précision estompée après le lien (« · étape Corps »). */
@@ -11,14 +13,18 @@ defineProps<{
   title: string;
   summary?: string;
 }>();
+const inDesk = inject("studioInDesk", false);
 </script>
 
 <template>
   <div
     class="grid items-start"
-    :class="$slots.aside ? 'grid-cols-[minmax(0,1fr)_28rem]' : 'grid-cols-1'"
+    :class="[
+      $slots.aside && !inDesk ? 'grid-cols-[minmax(0,1fr)_28rem]' : 'grid-cols-1',
+      inDesk && 'h-full scroll-pb-24 overflow-y-auto',
+    ]"
   >
-    <main class="flex min-w-0 flex-col gap-6 px-6 pt-6">
+    <component :is="inDesk ? 'div' : 'main'" class="flex min-w-0 flex-col gap-6 px-6 pt-6">
       <nav
         v-if="crumbs?.length"
         aria-label="Fil d'Ariane"
@@ -44,9 +50,9 @@ defineProps<{
       </header>
       <div class="flex min-w-0 max-w-[110ch] flex-col gap-6 pb-24"><slot /></div>
       <slot name="bar" />
-    </main>
+    </component>
     <aside
-      v-if="$slots.aside"
+      v-if="$slots.aside && !inDesk"
       aria-label="Aperçu"
       class="sticky top-14 h-[calc(100dvh-3.5rem)] scroll-pb-24 overflow-auto border-l border-border"
     >

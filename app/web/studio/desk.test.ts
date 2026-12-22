@@ -189,7 +189,7 @@ describe("bureau : une séance au centre", () => {
     await w.get("[data-tile=tirage] [data-add]").trigger("click");
     await flushPromises();
     const id = useDesk().form!.phases[1]!.steps[2]!.id;
-    expect(w.get(`[data-step=${id}] [data-testid=row-note]`).text()).toContain("Il te manque");
+    expect(w.get(`[data-step="${id}"] [data-testid=row-note]`).text()).toContain("Il te manque");
     expect(w.get("[data-testid=issues]").text()).toContain("à voir");
   });
 
@@ -329,7 +329,7 @@ describe("nouvelle séance", () => {
     await w.get("[data-testid=new-seance]").trigger("click");
     await flushPromises();
     const q = <T extends HTMLElement>(id: string) =>
-      document.querySelector<T>(`[data-testid=${id}]`)!;
+      document.querySelector<T>(`[data-testid="${id}"]`)!;
     q("new-empty").click();
     const name = q<HTMLInputElement>("new-name");
     name.value = "Renfo";

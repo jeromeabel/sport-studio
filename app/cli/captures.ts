@@ -19,6 +19,7 @@ import { parseArgs } from "node:util";
 import { chromium, type Page } from "playwright";
 import { captureCombos, type CaptureCombo } from "../node/capture-combos.ts";
 import { hashUrl, importInPage, loadBundleZip, startApp } from "../node/app-driver.ts";
+import { runStudioSauts } from "./studio-sauts.ts";
 import {
   shiftReport,
   shiftViolations,
@@ -40,6 +41,7 @@ const { values: args } = parseArgs({
     clair: { type: "boolean", default: false },
     rapide: { type: "boolean", default: false },
     sauts: { type: "boolean", default: false },
+    studio: { type: "boolean", default: false },
     bundle: { type: "string" },
     date: { type: "string" },
     url: { type: "string" },
@@ -49,6 +51,19 @@ const { values: args } = parseArgs({
 if (args.sauts && !args.demo) {
   console.error("--sauts ne tourne que sur la démo (--demo).");
   process.exit(1);
+}
+
+if (args.studio) {
+  if (!args.sauts) {
+    console.error("--studio va avec --sauts --demo.");
+    process.exit(1);
+  }
+  const at = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const dir = join(process.cwd(), "data/captures", `demo-sauts-studio-${at}`);
+  const faults = await runStudioSauts(dir);
+  console.log(faults.length ? faults.join("\n") : "Studio : rien ne bouge, rien ne déborde.");
+  console.log(`→ ${relative(process.cwd(), dir)}/rapport.md`);
+  process.exit(faults.length ? 1 : 0);
 }
 
 const allCombos = captureCombos({ light: args.clair });

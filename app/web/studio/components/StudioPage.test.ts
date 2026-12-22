@@ -46,4 +46,16 @@ describe("StudioPage", () => {
     expect(w.find("aside").classes()).toContain("scroll-pb-24");
     expect(w.find("main").classes()).not.toContain("scroll-pb-24");
   });
+
+  test("au centre du bureau : pas d'aperçu à côté, et la page défile elle-même", () => {
+    const w = mount(StudioPage, {
+      props: { title: "Planche" },
+      slots: { default: "<p>contenu</p>", aside: "<p>aperçu</p>" },
+      global: { plugins: [router], provide: { studioInDesk: true } },
+    });
+    expect(w.find("aside").exists()).toBe(false);
+    expect(w.find("main").exists()).toBe(false);
+    expect(w.classes()).toContain("overflow-y-auto");
+    expect(w.text()).toContain("contenu");
+  });
 });

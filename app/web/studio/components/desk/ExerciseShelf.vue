@@ -66,7 +66,6 @@ const fresh = computed(
         : [],
     ),
 );
-const chips = computed(() => (target.value ? CHIPS.filter((c) => c.id !== "tests") : CHIPS));
 const testsOn = computed(() => chip.value === "tests" && !query.value.trim());
 
 type Tile = {
@@ -133,9 +132,9 @@ const searching = computed(() => fold(query.value) !== "");
             {{ target ? `Remplacer ${target.label} par…` : "Ajouter un exercice" }}
           </h2>
           <button
-            v-if="target"
             type="button"
-            class="hover-tint grid size-9 place-items-center rounded-full"
+            class="hover-tint grid size-9 shrink-0 place-items-center rounded-full"
+            :class="!target && 'invisible'"
             aria-label="Annuler le remplacement"
             data-testid="cancel-replace"
             @click="desk.stopReplace()"
@@ -152,17 +151,18 @@ const searching = computed(() => fold(query.value) !== "");
           data-testid="shelf-search"
         />
         <div
-          class="mt-2 flex h-10 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]"
+          class="mt-2 flex flex-wrap items-center gap-1.5"
           role="group"
           aria-label="Sorte d'exercice"
         >
           <button
-            v-for="c in chips"
+            v-for="c in CHIPS"
             :key="c.id"
             type="button"
             :aria-pressed="chip === c.id && !searching"
+            :class="target && c.id === 'tests' && 'invisible'"
             :data-chip="c.id"
-            class="h-9 shrink-0 rounded-full border border-border px-3 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
+            class="h-9 rounded-full border border-border px-2.5 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
             @click="
               chip = c.id;
               query = '';
