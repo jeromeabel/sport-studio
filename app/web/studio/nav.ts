@@ -1,3 +1,4 @@
+import { notIdeas } from "./ideas";
 import { estimateMinutes } from "../../domain/minutes";
 import { addWeeks, pickActiveProgramme, resolveSchedule } from "../../domain/programme";
 import { DAYS, type Day, type Exercise, type Seance, type Step } from "../../domain/schema";
@@ -122,7 +123,7 @@ export function navGroups(
     const inWeek = planned.has(s.slug) && !form.quick && !form.daily;
     (inWeek ? week : others).push(row(s.slug, form.title, form.phases));
   }
-  for (const e of Object.values(entries)) {
+  for (const e of notIdeas(entries)) {
     if (known.has(e.slug)) continue;
     known.add(e.slug);
     others.push(row(e.slug, e.draft.form.title, e.draft.form.phases));

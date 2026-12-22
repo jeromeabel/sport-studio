@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, watch, type Component } from "vue";
+import { computed, ref, watch, type Component } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { X } from "@lucide/vue";
 import { DAYS, type Day, type DayItem, type DayPlan } from "../../../../domain/schema";
@@ -10,7 +10,6 @@ import { seanceImages } from "../../nav";
 import { DAY_NAME } from "../../programme";
 import { placeItem, useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
 import { dateOf, itemTitle, repereLabel, weekTitle } from "../../programme-view";
-import { useStudioStore } from "../../store";
 import { MENU, MENU_FIELD, MENU_ITEM, MENU_LABEL } from "../desk/ui";
 
 /**
@@ -18,10 +17,9 @@ import { MENU, MENU_FIELD, MENU_ITEM, MENU_LABEL } from "../desk/ui";
  * diffère. La rangée du bas de chaque jour garde sa place, tenue ou non.
  */
 const props = defineProps<{ entry: ProgrammeEntry }>();
-const store = useStudioStore();
 const drafts = useProgrammeDrafts();
 
-const studio = computed(() => toRaw(store.state!).studio);
+const studio = computed(() => drafts.studio!);
 const plan = computed(() => props.entry.draft.plan);
 const start = computed(() => props.entry.draft.start);
 const week = computed(() => drafts.week);

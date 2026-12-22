@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { estimateMinutes } from "../../../../domain/minutes";
 import { useColumns } from "../../columns";
 import { useDesk } from "../../desk";
+import { isIdea } from "../../ideas";
 import { daysText, dayOf, plannedDays, seanceImages } from "../../nav";
 import { stepCount } from "../../seance";
 import { useSeanceDrafts, type DeskEntry } from "../../seance-drafts";
@@ -29,7 +30,9 @@ const form = computed(() => props.entry.draft.form);
 const studio = computed(() => toRaw(store.state!).studio);
 const images = computed(() => seanceImages(form.value.phases, studio.value));
 const count = computed(() => stepCount(form.value));
+const idea = computed(() => isIdea(props.entry.slug));
 const days = computed(() => {
+  if (idea.value) return "Pas encore dans tes séances";
   const list = plannedDays(studio.value, today.value).get(props.entry.slug) ?? [];
   return list.length > 0 ? daysText(list, dayOf(today.value)) : "Pas cette semaine";
 });
@@ -121,7 +124,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
         </PopoverRoot>
       </div>
     </div>
-    <div class="flex items-center gap-1">
+    <div v-if="!idea" class="flex items-center gap-1">
       <Button
         :variant="dirty ? 'default' : 'outline'"
         class="h-11 w-32 rounded-full"

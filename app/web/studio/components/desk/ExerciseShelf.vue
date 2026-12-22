@@ -7,6 +7,7 @@ import { itemLabel, missingItems } from "../../../../domain/materiel";
 import { replacementOrder } from "../../../../domain/replace-step";
 import type { Exercise } from "../../../../domain/schema";
 import { useDesk } from "../../desk";
+import { exerciseRoute } from "../../ideas";
 import { exerciseImage, stepExercise } from "../../nav";
 import { useStudioStore } from "../../store";
 import { newExercises } from "../../usage";
@@ -259,8 +260,7 @@ const searching = computed(() => fold(query.value) !== "");
           <li v-if="!testsOn && !desk.replacing && desk.slug">
             <RouterLink
               :to="{
-                name: 'studio-seance-exercise',
-                params: { slug: desk.slug, exo: '_nouveau' },
+                ...exerciseRoute(desk.slug, '_nouveau'),
                 query: { titre: desk.form?.title },
               }"
               class="hover-tint flex h-[162px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border-strong p-2 text-center text-[13px] font-semibold"

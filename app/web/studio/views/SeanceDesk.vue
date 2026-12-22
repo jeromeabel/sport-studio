@@ -12,6 +12,7 @@ import DeskPhase from "../components/desk/DeskPhase.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import RefEditor from "../components/RefEditor.vue";
 import { useDesk } from "../desk";
+import { isIdea, openIdea } from "../ideas";
 import { currentProgrammeSlug } from "../programme";
 import { seancePath } from "../seance";
 import { useSeanceDrafts } from "../seance-drafts";
@@ -58,6 +59,13 @@ watch(
 );
 
 const entry = computed(() => desk.entry);
+/** Nom de la note : pour une idée du coach, celui que la séance portera. */
+const noteSlug = computed(() => {
+  const key = entry.value?.slug ?? "";
+  if (!isIdea(key)) return key;
+  const p = openIdea(store.state ? toRaw(store.state) : null, key);
+  return p?.kind === "seance" ? p.slug : key;
+});
 const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
 const invalid = computed(() =>
   props.slug ? store.state?.invalid.find((n) => n.path === seancePath(props.slug!)) : undefined,
@@ -171,7 +179,7 @@ const newPhase = () =>
           <RefEditor
             :key="entry.slug"
             :model-value="entry.draft.form.refs ?? []"
-            :self="`seance:${entry.slug}`"
+            :self="`seance:${noteSlug}`"
             sheet
             @update:model-value="setRefs"
           />

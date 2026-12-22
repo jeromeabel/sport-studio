@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, toRaw } from "vue";
+import { computed, ref } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { X } from "@lucide/vue";
 import { clearException } from "../../../../domain/week-type";
 import { useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
 import { dateTitle, planText, weekTitle } from "../../programme-view";
-import { useStudioStore } from "../../store";
 import { MENU, MENU_ITEM } from "../desk/ui";
 
 /** Ce qui diffère de la semaine type, un jour par rangée. */
 const props = defineProps<{ entry: ProgrammeEntry }>();
 const emit = defineEmits<{ show: [week: number] }>();
-const store = useStudioStore();
 const drafts = useProgrammeDrafts();
 const open = ref(false);
 const plan = computed(() => props.entry.draft.plan);
@@ -19,7 +17,7 @@ const rows = computed(() =>
   plan.value.exceptions.map((e) => ({
     ...e,
     date: dateTitle(props.entry.draft.start, e.week, e.day),
-    text: [planText(e.plan, toRaw(store.state!).studio), e.plan.note].filter(Boolean).join(" · "),
+    text: [planText(e.plan, drafts.studio!), e.plan.note].filter(Boolean).join(" · "),
   })),
 );
 function show(week: number): void {

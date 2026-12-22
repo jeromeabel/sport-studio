@@ -2,7 +2,8 @@ import { computed, shallowRef, toRaw, watch } from "vue";
 import { defineStore } from "pinia";
 import { MATERIEL_PATH } from "../../domain/materiel";
 import type { SeanceFrontmatter } from "../../domain/schema";
-import { saveSeance, type StudioState } from "./api";
+import { saveSeance, saveSeanceDraft, type StudioState } from "./api";
+import { ideaSlug, isIdea, openIdea, propositionPath } from "./ideas";
 import {
   sameSeanceForm,
   seanceForm,
@@ -46,6 +47,10 @@ export type Toast = {
 
 export const TOAST_MS = 6000;
 const PAST_MAX = 200;
+
+/** Note derrière une clé : la séance, ou la proposition du coach qui la porte. */
+const pathOf = (key: string): string =>
+  isIdea(key) ? propositionPath(ideaSlug(key)) : seancePath(key);
 
 const sameDraft = (a: SeanceDraft, b: SeanceDraft): boolean =>
   a.dehors === b.dehors && sameSeanceForm(a.form, b.form);
@@ -105,6 +110,12 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   /** Séance telle qu'écrite dans l'état ; `null` si absente ou illisible. */
   function read(slug: string): SeanceDraft | null {
     const state = store.state ? toRaw(store.state) : null;
+    if (isIdea(slug)) {
+      const p = openIdea(state, slug);
+      if (p?.kind !== "seance") return null;
+      const variant = p.variantOf ? { variantOf: p.variantOf } : {};
+      return { form: seanceForm({ ...p.seance, ...variant }, ""), dehors: false };
+    }
     const s = state?.studio.seances.find((x) => x.slug === slug);
     if (!state || !s) return null;
     return {
@@ -114,7 +125,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   }
   const fresh = (slug: string, draft: SeanceDraft): DeskEntry => ({
     slug,
-    base: store.version(seancePath(slug)),
+    base: store.version(pathOf(slug)),
     saved: draft,
     draft,
     past: [],
@@ -125,12 +136,14 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   });
 
   const entryDirty = (e: DeskEntry): boolean => !e.saved || !sameDraft(e.saved, e.draft);
-  const dirty = computed(() =>
+  const allDirty = computed(() =>
     Object.values(entries.value)
       .filter(entryDirty)
       .map((e) => e.slug),
   );
-  const isDirty = (slug: string): boolean => dirty.value.includes(slug);
+  /** Séances à enregistrer ; une idée retouchée n'est pas une note du studio. */
+  const dirty = computed(() => allDirty.value.filter((k) => !isIdea(k)));
+  const isDirty = (slug: string): boolean => allDirty.value.includes(slug);
 
   /** Ouvre une note ; un brouillon en attente est retrouvé tel quel. */
   function open(slug: string): DeskEntry | null {
@@ -197,27 +210,42 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     );
   }
 
-  async function save(slug: string): Promise<boolean> {
+  async function send(slug: string, e: DeskEntry) {
+    const payload = seancePayload(e.draft.form);
+    if (isIdea(slug)) {
+      const { variantOf, ...seance } = payload.data;
+      const res = await saveSeanceDraft(ideaSlug(slug), {
+        base: e.base ?? "",
+        seance,
+        ...(variantOf ? { variantOf } : {}),
+      });
+      return res.ok ? { ok: true as const, data: { state: res.data, dropped: [] } } : res;
+    }
+    const wasOut = e.saved?.dehors ?? false;
+    return saveSeance(slug, {
+      base: e.base,
+      ...payload,
+      ...(e.draft.dehors !== wasOut ? { dehors: e.draft.dehors } : {}),
+      bases: bases(toRaw(store.state!)),
+    });
+  }
+
+  /** `force` : réécrit même sans changement (une idée dont la note porte des erreurs corrigées ailleurs). */
+  async function save(slug: string, force = false): Promise<boolean> {
     const e = get(slug);
     if (!e || !store.state || e.saving || e.conflict) return false;
-    if (!entryDirty(e)) return true;
+    if (!entryDirty(e) && !force) return true;
     const sent = e.draft;
     const steps = e.past.length;
     patch(slug, { saving: true, error: null, fields: null });
-    const wasOut = e.saved?.dehors ?? false;
-    const res = await saveSeance(slug, {
-      base: e.base,
-      ...seancePayload(sent.form),
-      ...(sent.dehors !== wasOut ? { dehors: sent.dehors } : {}),
-      bases: bases(toRaw(store.state)),
-    });
+    const res = await send(slug, e);
     const now = get(slug);
     if (!now) {
       if (res.ok) store.apply(res.data.state);
       return res.ok;
     }
     if (!res.ok) {
-      const elsewhere = res.status === 409 && !!res.path && res.path !== seancePath(slug);
+      const elsewhere = res.status === 409 && !!res.path && res.path !== pathOf(slug);
       patch(slug, {
         saving: false,
         conflict: res.status === 409 && !elsewhere,
@@ -234,7 +262,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     // Saisi pendant l'enregistrement : reste en attente, avec son propre historique.
     put({
       ...now,
-      base: res.data.state.versions[seancePath(slug)] ?? null,
+      base: res.data.state.versions[pathOf(slug)] ?? null,
       saved: sent,
       past: now.draft === sent ? [] : now.past.slice(steps),
       saving: false,
@@ -265,7 +293,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   async function keepMine(slug: string): Promise<void> {
     await store.load();
     patch(slug, {
-      base: store.version(seancePath(slug)),
+      base: store.version(pathOf(slug)),
       saved: read(slug),
       conflict: false,
       error: null,
@@ -278,7 +306,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     () => {
       for (const e of Object.values(entries.value)) {
         if (e.saving || e.base === null) continue;
-        const version = store.version(seancePath(e.slug));
+        const version = store.version(pathOf(e.slug));
         const draft = read(e.slug);
         if (entryDirty(e)) {
           if (version !== e.base) patch(e.slug, { conflict: true });
@@ -293,6 +321,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     entries,
     toast,
     dirty,
+    allDirty,
     isDirty,
     get,
     open,

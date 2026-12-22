@@ -7,6 +7,7 @@ import { itemLabel } from "../../../../domain/materiel";
 import CueText from "../../../components/CueText.vue";
 import RefList from "../RefList.vue";
 import { useDesk } from "../../desk";
+import { exerciseRoute } from "../../ideas";
 import { studioImageUrl, useStudioStore } from "../../store";
 import { exerciseUsage } from "../../usage";
 
@@ -96,8 +97,7 @@ const items = computed(() =>
       <RouterLink
         v-if="desk.slug"
         :to="{
-          name: 'studio-seance-exercise',
-          params: { slug: desk.slug, exo: slug },
+          ...exerciseRoute(desk.slug, slug),
           query: { titre: desk.form?.title },
         }"
         class="hover-tint flex min-h-11 items-center justify-center rounded-xl border border-border font-semibold"

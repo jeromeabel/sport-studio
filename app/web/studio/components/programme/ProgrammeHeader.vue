@@ -16,6 +16,7 @@ const open = ref(false);
 const draft = computed(() => props.entry.draft);
 const span = computed(() => ({ start: draft.value.start, weeks: draft.value.plan.weeks }));
 const dates = computed(() => dayRange(span.value.start, addDays(programmeEnd(span.value), -1)));
+const suite = computed(() => drafts.idea?.suite ?? false);
 const when = computed(() => {
   const week = currentWeek(span.value, today.value);
   if (week !== null) return `semaine ${week} sur ${span.value.weeks}`;
@@ -36,6 +37,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
       <input
         :value="draft.name"
         aria-label="Nom du programme"
+        :readonly="suite"
         class="h-10 w-full min-w-0 truncate border-b border-dashed border-border-strong bg-transparent text-2xl font-bold outline-none focus-visible:border-solid focus-visible:border-ring"
         data-testid="title"
         @input="setName(($event.target as HTMLInputElement).value)"
@@ -79,7 +81,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
         </PopoverRoot>
       </div>
     </div>
-    <div class="flex items-center gap-1">
+    <div v-if="!drafts.idea" class="flex items-center gap-1">
       <Button
         :variant="dirty ? 'default' : 'outline'"
         class="h-11 w-32 rounded-full"

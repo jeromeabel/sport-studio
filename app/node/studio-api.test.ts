@@ -1895,6 +1895,28 @@ describe("proposition de programme", () => {
     expect(data.weeks).toBe(4);
   });
 
+  it("suite : les tests clés proposés survivent à un brouillon retouché", async () => {
+    await put(SUITE.replace("suite:\n", "suite:\n  cles: [planche, squat]\n"));
+    await mkdir(join(root, "data/reperes"), { recursive: true });
+    for (const slug of ["planche", "squat"]) {
+      await writeFile(
+        join(root, `data/reperes/${slug}.md`),
+        "---\nlabel: Test\nkind: nombre\npaliers: [10]\n---\n",
+      );
+    }
+    const v = await versions();
+    const r = await call(
+      req("PUT", url("programme"), {
+        base: v[P],
+        blocks: [{ weeks: 3, days: { ...day([RENFO]), mer: { items: [VELO] } } }],
+      }),
+      now,
+    );
+    expect(r.status).toBe(200);
+    const data = parseNote(await read(P)).data as { suite: { cles?: string[] } };
+    expect(data.suite.cles).toEqual(["planche", "squat"]);
+  });
+
   it("suite avec tests : écrits sur le programme ; test d'une semaine commencée refusé", async () => {
     await put(SUITE);
     await mkdir(join(root, "data/reperes"), { recursive: true });
@@ -1952,10 +1974,9 @@ describe("proposition de programme", () => {
     expect(data.start).toBe("2026-12-14");
   });
 
-  it("blocs modifiés qui oublient un objectif : 422, rien écrit", async () => {
+  it("blocs modifiés qui oublient un objectif : l'utilisateur décide, la suite est écrite", async () => {
     await put(SUITE);
     const v = await versions();
-    const automne = await read(AUTOMNE);
     const r = await call(
       req("POST", url("programme"), {
         base: v[P],
@@ -1964,10 +1985,8 @@ describe("proposition de programme", () => {
       }),
       now,
     );
-    expect(r.status).toBe(422);
-    expect((r.body as { error: string }).error).toContain("non travaillé");
-    expect(await read(AUTOMNE)).toBe(automne);
-    expect(await read(P)).toBe(SUITE);
+    expect(r.status).toBe(200);
+    expect(await read(P)).toContain("status: done");
   });
 
   it("complet sur une suite et blocs sur un complet : 422", async () => {

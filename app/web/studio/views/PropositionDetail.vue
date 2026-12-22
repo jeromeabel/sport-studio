@@ -217,7 +217,7 @@ const applyConseil = () =>
 
 const asSeance = (): SeanceProposition => seance.value!;
 const crumbs = computed(() => [
-  { label: "Propositions", to: "/studio/propositions" },
+  { label: "Idées", to: "/studio/propositions" },
   { label: proposition.value?.summary ?? props.slug },
 ]);
 const title = computed(() => proposition.value?.summary ?? props.slug);

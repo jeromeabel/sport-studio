@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, type Component } from "vue";
+import { computed, ref, type Component } from "vue";
 import { fold } from "../../../../domain/exercise-filter";
 import { estimateMinutes } from "../../../../domain/minutes";
 import { ACTIVITIES, type DayItem } from "../../../../domain/schema";
@@ -25,7 +25,7 @@ type Row = {
 const matches = (r: Row): boolean => fold(r.name).includes(fold(query.value));
 const seances = computed<Row[]>(() => {
   if (!store.state) return [];
-  const { studio } = toRaw(store.state);
+  const studio = drafts.studio!;
   return [...studio.seances]
     .sort((a, b) => a.title.localeCompare(b.title, "fr"))
     .map((s) => ({

@@ -629,7 +629,14 @@ function editedProgrammeDraft(p: ProgrammeProposition, input: Json): ProgrammePr
     ...(complet === undefined ? {} : { complet }),
     ...(blocks === undefined
       ? {}
-      : { suite: { blocks, ...(tests === undefined ? {} : { tests }) } }),
+      : {
+          suite: {
+            blocks,
+            ...(tests === undefined ? {} : { tests }),
+            // Les tests clés ne se retouchent pas ici : ceux de la proposition restent.
+            ...(p.suite?.cles ? { cles: p.suite.cles } : {}),
+          },
+        }),
   };
   const checked = ProgrammeProposition.safeParse(draft);
   if (!checked.success) {

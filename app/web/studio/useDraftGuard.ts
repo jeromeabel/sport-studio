@@ -9,6 +9,7 @@ export function useDraftGuard(): void {
   const moi = useMoi();
   const programmes = useProgrammeDrafts();
   useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
-    if ([drafts, moi, programmes].some((s) => s.dirty.length > 0)) e.preventDefault();
+    if ([drafts.allDirty, moi.dirty, programmes.allDirty].some((d) => d.length > 0))
+      e.preventDefault();
   });
 }

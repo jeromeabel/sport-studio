@@ -173,7 +173,7 @@ const back = computed(() => {
       query: from.depuis ? { depuis: from.depuis } : {},
     };
   return {
-    name: from.kind === "seance" ? "studio-seance" : "studio-proposition-seance",
+    name: from.kind === "seance" ? "studio-seance" : "studio-proposition",
     params: { slug: from.slug } as { slug?: string },
     query: {},
   };

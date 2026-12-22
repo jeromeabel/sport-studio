@@ -442,8 +442,8 @@ describe("ExerciseEditor : détour depuis une séance", () => {
         { path: "/studio/exercices", name: "studio-exercises", component: Stub },
         { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
         {
-          path: "/studio/propositions/:slug/seance",
-          name: "studio-proposition-seance",
+          path: "/studio/propositions/:slug",
+          name: "studio-proposition",
           component: Stub,
         },
         { path: "/studio/:rest(.*)*", name: "detour", component: Stub },
@@ -506,10 +506,10 @@ describe("ExerciseEditor : détour depuis une séance", () => {
   test("proposition : « Revenir à la séance » rouvre la proposition dans l'éditeur", async () => {
     const { w, router } = await mountFrom("proposition");
     expect(w.get('nav[aria-label="Fil d\'Ariane"] a').attributes("href")).toBe(
-      "/studio/propositions/gainage/seance",
+      "/studio/propositions/gainage",
     );
     await button(w, "Revenir à la séance").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/gainage/seance");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/gainage");
   });
 });

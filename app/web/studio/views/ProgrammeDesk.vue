@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, toRaw, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import CarryDialog from "../components/CarryDialog.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import WeekCoverage from "../components/WeekCoverage.vue";
@@ -33,7 +33,9 @@ watch(
 );
 
 const entry = computed(() => drafts.entry);
-const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
+const studio = computed(() => drafts.studio);
+/** Suite d'un programme : son nom, son objectif et ses règles ne bougent pas. */
+const suite = computed(() => drafts.idea?.suite ?? false);
 const invalid = computed(() =>
   props.slug ? store.state?.invalid.find((n) => n.path === programmePath(props.slug!)) : undefined,
 );
@@ -77,6 +79,13 @@ const fold =
         data-testid="desk-scroll"
         @keydown.esc="drafts.held = null"
       >
+        <p v-if="suite && drafts.idea!.fromWeek > 1" class="px-1" data-testid="suite-note">
+          {{
+            drafts.idea!.fromWeek > 2
+              ? `Les semaines 1 à ${drafts.idea!.fromWeek - 1}, déjà commencées, ne bougent pas.`
+              : "La semaine 1, déjà commencée, ne bouge pas."
+          }}
+        </p>
         <Duration :entry />
         <WeekCalendar :entry />
         <Exceptions :entry @show="show" />
@@ -92,7 +101,7 @@ const fold =
           </summary>
           <DoseChanges :entry />
         </details>
-        <label class="flex flex-col gap-2 px-1">
+        <label v-if="!suite" class="flex flex-col gap-2 px-1">
           <span class="text-base font-bold">Objectif</span>
           <textarea
             :value="entry.draft.goal"
@@ -102,7 +111,7 @@ const fold =
             @input="drafts.edit((d) => ({ ...d, goal: value($event) }), { merge: 'goal' })"
           />
         </label>
-        <section aria-label="Règles" class="px-1">
+        <section v-if="!suite" aria-label="Règles" class="px-1">
           <h2 class="mb-2 text-base font-bold">Règles</h2>
           <ProgrammeRules :key="entry.slug" :entry />
         </section>
@@ -110,7 +119,7 @@ const fold =
           <h2 class="mb-2 text-base font-bold">Tests</h2>
           <ProgrammeTests :entry />
         </section>
-        <label class="flex flex-col gap-2 px-1">
+        <label v-if="!drafts.idea" class="flex flex-col gap-2 px-1">
           <span class="text-base font-bold">Notes</span>
           <textarea
             :value="entry.draft.body"
@@ -133,7 +142,11 @@ const fold =
             :block
           />
         </details>
-        <section v-if="entry.base !== null" aria-label="Fin du programme" class="px-1">
+        <section
+          v-if="entry.base !== null && !drafts.idea"
+          aria-label="Fin du programme"
+          class="px-1"
+        >
           <h2 class="mb-2 text-base font-bold">Fin du programme</h2>
           <CarryDialog
             :key="entry.slug"

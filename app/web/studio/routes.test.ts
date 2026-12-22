@@ -100,15 +100,10 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
   });
 
-  test("une proposition de séance se relit dans l'éditeur de séance", async () => {
-    const r = router.resolve("/studio/propositions/2026-12-02-gainage/seance");
-    expect(r.name).toBe("studio-proposition-seance");
-    const record = r.matched.at(-1)!;
-    const props = record.props.default as (route: typeof r) => Record<string, unknown>;
-    expect(props(r)).toEqual({ slug: null, proposition: "2026-12-02-gainage" });
-    expect(router.resolve("/studio/propositions/2026-12-02-gainage").name).toBe(
-      "studio-proposition",
-    );
+  test.each(["seance", "programme"])("ancienne relecture d'une proposition (%s)", async (kind) => {
+    await router.push(`/studio/propositions/2026-12-02-gainage/${kind}`);
+    expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/2026-12-02-gainage");
+    expect(router.currentRoute.value.name).toBe("studio-proposition");
   });
 
   test("détour séance → exercice : fiche de l'exercice avec `from` (titre et phase en requête)", () => {

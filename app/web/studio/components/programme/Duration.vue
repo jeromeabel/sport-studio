@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRaw } from "vue";
+import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,13 +12,11 @@ import { beyond, setWeeks } from "../../../../domain/week-type";
 import { addDays, longDay, mondayOptions, programmeEnd } from "../../programme";
 import { useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
 import { lostLines } from "../../programme-view";
-import { useStudioStore } from "../../store";
 import { useStudioToday } from "../../useStudioToday";
 import Stepper from "../desk/Stepper.vue";
 
 /** Lundi de début et nombre de semaines ; la fin se calcule. */
 const props = defineProps<{ entry: ProgrammeEntry }>();
-const store = useStudioStore();
 const drafts = useProgrammeDrafts();
 const today = useStudioToday();
 const plan = computed(() => props.entry.draft.plan);
@@ -32,7 +30,7 @@ const asked = ref<number | null>(null);
 const lost = computed(() =>
   asked.value === null
     ? []
-    : lostLines(beyond(plan.value, asked.value), start.value, toRaw(store.state!).studio),
+    : lostLines(beyond(plan.value, asked.value), start.value, drafts.studio!),
 );
 const apply = (weeks: number, toast?: string): void =>
   drafts.editPlan((w) => setWeeks(w, weeks), toast ? { toast } : { merge: "weeks" });
@@ -58,7 +56,8 @@ function confirm(): void {
       Début
       <select
         :value="start"
-        class="h-11 rounded-xl border border-border bg-background px-3 text-base text-foreground"
+        class="h-11 rounded-xl border border-border bg-background px-3 text-base text-foreground disabled:opacity-60"
+        :disabled="drafts.idea?.suite"
         data-field="start"
         @change="drafts.edit((d) => ({ ...d, start: ($event.target as HTMLSelectElement).value }))"
       >

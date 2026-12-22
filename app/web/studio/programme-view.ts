@@ -1,3 +1,4 @@
+import { notIdeas } from "./ideas";
 import type { Exception, WeekType } from "../../domain/week-type";
 import { principalItem } from "../../domain/week";
 import { checkProgramme } from "../../domain/rules";
@@ -120,7 +121,7 @@ export function programmeGroups(
       const d = entries[p.slug]?.draft;
       return d ? { slug: p.slug, name: d.name, start: d.start, weeks: d.plan.weeks } : p;
     }),
-    ...Object.values(entries)
+    ...notIdeas(entries)
       .filter((e) => !saved.some((p) => p.slug === e.slug))
       .map((e) => ({
         slug: e.slug,

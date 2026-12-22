@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRaw } from "vue";
+import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { resolveSchedule } from "../../../../domain/programme";
 import type { Dose } from "../../../../domain/schema";
@@ -7,18 +7,16 @@ import { removeDoseFrom, setDoseFrom } from "../../../../domain/week-type";
 import { changeTargets, formProgramme } from "../../programme";
 import { draftForm, useProgrammeDrafts, type ProgrammeEntry } from "../../programme-drafts";
 import { stepLabel } from "../../programme-view";
-import { useStudioStore } from "../../store";
 import { doseLine } from "../../usage";
 import DoseFields from "../DoseFields.vue";
 import { MENU_FIELD, MENU_LABEL } from "../desk/ui";
 
 /** Doses qui changent au fil des semaines : « dès la semaine 3 », jusqu'au changement suivant. */
 const props = defineProps<{ entry: ProgrammeEntry }>();
-const store = useStudioStore();
 const drafts = useProgrammeDrafts();
 type Target = { week: number; seance: string; step: string };
 
-const studio = computed(() => toRaw(store.state!).studio);
+const studio = computed(() => drafts.studio!);
 const plan = computed(() => props.entry.draft.plan);
 const resolved = computed(
   () =>

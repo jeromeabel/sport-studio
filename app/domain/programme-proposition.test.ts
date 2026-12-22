@@ -376,12 +376,12 @@ describe("crossCheckProgrammes", () => {
     );
   });
 
-  it("erreurs préfixées, dans errors et blocking", () => {
+  it("erreurs préfixées ; la répartition est dite sans bloquer", () => {
     const n = check(progProp(), [], null);
     expect(n.errors).toEqual([
       `${PATH} : objectifs absents : écrire data/profil/objectifs.md d'abord`,
     ]);
-    expect(n.blocking).toEqual(n.errors);
+    expect(n.blocking).toEqual([]);
   });
 
   it("objectif absent et inconnu", () => {

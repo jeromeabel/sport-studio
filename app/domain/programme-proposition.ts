@@ -181,11 +181,10 @@ function programmeErrors(
   p: ProgrammeProposition,
   notes: PropositionNote[],
   studio: Studio,
-  objectifs: ObjectifsState,
   today: string,
 ): string[] {
   const blocks = p.complet?.blocks ?? p.suite?.blocks ?? [];
-  const out = repartitionErrors(p, blocks, objectifs);
+  const out: string[] = [];
 
   const cited: SeanceProposition[] = [];
   for (const id of p.seances) {
@@ -267,7 +266,11 @@ function programmeErrors(
   return [...new Set(out)];
 }
 
-/** Ajoute aux propositions de programme ouvertes les erreurs croisées (bloquantes). */
+/**
+ * Ajoute aux propositions de programme ouvertes leurs erreurs croisées. Celles de la répartition
+ * (où chaque objectif est travaillé) sont dites à `coach:check` mais ne bloquent pas : c'est la
+ * raison du coach, et l'utilisateur peut retirer une séance sans avoir à la récrire.
+ */
 export function crossCheckProgrammes(
   notes: PropositionNote[],
   studio: Studio,
@@ -277,10 +280,15 @@ export function crossCheckProgrammes(
   return notes.map((note) => {
     const p = note.proposition;
     if (p?.kind !== "programme" || p.status !== "open") return note;
-    const extra = programmeErrors(p, notes, studio, objectifs, today).map(
-      (e) => `${note.path} : ${e}`,
-    );
-    if (extra.length === 0) return note;
-    return { ...note, errors: [...note.errors, ...extra], blocking: [...note.blocking, ...extra] };
+    const at = (e: string) => `${note.path} : ${e}`;
+    const blocks = p.complet?.blocks ?? p.suite?.blocks ?? [];
+    const spread = repartitionErrors(p, blocks, objectifs).map(at);
+    const extra = programmeErrors(p, notes, studio, today).map(at);
+    if (spread.length + extra.length === 0) return note;
+    return {
+      ...note,
+      errors: [...note.errors, ...spread, ...extra],
+      blocking: [...note.blocking, ...extra],
+    };
   });
 }

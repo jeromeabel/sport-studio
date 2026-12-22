@@ -4,13 +4,25 @@ import type { Day, DayItem, DayPlan, ProgrammeFrontmatter } from "../../domain/s
 import { fromWeekType, setException, setTypeDay, toWeekType } from "../../domain/week-type";
 import type { WeekType } from "../../domain/week-type";
 import { principalItem } from "../../domain/week";
-import { deleteNote, saveNote } from "./api";
+import { deleteNote, saveNote, saveProgrammeDraft } from "./api";
+import {
+  ideaSlug,
+  isIdea,
+  openIdea,
+  proposedProgramme,
+  propositionPath,
+  suiteFrom,
+  suiteOf,
+  withCited,
+} from "./ideas";
 import {
   programmeForm,
+  programmeFrontmatter,
   programmePath,
   programmePayload,
   sameProgrammeForm,
   splitProgrammeErrors,
+  studioClock,
   type ProgrammeForm,
 } from "./programme";
 import { useSeanceDrafts, type EditOptions } from "./seance-drafts";
@@ -68,6 +80,10 @@ export function draftForm(d: ProgrammeDraft): ProgrammeForm {
   };
 }
 
+/** Note derrière une clé : le programme, ou la proposition du coach qui le porte. */
+const pathOf = (key: string): string =>
+  isIdea(key) ? propositionPath(ideaSlug(key)) : programmePath(key);
+
 const sameDraft = (a: ProgrammeDraft, b: ProgrammeDraft): boolean =>
   a === b || sameProgrammeForm(draftForm(a), draftForm(b));
 
@@ -122,6 +138,13 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
   const entry = computed(() => (slug.value ? get(slug.value) : null));
 
   function read(s: string): ProgrammeDraft | null {
+    if (isIdea(s)) {
+      const state = store.state ? toRaw(store.state) : null;
+      const p = openIdea(state, s);
+      if (!state || p?.kind !== "programme") return null;
+      const r = proposedProgramme(p, state.studio, studioClock.today());
+      return r.ok ? programmeDraft(r.programme, "") : null;
+    }
     const p = store.state ? toRaw(store.state).studio.programmes.find((x) => x.slug === s) : null;
     return p ? programmeDraft(p, p.notes) : null;
   }
@@ -129,7 +152,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
   const peek = (s: string): ProgrammeDraft | null => get(s)?.draft ?? read(s);
   const fresh = (s: string, draft: ProgrammeDraft): ProgrammeEntry => ({
     slug: s,
-    base: store.version(programmePath(s)),
+    base: store.version(pathOf(s)),
     saved: draft,
     draft,
     past: [],
@@ -138,12 +161,34 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     error: null,
   });
   const entryDirty = (e: ProgrammeEntry): boolean => !e.saved || !sameDraft(e.saved, e.draft);
-  const dirty = computed(() =>
+  const allDirty = computed(() =>
     Object.values(entries.value)
       .filter(entryDirty)
       .map((e) => e.slug),
   );
-  const isDirty = (s: string): boolean => dirty.value.includes(s);
+  /** Programmes à enregistrer ; une idée retouchée n'est pas une note du studio. */
+  const dirty = computed(() => allDirty.value.filter((k) => !isIdea(k)));
+  const isDirty = (s: string): boolean => allDirty.value.includes(s);
+
+  /** Idée au centre, si c'en est une ; `fromWeek` = première semaine qu'une suite écrit. */
+  const idea = computed(() => {
+    const state = store.state ? toRaw(store.state) : null;
+    const p = slug.value && isIdea(slug.value) ? openIdea(state, slug.value) : null;
+    if (!state || p?.kind !== "programme") return null;
+    return {
+      proposition: p,
+      suite: !p.complet,
+      fromWeek: p.complet ? 1 : suiteFrom(p, state.studio, studioClock.today()),
+    };
+  });
+  /** Le studio vu par le programme au centre : avec les séances que l'idée apporte. */
+  const studio = computed(() => {
+    const state = store.state ? toRaw(store.state) : null;
+    if (!state) return null;
+    return idea.value
+      ? withCited(idea.value.proposition, state.propositions, state.studio)
+      : state.studio;
+  });
 
   function open(s: string | null): ProgrammeEntry | null {
     if (slug.value !== s) {
@@ -200,27 +245,38 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     editPlan((w) => (at === null ? setTypeDay(w, day, plan) : setException(w, at, day, plan)), o);
   }
 
-  async function save(s: string): Promise<boolean> {
+  function send(s: string, e: ProgrammeEntry) {
+    const form = draftForm(e.draft);
+    if (!isIdea(s))
+      return saveNote({ kind: "programme", slug: s, base: e.base, ...programmePayload(form) });
+    const state = toRaw(store.state!);
+    const p = openIdea(state, s);
+    const suite = p?.kind === "programme" && !p.complet;
+    return saveProgrammeDraft(ideaSlug(s), {
+      base: e.base ?? "",
+      ...(suite
+        ? suiteOf(e.draft.plan, suiteFrom(p, state.studio, studioClock.today()))
+        : { complet: programmeFrontmatter(form) }),
+    });
+  }
+
+  /** `force` : réécrit même sans changement (idée dont la note porte encore ses erreurs). */
+  async function save(s: string, force = false): Promise<boolean> {
     const e = get(s);
     if (!e || !store.state || e.saving || e.conflict) return false;
-    if (!entryDirty(e)) return true;
+    if (!entryDirty(e) && !force) return true;
     if (!e.draft.name.trim()) {
       patch(s, { error: "Donne un nom au programme." });
       return false;
     }
-    const path = programmePath(s);
+    const path = pathOf(s);
     if (e.base !== null && store.state.comments[path] && !window.confirm(COMMENTS_MESSAGE)) {
       return false;
     }
     const sent = e.draft;
     const steps = e.past.length;
     patch(s, { saving: true, error: null });
-    const res = await saveNote({
-      kind: "programme",
-      slug: s,
-      base: e.base,
-      ...programmePayload(draftForm(sent)),
-    });
+    const res = await send(s, e);
     const now = get(s);
     if (!now) {
       if (res.ok) store.apply(res.data);
@@ -284,7 +340,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
   async function keepMine(s: string): Promise<void> {
     await store.load();
     patch(s, {
-      base: store.version(programmePath(s)),
+      base: store.version(pathOf(s)),
       saved: read(s),
       conflict: false,
       error: null,
@@ -296,7 +352,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     () => {
       for (const e of Object.values(entries.value)) {
         if (e.saving || e.base === null) continue;
-        const version = store.version(programmePath(e.slug));
+        const version = store.version(pathOf(e.slug));
         if (version === e.base) continue;
         const draft = read(e.slug);
         if (entryDirty(e)) patch(e.slug, { conflict: true });
@@ -315,7 +371,10 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     creating,
     entry,
     dirty,
+    allDirty,
     isDirty,
+    idea,
+    studio,
     get,
     peek,
     open,

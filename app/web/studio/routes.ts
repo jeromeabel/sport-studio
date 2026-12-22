@@ -1,6 +1,7 @@
 import { toRaw } from "vue";
 import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { useDesk } from "./desk";
+import { useIdeas } from "./idea-actions";
 import { MOI_NOTES } from "./moi";
 import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
@@ -52,6 +53,13 @@ const ProgrammeDesk = () => import("./views/ProgrammeDesk.vue");
 const programmeSides = {
   left: () => import("./components/programme/ProgrammeNav.vue"),
   right: () => import("./components/programme/ProgrammeShelf.vue"),
+};
+
+const IdeesDesk = () => import("./views/IdeesDesk.vue");
+/** Colonnes de côté des idées du coach : leur liste à gauche, ses raisons à droite. */
+const ideesSides = {
+  left: () => import("./components/idees/IdeesNav.vue"),
+  right: () => import("./components/idees/IdeesAside.vue"),
 };
 
 /** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la première. */
@@ -196,6 +204,45 @@ export const studioRoutes: RouteRecordRaw[] = [
         components: { default: () => import("./views/RepereEditor.vue"), ...moiSides },
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
+      {
+        // « Regarder » : la première idée qui attend, sinon l'écran vide.
+        path: "propositions",
+        name: "studio-propositions",
+        components: { default: IdeesDesk, ...ideesSides },
+        props: { default: { slug: null } },
+        beforeEnter: async () => {
+          const store = useStudioStore();
+          if (!store.state) await store.load();
+          const first = useIdeas().open[0];
+          return first
+            ? { name: "studio-proposition", params: { slug: first.slug }, replace: true }
+            : true;
+        },
+      },
+      {
+        path: "propositions/:slug",
+        name: "studio-proposition",
+        meta: { aside: true },
+        components: { default: IdeesDesk, ...ideesSides },
+        props: { default: (route) => ({ slug: String(route.params.slug) }) },
+      },
+      {
+        // Adresses d'avant le lot 22 : une idée se relit là où elle s'ouvre.
+        path: "propositions/:slug/seance",
+        name: "studio-proposition-seance",
+        redirect: (to) => ({ name: "studio-proposition", params: to.params, query: {} }),
+      },
+      {
+        path: "propositions/:slug/programme",
+        name: "studio-proposition-programme",
+        redirect: (to) => ({ name: "studio-proposition", params: to.params, query: {} }),
+      },
+      {
+        path: "propositions/:slug/exercice/:exo",
+        name: "studio-proposition-exercise",
+        components: { default: () => import("./views/ExerciseEditor.vue"), ...ideesSides },
+        props: { default: detourProps("proposition") },
+      },
     ],
   },
   {
@@ -239,37 +286,6 @@ export const studioRoutes: RouteRecordRaw[] = [
             hash: to.hash,
           };
         },
-      },
-      {
-        path: "propositions",
-        name: "studio-propositions",
-        component: () => import("./views/PropositionList.vue"),
-      },
-      {
-        path: "propositions/:slug",
-        name: "studio-proposition",
-        component: () => import("./views/PropositionDetail.vue"),
-        props: (route) => ({ slug: String(route.params.slug) }),
-      },
-      {
-        // Relecture fine d'une proposition de séance : l'éditeur de séance, rien d'écrit à l'ouverture.
-        path: "propositions/:slug/seance",
-        name: "studio-proposition-seance",
-        component: () => import("./views/SeanceEditor.vue"),
-        props: (route) => ({ slug: null, proposition: String(route.params.slug) }),
-      },
-      {
-        // Relecture d'une proposition de programme : l'éditeur de programme, rien d'écrit à l'ouverture.
-        path: "propositions/:slug/programme",
-        name: "studio-proposition-programme",
-        component: () => import("./views/ProgrammeEditor.vue"),
-        props: (route) => ({ slug: null, proposition: String(route.params.slug) }),
-      },
-      {
-        path: "propositions/:slug/exercice/:exo",
-        name: "studio-proposition-exercise",
-        component: () => import("./views/ExerciseEditor.vue"),
-        props: detourProps("proposition"),
       },
     ],
   },

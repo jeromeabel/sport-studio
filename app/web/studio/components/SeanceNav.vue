@@ -3,8 +3,8 @@ import { computed, toRaw } from "vue";
 import { RouterLink } from "vue-router";
 import { Plus } from "@lucide/vue";
 import { useDesk } from "../desk";
+import { useIdeas } from "../idea-actions";
 import { navGroups } from "../nav";
-import { openCount } from "../propositions";
 import { useSeanceDrafts } from "../seance-drafts";
 import { useStudioStore } from "../store";
 import { useStudioToday } from "../useStudioToday";
@@ -23,7 +23,7 @@ const groups = computed(() => {
     { id: "others", title: "Autres séances", rows: g.others },
   ].filter((x) => x.rows.length > 0);
 });
-const ideas = computed(() => openCount(store.state?.propositions ?? []));
+const ideas = computed(() => useIdeas().open.length);
 </script>
 
 <template>
@@ -91,7 +91,7 @@ const ideas = computed(() => openCount(store.state?.propositions ?? []));
       <p v-if="ideas > 0" class="mt-5 border-t border-border px-1 pt-3 text-sm">
         Le coach a {{ ideas }} idée{{ ideas > 1 ? "s" : "" }} ·
         <RouterLink
-          to="/studio/propositions"
+          :to="{ name: 'studio-propositions' }"
           class="inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
           >Regarder</RouterLink
         >

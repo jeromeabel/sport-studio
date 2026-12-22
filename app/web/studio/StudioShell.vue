@@ -17,6 +17,8 @@ import NewProgramme from "./components/programme/NewProgramme.vue";
 import SendButton from "./components/SendButton.vue";
 import StudioColumns from "./components/StudioColumns.vue";
 import { useDesk } from "./desk";
+import { useIdeas } from "./idea-actions";
+import { ideaKey } from "./ideas";
 import { useProgrammeDrafts } from "./programme-drafts";
 import { phoneHref, type PhoneTarget } from "./phone";
 import { useSeanceDrafts } from "./seance-drafts";
@@ -29,6 +31,7 @@ const store = useStudioStore();
 const drafts = useSeanceDrafts();
 const desk = useDesk();
 const programmes = useProgrammeDrafts();
+const ideas = useIdeas();
 const route = useRoute();
 store.reloadOnFocus();
 useDraftGuard();
@@ -45,6 +48,7 @@ const links = [
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
+const inIdees = computed(() => under("/studio/propositions"));
 const isActive = (to: string) =>
   to === "/studio/moi" ? inMoi.value : to === "/studio/programme" ? inProgramme.value : under(to);
 const labels = computed(() =>
@@ -52,7 +56,9 @@ const labels = computed(() =>
     ? { left: "Moi", right: "À quoi ça sert" }
     : inProgramme.value
       ? { left: "Programmes", right: "Séances et activités" }
-      : { left: "Séances", right: "Ajouter un exercice" },
+      : inIdees.value
+        ? { left: "Idées", right: "Pourquoi" }
+        : { left: "Séances", right: "Ajouter un exercice" },
 );
 
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
@@ -94,13 +100,26 @@ const bundleLabel = computed(() =>
 
 // Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
 const centreKey = computed(() =>
-  route.name === "studio-seance-exercise" || inMoi.value
+  route.name === "studio-seance-exercise" ||
+  route.name === "studio-proposition-exercise" ||
+  inMoi.value
     ? route.fullPath
     : inProgramme.value
       ? "programme"
-      : "seance",
+      : inIdees.value
+        ? `idees:${String(route.params.slug ?? "")}`
+        : "seance",
 );
 
+/** Brouillon de l'idée au centre, pour Ctrl+S et Ctrl+Z. */
+const ideaNotes = (slug: string) => {
+  const kind = ideas.kindOf(slug);
+  return kind === "seance"
+    ? ([drafts, ideaKey(slug)] as const)
+    : kind === "programme"
+      ? ([programmes, ideaKey(slug)] as const)
+      : ([] as const);
+};
 const inText = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement &&
   (t.isContentEditable || !!t.closest("textarea, select, input:not([type=checkbox])"));
@@ -121,7 +140,9 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
       ? [drafts, desk.slug]
       : route.name === "studio-programme"
         ? [programmes, programmes.slug]
-        : [];
+        : route.name === "studio-proposition"
+          ? ideaNotes(String(route.params.slug))
+          : [];
   if (!notes || !slug) return;
   const key = e.key.toLowerCase();
   if (key === "s") e.preventDefault();
@@ -201,7 +222,11 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
     <NewSeance v-if="store.state" />
     <NewProgramme v-if="store.state" />
     <ConsigneDialog v-if="store.state" />
-    <div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2">
+    <!-- Les idées ont une barre de boutons en bas : le message se pose au-dessus. -->
+    <div
+      class="pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center gap-2"
+      :class="inIdees ? 'bottom-28' : 'bottom-5'"
+    >
       <p
         v-if="store.error"
         role="alert"
