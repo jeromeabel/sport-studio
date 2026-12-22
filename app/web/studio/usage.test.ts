@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { PropositionNote } from "../../domain/proposition";
 import { checkStudio } from "../../domain/studio";
 import { loadStudioFiles } from "../../node/load";
-import { doseLine, exerciseUsage, newExercises, seanceUsage } from "./usage";
+import { doseLine, exerciseUsage, newExercises } from "./usage";
 
 const { studio } = checkStudio(await loadStudioFiles("app/demo/studio"));
 
@@ -64,21 +64,6 @@ test("exerciseUsage : séance, programme et conseils de la planche", () => {
     },
   ]);
   expect(u.conseils.map((c) => c.slug)).toEqual(["planche-respiration"]);
-});
-
-test("seanceUsage : variantes, changement du bloc 2, conseils", () => {
-  const u = seanceUsage(studio, "renfo-demo");
-  expect(u.variants).toEqual(["renfo-demo-leger"]);
-  expect(u.changes).toEqual([
-    {
-      programme: "demo",
-      block: 2,
-      weeks: "semaine 3",
-      text: "Bloc 2 (semaine 3) : Planche 2 × 40 s, repos 60 s",
-    },
-  ]);
-  expect(u.programme[0]?.text).toBe("lundi et jeudi, semaines 1 à 4");
-  expect(u.conseils.map((c) => c.source)).toEqual(["coach"]);
 });
 
 test("doseLine : dose en une ligne, parties séparées par des virgules", () => {

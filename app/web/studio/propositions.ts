@@ -28,7 +28,6 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
 export const shortDate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 const status = (p: PropositionNote): string => p.proposition?.status ?? "open";
-const date = (p: PropositionNote): string => p.proposition?.date ?? "";
 
 /** Ouvertes d'abord, puis les plus récentes (slug décroissant) en premier. */
 export function sortPropositions(ps: PropositionNote[]): PropositionNote[] {
@@ -49,10 +48,6 @@ export function splitPropositions(ps: PropositionNote[]): {
     done: sorted.filter((p) => status(p) !== "open"),
   };
 }
-
-/** Propositions ouvertes et utilisables (une erreur d'item n'empêche pas de les ouvrir). */
-export const openCount = (ps: PropositionNote[]): number =>
-  ps.filter((p) => p.proposition?.status === "open" && p.blocking.length === 0).length;
 
 /** Entrée de journal citée en texte (`02/12 · Renfo`) ; id introuvable : l'id brut. */
 export function refText(ref: string, journal: JournalRef[], seances: Seance[]): string {
@@ -87,8 +82,6 @@ export function itemView(item: PointItem, studio: Studio, journal: JournalRef[])
     refs: item.refs.map((r) => refText(r, journal, studio.seances)),
   };
 }
-
-export const propositionDate = (p: PropositionNote): string => (date(p) ? shortDate(date(p)) : "");
 
 /** Erreurs de référence propres à un item (`<chemin> : item <id> : …`), sans le préfixe. */
 export function itemErrorsFor(errors: string[], id: string): string[] {

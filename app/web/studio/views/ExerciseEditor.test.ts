@@ -291,11 +291,11 @@ describe("ExerciseEditor : fiche", () => {
   const button = (w: Awaited<ReturnType<typeof mountEditor>>["w"], label: string) =>
     w.findAll("button").find((b) => b.text() === label)!;
 
-  test("fil « Exercices › Planche », partage et chemin, sections", async () => {
+  test("fil « Séances › Planche », partage et chemin, sections", async () => {
     const { w } = await mountEditor("planche");
     const crumb = w.get('nav[aria-label="Fil d\'Ariane"]');
-    expect(crumb.text()).toBe("Exercices›Planche");
-    expect(crumb.get("a").attributes("href")).toBe("/studio/exercices");
+    expect(crumb.text()).toBe("Séances›Planche");
+    expect(crumb.get("a").attributes("href")).toBe("/studio/seances");
     expect(w.get("h1").text()).toBe("Planche");
     expect(w.text()).toContain("Public · catalogue/planche.md");
     expect(w.text()).not.toContain("← Exercices");

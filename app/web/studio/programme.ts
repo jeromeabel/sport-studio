@@ -1,6 +1,6 @@
 import { ACTIVITY_LABEL } from "../lib/seance-icons";
-import { deepEqualDose, formatDose } from "../../domain/dose-view";
-import { addWeeks, pickActiveProgramme, resolveSchedule } from "../../domain/programme";
+import { deepEqualDose } from "../../domain/dose-view";
+import { addWeeks } from "../../domain/programme";
 import { withTotalWeeks } from "../../domain/programme-edit";
 import {
   DAYS,
@@ -15,9 +15,8 @@ import {
   type ProgrammeFrontmatter,
   type ProgrammeTest,
   type Seance,
-  type SeanceType,
 } from "../../domain/schema";
-import { mondayOf, principalItem } from "../../domain/week";
+import { mondayOf } from "../../domain/week";
 import { ddmmyyyy } from "./text";
 
 /** Même règle que `notePath("programme", …)` côté serveur (app/node/studio-state.ts). */
@@ -170,52 +169,10 @@ export function sameProgrammeForm(a: ProgrammeForm, b: ProgrammeForm): boolean {
   );
 }
 
-/**
- * Raison de refuser la suppression du bloc `bi`, `null` si permise. Le bloc 2 deviendrait le
- * bloc 1, qui ne peut pas porter de changes (le schéma refuserait la note).
- */
-export function blockRemovalBlocker(blocks: Block[], bi: number): string | null {
-  if (blocks.length <= 1) return "Un programme a au moins un bloc.";
-  if (bi === 0 && (blocks[1]?.changes.length ?? 0) > 0) {
-    return "Le bloc 2 a des changements : il deviendrait le bloc 1, qui n'en a pas. Retirer d'abord ses changements.";
-  }
-  return null;
-}
-
 // --- Semaine type ----------------------------------------------------------------------------
-
-const withPlan = (days: Days, day: Day, f: (plan: DayPlan) => DayPlan): Days => ({
-  ...days,
-  [day]: f(days[day] ?? { items: [] }),
-});
-
-export const addDayItem = (days: Days, day: Day, item: DayItem): Days =>
-  withPlan(days, day, (p) => ({ ...p, items: [...p.items, item] }));
-
-export const removeDayItem = (days: Days, day: Day, index: number): Days =>
-  withPlan(days, day, (p) => ({ ...p, items: p.items.filter((_, i) => i !== index) }));
-
-export const setDayNote = (days: Days, day: Day, note: string): Days =>
-  withPlan(days, day, (p) => ({ ...p, note }));
-
-/** Clé du jour = `seance` : remplace la clé à sa place, ou l'ajoute à un jour sans clé. */
-export function setDayMain(days: Days, day: Day, seance: string): Days {
-  const item: DayItem = { seance, main: true };
-  return withPlan(days, day, (p) => {
-    const key = principalItem(p);
-    if (!key) return { ...p, items: [...p.items, item] };
-    return { ...p, items: p.items.map((it) => (it === key ? item : it)) };
-  });
-}
 
 /** Libellé français d'une activité, repris comme libellé par défaut d'un nouvel élément. */
 export const ACTIVITY_LABELS: Record<Activity, string> = ACTIVITY_LABEL;
-
-export const setActivityLabel = (days: Days, day: Day, index: number, label: string): Days =>
-  withPlan(days, day, (p) => ({
-    ...p,
-    items: p.items.map((it, i) => (i === index && "activity" in it ? { ...it, label } : it)),
-  }));
 
 // --- Changes ---------------------------------------------------------------------------------
 
@@ -237,158 +194,11 @@ export function changeTargets(seances: Seance[]): ChangeTarget[] {
 
 // --- Grille ----------------------------------------------------------------------------------
 
-export type GridStep = { id: string; label: string; dose: string; changed: boolean };
-/** `main` : la clé du jour (`principalItem`, comme au téléphone). */
-export type GridItem = {
-  label: string;
-  main: boolean;
-  steps: GridStep[];
-  /** Type de la séance ou activité : l'icône de la case. */
-  type?: SeanceType;
-  activity?: Activity;
-};
-export type GridCell = { day: Day; note?: string; items: GridItem[]; changed: boolean };
-export type GridWeek = { week: number; block: number; cells: GridCell[] };
-
-/**
- * Semaines × jours, doses résolues ; étapes filtrées par jour et étapes `paused` retirées,
- * comme sur le téléphone.
- */
-export function gridModel(
-  p: Programme,
-  seances: Seance[],
-): { weeks: GridWeek[]; errors: string[] } {
-  const { weeks, errors } = resolveSchedule(p, seances);
-  const bySlug = new Map(seances.map((s) => [s.slug, s]));
-  const item = (it: DayItem, day: Day, w: (typeof weeks)[number], key: boolean): GridItem => {
-    if (!("seance" in it)) {
-      return { label: it.label, main: key, steps: [], activity: it.activity };
-    }
-    const s = bySlug.get(it.seance);
-    const doses = w.doses[it.seance] ?? {};
-    const steps = (s?.phases.flatMap((ph) => ph.steps) ?? [])
-      .filter((st) => st.status !== "paused" && (!st.days || st.days.includes(day)))
-      .flatMap((st): GridStep[] => {
-        const dose = doses[st.id];
-        if (!dose) return [];
-        const changed = w.changed.some((c) => c.seance === it.seance && c.step === st.id);
-        return [{ id: st.id, label: st.label, dose: formatDose(dose), changed }];
-      });
-    return { label: s?.title ?? it.seance, main: key, steps, ...(s?.type ? { type: s.type } : {}) };
-  };
-  return {
-    errors,
-    weeks: weeks.map((w) => ({
-      week: w.week,
-      block: w.block,
-      cells: DAYS.map((day): GridCell => {
-        const plan = w.days[day];
-        const key = plan && principalItem(plan);
-        const items = (plan?.items ?? []).map((it) => item(it, day, w, it === key));
-        return {
-          day,
-          ...(plan?.note ? { note: plan.note } : {}),
-          items,
-          changed: items.some((i) => i.steps.some((s) => s.changed)),
-        };
-      }),
-    })),
-  };
-}
-
-export type GridDay = {
-  date: string;
-  /** Clé du jour (titre, type ou activité) ; absente = « Rien de prévu ». */
-  key?: GridItem;
-  optionals: string[];
-  changed: boolean;
-};
-export type GridRow = { week: number; range: string; days: GridDay[] };
-export type GridBlock = { label: string; rows: GridRow[] };
-
-/** Grille de la page Programme : semaines datées, groupées par bloc, une case par jour. */
-export function gridBlocks(
-  p: Programme,
-  seances: Seance[],
-): { blocks: GridBlock[]; errors: string[] } {
-  const { weeks, errors } = gridModel(p, seances);
-  const blocks: GridBlock[] = p.blocks.map((_, bi) => ({
-    label: blockLabel(p.blocks, bi),
-    rows: [],
-  }));
-  for (const w of weeks) {
-    const monday = addWeeks(p.start, w.week - 1);
-    blocks[w.block - 1]?.rows.push({
-      week: w.week,
-      range: weekRange(monday),
-      days: w.cells.map((c, i) => {
-        const key = c.items.find((it) => it.main);
-        return {
-          date: addDays(monday, i),
-          ...(key ? { key } : {}),
-          optionals: c.items.filter((it) => it !== key).map((it) => it.label),
-          changed: c.changed,
-        };
-      }),
-    });
-  }
-  return { blocks, errors };
-}
-
 /** Semaine du programme qui contient `today` (1..weeks), `null` avant le début ou après la fin. */
 export function currentWeek(p: { start: string; weeks: number }, today: string): number | null {
   if (today < p.start || today >= programmeEnd(p)) return null;
   for (let w = p.weeks; w >= 1; w--) if (today >= addWeeks(p.start, w - 1)) return w;
   return null;
-}
-
-export type WeekDay = { day: Day; date: string; key?: string; others: number; changed: boolean };
-export type WeekSummary = {
-  slug: string;
-  name: string;
-  goal?: string;
-  phase: "before" | "during" | "after";
-  /** Semaine affichée : en cours, ou la 1 avant le début ; absente après la fin. */
-  week?: number;
-  of: number;
-  start: string;
-  days: WeekDay[];
-};
-
-/** Accueil du studio : la semaine du programme actif, la clé de chaque jour (comme au téléphone). */
-export function weekSummary(
-  programmes: Programme[],
-  seances: Seance[],
-  today: string,
-): WeekSummary | null {
-  const p = pickActiveProgramme(programmes, today);
-  if (!p) return null;
-  const now = currentWeek(p, today);
-  const phase = now !== null ? "during" : today < p.start ? "before" : "after";
-  const base = {
-    slug: p.slug,
-    name: p.name,
-    ...(p.goal ? { goal: p.goal } : {}),
-    phase,
-    of: p.weeks,
-    start: p.start,
-  } as const;
-  if (phase === "after") return { ...base, days: [] };
-  const week = now ?? 1;
-  const row = gridModel(p, seances).weeks.find((w) => w.week === week);
-  const monday = addWeeks(p.start, week - 1);
-  const days = DAYS.map((day, i): WeekDay => {
-    const cell = row?.cells.find((c) => c.day === day);
-    const key = cell?.items.find((it) => it.main)?.label;
-    return {
-      day,
-      date: addDays(monday, i),
-      ...(key ? { key } : {}),
-      others: (cell?.items.length ?? 0) - (key ? 1 : 0),
-      changed: cell?.changed ?? false,
-    };
-  });
-  return { ...base, week, days };
 }
 
 export const addDays = (iso: string, n: number): string => {
@@ -437,30 +247,6 @@ export function programmeSummary(p: { start: string; weeks: number; goal?: strin
     .join(" · ");
 }
 
-/** Identité repliée : « Démo · début lundi 30 novembre · 4 semaines · objectif : régularité ». */
-export const identityLine = (p: {
-  name: string;
-  start: string;
-  weeks: number;
-  goal?: string;
-}): string =>
-  [
-    p.name,
-    `début ${longDay(p.start)}`,
-    plural(p.weeks, "semaine", "semaines"),
-    p.goal ? `objectif : ${lowerFirst(p.goal)}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-/** Règles repliées : « 1 règle · Séries : Finir avec… » (la première, en aperçu). */
-export function rulesLine(rules: ProgrammeFrontmatter["rules"]): string {
-  const first = rules[0];
-  if (!first) return "aucune règle";
-  const head = [first.title, first.items[0]].filter(Boolean).join(" : ");
-  return [plural(rules.length, "règle", "règles"), head].filter(Boolean).join(" · ");
-}
-
 /** Dates d'une semaine qui commence le lundi `monday` : « 30 nov. – 6 déc. », « 7 – 13 déc. ». */
 export const weekRange = (monday: string): string => dayRange(monday, addDays(monday, 6));
 
@@ -503,20 +289,6 @@ export const DAY_NAME: Record<Day, string> = {
   dim: "dimanche",
 };
 
-/** Bloc replié : « semaines 3 et 4 · semaine type : lundi, jeudi · 1 changement ». */
-export function blockSummary(blocks: Block[], bi: number): string {
-  const { first, last } = blockWeeks(blocks)[bi]!;
-  const b = blocks[bi]!;
-  const days = DAYS.filter((d) => (b.days[d]?.items.length ?? 0) > 0).map((d) => DAY_NAME[d]);
-  return [
-    weeksLabel(first, last),
-    `semaine type : ${days.length ? days.join(", ") : "vide"}`,
-    changesCount(b.changes.length),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 // --- Divers ----------------------------------------------------------------------------------
 
 /** Lundis proposés : 12 semaines avant ce lundi, 52 après, plus la valeur actuelle. */
@@ -553,13 +325,6 @@ export function splitProgrammeErrors(fields: Record<string, string>): ProgrammeE
     }
   }
   return out;
-}
-
-/** Création : slug valide et libre. */
-export function programmeSlugError(slug: string, taken: string[]): string | null {
-  if (!/^[a-z0-9-]+$/.test(slug)) return "Slug : a-z, 0-9 et - seulement.";
-  if (taken.includes(slug)) return `Un programme « ${slug} » existe déjà.`;
-  return null;
 }
 
 /** Programme de la semaine du jour, sinon le prochain, sinon le dernier (par `start`) ; null si aucun. */

@@ -17,7 +17,6 @@ const router = createRouter({ history: createMemoryHistory(), routes: studioRout
 
 describe("studioRoutes", () => {
   test("les exercices vivent sous /studio/exercices", () => {
-    expect(router.resolve("/studio/exercices").name).toBe("studio-exercises");
     expect(router.resolve("/studio/exercices/_nouveau").name).toBe("studio-exercise-new");
     expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");
   });
@@ -37,17 +36,6 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/moi/materiel");
   });
 
-  test("la fiche d'un exercice s'ouvre sous la liste, qui reste montée", () => {
-    const r = router.resolve("/studio/exercices/planche");
-    expect(r.matched.map((m) => m.name)).toEqual([
-      undefined,
-      "studio-exercises",
-      "studio-exercise",
-    ]);
-    expect(r.meta.layoutKey).toBe("exercices");
-    expect(router.resolve("/studio/exercices/_nouveau").meta.layoutKey).toBe("exercices");
-  });
-
   test("/studio et /studio/seances ouvrent une séance ; `?s=` la choisit", async () => {
     setActivePinia(createPinia());
     useStudioStore().state = {
@@ -65,7 +53,9 @@ describe("studioRoutes", () => {
     };
     expect(await go("/studio")).toMatch(/^\/studio\/seances\/[ab]$/);
     expect(await go("/studio/seances?s=b")).toBe("/studio/seances/b");
-    expect(await go("/studio/ancien")).toBe("/studio/ancien");
+    // Plus d'accueil ni de liste d'exercices à part.
+    expect(await go("/studio/ancien")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/exercices")).toMatch(/^\/studio\/seances\/[ab]$/);
   });
 
   test("`_nouvelle` ouvre « Partir de quoi ? » ; `?depuis=` part d'une copie", async () => {
@@ -96,8 +86,6 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/planche");
     await router.push("/studio/catalogue/_nouveau");
     expect(router.currentRoute.value.fullPath).toBe("/studio/exercices/_nouveau");
-    await router.push("/studio/catalogue");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/exercices");
   });
 
   test.each(["seance", "programme"])("ancienne relecture d'une proposition (%s)", async (kind) => {

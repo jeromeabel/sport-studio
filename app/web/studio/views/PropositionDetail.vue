@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { targetWeek } from "../../../domain/apply-point";
 import {
@@ -28,7 +27,6 @@ import { useNoteEditor } from "../useNoteEditor";
 
 const props = defineProps<{ slug: string }>();
 const store = useStudioStore();
-const router = useRouter();
 
 const note = computed(() => store.state?.propositions.find((p) => p.slug === props.slug));
 const path = computed(() => note.value?.path ?? `data/propositions/${props.slug}.md`);
@@ -54,12 +52,8 @@ const variantTitle = computed(() => {
 });
 const conseil = computed(() => (proposition.value?.kind === "conseil" ? proposition.value : null));
 const done = computed(() => proposition.value?.status === "done");
-/**
- * Proposition de programme lisible, même avec des erreurs croisées (début passé…) : elles se
- * corrigent dans l'éditeur, le lien reste donc offert tant qu'elle est ouverte.
- */
 const programmeP = computed(() =>
-  note.value?.proposition?.kind === "programme" ? note.value.proposition : null,
+  proposition.value?.kind === "programme" ? proposition.value : null,
 );
 
 const { busy, conflict, message, errors, showFailure, resetErrors } = useNoteEditor({
@@ -160,10 +154,6 @@ const warnings = computed(() =>
   seance.value && store.state ? checkSeance(seance.value.seance, store.state.studio.exercises) : [],
 );
 
-/** La relecture fine se fait dans l'éditeur de séance ; l'ouvrir n'écrit rien. */
-const openInEditor = () =>
-  router.push({ name: "studio-proposition-seance", params: { slug: props.slug } });
-
 // --- Conseil ----------------------------------------------------------------------------------
 
 const conseilProg = computed(() => (conseil.value ? conseilProgress(conseil.value) : null));
@@ -237,15 +227,6 @@ const summary = computed(() =>
       <ul class="list-disc pl-5 text-sm text-destructive">
         <li v-for="e in note.errors" :key="e">{{ e }}</li>
       </ul>
-      <template v-if="programmeP && programmeP.status === 'open'">
-        <p class="mt-2 text-sm">{{ programmePropositionLine(programmeP) }}</p>
-        <RouterLink
-          :to="{ name: 'studio-proposition-programme', params: { slug } }"
-          class="text-sm font-semibold underline underline-offset-4"
-          data-action="open-programme"
-          >Relire dans l'éditeur</RouterLink
-        >
-      </template>
     </div>
 
     <template v-else>
@@ -281,31 +262,10 @@ const summary = computed(() =>
           :journal="store.state.journal"
           :seances="store.state.studio.seances"
         />
-        <div v-if="!done" class="flex flex-wrap gap-2">
-          <Button type="button" :disabled="busy" data-action="open-editor" @click="openInEditor">
-            Ouvrir dans l'éditeur
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            :disabled="busy"
-            data-action="refuse"
-            @click="close"
-          >
-            Refuser
-          </Button>
-        </div>
       </template>
 
       <template v-else-if="programmeP">
         <p data-testid="programme-line">{{ programmePropositionLine(programmeP) }}</p>
-        <RouterLink
-          v-if="!done"
-          :to="{ name: 'studio-proposition-programme', params: { slug } }"
-          class="self-start font-semibold underline underline-offset-4"
-          data-action="open-programme"
-          >Relire dans l'éditeur</RouterLink
-        >
       </template>
 
       <template v-else-if="conseil">

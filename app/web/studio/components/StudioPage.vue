@@ -35,7 +35,10 @@ const toAside = computed(() => inDesk && asideReady?.value === true);
         <template v-for="(c, i) in crumbs" :key="i">
           <span v-if="i > 0" aria-hidden="true" class="text-muted-foreground">›</span>
           <template v-if="c.to">
-            <RouterLink :to="c.to" class="font-semibold underline underline-offset-4">
+            <RouterLink
+              :to="c.to"
+              class="-my-2 inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
+            >
               {{ c.label }}
             </RouterLink>
             <span v-if="c.note" class="text-muted-foreground">{{ c.note }}</span>

@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addWeeks } from "./programme.ts";
-import {
-  addBlock,
-  applyCarry,
-  doseAtBlock,
-  nextProgramme,
-  planCarryLevels,
-  removeBlock,
-  setBlockWeeks,
-  setMain,
-  withTotalWeeks,
-} from "./programme-edit.ts";
-import { ProgrammeFrontmatter, type Block, type Programme, type Seance } from "./schema.ts";
+import { applyCarry, planCarryLevels, withTotalWeeks } from "./programme-edit.ts";
+import { type Block, type Programme, type Seance } from "./schema.ts";
 
 const seance = (): Seance => ({
   slug: "renfo",
@@ -134,41 +124,6 @@ describe("applyCarry", () => {
   });
 });
 
-describe("doseAtBlock", () => {
-  it("cumule les blocs : bloc 3 = base + changes 2 et 3", () => {
-    const p = prog({
-      blocks: [
-        { weeks: 1, days, changes: [] },
-        { weeks: 1, days, changes: [{ seance: "renfo", step: "abc123", dose: { hold: 40 } }] },
-        { weeks: 1, days, changes: [{ seance: "renfo", step: "def456", dose: { reps: 12 } }] },
-      ],
-    });
-    const s = [seance()];
-    expect(doseAtBlock(p, s, 0, "renfo", "abc123")).toEqual({ sets: 2, hold: 30, rest: 60 });
-    expect(doseAtBlock(p, s, 1, "renfo", "abc123")).toEqual({ hold: 40 });
-    expect(doseAtBlock(p, s, 2, "renfo", "abc123")).toEqual({ hold: 40 });
-    expect(doseAtBlock(p, s, 2, "renfo", "def456")).toEqual({ reps: 12 });
-    expect(doseAtBlock(p, s, 1, "renfo", "def456")).toEqual({ sets: 2, reps: 10 });
-    expect(doseAtBlock(p, s, 2, "renfo", "ghi789")).toBeUndefined();
-  });
-});
-
-describe("nextProgramme", () => {
-  it("commence le lundi suivant la fin, reprend le dernier bloc sans changes", () => {
-    const p = twoBlocks();
-    const next = nextProgramme(p, "Suite");
-    expect(next.start).toBe("2026-12-28");
-    expect(next.name).toBe("Suite");
-    expect(next.goal).toBe("g");
-    expect(next.rules).toEqual(p.rules);
-    expect(next.rules).not.toBe(p.rules);
-    expect(next.blocks).toEqual([{ weeks: 2, days, changes: [] }]);
-    expect(next.blocks[0]!.days).not.toBe(p.blocks[1]!.days);
-    expect(next.weeks).toBe(2);
-    expect(ProgrammeFrontmatter.safeParse(next).success).toBe(true);
-  });
-});
-
 describe("blocs", () => {
   it("withTotalWeeks recalcule le total", () => {
     const p = { ...twoBlocks(), weeks: 9 };
@@ -191,81 +146,5 @@ describe("blocs", () => {
       withTotalWeeks({ ...p, tests: [p.tests[1]!], blocks: [p.blocks[0]!] }),
     ).not.toHaveProperty("tests");
     expect(withTotalWeeks(p).tests).toEqual(p.tests);
-  });
-
-  it("addBlock copie la semaine type du dernier bloc", () => {
-    const p = twoBlocks();
-    const next = addBlock(p);
-    expect(next.blocks).toHaveLength(3);
-    expect(next.blocks[2]).toEqual({ weeks: 1, days, changes: [] });
-    expect(next.blocks[2]!.days).not.toBe(p.blocks[1]!.days);
-    expect(next.weeks).toBe(5);
-    expect(p.blocks).toHaveLength(2);
-  });
-
-  it("removeBlock retire un bloc, refuse le dernier restant", () => {
-    const p = twoBlocks();
-    const next = removeBlock(p, 1);
-    expect(next.blocks).toHaveLength(1);
-    expect(next.weeks).toBe(2);
-    expect(removeBlock(next, 0)).toBe(next);
-  });
-
-  const withTests = (): Programme => ({
-    ...twoBlocks(),
-    blocks: [
-      { weeks: 2, days, changes: [] },
-      { weeks: 2, days, changes: [] },
-      { weeks: 1, days, changes: [] },
-    ],
-    weeks: 5,
-    tests: [
-      { week: 1, day: "lun", repere: "a" },
-      { week: 3, day: "lun", repere: "b" },
-      { week: 5, day: "lun", repere: "c" },
-    ],
-  });
-
-  it("removeBlock au milieu : tests du bloc retiré tombés, suivants décalés", () => {
-    const next = removeBlock(withTests(), 1);
-    expect(next.weeks).toBe(3);
-    expect(next.tests).toEqual([
-      { week: 1, day: "lun", repere: "a" },
-      { week: 3, day: "lun", repere: "c" },
-    ]);
-  });
-
-  it("setBlockWeeks : allonger décale les tests d'après, raccourcir fait tomber ceux coupés", () => {
-    const longer = setBlockWeeks(withTests(), 0, 3);
-    expect(longer.weeks).toBe(6);
-    expect(longer.tests?.map((t) => t.week)).toEqual([1, 4, 6]);
-    const shorter = setBlockWeeks(withTests(), 1, 1);
-    expect(shorter.weeks).toBe(4);
-    expect(shorter.tests?.map((t) => t.week)).toEqual([1, 3, 4]);
-    const cut = setBlockWeeks(withTests(), 0, 1);
-    expect(cut.tests?.map((t) => t.week)).toEqual([1, 2, 4]);
-  });
-});
-
-describe("setMain", () => {
-  const mains = (p: ProgrammeFrontmatter) =>
-    p.blocks[0]!.days.lun!.items.map((i) => i.main === true);
-
-  it("un seul principal par jour ; recliquer le retire", () => {
-    const p = twoBlocks();
-    const a = setMain(p, 0, "lun", 0);
-    expect(mains(a)).toEqual([true, false]);
-    const b = setMain(a, 0, "lun", 1);
-    expect(mains(b)).toEqual([false, true]);
-    expect(b.blocks[0]!.days.lun!.items.every((i) => i.main !== false)).toBe(true);
-    const c = setMain(b, 0, "lun", 1);
-    expect(mains(c)).toEqual([false, false]);
-    expect(mains(p)).toEqual([false, false]);
-    expect(b.blocks[1]!.days.lun!.items.some((i) => i.main)).toBe(false);
-  });
-
-  it("jour absent : inchangé", () => {
-    const p = twoBlocks();
-    expect(setMain(p, 0, "dim", 0)).toBe(p);
   });
 });

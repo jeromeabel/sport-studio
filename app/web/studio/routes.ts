@@ -18,7 +18,6 @@ const NEW_EXERCISE = "_nouveau";
 
 /**
  * Fiche d'un exercice ouverte depuis une étape : `from` mène le fil et « Revenir à la séance ».
- * `?depuis=<slug>` : séance en création par copie, le retour la retrouve (et son brouillon).
  */
 const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNormalized) => {
   const slug = String(route.params.slug);
@@ -30,7 +29,6 @@ const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNor
       slug,
       title: q("titre") ?? slug,
       phase: q("phase") ?? "",
-      ...(q("depuis") ? { depuis: q("depuis") } : {}),
     },
   };
 };
@@ -243,49 +241,30 @@ export const studioRoutes: RouteRecordRaw[] = [
         components: { default: () => import("./views/ExerciseEditor.vue"), ...ideesSides },
         props: { default: detourProps("proposition") },
       },
-    ],
-  },
-  {
-    // Écrans d'avant le lot 22, remplacés étape par étape.
-    path: "/studio",
-    component: () => import("./StudioLayout.vue"),
-    children: [
-      { path: "ancien", name: "studio-old", component: () => import("./views/StudioHome.vue") },
       {
-        // Liste à gauche, fiche ouverte à droite (enfant). La liste reste montée d'une fiche à
-        // l'autre (`layoutKey`) : recherche et filtres tiennent.
+        // Plus de rubrique Exercices : la colonne de droite des séances est la liste.
         path: "exercices",
         name: "studio-exercises",
-        component: () => import("./views/ExerciseList.vue"),
-        meta: { layoutKey: "exercices" },
-        children: [
-          {
-            // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
-            path: "_nouveau",
-            name: "studio-exercise-new",
-            component: () => import("./views/ExerciseEditor.vue"),
-            props: { slug: null },
-          },
-          {
-            path: ":slug",
-            name: "studio-exercise",
-            component: () => import("./views/ExerciseEditor.vue"),
-            props: (route) => ({ slug: String(route.params.slug) }),
-          },
-        ],
+        redirect: () => ({ name: "studio-seances", query: {} }),
       },
       {
-        // Anciens liens et favoris (« Catalogue » avant le lot 11g) : même suite sous `exercices`.
+        // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
+        path: "exercices/_nouveau",
+        name: "studio-exercise-new",
+        components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
+        props: { default: { slug: null } },
+      },
+      {
+        path: "exercices/:slug",
+        name: "studio-exercise",
+        components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
+        props: { default: (route) => ({ slug: String(route.params.slug) }) },
+      },
+      // Adresses d'avant le lot 22.
+      { path: "ancien", redirect: "/studio" },
+      {
         path: "catalogue/:rest(.*)*",
-        redirect: (to) => {
-          const rest = to.params.rest;
-          const tail = Array.isArray(rest) ? rest.join("/") : (rest ?? "");
-          return {
-            path: tail ? `/studio/exercices/${tail}` : "/studio/exercices",
-            query: to.query,
-            hash: to.hash,
-          };
-        },
+        redirect: (to) => ({ path: to.path.replace("/studio/catalogue", "/studio/exercices") }),
       },
     ],
   },

@@ -3,7 +3,6 @@ import type { Dose, Programme, Seance, Step } from "../../domain/schema";
 import { DAYS, type Day } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 import type { PropositionNote } from "../../domain/proposition";
-import { variantsOf } from "./seance";
 
 const DAY_NAME: Record<Day, string> = {
   lun: "lundi",
@@ -145,40 +144,5 @@ export function exerciseUsage(studio: Studio, slug: string): ExerciseUse {
     seances,
     programme: placements(studio, new Set(seances.map((s) => s.slug))),
     conseils: conseilsOf(studio, "exercice", slug),
-  };
-}
-
-export type SeanceUse = {
-  programme: { slug: string; name: string; text: string }[];
-  changes: { programme: string; block: number; weeks: string; text: string }[];
-  conseils: { slug: string; text: string; source: string }[];
-  variants: string[];
-};
-
-export function seanceUsage(studio: Studio, slug: string): SeanceUse {
-  const seance = studio.seances.find((s) => s.slug === slug);
-  const changes: SeanceUse["changes"] = [];
-  for (const p of studio.programmes) {
-    const spans = blockWeeks(p);
-    p.blocks.forEach((b, bi) => {
-      for (const c of b.changes) {
-        if (c.seance !== slug) continue;
-        const label =
-          (seance && stepsOf(seance).find(({ step }) => step.id === c.step)?.step.label) ?? c.step;
-        const weeks = weeksText(spans[bi]!);
-        changes.push({
-          programme: p.slug,
-          block: bi + 1,
-          weeks,
-          text: `Bloc ${bi + 1} (${weeks}) : ${label} ${doseLine(c.dose)}`,
-        });
-      }
-    });
-  }
-  return {
-    programme: placements(studio, new Set([slug])),
-    changes,
-    conseils: conseilsOf(studio, "seance", slug),
-    variants: variantsOf(studio, slug),
   };
 }

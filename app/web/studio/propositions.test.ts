@@ -3,7 +3,7 @@ import type { PointItem, PropositionNote } from "../../domain/proposition";
 import type { Seance } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 import type { JournalRef } from "../../node/propositions";
-import { itemView, openCount, refText, sortPropositions } from "./propositions";
+import { itemView, refText, sortPropositions } from "./propositions";
 
 const note = (slug: string, status: "open" | "done" | null): PropositionNote => ({
   path: `data/propositions/${slug}.md`,
@@ -54,10 +54,6 @@ describe("propositions", () => {
     ]);
   });
 
-  test("openCount ignore les traitées et les notes en erreur", () => {
-    expect(openCount([note("a", "open"), note("b", "done"), note("c", null)])).toBe(1);
-  });
-
   test("refText : séance, activité, inconnu", () => {
     expect(refText("j1", journal, [seance])).toBe("02/12 · Renfo de base");
     expect(refText("j2", journal, [seance])).toBe("03/12 · Marche 30 min");
@@ -87,11 +83,4 @@ describe("propositions", () => {
     expect(up.stepLabel).toBe("Planche");
     expect(up.to).toBe("3 × 10 rép.");
   });
-});
-
-test("openCount compte une note ouverte à erreur d'item, pas à erreur de note", () => {
-  const itemOnly = { ...note("a", "open"), errors: ["item i1 : étape introuvable"] };
-  const blocked = { ...note("b", "open"), errors: ["programme « x » introuvable"] };
-  blocked.blocking = blocked.errors;
-  expect(openCount([itemOnly, blocked])).toBe(1);
 });

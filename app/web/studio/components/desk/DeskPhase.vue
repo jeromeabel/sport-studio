@@ -88,7 +88,7 @@ function drop(e: DragEvent): void {
         <input
           :value="phase.title"
           aria-label="Titre de la phase"
-          class="h-7 w-full min-w-0 truncate rounded bg-transparent text-lg font-bold outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
+          class="-my-1 h-9 w-full min-w-0 truncate rounded bg-transparent text-lg font-bold outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="phase-title"
           @input="setTitle(($event.target as HTMLInputElement).value)"
           @change="

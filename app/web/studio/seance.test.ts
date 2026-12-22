@@ -2,13 +2,9 @@ import { describe, expect, test } from "vitest";
 import type { Programme, Seance } from "../../domain/schema";
 import type { Studio } from "../../domain/studio";
 import {
-  libraryGroups,
-  seanceSummary,
   programmesUsing,
   sameSeanceForm,
-  seanceChanges,
   seancePayload,
-  seanceSlugError,
   splitFieldErrors,
   variantBases,
   variantsOf,
@@ -195,139 +191,6 @@ describe("programmesUsing", () => {
   });
 });
 
-describe("seanceSlugError", () => {
-  test("format, puis slug déjà pris", () => {
-    expect(seanceSlugError("Renfo", [])).toMatch(/a-z/);
-    expect(seanceSlugError("", [])).toMatch(/a-z/);
-    expect(seanceSlugError("renfo", ["renfo"])).toMatch(/existe déjà/);
-    expect(seanceSlugError("renfo", [])).toBeNull();
-  });
-});
-
-describe("libraryGroups", () => {
-  const seance = (slug: string, over: Partial<Seance> = {}): Seance =>
-    ({
-      slug,
-      title: slug.toUpperCase(),
-      notes: "",
-      phases: [{ title: "Corps", steps: [{ id: "a", label: "A" }] }],
-      ...over,
-    }) as Seance;
-  const programme = (seances: string[]): Programme =>
-    ({
-      slug: "prog",
-      name: "Prog",
-      start: "2026-01-05",
-      weeks: 1,
-      goal: "",
-      rules: [],
-      blocks: [
-        {
-          weeks: 1,
-          days: { lun: { items: seances.map((s) => ({ seance: s, main: true })) } },
-          changes: [],
-        },
-      ],
-    }) as unknown as Programme;
-  const studio = (seances: Seance[], placed: string[] = []): Studio => ({
-    exercises: [],
-    conseils: [],
-    programmes: placed.length ? [programme(placed)] : [],
-    seances,
-  });
-
-  test("version courte rangée sous sa base, pas à sa place propre", () => {
-    const two = [
-      {
-        title: "Corps",
-        steps: [
-          { id: "a", label: "A" },
-          { id: "b", label: "B" },
-        ],
-      },
-    ] as Seance["phases"];
-    const groups = libraryGroups(
-      studio(
-        [
-          seance("base", { type: "renfo", title: "Base" }),
-          seance("court", { variantOf: "base", title: "Court", phases: two }),
-        ],
-        ["base", "court"],
-      ),
-    );
-    expect(groups).toEqual([
-      {
-        title: "Dans le programme",
-        items: [
-          {
-            slug: "base",
-            title: "Base",
-            sub: "Renfo · 1 exercice",
-            variants: [{ slug: "court", title: "Court", sub: "Version courte · 2 exercices" }],
-          },
-        ],
-      },
-    ]);
-  });
-
-  test("accès rapide avant le programme ; les autres ; groupes vides absents", () => {
-    const groups = libraryGroups(
-      studio(
-        [
-          seance("bureau", { quick: true, type: "bureau", title: "Bureau" }),
-          seance("libre", { title: "Libre" }),
-        ],
-        ["bureau"],
-      ),
-    );
-    expect(groups.map((g) => g.title)).toEqual(["Accès rapide", "Autres"]);
-    expect(groups[0]!.items[0]).toMatchObject({ slug: "bureau", sub: "Pause · 1 exercice" });
-    expect(groups[1]!.items[0]).toMatchObject({ slug: "libre", sub: "1 exercice" });
-  });
-
-  test("version courte dont la base manque : à sa place", () => {
-    const groups = libraryGroups(studio([seance("court", { variantOf: "absente" })]));
-    expect(groups).toEqual([
-      { title: "Autres", items: [expect.objectContaining({ slug: "court", variants: [] })] },
-    ]);
-  });
-
-  test("chaîne de versions courtes ou cycle : aucune séance ne disparaît", () => {
-    const slugsOf = (g: ReturnType<typeof libraryGroups>) =>
-      g.flatMap((x) => x.items.flatMap((i) => [i.slug, ...i.variants.map((v) => v.slug)])).sort();
-    const chain = libraryGroups(
-      studio([seance("a"), seance("b", { variantOf: "a" }), seance("c", { variantOf: "b" })]),
-    );
-    expect(slugsOf(chain)).toEqual(["a", "b", "c"]);
-    const cycle = libraryGroups(
-      studio([seance("x", { variantOf: "y" }), seance("y", { variantOf: "x" })]),
-    );
-    expect(slugsOf(cycle)).toEqual(["x", "y"]);
-  });
-});
-
-describe("seanceSummary", () => {
-  test("type · phases · exercices", () => {
-    const s = {
-      type: "renfo",
-      phases: [
-        { title: "A", steps: [{ id: "a", label: "A" }] },
-        {
-          title: "B",
-          steps: [
-            { id: "b", label: "B" },
-            { id: "c", label: "C" },
-          ],
-        },
-      ],
-    } as Seance;
-    expect(seanceSummary(s)).toBe("Renfo · 2 phases · 3 exercices");
-    expect(seanceSummary({ ...s, type: undefined, phases: [s.phases[0]!] })).toBe(
-      "1 phase · 1 exercice",
-    );
-  });
-});
-
 describe("variantBases / variantsOf", () => {
   const seance = (slug: string, title: string, variantOf?: string): Seance =>
     ({ slug, title, notes: "", phases: [], ...(variantOf ? { variantOf } : {}) }) as Seance;
@@ -359,43 +222,6 @@ describe("variantBases / variantsOf", () => {
   test("versions courtes d'une séance", () => {
     expect(variantsOf(studio, "a")).toEqual(["a-court", "a-mini"]);
     expect(variantsOf(studio, "zen")).toEqual([]);
-  });
-});
-
-describe("seanceChanges", () => {
-  test("un changement de daily est listé", () => {
-    expect(seanceChanges(form(), { ...form(), daily: true }, studio)).toEqual([
-      "Petits plus : non → oui",
-    ]);
-  });
-
-  const withMarche = (duration: number): SeanceForm => ({
-    ...form(),
-    phases: [
-      {
-        title: "Échauffement",
-        steps: [{ id: "m", label: "Marche sur place", dose: { duration } }],
-      },
-    ],
-  });
-  const studio = { exercises: [], seances: [], programmes: [], conseils: [] } as Studio;
-  test("durée 1 → 2 min", () => {
-    expect(seanceChanges(withMarche(60), withMarche(120), studio)).toEqual([
-      "Marche sur place : durée 1 → 2 min",
-    ]);
-  });
-  test("formulaires égaux → aucune ligne", () => {
-    expect(seanceChanges(form(), form(), studio)).toEqual([]);
-  });
-  test("nom et étape ajoutée", () => {
-    const after = { ...withMarche(60), title: "Autre" };
-    expect(
-      seanceChanges(
-        { ...withMarche(60), phases: [{ title: "Échauffement", steps: [] }] },
-        after,
-        studio,
-      ),
-    ).toEqual(["Nom : Renfo → Autre", "Étape ajoutée : Marche sur place"]);
   });
 });
 

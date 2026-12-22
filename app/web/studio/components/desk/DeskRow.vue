@@ -153,14 +153,20 @@ const action =
       </p>
       <p
         v-if="note"
-        class="truncate text-[13px] leading-[18px]"
-        :class="note.alert ? 'text-state-caution' : 'text-muted-foreground'"
+        class="text-[13px] leading-[18px]"
+        :class="[
+          note.alert ? 'text-state-caution' : 'text-muted-foreground',
+          !note.to && 'truncate',
+        ]"
         :title="note.text"
         data-testid="row-note"
       >
-        <RouterLink v-if="note.to" :to="note.to" class="underline underline-offset-2">{{
-          note.text
-        }}</RouterLink>
+        <RouterLink
+          v-if="note.to"
+          :to="note.to"
+          class="relative flex w-fit max-w-full underline underline-offset-2 before:absolute before:inset-x-0 before:-top-[18px] before:bottom-0 before:content-['']"
+          ><span class="truncate">{{ note.text }}</span></RouterLink
+        >
         <template v-else>{{ note.text }}</template>
       </p>
       <p class="mt-0.5 flex h-5 min-w-0 items-center gap-3 whitespace-nowrap">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, watch } from "vue";
-import { RouterLink } from "vue-router";
-import { ArrowLeftRight, Plus, X } from "@lucide/vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { ArrowLeftRight, PencilLine, Plus, X } from "@lucide/vue";
 import { CHIPS, filterExercises, fold, type ChipId } from "../../../../domain/exercise-filter";
 import { itemLabel, missingItems } from "../../../../domain/materiel";
 import { replacementOrder } from "../../../../domain/replace-step";
@@ -11,9 +11,18 @@ import { exerciseRoute } from "../../ideas";
 import { exerciseImage, stepExercise } from "../../nav";
 import { useStudioStore } from "../../store";
 import { newExercises } from "../../usage";
+import InvalidNote from "../InvalidNote.vue";
 import ExerciseSheet from "./ExerciseSheet.vue";
 
-/** Colonne de droite : le catalogue en tuiles, pour ajouter ou remplacer. */
+/**
+ * Colonne de droite : le catalogue en tuiles, pour ajouter ou remplacer. À côté d'un exercice
+ * ouvert seul (`/studio/exercices/…`), une tuile ouvre sa fiche au centre.
+ */
+const route = useRoute();
+const router = useRouter();
+const browsing = computed(
+  () => route.name === "studio-exercise" || route.name === "studio-exercise-new",
+);
 const store = useStudioStore();
 const desk = useDesk();
 
@@ -40,7 +49,10 @@ watch(
 const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
 const known = computed(() => store.state?.materiel.state === "ok");
 const target = computed(
-  () => desk.form?.phases.flatMap((p) => p.steps).find((s) => s.id === desk.replacing) ?? null,
+  () =>
+    (!browsing.value &&
+      desk.form?.phases.flatMap((p) => p.steps).find((s) => s.id === desk.replacing)) ||
+    null,
 );
 const all = computed<Exercise[]>(() => {
   if (!studio.value) return [];
@@ -67,7 +79,10 @@ const fresh = computed(
         : [],
     ),
 );
-const testsOn = computed(() => chip.value === "tests" && !query.value.trim());
+const testsOn = computed(() => chip.value === "tests" && !query.value.trim() && !browsing.value);
+const invalid = computed(() =>
+  (store.state?.invalid ?? []).filter((n) => /^(data\/)?catalogue\//.test(n.path)),
+);
 
 type Tile = {
   key: string;
@@ -104,6 +119,10 @@ const tiles = computed<Tile[]>(() => {
 const hidden = computed(() => (testsOn.value ? 0 : found.value.hidden));
 
 function choose(t: Tile): void {
+  if (browsing.value) {
+    if (t.exercise) void router.push({ name: "studio-exercise", params: { slug: t.key } });
+    return;
+  }
   if (t.exercise) {
     if (desk.replacing) desk.replaceWith(t.exercise);
     else desk.addExercise(t.exercise);
@@ -125,12 +144,18 @@ const searching = computed(() => fold(query.value) !== "");
 
 <template>
   <div class="flex h-full min-h-0 flex-col" data-testid="shelf">
-    <ExerciseSheet v-if="desk.sheet && store.state" :slug="desk.sheet" />
-    <div v-show="!desk.sheet" class="flex min-h-0 flex-1 flex-col">
+    <ExerciseSheet v-if="desk.sheet && !browsing && store.state" :slug="desk.sheet" />
+    <div v-show="!desk.sheet || browsing" class="flex min-h-0 flex-1 flex-col">
       <div class="shrink-0 px-3.5 pb-2">
         <div class="flex h-12 items-center gap-2 pr-9">
           <h2 class="min-w-0 flex-1 truncate text-base font-bold" data-testid="shelf-title">
-            {{ target ? `Remplacer ${target.label} par…` : "Ajouter un exercice" }}
+            {{
+              browsing
+                ? "Exercices"
+                : target
+                  ? `Remplacer ${target.label} par…`
+                  : "Ajouter un exercice"
+            }}
           </h2>
           <button
             type="button"
@@ -161,7 +186,7 @@ const searching = computed(() => fold(query.value) !== "");
             :key="c.id"
             type="button"
             :aria-pressed="chip === c.id && !searching"
-            :class="target && c.id === 'tests' && 'invisible'"
+            :class="(target || browsing) && c.id === 'tests' && 'invisible'"
             :data-chip="c.id"
             class="h-9 rounded-full border border-border px-2.5 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
             @click="
@@ -199,7 +224,7 @@ const searching = computed(() => fold(query.value) !== "");
           <li
             v-for="t in tiles"
             :key="t.key"
-            draggable="true"
+            :draggable="!browsing"
             class="relative overflow-hidden rounded-[14px] border border-border bg-surface has-[[data-add]:hover]:border-border-strong"
             :data-tile="t.key"
             @dragstart="lift(t, $event)"
@@ -208,7 +233,8 @@ const searching = computed(() => fold(query.value) !== "");
             <button
               type="button"
               class="flex w-full flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-              :aria-label="`${desk.replacing ? 'Prendre' : 'Ajouter'} : ${t.name}`"
+              :aria-label="`${browsing ? 'Ouvrir' : desk.replacing ? 'Prendre' : 'Ajouter'} : ${t.name}`"
+              :aria-current="browsing && route.params.slug === t.key ? 'page' : undefined"
               data-add
               @click="choose(t)"
             >
@@ -239,11 +265,14 @@ const searching = computed(() => fold(query.value) !== "");
                 class="absolute top-[58px] right-1 grid size-7 place-items-center rounded-full bg-foreground text-background"
                 aria-hidden="true"
               >
-                <component :is="desk.replacing ? ArrowLeftRight : Plus" class="size-4" />
+                <component
+                  :is="browsing ? PencilLine : desk.replacing ? ArrowLeftRight : Plus"
+                  class="size-4"
+                />
               </span>
             </button>
             <button
-              v-if="t.exercise"
+              v-if="t.exercise && !browsing"
               type="button"
               class="absolute top-0 left-0 grid size-9 place-items-center"
               :aria-label="`Fiche : ${t.name}`"
@@ -257,12 +286,13 @@ const searching = computed(() => fold(query.value) !== "");
               >
             </button>
           </li>
-          <li v-if="!testsOn && !desk.replacing && desk.slug">
+          <li v-if="!testsOn && !target && (browsing || desk.slug)">
             <RouterLink
-              :to="{
-                ...exerciseRoute(desk.slug, '_nouveau'),
-                query: { titre: desk.form?.title },
-              }"
+              :to="
+                browsing || !desk.slug
+                  ? { name: 'studio-exercise-new' }
+                  : { ...exerciseRoute(desk.slug, '_nouveau'), query: { titre: desk.form?.title } }
+              "
               class="hover-tint flex h-[162px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border-strong p-2 text-center text-[13px] font-semibold"
               data-testid="new-exercise"
               ><Plus class="size-5" aria-hidden="true" /> Nouvel exercice</RouterLink
@@ -276,6 +306,10 @@ const searching = computed(() => fold(query.value) !== "");
           {{ hidden }} exercice{{ hidden > 1 ? "s" : "" }} caché{{ hidden > 1 ? "s" : "" }} : le
           matériel manque.
         </p>
+        <template v-if="invalid.length && store.state">
+          <h3 class="pt-4 pb-2 font-semibold">Notes illisibles</h3>
+          <InvalidNote v-for="n in invalid" :key="n.path" :note="n" :root="store.state.root" />
+        </template>
       </div>
     </div>
   </div>

@@ -327,15 +327,12 @@ describe("PropositionDetail", () => {
     expect(w.find("[data-action=close]").exists()).toBe(false);
   });
 
-  test("séance : aperçu avec sources, « Ouvrir dans l'éditeur » sans rien écrire", async () => {
-    const { w, router } = await mountDetail([seanceNote()]);
+  test("séance : aperçu avec sources, en lecture (elle se relit dans « Idées du coach »)", async () => {
+    const { w } = await mountDetail([seanceNote()]);
     expect(w.text()).toContain("Source globale");
     expect(w.find("[data-testid=step-source]").text()).toBe("Source de l'étape");
-    await w.find("[data-action=open-editor]").trigger("click");
-    await flushPromises();
-    expect(api.seanceFromProposition).not.toHaveBeenCalled();
-    expect(router.currentRoute.value.name).toBe("studio-proposition-seance");
-    expect(router.currentRoute.value.params.slug).toBe("2026-11-10-mobilite");
+    expect(w.find("[data-action=open-editor]").exists()).toBe(false);
+    expect(w.find("[data-action=refuse]").exists()).toBe(false);
   });
 
   test("séance : variante légère → base nommée", async () => {
@@ -348,16 +345,6 @@ describe("PropositionDetail", () => {
     expect(w.find("[data-testid=variant-of]").text()).toBe("Variante légère de Renfo démo");
     const { w: plain } = await mountDetail([seanceNote()]);
     expect(plain.find("[data-testid=variant-of]").exists()).toBe(false);
-  });
-
-  test("séance : Refuser appelle close", async () => {
-    vi.mocked(api.closeProposition).mockResolvedValue({
-      ok: true,
-      data: stateWith([seanceNote()]),
-    });
-    const { w } = await mountDetail([seanceNote()]);
-    await w.find("[data-action=refuse]").trigger("click");
-    expect(api.closeProposition).toHaveBeenCalledWith("2026-11-10-mobilite", { base: "v1" });
   });
 
   describe("conseil", () => {
@@ -489,19 +476,15 @@ describe("PropositionDetail : programme", () => {
     } as PropositionNote["proposition"],
   });
 
-  test("résumé et lien « Relire dans l'éditeur »", async () => {
+  test("résumé, en lecture", async () => {
     const { w } = await mountDetail([programmeNote()]);
     expect(w.text()).toContain("Programme proposé · 10 novembre · 3 semaines");
-    const link = w.findAll("a").find((a) => a.text() === "Relire dans l'éditeur")!;
-    expect(link.attributes("href")).toBe("/studio/propositions/2026-11-10-hiver/programme");
   });
 
-  test("erreurs croisées : listées, le lien reste (l'éditeur permet de corriger)", async () => {
+  test("erreurs croisées : listées", async () => {
     const { w } = await mountDetail([
       programmeNote([`${PROG} : début passé (2026-11-02) : choisir un lundi à venir`]),
     ]);
     expect(w.text()).toContain("début passé (2026-11-02) : choisir un lundi à venir");
-    const link = w.findAll("a").find((a) => a.text() === "Relire dans l'éditeur")!;
-    expect(link.attributes("href")).toBe("/studio/propositions/2026-11-10-hiver/programme");
   });
 });

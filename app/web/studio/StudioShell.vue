@@ -19,6 +19,7 @@ import StudioColumns from "./components/StudioColumns.vue";
 import { useDesk } from "./desk";
 import { useIdeas } from "./idea-actions";
 import { ideaKey } from "./ideas";
+import { loadInApp } from "./load-in-app";
 import { useProgrammeDrafts } from "./programme-drafts";
 import { phoneHref, type PhoneTarget } from "./phone";
 import { useSeanceDrafts } from "./seance-drafts";
@@ -49,8 +50,14 @@ const under = (to: string) => route.path === to || route.path.startsWith(`${to}/
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
 const inIdees = computed(() => under("/studio/propositions"));
+/** Un exercice ouvert seul : la liste est à droite, dans la rubrique Séances. */
+const inExercices = computed(() => under("/studio/exercices"));
 const isActive = (to: string) =>
-  to === "/studio/moi" ? inMoi.value : to === "/studio/programme" ? inProgramme.value : under(to);
+  to === "/studio/moi"
+    ? inMoi.value
+    : to === "/studio/programme"
+      ? inProgramme.value
+      : under(to) || inExercices.value;
 const labels = computed(() =>
   inMoi.value
     ? { left: "Moi", right: "À quoi ça sert" }
@@ -58,7 +65,7 @@ const labels = computed(() =>
       ? { left: "Programmes", right: "Séances et activités" }
       : inIdees.value
         ? { left: "Idées", right: "Pourquoi" }
-        : { left: "Séances", right: "Ajouter un exercice" },
+        : { left: "Séances", right: inExercices.value ? "Exercices" : "Ajouter un exercice" },
 );
 
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
@@ -90,8 +97,23 @@ async function loadImportedAt(): Promise<void> {
     importedAt.value = null;
   }
 }
-provide("studioRefreshImportedAt", loadImportedAt);
 useEventListener(window, "focus", () => void loadImportedAt());
+const loading = ref(false);
+/** « Charger dans l'appli » : l'aperçu de cet ordinateur, sans passer par le téléphone. */
+async function loadHere(): Promise<void> {
+  if (loading.value) return;
+  loading.value = true;
+  store.error = null;
+  drafts.notify("Chargement dans l'appli…");
+  const res = await loadInApp();
+  loading.value = false;
+  if (res.ok) drafts.notify(res.text);
+  else {
+    drafts.toast = null;
+    store.error = `Rien n'a été chargé : ${res.lines.join(" ; ")}`;
+  }
+  await loadImportedAt();
+}
 const bundleLabel = computed(() =>
   importedAt.value
     ? `Montre le bundle chargé le ${ddmmyyyy(importedAt.value)}`
@@ -102,7 +124,8 @@ const bundleLabel = computed(() =>
 const centreKey = computed(() =>
   route.name === "studio-seance-exercise" ||
   route.name === "studio-proposition-exercise" ||
-  inMoi.value
+  inMoi.value ||
+  inExercices.value
     ? route.fullPath
     : inProgramme.value
       ? "programme"
@@ -202,13 +225,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
                   <span class="text-sm text-muted-foreground">{{ bundleLabel }}</span>
                 </a>
               </DropdownMenuItem>
-              <DropdownMenuItem as-child>
-                <RouterLink
-                  to="/studio/ancien"
-                  class="hover-tint flex min-h-11 items-center rounded-xl px-4 font-semibold"
-                  >Ancien studio</RouterLink
-                >
-              </DropdownMenuItem>
+              <DropdownMenuItem
+                class="hover-tint flex min-h-11 cursor-pointer items-center rounded-xl px-4 font-semibold"
+                data-testid="load-here"
+                @select="loadHere"
+                >Charger dans l'appli de cet ordinateur</DropdownMenuItem
+              >
             </DropdownMenuContent>
           </DropdownMenuPortal>
         </DropdownMenuRoot>

@@ -1,19 +1,16 @@
 import { roundsText } from "../../domain/rounds";
-import { DAILY_LABEL } from "../../domain/day-extras";
 import { deepEqualDose } from "../../domain/dose-view";
 import {
   DAYS,
   type Day,
   type Dose,
   type Range,
-  type Seance,
   type SeanceFrontmatter,
   type SeanceType,
   type Step,
 } from "../../domain/schema";
 import { sameRefs, type Ref } from "../../domain/refs";
 import type { Studio } from "../../domain/studio";
-import { SEANCE_TYPE_LABEL } from "../lib/seance-icons";
 
 /** Même règle que `notePath("seance", …)` côté serveur (app/node/studio-state.ts). */
 export const seancePath = (slug: string): string => `data/seances/${slug}.md`;
@@ -34,9 +31,6 @@ export type SeanceForm = {
   phases: (SeanceFrontmatter["phases"][number] & { uid?: string })[];
   body: string;
 };
-
-/** Étape du formulaire (même forme que l'étape de la note). */
-export type StepForm = SeanceForm["phases"][number]["steps"][number];
 
 const sortDays = (days: Day[]): Day[] => DAYS.filter((d) => days.includes(d));
 
@@ -195,73 +189,8 @@ export function variantsOf(studio: Studio, slug: string): string[] {
   return studio.seances.filter((s) => s.variantOf === slug).map((s) => s.slug);
 }
 
-export type LibraryItem = { slug: string; title: string; sub: string };
-export type LibraryGroup = {
-  title: "Dans le programme" | "Accès rapide" | "Autres";
-  items: (LibraryItem & { variants: LibraryItem[] })[];
-};
-
-const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? "s" : ""}`;
-
-/** « Renfo · 3 phases · 5 exercices » (sans type : « 3 phases · 5 exercices »). */
-export const seanceSummary = (s: Pick<Seance, "type" | "phases">): string =>
-  [
-    s.type ? SEANCE_TYPE_LABEL[s.type] : null,
-    plural(s.phases.length, "phase"),
-    plural(stepCount(s), "exercice"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-/**
- * Bibliothèque : « Dans le programme », « Accès rapide », « Autres » (une séance d'accès rapide
- * placée au programme reste en accès rapide). Une version courte est rangée sous sa base, jamais
- * à sa place propre, sauf si la base manque ou est elle-même une version courte (chaîne, cycle :
- * erreur signalée par la compilation, la séance reste visible). Un groupe vide n'apparaît pas.
- */
-export function libraryGroups(studio: Studio): LibraryGroup[] {
-  const sorted = [...studio.seances].sort((a, b) => a.title.localeCompare(b.title, "fr"));
-  const bySlug = new Map(sorted.map((s) => [s.slug, s]));
-  const nested = (s: Seance): boolean => {
-    if (s.variantOf === undefined || s.variantOf === s.slug) return false;
-    const base = bySlug.get(s.variantOf);
-    return base !== undefined && base.variantOf === undefined;
-  };
-  const item = (s: Seance) => ({
-    slug: s.slug,
-    title: s.title,
-    sub: [s.type ? SEANCE_TYPE_LABEL[s.type] : null, plural(stepCount(s), "exercice")]
-      .filter(Boolean)
-      .join(" · "),
-    variants: sorted
-      .filter((v) => v.variantOf === s.slug && nested(v))
-      .map((v) => ({
-        slug: v.slug,
-        title: v.title,
-        sub: `Version courte · ${plural(stepCount(v), "exercice")}`,
-      })),
-  });
-  const groupOf = (s: Seance): LibraryGroup["title"] =>
-    s.quick
-      ? "Accès rapide"
-      : programmesUsing(studio, s.slug).length
-        ? "Dans le programme"
-        : "Autres";
-  const top = sorted.filter((s) => !nested(s));
-  return (["Dans le programme", "Accès rapide", "Autres"] as const)
-    .map((title) => ({ title, items: top.filter((s) => groupOf(s) === title).map(item) }))
-    .filter((g) => g.items.length > 0);
-}
-
 export const stepCount = (s: { phases: { steps: unknown[] }[] }): number =>
   s.phases.reduce((n, p) => n + p.steps.length, 0);
-
-/** Création : slug valide et libre. */
-export function seanceSlugError(slug: string, taken: string[]): string | null {
-  if (!/^[a-z0-9-]+$/.test(slug)) return "Slug : a-z, 0-9 et - seulement.";
-  if (taken.includes(slug)) return `Une séance « ${slug} » existe déjà.`;
-  return null;
-}
 
 const FIELD_LABEL: Record<keyof Dose, string> = {
   sets: "séries",
@@ -303,57 +232,4 @@ export function doseChanges(label: string, a: Dose | undefined, b: Dose | undefi
       ? []
       : [`${label} : ${FIELD_LABEL[k]} ${arrow(fieldValue(k, x), fieldValue(k, y))}`];
   });
-}
-
-/** Une ligne par différence, ex. « Marche sur place : durée 1 → 2 min », « Nom : A → B », « Étape ajoutée : X ». */
-export function seanceChanges(before: SeanceForm, after: SeanceForm, studio: Studio): string[] {
-  const out: string[] = [];
-  const flag = (name: string, a: unknown, b: unknown) => {
-    if ((a ?? "") !== (b ?? "")) out.push(`${name} : ${a || "—"} → ${b || "—"}`);
-  };
-  const yesNo = (v: boolean) => (v ? "oui" : "non");
-  flag("Nom", before.title, after.title);
-  flag("Type", before.type, after.type);
-  flag("Version courte de", before.variantOf, after.variantOf);
-  if (before.quick !== after.quick)
-    out.push(`Accès rapide : ${yesNo(before.quick)} → ${yesNo(after.quick)}`);
-  if (before.daily !== after.daily)
-    out.push(`${DAILY_LABEL} : ${yesNo(before.daily)} → ${yesNo(after.daily)}`);
-  if (before.light !== after.light)
-    out.push(`Légère : ${yesNo(before.light)} → ${yesNo(after.light)}`);
-  if (!sameRefs(before.refs, after.refs)) out.push("Références modifiées");
-  if (before.body !== after.body) out.push("Note modifiée");
-
-  const stepsB = new Map(before.phases.flatMap((p) => p.steps.map((s) => [s.id, s] as const)));
-  const stepsA = new Map(after.phases.flatMap((p) => p.steps.map((s) => [s.id, s] as const)));
-  const exName = (slug: string | undefined) =>
-    slug ? (studio.exercises.find((e) => e.slug === slug)?.name ?? slug) : "aucun";
-  const phaseCount = Math.max(before.phases.length, after.phases.length);
-  for (let i = 0; i < phaseCount; i++) {
-    const pb = before.phases[i];
-    const pa = after.phases[i];
-    if (pb && pa && pb.title !== pa.title) out.push(`Phase : ${pb.title} → ${pa.title}`);
-    if (pb && pa) flag(`${pa.title}, tours`, roundsText(pb.rounds), roundsText(pa.rounds));
-    if (pb && !pa) out.push(`Phase retirée : ${pb.title}`);
-    if (!pb && pa) out.push(`Phase ajoutée : ${pa.title}`);
-  }
-  for (const [id, a] of stepsA) {
-    const b = stepsB.get(id);
-    if (!b) {
-      out.push(`Étape ajoutée : ${a.label}`);
-      continue;
-    }
-    if (b.label !== a.label) out.push(`Étape : ${b.label} → ${a.label}`);
-    if ((b.slug ?? "") !== (a.slug ?? "")) {
-      out.push(`${a.label} : exercice ${exName(b.slug)} → ${exName(a.slug)}`);
-    }
-    out.push(...doseChanges(a.label, b.dose, a.dose));
-    if ((b.detail ?? "") !== (a.detail ?? "")) out.push(`${a.label} : texte modifié`);
-    if ((b.status ?? "") !== (a.status ?? "")) {
-      out.push(`${a.label} : statut ${b.status ?? "aucun"} → ${a.status ?? "aucun"}`);
-    }
-    if ((b.days ?? []).join() !== (a.days ?? []).join()) out.push(`${a.label} : jours modifiés`);
-  }
-  for (const [id, b] of stepsB) if (!stepsA.has(id)) out.push(`Étape retirée : ${b.label}`);
-  return out;
 }

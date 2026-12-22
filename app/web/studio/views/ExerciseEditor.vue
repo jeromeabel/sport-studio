@@ -10,13 +10,7 @@ import {
   watch,
   type Ref,
 } from "vue";
-import {
-  matchedRouteKey,
-  onBeforeRouteLeave,
-  RouterLink,
-  useRouter,
-  type RouteLocationNormalized,
-} from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { JOINT_LABELS, MOVEMENT_LABELS, MUSCLE_LABELS } from "../../../domain/body";
 import { EQUIPMENT_LABELS, NEED_LABELS, PLACE_LABELS } from "../../../domain/kit";
@@ -34,7 +28,6 @@ import {
 } from "../../../domain/schema";
 import { nextImageName, slugify } from "../../../domain/studio-edit";
 import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
-import { dropSeanceDraft, hasSeanceDraft } from "../draft";
 import { deepEqual } from "../equal";
 import { bodyData, exerciseChanges, missingImage, type ExerciseForm } from "../exercise";
 import type { PhoneTarget } from "../phone";
@@ -55,8 +48,7 @@ import { exercisePath, TYPE_LABELS } from "../catalogue";
 
 /**
  * `slug` nul : création d'un exercice. `from` : fiche ouverte depuis une étape (détour), à la place
- * de l'éditeur de séance, dont le brouillon reste en mémoire (`draft.ts`) ; `depuis` : séance de
- * départ d'une création par copie (« Dupliquer »).
+ * de l'éditeur de séance, dont le brouillon reste en mémoire (`seance-drafts.ts`).
  */
 const props = defineProps<{
   slug: string | null;
@@ -65,7 +57,6 @@ const props = defineProps<{
     slug: string;
     title: string;
     phase: string;
-    depuis?: string;
   };
 }>();
 
@@ -166,31 +157,11 @@ const dirty = computed(() => !doseValid.value || !deepEqual(payload(), snapshot.
 const back = computed(() => {
   const from = props.from;
   if (!from) return null;
-  if (from.kind === "seance" && from.slug === "_nouvelle")
-    return {
-      name: "studio-seance-new",
-      params: {} as { slug?: string },
-      query: from.depuis ? { depuis: from.depuis } : {},
-    };
   return {
     name: from.kind === "seance" ? "studio-seance" : "studio-proposition",
-    params: { slug: from.slug } as { slug?: string },
-    query: {},
+    params: { slug: from.slug },
   };
 });
-/** Retour à la séance d'où l'on vient (en création, même séance de départ : `depuis`). */
-const isBack = (to: RouteLocationNormalized): boolean =>
-  !!back.value &&
-  to.name === back.value.name &&
-  to.params.slug === back.value.params.slug &&
-  (to.query.depuis ?? undefined) === (back.value.query.depuis ?? undefined);
-// Même clé que l'éditeur de séance : « seance:_nouvelle:<depuis> » pour une copie.
-const draftKey = props.from
-  ? `${props.from.kind}:${props.from.slug}${props.from.depuis ? `:${props.from.depuis}` : ""}`
-  : null;
-/** Brouillon de la séance gardé pendant le détour : le quitter ailleurs qu'à la séance le perd. */
-const draftHeld = draftKey !== null && hasSeanceDraft(draftKey);
-const leaveDirty = computed(() => dirty.value || draftHeld);
 
 const {
   busy,
@@ -204,21 +175,12 @@ const {
   leave,
 } = useNoteEditor({
   creating,
-  dirty: leaveDirty,
-  // Retour à la séance, exercice intact : rien ne se perd, le brouillon y revient.
-  pass: (to) => !dirty.value && isBack(to),
+  dirty,
   describe: (res) =>
     res.usedBy?.length
       ? `Suppression refusée : exercice utilisé par les séances ${res.usedBy.join(", ")}.`
       : res.error,
 });
-
-// Garde passée (sinon la navigation s'arrête avant) : partir ailleurs oublie le brouillon.
-if (draftKey && inject(matchedRouteKey, null)) {
-  onBeforeRouteLeave((to) => {
-    if (!isBack(to)) dropSeanceDraft(draftKey);
-  });
-}
 
 const phoneTarget = inject<Ref<PhoneTarget>>("studioPhoneTarget", ref({ kind: "accueil" }));
 watch(
@@ -251,7 +213,7 @@ const crumbs = computed(() => [
         to: back.value,
         ...(props.from.phase ? { note: `· étape ${props.from.phase}` } : {}),
       }
-    : { label: "Exercices", to: "/studio/exercices" },
+    : { label: "Séances", to: "/studio/seances" },
   { label: title.value },
 ]);
 const summary = computed(() =>
