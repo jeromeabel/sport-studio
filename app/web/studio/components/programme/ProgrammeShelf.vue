@@ -26,7 +26,8 @@ const matches = (r: Row): boolean => fold(r.name).includes(fold(query.value));
 const seances = computed<Row[]>(() => {
   if (!store.state) return [];
   const studio = drafts.studio!;
-  return [...studio.seances]
+  return studio.seances
+    .filter((s) => !s.depart)
     .sort((a, b) => a.title.localeCompare(b.title, "fr"))
     .map((s) => ({
       key: `seance:${s.slug}`,

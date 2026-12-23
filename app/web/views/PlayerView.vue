@@ -43,6 +43,7 @@ import {
   upcomingDose,
 } from "../../domain/player-view";
 import { leftText, roundView, roundsLeft } from "../../domain/rounds";
+import { spokenLine } from "../../domain/voice";
 import { seanceIcon } from "../lib/seance-icons";
 import { Button } from "@/components/ui/button";
 import AdjustDialog from "@/components/AdjustDialog.vue";
@@ -67,6 +68,7 @@ import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { SKIP_END_GRACE_MS, useSessionPlayer } from "../composables/useSessionPlayer";
 import { useRoundsView } from "../composables/useRoundsView";
 import { useSignals } from "../composables/useSignals";
+import { useVoice } from "../composables/useVoice";
 import { appDeps, useAppStore } from "../stores/app";
 import { useCelebrationStore } from "../stores/celebration";
 
@@ -75,6 +77,7 @@ const route = useRoute();
 const router = useRouter();
 const player = useSessionPlayer(appDeps.db);
 const signals = useSignals();
+const voice = useVoice();
 const celebration = useCelebrationStore();
 const wake = useWakeLock();
 
@@ -630,6 +633,18 @@ watch(player.segmentEnds, () => {
   if (atEnd.value) return;
   if (seg.value?.kind === "work" && seg.value.mode !== "manual") signals.start();
   else signals.signal();
+});
+/**
+ * Voix (Paramètres) : une phrase par segment, dite une seule fois. Elle se tait en pause, sous une
+ * feuille ouverte et à la fin ; les bips ne l'attendent pas.
+ */
+const talking = computed(() => ready.value && !paused.value && !holding.value && !atEnd.value);
+let spokenKey = "";
+watch([talking, ringKey], ([on, key]) => {
+  if (!on) return voice.hush();
+  if (key === spokenKey || !state.value) return;
+  spokenKey = key;
+  voice.say(spokenLine(plan.value, state.value));
 });
 watch(atEnd, (end) => {
   if (end) void wake.release().catch(() => undefined);

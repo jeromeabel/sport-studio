@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import { makeDb } from "../db";
 import { makeRouter } from "../router";
@@ -161,5 +161,67 @@ describe("SettingsView", () => {
     await row.get("[data-testid=seg-image]").trigger("click");
     expect(row.get("[data-testid=seg-image]").attributes("aria-pressed")).toBe("true");
     expect(localStorage.getItem("affichage-tours")).toBe("image");
+  });
+});
+
+describe("Voix et rappel (lot 24)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const stubVoices = (voices: unknown[]) => {
+    const speak = vi.fn();
+    vi.stubGlobal("speechSynthesis", { getVoices: () => voices, speak, cancel: vi.fn() });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        constructor(public text: string) {}
+      },
+    );
+    return speak;
+  };
+
+  test("sans voix française locale : pas de bascule, une phrase dit pourquoi", async () => {
+    stubVoices([{ lang: "fr-FR", localService: false }]);
+    const w = await mountView();
+    expect(w.find("[data-testid=voice]").exists()).toBe(false);
+    expect(w.get("[data-testid=voice-absent]").text()).toContain("Pas de voix française");
+  });
+
+  test("Voix : coupée par défaut ; allumée, « Essayer la voix » parle", async () => {
+    const speak = stubVoices([{ lang: "fr_FR", localService: true }]);
+    const w = await mountView();
+    expect(w.get("[data-testid=voice]").attributes("aria-checked")).toBe("false");
+    expect(w.find("[data-testid=voice-try]").exists()).toBe(false);
+    await w.get("[data-testid=voice]").trigger("click");
+    await w.get("[data-testid=voice-try]").trigger("click");
+    expect(speak).toHaveBeenCalledOnce();
+    expect(w.get("[data-testid=voice-help]").text()).toContain("mode avion");
+  });
+
+  test("Rappel : un jour et une heure, puis un fichier .ics téléchargé", async () => {
+    const files: File[] = [];
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: (f: File) => (files.push(f), "blob:x"),
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const w = await mountView();
+    const add = w.get("[data-testid=reminder-add]");
+    expect(add.attributes("disabled")).toBeDefined();
+    await w.get("[data-testid=reminder-jeu]").trigger("click");
+    await w.get("[data-testid=reminder-time]").setValue("07:15");
+    await add.trigger("click");
+    await flushPromises();
+    expect(files[0]!.name).toBe("rappel-seance.ics");
+    const text = await new Promise((done) => {
+      const r = new FileReader();
+      r.onload = () => done(r.result);
+      r.readAsText(files[0]!);
+    });
+    expect(text).toContain("DTSTART:20261112T071500");
+    expect(w.get("[data-testid=reminder]").text()).toContain("dans Téléchargements");
+    clicked.mockRestore();
   });
 });

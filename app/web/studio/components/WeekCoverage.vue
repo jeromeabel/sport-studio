@@ -5,55 +5,46 @@ import { MOVEMENT_LABELS, MUSCLE_LABELS } from "../../../domain/body";
 import { gestureGaps, weekCoverage, weekRoles } from "../../../domain/coverage";
 import { resolveSchedule } from "../../../domain/programme";
 import { DAYS, MUSCLES, type Exercise, type Programme, type Seance } from "../../../domain/schema";
-import { blockLabel, currentWeek } from "../programme";
+import { currentWeek } from "../programme";
 
 /**
- * Séries de renfo par geste et par jour, pour une semaine du bloc : celui du jour ouvert, sinon
- * celui de la semaine en cours, sinon le premier. Dessous, la silhouette des muscles de la semaine. Un relevé, jamais une note ni un objectif.
+ * Séries de renfo par geste et par jour, pour une semaine : celle qui est montrée, sinon celle en
+ * cours, sinon la première. Dessous, la silhouette des muscles de la semaine. Un relevé, jamais une
+ * note ni un objectif.
  */
 const props = defineProps<{
   programme: Programme;
   seances: Seance[];
   exercises: Exercise[];
   today: string;
-  /** Index du bloc du jour ouvert. */
-  block?: number;
+  /** Semaine montrée au-dessus ; absente = la semaine type. */
+  week?: number;
 }>();
 
 const DAY_HEADS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 const week = computed(() => {
   const { weeks } = resolveSchedule(props.programme, props.seances);
-  const current = currentWeek(props.programme, props.today);
-  return (
-    (props.block === undefined ? undefined : weeks.find((w) => w.block === props.block! + 1)) ??
-    weeks.find((w) => w.week === current) ??
-    weeks[0]
-  );
+  const shown = props.week ?? currentWeek(props.programme, props.today);
+  return weeks.find((w) => w.week === shown) ?? weeks[0];
 });
 const coverage = computed(() =>
   week.value ? weekCoverage(week.value, props.seances, props.exercises) : null,
 );
 const roles = computed(() => (coverage.value ? weekRoles(coverage.value) : {}));
 const idle = computed(() => MUSCLES.filter((m) => !roles.value[m]).map((m) => MUSCLE_LABELS[m]));
-const label = computed(() =>
-  week.value ? blockLabel(props.programme.blocks, week.value.block - 1) : "",
-);
 </script>
 
 <template>
-  <section
-    v-if="coverage"
-    data-testid="coverage"
-    class="flex flex-col gap-2"
-    aria-labelledby="pr-coverage"
-  >
+  <section v-if="coverage" class="flex flex-col gap-2" aria-labelledby="pr-coverage">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h3 id="pr-coverage" class="font-semibold">Séries par geste</h3>
-      <p class="text-sm text-muted-foreground" data-testid="coverage-block">{{ label }}</p>
+      <p class="text-sm text-muted-foreground" data-testid="coverage-week">
+        Semaine {{ week!.week }}
+      </p>
     </div>
     <div class="overflow-x-auto">
-      <table class="w-full min-w-[36rem] text-sm tabular-nums" aria-labelledby="pr-coverage">
+      <table class="w-full min-w-[35rem] text-sm tabular-nums" aria-labelledby="pr-coverage">
         <thead>
           <tr class="text-muted-foreground">
             <th scope="col" class="py-1 pr-2 text-left font-semibold">Geste</th>

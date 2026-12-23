@@ -4,7 +4,9 @@ import { ChevronRight } from "@lucide/vue";
 import DataPanel from "@/components/DataPanel.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import Segmented from "@/components/Segmented.vue";
+import ReminderRow from "@/components/ReminderRow.vue";
 import SwitchRow from "@/components/SwitchRow.vue";
+import VoiceRow from "@/components/VoiceRow.vue";
 import { useAdjustPref } from "../composables/useAdjustPref";
 import { useConseilPrefs } from "../composables/useConseilPrefs";
 import { ROUNDS_VIEWS, useRoundsView, type RoundsView } from "../composables/useRoundsView";
@@ -74,6 +76,7 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
           />
         </div>
         <SwitchRow v-model="vibration" label="Vibration" data-testid="vibration" />
+        <VoiceRow />
         <SwitchRow
           v-model="adjustPref"
           label="Ajuster les doses sur le téléphone"
@@ -97,6 +100,7 @@ const LINK = "hover-tint flex min-h-14 items-center gap-3 px-4 py-2";
           indent
           :data-testid="`conseil-${s.id}`"
         />
+        <ReminderRow />
       </div>
     </section>
 

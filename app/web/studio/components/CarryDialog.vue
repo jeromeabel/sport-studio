@@ -81,17 +81,21 @@ const reason = computed(() => {
 const updates = computed(() => (plan.value?.allowed ? plan.value.updates : []));
 const affected = computed(() => (plan.value?.allowed ? plan.value.affected : []));
 
+const seanceTitle = (slug: string) =>
+  store.state?.studio.seances.find((s) => s.slug === slug)?.title ?? "Séance supprimée";
+const programmeTitle = (slug: string) =>
+  store.state?.studio.programmes.find((p) => p.slug === slug)?.name ?? "Programme supprimé";
 const stepLabel = (seance: string, step: string) =>
   store.state?.studio.seances
     .find((s) => s.slug === seance)
     ?.phases.flatMap((p) => p.steps)
-    .find((s) => s.id === step)?.label ?? step;
+    .find((s) => s.id === step)?.label ?? "Exercice supprimé";
 
 async function confirm(): Promise<void> {
   const seances = [...new Set(updates.value.map((u) => u.seance))];
   if (
     !window.confirm(
-      `Écrire les niveaux finaux dans ${seances.length} séance(s) (${seances.join(", ")}) ? Le programme n'est pas modifié.`,
+      `Écrire les niveaux finaux dans : ${seances.map(seanceTitle).join(", ")} ? Le programme n'est pas modifié.`,
     )
   ) {
     return;
@@ -128,7 +132,7 @@ async function confirm(): Promise<void> {
         data-action="carry"
         @click="toggle"
       >
-        Reporter les niveaux de « {{ slug }} »
+        Reporter les niveaux dans les séances
       </Button>
       <span v-if="reason" class="text-sm text-muted-foreground" data-testid="carry-reason">
         {{ reason }}
@@ -139,11 +143,11 @@ async function confirm(): Promise<void> {
       class="flex flex-col gap-2 border border-border p-3"
       data-testid="carry-preview"
     >
-      <p class="text-sm">Doses du dernier bloc écrites dans les séances (avant → après) :</p>
+      <p class="text-sm">Doses des dernières semaines écrites dans les séances (avant → après) :</p>
       <table class="text-sm">
         <tbody>
           <tr v-for="u in updates" :key="`${u.seance}/${u.step}`">
-            <td class="pr-3">{{ u.seance }} → {{ stepLabel(u.seance, u.step) }}</td>
+            <td class="pr-3">{{ seanceTitle(u.seance) }} · {{ stepLabel(u.seance, u.step) }}</td>
             <td class="pr-3">{{ u.before ? formatDose(u.before) : "sans dose" }}</td>
             <td>→ {{ formatDose(u.after) }}</td>
           </tr>
@@ -152,7 +156,7 @@ async function confirm(): Promise<void> {
       <p class="text-sm">
         {{
           affected.length
-            ? `Autres programmes dont les doses changeraient : ${affected.join(", ")}`
+            ? `Autres programmes dont les doses changeraient : ${affected.map(programmeTitle).join(", ")}`
             : "Aucun autre programme affecté."
         }}
       </p>

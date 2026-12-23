@@ -32,8 +32,8 @@ function keep(): void {
     class="flex flex-wrap items-center gap-3 border border-state-caution p-3"
   >
     <p class="flex-1">
-      Note modifiée ailleurs ({{ path }}). Recharger perd les changements du formulaire ; garder
-      votre version ne l'enregistre pas tant que la note n'est pas rechargée.
+      Note modifiée ailleurs. Recharger perd les changements du formulaire ; garder votre version ne
+      l'enregistre pas tant que la note n'est pas rechargée.
     </p>
     <Button type="button" @click="emit('reload')">Recharger</Button>
     <Button type="button" variant="outline" @click="keep">Garder ma version</Button>

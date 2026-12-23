@@ -22,11 +22,12 @@ import { exerciseAt } from "../../domain/player";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
 import { isItemDone, sameActivity } from "../../domain/week";
-import { Plus } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
+import AddExtraButton from "@/components/AddExtraButton.vue";
 import ActivitySheet from "@/components/ActivitySheet.vue";
 import DayCard from "@/components/DayCard.vue";
 import DayRow from "@/components/DayRow.vue";
+import ExtraFold from "@/components/ExtraFold.vue";
 import ModifySheet from "@/components/ModifySheet.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
 import PauseLine from "@/components/PauseLine.vue";
@@ -117,6 +118,8 @@ const session = computed(() => {
 
 type Mini = {
   key: string;
+  /** Séance du jour dont la carte est prise par le bilan de départ : jamais dans le repli. */
+  main?: true;
   title: string;
   icon: Component;
   done: boolean;
@@ -149,7 +152,7 @@ const secondary = computed<Mini[]>(() => {
       // Carte remplacée : la séance du jour passe en rangée, elle reste à portée.
       .filter((item) => item !== main || replaced.value)
       .filter((item) => {
-        if (!("seance" in item)) return true;
+        if (item === main || !("seance" in item)) return true;
         const s = b.seances.find((x) => x.slug === item.seance);
         return !s?.quick && !s?.daily;
       })
@@ -158,6 +161,7 @@ const secondary = computed<Mini[]>(() => {
           const s = b.seances.find((x) => x.slug === item.seance);
           return {
             key: `${i}-${item.seance}`,
+            ...(item === main && { main: true as const }),
             title: titleOf(item.seance),
             icon: seanceIcon(s?.type),
             ...(s?.minutes !== undefined && { sub: `${s.minutes} min` }),
@@ -179,6 +183,7 @@ const secondary = computed<Mini[]>(() => {
         const undoTarget = mine.findLast((e) => !e.note && e.durationMin === undefined) ?? entry;
         return {
           key: `${i}-${item.activity}`,
+          ...(item === main && { main: true as const }),
           title: item.label,
           icon: activityIcon(item.activity),
           done: isItemDone(item, date, store.journal),
@@ -193,7 +198,7 @@ const secondary = computed<Mini[]>(() => {
   );
 });
 
-/** « Petits plus » : séances `daily` (hors élément principal) puis pauses. */
+/** « Petits plus » : séances `daily`, hors élément principal. */
 const daily = computed(() => {
   const b = bundle.value;
   if (!b) return [];
@@ -208,7 +213,12 @@ const daily = computed(() => {
 const pauses = computed(() => {
   const b = bundle.value;
   if (!b) return [];
-  return pauseRows({ bundle: b, entries: store.journal, date: props.date, today: today.value });
+  return pauseRows({
+    bundle: b,
+    entries: store.journal,
+    date: props.date,
+    today: today.value,
+  }).filter((p) => !replaced.value || p.slug !== mainSlug.value);
 });
 
 const canToggle = computed(() => mode.value !== "future");
@@ -217,6 +227,11 @@ const isPast = computed(() => mode.value === "past");
 const secondaryRows = computed(() =>
   secondary.value.filter((m) => m.done || m.entryId || !isPast.value),
 );
+const mainRow = computed(() => secondaryRows.value.find((m) => m.main));
+const extraRows = computed(() => secondaryRows.value.filter((m) => !m.main));
+/** Compte du repli de l'accueil : ses rangées, faites comprises (« Ajouter » n'en est pas une). */
+const extraCount = computed(() => extraRows.value.length + pauses.value.length);
+const canAdd = computed(() => mode.value !== "future" && card.value.state !== "empty");
 const dailyShown = computed(() => daily.value.filter((r) => r.done || r.entryId || !isPast.value));
 
 /** Entrées déjà montrées par la carte ou une rangée : la page du jour ne les répète pas. */
@@ -507,29 +522,29 @@ function onUndoDeclared(): void {
       @restore="onRestore"
     />
 
-    <!-- Juste sous la carte : « Le coach a répondu » sur la page d'un jour. -->
-    <slot name="under-card" />
+    <p v-if="isToday && card.state === 'done'" data-testid="day-held" class="text-base">
+      C'est tenu pour aujourd'hui. Le reste est en plus.
+    </p>
 
-    <section v-if="secondaryRows.length" data-testid="secondary" class="flex flex-col gap-2">
-      <h2 class="sr-only">{{ SECONDARY_LABEL }}</h2>
-      <DayRow
-        v-for="m in secondaryRows"
-        :key="m.key"
-        :title="m.title"
-        :icon="m.icon"
-        :done="m.done"
-        :can-toggle="canToggle"
-        :play="m.play === true"
-        v-bind="{ ...(m.to && { to: m.to }), ...(m.sub && { sub: m.sub }) }"
-        @toggle="onMiniDone(m)"
-      />
-    </section>
+    <!-- Juste sous la carte : bilan de départ à l'accueil, « Le coach a répondu » sur un jour. -->
+    <slot name="under-card" :replaced="replaced" />
 
-    <section
-      v-if="dailyShown.length || pauses.length"
-      data-testid="daily"
-      class="flex flex-col gap-2"
-    >
+    <DayRow
+      v-if="mainRow"
+      data-testid="main-row"
+      :title="mainRow.title"
+      :icon="mainRow.icon"
+      :done="mainRow.done"
+      :can-toggle="canToggle"
+      :play="mainRow.play === true"
+      v-bind="{
+        ...(mainRow.to && { to: mainRow.to }),
+        ...(mainRow.sub && { sub: mainRow.sub }),
+      }"
+      @toggle="onMiniDone(mainRow)"
+    />
+
+    <section v-if="dailyShown.length" data-testid="daily" class="flex flex-col gap-2">
       <h2 class="sr-only">{{ DAILY_LABEL }}</h2>
       <DayRow
         v-for="r in dailyShown"
@@ -543,6 +558,28 @@ function onUndoDeclared(): void {
         :play="isToday && r.startable"
         @toggle="toggleSeance(r)"
       />
+    </section>
+
+    <!-- Aujourd'hui, une seule chose suffit : le reste est replié. Un autre jour, tout se lit. -->
+    <component
+      :is="isToday ? ExtraFold : 'div'"
+      v-if="extraCount > 0"
+      v-bind="isToday ? { count: extraCount } : { class: 'flex flex-col gap-2' }"
+    >
+      <section v-if="extraRows.length" data-testid="secondary" class="flex flex-col gap-2">
+        <h2 class="sr-only">{{ SECONDARY_LABEL }}</h2>
+        <DayRow
+          v-for="m in extraRows"
+          :key="m.key"
+          :title="m.title"
+          :icon="m.icon"
+          :done="m.done"
+          :can-toggle="canToggle"
+          :play="m.play === true"
+          v-bind="{ ...(m.to && { to: m.to }), ...(m.sub && { sub: m.sub }) }"
+          @toggle="onMiniDone(m)"
+        />
+      </section>
       <PauseLine
         v-for="p in pauses"
         :key="p.slug"
@@ -555,7 +592,8 @@ function onUndoDeclared(): void {
         :play="p.interactive && p.startable"
         @done="onPauseDone(p.slug)"
       />
-    </section>
+      <AddExtraButton v-if="isToday && canAdd" @click="onOther(true)" />
+    </component>
 
     <!-- Dernière déclaration (« Fait » de la fiche, « Fait » d'une pause) : annulable 6 s. -->
     <!-- Collé au-dessus de la navigation du bas : sur un petit écran, il ne passe plus dessous. -->
@@ -568,19 +606,8 @@ function onUndoDeclared(): void {
 
     <slot :shown-ids="shownIds" :replaced="replaced" />
 
-    <!-- Une séance ou une activité en plus ; un jour vide a déjà ce bouton sur sa carte. -->
-    <Button
-      v-if="mode !== 'future' && card.state !== 'empty'"
-      type="button"
-      variant="outline"
-      size="xl"
-      data-testid="add-extra"
-      class="self-start"
-      @click="onOther(true)"
-    >
-      <Plus class="size-5" aria-hidden="true" />
-      Ajouter
-    </Button>
+    <!-- Sans repli où la ranger ; un jour vide a déjà ce bouton sur sa carte. -->
+    <AddExtraButton v-if="canAdd && !(isToday && extraCount > 0)" @click="onOther(true)" />
 
     <NoteSheet
       v-model:open="noteOpen"

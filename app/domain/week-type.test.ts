@@ -20,6 +20,7 @@ import {
   setWeeks,
   toWeekType,
   type WeekType,
+  changesOf,
 } from "./week-type.ts";
 
 const plan = (...s: string[]): DayPlan => ({
@@ -170,5 +171,25 @@ describe("semaine type", () => {
     const sets = (x: WeekType) => seen(write(base, x)).map((s) => s.doses.a!.s1!.sets);
     expect(sets(two)).toEqual([1, 2, 2, 4]);
     expect(sets(removeDoseFrom(two, at(2)))).toEqual([1, 1, 1, 4]);
+  });
+
+  test("ce qui change une semaine : ses jours, ses doses, ses tests, rien d'autre", () => {
+    const target = { week: 3, seance: "a", step: "s1" };
+    const w = setDoseFrom(setException(toWeekType(base), 2, "lun", plan("c")), target, { sets: 3 });
+    expect(changesOf(w, 1)).toEqual({ days: [], doses: [], tests: [] });
+    expect(changesOf(w, 2).days).toEqual([{ week: 2, day: "lun", plan: plan("c") }]);
+    expect(changesOf(w, 3).doses).toEqual([{ ...target, dose: { sets: 3 } }]);
+    expect(changesOf(w, 4).tests).toEqual(base.tests);
+  });
+
+  test("suite : changer la semaine type laisse les semaines commencées telles quelles", () => {
+    const w = toWeekType(base);
+    const next = setTypeDay(w, "lun", plan("c"), 3);
+    expect([1, 2, 3, 4].map((n) => daysOfWeek(next, n).lun)).toEqual([
+      plan("a"),
+      plan("a"),
+      plan("c"),
+      plan("c"),
+    ]);
   });
 });

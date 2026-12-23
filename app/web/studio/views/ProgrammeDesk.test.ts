@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
+import NewProgramme from "../components/programme/NewProgramme.vue";
 import ProgrammeShelf from "../components/programme/ProgrammeShelf.vue";
 import { useProgrammeDrafts } from "../programme-drafts";
 import { useStudioStore } from "../store";
@@ -20,8 +21,8 @@ const state = () =>
   ({
     studio: {
       seances: [
-        { slug: "a", title: "Renfo", phases: [], notes: "" },
-        { slug: "b", title: "Mobilité", phases: [], notes: "" },
+        { slug: "a", title: "Renfo", type: "renfo", phases: [], notes: "" },
+        { slug: "b", title: "Mobilité", type: "mobilite", phases: [], notes: "" },
       ],
       exercises: [],
       reperes: [],
@@ -49,12 +50,13 @@ const state = () =>
   }) as never;
 
 let views: VueWrapper[] = [];
-function open(slug: string | null = "p") {
-  const router = createRouter({
+const router = () =>
+  createRouter({
     history: createMemoryHistory(),
     routes: [{ path: "/:all(.*)*", name: "studio-programme", component: { template: "<i/>" } }],
   });
-  const global = { plugins: [router] };
+function open(slug: string | null = "p") {
+  const global = { plugins: [router()] };
   const desk = mount(ProgrammeDesk, { props: { slug }, global, attachTo: document.body });
   const shelf = mount(ProgrammeShelf, { global, attachTo: document.body });
   views.push(desk, shelf);
@@ -78,7 +80,11 @@ describe("ProgrammeDesk", () => {
     const rows = desk.findAll('[data-testid="exception"]');
     expect(rows).toHaveLength(1);
     expect(rows[0].text()).toContain("Mobilité");
-    expect(rows[0].text()).toContain("semaine 4");
+    const weeks = desk.findAll("[data-evolution]");
+    expect(weeks).toHaveLength(4);
+    expect(weeks[1].text()).toContain("comme la semaine type");
+    expect(weeks[3].text()).toContain("Lundi : Mobilité au lieu de Renfo");
+    expect(desk.get('[data-testid="week-title"]').text()).toContain("sauf 1 jour");
   });
 
   test("choisir une séance, puis le jour : le principal est remplacé", async () => {
@@ -114,6 +120,71 @@ describe("ProgrammeDesk", () => {
   });
 
   test("adresse inconnue : le dit", () => {
-    expect(open("rien").desk.text()).toContain("Aucun programme « rien ».");
+    expect(open("rien").desk.text()).toContain("Ce programme n'existe pas.");
+  });
+
+  test("l'ordre : semaine type, évolution, puis le reste replié avec son résumé", () => {
+    const { desk } = open();
+    const ids = [
+      "week-calendar",
+      "exceptions",
+      "goal-rules",
+      "coverage",
+      "tests",
+      "notes",
+      "ending",
+    ];
+    const at = ids.map((id) => desk.element.innerHTML.indexOf(`data-testid="${id}"`));
+    expect(at.every((n) => n >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(desk.findAll("details[open]")).toHaveLength(0);
+    const line = (id: string) => desk.get(`[data-testid="${id}"] [data-testid="fold-line"]`).text();
+    expect(line("goal-rules")).toBe("aucun objectif · aucune règle");
+    expect(line("tests")).toBe("aucun");
+    expect(line("notes")).toBe("aucune");
+  });
+
+  test("toucher la carte ouvre le menu du jour : on y choisit sans glisser", async () => {
+    const { desk } = open();
+    await desk.get('[data-day="mar"] [data-testid="day-edit"]').trigger("click");
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="day-choose-main"]')).not.toBeNull(),
+    );
+    const select = document.querySelector<HTMLSelectElement>('[data-testid="day-choose-main"]')!;
+    select.value = "seance:b";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await desk.vm.$nextTick();
+    expect(desk.get('[data-day="mar"] [data-testid="day-main"]').text()).toBe("Mobilité");
+  });
+
+  test("création : le rôle filtre les séances, rien n'est posé sans choix", async () => {
+    const { desk } = open();
+    const drafts = useProgrammeDrafts();
+    const dialog = mount(NewProgramme, {
+      global: { plugins: [router()] },
+      attachTo: document.body,
+    });
+    views.push(dialog);
+    drafts.creating = { from: null };
+    await desk.vm.$nextTick();
+    const $ = <T extends HTMLElement>(q: string): T => document.querySelector<T>(q)!;
+    const click = async (q: string) => {
+      $(q).click();
+      await desk.vm.$nextTick();
+    };
+    await vi.waitFor(() => expect($('[data-new-day="lun"]')).not.toBeNull());
+    await click('[data-new-day="lun"]');
+    await click('[data-new-day="mer"]');
+    await click('[data-role-day="lun"] [data-role="force"]');
+    await click('[data-role-day="mer"] [data-role="souplesse"]');
+    const select = $<HTMLSelectElement>('[data-role-day="lun"] select');
+    expect([...select.options].map((o) => o.text.trim())).toEqual(["À choisir plus tard", "Renfo"]);
+    select.value = "seance:a";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await desk.vm.$nextTick();
+    await click('[data-testid="new-create"]');
+    const made = drafts.entries["nouveau-programme"]!;
+    expect(made.draft.plan.type).toEqual({ lun: { items: [{ seance: "a", main: true }] } });
+    expect(JSON.stringify(made.draft)).not.toContain("force");
   });
 });

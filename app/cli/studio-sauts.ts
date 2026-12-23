@@ -98,13 +98,13 @@ const boxesOf = (page: Page): Promise<Record<string, Box>> =>
       put(`colonne ${side}`, document.querySelector(`[data-column=${side}]`));
     for (const id of ["desk-header", "title", "summary", "desk-line", "save", "seance-menu"])
       put(id, document.querySelector(`[data-testid=${id}]`));
-    for (const id of ["shelf-title", "shelf-search", "only-mine", "new-seance", "send"])
+    for (const id of ["shelf-title", "shelf-search", "filter", "nav-search", "new-seance", "send"])
       put(id, document.querySelector(`[data-testid=${id}]`));
     for (const id of ["programme-header", "programme-menu", "duration", "week-calendar"])
       put(id, document.querySelector(`[data-testid=${id}]`));
-    for (const id of ["exceptions", "doses"])
+    for (const id of ["exceptions", "goal-rules", "coverage", "tests", "notes", "ending"])
       put(id, document.querySelector(`[data-testid=${id}]`));
-    document.querySelectorAll("[data-day]").forEach((el) => {
+    document.querySelectorAll("[data-testid=week-calendar] [data-day]").forEach((el) => {
       put(`jour ${el.getAttribute("data-day")}`, el);
       put(`jour ${el.getAttribute("data-day")} titre`, el.querySelector("[data-testid=day-main]"));
     });
@@ -120,9 +120,8 @@ const boxesOf = (page: Page): Promise<Record<string, Box>> =>
     });
     document.querySelectorAll("[data-step]").forEach((el, i) => {
       put(`rangée ${i}`, el);
-      for (const id of ["handle", "replace", "dose", "row-menu"])
+      for (const id of ["handle", "dose", "row-menu"])
         put(`rangée ${i} ${id}`, el.querySelector(`[data-testid=${id}]`));
-      put(`rangée ${i} séries`, el.querySelector("[data-dose=sets]"));
     });
     return out;
   });
@@ -151,7 +150,8 @@ async function faultsOf(page: Page): Promise<string[]> {
     const zones = new Map<string, Record<string, { x: number; y: number; w: number; h: number }>>();
     document
       .querySelectorAll(
-        "[data-column] button:not([data-help]), [data-column] input, [data-column] select",
+        // Un jour désactivé est sous ses cibles de dépôt : voulu.
+        "[data-column] button:not([data-help], [data-testid=day-edit]:disabled), [data-column] input, [data-column] select",
       )
       .forEach((el, i) => {
         const column = el.closest("[data-column]")!.getAttribute("data-column")!;
@@ -251,22 +251,23 @@ async function runCombo(
     await shot("1-ouverture");
 
     if (!combo.columns?.leftHidden) {
-      // Un nom sur deux lignes place ses boutons plus bas dans une rangée qui, elle, ne bouge pas.
-      const rowActions = (b: Record<string, Box>) =>
-        Object.keys(b).filter((k) => k.endsWith(" replace"));
       const go = (slug: string) => async () => {
         // Sans défiler la liste : le changement de séance ne doit rien bouger lui-même.
         await page.locator(`[data-seance="${slug}"]`).evaluate((el) => (el as HTMLElement).click());
         await page.waitForURL(`**/${slug}`);
       };
-      await act("changer de séance", go(`b-${index}`), undefined, rowActions);
+      await act("changer de séance", go(`b-${index}`));
       await shot("2-nom-long");
-      await act("revenir", go(`a-${index}`), undefined, rowActions);
+      await act("revenir", go(`a-${index}`));
     }
+    const dose = (n: number) => row(n).locator("[data-testid=dose-text]");
+    await press("choisir une rangée", dose(1));
     await press("changer une dose", plus(1, "hold"));
+    await press("choisir une autre rangée", dose(3));
     await press("un repos apparaît", plus(3, "sets"));
     if (!combo.columns?.rightHidden) {
-      await press("ouvrir le remplacement", row(2).locator("[data-testid=replace]"));
+      await press("ouvrir le menu d'une rangée", row(2).locator("[data-testid=row-menu]"));
+      await act("ouvrir le remplacement", () => id("replace").click());
       await shot("3-remplacer");
       await press("remplacer", page.locator("[data-tile] [data-add]").nth(1));
     }
@@ -307,20 +308,32 @@ async function runCombo(
     await settle();
     await check("programme");
     await shot("5-programme");
-    // Une exception de plus allonge la liste : seul ce qui la suit descend.
-    const below = () => ["doses"];
+    // Les jours prennent la hauteur du plus chargé : la suite descend, jamais de côté.
+    const flow = (before: Record<string, Box>, after: Record<string, Box>) =>
+      Object.keys(before).filter(
+        (k) =>
+          /^(jour .*|week-calendar|exceptions|goal-rules|coverage|tests|notes|ending)$/.test(k) &&
+          after[k] &&
+          Math.abs(after[k].x - before[k].x) <= 0.5 &&
+          Math.abs(after[k].w - before[k].w) <= 0.5,
+      );
     if (!combo.columns?.rightHidden) {
       const drop = page.locator('[data-day="mar"] [data-drop=main]');
       const tile = page.locator('[data-row="seance:renfo-demo"] button');
       await press("tenir une séance", tile);
       await shot("6-tenir");
-      await press("poser la séance", drop);
+      await act("poser la séance", () => drop.click(), drop, flow);
       await page.locator("[data-testid=pick-week]").click();
-      await act("montrer une semaine", () => page.locator('[data-week="2"]').click());
+      await act(
+        "montrer une semaine",
+        () => page.locator('[data-week="2"]').click(),
+        undefined,
+        flow,
+      );
       await press("tenir pour une semaine", tile);
-      await act("poser pour une semaine", () => drop.click(), drop, below);
+      await act("poser pour une semaine", () => drop.click(), drop, flow);
       await shot("7-semaine");
-      await press("revenir à la semaine type", id("week-done"));
+      await act("revenir à la semaine type", () => id("week-done").click(), id("week-done"), flow);
     }
   } catch (e) {
     problems.push(`${combo.name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);

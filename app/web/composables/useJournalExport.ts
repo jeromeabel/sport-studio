@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { buildJournalExport, type JournalEntry } from "../../domain/journal";
 import { pendingExport } from "../../domain/journal-view";
 import { useLastExport } from "./useLastExport";
+import { shareOrDownload } from "../lib/share-file";
 import { allowed, writeJournal } from "../sync";
 import { useAppStore } from "../stores/app";
 import { useSync } from "./useSync";
@@ -58,26 +59,10 @@ export function useJournalExport() {
       .join("");
     const name = `journal-${store.today}-${time}.json`;
     const file = new File([JSON.stringify(data, null, 2)], name, { type: "application/json" });
-    const download = () => {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      a.click();
-      exportedTo.value = "dans Téléchargements";
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    };
     try {
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file] });
-        } catch (e) {
-          if (e instanceof DOMException && e.name === "AbortError") return;
-          download();
-        }
-      } else {
-        download();
-      }
+      const result = await shareOrDownload(file);
+      if (result === "cancelled") return;
+      if (result === "downloaded") exportedTo.value = "dans Téléchargements";
     } catch {
       exportError.value = "Export impossible.";
       return;

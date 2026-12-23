@@ -84,7 +84,7 @@ function onSelect(date: string): void {
             @start="router.push({ name: 'depart' })"
           />
         </template>
-        <template #default="{ replaced }">
+        <template #under-card="{ replaced }">
           <DayRow
             v-if="departTodo && !replaced"
             data-testid="depart-row"

@@ -225,7 +225,7 @@ const fmt = (opts: Intl.DateTimeFormatOptions) => (iso: string) =>
   );
 export const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const longDayYear = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const shortDayMonth = fmt({ day: "numeric", month: "short" });
+export const shortDayMonth = fmt({ day: "numeric", month: "short" });
 
 /** Première lettre en minuscule, sauf sigle (« Régularité » → « régularité », « PPG » reste). */
 const lowerFirst = (s: string): string =>
@@ -257,26 +257,6 @@ export function dayRange(first: string, last: string): string {
       ? String(Number(first.slice(8, 10)))
       : shortDayMonth(first);
   return `${from} – ${shortDayMonth(last)}`;
-}
-
-/** Semaines (1-based) couvertes par chaque bloc. */
-export const blockWeeks = (blocks: { weeks: number }[]): { first: number; last: number }[] => {
-  let next = 1;
-  return blocks.map((b) => {
-    const first = next;
-    next += b.weeks;
-    return { first, last: next - 1 };
-  });
-};
-
-const changesCount = (n: number): string => (n === 0 ? "" : plural(n, "changement", "changements"));
-
-/** En-tête de bloc dans la grille : « Bloc 2 · semaines 3 et 4 · 1 changement ». */
-export function blockLabel(blocks: Block[], bi: number): string {
-  const { first, last } = blockWeeks(blocks)[bi]!;
-  return [`Bloc ${bi + 1}`, weeksLabel(first, last), changesCount(blocks[bi]!.changes.length)]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 export const DAY_NAME: Record<Day, string> = {

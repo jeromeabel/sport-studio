@@ -16,3 +16,13 @@ export const errorsFor = (errors: readonly string[], path: string): string[] => 
   const re = new RegExp(`(?:^|\\s)${escapeRe(path)}(?=[\\s:,]|$)`);
   return errors.filter((e) => re.test(e));
 };
+
+/**
+ * Message d'erreur sans chemin : la note affichée (`own`) n'est pas répétée en tête, toute autre
+ * note ou image est dite par son nom.
+ */
+export const withoutPaths = (message: string, own?: string): string =>
+  (own && message.startsWith(`${own} : `) ? message.slice(own.length + 3) : message).replace(
+    /(?:data|catalogue)\/(?:[^\s/]+\/)*([^\s/]+)\.(?:md|png)/g,
+    "« $1 »",
+  );

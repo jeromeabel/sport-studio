@@ -1,24 +1,23 @@
 <script setup lang="ts">
-import { ChevronDown } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import CarryDialog from "../components/CarryDialog.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import WeekCoverage from "../components/WeekCoverage.vue";
-import DoseChanges from "../components/programme/DoseChanges.vue";
-import Duration from "../components/programme/Duration.vue";
-import Exceptions from "../components/programme/Exceptions.vue";
+import Evolution from "../components/programme/Evolution.vue";
+import Fold from "../components/programme/Fold.vue";
 import GoalsLine from "../components/programme/GoalsLine.vue";
 import ProgrammeHeader from "../components/programme/ProgrammeHeader.vue";
 import ProgrammeRules from "../components/programme/ProgrammeRules.vue";
 import ProgrammeTests from "../components/programme/ProgrammeTests.vue";
 import WeekCalendar from "../components/programme/WeekCalendar.vue";
-import { blockWeeks, formProgramme, programmePath } from "../programme";
+import { plainNote } from "../../../domain/note-parts";
+import { formProgramme, programmePath } from "../programme";
 import { draftForm, useProgrammeDrafts } from "../programme-drafts";
-import { programmeIssues } from "../programme-view";
+import { coverageLine, programmeIssues } from "../programme-view";
 import { useStudioStore } from "../store";
 import { useStudioToday } from "../useStudioToday";
 
-/** Un programme au centre : durée, semaine type, ce qui en diffère, puis le reste. */
+/** Un programme au centre : semaine type, évolution, puis le reste, replié et compté. */
 const props = defineProps<{ slug: string | null }>();
 const store = useStudioStore();
 const drafts = useProgrammeDrafts();
@@ -47,14 +46,30 @@ const issues = computed(() =>
 const programme = computed(() =>
   entry.value ? formProgramme(draftForm(entry.value.draft), entry.value.slug) : null,
 );
-/** Bloc de la semaine montrée, pour le relevé des muscles. */
-const block = computed(() => {
-  const week = drafts.week;
-  if (week === null || !programme.value) return undefined;
-  const i = blockWeeks(programme.value.blocks).findIndex((b) => week >= b.first && week <= b.last);
-  return i < 0 ? undefined : i;
-});
 const planned = computed(() => programme.value?.blocks.some((b) => Object.keys(b.days).length > 0));
+
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n > 1 ? many : one}`;
+/** Ce que chaque partie repliée contient, dit sur sa ligne. */
+const lines = computed(() => {
+  const d = entry.value!.draft;
+  const rules = draftForm(d).rules.length;
+  const keys = d.cles?.length ?? 0;
+  const tests = d.plan.tests.length;
+  return {
+    goal: [d.goal.trim() || "aucun objectif", rules ? count(rules, "règle") : "aucune règle"].join(
+      " · ",
+    ),
+    coverage: coverageLine(programme.value!, studio.value!, today.value, drafts.week),
+    tests:
+      [
+        keys ? count(keys, "test clé", "tests clés") : "",
+        tests ? count(tests, "test prévu", "tests prévus") : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") || "aucun",
+    notes: plainNote(d.body).trim() || "aucune",
+  };
+});
 
 function show(week: number): void {
   drafts.week = week;
@@ -67,8 +82,6 @@ function show(week: number): void {
 const value = (e: Event): string => (e.target as HTMLTextAreaElement).value;
 const area =
   "w-full rounded-xl border border-border-strong bg-background p-3 text-base text-foreground";
-const fold =
-  "flex min-h-11 cursor-pointer items-center gap-2 px-1 text-base font-bold marker:content-none";
 </script>
 
 <template>
@@ -88,83 +101,75 @@ const fold =
               : "La semaine 1, déjà commencée, ne bouge pas."
           }}
         </p>
-        <div v-if="!suite" class="flex flex-col gap-2 px-1">
-          <label class="flex flex-col gap-2">
-            <span class="text-base font-bold">Objectif</span>
-            <textarea
-              :value="entry.draft.goal"
-              rows="1"
-              :class="area"
-              class="field-sizing-content resize-none"
-              data-field="goal"
-              @input="drafts.edit((d) => ({ ...d, goal: value($event) }), { merge: 'goal' })"
-            />
-          </label>
-          <GoalsLine />
-        </div>
-        <Duration :entry />
         <WeekCalendar :entry />
-        <details v-if="planned" open class="group" data-testid="coverage">
-          <summary :class="fold">
-            <span class="flex-1">Ce que la semaine travaille</span>
-            <ChevronDown class="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <WeekCoverage
-            :programme
-            :seances="studio.seances"
-            :exercises="studio.exercises"
-            :today
-            :block
-          />
-        </details>
-        <Exceptions :entry @show="show" />
-        <details :key="`doses:${entry.slug}`" class="group" data-testid="doses">
-          <summary :class="fold">
-            <span class="flex-1"
-              >Doses qui changent
-              <span class="text-sm font-normal text-muted-foreground"
-                >· {{ entry.draft.plan.changes.length || "aucune" }}</span
-              ></span
-            >
-            <ChevronDown class="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <DoseChanges :entry />
-        </details>
-        <section v-if="!suite" aria-label="Règles" class="px-1">
-          <h2 class="mb-2 text-base font-bold">Règles</h2>
-          <ProgrammeRules :key="entry.slug" :entry />
-        </section>
-        <section aria-label="Tests" class="px-1">
-          <h2 class="mb-2 text-base font-bold">Tests</h2>
-          <ProgrammeTests :entry />
-        </section>
-        <label v-if="!drafts.idea" class="flex flex-col gap-2 px-1">
-          <span class="text-base font-bold">Notes</span>
-          <textarea
-            :value="entry.draft.body"
-            rows="5"
-            :class="area"
-            data-field="body"
-            @input="drafts.edit((d) => ({ ...d, body: value($event) }), { merge: 'body' })"
-          />
-        </label>
-        <section
-          v-if="entry.base !== null && !drafts.idea"
-          aria-label="Fin du programme"
-          class="px-1"
-        >
-          <h2 class="mb-2 text-base font-bold">Fin du programme</h2>
-          <CarryDialog
-            :key="entry.slug"
-            :slug="entry.slug"
-            :blocked="drafts.isDirty(entry.slug) ? 'Enregistre d\'abord le programme.' : null"
-          />
-        </section>
+        <Evolution :key="entry.slug" :entry @show="show" />
+        <div class="border-b border-border">
+          <Fold
+            v-if="!suite"
+            title="Objectif et règles"
+            :summary="lines.goal"
+            data-testid="goal-rules"
+          >
+            <label class="flex flex-col gap-2">
+              <span class="text-sm text-muted-foreground">Objectif</span>
+              <textarea
+                :value="entry.draft.goal"
+                rows="1"
+                :class="area"
+                class="field-sizing-content resize-none"
+                data-field="goal"
+                @input="drafts.edit((d) => ({ ...d, goal: value($event) }), { merge: 'goal' })"
+              />
+            </label>
+            <GoalsLine class="mt-2" />
+            <h3 class="mt-4 mb-2 text-sm text-muted-foreground">Règles</h3>
+            <ProgrammeRules :key="entry.slug" :entry />
+          </Fold>
+          <Fold
+            v-if="planned"
+            title="Ce que la semaine travaille"
+            :summary="lines.coverage"
+            data-testid="coverage"
+          >
+            <WeekCoverage
+              :programme
+              :seances="studio.seances"
+              :exercises="studio.exercises"
+              :today
+              :week="drafts.week ?? undefined"
+            />
+          </Fold>
+          <Fold title="Tests" :summary="lines.tests" data-testid="tests">
+            <ProgrammeTests :entry />
+          </Fold>
+          <Fold v-if="!drafts.idea" title="Notes" :summary="lines.notes" data-testid="notes">
+            <textarea
+              :value="entry.draft.body"
+              rows="5"
+              :class="area"
+              aria-label="Notes"
+              data-field="body"
+              @input="drafts.edit((d) => ({ ...d, body: value($event) }), { merge: 'body' })"
+            />
+          </Fold>
+          <Fold
+            v-if="entry.base !== null && !drafts.idea"
+            title="Fin du programme"
+            summary="garder les doses atteintes dans les séances"
+            data-testid="ending"
+          >
+            <CarryDialog
+              :key="entry.slug"
+              :slug="entry.slug"
+              :blocked="drafts.isDirty(entry.slug) ? 'Enregistre d\'abord le programme.' : null"
+            />
+          </Fold>
+        </div>
       </div>
     </template>
     <div v-else-if="store.state" class="overflow-y-auto p-6">
       <InvalidNote v-if="invalid" :note="invalid" :root="store.state.root" />
-      <p v-else-if="slug" role="alert">Aucun programme « {{ slug }} ».</p>
+      <p v-else-if="slug" role="alert">Ce programme n'existe pas.</p>
       <p v-else>Aucun programme en cours. Choisis-en un à gauche, ou crée-en un nouveau.</p>
     </div>
     <p v-else class="p-6 text-muted-foreground">{{ store.error ? "" : "Chargement…" }}</p>

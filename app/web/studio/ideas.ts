@@ -46,6 +46,17 @@ export function openIdea(
 /** Plus de 7 jours : le programme a pu changer depuis. */
 export const isOld = (p: { date: string }, today: string): boolean => addDays(p.date, 7) < today;
 
+/** Récentes d'abord, plus de 7 jours à part ; une note illisible reste en vue, en tête. */
+export function groupIdeas<T extends { proposition: { date: string } | null }>(
+  list: readonly T[],
+  today: string,
+): { recent: T[]; old: T[] } {
+  const rank = (n: T): string => n.proposition?.date ?? "9999";
+  const sorted = [...list].sort((a, b) => rank(b).localeCompare(rank(a)));
+  const old = (n: T): boolean => !!n.proposition && isOld(n.proposition, today);
+  return { recent: sorted.filter((n) => !old(n)), old: sorted.filter(old) };
+}
+
 /** Suite : seulement les semaines pas encore commencées, coupées dans la semaine type. */
 export function suiteOf(
   plan: WeekType,

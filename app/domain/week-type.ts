@@ -96,16 +96,33 @@ export function fromWeekType(w: WeekType): {
   return { weeks: w.weeks, blocks, ...(w.tests.length > 0 && { tests: w.tests }) };
 }
 
-/** Change un jour de toutes les semaines, sauf celles qui ont une exception ce jour-là. */
-export function setTypeDay(w: WeekType, day: Day, plan: DayPlan): WeekType {
+/** Ce qui change une semaine donnée ; une dose n'y est que la semaine où elle commence. */
+export const changesOf = (
+  w: WeekType,
+  week: number,
+): { days: Exception[]; doses: DoseChange[]; tests: ProgrammeTest[] } => ({
+  days: w.exceptions.filter((e) => e.week === week),
+  doses: w.changes.filter((c) => c.week === week),
+  tests: w.tests.filter((t) => t.week === week).sort(byDate),
+});
+
+/**
+ * Change un jour de toutes les semaines, sauf celles qui ont une exception ce jour-là. `from` :
+ * première semaine qui peut changer ; les précédentes, déjà commencées, gardent leur jour.
+ */
+export function setTypeDay(w: WeekType, day: Day, plan: DayPlan, from = 1): WeekType {
   const type = { ...w.type };
   if (samePlan(plan, EMPTY)) delete type[day];
   else type[day] = plan;
-  return {
+  let next: WeekType = {
     ...w,
     type,
     exceptions: w.exceptions.filter((e) => e.day !== day || !samePlan(e.plan, plan)),
   };
+  for (let week = 1; week < from; week++) {
+    next = setException(next, week, day, daysOfWeek(w, week)[day] ?? EMPTY);
+  }
+  return next;
 }
 
 /** Change un jour d'une seule semaine ; pareil à la semaine type, l'exception disparaît. */

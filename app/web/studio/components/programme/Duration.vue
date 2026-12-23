@@ -36,7 +36,7 @@ const apply = (weeks: number, toast?: string): void =>
   drafts.editPlan((w) => setWeeks(w, weeks), toast ? { toast } : { merge: "weeks" });
 function bump(dir: 1 | -1): void {
   const weeks = plan.value.weeks + dir;
-  if (weeks < 1) return;
+  if (weeks < drafts.firstWeek) return;
   if (Object.values(beyond(plan.value, weeks)).some((l) => l.length > 0)) asked.value = weeks;
   else apply(weeks);
 }
@@ -47,8 +47,9 @@ function confirm(): void {
 </script>
 
 <template>
-  <section
-    aria-label="Durée"
+  <div
+    role="group"
+    aria-label="Début et durée"
     class="flex flex-wrap items-center gap-x-4 gap-y-2 px-1"
     data-testid="duration"
   >
@@ -69,7 +70,7 @@ function confirm(): void {
       :unit="plan.weeks > 1 ? 'semaines' : 'semaine'"
       label="Nombre de semaines"
       wide
-      :at-min="plan.weeks <= 1"
+      :at-min="plan.weeks <= drafts.firstWeek"
       @bump="bump"
     />
     <p class="text-sm text-muted-foreground">jusqu'au {{ end }}</p>
@@ -88,5 +89,5 @@ function confirm(): void {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  </section>
+  </div>
 </template>

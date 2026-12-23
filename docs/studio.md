@@ -34,15 +34,19 @@ d'une note à l'autre garde les changements en attente, tant que la page reste o
 
 ### Séances
 
-**À gauche** : « Nouvelle séance », puis « Cette semaine », « Autres séances » et, si le coach en a,
-« n idées · Regarder ».
+**À gauche** : « Nouvelle séance », une recherche, puis trois groupes : « Dans le programme » (celui en
+cours ou à venir, les séances de chaque jour et les pauses), « Autres », et « Anciennes · n », repliées
+(séances de programmes finis). Chercher ouvre les trois.
 
-**Au centre**, la séance : couverture, nom, durée, exercices et jours, puis les phases. Une ligne
-par exercice : poignée pour déplacer, posture, « Remplacer », « Retirer », et les réglages (séries,
-secondes ou répétitions, repos) dans la ligne. Le menu « … » d'une ligne porte le reste : consigne
-personnelle, « Compter en », « Des deux côtés », « Seulement certains jours », état (Normal,
-Prudence, En pause), nom affiché, monter, descendre, changer de phase. « Ajouter une ligne de texte »
-sous une phase ajoute une étape sans exercice.
+**Au centre**, la séance : couverture, nom, durée, exercices et jours, puis les phases. Une ligne par
+exercice : poignée pour déplacer, posture, nom, et la dose en texte (« 3 × 12 · repos 60 s »). **Toucher
+la dose** montre les − / + à la même place ; Échap ou une autre ligne les referme. Le menu « … »
+d'une ligne porte le reste : « Remplacer », « Retirer », consigne personnelle, « Compter en », « Des
+deux côtés », « Seulement certains jours », état (Normal, Prudence, En pause), nom affiché, monter,
+descendre, changer de phase.
+
+« Ajouter un exercice », sous une phase, ouvre la colonne de droite : le « + » ajoute alors dans cette
+phase. « Ajouter une ligne de texte » (étape sans exercice) est dans le menu « … » de la phase.
 
 Le menu de la séance règle le type, « Se fait dehors », « Pause bureau », « Chaque jour »,
 « Séance légère » et « Version légère de… », la note de la séance et ses références ; on y copie ou
@@ -51,8 +55,9 @@ supprime la séance.
 « Cette séance travaille », au-dessus des phases, compte les séries par geste ; déplié, il montre ce
 qui revient deux fois et ce qui complète le reste de la semaine.
 
-**À droite**, « Ajouter un exercice » : recherche par nom, zone ou muscle, filtres par famille,
-« Avec mon matériel seulement » (d'après `data/profil/materiel.md`). « + » ajoute l'exercice, « ? »
+**À droite**, « Ajouter un exercice » : recherche par nom, zone ou muscle, puces
+« Pousser », « Tirer », « Jambes » ; les autres filtres, dont « Avec mon matériel seulement » (d'après
+`data/profil/materiel.md`), sont derrière « Filtrer · n ». « + » ajoute l'exercice, « ⓘ »
 montre sa fiche, « Nouvel exercice » en crée un. Les notes que le studio ne sait pas lire sont en bas
 de la liste.
 
@@ -68,23 +73,31 @@ séance en cours. Elle s'enregistre à part, tout de suite.
 
 ### Programme
 
-Un programme = **une semaine type × un nombre de semaines**, plus quelques exceptions.
+Un programme = **une semaine type × un nombre de semaines**, plus ce qui change certaines semaines.
 
-- **À gauche** : les programmes et « Nouveau programme » (semaine vide, ou semaine type d'un autre
-  programme).
-- **Au centre** : l'objectif, avec le rappel de ceux de « Moi » ; la durée (début, nombre de semaines ;
-  raccourcir demande confirmation) ; la semaine type en calendrier et ce qu'elle travaille ; puis
-  « Ajouts et modifications » : « Modifier une semaine ou un jour » pour une exception, « Revenir à la
-  semaine type » pour l'enlever. Ensuite règles et tests.
-- **À droite** : les séances et activités à poser sur un jour.
+- **À gauche** : le programme en cours, ceux à venir, les passés, et « Nouveau programme ».
+- **Au centre**, la **semaine type** : début, nombre de semaines (raccourcir demande confirmation) et
+  sept jours. Toucher un jour pour le changer.
+- **Évolution**, dessous : une ligne par semaine, avec seulement ce qui la distingue (jours, doses,
+  tests). Toucher une semaine la montre au-dessus ; « Ajouter un changement » modifie un jour ou une
+  dose ; × revient à la semaine type.
+- Puis, repliés avec leur résumé : objectif et règles, ce que la semaine travaille, tests, notes, fin
+  du programme.
+- **À droite** : les séances et activités, à tirer sur un jour, ou à toucher avant de choisir le jour.
+
+**Nouveau programme** pose quatre questions : objectif, début et durée, jours, rôle de chaque jour
+(force, souplesse, cardio, repos). Le rôle trie les séances proposées ; rien n'est rempli tout seul.
+
+Si deux programmes se chevauchent, le dernier commencé est « en cours », comme sur le téléphone.
 
 Le menu « … » du programme : « Préparer la suite » (nouveau programme qui garde la semaine type,
 l'objectif, les règles et les tests clés) et « Supprimer ».
 
 ### Moi
 
-`/studio/moi` ouvre sur une vue d'ensemble : ta santé et tes objectifs, puis le chemin vers le
-programme. Matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
+`/studio/moi` ouvre sur ce qui compte : les objectifs prioritaires, puis ce que des soignants ont dit,
+daté et cité. Un objectif se lit ; le toucher, dans « Objectifs », l'ouvre en champ. À gauche :
+matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
 soignants, et « Mes consignes » (`/studio/conseils`). À droite, « À quoi ça sert » dit qui lit la
 note. Ces textes restent dans `data/profil/` : jamais dans le bundle. Un avis de soignant se cite tel
 quel. Les fichiers de `data/profil/pieces/` ne sont ni montrés ni servis.
@@ -258,7 +271,8 @@ une séance visé par une consigne ne peut pas être supprimé.
 
 Le coach est un skill Claude Code (`coach`), pas une fonction de l'appli : il lit le journal, le
 profil et le savoir, puis **propose**. Il n'écrit que dans `data/propositions/` ; vous décidez dans le
-studio, depuis « n idées · Regarder » (`/studio/propositions`).
+studio, rubrique **Idées** (`/studio/propositions`). Celles de plus de sept jours sont repliées sous
+« Anciennes ».
 
 Une idée s'ouvre dans l'éditeur habituel, avec ses raisons et ses sources à droite. On peut la
 modifier avant de décider :

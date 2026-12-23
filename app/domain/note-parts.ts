@@ -159,6 +159,7 @@ function inlines(text: string): Inline[] {
 
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const ITEM = /^(\s*)(?:([-*+])|\d+[.)])\s+(.*)$/;
+const NESTED_FENCE = /^([ \t]+)(`{3,}|~{3,})[^`]*$/;
 const ROW = /^\s*\|(.*?)\|?\s*$/;
 const SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 
@@ -193,6 +194,20 @@ export function renderNote(md: string): Block[] {
 
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n]!;
+    // Bloc de code en retrait sous une puce : gardé ligne à ligne, sans son retrait.
+    const nested = blocks.at(-1)?.type === "list" ? NESTED_FENCE.exec(line) : null;
+    const end = nested
+      ? lines.findIndex((l, i) => i > n && l.trim().startsWith(nested[2]!) && !/[^`~\s]/.test(l))
+      : -1;
+    if (nested && end > n) {
+      flush();
+      const own = lines.slice(n + 1, end);
+      const cut = nested[1]!.length;
+      const text = own.map((l) => (l.slice(0, cut).trim() === "" ? l.slice(cut) : l)).join("\n");
+      blocks.push({ type: "code", text });
+      n = end;
+      continue;
+    }
     if (inCode(line)) {
       flush();
       // La ligne d'ouverture et la borne de fin n'entrent pas dans le texte.

@@ -78,6 +78,16 @@ function moveInto(e: Event): void {
   desk.drop({ phase, index: phases.value[phase]?.steps.length ?? 0 });
   desk.shownStep = props.step.id;
 }
+const replacing = computed(() => desk.replacing === props.step.id);
+function replace(): void {
+  open.value = false;
+  if (replacing.value) desk.stopReplace();
+  else desk.startReplace(props.step.id);
+}
+function remove(): void {
+  open.value = false;
+  desk.removeStep(props.step.id);
+}
 function consigne(): void {
   open.value = false;
   desk.consigne = props.step.slug ?? null;
@@ -97,6 +107,12 @@ function consigne(): void {
         :aria-label="`Réglages : ${step.label}`"
         data-testid="row-menu-content"
       >
+        <button type="button" :class="MENU_ITEM" data-testid="replace" @click="replace">
+          {{ replacing ? "Annuler le remplacement" : "Remplacer" }}
+        </button>
+        <button type="button" :class="MENU_ITEM" data-testid="remove" @click="remove">
+          Retirer
+        </button>
         <button v-if="step.slug" type="button" :class="MENU_ITEM" @click="consigne">
           Ma consigne
         </button>

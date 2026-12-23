@@ -51,19 +51,23 @@ const state = (over: Record<string, unknown> = {}) =>
 describe("navGroups", () => {
   test("la semaine dans l'ordre des jours, une ligne par séance, aujourd'hui en mot", () => {
     const g = navGroups(state(), {}, [], "2026-12-03"); // jeudi
-    expect(g.week.map((r) => r.slug)).toEqual(["bas", "haut"]);
+    expect(g.week.map((r) => r.slug)).toEqual(["bas", "haut", "pause"]);
     expect(g.week[0]!.line).toMatch(/^\d+ min · lun\., ven\.$/);
     expect(g.week[1]!.line).toMatch(/· aujourd'hui$/);
-    expect(g.week.map((r) => r.today)).toEqual([false, true]);
-    expect(g.others.map((r) => r.slug)).toEqual(["autre", "pause"]);
+    expect(g.week.map((r) => r.today)).toEqual([false, true, true]);
+    expect(g.others.map((r) => r.slug)).toEqual(["autre"]);
+    expect(g.old).toEqual([]);
   });
 
   test("avant le début : première semaine, sans « aujourd'hui » ; après la fin : rien de prévu", () => {
     expect(navGroups(state(), {}, [], "2026-11-26").week.map((r) => r.today)).toEqual([
       false,
       false,
+      false,
     ]);
-    expect(navGroups(state(), {}, [], "2027-01-10").week).toEqual([]);
+    const after = navGroups(state(), {}, [], "2027-01-10");
+    expect(after.week.map((r) => r.slug)).toEqual(["pause"]);
+    expect(after.old.map((r) => r.slug)).toEqual(["bas", "haut"]);
   });
 
   test("le brouillon donne le titre ; une séance neuve et une note illisible ont leur place", () => {

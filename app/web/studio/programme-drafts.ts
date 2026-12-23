@@ -239,10 +239,18 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     return true;
   }
 
+  /** Première semaine qui peut changer : une suite garde les semaines déjà commencées. */
+  const firstWeek = computed(() => (idea.value?.suite ? idea.value.fromWeek : 1));
+
   /** Change un jour de ce qui est montré : la semaine type, ou la seule semaine choisie. */
   function setDay(day: Day, plan: DayPlan, o?: EditOptions): void {
     const at = week.value;
-    editPlan((w) => (at === null ? setTypeDay(w, day, plan) : setException(w, at, day, plan)), o);
+    if (at !== null && at < firstWeek.value) return;
+    editPlan(
+      (w) =>
+        at === null ? setTypeDay(w, day, plan, firstWeek.value) : setException(w, at, day, plan),
+      o,
+    );
   }
 
   function send(s: string, e: ProgrammeEntry) {
@@ -374,6 +382,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     allDirty,
     isDirty,
     idea,
+    firstWeek,
     studio,
     get,
     peek,

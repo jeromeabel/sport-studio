@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { createMemoryHistory, createRouter } from "vue-router";
 import type { StudioState } from "./api";
-import { newRow, objectifsOf, useMoi } from "./moi";
+import { groupRows, moveInGroup, newRow, objectifsOf, useMoi, type ObjectifRow } from "./moi";
 import { studioClock } from "./programme";
 import { studioRoutes } from "./routes";
 import { useStudioStore } from "./store";
@@ -202,6 +202,11 @@ describe("matériel", () => {
   });
 });
 
+const openRow = (i: number) =>
+  w.findAll("[data-row]")[i]!.find("[data-testid=open-row]").exists()
+    ? w.findAll("[data-row]")[i]!.get("[data-testid=open-row]").trigger("click")
+    : Promise.resolve();
+
 describe("objectifs", () => {
   test("un identifiant neuf vient du texte, sans reprendre celui d'un objectif retiré", () => {
     const before = [{ id: "courir", texte: "Courir", rang: "general" as const }];
@@ -212,9 +217,36 @@ describe("objectifs", () => {
     expect(objectifsOf([{ ...newRow(), texte: "!!" }], [])[0]!.id).toBe("objectif");
   });
 
+  const row = (id: string, prioritaire: boolean) => ({ ...newRow(), id, texte: id, prioritaire });
+
+  test("prioritaires puis généraux ; monter reste dans son groupe", () => {
+    const rows = [row("a", false), row("b", true), row("c", false), row("d", true)];
+    const ids = (l: readonly ObjectifRow[]) => l.map((r) => r.id);
+    expect(groupRows(rows).map((g) => [g.title, ids(g.rows)])).toEqual([
+      ["Prioritaires", ["b", "d"]],
+      ["Généraux", ["a", "c"]],
+    ]);
+    expect(ids(moveInGroup(rows, rows[2]!.key, -1))).toEqual(["c", "b", "a", "d"]);
+    expect(ids(moveInGroup(rows, rows[1]!.key, -1))).toEqual(["a", "b", "c", "d"]);
+  });
+
+  test("en lecture ; toucher une ligne l'ouvre en champ, une seule à la fois", async () => {
+    await open("/studio/moi/objectifs");
+    expect(w.find("[data-field=texte]").exists()).toBe(false);
+    expect(w.findAll("[data-testid=open-row]")).toHaveLength(2);
+    await openRow(1);
+    expect((w.get("[data-field=texte]").element as HTMLTextAreaElement).value).toBe("Bien dormir");
+    await openRow(0);
+    expect(w.findAll("[data-field=texte]")).toHaveLength(1);
+    await w.get("[data-testid=close-row]").trigger("click");
+    expect(w.find("[data-field=texte]").exists()).toBe(false);
+    expect(useMoi().isDirty("objectifs")).toBe(false);
+  });
+
   test("retirer un objectif suivi nomme ses tests, puis envoie leur version", async () => {
     await open("/studio/moi/objectifs");
-    await w.findAll("[data-testid=remove]")[0]!.trigger("click");
+    await openRow(0);
+    await w.get("[data-testid=remove]").trigger("click");
     expect(w.get("[data-testid=ask-remove]").text()).toContain("« Test tractions »");
     expect(w.get("[data-testid=followers]").text()).toBe("Test tractions");
     await w.get("[data-testid=sure]").trigger("click");
@@ -230,7 +262,9 @@ describe("objectifs", () => {
 
   test("un seul objectif ne se retire pas ; un texte vide ne s'enregistre pas", async () => {
     await open("/studio/moi/objectifs");
-    await w.findAll("[data-testid=remove]")[1]!.trigger("click");
+    await openRow(1);
+    await w.get("[data-testid=remove]").trigger("click");
+    await openRow(0);
     expect(w.get("[data-testid=remove]").attributes("disabled")).toBeDefined();
     await w.get("[data-field=texte]").setValue(" ");
     await w.get("[data-testid=save]").trigger("click");
@@ -243,7 +277,8 @@ describe("objectifs", () => {
 
   test("cité par une idée ouverte : refus, avec le lien", async () => {
     await open("/studio/moi/objectifs");
-    await w.findAll("[data-testid=remove]")[1]!.trigger("click");
+    await openRow(1);
+    await w.get("[data-testid=remove]").trigger("click");
     api.saveProfilNote.mockResolvedValue({
       ok: false,
       status: 422,

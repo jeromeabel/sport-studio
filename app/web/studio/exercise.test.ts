@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { Exercise } from "../../domain/schema";
-import { exerciseChanges, filterExercises, missingImage, type ExerciseForm } from "./exercise";
+import {
+  checkedSummary,
+  exerciseChanges,
+  filterExercises,
+  missingImage,
+  type ExerciseForm,
+} from "./exercise";
 
 const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   name: "Planche",
@@ -177,4 +183,10 @@ test("missingImage : erreur « postures.… introuvable » de la note", () => {
     missingImage(["catalogue/planchette.md : postures.0.image : catalogue/x.png introuvable"], e),
   ).toBe(false);
   expect(missingImage([], e)).toBe(false);
+});
+
+test("cases cochées résumées : compte et noms, dans l'ordre de la liste", () => {
+  const labels = { a: "Alpha", b: "Bêta", c: "Gamma" };
+  expect(checkedSummary(["a", "b", "c"], [], labels)).toBe("aucun");
+  expect(checkedSummary(["a", "b", "c"], ["c", "a"], labels)).toBe("2 : Alpha, Gamma");
 });

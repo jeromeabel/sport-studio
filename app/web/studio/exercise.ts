@@ -45,6 +45,16 @@ export type ExerciseForm = {
   private: boolean;
 };
 
+/** Ligne d'un groupe replié : ce qui est coché, compté, dans l'ordre de la liste. */
+export function checkedSummary<T extends string>(
+  all: readonly T[],
+  checked: readonly T[],
+  labels: Record<T, string>,
+): string {
+  const names = all.filter((v) => checked.includes(v)).map((v) => labels[v]);
+  return names.length ? `${names.length} : ${names.join(", ")}` : "aucun";
+}
+
 type BodyForm = Pick<ExerciseForm, "type" | "movement" | "principal" | "aide" | "joints">;
 
 /**

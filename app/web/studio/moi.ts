@@ -112,6 +112,26 @@ export function objectifsOf(rows: readonly ObjectifRow[], before: readonly Objec
   }));
 }
 
+/** À la lecture : prioritaires puis généraux, chacun dans l'ordre de la note. */
+export const groupRows = (rows: readonly ObjectifRow[]) =>
+  [
+    { title: "Prioritaires", rows: rows.filter((r) => r.prioritaire) },
+    { title: "Généraux", rows: rows.filter((r) => !r.prioritaire) },
+  ].filter((g) => g.rows.length > 0);
+
+/** Échange avec le voisin du même groupe : celui qu'on voit au-dessus ou au-dessous. */
+export function moveInGroup(rows: readonly ObjectifRow[], key: number, by: -1 | 1): ObjectifRow[] {
+  const next = [...rows];
+  const from = next.findIndex((r) => r.key === key);
+  const group = next.filter((r) => r.prioritaire === next[from]?.prioritaire);
+  const other = group[group.findIndex((r) => r.key === key) + by];
+  if (other) {
+    const to = next.indexOf(other);
+    [next[from], next[to]] = [other, next[from]!];
+  }
+  return next;
+}
+
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 function editDirty(e: OpenEdit | undefined): boolean {

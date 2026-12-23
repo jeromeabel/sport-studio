@@ -29,7 +29,13 @@ import {
 import { nextImageName, slugify } from "../../../domain/studio-edit";
 import { createExercise, deleteNote, publish, saveNote, uploadImage } from "../api";
 import { deepEqual } from "../equal";
-import { bodyData, exerciseChanges, missingImage, type ExerciseForm } from "../exercise";
+import {
+  bodyData,
+  checkedSummary,
+  exerciseChanges,
+  missingImage,
+  type ExerciseForm,
+} from "../exercise";
 import type { PhoneTarget } from "../phone";
 import { previewExercise } from "../preview";
 import { useStudioStore } from "../store";
@@ -221,9 +227,7 @@ const crumbs = computed(() => [
   { label: title.value },
 ]);
 const summary = computed(() =>
-  !creating.value && loaded.value
-    ? `${form.private ? "Privé" : "Public"} · ${path.value}`
-    : undefined,
+  !creating.value && loaded.value ? (form.private ? "Visible par moi seul" : "Public") : undefined,
 );
 /** Séances, programme et conseils qui citent l'exercice ; utilisé par une séance = non supprimable. */
 const usage = computed(() =>
@@ -236,21 +240,52 @@ const noImage = computed(
     (!creating.value &&
       missingImage(store.state?.errors ?? [], { slug: form.slug, private: form.private })),
 );
-/** Les deux choix de muscles : un muscle n'est que d'un côté, chaque côté a son maximum. */
-const MUSCLE_FIELDS = [
+/** Cases à cocher, par groupes repliés ; un muscle n'est que d'un côté, chaque côté a son maximum. */
+const GROUPS = [
   {
     key: "principal",
     other: "aide",
     max: MAX_PRINCIPAL,
-    legend: `Muscles principaux (1 à ${MAX_PRINCIPAL})`,
+    title: `Muscles principaux (1 à ${MAX_PRINCIPAL})`,
+    values: MUSCLES,
+    labels: MUSCLE_LABELS,
+    error: "muscles",
   },
   {
     key: "aide",
     other: "principal",
     max: MAX_AIDE,
-    legend: `Muscles en aide (${MAX_AIDE} au plus)`,
+    title: `Muscles en aide (${MAX_AIDE} au plus)`,
+    values: MUSCLES,
+    labels: MUSCLE_LABELS,
+    error: "muscles",
   },
+  { key: "joints", title: "Articulations", values: JOINTS, labels: JOINT_LABELS, error: "joints" },
+  {
+    key: "equipment",
+    title: "Matériel",
+    values: EQUIPMENT,
+    labels: EQUIPMENT_LABELS,
+    error: "equipment",
+  },
+  { key: "needs", title: "Il faut", values: NEEDS, labels: NEED_LABELS, error: "needs" },
 ] as const;
+type Group = (typeof GROUPS)[number];
+/** Une erreur ouvre son groupe ; il ne se referme jamais seul, même l'erreur partie. */
+const openGroups = ref<Partial<Record<Group["key"], boolean>>>({});
+watch(fields, () => {
+  for (const g of GROUPS) if (fieldError(g.error)) openGroups.value[g.key] = true;
+});
+const onGroup = (g: Group, e: Event) =>
+  (openGroups.value[g.key] = (e.target as HTMLDetailsElement).open);
+const checked = (g: Group): string[] => form[g.key];
+const summaryOf = (g: Group): string =>
+  checkedSummary<string>(g.values, checked(g), g.labels as Record<string, string>);
+const labelOf = (g: Group, v: string): string => (g.labels as Record<string, string>)[v]!;
+const locked = (g: Group, v: string): boolean => {
+  if (!("other" in g) || checked(g).includes(v)) return false;
+  return (form[g.other] as string[]).includes(v) || checked(g).length >= g.max;
+};
 /** « Annuler les modifications » de la barre : le formulaire reprend la note. */
 function cancel(): void {
   resetErrors();
@@ -311,12 +346,13 @@ onMounted(() => {
 onBeforeUnmount(() => objectUrls.forEach((u) => URL.revokeObjectURL(u)));
 
 const slugError = computed(() =>
-  /^[a-z0-9-]+$/.test(form.slug) ? null : "Slug : a-z, 0-9 et - seulement.",
+  /^[a-z0-9-]+$/.test(form.slug) ? null : "Nom du fichier : a-z, 0-9 et - seulement.",
 );
 const fieldError = (key: string) =>
   Object.entries(fields.value).find(([k]) => k === key || k.startsWith(`${key}.`))?.[1];
 const KNOWN = [
   "name",
+  "slug",
   "type",
   "zones",
   "movement",
@@ -336,6 +372,16 @@ const otherFields = computed(() =>
     ([k]) => !KNOWN.some((p) => k === p || k.startsWith(`${p}.`)),
   ),
 );
+/** « Avancé » ne se referme jamais seul : il s'ouvre quand le nom du fichier pose un problème. */
+const slugProblem = computed(() =>
+  creating.value && (form.name || form.slug) && slugError.value
+    ? slugError.value
+    : fieldError("slug"),
+);
+const advanced = ref(false);
+watch(slugProblem, (problem) => problem && (advanced.value = true));
+const onAdvanced = (e: Event) => (advanced.value = (e.target as HTMLDetailsElement).open);
+
 const canSave = computed(
   () => !busy.value && doseValid.value && (!creating.value || slugError.value === null),
 );
@@ -422,7 +468,7 @@ async function save(): Promise<void> {
 
 async function publishIt(): Promise<void> {
   const ok = window.confirm(
-    `Publier « ${form.name} » ? La note et ses PNG passent dans catalogue/ : dépôt public, poussé sur GitHub.`,
+    `Publier « ${form.name} » ? La note et ses images rejoignent le dépôt public, poussé sur GitHub.`,
   );
   if (!ok) return;
   resetErrors();
@@ -454,6 +500,7 @@ async function reload(): Promise<void> {
 const h2 = "text-lg font-semibold";
 const lab = "text-sm text-muted-foreground";
 const field = "rounded-md border border-border bg-background px-2 py-1";
+const fold = "hover-tint min-h-9 cursor-pointer rounded-lg py-2 text-sm font-semibold";
 </script>
 
 <template>
@@ -461,7 +508,7 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
        de l'éditeur de séance (fil vers la séance). Aperçu du téléphone à droite. -->
   <StudioPage :crumbs="crumbs" :title="title" :summary="summary">
     <InvalidNote v-if="invalid && store.state" :note="invalid" :root="store.state.root" />
-    <p v-else-if="!creating && store.state && !exercise">Exercice « {{ slug }} » introuvable.</p>
+    <p v-else-if="!creating && store.state && !exercise">Exercice introuvable.</p>
 
     <template v-if="creating || loaded">
       <ModifiedBanner
@@ -496,22 +543,6 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
               </p>
             </div>
             <div class="flex flex-col gap-1">
-              <label for="ex-slug" :class="lab">
-                Slug (nom du fichier{{ creating ? ", figé au premier enregistrement" : "" }})
-              </label>
-              <input
-                id="ex-slug"
-                v-model="form.slug"
-                data-field="slug"
-                :readonly="!creating"
-                :class="[field, 'read-only:text-muted-foreground']"
-                @input="slugTouched = true"
-              />
-              <p v-if="creating && form.slug && slugError" class="text-sm text-destructive">
-                {{ slugError }}
-              </p>
-            </div>
-            <div class="flex flex-col gap-1">
               <label for="ex-type" :class="lab">Type</label>
               <select id="ex-type" v-model="form.type" :class="field">
                 <option v-for="t in EXERCISE_TYPES" :key="t" :value="t">
@@ -526,11 +557,11 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
               <span :class="lab">Partage</span>
               <label v-if="creating" class="flex min-h-9 items-center gap-2 text-sm">
                 <input v-model="form.private" type="checkbox" data-field="private" />
-                Privé (data/catalogue/) — à publier ensuite
+                Visible par moi seul
               </label>
               <template v-else>
                 <span class="flex min-h-9 items-center">
-                  {{ form.private ? "Privé (data/catalogue/)" : "Public (catalogue/)" }}
+                  {{ form.private ? "Visible par moi seul" : "Public" }}
                 </span>
                 <Button
                   v-if="form.private"
@@ -546,6 +577,25 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
               </template>
             </div>
           </div>
+          <details :open="advanced" data-testid="advanced" @toggle="onAdvanced">
+            <summary :class="fold">Avancé</summary>
+            <div class="mt-2 flex max-w-md flex-col gap-1">
+              <label for="ex-slug" :class="lab">
+                Nom du fichier{{ creating ? " (figé au premier enregistrement)" : "" }}
+              </label>
+              <input
+                id="ex-slug"
+                v-model="form.slug"
+                data-field="slug"
+                :readonly="!creating"
+                :class="[field, 'read-only:text-muted-foreground']"
+                @input="slugTouched = true"
+              />
+              <p v-if="slugProblem" data-error="slug" class="text-sm text-destructive">
+                {{ slugProblem }}
+              </p>
+            </div>
+          </details>
         </section>
 
         <section class="flex flex-col gap-4" aria-labelledby="ex-corps">
@@ -561,57 +611,41 @@ const field = "rounded-md border border-border bg-background px-2 py-1";
               {{ fieldError("movement") }}
             </p>
           </div>
-          <fieldset
-            v-for="f in MUSCLE_FIELDS"
-            :key="f.key"
-            :data-field="f.key"
-            class="flex flex-wrap gap-x-4 gap-y-1"
-          >
-            <legend :class="['mb-1', lab]">{{ f.legend }}</legend>
-            <label
-              v-for="m in MUSCLES"
-              :key="m"
-              class="flex items-center gap-1 text-sm has-disabled:text-muted-foreground"
+          <div class="divide-y divide-border border-y border-border">
+            <details
+              v-for="g in GROUPS"
+              :key="g.key"
+              :open="openGroups[g.key]"
+              data-testid="group"
+              @toggle="onGroup(g, $event)"
             >
-              <input
-                v-model="form[f.key]"
-                type="checkbox"
-                :value="m"
-                :disabled="
-                  !form[f.key].includes(m) &&
-                  (form[f.other].includes(m) || form[f.key].length >= f.max)
-                "
-              />
-              {{ MUSCLE_LABELS[m] }}
-            </label>
-          </fieldset>
-          <p v-if="fieldError('muscles')" data-error="muscles" class="text-sm text-destructive">
-            {{ fieldError("muscles") }}
-          </p>
-          <fieldset data-field="joints" class="flex flex-wrap gap-x-4 gap-y-1">
-            <legend :class="['mb-1', lab]">Articulations</legend>
-            <label v-for="j in JOINTS" :key="j" class="flex items-center gap-1 text-sm">
-              <input v-model="form.joints" type="checkbox" :value="j" />
-              {{ JOINT_LABELS[j] }}
-            </label>
-          </fieldset>
-          <p v-if="fieldError('joints')" class="text-sm text-destructive">
-            {{ fieldError("joints") }}
-          </p>
-          <fieldset class="flex flex-wrap gap-x-4 gap-y-1">
-            <legend :class="['mb-1', lab]">Matériel</legend>
-            <label v-for="e in EQUIPMENT" :key="e" class="flex items-center gap-1 text-sm">
-              <input v-model="form.equipment" type="checkbox" :value="e" />
-              {{ EQUIPMENT_LABELS[e] }}
-            </label>
-          </fieldset>
-          <fieldset data-field="needs" class="flex flex-wrap gap-x-4 gap-y-1">
-            <legend :class="['mb-1', lab]">Il faut</legend>
-            <label v-for="n in NEEDS" :key="n" class="flex items-center gap-1 text-sm">
-              <input v-model="form.needs" type="checkbox" :value="n" />
-              {{ NEED_LABELS[n] }}
-            </label>
-          </fieldset>
+              <summary :class="[fold, 'truncate']">
+                {{ g.title }}
+                <span class="font-normal text-muted-foreground">· {{ summaryOf(g) }}</span>
+              </summary>
+              <fieldset :data-field="g.key" class="flex flex-wrap gap-x-4 pb-2">
+                <legend class="sr-only">{{ g.title }}</legend>
+                <label
+                  v-for="v in g.values"
+                  :key="v"
+                  class="flex min-h-9 items-center gap-1.5 text-sm has-disabled:text-muted-foreground"
+                >
+                  <input
+                    v-model="form[g.key]"
+                    type="checkbox"
+                    :value="v"
+                    :disabled="locked(g, v)"
+                  />
+                  {{ labelOf(g, v) }}
+                </label>
+              </fieldset>
+            </details>
+          </div>
+          <template v-for="key in ['muscles', 'joints', 'equipment', 'needs']" :key="key">
+            <p v-if="fieldError(key)" :data-error="key" class="text-sm text-destructive">
+              {{ fieldError(key) }}
+            </p>
+          </template>
           <div class="flex flex-col items-start gap-1">
             <label for="ex-place" :class="lab">Lieu</label>
             <select id="ex-place" v-model="form.place" :class="field">

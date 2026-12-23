@@ -3,7 +3,13 @@ import { computed, ref } from "vue";
 import { Ellipsis } from "@lucide/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { fromRounds, roundsBlocker, toRounds } from "../../../../domain/rounds-edit";
-import { movePhase, removePhase } from "../../../../domain/seance-edit";
+import {
+  addStep,
+  allStepIds,
+  movePhase,
+  removePhase,
+  textStep,
+} from "../../../../domain/seance-edit";
 import { useDesk } from "../../desk";
 import type { SeanceForm } from "../../seance";
 import { DOTS, MENU, MENU_ITEM } from "./ui";
@@ -15,16 +21,27 @@ const blocker = computed(() => roundsBlocker(props.phase));
 
 function move(dir: -1 | 1): void {
   open.value = false;
+  desk.stopAdding();
   desk.edit((f) => ({ ...f, ...movePhase(f, props.index, dir) }), {
     toast: `« ${props.phase.title} » : déplacée.`,
   });
 }
 function remove(): void {
   open.value = false;
+  desk.stopAdding();
   if (props.phase.steps.some((s) => s.id === desk.replacing)) desk.stopReplace();
   desk.edit((f) => ({ ...f, ...removePhase(f, props.index) }), {
     toast: `« ${props.phase.title} » : supprimée.`,
   });
+}
+function addText(): void {
+  open.value = false;
+  if (!desk.form) return;
+  const step = textStep("Ligne de texte", allStepIds(desk.form));
+  desk.edit((f) => ({ ...f, ...addStep(f, props.index, step) }), {
+    toast: "Ligne de texte ajoutée. Son texte se change dans « … ».",
+  });
+  desk.shownStep = step.id;
 }
 function toggleRounds(): void {
   open.value = false;
@@ -57,6 +74,9 @@ function toggleRounds(): void {
         :class="MENU"
         :aria-label="`Phase ${phase.title}`"
       >
+        <button type="button" :class="MENU_ITEM" data-testid="add-text" @click="addText">
+          Ajouter une ligne de texte
+        </button>
         <button type="button" :class="MENU_ITEM" :disabled="index === 0" @click="move(-1)">
           Monter
         </button>

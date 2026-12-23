@@ -110,6 +110,17 @@ const key = (k: string, target: EventTarget = document.body) => {
   target.dispatchEvent(e);
   return e;
 };
+/** Un clic sur la dose choisit la rangée : les − / + prennent la place du texte. */
+const choose = (w: Awaited<ReturnType<typeof open>>["w"], id: string) =>
+  w.get(`[data-step=${id}] [data-testid=dose-text]`).trigger("click");
+const inPage = (id: string) => document.querySelector<HTMLElement>(`[data-testid=${id}]`)!;
+/** Une action du menu « … » (dans un portail) d'une rangée ou d'une phase. */
+async function menu(w: Awaited<ReturnType<typeof open>>["w"], trigger: string, action: string) {
+  await w.get(trigger).trigger("click");
+  await flushPromises();
+  inPage(action).click();
+  await flushPromises();
+}
 const steps = () => useDesk().form!.phases.map((p) => p.steps.map((s) => s.label));
 
 beforeEach(() => {
@@ -126,6 +137,8 @@ describe("bureau : une séance au centre", () => {
   test("− et + changent la dose ; le repos apparaît à la deuxième série", async () => {
     const { w } = await open();
     const row = w.get("[data-step=aaa]");
+    expect(row.get("[data-testid=dose]").text()).toBe("10 rép.");
+    await choose(w, "aaa");
     expect(row.find("[data-dose=rest] button").exists()).toBe(false);
     await row.get("[data-dose=sets] [data-bump='1']").trigger("click");
     expect(row.get("[data-dose=sets]").text()).toContain("2");
@@ -141,7 +154,7 @@ describe("bureau : une séance au centre", () => {
 
   test("retirer, message « Annuler », et le voisin prend le focus", async () => {
     const { w } = await open();
-    await w.get("[data-step=aaa] [data-testid=remove]").trigger("click");
+    await menu(w, "[data-step=aaa] [data-testid=row-menu]", "remove");
     await flushPromises();
     expect(steps()[1]).toEqual(["Squat"]);
     expect(document.activeElement?.getAttribute("data-step")).toBe("bbb");
@@ -161,7 +174,7 @@ describe("bureau : une séance au centre", () => {
   test("remplacer : la droite change de titre, garde la recherche, l'étape change d'id", async () => {
     const { w } = await open();
     await w.get("[data-testid=shelf-search]").setValue("squ");
-    await w.get("[data-step=aaa] [data-testid=replace]").trigger("click");
+    await menu(w, "[data-step=aaa] [data-testid=row-menu]", "replace");
     expect(w.get("[data-testid=shelf-title]").text()).toContain("Remplacer Pompe par");
     await w.get("[data-tile=squat] [data-add]").trigger("click");
     await flushPromises();
@@ -176,7 +189,7 @@ describe("bureau : une séance au centre", () => {
     const cols = useColumns();
     cols.toggle("right");
     expect(cols.shown("right")).toBe(false);
-    await w.get("[data-step=aaa] [data-testid=replace]").trigger("click");
+    await menu(w, "[data-step=aaa] [data-testid=row-menu]", "replace");
     expect(cols.shown("right")).toBe(true);
     await w.get("[data-testid=cancel-replace]").trigger("click");
     expect(cols.shown("right")).toBe(false);
@@ -186,7 +199,12 @@ describe("bureau : une séance au centre", () => {
     const { w } = await open();
     expect(w.find("[data-tile=tirage]").exists()).toBe(false);
     expect(w.get("[data-testid=hidden-count]").text()).toContain("1 exercice caché");
-    await w.get("[data-testid=only-mine]").setValue(false);
+    expect(w.get("[data-testid=filter]").text()).toBe("Filtrer · 1");
+    await w.get("[data-testid=filter]").trigger("click");
+    await flushPromises();
+    inPage("only-mine").click();
+    await flushPromises();
+    expect(w.get("[data-testid=filter]").text()).toBe("Filtrer");
     await w.get("[data-tile=tirage] [data-add]").trigger("click");
     await flushPromises();
     const id = useDesk().form!.phases[1]!.steps[2]!.id;
@@ -199,7 +217,107 @@ describe("bureau : une séance au centre", () => {
     state.materiel = { state: "absent", value: null, version: null } as never;
     const { w } = await open("/studio/seances/renfo", state);
     expect(w.find("[data-tile=tirage]").exists()).toBe(true);
-    expect(w.find("[data-testid=only-mine]").exists()).toBe(false);
+    await w.get("[data-testid=filter]").trigger("click");
+    await flushPromises();
+    expect(inPage("only-mine")).toBeNull();
+  });
+
+  test("une seule rangée choisie ; Échap la rend au texte", async () => {
+    const { w } = await open();
+    expect(w.findAll("[data-dose]")).toHaveLength(0);
+    await choose(w, "aaa");
+    await choose(w, "bbb");
+    expect(w.findAll("[data-chosen]").map((r) => r.attributes("data-step"))).toEqual(["bbb"]);
+    expect(w.get("[data-step=aaa] [data-testid=dose]").text()).toBe("10 rép.");
+    await w.get("[data-step=bbb]").trigger("keydown", { key: "Escape" });
+    expect(w.findAll("[data-chosen]")).toHaveLength(0);
+    expect(document.activeElement?.getAttribute("data-step")).toBe("bbb");
+  });
+
+  test("au clavier : le focus dans la dose choisit la rangée et passe au premier réglage", async () => {
+    const { w } = await open();
+    w.get<HTMLElement>("[data-step=bbb] [data-testid=dose-text]").element.focus();
+    await flushPromises();
+    expect(useDesk().chosen).toBe("bbb");
+    const at = document.activeElement!;
+    expect(at.closest("[data-dose]")?.getAttribute("data-dose")).toBe("sets");
+    expect(at.closest("[data-step]")?.getAttribute("data-step")).toBe("bbb");
+  });
+
+  test("seconde ligne : seulement si le détail dit autre chose que la dose", async () => {
+    const state = make();
+    const [a, b] = state.studio.seances[0]!.phases[1]!.steps;
+    a!.detail = "10 rép.";
+    b!.detail = "Descendre lentement";
+    const { w } = await open("/studio/seances/renfo", state);
+    expect(w.find("[data-step=aaa] [data-testid=row-note]").exists()).toBe(false);
+    expect(w.get("[data-step=bbb] [data-testid=row-note]").text()).toContain("Descendre");
+  });
+
+  test("« Ajouter un exercice » d'une phase : la droite la vise jusqu'à « × »", async () => {
+    const { w } = await open();
+    await w.get("[data-phase='0'] [data-testid=add-exercise]").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=shelf-title]").text()).toBe("Ajouter dans « Échauffement »");
+    expect(document.activeElement?.getAttribute("data-testid")).toBe("shelf-search");
+    await w.get("[data-tile=pompe] [data-add]").trigger("click");
+    await flushPromises();
+    expect(steps()[0]).toEqual(["Bouger", "Pompe"]);
+    await w.get("[data-testid=cancel-replace]").trigger("click");
+    await w.get("[data-tile=pompe] [data-add]").trigger("click");
+    await flushPromises();
+    expect(steps()).toEqual([
+      ["Bouger", "Pompe"],
+      ["Pompe", "Squat", "Pompe"],
+    ]);
+  });
+
+  test("« Annuler » le retrait d'une phase : la droite ne vise plus la mauvaise", async () => {
+    const { w } = await open();
+    await menu(w, "[data-phase='0'] [data-testid=phase-menu]", "remove-phase");
+    await w.get("[data-phase='0'] [data-testid=add-exercise]").trigger("click");
+    expect(useDesk().adding).toEqual({ phase: 0 });
+    useSeanceDrafts().undo("renfo");
+    await flushPromises();
+    expect(steps()).toHaveLength(2);
+    expect(useDesk().adding).toBeNull();
+  });
+
+  test("ligne de texte : dans le menu de la phase, la rangée est montrée", async () => {
+    const { w } = await open();
+    await menu(w, "[data-phase='1'] [data-testid=phase-menu]", "add-text");
+    expect(steps()[1]).toEqual(["Pompe", "Squat", "Ligne de texte"]);
+    expect(document.activeElement?.textContent).toContain("Ligne de texte");
+  });
+
+  test("à gauche : les anciennes repliées et comptées, une recherche les ouvre", async () => {
+    const state = make();
+    state.studio.programmes = [
+      {
+        slug: "vieux",
+        name: "Vieux",
+        notes: "",
+        start: "2025-01-06",
+        weeks: 1,
+        rules: [],
+        blocks: [{ weeks: 1, days: { lun: { items: [{ seance: "autre" }] } }, changes: [] }],
+      },
+    ] as never;
+    const { w, router } = await open("/studio/seances/renfo", state);
+    const old = w.get<HTMLDetailsElement>("[data-group=old]");
+    expect(old.element.open).toBe(false);
+    expect(old.get("summary").text()).toContain("Anciennes · 1");
+    await w.get("[data-testid=nav-search]").setValue("AUTR");
+    expect(w.get<HTMLDetailsElement>("[data-group=old]").element.open).toBe(true);
+    expect(w.findAll("[data-seance]").map((r) => r.attributes("data-seance"))).toEqual(["autre"]);
+    await w.get("[data-testid=nav-search]").setValue("zzz");
+    expect(w.text()).toContain("Aucune séance trouvée.");
+    // La séance ouverte reste visible, même rangée avec les anciennes.
+    await w.get("[data-testid=nav-search]").setValue("");
+    expect(w.get<HTMLDetailsElement>("[data-group=old]").element.open).toBe(false);
+    await router.push("/studio/seances/autre");
+    await flushPromises();
+    expect(w.get<HTMLDetailsElement>("[data-group=old]").element.open).toBe(true);
   });
 
   test("glisser une étape vers une autre phase", async () => {
@@ -240,6 +358,7 @@ describe("bureau : une séance au centre", () => {
 describe("bureau : clavier et enregistrement", () => {
   test("Ctrl+S enregistre, Ctrl+Z annule hors d'un champ de texte", async () => {
     const { w } = await open();
+    await choose(w, "aaa");
     await w.get("[data-step=aaa] [data-dose=sets] [data-bump='1']").trigger("click");
     const title = w.get("[data-testid=title]").element;
     expect(key("z", title).defaultPrevented).toBe(false);

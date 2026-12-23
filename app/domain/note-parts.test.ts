@@ -174,3 +174,16 @@ describe("plainNote", () => {
     expect(plainNote("")).toBe("");
   });
 });
+
+describe("bloc de code sous une puce", () => {
+  test("gardé ligne à ligne, la liste reprend après", () => {
+    const md = "- a\n    - b\n    ```\n    un\n      deux\n    ```\n    - c\n";
+    const blocks = renderNote(md);
+    expect(blocks.map((b) => b.type)).toEqual(["list", "code", "list"]);
+    expect(blocks[1]).toEqual({ type: "code", text: "un\n  deux" });
+  });
+
+  test("jamais fermé : le texte reste visible", () => {
+    expect(plainNote("- a\n    ```\n    un\n")).toContain("un");
+  });
+});

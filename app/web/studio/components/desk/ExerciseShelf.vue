@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, watch } from "vue";
+import { computed, onMounted, ref, toRaw, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { ArrowLeftRight, Info, PencilLine, Plus, X } from "@lucide/vue";
+import { ArrowLeftRight, Info, PencilLine, Plus, SlidersHorizontal, X } from "@lucide/vue";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { CHIPS, filterExercises, fold, type ChipId } from "../../../../domain/exercise-filter";
 import { itemLabel, missingItems } from "../../../../domain/materiel";
 import { replacementOrder } from "../../../../domain/replace-step";
@@ -15,6 +16,7 @@ import { useStudioStore } from "../../store";
 import { newExercises } from "../../usage";
 import InvalidNote from "../InvalidNote.vue";
 import ExerciseSheet from "./ExerciseSheet.vue";
+import { MENU, MENU_CHECK } from "./ui";
 
 /**
  * Colonne de droite : le catalogue en lignes, pour ajouter ou remplacer. À côté d'un exercice
@@ -31,6 +33,10 @@ const desk = useDesk();
 const query = ref("");
 const chip = ref<ChipId>("tout");
 const onlyMine = ref(true);
+/** Sortes servies tout le temps, sur la ligne ; les autres derrière « Filtrer ». */
+const QUICK: readonly ChipId[] = ["pousser", "tirer", "jambes"];
+const quick = CHIPS.filter((c) => QUICK.includes(c.id));
+const search = ref<HTMLInputElement | null>(null);
 
 // « Remplacer » part d'une liste entière, puis la recherche d'avant revient.
 const kept = ref<{ query: string; chip: ChipId } | null>(null);
@@ -47,6 +53,18 @@ watch(
     }
   },
 );
+
+/** « Ajouter un exercice » d'une phase : on peut taper un nom tout de suite. */
+const into = computed(() =>
+  browsing.value || !desk.adding ? null : (desk.form?.phases[desk.adding.phase] ?? null),
+);
+const focusSearch = () => search.value?.focus({ preventScroll: true });
+watch(
+  () => desk.adding,
+  (on) => on && focusSearch(),
+  { flush: "post" },
+);
+onMounted(() => into.value && focusSearch());
 
 const studio = computed(() => (store.state ? toRaw(store.state).studio : null));
 const known = computed(() => store.state?.materiel.state === "ok");
@@ -144,6 +162,19 @@ function lift(t: Tile, e: DragEvent): void {
   e.dataTransfer.setData("text/plain", t.name);
 }
 const searching = computed(() => fold(query.value) !== "");
+const sorts = computed(() =>
+  CHIPS.filter((c) => c.id !== "tests" || !(target.value || browsing.value)),
+);
+/** Filtres en cours que la ligne ne montre pas. */
+const behind = computed(
+  () =>
+    Number(known.value && onlyMine.value) +
+    Number(!searching.value && chip.value !== "tout" && !QUICK.includes(chip.value)),
+);
+function pick(id: ChipId): void {
+  chip.value = chip.value === id && !searching.value ? "tout" : id;
+  query.value = "";
+}
 </script>
 
 <template>
@@ -158,21 +189,24 @@ const searching = computed(() => fold(query.value) !== "");
                 ? "Exercices"
                 : target
                   ? `Remplacer ${target.label} par…`
-                  : "Ajouter un exercice"
+                  : into
+                    ? `Ajouter dans « ${into.title} »`
+                    : "Ajouter un exercice"
             }}
           </h2>
           <button
             type="button"
             class="hover-tint grid size-9 shrink-0 place-items-center rounded-full"
-            :class="!target && 'invisible'"
-            aria-label="Annuler le remplacement"
+            :class="!target && !into && 'invisible'"
+            :aria-label="target ? 'Annuler le remplacement' : 'Ne plus viser cette phase'"
             data-testid="cancel-replace"
-            @click="desk.stopReplace()"
+            @click="target ? desk.stopReplace() : desk.stopAdding()"
           >
             <X class="size-5" aria-hidden="true" />
           </button>
         </div>
         <input
+          ref="search"
           v-model="query"
           type="search"
           aria-label="Chercher un exercice"
@@ -181,36 +215,64 @@ const searching = computed(() => fold(query.value) !== "");
           data-testid="shelf-search"
         />
         <div
-          class="mt-2 flex flex-wrap items-center gap-1.5"
+          class="@container mt-2 flex items-center gap-1.5"
           role="group"
           aria-label="Sorte d'exercice"
         >
           <button
-            v-for="c in CHIPS"
+            v-for="c in quick"
             :key="c.id"
             type="button"
             :aria-pressed="chip === c.id && !searching"
-            :class="(target || browsing) && c.id === 'tests' && 'invisible'"
             :data-chip="c.id"
-            class="h-9 rounded-full border border-border px-2.5 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
-            @click="
-              chip = c.id;
-              query = '';
-            "
+            class="h-9 rounded-full border border-border px-2.5 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground @max-[300px]:not-aria-pressed:hidden"
+            @click="pick(c.id)"
           >
             {{ c.label }}
           </button>
+          <PopoverRoot>
+            <PopoverTrigger
+              class="hover-tint ml-auto flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold"
+              data-testid="filter"
+            >
+              <SlidersHorizontal class="size-4" aria-hidden="true" />
+              Filtrer<template v-if="behind > 0"> · {{ behind }}</template>
+            </PopoverTrigger>
+            <PopoverPortal>
+              <PopoverContent
+                align="end"
+                :side-offset="4"
+                :class="MENU"
+                aria-label="Filtrer les exercices"
+                data-testid="filter-content"
+              >
+                <div class="flex flex-wrap gap-1.5 p-1" role="group" aria-label="Sorte d'exercice">
+                  <button
+                    v-for="c in sorts"
+                    :key="c.id"
+                    type="button"
+                    :aria-pressed="chip === c.id && !searching"
+                    :data-chip="c.id"
+                    class="h-9 rounded-full border border-border-strong px-3 text-sm aria-pressed:bg-select aria-pressed:text-select-foreground"
+                    @click="pick(c.id)"
+                  >
+                    {{ c.label }}
+                  </button>
+                </div>
+                <label v-if="known" :class="MENU_CHECK" class="mt-1">
+                  <input
+                    v-model="onlyMine"
+                    type="checkbox"
+                    class="size-5 accent-primary"
+                    data-testid="only-mine"
+                  />
+                  Avec mon matériel seulement
+                </label>
+              </PopoverContent>
+            </PopoverPortal>
+          </PopoverRoot>
         </div>
-        <label v-if="known" class="mt-1 flex h-9 cursor-pointer items-center gap-2.5 text-sm">
-          <input
-            v-model="onlyMine"
-            type="checkbox"
-            class="size-5 accent-primary"
-            data-testid="only-mine"
-          />
-          Avec mon matériel seulement
-        </label>
-        <p v-else class="mt-1 flex h-9 items-center text-sm text-muted-foreground">
+        <p v-if="!known" class="mt-1 flex h-9 items-center text-sm text-muted-foreground">
           <RouterLink
             :to="{ name: 'studio-moi-note', params: { note: 'materiel' } }"
             class="flex min-h-9 items-center underline underline-offset-4"
@@ -303,6 +365,14 @@ const searching = computed(() => fold(query.value) !== "");
         <p v-if="hidden > 0" class="py-4 text-sm text-muted-foreground" data-testid="hidden-count">
           {{ hidden }} exercice{{ hidden > 1 ? "s" : "" }} caché{{ hidden > 1 ? "s" : "" }} : le
           matériel manque.
+          <button
+            type="button"
+            class="min-h-9 underline underline-offset-4 hover:text-foreground"
+            data-testid="show-hidden"
+            @click="onlyMine = false"
+          >
+            Tout montrer
+          </button>
         </p>
         <template v-if="invalid.length && store.state">
           <h3 class="pt-4 pb-2 font-semibold">Notes illisibles</h3>

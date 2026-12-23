@@ -19,6 +19,7 @@ import type {
 
 import type { Reference, ReferenceText } from "../../node/references";
 import type { ClaudeLine, Question } from "../../node/studio-claude";
+import { withoutPaths } from "./text";
 
 export type { CarryPlan, ClaudeLine, Reference, ReferenceText, SendResult, StudioState };
 export type { MaterielNote, ObjectifsNote, ProfilEdit, ProfilName, ProfilNote, TextNote };
@@ -72,9 +73,9 @@ async function call<T>(method: string, path: string, type?: string, body?: BodyI
     return {
       ok: false,
       status: res.status,
-      error: typeof e.error === "string" ? e.error : `erreur HTTP ${res.status}`,
+      error: typeof e.error === "string" ? withoutPaths(e.error) : `erreur HTTP ${res.status}`,
       fields: e.fields as Record<string, string> | undefined,
-      errors: e.errors as string[] | undefined,
+      errors: (e.errors as string[] | undefined)?.map((x) => withoutPaths(x)),
       usedBy: e.usedBy as string[] | undefined,
       path: typeof e.path === "string" ? e.path : undefined,
       propositions: e.propositions as string[] | undefined,

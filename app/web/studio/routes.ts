@@ -2,6 +2,7 @@ import { toRaw } from "vue";
 import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { useDesk } from "./desk";
 import { useIdeas } from "./idea-actions";
+import { groupIdeas } from "./ideas";
 import { MOI_NOTES } from "./moi";
 import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
@@ -215,7 +216,8 @@ export const studioRoutes: RouteRecordRaw[] = [
         beforeEnter: async () => {
           const store = useStudioStore();
           if (!store.state) await store.load();
-          const first = useIdeas().open[0];
+          const { recent, old } = groupIdeas(useIdeas().open, studioClock.today());
+          const first = recent[0] ?? old[0];
           return first
             ? { name: "studio-proposition", params: { slug: first.slug }, replace: true }
             : true;

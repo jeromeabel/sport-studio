@@ -22,7 +22,10 @@ const choices = computed(() => [
   ...active.value.map((r) => ({ slug: r.slug, label: r.label })),
   ...keys.value
     .filter((k) => !active.value.some((r) => r.slug === k))
-    .map((k) => ({ slug: k, label: reperes.value.find((r) => r.slug === k)?.label ?? k })),
+    .map((k) => ({
+      slug: k,
+      label: reperes.value.find((r) => r.slug === k)?.label ?? "Test supprimé",
+    })),
 ]);
 function toggle(slug: string): void {
   const next = keys.value.includes(slug)
@@ -94,7 +97,7 @@ const value = (e: Event): string => (e.target as HTMLSelectElement).value;
           @change="change(n, { repere: value($event) })"
         >
           <option v-if="!active.some((r) => r.slug === t.repere)" :value="t.repere">
-            {{ reperes.find((r) => r.slug === t.repere)?.label ?? t.repere }}
+            {{ reperes.find((r) => r.slug === t.repere)?.label ?? "Test supprimé" }}
           </option>
           <option v-for="r in active" :key="r.slug" :value="r.slug">{{ r.label }}</option>
         </select>

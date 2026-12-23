@@ -55,7 +55,7 @@ const programme: Programme = {
     },
   ],
 };
-const table = (over: { today?: string; block?: number } = {}) =>
+const table = (over: { today?: string; week?: number } = {}) =>
   mount(WeekCoverage, {
     props: {
       programme,
@@ -77,13 +77,13 @@ test("gestes × jours avec le total ; zéros et étapes sans geste nommés", () 
   expect(gaps[1]).toBe("Sans geste, non comptées : Coquillage.");
 });
 
-test("bloc : celui du jour ouvert, sinon la semaine en cours, sinon le premier", () => {
-  const label = (w: ReturnType<typeof table>) => w.get("[data-testid=coverage-block]").text();
-  expect(label(table())).toContain("Bloc 1");
-  expect(label(table({ today: "2026-12-15" }))).toContain("Bloc 2");
-  expect(label(table({ today: "2027-02-01" }))).toContain("Bloc 1");
-  const open = table({ block: 1 });
-  expect(label(open)).toContain("Bloc 2");
+test("semaine : celle qui est montrée, sinon celle en cours, sinon la première", () => {
+  const label = (w: ReturnType<typeof table>) => w.get("[data-testid=coverage-week]").text();
+  expect(label(table())).toBe("Semaine 1");
+  expect(label(table({ today: "2026-12-15" }))).toBe("Semaine 3");
+  expect(label(table({ today: "2027-02-01" }))).toBe("Semaine 1");
+  const open = table({ week: 3 });
+  expect(label(open)).toBe("Semaine 3");
   expect(row(open, "pousser")).toEqual(["", "3", "", "", "", "", "", "3"]);
 });
 

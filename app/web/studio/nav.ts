@@ -2,6 +2,7 @@ import { notIdeas } from "./ideas";
 import { estimateMinutes } from "../../domain/minutes";
 import { addWeeks, pickActiveProgramme, resolveSchedule } from "../../domain/programme";
 import { DAYS, type Day, type Exercise, type Seance, type Step } from "../../domain/schema";
+import { seanceUse } from "../../domain/seance-use";
 import type { Studio } from "../../domain/studio";
 import type { StudioState } from "./api";
 import { currentWeek } from "./programme";
@@ -19,7 +20,8 @@ export type NavRow = {
   /** Note illisible : gardée à sa place, à corriger dans Obsidian. */
   unreadable: boolean;
 };
-export type NavGroups = { week: NavRow[]; others: NavRow[] };
+/** `week` = dans le programme (cette semaine d'abord) ; `old` = seulement dans des programmes finis. */
+export type NavGroups = { week: NavRow[]; others: NavRow[]; old: NavRow[] };
 
 const SHORT: Record<Day, string> = {
   lun: "lun.",
@@ -91,7 +93,7 @@ export function seanceImages(phases: Seance["phases"], studio: Studio): string[]
 
 const byTitle = (a: NavRow, b: NavRow) => a.title.localeCompare(b.title, "fr");
 
-/** Séances à gauche : celles de la semaine dans l'ordre des jours, puis les autres. */
+/** Séances à gauche : dans le programme (celles de la semaine d'abord), les autres, les anciennes. */
 export function navGroups(
   state: StudioState,
   entries: Record<string, DeskEntry>,
@@ -114,19 +116,25 @@ export function navGroups(
       unreadable: false,
     };
   };
-  const week: NavRow[] = [];
-  const others: NavRow[] = [];
+  const groups: NavGroups = { week: [], others: [], old: [] };
+  const { week, others, old } = groups;
+  /** Pauses et petits plus : après les séances de la semaine. */
+  const extra = new Set<string>();
+  const place = (s: { slug: string; quick?: boolean; daily?: boolean; depart?: true }) => {
+    if (s.quick || s.daily) extra.add(s.slug);
+    return { programme: week, never: others, past: old }[seanceUse(s, studio.programmes, today)];
+  };
   const known = new Set<string>();
   for (const s of studio.seances) {
     known.add(s.slug);
     const form = entries[s.slug]?.draft.form ?? s;
-    const inWeek = planned.has(s.slug) && !form.quick && !form.daily;
-    (inWeek ? week : others).push(row(s.slug, form.title, form.phases));
+    place({ ...form, slug: s.slug }).push(row(s.slug, form.title, form.phases));
   }
   for (const e of notIdeas(entries)) {
     if (known.has(e.slug)) continue;
     known.add(e.slug);
-    others.push(row(e.slug, e.draft.form.title, e.draft.form.phases));
+    const { form } = e.draft;
+    place({ ...form, slug: e.slug }).push(row(e.slug, form.title, form.phases));
   }
   for (const note of state.invalid) {
     const slug = /^data\/seances\/([^/]+)\.md$/.exec(note.path)?.[1];
@@ -140,15 +148,23 @@ export function navGroups(
       dirty: false,
       unreadable: true,
     };
-    (planned.has(slug) ? week : others).push(bad);
+    place({ slug }).push(bad);
   }
-  const first = (r: NavRow) => DAYS.indexOf(planned.get(r.slug)?.[0] ?? "dim");
-  week.sort((a, b) => first(a) - first(b) || byTitle(a, b));
+  const rank = (r: NavRow): number => {
+    if (extra.has(r.slug)) return DAYS.length + 1;
+    const day = planned.get(r.slug)?.[0];
+    return day ? DAYS.indexOf(day) : DAYS.length;
+  };
+  week.sort((a, b) => rank(a) - rank(b) || byTitle(a, b));
   others.sort(byTitle);
-  return { week, others };
+  old.sort(byTitle);
+  return groups;
 }
 
-/** Séance ouverte à l'arrivée : celle d'aujourd'hui, sinon la prochaine de la semaine, sinon la première. */
+/**
+ * Séance ouverte à l'arrivée : celle d'aujourd'hui, sinon la prochaine de la semaine, sinon la première
+ * (une ancienne en dernier recours).
+ */
 export function openingSeance(studio: Studio, today: string): string | null {
   const bySlug = new Map(studio.seances.map((s) => [s.slug, s]));
   const at = inProgramme(studio, today) ? DAYS.indexOf(dayOf(today)) : 0;
@@ -161,5 +177,9 @@ export function openingSeance(studio: Studio, today: string): string | null {
     .sort((a, b) => a.at - b.at);
   const next = week.find((w) => w.at >= at) ?? week[0];
   if (next) return next.slug;
-  return [...studio.seances].sort((a, b) => a.title.localeCompare(b.title, "fr"))[0]?.slug ?? null;
+  const past = (s: Seance): number => Number(seanceUse(s, studio.programmes, today) === "past");
+  return (
+    [...studio.seances].sort((a, b) => past(a) - past(b) || a.title.localeCompare(b.title, "fr"))[0]
+      ?.slug ?? null
+  );
 }

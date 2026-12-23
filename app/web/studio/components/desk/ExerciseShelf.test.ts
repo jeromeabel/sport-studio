@@ -82,12 +82,14 @@ describe("ExerciseShelf à côté d'une séance", () => {
   });
 
   test("une note de catalogue illisible reste visible, pas celle d'une séance", async () => {
-    const note = (path: string) => ({ path, errors: [{ path, message: "nom manquant" }] });
+    const note = (path: string) => ({ path, text: "", errors: [`${path} : nom manquant`] });
     const { w } = await mountAt("/studio/seances/x", {
       invalid: [note("catalogue/casse.md"), note("data/seances/casse.md")] as never,
     });
     expect(w.text()).toContain("Notes illisibles");
-    expect(w.text()).toContain("catalogue/casse.md");
-    expect(w.text()).not.toContain("data/seances/casse.md");
+    const notes = w.findAll("[data-testid=invalid-note]");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.get("li").text()).toBe("nom manquant");
+    expect(w.text()).not.toContain("casse.md");
   });
 });

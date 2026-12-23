@@ -55,15 +55,14 @@ Un jour passé ou à venir a sa propre page (voir « Le calendrier »).
   la semaine. Le jour n'est jamais « manqué ».
 - **Note** (le carnet) : un mot facultatif, plus la douleur de 0 à 10 si on veut. Au-delà de 3,
   seule la ligne « En cas de doute, voir avec le soignant. » s'affiche.
-- Sous la carte : « Aussi au programme » (éléments secondaires du jour) et « Petits plus » (séances
-  marquées `daily`, montrées tous les jours sauf quand l'une est l'élément principal), en rangées :
-  une séance avec des étapes porte un ▶ : la rangée ouvre sa fiche, avec « Commencer » et « Déjà
-  fait » (noté sans la dérouler ; bandeau « Annuler » pendant 6 s à l'accueil). Une fois faite, la
-  rangée montre « Fait » ; un tap dessus défait. Une activité non guidée garde la bascule « Fait ».
-  Puis la **Pause** (séance rapide) sur une ligne : son compte en texte (« 2 aujourd'hui »), ▶ vers
-  sa fiche (« Commencer » ou « Déjà fait »). C'est un plus, sans reproche en dessous ou au-dessus de deux, et une pause bureau
-  seule ne tient pas un jour. Elle ne se montre pas le week-end.
-- Tout en bas, **le test de la semaine** s'il y en a un : un tap ouvre directement la saisie (voir « Mes tests »).
+- Sous la carte : les « Petits plus » (séances marquées `daily`, comme la mobilité quotidienne), puis
+  un repli **« En plus, si tu veux · n »**, fermé : éléments secondaires du jour, pause bureau, test de
+  la semaine, « Ajouter ». Une séance commencée ou à reprendre n'y est jamais cachée. Une fois
+  l'élément principal fait : « C'est tenu pour aujourd'hui. Le reste est en plus. »
+- Une séance avec des étapes ouvre sa fiche (« Commencer » ou « Déjà fait », bandeau « Annuler »
+  pendant 6 s à l'accueil) ; faite, sa rangée montre « Fait », un tap dessus défait. Une activité non
+  guidée garde la bascule « Fait ». Une pause bureau seule ne tient pas un jour.
+- **Le test de la semaine**, dans ce repli s'il y en a un : un tap ouvre directement la saisie (voir « Mes tests »).
 - Navigation du bas : **Accueil**, **Séances**, **Progrès** et **Paramètres** (un seul écran en groupes :
   **Téléphone** — synchroniser, importer, exporter, sur place ; **Séance** — son, vibration, minuteur,
   ajuster les doses, conseils ; **Affichage** — thème ; **Impression** — fiches séance, calendrier
@@ -91,7 +90,8 @@ activité**. La puce **★ Favoris** filtre.
 
 Onglet « Séances » : les **Séances** en grille
 illustrée (couverture, titre, « durée · exos ») : les puces filtrent par type, les favorites
-viennent d'abord, marquées d'une étoile. Dessous, les **Exercices** du catalogue importé, repliés
+viennent d'abord, marquées d'une étoile. On voit celles du programme, de chaque jour et les pauses ;
+le reste est sous « Autres séances · n ». Dessous, les **Exercices** du catalogue importé, repliés
 par type ; un tap ouvre la fiche de l'exercice (postures, repères, dose de départ, muscles avec
 leur silhouette face / dos, articulations), en lecture seule.
 
@@ -258,6 +258,15 @@ les coller dans un carnet. Sur l'ordinateur,
 Son et vibration se règlent dans Paramètres (groupe « Séance », des bascules), le thème dans le groupe « Affichage » :
 Système (par défaut), Sombre ou Clair. Un seul thème, « Studio calme », aux encres franches pour
 rester lisible en plein jour.
+
+« Voix » (coupée par défaut) : le téléphone dit le nom de l'exercice, la dose, le côté, le repos et la
+suite. Elle utilise une voix française installée sur l'appareil, sans réseau ; s'il n'y en a pas, l'écran
+le dit. « Essayer la voix » la fait entendre.
+
+« Ajouter un rappel au calendrier » : choisir les jours et l'heure ; l'appli prépare un fichier d'agenda
+(`.ics`) répété chaque semaine, avec une alarme. C'est l'agenda qui sonne : une appli web sans serveur ne
+sait pas programmer une notification une fois fermée. Pour changer d'heure, supprimer l'ancien rappel
+dans l'agenda, puis en ajouter un autre.
 
 « Sonorité » (sous « Son ») : **Bois** (par défaut), **Cloche** ou **Doux** ; un tap la fait entendre.
 

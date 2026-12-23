@@ -10,7 +10,7 @@ import {
   toWeekType,
 } from "../../domain/week-type";
 import { useIdeas } from "./idea-actions";
-import { ideaKey, isOld, programmeBlockers, seanceBlockers, suiteOf } from "./ideas";
+import { groupIdeas, ideaKey, isOld, programmeBlockers, seanceBlockers, suiteOf } from "./ideas";
 import { navGroups } from "./nav";
 import { studioClock } from "./programme";
 import { useProgrammeDrafts } from "./programme-drafts";
@@ -320,4 +320,23 @@ describe("décider", () => {
     await vi.advanceTimersByTimeAsync(7000);
     expect(api.closeProposition).toHaveBeenCalledWith("s1", { base: "s1v" });
   });
+});
+
+test("idées : récentes d'abord, plus de 7 jours à part, illisibles en tête", () => {
+  const idea = (slug: string, date: string | null) => ({
+    slug,
+    proposition: date ? { date } : null,
+  });
+  const { recent, old } = groupIdeas(
+    [
+      idea("a", "2026-12-01"),
+      idea("b", "2026-12-20"),
+      idea("c", null),
+      idea("d", "2026-12-15"),
+      idea("e", "2026-12-14"),
+    ],
+    "2026-12-22",
+  );
+  expect(recent.map((n) => n.slug)).toEqual(["c", "b", "d"]);
+  expect(old.map((n) => n.slug)).toEqual(["e", "a"]);
 });

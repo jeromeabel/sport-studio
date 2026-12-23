@@ -58,6 +58,32 @@ describe("SeancesView (page « Séances »)", () => {
     expect(bureau.find("svg").exists()).toBe(true);
   });
 
+  test("le programme d'abord ; le reste replié, avec son compte (lot 24)", async () => {
+    const w = await mountView();
+    const others = w.get("[data-testid=other-seances]");
+    expect((others.element as HTMLDetailsElement).open).toBe(false);
+    const hidden = others.findAll("[data-testid=seance-link]").map((l) => l.attributes("href"));
+    expect(others.get("summary").text()).toBe(`Autres séances · ${hidden.length}`);
+    expect(hidden).toContain("/seance/mixte");
+    expect(hidden).not.toContain("/seance/renfo");
+    expect(hidden).not.toContain("/seance/bureau"); // accès rapide
+  });
+
+  test("une favorite sort du repli ; sans programme ni accès rapide, pas de repli", async () => {
+    localStorage.setItem("favoris", JSON.stringify(["mixte"]));
+    const w = await mountView();
+    expect(w.findAll("[data-testid=seance-link]")[0]!.attributes("href")).toBe("/seance/mixte");
+    expect(w.find("[data-testid=other-seances] [href='/seance/mixte']").exists()).toBe(false);
+    localStorage.clear();
+    const bare = await mountView({
+      ...bundle,
+      programme: null,
+      seances: bundle.seances.filter((s) => !s.quick && !s.daily),
+    });
+    expect(bare.find("[data-testid=other-seances]").exists()).toBe(false);
+    expect(bare.findAll("[data-testid=seance-link]").length).toBeGreaterThan(1);
+  });
+
   test("puces de type : « Toutes » choisie, un type filtre, sans type → « Autres »", async () => {
     const w = await mountView();
     const chips = w.findAll("[data-testid^=chip-]");

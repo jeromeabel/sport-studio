@@ -8,6 +8,7 @@ import { useDesk } from "../desk";
 import { useIdeas } from "../idea-actions";
 import {
   ideaKey,
+  groupIdeas,
   isOld,
   openIdea,
   programmeBlockers,
@@ -92,7 +93,8 @@ function show(b: Blocker): void {
 }
 /** L'idée d'après dans la liste, sinon la première, sinon les séances. */
 function next(): void {
-  const list = ideas.open.map((n) => n.slug);
+  const { recent, old } = groupIdeas(ideas.open, today.value);
+  const list = [...recent, ...old].map((n) => n.slug);
   const at = list.indexOf(props.slug!);
   const to = list[at + 1] ?? list.find((s) => s !== props.slug);
   void router.push(

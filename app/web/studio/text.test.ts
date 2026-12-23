@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ddmmyyyy, errorsFor, stripAccents } from "./text";
+import { ddmmyyyy, errorsFor, stripAccents, withoutPaths } from "./text";
 
 describe("text", () => {
   test("stripAccents retire les diacritiques, garde la casse", () => {
@@ -21,5 +21,21 @@ describe("text", () => {
     expect(errorsFor(errors, "catalogue/ab.md")).toEqual([errors[0], errors[3], errors[4]]);
     expect(errorsFor(errors, "data/catalogue/ab.md")).toEqual([errors[2], errors[3]]);
     expect(errorsFor(errors, "catalogue/a+b.md")).toEqual([]);
+  });
+
+  test("withoutPaths : la note affichée se tait, les autres sont dites par leur nom", () => {
+    const own = "data/seances/ab.md";
+    expect(withoutPaths(`${own} : étape x : exercice « y » introuvable`, own)).toBe(
+      "étape x : exercice « y » introuvable",
+    );
+    expect(withoutPaths("data/programmes/p-1.md : blocks.0 : vide", own)).toBe(
+      "« p-1 » : blocks.0 : vide",
+    );
+    expect(
+      withoutPaths("exercice « ab » en double : catalogue/ab.md et data/catalogue/ab.md"),
+    ).toBe("exercice « ab » en double : « ab » et « ab »");
+    expect(withoutPaths("postures.0.image : catalogue/ab-2.png introuvable")).toBe(
+      "postures.0.image : « ab-2 » introuvable",
+    );
   });
 });

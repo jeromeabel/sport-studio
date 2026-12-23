@@ -3,6 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 > **État : lots 1 à 23 livrés** (lot 23 : studio, parcours, références, Claude ; reste dans `.specs/01_active/pwa/suivi-lot23.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
+> **Lot 24** (studio au calme, accueil allégé, voix, rappel) : fusionné dans `main` le 2026-12-23, essais sur le téléphone à faire (`.specs/01_active/pwa/suivi-lot24.md`).
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -277,6 +278,14 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   avec ceux de Moi (`GoalsLine`). Chat (`app/node/studio-claude.ts`, `POST /api/studio/claude`) : lecture
   seule, n'écrit jamais ; profil et santé lus seulement si « Avec mon profil et ma santé » est coché ;
   `data/profil/pieces/` jamais.
+- **Lot 24, l'emporte sur les lots 14 à 23** : studio, on lit d'abord et on règle au toucher (dose en
+  texte → − / + à la même place, une rangée choisie, « Remplacer » / « Retirer » dans « … ») ; séances en
+  « Dans le programme / Autres / Anciennes » (`app/domain/seance-use.ts`) ; programme = semaine type,
+  puis « Évolution » (une ligne par semaine), le reste replié avec son résumé (`blocks[]` et `changes[]`
+  inchangés). Téléphone : carte du jour, rangées `daily`, puis repli fermé « En plus, si tu veux · n »
+  (`app/domain/hub-split.ts`, aujourd'hui seulement ; une séance en cours jamais cachée) ; « Autres
+  séances · n » ; réglage « Voix » coupé par défaut, voix française locale seulement (`useVoice`) ;
+  rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

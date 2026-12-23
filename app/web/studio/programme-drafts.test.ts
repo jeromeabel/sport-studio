@@ -169,11 +169,22 @@ describe("affichage", () => {
       ["past", ["p"]],
     ]);
   });
+  test("programmeGroups : un seul en cours, celui qu'un autre remplace est passé", () => {
+    const s = structuredClone(state()) as NonNullable<ReturnType<typeof useStudioStore>["state"]>;
+    s.studio.programmes[1]!.start = "2026-12-14";
+    const groups = programmeGroups(s, {}, [], "2026-12-16");
+    expect(groups.map((g) => [g.id, g.rows.map((r) => [r.slug, r.line])])).toEqual([
+      ["now", [["q", "Semaine 1 sur 4"]]],
+      ["past", [["p", "Remplacé le 14 déc."]]],
+    ]);
+  });
   test("programmeIssues : une séance disparue est dite", () => {
     const d = useProgrammeDrafts();
     d.open("p");
     const { studio } = useStudioStore().state!;
     d.setDay("mar", main("perdue"));
-    expect(programmeIssues(d.entry!.draft, studio).join(" ")).toContain("perdue");
+    expect(programmeIssues(d.entry!.draft, studio).join(" ")).toBe(
+      "Mardi : une séance prévue n'existe plus.",
+    );
   });
 });

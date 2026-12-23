@@ -148,6 +148,26 @@ describe("ExerciseEditor", () => {
     expect(w.find("[data-error=name]").text()).toContain("texte attendu");
   });
 
+  test("une erreur ouvre son groupe, qui reste ouvert au nouvel essai", async () => {
+    vi.mocked(api.saveNote).mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      error: "note invalide",
+      fields: { muscles: "un muscle principal au moins" },
+    });
+    const { w } = await mountEditor("planche");
+    const group = () => w.get<HTMLDetailsElement>("[data-testid=group]").element;
+    expect(group().open).toBe(false);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(group().open).toBe(true);
+    vi.mocked(api.saveNote).mockResolvedValueOnce({ ok: false, status: 500, error: "non" });
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[data-error=muscles]").exists()).toBe(false);
+    expect(group().open).toBe(true);
+  });
+
   test("suppression refusée : message listant les séances", async () => {
     vi.stubGlobal("confirm", () => true);
     vi.mocked(api.deleteNote).mockResolvedValue({
@@ -305,7 +325,8 @@ describe("ExerciseEditor : fiche", () => {
     expect(crumb.text()).toBe("Séances›Planche");
     expect(crumb.get("a").attributes("href")).toBe("/studio/seances");
     expect(w.get("h1").text()).toBe("Planche");
-    expect(w.text()).toContain("Public · catalogue/planche.md");
+    expect(w.text()).toContain("Public");
+    expect(w.text()).not.toContain("catalogue/");
     expect(w.text()).not.toContain("← Exercices");
     expect(w.findAll("h2").map((h) => h.text())).toEqual([
       "Identité",
@@ -519,5 +540,53 @@ describe("ExerciseEditor : détour depuis une séance", () => {
     await button(w, "Revenir à la séance").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/gainage");
+  });
+});
+
+const advanced = (w: Awaited<ReturnType<typeof mountEditor>>["w"]) =>
+  (w.get("[data-testid=advanced]").element as HTMLDetailsElement).open;
+
+describe("ExerciseEditor : lire d'abord", () => {
+  test("nom du fichier replié ; une erreur ouvre « Avancé »", async () => {
+    const { w } = await mountEditor(null);
+    expect(advanced(w)).toBe(false);
+    await w.find("[data-field=name]").setValue("Pont");
+    expect(advanced(w)).toBe(false);
+    await w.find("[data-field=slug]").setValue("Pont !");
+    expect(advanced(w)).toBe(true);
+    expect(w.get("[data-testid=advanced]").text()).toContain("a-z, 0-9");
+  });
+
+  test("un nom sans lettre ni chiffre : l'erreur se voit", async () => {
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=name]").setValue("!!!");
+    expect(advanced(w)).toBe(true);
+  });
+
+  test("nom de fichier refusé à l'écriture : « Avancé » s'ouvre sur le message", async () => {
+    vi.mocked(api.createExercise).mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: "refusé",
+      fields: { slug: "déjà pris" },
+    });
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=name]").setValue("Pont");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(advanced(w)).toBe(true);
+    expect(w.get("[data-testid=advanced]").text()).toContain("déjà pris");
+  });
+
+  test("« Visible par moi seul » ; groupes repliés et comptés", async () => {
+    const { w } = await mountEditor(null);
+    expect(w.text()).toContain("Visible par moi seul");
+    expect(w.text()).not.toContain("data/");
+    const groups = w.findAll("[data-testid=group]");
+    expect(groups).toHaveLength(5);
+    expect(groups.every((g) => !(g.element as HTMLDetailsElement).open)).toBe(true);
+    expect(groups[2]!.get("summary").text()).toContain("aucun");
+    await groups[2]!.findAll("input")[0]!.setValue(true);
+    expect(groups[2]!.get("summary").text()).toContain("1 : ");
   });
 });

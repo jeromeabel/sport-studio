@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRaw } from "vue";
+import { computed, nextTick, ref, toRaw } from "vue";
 import { RouterLink } from "vue-router";
 import { GripVertical } from "@lucide/vue";
 import {
@@ -15,10 +15,14 @@ import { useColumns } from "../../columns";
 import { useDesk } from "../../desk";
 import { daysText, exerciseImage, stepExercise } from "../../nav";
 import { useStudioStore } from "../../store";
+import { extraDetail, rowDose } from "./row-dose";
 import RowMenu from "./RowMenu.vue";
 import Stepper from "./Stepper.vue";
 
-/** Une étape : hauteur fixe, tout ce qui peut apparaître a sa place réservée. */
+/**
+ * Une étape : on lit d'abord, on règle au toucher. La dose est un texte ; la rangée choisie montre
+ * les − / + à la même place, sans changer de hauteur.
+ */
 const props = defineProps<{
   step: Step;
   phase: number;
@@ -67,15 +71,8 @@ const bump = (field: DoseField, dir: 1 | -1) =>
   desk.editStep(props.step.id, (s) => withDose(s, bumpDose(s.dose ?? {}, field, dir)));
 const fix = () => setDose(setUnit(props.step.dose ?? {}, props.rounds ? "hold" : "reps"));
 
-/** Une seule ligne sous le nom : le plus pressant d'abord. */
-const note = computed(() => {
-  if (props.error) return { text: props.error, alert: true };
-  if (missing.value.length > 0) {
-    return { text: `Il te manque : ${missing.value.join(", ")}`, alert: true };
-  }
-  return props.planned ? { text: props.planned.text, to: props.planned.to, alert: false } : null;
-});
-const tail = computed(() =>
+/** Une seule ligne sous le nom, et seulement si elle dit autre chose que la dose. */
+const flags = computed(() =>
   [
     props.step.repere ? "Test" : null,
     props.step.status === "paused"
@@ -84,11 +81,51 @@ const tail = computed(() =>
         ? "Prudence"
         : null,
     props.step.days?.length ? daysText(props.step.days, null) : null,
-    props.step.detail ? `« ${props.step.detail} »` : null,
   ]
     .filter(Boolean)
     .join(" · "),
 );
+const note = computed((): { text: string; full?: string; to?: string; alert?: boolean } | null => {
+  if (props.error) return { text: props.error, alert: true };
+  if (missing.value.length > 0) {
+    return { text: `Il te manque : ${missing.value.join(", ")}`, alert: true };
+  }
+  if (props.planned) return props.planned;
+  const { detail, dose } = props.step;
+  const text = extraDetail(detail, dose);
+  return text ? { text, full: detail } : null;
+});
+const summary = computed(() => rowDose(props.step.dose));
+
+// Choisir : au clic n'importe où dans la rangée, ou quand le clavier y entre.
+const root = ref<HTMLElement | null>(null);
+const chosen = computed(() => desk.chosen === props.step.id);
+let pressed = false;
+let closing = false;
+async function choose(): Promise<void> {
+  if (chosen.value) return;
+  const onDose = document.activeElement?.closest("[data-testid=dose]");
+  desk.chosen = props.step.id;
+  if (!onDose || !root.value?.contains(onDose)) return;
+  // Le texte laisse sa place aux − / + : le focus les suit.
+  await nextTick();
+  root.value.querySelector<HTMLElement>("[data-bump]:not(:disabled)")?.focus();
+}
+function onFocus(): void {
+  // À la souris, le clic décide : le bouton ne doit pas disparaître sous le doigt.
+  if (!pressed && !closing) void choose();
+}
+function onClick(): void {
+  pressed = false;
+  void choose();
+}
+function close(): void {
+  if (!chosen.value) return;
+  desk.chosen = null;
+  closing = true;
+  root.value?.focus({ preventScroll: true });
+  closing = false;
+}
 const replacing = computed(() => desk.replacing === props.step.id);
 const lifted = computed(() => desk.dragged?.kind === "step" && desk.dragged.id === props.step.id);
 
@@ -100,24 +137,31 @@ function lift(e: DragEvent): void {
   const row = (e.currentTarget as HTMLElement).closest("[data-step]");
   if (row) e.dataTransfer.setDragImage(row, 16, 24);
 }
-const action =
-  "relative text-sm text-muted-foreground underline underline-offset-4 after:absolute after:-inset-x-1 after:-top-1 after:-bottom-3 hover:text-foreground";
 </script>
 
 <template>
   <li
+    ref="root"
     :data-step="step.id"
+    :data-chosen="chosen || undefined"
     tabindex="-1"
-    class="group/row mb-2 grid scroll-my-4 items-center gap-x-2.5 rounded-xl border bg-surface pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    class="grid scroll-my-4 items-center gap-x-2.5 pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     :class="[
       cols.oneLine
-        ? 'h-[78px] grid-cols-[28px_64px_minmax(0,1fr)_auto_36px]'
-        : 'h-28 grid-cols-[28px_56px_minmax(0,1fr)_36px] grid-rows-[60px_44px] content-center',
-      replacing || desk.shownStep === step.id ? 'border-accent' : 'border-border',
-      replacing && 'bg-surface-2',
+        ? 'h-14 grid-cols-[28px_44px_minmax(0,1fr)_372px_36px]'
+        : 'h-[88px] grid-cols-[28px_44px_minmax(0,1fr)_36px] grid-rows-[38px_44px] content-center',
+      chosen && 'bg-surface-2',
+      replacing && 'shadow-[inset_3px_0_0_var(--color-accent)]',
       lifted && 'opacity-35',
-      marked && 'shadow-[0_-5px_0_-1px_var(--color-accent)]',
+      marked && 'shadow-[0_-3px_0_var(--color-accent)]',
     ]"
+    @pointerdown="pressed = true"
+    @pointercancel="pressed = false"
+    @pointerleave="pressed = false"
+    @focusin="onFocus"
+    @click="onClick"
+    @keydown="pressed = false"
+    @keydown.esc="close"
   >
     <span
       draggable="true"
@@ -126,13 +170,16 @@ const action =
       title="Glisser pour déplacer"
       data-testid="handle"
       @dragstart="lift"
-      @dragend="desk.dragged = null"
+      @dragend="
+        desk.dragged = null;
+        pressed = false;
+      "
     >
       <GripVertical class="size-5" aria-hidden="true" />
     </span>
     <span
-      class="h-14 overflow-hidden rounded-lg"
-      :class="image && 'bg-plate-paper'"
+      class="size-11 overflow-hidden rounded-lg"
+      :class="[image && 'bg-plate-paper', !cols.oneLine && 'row-span-2']"
       aria-hidden="true"
     >
       <img
@@ -146,81 +193,60 @@ const action =
     <div class="min-w-0">
       <p
         class="text-[15px] leading-[18px] font-semibold"
-        :class="note ? 'truncate' : 'line-clamp-2'"
+        :class="note || flags ? 'truncate' : 'line-clamp-2'"
         :title="step.label"
       >
         {{ step.label || "Sans nom" }}
       </p>
       <p
-        v-if="note"
-        class="text-[13px] leading-[18px]"
-        :class="[
-          note.alert ? 'text-state-caution' : 'text-muted-foreground',
-          !note.to && 'truncate',
-        ]"
-        :title="note.text"
+        v-if="note || flags"
+        class="flex text-[13px] leading-[18px] whitespace-nowrap text-muted-foreground"
         data-testid="row-note"
       >
+        <span v-if="flags" class="max-w-full shrink-0 truncate" :title="flags"
+          >{{ flags }}<template v-if="note">&nbsp;·&nbsp;</template></span
+        >
         <RouterLink
-          v-if="note.to"
+          v-if="note?.to"
           :to="note.to"
-          class="relative flex w-fit max-w-full underline underline-offset-2 before:absolute before:inset-x-0 before:-top-[18px] before:bottom-0 before:content-['']"
+          :title="note.text"
+          class="relative flex min-w-0 underline underline-offset-2 before:absolute before:inset-x-0 before:-top-[18px] before:bottom-0 before:content-['']"
           ><span class="truncate">{{ note.text }}</span></RouterLink
         >
-        <template v-else>{{ note.text }}</template>
+        <span
+          v-else-if="note"
+          class="min-w-0 truncate"
+          :class="note.alert && 'text-state-caution'"
+          :title="note.full ?? note.text"
+          >{{ note.text }}</span
+        >
       </p>
-      <!-- Les actions passent par-dessus la fin du détail : rien ne bouge au survol. -->
-      <div class="relative mt-0.5 flex h-5 min-w-0 items-center whitespace-nowrap">
-        <span
-          class="min-w-0 truncate text-[13px] text-muted-foreground"
-          :title="tail || undefined"
-          >{{ tail }}</span
-        >
-        <span
-          class="absolute inset-y-0 right-0 flex items-center gap-3 pl-3 [@media(hover:none)]:opacity-100"
-          :class="[
-            replacing
-              ? 'bg-surface-2'
-              : 'bg-surface opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100',
-          ]"
-        >
-          <button
-            type="button"
-            :class="action"
-            class="w-[4.5rem] text-right"
-            data-testid="replace"
-            @click="replacing ? desk.stopReplace() : desk.startReplace(step.id)"
-          >
-            {{ replacing ? "Annuler" : "Remplacer" }}
-          </button>
-          <button
-            type="button"
-            :class="action"
-            data-testid="remove"
-            @click="desk.removeStep(step.id)"
-          >
-            Retirer
-          </button>
-        </span>
-      </div>
     </div>
     <div
-      class="flex gap-1.5"
-      :class="!cols.oneLine && 'col-span-2 col-start-3 row-start-2'"
+      class="flex h-11 min-w-0 items-center gap-1.5"
+      :class="!cols.oneLine && 'col-start-3 col-end-5 row-start-2'"
       data-testid="dose"
     >
-      <template v-if="main">
+      <button
+        v-if="main && !chosen"
+        type="button"
+        class="hover-tint -ml-2 h-10 max-w-full truncate rounded-lg px-2 text-left text-[15px] tabular-nums"
+        :aria-label="`Régler la dose de ${step.label} : ${summary}`"
+        data-testid="dose-text"
+      >
+        {{ summary }}
+      </button>
+      <template v-else-if="main">
         <Stepper
-          quiet
+          v-if="sets !== null"
           data-dose="sets"
-          :value="sets === null ? null : text(sets)"
-          :unit="sets !== null && low(sets) > 1 ? 'séries' : 'série'"
+          :value="text(sets)"
+          :unit="low(sets) > 1 ? 'séries' : 'série'"
           :label="`séries de ${step.label}`"
-          :at-min="sets !== null && low(sets) <= 1"
+          :at-min="low(sets) <= 1"
           @bump="bump('sets', $event)"
         />
         <Stepper
-          quiet
           :data-dose="main.field"
           :value="main.value"
           :unit="main.unit"
@@ -229,26 +255,24 @@ const action =
           @bump="bump(main.field, $event)"
         />
         <Stepper
-          quiet
+          v-if="rest !== null"
           data-dose="rest"
-          :value="rest === null ? null : String(rest)"
+          :value="String(rest)"
           unit="s repos"
           :label="`repos de ${step.label}`"
           :at-min="rest === 0"
           @bump="bump('rest', $event)"
         />
       </template>
-      <span v-else class="flex h-11 w-[372px] items-center">
-        <button
-          v-if="step.slug"
-          type="button"
-          class="hover-tint h-10 rounded-xl border border-border px-4 text-sm font-semibold"
-          data-testid="fix-dose"
-          @click="fix"
-        >
-          Fixer une dose
-        </button>
-      </span>
+      <button
+        v-else-if="step.slug"
+        type="button"
+        class="hover-tint -ml-2 h-10 rounded-lg px-2 text-sm text-muted-foreground underline underline-offset-4"
+        data-testid="fix-dose"
+        @click="fix"
+      >
+        Fixer une dose
+      </button>
     </div>
     <span :class="!cols.oneLine && 'col-start-4 row-start-1'">
       <RowMenu :step :phase :rounds :name="exercise?.name ?? step.label" />

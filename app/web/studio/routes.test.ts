@@ -123,6 +123,20 @@ describe("studioRoutes", () => {
     });
   });
 
+  test("/studio/propositions ouvre l'idée la plus récente", async () => {
+    setActivePinia(createPinia());
+    const idea = (slug: string, date: string) => ({
+      slug,
+      proposition: { kind: "seance", date, status: "open" },
+    });
+    useStudioStore().state = {
+      studio: { seances: [], programmes: [] },
+      propositions: [idea("a", "2026-12-02"), idea("b", "2026-12-09")],
+    } as never;
+    await router.push("/studio/propositions");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/b");
+  });
+
   describe("/studio/programme", () => {
     beforeEach(() => {
       setActivePinia(createPinia());

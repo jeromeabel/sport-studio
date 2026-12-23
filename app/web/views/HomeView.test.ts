@@ -990,6 +990,86 @@ describe("HomeView", () => {
   });
 });
 
+describe("repli « En plus, si tu veux » (lot 24)", () => {
+  const days: Days = {
+    lun: { items: [{ seance: "renfo", main: true }, { seance: "kit" }] },
+    mar: { items: [{ seance: "mixte", main: true }] },
+  };
+  const fold = (w: VueWrapper) => w.get("[data-testid=extra-fold]");
+
+  test("replié d'office ; compte exact : secondaires et pauses, « Ajouter » dedans sans compter", async () => {
+    const { w } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
+    expect((fold(w).element as HTMLDetailsElement).open).toBe(false);
+    const rows =
+      fold(w).findAll("[data-testid=secondary] > div").length +
+      fold(w).findAll("[data-testid=pause]").length;
+    expect(rows).toBeGreaterThan(1);
+    expect(fold(w).get("summary").text()).toBe(`En plus, si tu veux · ${rows}`);
+    expect(fold(w).findAll("[data-testid=add-extra]")).toHaveLength(1);
+    expect(w.findAll("[data-testid=add-extra]")).toHaveLength(1);
+  });
+
+  test("le compte ne bouge pas quand une rangée est faite", async () => {
+    const { w, store } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
+    const before = fold(w).get("summary").text();
+    await store.addEntry(seanceEntry("2026-11-23", "kit", { status: "declared" }));
+    await flushPromises();
+    expect(fold(w).get("summary").text()).toBe(before);
+  });
+
+  test("les séances de chaque jour restent hors du repli", async () => {
+    const b = bundleWith(days);
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: {
+        ...b,
+        seances: b.seances.map((s) => (s.slug === "kit" ? { ...s, daily: true } : s)),
+      },
+    });
+    expect(w.get("[data-testid=daily]").text()).toContain("Kit");
+    expect(fold(w).text()).not.toContain("Kit");
+  });
+
+  test("élément principal fait : une phrase, ni compte ni série ; rien avant", async () => {
+    const before = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
+    expect(before.w.find("[data-testid=day-held]").exists()).toBe(false);
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: bundleWith(days),
+      journal: [seanceEntry("2026-11-23")],
+    });
+    expect(w.get("[data-testid=day-held]").text()).toBe(
+      "C'est tenu pour aujourd'hui. Le reste est en plus.",
+    );
+  });
+
+  test("séance arrêtée : le jour n'est pas dit tenu", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: bundleWith(days),
+      journal: [seanceEntry("2026-11-23", "renfo", { status: "stopped" })],
+    });
+    expect(w.find("[data-testid=day-held]").exists()).toBe(false);
+  });
+
+  test("séance en cours et « Annuler » : hors du repli", async () => {
+    const { w } = await mountHome({
+      today: "2026-11-23",
+      bundle: sansEtapes(bundleWith(days), "bureau"),
+      session: { stepIndex: 0, startedAt: new Date(2026, 10, 23, 9).getTime() },
+    });
+    expect(w.find("[data-testid=session]").exists()).toBe(true);
+    expect(fold(w).find("[data-testid=session]").exists()).toBe(false);
+    await fold(w)
+      .get("[data-testid=pause]")
+      .findAll("button")
+      .find((b) => b.text() === "Fait")!
+      .trigger("click");
+    await vi.waitFor(() => expect(w.find("[data-testid=undo]").exists()).toBe(true));
+    expect(fold(w).find("[data-testid=undo]").exists()).toBe(false);
+  });
+});
+
 describe("bilan de départ (lot 18)", () => {
   const dep = (slug: string, order: number): Repere => ({
     slug,
@@ -1018,7 +1098,9 @@ describe("bilan de départ (lot 18)", () => {
     expect(w.find("[data-testid=day-card]").exists()).toBe(false);
     expect(w.find("[data-testid=depart-row]").exists()).toBe(false);
     expect(w.get("[data-testid=depart-card] [data-variant=default]").text()).toBe("Commencer");
-    expect(w.get("[data-testid=secondary]").text()).toContain("Renfo");
+    expect(w.get("[data-testid=main-row]").text()).toContain("Renfo");
+    // Hors du repli : la séance prévue n'est jamais cachée derrière le bilan (lot 24).
+    expect(w.get("[data-testid=extra-fold]").text()).not.toContain("Renfo");
     expect(full(w)).toHaveLength(1);
     expect(w.text()).not.toContain("Le test de la semaine");
   });

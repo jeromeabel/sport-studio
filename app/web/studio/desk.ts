@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, toRaw } from "vue";
+import { computed, ref, shallowRef, toRaw, watch } from "vue";
 import { defineStore } from "pinia";
 import { newStepId } from "../../domain/ids";
 import { deskStep, insertStep, moveStepTo, phaseFor, replaceStep } from "../../domain/replace-step";
@@ -29,6 +29,10 @@ export const useDesk = defineStore("studio-desk", () => {
   const replacing = ref<string | null>(null);
   /** Étape à montrer et où poser le focus (ajoutée, remplacée, ou visée par un lien). */
   const shownStep = ref<string | null>(null);
+  /** Seule rangée dont la dose se règle ; les autres se lisent. */
+  const chosen = ref<string | null>(null);
+  /** Phase où tombent les exercices pris à droite ; `null` = celle qui va à chaque exercice. */
+  const adding = shallowRef<{ phase: number } | null>(null);
   /** Exercice dont la fiche est ouverte à droite. */
   const sheet = ref<string | null>(null);
   const dragged = shallowRef<Dragged | null>(null);
@@ -45,8 +49,10 @@ export const useDesk = defineStore("studio-desk", () => {
   function open(next: string | null): void {
     if (next === slug.value) return;
     stopReplace();
+    stopAdding();
     sheet.value = null;
     shownStep.value = null;
+    chosen.value = null;
     slug.value = next;
   }
 
@@ -109,6 +115,10 @@ export const useDesk = defineStore("studio-desk", () => {
     const f = form.value;
     if (!f) return;
     let place = at;
+    const phase = adding.value?.phase;
+    if (!place && phase !== undefined && f.phases[phase]) {
+      place = { phase, index: f.phases[phase].steps.length };
+    }
     if (!place) {
       const wanted = phaseFor(f.phases, { type });
       const free = step.repere ? f.phases.findIndex((p) => !p.rounds) : wanted;
@@ -137,7 +147,34 @@ export const useDesk = defineStore("studio-desk", () => {
     put({ id, repere: r.slug, label: r.label }, r.label, "renfo", at);
   }
 
+  /** « Ajouter un exercice » d'une phase : la droite s'ouvre et vise cette phase. */
+  function startAdding(phase: number): void {
+    stopReplace();
+    sheet.value = null;
+    adding.value = { phase };
+    columns.lendRight();
+  }
+  function stopAdding(): void {
+    if (adding.value === null) return;
+    adding.value = null;
+    columns.giveBackRight();
+  }
+  // La phase est visée par son rang : phases ajoutées, retirées ou déplacées (« Annuler »
+  // compris), on ne vise plus rien. Un titre changé ne compte pas.
+  watch(
+    () => form.value?.phases.map((p) => p.title) ?? [],
+    (now, was) => {
+      const moved =
+        now.some((t, i) => t !== was[i]) &&
+        [...now].sort().join("\n") === [...was].sort().join("\n");
+      if (now.length !== was.length || moved) stopAdding();
+    },
+    { flush: "sync" },
+  );
+
   function startReplace(id: string): void {
+    adding.value = null;
+    chosen.value = id;
     replacing.value = id;
     sheet.value = null;
     columns.lendRight();
@@ -193,6 +230,8 @@ export const useDesk = defineStore("studio-desk", () => {
     replacing,
     shownStep,
     sheet,
+    chosen,
+    adding,
     dragged,
     creating,
     consigne,
@@ -206,6 +245,8 @@ export const useDesk = defineStore("studio-desk", () => {
     removeStep,
     addExercise,
     addTest,
+    startAdding,
+    stopAdding,
     startReplace,
     stopReplace,
     replaceWith,

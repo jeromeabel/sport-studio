@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
@@ -1002,5 +1002,56 @@ describe("bilan de départ : partie 2", () => {
     await tap("[data-testid=primary]");
     await tap("[data-testid=action-skip]");
     expect(w.find("[data-testid=skip-banner]").exists()).toBe(false);
+  });
+});
+
+describe("voix (lot 24)", () => {
+  const speak = vi.fn();
+  const cancel = vi.fn();
+  const said = () => speak.mock.calls.map(([u]) => (u as { text: string }).text);
+  beforeEach(() => {
+    speak.mockReset();
+    cancel.mockReset();
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ lang: "fr_FR", localService: true }],
+      speak,
+      cancel,
+    });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        constructor(public text: string) {}
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("coupée : rien n'est dit", async () => {
+    await mountAt("/seance/leger/go", "[data-testid=where]");
+    await tap("[data-testid=primary]");
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  test("allumée : l'exercice se dit une fois ; le menu fait taire, sans répéter après", async () => {
+    localStorage.setItem("voix", "true");
+    await mountAt("/seance/leger/go", "[data-testid=where]");
+    expect(said()).toHaveLength(1);
+    expect(said()[0]).toContain(w.get("[data-testid=name]").text());
+    cancel.mockReset();
+    await tap("[aria-label='Menu de la séance']");
+    expect(cancel).toHaveBeenCalled();
+    expect(said()).toHaveLength(1);
+  });
+
+  test("synthèse qui jette : la séance avance et s'enregistre", async () => {
+    localStorage.setItem("voix", "true");
+    speak.mockImplementation(() => {
+      throw new Error("refus");
+    });
+    await mountAt("/seance/leger/go", "[data-testid=where]");
+    await tap("[data-testid=primary]");
+    await tap("[data-testid=primary]");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("home"));
+    expect(await seances()).toHaveLength(1);
   });
 });

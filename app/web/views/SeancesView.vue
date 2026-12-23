@@ -21,6 +21,7 @@ import {
   type BodyZone,
   type HubFilter,
 } from "../../domain/hub";
+import { programmeSeances, splitSeances } from "../../domain/hub-split";
 import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seance-icons";
 import { seanceCover } from "../lib/covers";
 import { useFavorites } from "../composables/useFavorites";
@@ -43,21 +44,31 @@ const sorted = computed(() => sortSeances(seances.value, order.value, last.value
 /** Triées par date, la date remplace la durée : elle dit pourquoi la carte est là. */
 const doneOn = (slug: string): string | undefined =>
   order.value === "recentes" ? last.value.get(slug) : undefined;
-const tiles = computed(() =>
-  hubSeances(sorted.value, { filter: filter.value, favorites: favorites.value }).map((s) => ({
-    slug: s.slug,
-    title: s.title,
-    sub: doneOn(s.slug)
-      ? shortDate(doneOn(s.slug)!)
-      : seanceCardSub({
-          minutes: s.minutes,
-          steps: s.phases.flatMap((p) => p.steps).filter((st) => st.status !== "paused").length,
-        }),
-    cover: seanceCover(s),
-    icon: iconOfSeance(s),
-    favorite: favorites.value.includes(s.slug),
-  })),
-);
+const tileOf = (s: (typeof seances.value)[number]) => ({
+  slug: s.slug,
+  title: s.title,
+  sub: doneOn(s.slug)
+    ? shortDate(doneOn(s.slug)!)
+    : seanceCardSub({
+        minutes: s.minutes,
+        steps: s.phases.flatMap((p) => p.steps).filter((st) => st.status !== "paused").length,
+      }),
+  cover: seanceCover(s),
+  icon: iconOfSeance(s),
+  favorite: favorites.value.includes(s.slug),
+});
+const programme = computed(() => programmeSeances(store.bundle));
+/** Une favorite n'est jamais repliée ; triées par date, une séance déjà faite non plus. */
+const split = computed(() => {
+  const { shown, others } = splitSeances(
+    hubSeances(sorted.value, { filter: filter.value, favorites: favorites.value }),
+    {
+      programme: programme.value,
+      keep: new Set([...favorites.value, ...(order.value === "recentes" ? last.value.keys() : [])]),
+    },
+  );
+  return { shown: shown.map(tileOf), others: others.map(tileOf) };
+});
 
 const exos = computed(() => store.bundle?.exos ?? []);
 const zone = ref<BodyZone | null>(null);
@@ -92,10 +103,32 @@ const groups = computed(() => exoGroups(bodyFilter(exos.value, zone.value)));
         >
       </div>
       <ul class="grid grid-cols-2 gap-3">
-        <li v-for="t in tiles" :key="t.slug">
+        <li v-for="t in split.shown" :key="t.slug">
           <SeanceTile v-bind="t" />
         </li>
       </ul>
+      <details
+        v-if="split.others.length"
+        data-testid="other-seances"
+        class="group rounded-2xl bg-surface"
+      >
+        <summary
+          class="hover-tint flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden"
+        >
+          <span class="flex-1 text-lg font-semibold"
+            >Autres séances · {{ split.others.length }}</span
+          >
+          <ChevronDown
+            class="size-5 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <ul class="grid grid-cols-2 gap-3 px-3 pt-1 pb-3">
+          <li v-for="t in split.others" :key="t.slug">
+            <SeanceTile v-bind="t" />
+          </li>
+        </ul>
+      </details>
     </section>
 
     <section v-if="exos.length" data-testid="hub-exos" class="flex flex-col gap-3">

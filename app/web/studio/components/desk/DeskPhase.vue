@@ -4,7 +4,6 @@ import { Plus } from "@lucide/vue";
 import { estimateMinutes } from "../../../../domain/minutes";
 import { bumpRounds } from "../../../../domain/rounds-edit";
 import type { Rounds } from "../../../../domain/schema";
-import { addStep, allStepIds, textStep } from "../../../../domain/seance-edit";
 import { useDesk } from "../../desk";
 import type { SeanceForm } from "../../seance";
 import DeskRow from "./DeskRow.vue";
@@ -36,16 +35,6 @@ const bump = (field: keyof Rounds, dir: 1 | -1): void =>
       i === props.index && p.rounds ? { ...p, rounds: bumpRounds(p.rounds, field, dir) } : p,
     ),
   }));
-function addText(): void {
-  const f = desk.form;
-  if (!f) return;
-  const step = textStep("Ligne de texte", allStepIds(f));
-  desk.edit((form) => ({ ...form, ...addStep(form, props.index, step) }), {
-    toast: "Ligne de texte ajoutée. Son texte se change dans « … ».",
-  });
-  desk.shownStep = step.id;
-}
-
 // Glisser : la place visée se lit au milieu de chaque rangée.
 const root = ref<HTMLElement | null>(null);
 const at = ref<number | null>(null);
@@ -128,7 +117,7 @@ function drop(e: DragEvent): void {
       </template>
       <PhaseMenu :phase :index :count />
     </header>
-    <ul class="pt-1">
+    <ul class="*:border-b *:border-border *:last:border-transparent">
       <DeskRow
         v-for="(s, i) in phase.steps"
         :key="s.id"
@@ -142,12 +131,16 @@ function drop(e: DragEvent): void {
     </ul>
     <button
       type="button"
-      class="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:bg-surface-2"
-      :class="at === phase.steps.length && 'shadow-[0_-5px_0_-1px_var(--color-accent)]'"
-      data-testid="add-text"
-      @click="addText"
+      class="hover-tint mt-0.5 flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold"
+      :class="[
+        desk.adding?.phase === index && 'bg-surface-2',
+        at === phase.steps.length && 'shadow-[0_-3px_0_var(--color-accent)]',
+      ]"
+      :aria-label="`Ajouter un exercice : ${phase.title}`"
+      data-testid="add-exercise"
+      @click="desk.startAdding(index)"
     >
-      <Plus class="size-4" aria-hidden="true" /> Ajouter une ligne de texte
+      <Plus class="size-4" aria-hidden="true" /> Ajouter un exercice
     </button>
   </section>
 </template>

@@ -23,6 +23,7 @@ import { studioClock } from "../programme";
 import { anchorLabel, conseilPath } from "../conseils";
 import { itemErrorsFor, itemView, KIND_LABELS, refText, shortDate } from "../propositions";
 import { useStudioStore } from "../store";
+import { withoutPaths } from "../text";
 import { useNoteEditor } from "../useNoteEditor";
 
 const props = defineProps<{ slug: string }>();
@@ -223,9 +224,9 @@ const summary = computed(() =>
     <p v-if="!store.state" class="text-sm text-muted-foreground">Chargement…</p>
     <p v-else-if="!note">Proposition « {{ slug }} » introuvable.</p>
     <div v-else-if="!proposition" role="alert" class="border border-destructive p-3">
-      <p class="font-medium">{{ note.path }} — proposition invalide, lecture seule</p>
+      <p class="font-medium">{{ slug }} : proposition invalide, lecture seule</p>
       <ul class="list-disc pl-5 text-sm text-destructive">
-        <li v-for="e in note.errors" :key="e">{{ e }}</li>
+        <li v-for="e in note.errors" :key="e">{{ withoutPaths(e, note.path) }}</li>
       </ul>
     </div>
 

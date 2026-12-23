@@ -1,28 +1,45 @@
 <script setup lang="ts">
-import { computed, toRaw } from "vue";
+import { computed, ref, toRaw } from "vue";
 import { RouterLink } from "vue-router";
-import { Plus } from "@lucide/vue";
+import { ChevronDown, Plus } from "@lucide/vue";
+import { fold } from "../../../domain/exercise-filter";
 import { useDesk } from "../desk";
 import { useIdeas } from "../idea-actions";
-import { navGroups } from "../nav";
+import { navGroups, type NavGroups, type NavRow } from "../nav";
 import { useSeanceDrafts } from "../seance-drafts";
 import { useStudioStore } from "../store";
+import { useFold } from "../useFold";
 import { useStudioToday } from "../useStudioToday";
+import SeanceNavRow from "./desk/SeanceNavRow.vue";
 
-/** Colonne de gauche des séances : celles de la semaine, puis les autres. */
+/** Colonne de gauche des séances : dans le programme, les autres, puis les anciennes, repliées. */
 const store = useStudioStore();
 const drafts = useSeanceDrafts();
 const desk = useDesk();
 const today = useStudioToday();
 
-const groups = computed(() => {
-  if (!store.state) return [];
+const query = ref("");
+const searching = computed(() => fold(query.value) !== "");
+const { open, onToggle } = useFold("studio-seances-anciennes");
+const found = computed((): NavGroups => {
+  if (!store.state) return { week: [], others: [], old: [] };
   const g = navGroups(toRaw(store.state), drafts.entries, drafts.dirty, today.value);
-  return [
-    { id: "week", title: "Cette semaine", rows: g.week },
-    { id: "others", title: "Autres séances", rows: g.others },
-  ].filter((x) => x.rows.length > 0);
+  const words = fold(query.value).split(/\s+/).filter(Boolean);
+  const keep = (rows: NavRow[]) =>
+    rows.filter((r) => words.every((w) => fold(r.title).includes(w)));
+  return { week: keep(g.week), others: keep(g.others), old: keep(g.old) };
 });
+/** La séance ouverte reste visible, même rangée avec les anciennes. */
+const current = computed(() => found.value.old.some((r) => r.slug === desk.slug));
+const groups = computed(() =>
+  [
+    { id: "week", title: "Dans le programme", rows: found.value.week },
+    { id: "others", title: "Autres", rows: found.value.others },
+  ].filter((x) => x.rows.length > 0),
+);
+const nothing = computed(
+  () => searching.value && groups.value.length === 0 && found.value.old.length === 0,
+);
 const ideas = computed(() => useIdeas().open.length);
 </script>
 
@@ -37,6 +54,14 @@ const ideas = computed(() => useIdeas().open.length);
       >
         <Plus class="size-4" aria-hidden="true" /> Nouvelle séance
       </button>
+      <input
+        v-model="query"
+        type="search"
+        aria-label="Chercher une séance"
+        placeholder="Chercher une séance"
+        class="mt-2 h-10 w-full rounded-xl border border-border-strong bg-background px-3"
+        data-testid="nav-search"
+      />
     </div>
     <nav
       aria-label="Séances"
@@ -45,50 +70,36 @@ const ideas = computed(() => useIdeas().open.length);
       <section v-for="g in groups" :key="g.id" :data-group="g.id" class="mt-4 first:mt-1">
         <h2 class="px-1 text-sm text-muted-foreground">{{ g.title }}</h2>
         <ul>
-          <li v-for="r in g.rows" :key="r.slug" class="mt-1.5">
-            <RouterLink
-              :to="{ name: 'studio-seance', params: { slug: r.slug } }"
-              class="hover-tint flex h-17 items-center gap-2.5 rounded-xl border border-transparent px-2 aria-[current=page]:border-accent aria-[current=page]:bg-surface-2"
-              :data-seance="r.slug"
-              :title="r.unreadable ? r.line : undefined"
-            >
-              <span
-                class="grid h-13 w-19 shrink-0 grid-cols-3 gap-px overflow-hidden rounded-lg bg-plate-paper p-0.5 @max-[230px]:w-11 @max-[230px]:grid-cols-1 @max-[230px]:[&>img+img]:hidden"
-                aria-hidden="true"
-              >
-                <img
-                  v-for="src in r.images"
-                  :key="src"
-                  :src="src"
-                  alt=""
-                  loading="lazy"
-                  class="h-full min-w-0 object-contain"
-                />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span
-                  class="line-clamp-2 text-[15px] leading-tight font-semibold hyphens-auto break-words"
-                  >{{ r.title }}</span
-                >
-                <span
-                  class="block truncate text-sm text-muted-foreground"
-                  :class="r.unreadable && 'text-destructive'"
-                  >{{ r.unreadable ? `Illisible : ${r.line}` : r.line }}</span
-                >
-              </span>
-              <span class="grid size-3 shrink-0 place-items-center">
-                <span
-                  v-if="r.dirty"
-                  class="size-2.5 rounded-full bg-accent"
-                  title="Pas enregistré"
-                  data-testid="dirty-dot"
-                  ><span class="sr-only">pas enregistré</span></span
-                >
-              </span>
-            </RouterLink>
-          </li>
+          <li v-for="r in g.rows" :key="r.slug" class="mt-1"><SeanceNavRow :row="r" /></li>
         </ul>
       </section>
+      <details
+        v-if="found.old.length > 0"
+        :open="open || searching || current"
+        class="group mt-4"
+        data-group="old"
+        @toggle="!searching && !current && onToggle($event)"
+      >
+        <summary
+          class="hover-tint flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden"
+        >
+          <span class="flex-1">Anciennes · {{ found.old.length }}</span>
+          <span
+            v-if="found.old.some((r) => r.dirty)"
+            class="size-2.5 rounded-full bg-accent"
+            title="Pas enregistré"
+            ><span class="sr-only">pas enregistré</span></span
+          >
+          <ChevronDown
+            class="size-4 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <ul>
+          <li v-for="r in found.old" :key="r.slug" class="mt-1"><SeanceNavRow :row="r" /></li>
+        </ul>
+      </details>
+      <p v-if="nothing" class="px-1 py-4 text-sm text-muted-foreground">Aucune séance trouvée.</p>
       <p v-if="ideas > 0" class="mt-5 border-t border-border px-1 pt-3 text-sm">
         Le coach a {{ ideas }} idée{{ ideas > 1 ? "s" : "" }} ·
         <RouterLink
