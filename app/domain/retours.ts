@@ -322,7 +322,7 @@ h1{font-size:20px;margin:0 auto 0 0}main{max-width:900px;margin:0 auto;padding:2
 .group{font-size:22px;margin:20px 0 0}h3{font-size:19px;margin:0}.intro,.why,figcaption,small,#count{color:#c3bab0}
 .intro,.why{margin:0}article{display:grid;gap:12px;border:1px solid #4a443d;border-radius:16px;padding:16px}
 article.done{border-color:#f4f0ea}.images{display:flex;gap:12px;overflow-x:auto}
-figure{margin:0;flex:0 0 auto}img{display:block;max-height:420px;max-width:min(100%,640px);border-radius:12px;background:#eeebe5}
+figure{margin:0;flex:0 0 auto;max-width:min(100%,640px)}img{display:block;max-height:420px;max-width:min(100%,640px);border-radius:12px;background:#eeebe5}
 figcaption{font-size:14px;margin-top:4px}.options{display:flex;flex-wrap:wrap;gap:10px}
 button{min-height:48px;padding:8px 16px;border-radius:12px;border:1px solid #857d75;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}
 button small{display:block;font-weight:400}em{font-style:normal;font-weight:400;font-size:14px;opacity:.75}em::before{content:"· "}
