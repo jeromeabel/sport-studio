@@ -33,6 +33,11 @@
   .plain {
     border-color: transparent;
   }
+  .full {
+    border-color: transparent;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
   :is(.round, .pill, .chip) svg {
     width: 1.2rem;
     height: 1.2rem;
@@ -525,7 +530,7 @@
   overscroll-behavior: contain;
   border-left: 1px solid var(--border-strong);
   background: var(--surface);
-  padding: 1rem 2rem 4rem;
+  padding: 1rem 2rem 0;
   outline: none;
   animation: profil-slide 0.2s ease-out;
 
@@ -540,14 +545,23 @@
     margin-left: auto;
   }
   .pane-foot {
+    position: sticky;
+    bottom: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
-    margin-top: 2rem;
+    margin: 2rem -2rem 0;
     border-top: 1px solid var(--border);
-    padding-top: 1.25rem;
+    background: var(--surface);
+    padding: 1.25rem 2rem;
+  }
+  .pane-foot p {
+    width: 100%;
+    font-weight: 600;
+  }
+  .pane-foot .remove {
+    margin-left: auto;
   }
   .part {
     margin-top: 1.5rem;

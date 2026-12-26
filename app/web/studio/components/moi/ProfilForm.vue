@@ -21,7 +21,7 @@ const props = defineProps<{
 
 type Fact = "quotidien" | "maintenant";
 const fact = (key: Fact, field: "valeur" | "detail", v: string) =>
-  props.edit(`${key}.${field}`, (f) => {
+  props.edit((f) => {
     f[key] = { ...(f[key] ?? { valeur: "" }), [field]: v };
   });
 
@@ -39,7 +39,7 @@ const round = ref(0);
 function addWeight(): void {
   const { date, kg } = fresh;
   if (!date || !kg) return;
-  props.edit(null, (f) => {
+  props.edit((f) => {
     const same = f.pesees.find((p) => p.date === date);
     if (same) same.kg = kg;
     else f.pesees.push({ date, kg });
@@ -47,7 +47,7 @@ function addWeight(): void {
   Object.assign(fresh, { date: props.today, kg: undefined });
   round.value++;
 }
-/** Quitter le volet garde une pesée écrite mais pas encore ajoutée. */
+/** « Enregistrer » garde aussi une pesée écrite mais pas encore ajoutée. */
 defineExpose({ commit: () => props.pane.kind === "poids" && addWeight() });
 
 const endroit = computed(() => {
@@ -56,7 +56,7 @@ const endroit = computed(() => {
 });
 function editSpot(field: "titre" | "plan" | "precision" | "citation" | "date", v: string): void {
   const id = endroit.value?.id;
-  props.edit(`endroit.${id}.${field}`, (f) => {
+  props.edit((f) => {
     const e = f.endroits.find((x) => x.id === id);
     if (e) e[field] = v;
   });
@@ -64,7 +64,7 @@ function editSpot(field: "titre" | "plan" | "precision" | "citation" | "date", v
 const NEAR = 14;
 function point(p: { face: "face" | "dos"; x: number; y: number }): void {
   const id = endroit.value?.id;
-  props.edit(null, (f) => {
+  props.edit((f) => {
     const list = f.endroits.find((x) => x.id === id)?.points;
     if (!list) return;
     const at = list.findIndex((q) => q.face === p.face && Math.hypot(q.x - p.x, q.y - p.y) < NEAR);
@@ -75,7 +75,7 @@ function point(p: { face: "face" | "dos"; x: number; y: number }): void {
 
 const visit = computed(() => props.fiche.rendezvous);
 function editVisit(field: "titre" | "date" | "apporter" | "demander", v: string | string[]): void {
-  props.edit(`rdv.${field}`, (f) => {
+  props.edit((f) => {
     f.rendezvous = {
       ...(f.rendezvous ?? { titre: "", date: "", apporter: [], demander: [] }),
       [field]: v,
@@ -92,7 +92,7 @@ function editAvis(
   v: string | string[],
 ): void {
   const id = avis.value?.id;
-  props.edit(`avis.${id}.${field}`, (f) => {
+  props.edit((f) => {
     const a = f.avis.find((x) => x.id === id);
     if (a) Object.assign(a, { [field]: v });
   });
@@ -114,7 +114,7 @@ const KINDS: [MomentKind, string][] = [
 ];
 function editMoment(field: string, v: unknown): void {
   const i = at.value;
-  props.edit(`moment.${i}.${field}`, (f) => {
+  props.edit((f) => {
     const m = f.historique.moments[i];
     if (m) Object.assign(m, { [field]: v });
   });
@@ -122,7 +122,7 @@ function editMoment(field: string, v: unknown): void {
 /** Un moment d'un mois se déplace d'un seul geste : la fin suit le début. */
 function editFrom(v: string | undefined): void {
   const i = at.value;
-  props.edit(`moment.${i}.du`, (f) => {
+  props.edit((f) => {
     const m = f.historique.moments[i];
     if (!m) return;
     if (v && (m.au === m.du || m.au < v)) m.au = v;
@@ -132,7 +132,7 @@ function editFrom(v: string | undefined): void {
 function editKind(e: Event): void {
   const sorte = (e.target as HTMLSelectElement).value as MomentKind;
   const i = at.value;
-  props.edit(null, (f) => {
+  props.edit((f) => {
     const m = f.historique.moments[i];
     if (!m) return;
     const before = familyOf(m.sorte);
@@ -165,7 +165,7 @@ const lines = computed(() => {
 });
 function toggleLine(l: { id: string; spot: boolean }): void {
   const i = at.value;
-  props.edit(null, (f) => {
+  props.edit((f) => {
     const m = f.historique.moments[i];
     if (m) m.lignes = toggled(m.lignes, l.spot ? lineOfEndroit(f, l.id) : l.id);
   });
@@ -175,7 +175,7 @@ function addOther(): void {
   const name = other.value.trim();
   if (!name) return;
   const i = at.value;
-  props.edit(null, (f) => {
+  props.edit((f) => {
     f.historique.moments[i]?.lignes.push(addLine(f, "activite", name));
   });
   other.value = "";
@@ -188,13 +188,13 @@ function addOther(): void {
       label="Né·e le"
       kind="date"
       :value="fiche.naissance"
-      @change="(v: string) => edit('naissance', (f) => (f.naissance = v))"
+      @change="(v: string) => edit((f) => (f.naissance = v))"
     />
     <Field
       label="Taille, en cm"
       kind="number"
       :value="fiche.taille"
-      @change="(v?: number) => edit('taille', (f) => (f.taille = v && Math.round(v)))"
+      @change="(v?: number) => edit((f) => (f.taille = v && Math.round(v)))"
     />
     <Field
       label="Tous les jours"
@@ -222,7 +222,7 @@ function addOther(): void {
       label="Matériel, une ligne chacun"
       kind="list"
       :value="fiche.materiel"
-      @change="(v: string[]) => edit('materiel', (f) => (f.materiel = v))"
+      @change="(v: string[]) => edit((f) => (f.materiel = v))"
     />
   </div>
 
@@ -246,23 +246,21 @@ function addOther(): void {
           kind="date"
           required
           :value="p.date"
-          @change="
-            (v: string) => edit(`pesee.${p.index}.date`, (f) => (f.pesees[p.index]!.date = v))
-          "
+          @change="(v: string) => edit((f) => (f.pesees[p.index]!.date = v))"
         />
         <Field
           label="Poids, en kg"
           kind="number"
           required
           :value="p.kg"
-          @change="(v: number) => edit(`pesee.${p.index}.kg`, (f) => (f.pesees[p.index]!.kg = v))"
+          @change="(v: number) => edit((f) => (f.pesees[p.index]!.kg = v))"
         />
         <button
           type="button"
           class="round quiet"
           aria-label="Supprimer cette pesée"
           title="Supprimer cette pesée"
-          @click="edit(null, (f) => f.pesees.splice(p.index, 1))"
+          @click="edit((f) => f.pesees.splice(p.index, 1))"
         >
           <Trash2 aria-hidden="true" />
         </button>

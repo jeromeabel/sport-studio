@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { Check, ChevronDown, Copy, Pencil, Plus, Redo2, Undo2 } from "@lucide/vue";
 import { ageAt, freeId, removeAvis, removeEndroit, type Avis } from "../../../domain/fiche";
 import { frieze, NO_FILTER, type HistoryFilter } from "../../../domain/fiche-history";
@@ -16,16 +16,16 @@ import InfoBubble from "../components/plan/InfoBubble.vue";
 import { paneId, type ProfilPane } from "../profil-pane";
 import { nearDate, num, tidy, weekday } from "../profil-text";
 import { capital } from "../programme";
-import { useFiche, type FicheStatus } from "../useFiche";
+import { useFiche, type EditFiche, type FicheStatus } from "../useFiche";
 import { useJournal } from "../useJournal";
 import { useStudioToday } from "../useStudioToday";
 import { useWeight } from "../useWeight";
 import "../components/moi/profil.css";
 
-/** Ce que le plan doit respecter : lu d'abord, chaque bloc se modifie dans un volet, enregistré seul. */
+/** Ce que le plan doit respecter : lu d'abord, chaque bloc se modifie dans un volet, avec « Enregistrer ». */
 const today = useStudioToday();
 const desk = useFiche();
-const { data: fiche, status, edit } = desk;
+const { data: fiche, status } = desk;
 const journal = useJournal();
 const {
   points: weights,
@@ -50,7 +50,6 @@ const tools = ref<Element | null>(null);
 onMounted(() => (tools.value = document.querySelector("#studio-tools")));
 const STATUS: Record<FicheStatus, string> = {
   idle: "",
-  todo: "À compléter",
   saving: "",
   saved: "Enregistré",
   error: "Pas enregistré",
@@ -59,71 +58,66 @@ const STATUS: Record<FicheStatus, string> = {
 
 // ---- Volet
 const pane = ref<ProfilPane | null>(null);
+/** Ce qui empêche d'enregistrer ou de fermer. */
 const notice = ref<string | null>(null);
-/** L'état à l'ouverture, pour « Annuler les modifications » ; pour un ajout, celui d'avant l'ajout. */
-const before = ref("");
-let untouched: string | null = null;
+/** Un avis se lit d'abord : ses boutons viennent avec « Modifier ». */
+const writing = ref(false);
+/** Un ajout auquel rien n'a encore été écrit : fermer l'enlève sans rien demander. */
+let added: string | null = null;
 let opener: HTMLElement | null = null;
-const changed = computed(() => !!fiche.value && desk.photo() !== before.value);
+const form = ref<{ commit: () => void } | null>(null);
+const edit: EditFiche = (change) => {
+  notice.value = null;
+  desk.edit(change);
+};
 
 function open(next: ProfilPane, add?: () => void): void {
-  if (pane.value) settle();
+  if (!close()) return;
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  notice.value = null;
-  before.value = desk.photo();
+  desk.hold();
   add?.();
-  untouched = add ? desk.photo() : null;
+  added = add ? JSON.stringify(fiche.value) : null;
+  writing.value = next.kind !== "avis" || !!next.write;
   pane.value = next;
 }
-const form = ref<{ commit: () => void } | null>(null);
-/** Un ajout laissé vide s'en va sans rien dire. */
-function settle(): void {
-  form.value?.commit();
-  const empty = untouched !== null && untouched === desk.photo();
-  untouched = null;
-  const missing = desk.settle();
-  if (missing && !empty) notice.value = `Pas gardé : il manquait ${missing}`;
-}
-function close(focus = false): void {
-  if (!pane.value) return;
-  settle();
+function shut(focus: boolean): void {
+  desk.drop();
+  notice.value = null;
   pane.value = null;
   if (focus) void nextTick(() => opener?.isConnected && opener.focus({ preventScroll: true }));
 }
-function cancel(): void {
-  const added = untouched !== null;
-  desk.restore(before.value);
-  untouched = null;
-  if (added || !stillThere()) close(true);
-}
-function stillThere(): boolean {
-  const p = pane.value;
-  const f = fiche.value;
-  if (!p || !f) return false;
-  if (p.kind === "endroit") return f.endroits.some((e) => e.id === p.id);
-  if (p.kind === "avis") return f.avis.some((a) => a.id === p.id);
-  if (p.kind === "moment") return p.index < f.historique.moments.length;
+/** Faux : une modification attend « Enregistrer » ou « Annuler ». Rien ne se perd ni ne s'écrit seul. */
+function close(focus = false): boolean {
+  if (!pane.value) return true;
+  form.value?.commit();
+  if (desk.changed() && JSON.stringify(fiche.value) !== added) {
+    notice.value = "Pas encore enregistré : « Enregistrer » ou « Annuler » ?";
+    return false;
+  }
+  shut(focus);
   return true;
 }
-function step(go: () => void): void {
-  const count = fiche.value?.historique.moments.length;
-  notice.value = null;
-  go();
-  const moved = pane.value?.kind === "moment" && count !== fiche.value?.historique.moments.length;
-  if (pane.value && (moved || !stillThere())) close();
+function save(): void {
+  form.value?.commit();
+  const missing = desk.keep();
+  if (missing) notice.value = `Il manque ${missing}.`;
+  else shut(true);
 }
 function remove(): void {
   const p = pane.value;
   if (!p) return;
-  edit(null, (f) => {
+  // Seule la suppression compte : le reste du brouillon s'en va avec ce qu'on supprime.
+  edit((f) => {
     if (p.kind === "endroit") removeEndroit(f, p.id);
     if (p.kind === "avis") removeAvis(f, p.id);
     if (p.kind === "moment") f.historique.moments.splice(p.index, 1);
     if (p.kind === "rdv") delete f.rendezvous;
   });
-  untouched = null;
-  close(true);
+  desk.keep();
+  shut(true);
 }
+const stopGuard = useRouter().beforeEach(() => close());
+onBeforeUnmount(stopGuard);
 const REMOVES: Partial<Record<ProfilPane["kind"], string>> = {
   endroit: "cet endroit",
   avis: "cet avis",
@@ -145,16 +139,25 @@ const title = computed(() => {
     return fiche.value?.endroits.find((e) => e.id === p.id)?.titre || "Nouvel endroit";
   return "Avis";
 });
-/** Toucher la page referme le volet ; ce qui est touché agit quand même. */
+/** Toucher la page referme le volet, et ce qui est touché agit ; sauf si une modification attend. */
 function outside(e: MouseEvent): void {
-  if (pane.value && !(e.target as Element).closest(".pane")) close();
+  if (!pane.value || (e.target as Element).closest(".pane") || close()) return;
+  e.preventDefault();
+  e.stopPropagation();
 }
 useEventListener(window, "keydown", (e: KeyboardEvent) => {
-  if (e.key === "Escape" && !e.defaultPrevented) return close(true);
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "z") return;
+  if (e.key === "Escape" && !e.defaultPrevented) return void close(true);
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === "s" && pane.value) {
+    e.preventDefault();
+    if (writing.value) save();
+  }
+  if (key !== "z" || pane.value) return;
   if ((e.target as Element).closest?.("input:not([type=checkbox]), textarea, select")) return;
   e.preventDefault();
-  step(e.shiftKey ? desk.redo : desk.undo);
+  if (e.shiftKey) desk.redo();
+  else desk.undo();
 });
 
 function begin(): void {
@@ -217,9 +220,7 @@ async function toggleSpot(id: string, fromBody = false): Promise<void> {
 }
 function addSpot(): void {
   const id = freeId("endroit", fiche.value!.endroits);
-  open({ kind: "endroit", id }, () =>
-    edit(null, (f) => f.endroits.push({ id, titre: "", points: [] })),
-  );
+  open({ kind: "endroit", id }, () => edit((f) => f.endroits.push({ id, titre: "", points: [] })));
   spot.value = id;
 }
 
@@ -231,7 +232,7 @@ const month = (): string => {
 function addAvis(endroit: string): void {
   const id = freeId("avis", fiche.value!.avis);
   open({ kind: "avis", id, write: true }, () =>
-    edit(null, (f) =>
+    edit((f) =>
       f.avis.unshift({ id, titre: "", qui: "", date: month(), endroits: [endroit], extraits: [] }),
     ),
   );
@@ -250,7 +251,6 @@ const reading = computed(() => {
     about: about.map((e) => e.titre).join(" ; "),
     older: all[i + 1]?.id,
     newer: all[i - 1]?.id,
-    write: p.write ?? false,
   };
 });
 /** D'un avis à l'autre, fermer rend la main au même endroit. */
@@ -307,7 +307,7 @@ function addMoment(): void {
   const now = today.value.slice(0, 7);
   const index = fiche.value!.historique.moments.length;
   open({ kind: "moment", index }, () =>
-    edit(null, (f) =>
+    edit((f) =>
       f.historique.moments.push({
         texte: "",
         quand: month().replace(/ \d+$/, ""),
@@ -328,9 +328,7 @@ function addMoment(): void {
 
     <Teleport v-if="tools && fiche" :to="tools">
       <div class="profil tools" data-testid="fiche-tools">
-        <span role="status" class="muted" data-testid="fiche-status">{{
-          notice ?? STATUS[status]
-        }}</span>
+        <span role="status" class="muted" data-testid="fiche-status">{{ STATUS[status] }}</span>
         <button v-if="status === 'error'" type="button" class="link" @click="desk.flush">
           Réessayer
         </button>
@@ -338,7 +336,7 @@ function addMoment(): void {
           v-if="status === 'conflict'"
           type="button"
           class="link"
-          @click="(close(), desk.read())"
+          @click="(shut(false), desk.read())"
         >
           Recharger
         </button>
@@ -347,9 +345,9 @@ function addMoment(): void {
           class="round"
           aria-label="Annuler la dernière modification"
           title="Annuler (Ctrl+Z)"
-          :disabled="!desk.canUndo.value"
+          :disabled="!!pane || !desk.canUndo.value"
           data-testid="undo"
-          @click="step(desk.undo)"
+          @click="desk.undo"
         >
           <Undo2 aria-hidden="true" />
         </button>
@@ -358,9 +356,9 @@ function addMoment(): void {
           class="round"
           aria-label="Refaire"
           title="Refaire (Ctrl+Maj+Z)"
-          :disabled="!desk.canRedo.value"
+          :disabled="!!pane || !desk.canRedo.value"
           data-testid="redo"
-          @click="step(desk.redo)"
+          @click="desk.redo"
         >
           <Redo2 aria-hidden="true" />
         </button>
@@ -611,10 +609,12 @@ function addMoment(): void {
         v-if="pane && (pane.kind !== 'avis' || reading)"
         :id="paneId(pane)"
         :title="title"
-        :changed="changed"
+        :writes="writing"
+        :notice="notice"
         :removes="removes"
         @close="close(true)"
-        @cancel="cancel"
+        @save="save"
+        @cancel="shut(true)"
         @remove="remove"
       >
         <template v-if="reading" #bar>
@@ -654,10 +654,18 @@ function addMoment(): void {
             <summary>En-tête du document</summary>
             <AvisText :text="reading.avis.entete" />
           </details>
-          <details :key="reading.avis.id" class="part" :open="reading.write">
-            <summary data-testid="avis-write">Modifier</summary>
+          <button
+            v-if="!writing"
+            type="button"
+            class="pill mt-6"
+            data-testid="avis-write"
+            @click="writing = true"
+          >
+            <Pencil aria-hidden="true" />Modifier
+          </button>
+          <div v-else class="part">
             <ProfilForm :pane="pane" :fiche="fiche" :edit="edit" :today="today" :phone="phone" />
-          </details>
+          </div>
         </template>
         <ProfilForm
           v-else

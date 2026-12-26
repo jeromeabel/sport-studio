@@ -39,13 +39,20 @@ describe("studioRoutes", () => {
     expect(router.resolve("/studio/tests/pompes").name).toBe("studio-test");
   });
 
-  test("Moi s'ouvre sur sa vue d'ensemble ; une note inconnue aussi", async () => {
+  test("les anciennes adresses /studio/moi mènent au profil", async () => {
     await router.push("/studio/moi");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/moi");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/profil");
     await router.push("/studio/moi/contexte");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/profil/contexte");
+  });
+
+  test("Profil s'ouvre sur sa vue d'ensemble ; une note inconnue aussi", async () => {
+    await router.push("/studio/profil");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/profil");
+    await router.push("/studio/profil/contexte");
     expect(router.currentRoute.value.params.note).toBe("contexte");
-    await router.push("/studio/moi/pieces");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/moi");
+    await router.push("/studio/profil/pieces");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/profil");
   });
 
   test("/studio ouvre une séance, /studio/seances la liste ; `?s=` choisit", async () => {
@@ -66,7 +73,7 @@ describe("studioRoutes", () => {
     expect(await go("/studio")).toMatch(/^\/studio\/seances\/[ab]$/);
     expect(await go("/studio/seances")).toBe("/studio/seances");
     expect(router.currentRoute.value.meta.wide).toBe(true);
-    await go("/studio/moi");
+    await go("/studio/profil");
     expect(await go("/studio/seances?s=b")).toBe("/studio/seances/b");
     expect(router.currentRoute.value.meta.wide).toBe(true);
     // L'ancien écran, avec ses colonnes.

@@ -2,16 +2,19 @@
 import { nextTick, onMounted, ref, watch } from "vue";
 import { Trash2, X } from "@lucide/vue";
 
-/** Volet de droite du profil : ce qu'on modifie, puis « Annuler les modifications » et « Supprimer ». */
+/** Volet de droite du profil : ce qu'on modifie, puis « Enregistrer », « Annuler » et « Supprimer ». */
 const props = defineProps<{
   /** Change quand le volet montre autre chose. */
   id: string;
   title: string;
-  changed: boolean;
+  /** Faux quand on ne fait que lire. */
+  writes: boolean;
+  /** Ce qui empêche d'enregistrer ou de fermer. */
+  notice: string | null;
   /** Ce que « Supprimer » enlève ; absent : rien à supprimer ici. */
   removes?: string;
 }>();
-const emit = defineEmits<{ close: []; cancel: []; remove: [] }>();
+const emit = defineEmits<{ close: []; save: []; cancel: []; remove: [] }>();
 const root = ref<HTMLElement | null>(null);
 /** Un ajout commence par écrire ; le reste commence par lire. */
 function focus(): void {
@@ -47,19 +50,19 @@ watch(
     </div>
     <slot />
     <div class="pane-foot">
-      <button
-        type="button"
-        class="pill"
-        :disabled="!changed"
-        data-testid="pane-cancel"
-        @click="emit('cancel')"
-      >
-        Annuler les modifications
-      </button>
+      <p v-if="notice" role="alert" data-testid="pane-notice">{{ notice }}</p>
+      <template v-if="writes">
+        <button type="button" class="pill full" data-testid="pane-save" @click="emit('save')">
+          Enregistrer
+        </button>
+        <button type="button" class="pill" data-testid="pane-cancel" @click="emit('cancel')">
+          Annuler
+        </button>
+      </template>
       <button
         v-if="removes"
         type="button"
-        class="pill plain"
+        class="pill plain remove"
         :aria-label="`Supprimer ${removes}`"
         data-testid="pane-remove"
         @click="emit('remove')"

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { Fiche } from "../../../domain/fiche";
 import { studioClock } from "../programme";
-import { LIVE_SAVE_MS } from "../seance-drafts";
 import ProfilPage from "./ProfilPage.vue";
 
 const api = vi.hoisted(() => ({
@@ -106,11 +105,14 @@ const id = (name: string) => `[data-testid=${name}]`;
 const tool = (name: string) =>
   document.querySelector<HTMLButtonElement>(`#studio-tools ${id(name)}`)!;
 const status = () => tool("fiche-status").textContent;
-/** Laisse passer le délai d'enregistrement ; rend la dernière fiche envoyée. */
-async function saved(): Promise<Fiche | undefined> {
-  vi.advanceTimersByTime(LIVE_SAVE_MS);
+/** Dernière fiche envoyée. */
+async function sent(): Promise<Fiche | undefined> {
   await flushPromises();
   return api.saveFiche.mock.calls.at(-1)?.[1] as Fiche | undefined;
+}
+async function saved(): Promise<Fiche | undefined> {
+  await view!.get(id("pane-save")).trigger("click");
+  return sent();
 }
 
 beforeEach(() => {
@@ -240,63 +242,85 @@ describe("ProfilPage : modifier", () => {
     expect((await saved())?.taille).toBe(170);
   });
 
-  test("un endroit : enregistré seul, puis « Annuler les modifications »", async () => {
-    const w = await open();
-    await openSpot(w);
-    expect(cancel(w).attributes("disabled")).toBeDefined();
-    await w.get(`${id("profil-pane")} input`).setValue("Épaule gauche");
-    expect((await saved())?.endroits[0]!.titre).toBe("Épaule gauche");
-    expect(status()).toBe("Enregistré");
-    await cancel(w).trigger("click");
-    expect((await saved())?.endroits[0]!.titre).toBe("Épaule");
-    expect(w.find(id("profil-pane")).exists()).toBe(true);
-  });
-
-  test("annuler et refaire depuis l'en-tête", async () => {
+  test("rien ne s'écrit avant « Enregistrer » ; « Annuler » rend l'endroit d'avant", async () => {
     const w = await open();
     await openSpot(w);
     await w.get(`${id("profil-pane")} input`).setValue("Cou");
+    await cancel(w).trigger("click");
+    await flushPromises();
+    expect(api.saveFiche).not.toHaveBeenCalled();
+    expect(w.find(id("profil-pane")).exists()).toBe(false);
+    expect(w.get(id("spot")).text()).toContain("Épaule");
+    await w.get(id("spot-edit")).trigger("click");
+    await flushPromises();
+    await w.get(`${id("profil-pane")} input`).setValue("Épaule gauche");
+    expect((await saved())?.endroits[0]!.titre).toBe("Épaule gauche");
+    expect(status()).toBe("Enregistré");
+    expect(w.find(id("profil-pane")).exists()).toBe(false);
+  });
+
+  test("fermer, toucher la page ou partir ne perd rien : le volet attend", async () => {
+    const w = await open();
+    await openSpot(w);
+    const field = () => w.get<HTMLInputElement>(`${id("profil-pane")} input`);
+    await field().setValue("Cou");
+    await w.get(id("pane-close")).trigger("click");
+    expect(w.get(id("pane-notice")).text()).toContain("Pas encore enregistré");
+    await w.get(id("edit-toi")).trigger("click");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await w.vm.$router.push("/notes");
+    await flushPromises();
+    expect(w.vm.$router.currentRoute.value.path).toBe("/");
+    expect(field().element.value).toBe("Cou");
+    expect(api.saveFiche).not.toHaveBeenCalled();
+  });
+
+  test("annuler et refaire depuis l'en-tête, en un seul pas, écrits tout de suite", async () => {
+    const w = await open();
+    await openSpot(w);
+    await w.get(`${id("profil-pane")} input`).setValue("Co");
+    await w.get(`${id("profil-pane")} input`).setValue("Cou");
+    expect(tool("undo").disabled).toBe(true);
+    await saved();
     tool("undo").click();
-    expect((await saved())?.endroits[0]!.titre).toBe("Épaule");
+    expect((await sent())?.endroits[0]!.titre).toBe("Épaule");
     tool("redo").click();
-    expect((await saved())?.endroits[0]!.titre).toBe("Cou");
+    expect((await sent())?.endroits[0]!.titre).toBe("Cou");
   });
 
   test("supprimer un endroit, puis revenir en arrière", async () => {
     const w = await open();
     await openSpot(w);
     await w.get(id("pane-remove")).trigger("click");
-    expect((await saved())?.endroits.map((e) => e.id)).toEqual(["mollets"]);
+    expect((await sent())?.endroits.map((e) => e.id)).toEqual(["mollets"]);
     expect(w.find(id("profil-pane")).exists()).toBe(false);
     tool("undo").click();
-    expect((await saved())?.endroits).toHaveLength(2);
+    expect((await sent())?.endroits).toHaveLength(2);
   });
 
-  test("un ajout laissé vide s'en va ; sans nom, il n'est pas gardé et c'est dit", async () => {
+  test("un ajout laissé vide s'en va ; sans nom, le volet dit ce qui manque", async () => {
     const w = await open();
     await w.get(id("spot-add")).trigger("click");
     await flushPromises();
-    expect(status()).toBe("À compléter");
     await w.get(id("pane-close")).trigger("click");
     await flushPromises();
     expect(w.findAll(id("spot"))).toHaveLength(2);
-    expect(status()).not.toContain("Pas gardé");
     await w.get(id("spot-add")).trigger("click");
     await flushPromises();
     await w.get(`${id("profil-pane")} textarea`).setValue("doucement");
-    await w.get(id("pane-close")).trigger("click");
-    await flushPromises();
-    expect(status()).toContain("Pas gardé : il manquait le nom");
-    expect(w.findAll(id("spot"))).toHaveLength(2);
+    expect(await saved()).toBeUndefined();
+    expect(w.get(id("pane-notice")).text()).toBe("Il manque le nom.");
+    await w.get(`${id("profil-pane")} input`).setValue("Cou");
+    expect(w.find(id("pane-notice")).exists()).toBe(false);
+    expect((await saved())?.endroits.at(-1)).toMatchObject({ titre: "Cou" });
   });
 
-  test("une pesée : gardée en fermant, même date corrigée", async () => {
+  test("une pesée écrite est gardée par « Enregistrer », même date corrigée", async () => {
     const w = await open();
     const add = async (kg: string) => {
       await w.get(id("edit-poids")).trigger("click");
       await flushPromises();
       await w.findAll(`${id("weigh-new")} input`)[1]!.setValue(kg);
-      await w.get(id("pane-close")).trigger("click");
       return saved();
     };
     expect((await add("58,5"))?.pesees).toContainEqual({ date: "2026-12-01", kg: 58.5 });
@@ -313,6 +337,8 @@ describe("ProfilPage : modifier", () => {
     await w.get(`${id("profil-pane")} input`).setValue("Cou");
     await saved();
     expect(status()).toBe("La note a changé ailleurs");
+    await w.get(id("spot-edit")).trigger("click");
+    await flushPromises();
     await w.get(`${id("profil-pane")} input`).setValue("Nuque");
     await saved();
     expect(api.saveFiche).toHaveBeenCalledTimes(1);
@@ -333,7 +359,7 @@ describe("ProfilPage : modifier", () => {
     expect(status()).toBe("Enregistré");
   });
 
-  test("un avis se lit, et Échap referme", async () => {
+  test("un avis se lit sans rien à enregistrer, et Échap referme", async () => {
     const w = await open();
     await w.get(id("spot-row")).trigger("click");
     await flushPromises();
@@ -341,6 +367,9 @@ describe("ProfilPage : modifier", () => {
     await flushPromises();
     expect(w.get(id("profil-pane")).text()).toContain("Il faut marcher.");
     expect(w.get("mark").text()).toBe("marcher");
+    expect(w.find(id("pane-save")).exists()).toBe(false);
+    await w.get(id("avis-write")).trigger("click");
+    expect(w.find(id("pane-save")).exists()).toBe(true);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await flushPromises();
     expect(w.find(id("profil-pane")).exists()).toBe(false);

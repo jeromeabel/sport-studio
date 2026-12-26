@@ -46,7 +46,7 @@ async function mountAt(path: string, over: Partial<StudioState> = {}) {
         name: "studio-exercise-settings",
         component: Stub,
       },
-      { path: "/studio/moi/:note", name: "studio-moi-note", component: Stub },
+      { path: "/studio/profil/:note", name: "studio-moi-note", component: Stub },
     ],
   });
   await router.push(path);

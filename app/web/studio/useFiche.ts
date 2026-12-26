@@ -2,10 +2,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { cleanFiche, Fiche } from "../../domain/fiche";
 import { getFiche, saveFiche } from "./api";
-import { LIVE_SAVE_MS } from "./seance-drafts";
 
-/** `todo` : il manque une information, rien n'est écrit tant qu'elle n'y est pas. */
-export type FicheStatus = "idle" | "todo" | "saving" | "saved" | "error" | "conflict";
+export type FicheStatus = "idle" | "saving" | "saved" | "error" | "conflict";
 const PAST_MAX = 200;
 
 const MISSING: Record<string, string> = {
@@ -21,7 +19,7 @@ const MISSING: Record<string, string> = {
   nom: "le nom",
 };
 
-/** La fiche du profil, modifiée sur la page et enregistrée seule. Jamais son texte dans un message. */
+/** La fiche du profil, modifiée dans un volet, écrite avec « Enregistrer ». Jamais son texte dans un message. */
 export function useFiche() {
   const loaded = ref(false);
   const readError = ref<string | null>(null);
@@ -31,54 +29,44 @@ export function useFiche() {
   const past = ref<string[]>([]);
   const future = ref<string[]>([]);
   let version: string | null = null;
-  let lastValid = "";
-  let lastKey: string | null = null;
+  /** Volet ouvert : ce qui est gardé si on annule. Rien ne s'écrit avant `keep`. */
+  let held: { state: string; past: string[] } | null = null;
   let dirty = false;
   let running: Promise<void> | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const photo = (): string => JSON.stringify(data.value);
-  const checked = () => Fiche.safeParse(cleanFiche(data.value));
+  const parse = (f: unknown) => Fiche.safeParse(cleanFiche(f as Fiche | null));
 
   async function read(): Promise<void> {
     const res = await getFiche();
     readError.value = res.ok ? null : res.error;
     if (!res.ok) return;
-    clearTimeout(timer);
+    held = null;
     dirty = false;
     version = res.data.version;
     noteError.value = res.data.error;
     data.value = res.data.data;
-    lastValid = photo();
     past.value = [];
     future.value = [];
-    lastKey = null;
     status.value = "idle";
     loaded.value = true;
   }
   onMounted(read);
 
-  /** Pas encore de fiche : une vide, écrite au premier champ rempli. */
+  /** Pas encore de fiche : une vide, écrite au premier « Enregistrer ». */
   function begin(): void {
     data.value = Fiche.parse({});
-    lastValid = photo();
   }
 
   function touched(): void {
-    const r = checked();
-    if (r.success) lastValid = photo();
-    if (status.value === "conflict") return;
     dirty = true;
-    status.value = r.success ? "saving" : "todo";
-    clearTimeout(timer);
-    if (r.success) timer = setTimeout(() => void flush(), LIVE_SAVE_MS);
+    void flush();
   }
 
   async function flush(): Promise<void> {
-    clearTimeout(timer);
     while (running) await running;
     if (!dirty || status.value === "conflict") return;
-    const r = checked();
+    const r = parse(held ? JSON.parse(held.state) : data.value);
     if (!r.success) return;
     dirty = false;
     status.value = "saving";
@@ -95,56 +83,52 @@ export function useFiche() {
     await running;
   }
 
-  /** Même clé de suite (frappe dans un champ) : un seul pas d'annulation. */
-  function edit(key: string | null, change: (f: Fiche) => void): void {
-    if (!data.value) return;
-    if (key === null || key !== lastKey) past.value = [...past.value, photo()].slice(-PAST_MAX);
-    lastKey = key;
-    future.value = [];
-    change(data.value);
-    touched();
+  /** Ouvre un brouillon : « Enregistrer » le garde en un seul pas d'annulation. */
+  function hold(): void {
+    held = { state: photo(), past: past.value };
+  }
+  const changed = () => held !== null && photo() !== held.state;
+  /** Abandonne le brouillon. */
+  function drop(): void {
+    if (held && changed()) data.value = JSON.parse(held.state) as Fiche | null;
+    held = null;
+  }
+  /** Écrit le brouillon ; sinon dit ce qui manque, et le garde ouvert. */
+  function keep(): string | null {
+    if (!held) return null;
+    const r = parse(data.value);
+    if (!r.success) {
+      const field = r.error.issues[0]?.path.findLast((p) => typeof p === "string");
+      return MISSING[String(field)] ?? "une information";
+    }
+    const moved = changed();
+    if (moved) {
+      past.value = [...held.past, held.state].slice(-PAST_MAX);
+      future.value = [];
+    }
+    held = null;
+    if (moved) touched();
+    return null;
+  }
+  function edit(change: (f: Fiche) => void): void {
+    if (held && data.value) change(data.value);
   }
   function step(from: typeof past, to: typeof past): void {
     const back = from.value.at(-1);
-    if (back === undefined) return;
+    if (back === undefined || held) return;
     from.value = from.value.slice(0, -1);
     to.value = [...to.value, photo()];
     data.value = JSON.parse(back) as Fiche;
-    lastKey = null;
     touched();
-  }
-  /** Revenir à un état gardé, en un seul pas. */
-  function restore(state: string): void {
-    if (state === photo()) return;
-    past.value = [...past.value, photo()].slice(-PAST_MAX);
-    future.value = [];
-    lastKey = null;
-    data.value = JSON.parse(state) as Fiche;
-    touched();
-  }
-
-  /** En quittant un volet : ce qui ne peut pas s'écrire n'est pas gardé. Dit ce qui manquait. */
-  function settle(): string | null {
-    lastKey = null;
-    if (!data.value) return null;
-    const r = checked();
-    if (r.success) return null;
-    const field = r.error.issues[0]?.path.findLast((p) => typeof p === "string");
-    data.value = JSON.parse(lastValid) as Fiche;
-    const ok = (s: string) => s !== lastValid && Fiche.safeParse(cleanFiche(JSON.parse(s))).success;
-    past.value = past.value.filter(ok);
-    future.value = [];
-    touched();
-    return MISSING[String(field)] ?? "une information";
   }
 
   useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
-    if (!dirty && !running) return;
+    if (!dirty && !running && !changed()) return;
     void flush();
     e.preventDefault();
   });
   onBeforeUnmount(() => {
-    settle();
+    drop();
     void flush();
   });
 
@@ -159,12 +143,13 @@ export function useFiche() {
     read,
     begin,
     flush,
-    photo,
+    hold,
+    changed,
+    drop,
+    keep,
     edit,
     undo: () => step(past, future),
     redo: () => step(future, past),
-    restore,
-    settle,
   };
 }
 export type FicheDesk = ReturnType<typeof useFiche>;
