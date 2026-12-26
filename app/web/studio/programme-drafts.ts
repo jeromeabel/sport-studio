@@ -25,7 +25,13 @@ import {
   studioClock,
   type ProgrammeForm,
 } from "./programme";
-import { useSeanceDrafts, type EditOptions } from "./seance-drafts";
+import {
+  LIVE_SAVE_MS,
+  LIVE_TOAST_MS,
+  useSeanceDrafts,
+  type EditOptions,
+  type SaveStatus,
+} from "./seance-drafts";
 import { useStudioStore } from "./store";
 import { COMMENTS_MESSAGE } from "./useNoteEditor";
 
@@ -51,12 +57,8 @@ export type ProgrammeEntry = {
   /** Page Plan : perte des commentaires de la note déjà acceptée, on ne la redemande pas. */
   commentsOk?: boolean;
 };
-export type SaveStatus = "saved" | "saving" | "error";
 
 const PAST_MAX = 200;
-/** Page Plan : écriture après le dernier geste, et durée du message « Annuler ». */
-const LIVE_SAVE_MS = 600;
-const LIVE_TOAST_MS = 8000;
 
 export function programmeDraft(p: ProgrammeFrontmatter, body: string): ProgrammeDraft {
   const f = programmeForm(p, body);
