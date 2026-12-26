@@ -66,14 +66,17 @@ const isActive = (st: Step, day?: Day): boolean =>
   st.status !== "paused" &&
   st.repere === undefined &&
   (day === undefined || !st.days || st.days.includes(day));
-const seanceOf = (item: DayItem, c: PlanContext): Seance | undefined =>
+const seanceOf = (item: DayItem, c: Pick<PlanContext, "seances">): Seance | undefined =>
   "seance" in item ? c.seances.find((s) => s.slug === item.seance) : undefined;
 
 /** Nom d'une séance dans le plan : le nom court de sa note, sinon son titre. */
 export const planName = (s: Pick<Seance, "title" | "plan">): string => s.plan?.court ?? s.title;
 
 /** Sorte d'effort d'un élément du plan ; pause bureau ou séance sans type : celle de ses exercices. */
-export function sorteOf(item: DayItem, c: PlanContext): Sorte | null {
+export function sorteOf(
+  item: DayItem,
+  c: Pick<PlanContext, "seances" | "exercises">,
+): Sorte | null {
   if ("activity" in item) return "souffle";
   const seance = seanceOf(item, c);
   if (!seance) return null;

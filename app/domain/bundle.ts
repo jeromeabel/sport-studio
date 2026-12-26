@@ -5,7 +5,7 @@ import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } fr
 import { BundleReponse } from "./reponses.ts";
 import { WebRef, webRefs, type Ref } from "./refs.ts";
 import { Repere } from "./reperes.ts";
-import { pickActiveProgramme, resolveSchedule } from "./programme.ts";
+import { pickActiveProgramme, resolveSchedule, type ResolvedWeek } from "./programme.ts";
 import { estimateMinutes } from "./minutes.ts";
 import {
   Day,
@@ -22,7 +22,7 @@ import {
   Step,
   Rounds,
 } from "./schema.ts";
-import type { Exercise, Seance } from "./schema.ts";
+import type { Exercise, Programme, Seance } from "./schema.ts";
 import type { Studio } from "./studio.ts";
 
 /** Format 2 : `conseils.json` porte les conseils actifs. Le format 1 reste lisible. */
@@ -157,7 +157,7 @@ export const refsField = (x: { refs?: Ref[] }): { refs?: WebRef[] } => {
   return refs.length > 0 ? { refs } : {};
 };
 
-const toExercise = (e: Exercise): Bundle["exos"][number] => ({
+export const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   slug: e.slug,
   name: e.name,
   type: e.type,
@@ -174,7 +174,7 @@ const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   postures: e.postures.map((p) => ({ image: postureFile(p.image), label: p.label })),
 });
 
-const toSeance = (s: Seance): Bundle["seances"][number] => ({
+export const toSeance = (s: Seance): Bundle["seances"][number] => ({
   slug: s.slug,
   title: s.title,
   ...(s.quick !== undefined && { quick: s.quick }),
@@ -186,6 +186,18 @@ const toSeance = (s: Seance): Bundle["seances"][number] => ({
   minutes: estimateMinutes(s),
   ...refsField(s),
   phases: s.phases,
+});
+
+export const toProgramme = (p: Programme, schedule: ResolvedWeek[]) => ({
+  slug: p.slug,
+  name: p.name,
+  start: p.start,
+  weeks: p.weeks,
+  goal: p.goal,
+  rules: p.rules,
+  ...(p.tests ? { tests: p.tests } : {}),
+  ...(p.cles ? { keys: p.cles } : {}),
+  schedule,
 });
 
 const toConseil = (c: Conseil): Bundle["conseils"][number] => ({
@@ -219,20 +231,7 @@ export function buildBundle(
     return { files: {}, postures: {}, errors: scheduleErrors, warnings: [] };
   const active = pickActiveProgramme(studio.programmes, today);
   const resolved = all.find(({ p }) => p === active)?.r ?? null;
-  const programme =
-    active && resolved
-      ? {
-          slug: active.slug,
-          name: active.name,
-          start: active.start,
-          weeks: active.weeks,
-          goal: active.goal,
-          rules: active.rules,
-          ...(active.tests ? { tests: active.tests } : {}),
-          ...(active.cles ? { keys: active.cles } : {}),
-          schedule: resolved.weeks,
-        }
-      : null;
+  const programme = active && resolved ? toProgramme(active, resolved.weeks) : null;
   const entries = studio.exercises.flatMap((e) =>
     e.postures.map(
       (p) =>
