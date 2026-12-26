@@ -37,6 +37,17 @@ function unsaved(seances: number, others: number): string {
   return `${[s, p].filter(Boolean).join(" et ")} pas ${end}.`;
 }
 
+const label = computed(() => {
+  const n = store.state?.unsent ?? null;
+  if (n === 0) return "Téléphone à jour";
+  return `Envoyer au téléphone${n === null ? "" : ` · ${n} changement${n > 1 ? "s" : ""}`}`;
+});
+/** Plein sur la page Plan seulement : ailleurs, « Enregistrer » l'est déjà. */
+const variant = computed(() => {
+  if (store.state?.unsent === 0) return "ghost";
+  return programmes.live ? "default" : "outline";
+});
+
 const title = computed(() => {
   switch (view.value?.kind) {
     case "unsaved":
@@ -55,6 +66,8 @@ const title = computed(() => {
 function start(): void {
   if (sending.value) return;
   const [seances, others] = [drafts.dirty.length, programmes.dirty.length];
+  // Page Plan : tout s'écrit seul, il n'y a rien à demander.
+  if (programmes.live && seances === 0) return void saveThenSend();
   if (seances + others > 0) view.value = { kind: "unsaved", text: unsaved(seances, others) };
   else void send(false);
 }
@@ -111,8 +124,10 @@ async function send(force: boolean): Promise<void> {
     return;
   }
   const r = res.data;
-  if (r.code === "sent") drafts.notify("Envoyé. Ouvre l'appli et touche Importer.");
-  else if (r.code === "busy") drafts.notify("Un envoi est déjà en cours.");
+  if (r.code === "sent") {
+    drafts.notify("Envoyé. Ouvre l'appli et touche Importer.");
+    void store.load();
+  } else if (r.code === "busy") drafts.notify("Un envoi est déjà en cours.");
   else if (r.code === "no-phone") {
     view.value = {
       kind: "message",
@@ -134,13 +149,13 @@ async function send(force: boolean): Promise<void> {
 
 <template>
   <Button
-    variant="outline"
-    class="h-10 w-48"
+    :variant="variant"
+    class="h-10 w-72 tabular-nums"
     :aria-disabled="sending"
     data-testid="send"
     @click="start"
   >
-    {{ sending ? "Envoi…" : "Envoyer au téléphone" }}
+    {{ sending ? "Envoi…" : label }}
   </Button>
   <Dialog :open="view !== null" @update:open="(o) => !o && (view = null)">
     <DialogContent data-testid="send-dialog">

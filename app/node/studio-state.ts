@@ -22,6 +22,7 @@ import {
   loadRegles,
   type JournalRef,
 } from "./propositions.ts";
+import { countUnsent, readSent, sentState } from "./unsent.ts";
 
 export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere" | "reponse";
 
@@ -42,6 +43,8 @@ export type StudioState = {
   journal: JournalRef[];
   /** Dernier `bundle.zip` et notes modifiées depuis ; `null` = jamais compilé. */
   bundle: BundleState | null;
+  /** Changements pas encore envoyés au téléphone ; `null` : aucun envoi connu. */
+  unsent: number | null;
   /** Racine absolue du studio (lien `obsidian://open?path=`). */
   root: string;
   /** Matériel validé, pour le filtre ; aucun texte libre du profil ne sort ici. */
@@ -147,7 +150,12 @@ async function materielState(root: string): Promise<StudioState["materiel"]> {
   return { state, value: materiel, version };
 }
 
-export async function readState(root: string): Promise<StudioState> {
+async function unsentCount(root: string, now: Date, files: StudioFiles): Promise<number | null> {
+  const sent = await readSent(root);
+  return sent && countUnsent(sent, await sentState(root, now, files));
+}
+
+export async function readState(root: string, now = new Date()): Promise<StudioState> {
   const files = await loadStudioFiles(root);
   const { studio, errors } = allErrors(files);
   const invalid: StudioState["invalid"] = [];
@@ -185,6 +193,7 @@ export async function readState(root: string): Promise<StudioState> {
     propositions,
     journal,
     bundle: await bundleState(root, files),
+    unsent: await unsentCount(root, now, files),
     root: resolve(root),
     materiel: await materielState(root),
     objectifs: ((await loadObjectifs(root)).objectifs ?? []).map(({ id, texte }) => ({

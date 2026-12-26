@@ -7,6 +7,7 @@ import { loadConfig } from "./config.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadMateriel } from "./materiel.ts";
 import { BUNDLE_NAME, findPhoneDownload, sendToPhone, type Gio } from "./phone.ts";
+import { sentState, writeSent } from "./unsent.ts";
 
 export type SendError = { path: string | null; message: string; step?: string };
 export type SendResult =
@@ -56,6 +57,8 @@ export async function sendBundle(
   if (sending.has(root)) return { code: "busy" };
   sending.add(root);
   try {
+    // Lu avant la préparation : ce qui change pendant la copie reste compté « à envoyer ».
+    const state = await sentState(root, now);
     const compiled = await compileToDisk(root, now);
     if (!compiled.ok) return { code: "errors", errors: compiled.errors.map(parseCompileError) };
     const { materiel } = await loadMateriel(root);
@@ -74,10 +77,14 @@ export async function sendBundle(
     const download = await findPhoneDownload(gio, (await loadConfig(root)).phoneDir);
     if (!download) return { code: "no-phone" };
     // Débranché pendant la copie : même message, il n'y a rien d'autre à faire.
-    return await sendToPhone(gio, download, join(root, "data", "build", BUNDLE_NAME)).then(
-      () => ({ code: "sent" as const }),
-      () => ({ code: "no-phone" as const }),
+    const copied = await sendToPhone(gio, download, join(root, "data", "build", BUNDLE_NAME)).then(
+      () => true,
+      () => false,
     );
+    if (!copied) return { code: "no-phone" };
+    // Le téléphone a reçu le fichier : un compteur pas écrit ne fait pas échouer l'envoi.
+    await writeSent(root, state).catch(() => {});
+    return { code: "sent" };
   } finally {
     sending.delete(root);
   }

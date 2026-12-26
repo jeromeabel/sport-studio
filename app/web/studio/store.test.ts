@@ -13,6 +13,7 @@ const state = {
   propositions: [],
   journal: [],
   bundle: null,
+  unsent: null,
   root: "/racine",
   materiel: { state: "absent" as const, value: null, version: null },
   objectifs: [],

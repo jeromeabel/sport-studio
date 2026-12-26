@@ -49,6 +49,7 @@ const state: StudioState = {
   propositions: [],
   journal: [],
   bundle: null,
+  unsent: null,
   root: "/racine",
   materiel: { state: "absent", value: null, version: null },
   objectifs: [],

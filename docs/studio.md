@@ -132,7 +132,8 @@ L'onglet « Claude » pose une question sur l'écran ouvert, brouillon compris. 
 
 « Envoyer au téléphone » propose d'abord d'enregistrer ce qui attend, valide les notes, écrit le
 bundle et le copie sur le téléphone branché en USB. Si des notes sont à corriger, elles sont listées
-et rien ne part ; une séance qui demande un matériel absent peut partir « quand même ». En wifi : `pnpm share`.
+et rien ne part ; une séance qui demande un matériel absent peut partir « quand même ». Le bouton compte ce qui a changé
+depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour » sinon. En wifi : `pnpm share`.
 
 ### Adresses
 
