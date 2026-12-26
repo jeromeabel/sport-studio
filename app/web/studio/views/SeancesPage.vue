@@ -57,7 +57,7 @@ const invalid = computed(
       Pas encore de séance.
     </p>
     <section v-for="g in groups" :key="g.title" class="mt-6">
-      <h2 v-if="programme" class="text-xl font-bold">{{ g.title }}</h2>
+      <h2 v-if="programme" class="text-[1.25rem] font-bold">{{ g.title }}</h2>
       <ul class="grid-cards mt-4">
         <li v-for="c in g.cards" :key="c.key">
           <RouterLink :to="c.to" class="card" data-testid="seance-card">
@@ -86,7 +86,7 @@ const invalid = computed(
 .page {
   max-width: 112.5rem;
   margin-inline: auto;
-  padding: 1.1rem 2.5rem 6rem;
+  padding: 1.75rem 2.5rem 6rem;
 }
 .grid-cards {
   display: grid;
@@ -100,6 +100,7 @@ const invalid = computed(
 }
 .cover {
   display: grid;
+  grid-template: 100% / 100%;
   aspect-ratio: 8 / 5;
   overflow: hidden;
   border-radius: 1rem;
@@ -107,7 +108,7 @@ const invalid = computed(
 .cover img {
   width: 100%;
   height: 100%;
-  min-height: 0;
+  padding: 0.9rem;
   object-fit: contain;
 }
 </style>

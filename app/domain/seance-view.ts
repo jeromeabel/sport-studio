@@ -1,6 +1,6 @@
-import { doseText } from "./plan-grid.ts";
+import { doseText as gridDose } from "./plan-grid.ts";
 import { phaseRounds, resolveSchedule } from "./programme.ts";
-import { DAYS, type Day, type Exercise, type Seance } from "./schema.ts";
+import { DAYS, type Day, type Dose, type Exercise, type Seance } from "./schema.ts";
 import { weeksText, type ListContext } from "./seance-list.ts";
 
 export const CARE_TEXT = "Voir avec le soignant";
@@ -14,6 +14,12 @@ export type StepView = {
   kind: "step" | "test" | "care";
 };
 export type PhaseView = { title: string; rounds: number | null; steps: StepView[] };
+
+/** Dose lue dans la séance : celle de la grille, « fois » en toutes lettres et le côté. */
+const doseText = (dose: Dose | undefined): string | null => {
+  const text = gridDose(dose)?.replace("rép.", "fois");
+  return text ? text + (dose?.side ? " / côté" : "") : null;
+};
 
 const weeksOf = (c: ListContext) =>
   c.programme ? resolveSchedule(c.programme, c.seances).weeks : [];
@@ -76,7 +82,7 @@ export const dayIn = (c: ListContext, slug: string, week: number | null): Day | 
       ?.days[d]?.items.some((i) => "seance" in i && i.seance === slug),
   ) ?? null;
 
-const DOSE_HEAD = /^\d+( ×[^,;·]*| (min|s|fois)[^,;·]*)([,;·]\s*|$)/;
+const DOSE_HEAD = /^\d+( ×[^,;·]*| (min|s|fois|rép\.|\/)[^,;·]*)([,;·]\s*|$)/;
 
 /** Le détail d'une étape en lignes à lire ; la dose écrite en tête part si elle se lit déjà. */
 export function detailLines(detail: string | undefined, dosed: boolean): string[] {

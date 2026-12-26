@@ -98,8 +98,8 @@ const choices = computed(() =>
   width: 100%;
   min-height: 2.75rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: 2rem;
   background: transparent;
-  padding-inline: 1rem;
+  padding-inline: 1.25rem;
 }
 </style>

@@ -158,7 +158,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
   <div class="page">
     <template v-if="seance && context">
       <div class="flex items-center gap-4">
-        <RouterLink :to="{ name: 'studio-seances' }" class="link back">‹ Séances</RouterLink>
+        <RouterLink :to="{ name: 'studio-seances' }" class="back">‹ Séances</RouterLink>
         <div
           class="flex h-9 min-w-0 flex-1 items-center gap-x-3 text-sm whitespace-nowrap"
           role="status"
@@ -210,7 +210,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             Ajouter un exercice
           </button>
           <div v-if="goals.length" class="mt-6" data-testid="seance-goals">
-            <h2 class="text-sm font-semibold">Objectifs</h2>
+            <h2 class="font-semibold text-muted-foreground">Objectifs</h2>
             <ul class="mt-2 flex flex-col items-start gap-2">
               <li v-for="g in goals" :key="g.id" class="max-w-full">
                 <RouterLink to="/studio/moi/objectifs" class="goal" :title="g.name">
@@ -232,12 +232,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
           </div>
         </header>
         <div class="min-w-0">
-          <div v-if="why" class="-mt-2.5 flex items-center gap-1">
-            <p>Chiffres de la semaine {{ week }}</p>
+          <div v-if="why" class="mb-6 flex items-center gap-1">
+            <p class="font-semibold">Chiffres de la semaine {{ week }}</p>
             <InfoBubble label="Pourquoi cette semaine">{{ why }}</InfoBubble>
           </div>
           <section v-for="(p, i) in phases" :key="i" class="phase">
-            <h2 class="text-muted-foreground">
+            <h2 class="phase-title font-semibold text-muted-foreground">
               {{ p.title
               }}<template v-if="p.rounds">
                 · {{ p.rounds }} tour{{ p.rounds > 1 ? "s" : "" }}</template
@@ -320,7 +320,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
 .page {
   max-width: 112.5rem;
   margin-inline: auto;
-  padding: 1.1rem 2.5rem 6rem;
+  padding: 1.5rem 2.5rem 6rem;
 }
 .cols {
   display: grid;
@@ -342,6 +342,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
   height: 100%;
   object-fit: contain;
 }
+.cover img {
+  padding: 1.5rem;
+}
+.image img {
+  padding: 0.3rem;
+}
 .add {
   min-height: 2.75rem;
   border-radius: 2rem;
@@ -353,17 +359,22 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
 .goal {
   display: inline-flex;
   max-width: 100%;
-  min-height: 2.25rem;
+  min-height: 2.5rem;
   align-items: center;
   border: 1px solid var(--border-strong);
   border-radius: 2rem;
   padding-inline: 1rem;
+  font-weight: 600;
 }
 .phase + .phase {
-  margin-top: 1.75rem;
+  margin-top: 2.5rem;
 }
-.row-line {
+.phase-title {
   border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+.row-line + .row-line {
+  border-top: 1px solid var(--border);
 }
 .row {
   display: flex;
@@ -372,7 +383,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
   align-items: center;
   gap: 1rem;
   border-radius: 0.75rem;
-  padding-block: 0.6rem;
+  padding: 0.6rem;
   text-align: left;
 }
 .row[aria-expanded="true"] {
@@ -398,6 +409,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
 }
 .back {
   display: inline-flex;
+  min-height: 2.25rem;
   align-items: center;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+.back:hover {
+  color: var(--foreground);
 }
 </style>

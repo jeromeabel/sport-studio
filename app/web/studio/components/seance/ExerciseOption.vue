@@ -9,10 +9,7 @@ const props = defineProps<{ exercise: Exercise }>();
 const emit = defineEmits<{ pick: [] }>();
 const store = useStudioStore();
 const image = computed(() => postureUrl(store.state?.errors ?? [], props.exercise));
-const zones = computed(() => {
-  const text = props.exercise.zones.slice(0, 3).join(", ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-});
+const zones = computed(() => props.exercise.zones.slice(0, 3).join(", "));
 </script>
 
 <template>
@@ -34,10 +31,13 @@ const zones = computed(() => {
   min-height: 5.75rem;
   align-items: center;
   gap: 0.9rem;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 0.6rem 1rem 0.6rem 0.6rem;
   text-align: left;
+}
+.option:hover {
+  border-color: var(--border-strong);
 }
 .image {
   display: grid;
@@ -51,6 +51,7 @@ const zones = computed(() => {
 .image img {
   width: 100%;
   height: 100%;
+  padding: 0.3rem;
   object-fit: contain;
 }
 </style>

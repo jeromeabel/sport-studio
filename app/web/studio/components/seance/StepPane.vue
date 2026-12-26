@@ -100,7 +100,7 @@ const move = (dir: 1 | -1): void =>
       <template v-if="weeks.length">
         <ul class="mt-1">
           <li v-for="w in weeks" :key="w.dose" class="line">
-            <span class="text-muted-foreground">{{ w.weeks }}</span>
+            <span class="w-40 flex-none text-muted-foreground">{{ w.weeks }}</span>
             <b>{{ w.dose }}</b>
           </li>
         </ul>
@@ -183,15 +183,13 @@ const move = (dir: 1 | -1): void =>
 .posture img {
   width: 100%;
   height: 100%;
+  padding: 0.6rem;
   object-fit: contain;
 }
 .line {
   display: flex;
-  min-height: 2.75rem;
+  min-height: 2.25rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--border);
 }
 .action {
   display: inline-flex;

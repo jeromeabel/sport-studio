@@ -32,6 +32,8 @@ describe("detailLines", () => {
       "Souffle en montant",
     ]);
     expect(detailLines("30 s", true)).toEqual([]);
+    expect(detailLines("10 rép.", true)).toEqual([]);
+    expect(detailLines("8 / côté, coude haut", true)).toEqual(["Coude haut"]);
   });
   test("sans dose réglée, le texte garde ses chiffres", () => {
     expect(detailLines("30 s", false)).toEqual(["30 s"]);
@@ -49,6 +51,18 @@ describe("seancePhases", () => {
     expect(dose(1)).toBe("2 × 8");
     expect(dose(4)).toBe("3 × 8");
     expect(dose(null)).toBe("2 × 8");
+  });
+  test("la dose dit « fois », et « / côté » quand elle se fait de chaque côté", () => {
+    const s = seance([
+      { id: "a", label: "Menton", dose: { reps: 10 } },
+      { id: "b", label: "Rotation", dose: { reps: 8, side: true } },
+      { id: "c", label: "Planche", dose: { sets: 2, hold: 30, side: true } },
+    ]);
+    expect(seancePhases(ctx(), s, null)[0]!.steps.map((x) => x.dose)).toEqual([
+      "10 fois",
+      "8 fois / côté",
+      "2 × 30 s / côté",
+    ]);
   });
   test("sans dose : « Libre » ; un test et une étape à surveiller le disent", () => {
     const s = seance([

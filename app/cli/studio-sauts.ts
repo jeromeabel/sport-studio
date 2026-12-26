@@ -285,7 +285,7 @@ async function runCombo(
       const go = (slug: string) => async () => {
         // Sans défiler la liste : le changement de séance ne doit rien bouger lui-même.
         await page.locator(`[data-seance="${slug}"]`).evaluate((el) => (el as HTMLElement).click());
-        await page.waitForURL(`**/${slug}`);
+        await page.waitForURL(`**/${slug}/reglages`);
       };
       await act("changer de séance", go(`b-${index}`));
       await shot("2-nom-long");
@@ -568,6 +568,79 @@ async function runPlan(
   return { steps, problems };
 }
 
+/** Page Séance (lot 25b) : aucun volet ni message ne déplace la séance derrière lui. */
+async function runSeancePage(
+  browser: Browser,
+  baseUrl: string,
+  combo: Combo,
+  outDir: string,
+): Promise<StudioReport> {
+  const steps: StudioStep[] = [];
+  const problems: string[] = [];
+  const name = `${combo.name} · séance`;
+  const context = await browser.newContext({
+    viewport: { width: combo.width, height: combo.height },
+    colorScheme: combo.scheme,
+    reducedMotion: "reduce",
+    locale: "fr-FR",
+  });
+  await context.addInitScript("globalThis.__name = (f) => f");
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on("pageerror", (e) => problems.push(`${name} · erreur : ${e.message}`));
+  const boxes = (): Promise<Record<string, Box>> =>
+    page.evaluate(() => {
+      const out: Record<string, { x: number; y: number; w: number; h: number }> = {};
+      const put = (key: string, el: Element) => {
+        const r = el.getBoundingClientRect();
+        out[key] = { x: r.x, y: r.y, w: r.width, h: r.height };
+      };
+      for (const q of ["h1", "[data-testid=add-exercise]", "[data-testid=seance-status]"])
+        document.querySelectorAll(q).forEach((el) => put(q, el));
+      document.querySelectorAll("[data-testid=step-row]").forEach((el, i) => {
+        put(`rangée ${i}`, el);
+        el.querySelectorAll("[data-testid]").forEach((x) =>
+          put(`rangée ${i} ${x.getAttribute("data-testid")}`, x),
+        );
+      });
+      return out;
+    });
+  const act = async (action: string, run: () => Promise<unknown>) => {
+    const before = await boxes();
+    await run();
+    await page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
+    steps.push({ combo: name, action, before, after: await boxes(), free: [] });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+      problems.push(`${name} · ${action} · la page déborde`);
+  };
+  const row = (n: number) => page.locator("[data-testid=step-row]").nth(n);
+  const pane = page.locator("[data-testid=seance-pane]");
+  try {
+    await page.goto(hashUrl(baseUrl, `/studio/seances/b-${PLANS.indexOf(combo)}`));
+    await row(1).waitFor({ timeout: 20_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await act("ouvrir une étape", async () => {
+      await row(0).click();
+      await pane.waitFor();
+    });
+    await page.screenshot({ path: join(outDir, `${combo.name}-11-seance-etape.png`) });
+    await act("fermer le volet", () => page.locator("[data-testid=pane-close]").click());
+    await act("ouvrir l'ajout", async () => {
+      await page.locator("[data-testid=add-exercise]").click();
+      await pane.waitFor();
+    });
+    await page.screenshot({ path: join(outDir, `${combo.name}-12-seance-ajout.png`) });
+    await act("fermer l'ajout", () => page.locator("[data-testid=pane-close]").click());
+  } catch (e) {
+    problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
+  } finally {
+    await context.close();
+  }
+  return { steps, problems };
+}
+
 /** Mesure toutes les largeurs ; rend les défauts, écrit `rapport.md` et les captures. */
 export async function runStudioSauts(outDir: string): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
@@ -591,6 +664,9 @@ export async function runStudioSauts(outDir: string): Promise<string[]> {
         parts.push(
           ...(await Promise.all(
             PLANS.slice(i, i + 3).map((c) => runPlan(browser, app.baseUrl, c, outDir)),
+          )),
+          ...(await Promise.all(
+            PLANS.slice(i, i + 3).map((c) => runSeancePage(browser, app.baseUrl, c, outDir)),
           )),
         );
       const report = {
