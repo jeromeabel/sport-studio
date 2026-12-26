@@ -6,6 +6,7 @@ import {
   servesGoal,
   type PlanBand as Band,
   type PlanContext,
+  type PlanTest,
   type PlanRow,
   type planGrid,
 } from "../../../../domain/plan-grid";
@@ -69,7 +70,10 @@ function coverOf(row: PlanRow): string | null {
   return seance ? seanceCover(seance) : null;
 }
 const rows = computed(() => props.grid.rows.map((r) => ({ ...r, cover: coverOf(r) })));
-const testLabel = (slug: string) => props.reperes.find((r) => r.slug === slug)?.label ?? slug;
+const testLabel = (t: PlanTest) =>
+  "bilan" in t
+    ? `${t.bilan}, ${t.count} test${t.count > 1 ? "s" : ""}`
+    : (props.reperes.find((r) => r.slug === t.repere)?.label ?? t.repere);
 </script>
 
 <template>
@@ -140,12 +144,13 @@ const testLabel = (slug: string) => props.reperes.find((r) => r.slug === slug)?.
     <div v-for="(list, i) in grid.tests" :key="`t${i}`" class="tests" :data-test-week="i + 1">
       <button
         v-for="t in list"
-        :key="`${t.day}-${t.repere}`"
+        :key="`${t.day}-${testLabel(t)}`"
+        :title="testLabel(t)"
         type="button"
         class="test hover-tint"
         @click="openDay(t.day, i + 1)"
       >
-        {{ t.day }}. {{ testLabel(t.repere) }}
+        {{ t.day }}. {{ testLabel(t) }}
       </button>
       <span v-if="!list.length" class="text-muted-foreground">Aucun</span>
       <span
@@ -166,7 +171,8 @@ const testLabel = (slug: string) => props.reperes.find((r) => r.slug === slug)?.
   --first: 11.5rem;
   display: grid;
   grid-template-columns: var(--first) repeat(var(--weeks), minmax(0, 1fr));
-  gap: 0.35rem 0.4rem;
+  --gap: 0.4rem;
+  gap: 0.35rem var(--gap);
 }
 .row {
   display: contents;
@@ -228,6 +234,10 @@ const testLabel = (slug: string) => props.reperes.find((r) => r.slug === slug)?.
   padding: 0.5rem 0.85rem;
   font-size: var(--text-sm);
 }
+/* Le signe a sa place : il ne couvre jamais un nom de test. */
+.tests:has(.badge) {
+  padding-right: 1.8rem;
+}
 .test {
   max-width: 100%;
   min-height: 1.5rem;
@@ -262,6 +272,9 @@ const testLabel = (slug: string) => props.reperes.find((r) => r.slug === slug)?.
 .long .tests {
   padding-inline: 0.5rem;
 }
+.long .tests:has(.badge) {
+  padding-right: 1.8rem;
+}
 .long :deep(.narrow .title) {
   inset-inline: 0.5rem 0.3rem;
   font-size: var(--text-sm);
@@ -270,7 +283,7 @@ const testLabel = (slug: string) => props.reperes.find((r) => r.slug === slug)?.
 @media (max-width: 1999px) {
   .beside {
     --first: 9.5rem;
-    column-gap: 0.25rem;
+    --gap: 0.25rem;
   }
   .beside .day {
     padding-left: 0.7rem;

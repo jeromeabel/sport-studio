@@ -63,6 +63,7 @@ function touch(e: MouseEvent, c: PlanCell): void {
     :class="{ narrow: span(band) === 1, rest: rest() }"
     :style="{
       gridColumn: `span ${span(band)}`,
+      gridTemplateColumns: `repeat(${span(band)}, minmax(0, 1fr))`,
       '--k': band.sorte ? `var(--sorte-${band.sorte})` : 'transparent',
     }"
     :data-off="off ? '' : undefined"
@@ -76,7 +77,7 @@ function touch(e: MouseEvent, c: PlanCell): void {
       type="button"
       class="cell"
       :class="{ up: c.up, on: isOn(c), whole: band.cells.length === 1 }"
-      :style="{ flexGrow: span(c), '--marks': alertsIn(c).length }"
+      :style="{ gridColumn: `span ${span(c)}`, '--marks': alertsIn(c).length }"
       :data-cell="`${day}-${c.from}`"
       :data-off="off ? '' : undefined"
       :aria-pressed="isOn(c)"
@@ -86,8 +87,8 @@ function touch(e: MouseEvent, c: PlanCell): void {
       <span class="line">
         <template v-for="(p, i) in c.parts" :key="i"
           ><template v-if="i"> · </template><b>{{ p.text }}</b
+          ><b v-if="c.up && !i" class="rise"> ↗</b
           ><small v-if="p.what" class="unit">{{ ` ${p.what}` }}</small></template
-        ><b v-if="c.up" class="rise"> ↗</b
         ><small v-if="c.text !== null && lasts(c)" class="lasts">, {{ lasts(c) }}</small
         ><small v-if="plain(c)">{{ plain(c) }}</small>
       </span>
@@ -109,7 +110,9 @@ function touch(e: MouseEvent, c: PlanCell): void {
 <style scoped>
 .band {
   position: relative;
-  display: flex;
+  /* Les mêmes colonnes que la grille : une dose commence sous sa semaine. */
+  display: grid;
+  column-gap: var(--gap);
   height: 4.35rem;
   min-width: 0;
   overflow: hidden;
@@ -147,7 +150,6 @@ function touch(e: MouseEvent, c: PlanCell): void {
 }
 .cell {
   position: relative;
-  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   border-radius: inherit;
@@ -156,10 +158,6 @@ function touch(e: MouseEvent, c: PlanCell): void {
 }
 .narrow .cell {
   padding-inline: 0.7rem 0.3rem;
-}
-.cell + .cell {
-  border-left: 0.2rem solid transparent;
-  background-clip: padding-box;
 }
 /* La place des signes est gardée : ils ne couvrent jamais une dose. */
 .line {

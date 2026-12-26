@@ -39,6 +39,11 @@ const goals = computed(() =>
       : [],
   ),
 );
+/** Compte ce que le plan contient encore : une cible partie ne mène plus à rien. */
+function servedText(cibles: string[]): string {
+  const n = targets.value.filter((t) => cibles.includes(t.id)).length;
+  return n === 0 ? "aucune séance" : `${n} séance${n > 1 ? "s" : ""}`;
+}
 /** Séances et activités du plan, une fois chacune, dans l'ordre de la semaine. */
 const targets = computed(() => {
   const all = props.rows.flatMap((r) =>
@@ -132,8 +137,10 @@ function toggleTarget(id: string, target: string): void {
       <button type="button" class="chip" :aria-pressed="!!g.plan" @click="toggleGoal(g.id)">
         {{ g.name }}
       </button>
-      <div v-if="g.plan" class="mt-2 mb-5 pl-4">
-        <p :id="`cibles-${g.id}`" class="text-sm text-muted-foreground">Ce qui y mène</p>
+      <details v-if="g.plan" class="mt-1 mb-4 pl-4">
+        <summary :id="`cibles-${g.id}`" class="min-h-9 py-1.5 text-sm text-muted-foreground">
+          Ce qui y mène : {{ servedText(g.plan.cibles) }}
+        </summary>
         <div
           class="mt-1.5 flex flex-wrap gap-2"
           role="group"
@@ -151,7 +158,7 @@ function toggleTarget(id: string, target: string): void {
             {{ t.name }}
           </button>
         </div>
-      </div>
+      </details>
     </div>
 
     <RouterLink :to="`/studio/programmes/${programme.slug}`" class="link mt-8"

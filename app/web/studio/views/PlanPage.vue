@@ -116,7 +116,8 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             status === "saving" ? "Enregistrement…" : "Enregistré"
           }}</span>
         </div>
-        <div class="mt-1 mb-4 flex min-h-9 flex-wrap items-center gap-2" data-testid="plan-goals">
+        <!-- Une seule ligne : un objectif écrit en phrase est coupé, jamais la grille poussée. -->
+        <div class="mt-1 mb-4 flex min-h-9 items-center gap-2" data-testid="plan-goals">
           <span class="mr-1 text-sm font-semibold">Objectifs</span>
           <span v-if="!goals.length" class="text-sm text-muted-foreground">Aucun</span>
           <button
@@ -124,11 +125,15 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             :key="g.id"
             type="button"
             class="chip"
+            :class="{ long: g.name.length > 24 }"
             data-goal
+            :title="g.name"
             :aria-pressed="goal === g.id"
             @click="goal = goal === g.id ? null : g.id"
           >
-            {{ g.name }}<span v-if="!g.served">&nbsp;· aucune séance</span>
+            <span class="truncate">{{ g.name }}</span><span v-if="!g.served" class="flex-none"
+              >&nbsp;· aucune séance</span
+            >
           </button>
         </div>
       </header>
@@ -201,7 +206,15 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
   font-weight: 600;
 }
 .chip {
+  min-width: 0;
+  max-width: 20rem;
   min-height: 2.25rem;
+  flex-shrink: 0;
+}
+/* Les noms longs cèdent la place : un nom court se lit toujours en entier. */
+.chip.long {
+  min-width: 8rem;
+  flex-shrink: 1;
 }
 .chip[aria-pressed="true"] {
   border-color: var(--foreground);

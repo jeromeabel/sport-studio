@@ -127,12 +127,15 @@ describe("objectifs", () => {
     await button("Courir").trigger("click");
     expect(draft().objectifs).toContainEqual({ id: "courir", cibles: [] });
     const own = () => pane().get('[data-targets="courir"]');
+    const fold = () => own().element.closest("details")!.querySelector("summary")!.textContent;
+    expect(fold()).toContain("aucune séance");
     expect(
       own()
         .findAll("button")
         .map((b) => b.text()),
     ).toEqual(["Renfo A", "Marche"]);
     await own().findAll("button")[1]!.trigger("click");
+    expect(fold()).toContain("1 séance");
     expect(draft().objectifs).toContainEqual({ id: "courir", cibles: ["marche"] });
     await own().findAll("button")[1]!.trigger("click");
     expect(draft().objectifs).toContainEqual({ id: "courir", cibles: [] });

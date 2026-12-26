@@ -13,8 +13,10 @@ import {
   mainStep,
   SORTE_LABEL,
   sorteOf,
+  testsOf,
   type PlanContext,
 } from "../../../../domain/plan-grid";
+import { renderNote } from "../../../../domain/note-parts";
 import { resolveSchedule } from "../../../../domain/programme";
 import { phaseRole } from "../../../../domain/rules";
 import type { Day, DayItem, Step } from "../../../../domain/schema";
@@ -25,6 +27,7 @@ import { capital, DAY_NAME } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
 import { useStudioStore } from "../../store";
 import { weeksText } from "../../usage";
+import NoteBlocks from "../moi/NoteBlocks.vue";
 import AlertCard from "./AlertCard.vue";
 import ChangeSeance from "./ChangeSeance.vue";
 import StepWeeks from "./StepWeeks.vue";
@@ -66,12 +69,14 @@ const titleOf = (i: DayItem) =>
 const about = computed(() => {
   const i = item.value;
   if (!i) return "";
-  const sorte = sorteOf(i, props.context);
+  const s = seance.value;
+  const tested = s && !main.value && testsOf(s, props.day) > 0;
+  const sorte = tested ? null : sorteOf(i, props.context);
   const minutes =
     "activity" in i
       ? i.minutes && minutesText(i.minutes)
       : seance.value && `${estimateMinutes(seance.value)} min`;
-  return [sorte && SORTE_LABEL[sorte], minutes].filter(Boolean).join(" · ");
+  return [tested && "Tests", sorte && SORTE_LABEL[sorte], minutes].filter(Boolean).join(" · ");
 });
 
 const main = computed(() => seance.value && mainStep(seance.value, props.context, props.day)?.step);
@@ -224,7 +229,7 @@ function changed(next: DayItem | null): void {
       </template>
 
       <div v-if="plan?.note" class="mt-4">
-        <p>{{ plan.note }}</p>
+        <NoteBlocks :blocks="renderNote(plan.note)" data-testid="day-note" />
         <button type="button" class="link" @click="forget">Retirer ce texte</button>
       </div>
 

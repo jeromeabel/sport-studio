@@ -68,8 +68,9 @@ const SEANCES = [
   ]),
   seance("tests", "Bilan", corps({ id: "r1", repere: "gainage", label: "Gainage" })),
 ];
+const NOTE = "**Doucement** ce jour-là";
 const days = {
-  mar: { note: "Doucement", items: [{ seance: "renfo-a", main: true }] },
+  mar: { note: NOTE, items: [{ seance: "renfo-a", main: true }] },
   mer: { items: [{ seance: "tours", main: true }] },
   jeu: { items: [{ activity: "marche", label: "Marche", main: true, minutes: [20, 30] }] },
   ven: { items: [{ activity: "velo", label: "Vélo", main: true }] },
@@ -183,6 +184,14 @@ describe("lire un jour", () => {
     expect(state()).toEqual(["false", "false", "false"]);
   });
 
+  test("une séance de bilan ne se présente pas comme un effort", async () => {
+    const only = { sam: { items: [{ seance: "tests", main: true }] } };
+    await open(1, "samedi", { blocks: [{ weeks: 6, days: only, changes: [] }] });
+    const about = view.get("[data-testid=plan-pane] h3 + p").text();
+    expect(about).toMatch(/^Tests/);
+    expect(about).not.toMatch(/Force|Souffle|Souplesse/);
+  });
+
   test("deux séances : des onglets, chacun sa liste", async () => {
     await open(3, "samedi");
     expect(pane().text()).toContain("Tirage");
@@ -192,13 +201,20 @@ describe("lire un jour", () => {
     expect(pane().find("[data-step=b1]").exists()).toBe(false);
   });
 
+  test("le texte du jour se lit mis en forme, sans astérisques", async () => {
+    await open(3, "mardi");
+    const p = pane().get("[data-testid=day-note]");
+    expect(p.text()).toBe("Doucement ce jour-là");
+    expect(p.get("strong").text()).toBe("Doucement");
+  });
+
   test("le texte du jour se retire, cette semaine et les suivantes", async () => {
     await open(3, "mardi");
     expect(pane().text()).toContain("Doucement");
     await tap("Retirer ce texte");
     expect(weeks().map((w) => w.days.mar?.note)).toEqual([
-      "Doucement",
-      "Doucement",
+      NOTE,
+      NOTE,
       undefined,
       undefined,
       undefined,
@@ -216,11 +232,11 @@ describe("changer de séance", () => {
     await tap("Renfo B");
     expect(items("mar")).toEqual(["renfo-a", "renfo-a", ...Array(4).fill("renfo-b")]);
     expect(weeks()[2]!.days.mar?.note).toBeUndefined();
-    expect(weeks()[1]!.days.mar?.note).toBe("Doucement");
+    expect(weeks()[1]!.days.mar?.note).toBe(NOTE);
     useProgrammeDrafts().undo("plan-a");
     await flushPromises();
     expect(items("mar")).toEqual(Array(6).fill("renfo-a"));
-    expect(weeks()[2]!.days.mar?.note).toBe("Doucement");
+    expect(weeks()[2]!.days.mar?.note).toBe(NOTE);
   });
 
   test("« Semaine 3 seulement » n'en change qu'une ; Repos vide le jour", async () => {

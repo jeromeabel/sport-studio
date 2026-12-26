@@ -28,9 +28,10 @@ const INDENT = ["", "ml-5", "ml-10", "ml-15"];
           <NoteInlines :inlines="i.inlines" />
         </li>
       </component>
-      <pre v-else-if="b.type === 'code'" class="overflow-x-auto bg-surface p-3 text-sm">{{
-        b.text
-      }}</pre>
+      <pre
+        v-else-if="b.type === 'code'"
+        class="bg-surface p-3 text-sm break-words whitespace-pre-wrap"
+        >{{ b.text }}</pre>
       <div v-else-if="b.type === 'table'" class="overflow-x-auto">
         <table class="text-sm">
           <thead>

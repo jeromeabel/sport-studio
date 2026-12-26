@@ -112,6 +112,21 @@ describe("PlanGrid", () => {
     expect(w.get('[data-test-week="1"]').text()).toBe("Aucun");
   });
 
+  test("un jour de bilan se lit dans la ligne des tests et ouvre son jour", async () => {
+    const grid = planGrid(context);
+    grid.tests[3] = [{ week: 4, day: "dim", bilan: "Bilan d'essai", count: 3 }];
+    const w = open({ grid });
+    const b = w.get('[data-test-week="4"] button');
+    expect(b.text()).toBe("dim. Bilan d'essai, 3 tests");
+    await b.trigger("click");
+    expect(w.emitted("open")).toEqual([[{ kind: "jour", week: 4, day: "dim" }]]);
+  });
+
+  test("la hausse se lit juste après la dose, avant le nom qui peut être coupé", () => {
+    const text = cell(open(), "mar", 4).text();
+    expect(text.indexOf("↗")).toBeLessThan(text.search(/\p{L}/u));
+  });
+
   test("toucher le signe ouvre la semaine du point, pas celle sous le pointeur", async () => {
     const alert: PlanAlert = {
       key: "hausse:renfo-a/pompes:s2",

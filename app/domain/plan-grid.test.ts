@@ -322,6 +322,24 @@ test("tests rangés par semaine puis par jour", () => {
   expect(planGrid(c).tests).toEqual([[], [tests[1], tests[0]], []]);
 });
 
+test("une séance de bilan : ses tests comptés, sans sorte, rangés avec les tests", () => {
+  const bilan = seance("bilan", [
+    step("t1", undefined, { repere: "r1" }),
+    step("t2", undefined, { repere: "r2" }),
+    step("t3", undefined, { repere: "r3", status: "paused" }),
+  ]);
+  const sam = { sam: { items: [main("bilan")] } };
+  const tests = [{ week: 2, day: "lun", repere: "r1" }] as const;
+  const c = context([{ days: {} }, { days: sam }], [A, bilan], {
+    programme: { tests: [...tests] },
+  });
+  const grid = planGrid(c);
+  const samedi = grid.rows[5]!;
+  expect(samedi.bands[1]).toMatchObject({ sorte: null, cells: [{ text: "2 tests", up: false }] });
+  expect(samedi.sortes).toEqual([]);
+  expect(grid.tests).toEqual([[], [tests[0], { week: 2, day: "sam", bilan: "BILAN", count: 2 }]]);
+});
+
 test("un objectif vise une séance ou une activité", () => {
   const goal = { cibles: ["aaa", "velo"] };
   expect(servesGoal(main("aaa"), goal)).toBe(true);

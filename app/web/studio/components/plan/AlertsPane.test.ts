@@ -2,6 +2,7 @@
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { toRaw } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { planState } from "../../plan-fixture";
 import { useProgrammeDrafts } from "../../programme-drafts";
@@ -131,6 +132,32 @@ describe("Médecin et kiné", () => {
     expect(text).toContain("Dr Deux, 4 mars 2026");
     expect(text).toContain("Pas de saut.");
     expect(text.indexOf("Dr Deux")).toBeLessThan(text.indexOf("Dr Un"));
+    // Un document entier peut suivre : chaque avis s'ouvre au toucher.
+    const [first] = block.findAll("details");
+    expect(first!.get("summary").text()).toBe("Dr Deux, 4 mars 2026");
+    expect(first!.attributes("open")).toBeUndefined();
+  });
+
+  test("ce qui attend un avis se dit une fois par raison", async () => {
+    await open(plan());
+    expect(pane().text()).not.toContain("En attente");
+    const state = toRaw(useStudioStore().state!);
+    const attente = (id: string, pourquoi: string) =>
+      ({ id, genre: "attente", cible: id, pourquoi, origine: "moi" }) as const;
+    useStudioStore().apply({
+      ...state,
+      regles: {
+        items: [
+          attente("un", "Pas de saut."),
+          attente("deux", "Pas de saut."),
+          attente("trois", "Pas de corde."),
+        ],
+        errors: [],
+      },
+    });
+    await flushPromises();
+    const list = pane().get("[data-testid=plan-waiting]");
+    expect(list.findAll("li").map((l) => l.text())).toEqual(["Pas de saut.", "Pas de corde."]);
   });
 
   test("note absente ou illisible : pas de bloc, rien dans la console", async () => {

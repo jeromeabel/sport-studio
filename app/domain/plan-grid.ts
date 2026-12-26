@@ -43,6 +43,8 @@ export type PlanBand = {
   cells: PlanCell[];
 };
 export type PlanRow = { day: Day; sortes: Sorte[]; bands: PlanBand[] };
+/** Un test prévu ce jour-là, ou une séance de bilan et son nombre de tests. */
+export type PlanTest = ProgrammeTest | { week: number; day: Day; bilan: string; count: number };
 export type WeekRole = "Départ" | "On monte" | "On allège" | "On change" | "Pareil";
 export type MainStep = { step: string; kind: "dose" | "rounds" };
 
@@ -81,6 +83,15 @@ export function sorteOf(item: DayItem, c: PlanContext): Sorte | null {
     null
   );
 }
+
+/** Tests d'une séance de bilan faits ce jour-là. */
+export const testsOf = (seance: Seance, day: Day): number =>
+  seance.phases
+    .flatMap((ph) => ph.steps)
+    .filter(
+      (st) =>
+        st.repere !== undefined && st.status !== "paused" && (!st.days || st.days.includes(day)),
+    ).length;
 
 const plansSeance = (w: ResolvedWeek, slug: string, day?: Day): boolean =>
   (day ? [day] : DAYS).some((d) =>
@@ -169,6 +180,11 @@ function shownOf(item: DayItem, w: ResolvedWeek, weeks: ResolvedWeek[], day: Day
   }
   const seance = seanceOf(item, c);
   const main = seance && findMain(seance, weeks, day);
+  if (seance && !main) {
+    const n = testsOf(seance, day);
+    const text = n === 1 ? "1 test" : `${n} tests`;
+    return n === 0 ? null : { text, what: null, key: `${seance.slug}|tests`, volume: 0 };
+  }
   if (!main) return null;
   const key = `${seance.slug}|${main.kind}|${main.step}`;
   if (main.kind === "rounds") {
@@ -274,7 +290,7 @@ function rolesOf(weeks: ResolvedWeek[], ups: Set<number>, c: PlanContext): WeekR
 export function planGrid(c: PlanContext): {
   rows: PlanRow[];
   roles: WeekRole[];
-  tests: ProgrammeTest[][];
+  tests: PlanTest[][];
 } {
   const { weeks } = resolveSchedule(c.programme, c.seances);
   const ups = new Set<number>();
@@ -297,12 +313,15 @@ export function planGrid(c: PlanContext): {
     const bands = runs(shots, (s) => bandKey(s.items)).map((band): PlanBand => {
       const items = band[0]!.items;
       const main = principalItem({ items });
+      // Un bilan ne travaille rien : pas de couleur d'effort.
+      const bilan = main && seanceOf(main, c);
+      const tested = bilan && testsOf(bilan, day) > 0 && !findMain(bilan, weeks, day);
       const cells = runs(band, (s) => JSON.stringify(s.shown.map((x) => x.text)));
       return {
         from: band[0]!.week,
         to: band.at(-1)!.week,
         items,
-        sorte: main ? sorteOf(main, c) : null,
+        sorte: main && !tested ? sorteOf(main, c) : null,
         title:
           items
             .map((i) => ("seance" in i ? (seanceOf(i, c)?.title ?? i.seance) : i.label))
@@ -327,9 +346,16 @@ export function planGrid(c: PlanContext): {
     rows,
     roles: rolesOf(weeks, ups, c),
     tests: weeks.map((w) =>
-      (c.programme.tests ?? [])
-        .filter((t) => t.week === w.week)
-        .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day)),
+      [
+        ...(c.programme.tests ?? []).filter((t) => t.week === w.week),
+        ...DAYS.flatMap((day) =>
+          (w.days[day]?.items ?? []).flatMap((i) => {
+            const seance = seanceOf(i, c);
+            const count = seance ? testsOf(seance, day) : 0;
+            return seance && count > 0 ? [{ week: w.week, day, bilan: seance.title, count }] : [];
+          }),
+        ),
+      ].sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day)),
     ),
   };
 }

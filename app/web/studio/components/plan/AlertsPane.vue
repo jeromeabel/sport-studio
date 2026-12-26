@@ -5,6 +5,7 @@ import type { AlertGroup, Fix } from "../../../../domain/plan-alerts";
 import type { PlanContext } from "../../../../domain/plan-grid";
 import { avisDate, avisOf } from "../../home";
 import { useMoi } from "../../moi";
+import { useStudioStore } from "../../store";
 import { useAlertAnswers } from "../../plan-page";
 import { weeksText } from "../../usage";
 import NoteBlocks from "../moi/NoteBlocks.vue";
@@ -14,6 +15,13 @@ import AlertCard from "./AlertCard.vue";
 const props = defineProps<{ context: PlanContext; alerts: AlertGroup[]; meant: AlertGroup[] }>();
 const answers = useAlertAnswers(() => props.context);
 const moi = useMoi();
+const store = useStudioStore();
+/** Ce que le plan évite pour l'instant : une phrase par raison, telle qu'elle est écrite. */
+const waiting = computed(() => [
+  ...new Set(
+    (store.state?.regles.items ?? []).filter((r) => r.genre === "attente").map((r) => r.pourquoi),
+  ),
+]);
 onMounted(() => void moi.load("avis-soignants"));
 
 const rises = (g: AlertGroup) => g.keys.some((k) => k.startsWith("hausse:"));
@@ -59,12 +67,21 @@ const fix = (f: Fix) => answer(() => answers.fix(f));
       </div>
     </template>
 
+    <section v-if="waiting.length" class="mt-10" data-testid="plan-waiting">
+      <h3 class="text-2xl leading-tight font-bold">En attente</h3>
+      <ul class="mt-3 flex list-disc flex-col gap-1 pl-5">
+        <li v-for="w in waiting" :key="w">{{ w }}</li>
+      </ul>
+    </section>
+
     <section v-if="avis.length" class="mt-10" data-testid="plan-avis">
       <h3 class="text-2xl leading-tight font-bold">Médecin et kiné</h3>
-      <div v-for="(a, i) in avis" :key="i" class="mt-4 border-t border-border pt-4">
-        <p class="mb-2 font-semibold">{{ a.date ? `${a.who}, ${avisDate(a.date)}` : a.who }}</p>
-        <NoteBlocks :blocks="a.blocks" />
-      </div>
+      <details v-for="(a, i) in avis" :key="i" class="border-t border-border first-of-type:mt-3">
+        <summary class="min-h-11 py-2.5 font-semibold">
+          {{ a.date ? `${a.who}, ${avisDate(a.date)}` : a.who }}
+        </summary>
+        <NoteBlocks :blocks="a.blocks" class="pb-4" />
+      </details>
     </section>
   </div>
 </template>

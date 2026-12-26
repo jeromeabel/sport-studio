@@ -52,7 +52,22 @@ const COMBOS: Combo[] = [
   ),
 ];
 
+/** La page Plan prend toute la largeur : les colonnes réglables ne la changent pas. */
+const PLANS = COMBOS.filter((c) => !c.columns);
+
 const LONG = "Exercice inventé au nom assez long pour passer sur deux lignes";
+
+/** Objectifs inventés, écrits en phrases : ils ne doivent pas pousser la grille. */
+const GOALS = [
+  "tenir la planche plus longtemps (une minute, sans trembler ni creuser le dos) ; d'abord bouger",
+  "marcher plus loin",
+  "tenir debout sur une jambe",
+  "vingt ponts",
+  "toucher le mur du bout des doigts, assis puis debout, les deux jambes tendues, sans forcer",
+];
+const goalRow = (texte: string, i: number) =>
+  `  - { id: but-${i}, texte: "${texte}", rang: general }\n`;
+const goalTarget = (_: string, i: number) => `  - { id: but-${i}, cibles: [renfo-demo] }\n`;
 
 /** Dossier d'essai : la démo, un catalogue plus fourni et deux séances par largeur. */
 async function trialRoot(): Promise<string> {
@@ -80,7 +95,23 @@ async function trialRoot(): Promise<string> {
       ),
     ]),
   );
+  // Un plan par passage : chacun enregistre le sien.
+  const plan = await readFile(join(root, "data/programmes/demo.md"), "utf8");
+  await Promise.all(
+    PLANS.map((c) =>
+      writeFile(
+        join(root, `data/programmes/plan-${c.name}.md`),
+        plan
+          .replace("name: Démo", `name: Plan ${c.name}`)
+          .replace("blocks:", "objectifs:\n" + GOALS.map(goalTarget).join("") + "blocks:"),
+      ),
+    ),
+  );
   await mkdir(join(root, "data/profil"), { recursive: true });
+  await writeFile(
+    join(root, "data/profil/objectifs.md"),
+    `---\nobjectifs:\n${GOALS.map(goalRow).join("")}---\n`,
+  );
   await writeFile(join(root, "data/profil/materiel.md"), "---\ninterieur: [matelas]\n---\n");
   return root;
 }
@@ -344,6 +375,175 @@ async function runCombo(
   return { steps, problems };
 }
 
+/** Zones de la page Plan. `flat` : seules la place en hauteur et la hauteur comptent. */
+const planBoxesOf = async (page: Page, flat: boolean): Promise<Record<string, Box>> => {
+  const boxes = await page.evaluate(() => {
+    const out: Record<string, { x: number; y: number; w: number; h: number }> = {};
+    const top = window.scrollY;
+    const put = (name: string, el: Element | null) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      out[name] = { x: r.x, y: r.y + top, w: r.width, h: r.height };
+    };
+    for (const id of ["plan-status", "plan-goals", "plan-grid", "plan-pane", "pane-close"])
+      put(id, document.querySelector(`[data-testid=${id}]`));
+    put("titre", document.querySelector("h1"));
+    for (const attr of ["data-week", "data-cell", "data-test-week"])
+      document
+        .querySelectorAll(`[data-testid=plan-grid] [${attr}]`)
+        .forEach((el) => put(`${attr} ${el.getAttribute(attr)}`, el));
+    document
+      .querySelectorAll("[data-row]")
+      .forEach((el) => put(`jour ${el.getAttribute("data-row")}`, el.querySelector(".day")));
+    return out;
+  });
+  if (!flat) return boxes;
+  return Object.fromEntries(
+    Object.entries(boxes)
+      .filter(([k]) => !/^(plan-pane|pane-close)$/.test(k))
+      .map(([k, b]) => [k, { ...b, x: 0, w: 1 }]),
+  );
+};
+
+/** Débordements et cases qui se couvrent sur la page Plan ; elle a le droit de défiler. */
+const planFaultsOf = async (page: Page): Promise<string[]> => {
+  const { wide, cells } = await page.evaluate(() => {
+    const wide: string[] = [];
+    if (document.documentElement.scrollWidth > innerWidth) wide.push("la page déborde en largeur");
+    const pane = document.querySelector("[data-testid=plan-pane]");
+    if (pane && pane.scrollWidth > pane.clientWidth + 1) wide.push("le volet déborde en largeur");
+    // Un objectif court se lit en entier : ce sont les longs qui cèdent la place.
+    for (const el of document.querySelectorAll("[data-goal] .truncate"))
+      if ((el.textContent ?? "").length < 20 && el.scrollWidth > el.clientWidth + 1)
+        wide.push(`objectif court coupé : ${el.textContent}`);
+    const heads = [...document.querySelectorAll("[data-testid=plan-grid] [data-week]")].map(
+      (el) => el.getBoundingClientRect().x,
+    );
+    for (const el of document.querySelectorAll("[data-cell]"))
+      if (!heads.some((x) => Math.abs(x - el.getBoundingClientRect().x) < 1.5))
+        wide.push(`case ${el.getAttribute("data-cell")} pas sous sa semaine`);
+    const cells: Record<string, { x: number; y: number; w: number; h: number }> = {};
+    const add = (name: string, el: Element) => {
+      const r = el.getBoundingClientRect();
+      cells[name] = { x: r.x, y: r.y, w: r.width, h: r.height };
+    };
+    document
+      .querySelectorAll("[data-cell]")
+      .forEach((el) => add(`case ${el.getAttribute("data-cell")}`, el));
+    if (pane) add("volet", pane);
+    return { wide, cells };
+  });
+  return [...wide, ...overlaps(cells).map(([a, b]) => `« ${a} » et « ${b} » se couvrent`)];
+};
+
+/** Page Plan (lot 25) : volet fermé, ouvert, dose changée, message. */
+async function runPlan(
+  browser: Browser,
+  baseUrl: string,
+  combo: Combo,
+  outDir: string,
+): Promise<StudioReport> {
+  const steps: StudioStep[] = [];
+  const problems: string[] = [];
+  const name = `${combo.name} · plan`;
+  const context = await browser.newContext({
+    viewport: { width: combo.width, height: combo.height },
+    colorScheme: combo.scheme,
+    reducedMotion: "reduce",
+    locale: "fr-FR",
+  });
+  await context.addInitScript("globalThis.__name = (f) => f");
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on("pageerror", (e) => problems.push(`${name} · erreur : ${e.message}`));
+  const status = page.locator("[data-testid=plan-status]");
+  const settle = () =>
+    page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
+  const shot = (id: string) => page.screenshot({ path: join(outDir, `${combo.name}-${id}.png`) });
+  // Une dose changée une seule semaine coupe sa bande en deux : la hauteur, elle, ne change pas.
+  const split = (before: Record<string, Box>, after: Record<string, Box>) =>
+    Object.keys(before).filter(
+      (k) =>
+        k.startsWith("data-cell ") &&
+        after[k] &&
+        Math.abs(after[k].y - before[k].y) <= 0.5 &&
+        Math.abs(after[k].h - before[k].h) <= 0.5,
+    );
+  const act = async (
+    action: string,
+    run: () => Promise<unknown>,
+    {
+      flat = false,
+      target,
+      dose = false,
+    }: { flat?: boolean; target?: Locator; dose?: boolean } = {},
+  ) => {
+    // Amené à l'écran avant la mesure : Playwright défile lui-même avant un clic.
+    await target?.scrollIntoViewIfNeeded();
+    await settle();
+    const before = await planBoxesOf(page, flat);
+    await run();
+    await settle();
+    const after = await planBoxesOf(page, flat);
+    steps.push({ combo: name, action, before, after, free: dose ? split(before, after) : [] });
+    problems.push(...(await planFaultsOf(page)).map((f) => `${name} · ${action} · ${f}`));
+  };
+  const saved = () => status.getByText("Enregistré", { exact: true }).waitFor({ timeout: 10_000 });
+  try {
+    await page.goto(hashUrl(baseUrl, `/studio/plan/plan-${combo.name}`));
+    await page.locator("[data-cell]").first().waitFor({ timeout: 20_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await act("ouverture", async () => {});
+    await shot("8-plan");
+    await act("ouvrir un jour", () => page.locator("[data-cell^=lun-]").first().click(), {
+      flat: true,
+    });
+    // La planche, exercice principal, s'ouvre avec le jour.
+    const line = page.locator("[data-step=planche]");
+    const plus = line.locator('button[aria-label^="Plus, "]').first();
+    await act(
+      "changer une dose",
+      async () => {
+        await plus.click();
+        await status.getByText("Enregistrement…").waitFor({ timeout: 5_000 });
+      },
+      { target: plus, dose: true },
+    );
+    await shot("9-plan-dose");
+    await act("dose enregistrée", saved);
+    await page.route("**/api/studio/**", (r) =>
+      r.request().method() === "GET" ? r.continue() : r.abort(),
+    );
+    await act(
+      "message : pas enregistré",
+      async () => {
+        await plus.click();
+        await status.getByText("Pas enregistré").waitFor({ timeout: 10_000 });
+      },
+      { target: plus, dose: true },
+    );
+    await shot("10-plan-message");
+    await page.unroute("**/api/studio/**");
+    await act("réessayer", async () => {
+      await status.getByRole("button", { name: "Réessayer" }).click();
+      await saved();
+    });
+    const other = page.locator("[data-step=pont] button").first();
+    await act("ouvrir un autre exercice", () => other.click(), { target: other });
+    await act("fermer le volet", () => page.locator("[data-testid=pane-close]").click(), {
+      flat: true,
+    });
+  } catch (e) {
+    problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
+    await shot("plan-arret").catch(() => {});
+  } finally {
+    await context.close();
+  }
+  return { steps, problems };
+}
+
 /** Mesure toutes les largeurs ; rend les défauts, écrit `rapport.md` et les captures. */
 export async function runStudioSauts(outDir: string): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
@@ -363,6 +563,12 @@ export async function runStudioSauts(outDir: string): Promise<string[]> {
           )),
         );
       }
+      for (let i = 0; i < PLANS.length; i += 3)
+        parts.push(
+          ...(await Promise.all(
+            PLANS.slice(i, i + 3).map((c) => runPlan(browser, app.baseUrl, c, outDir)),
+          )),
+        );
       const report = {
         steps: parts.flatMap((p) => p.steps),
         problems: parts.flatMap((p) => p.problems),
