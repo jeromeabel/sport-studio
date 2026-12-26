@@ -405,6 +405,29 @@ const planBoxesOf = async (page: Page, flat: boolean): Promise<Record<string, Bo
   );
 };
 
+/** Une posture debout (image haute) se voit en entier : elle ne sort pas de son cadre. */
+const tallImageFaults = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const frames = [...document.querySelectorAll("[data-testid=plan-pane] .image")];
+    if (!frames.length) return ["aucune image d'exercice à mesurer"];
+    const tall = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="900"/>')}`;
+    const faults: string[] = [];
+    for (const frame of frames) {
+      const old = [...frame.childNodes];
+      // Copie de l'image d'origine : elle porte l'attribut de style du composant.
+      const model = frame.querySelector("img");
+      if (!model) continue;
+      const probe = model.cloneNode() as HTMLImageElement;
+      probe.src = tall;
+      await probe.decode();
+      frame.replaceChildren(probe);
+      if (probe.getBoundingClientRect().height > frame.getBoundingClientRect().height + 0.5)
+        faults.push("image haute coupée dans son cadre");
+      frame.replaceChildren(...old);
+    }
+    return faults;
+  });
+
 /** Débordements et cases qui se couvrent sur la page Plan ; elle a le droit de défiler. */
 const planFaultsOf = async (page: Page): Promise<string[]> => {
   const { wide, cells } = await page.evaluate(() => {
@@ -530,6 +553,7 @@ async function runPlan(
       await status.getByRole("button", { name: "Réessayer" }).click();
       await saved();
     });
+    problems.push(...(await tallImageFaults(page)).map((f) => `${name} · ${f}`));
     const other = page.locator("[data-step=pont] button").first();
     await act("ouvrir un autre exercice", () => other.click(), { target: other });
     await act("fermer le volet", () => page.locator("[data-testid=pane-close]").click(), {

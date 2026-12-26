@@ -349,6 +349,7 @@ function changed(next: DayItem | null): void {
 }
 .image {
   display: grid;
+  grid-template: 100% / 100%;
   width: 5.5rem;
   height: 4.5rem;
   flex: none;

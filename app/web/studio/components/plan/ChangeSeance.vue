@@ -140,6 +140,7 @@ onMounted(() => title.value?.focus({ preventScroll: true }));
 }
 .image {
   display: grid;
+  grid-template: 100% / 100%;
   width: 5.5rem;
   height: 4.5rem;
   flex: none;
