@@ -6,6 +6,7 @@ import { MATERIEL_PATH, type Materiel } from "../domain/materiel.ts";
 import type { Modele } from "../domain/modeles.ts";
 import { hasFrontmatterComments } from "../domain/note.ts";
 import { resolveSchedule } from "../domain/programme.ts";
+import type { Regle } from "../domain/regles.ts";
 import { newErrors } from "../domain/studio-edit.ts";
 import { checkStudio, type Studio, type StudioFiles } from "../domain/studio.ts";
 import type { RefTargets } from "../domain/refs.ts";
@@ -18,6 +19,7 @@ import {
   loadJournalIndex,
   loadObjectifs,
   loadPropositions,
+  loadRegles,
   type JournalRef,
 } from "./propositions.ts";
 
@@ -45,6 +47,8 @@ export type StudioState = {
   /** Matériel validé, pour le filtre ; aucun texte libre du profil ne sort ici. */
   materiel: { state: "absent" | "invalid" | "ok"; value: Materiel | null; version: string | null };
   objectifs: { id: string; texte: string }[];
+  /** Règles du profil ; `pourquoi` ne sort que dans l'état du studio, jamais dans une erreur. */
+  regles: { items: Regle[]; errors: string[] };
   modeles: { items: Modele[]; errors: string[] };
   /** Sources et savoir qu'une référence peut viser (titres seulement). */
   cibles: RefTargets;
@@ -187,6 +191,7 @@ export async function readState(root: string): Promise<StudioState> {
       id,
       texte,
     })),
+    regles: await loadRegles(root, studio),
     modeles: await loadModeles(root),
     cibles: await loadRefTargets(root),
   };

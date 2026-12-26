@@ -145,7 +145,7 @@ const secondsText = (r: Range): string =>
     : `${show(r)} s`;
 
 /** Dose courte de la grille, sans repos ni côté : « 3 × 8 », « 2 × 30 s », « 5 min ». */
-function doseText(dose: Dose | undefined): string | null {
+export function doseText(dose: Dose | undefined): string | null {
   if (!dose) return null;
   const time = dose.hold ?? dose.duration;
   const amount =

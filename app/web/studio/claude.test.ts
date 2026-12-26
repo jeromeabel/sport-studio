@@ -64,6 +64,7 @@ const make = () =>
     materiel: { state: "absent", value: null, version: null },
     objectifs: { state: "absent", value: null, version: null },
     modeles: { items: [], errors: [] },
+    regles: { items: [], errors: [] },
     cibles: { sources: [], savoir: [] },
   }) as unknown as StudioState;
 

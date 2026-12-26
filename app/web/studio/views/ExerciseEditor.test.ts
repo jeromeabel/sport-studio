@@ -53,6 +53,7 @@ const state: StudioState = {
   materiel: { state: "absent", value: null, version: null },
   objectifs: [],
   modeles: { items: [], errors: [] },
+  regles: { items: [], errors: [] },
   cibles: { sources: [], savoir: [] },
 };
 

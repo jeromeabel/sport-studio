@@ -258,6 +258,32 @@ describe("objectifs du profil", () => {
   });
 });
 
+describe("règles du profil", () => {
+  const write = async (text: string) => {
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(join(root, "data/profil/regles.md"), text);
+  };
+  const note = (cible: string, genre = "attente") =>
+    `---\nregles:\n  - { id: r-un, genre: ${genre}, cible: ${cible}, pourquoi: texte privé, origine: moi }\n---\n`;
+
+  it("absentes ou justes : aucune ligne", async () => {
+    const before = await coachCheckLines(root, []);
+    await write(note("velo"));
+    expect(await coachCheckLines(root, [])).toEqual(before);
+  });
+
+  it("invalide ou cible inconnue : une erreur chacune, sans le texte", async () => {
+    const before = await coachCheckLines(root, []);
+    for (const text of [note("velo", "autre"), note("nulle-part")]) {
+      await write(text);
+      const { lines, errorCount } = await coachCheckLines(root, []);
+      expect(errorCount).toBe(before.errorCount + 1);
+      expect(lines.join()).toContain("data/profil/regles.md : règle « r-un » : ");
+      expect(lines.join()).not.toContain("texte privé");
+    }
+  });
+});
+
 describe("proposition de programme", () => {
   const PROG = [
     "---",

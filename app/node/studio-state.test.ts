@@ -190,3 +190,19 @@ describe("readState warnings", () => {
     ]);
   });
 });
+
+describe("readState regles", () => {
+  it("fichier absent : aucune règle ; illisible ou fausse : dite", async () => {
+    expect((await readState(root)).regles).toEqual({ items: [], errors: [] });
+    await mkdir(join(root, "data/profil"), { recursive: true });
+    await writeFile(
+      join(root, "data/profil/regles.md"),
+      "---\nregles:\n  - { id: r-un, genre: attente, cible: velo, pourquoi: a, origine: moi }\n  - { id: r-deux, genre: attente, cible: nulle-part, pourquoi: b, origine: moi }\n---\n",
+    );
+    const { regles } = await readState(root);
+    expect(regles.items.map((r) => r.id)).toEqual(["r-un", "r-deux"]);
+    expect(regles.errors).toEqual([
+      "data/profil/regles.md : règle « r-deux » : cible « nulle-part » inconnue",
+    ]);
+  });
+});

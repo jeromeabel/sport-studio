@@ -8,6 +8,7 @@ import { materielIssues, seanceMaterielIssues } from "../domain/materiel.ts";
 import { crossCheckProgrammes, type ObjectifsState } from "../domain/programme-proposition.ts";
 import { parsePropositionNote, type PropositionNote } from "../domain/proposition.ts";
 import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
+import { parseRegles, REGLES_PATH, unknownCibles, type Regle } from "../domain/regles.ts";
 import { unknownObjectifs } from "../domain/repere-facts.ts";
 import { checkSavoirNote } from "../domain/savoir.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
@@ -89,6 +90,25 @@ export async function loadObjectifs(
   }
   const { objectifs, errors } = parseObjectifs(OBJECTIFS_PATH, text);
   return { objectifs, state: objectifs ?? "invalides", errors };
+}
+
+/** Règles du profil ; fichier absent = aucune règle, aucune erreur. */
+export async function loadRegles(
+  root: string,
+  studio: Studio,
+): Promise<{ items: Regle[]; errors: string[] }> {
+  let text: string;
+  try {
+    text = await readFile(join(root, REGLES_PATH), "utf8");
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    return {
+      items: [],
+      errors: code === "ENOENT" ? [] : [`${REGLES_PATH} : illisible (${code ?? "?"})`],
+    };
+  }
+  const { regles, errors } = parseRegles(text);
+  return { items: regles, errors: [...errors, ...unknownCibles(regles, studio)] };
 }
 
 /** Index du journal pour résoudre les `refs` ; une note illisible est ignorée. */
@@ -204,6 +224,7 @@ export async function coachCheckLines(
     ...(await reponseIssues(root, studio)),
   ];
   const { errors: objectifs, state } = await loadObjectifs(root);
+  const { errors: regles } = await loadRegles(root, studio);
   const reperes = [
     ...errors.filter((e) => e.startsWith("data/reperes/")),
     // Objectifs invalides : leur propre erreur suffit.
@@ -214,6 +235,7 @@ export async function coachCheckLines(
   lines.push(
     ...savoir,
     ...objectifs,
+    ...regles,
     ...reperes,
     ...reponses,
     ...seances,
@@ -225,6 +247,7 @@ export async function coachCheckLines(
   errorCount +=
     savoir.length +
     objectifs.length +
+    regles.length +
     reperes.length +
     reponses.length +
     seances.length +
