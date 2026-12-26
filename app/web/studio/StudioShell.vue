@@ -49,7 +49,7 @@ onMounted(() => {
 
 /** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances. Les idées du coach sont dans « … ». */
 const links = [
-  { to: "/studio/moi", label: "Profil" },
+  { to: "/studio/profil", label: "Profil" },
   { to: "/studio/objectifs", label: "Objectifs" },
   { to: "/studio/plan", label: "Plan" },
   { to: "/studio/calendrier", label: "Calendrier" },
@@ -57,8 +57,8 @@ const links = [
   { to: "/studio/exercices", label: "Exercices" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
-const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
-const inObjectifs = computed(() => ["/studio/objectifs", "/studio/moi/objectifs"].some(under));
+const inMoi = computed(() => ["/studio/profil", "/studio/tests", "/studio/conseils"].some(under));
+const inObjectifs = computed(() => ["/studio/objectifs", "/studio/profil/objectifs"].some(under));
 const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
 const inCalendrier = computed(() => under("/studio/calendrier"));
@@ -70,7 +70,7 @@ const active = computed(() =>
   inObjectifs.value
     ? "/studio/objectifs"
     : inMoi.value
-      ? "/studio/moi"
+      ? "/studio/profil"
       : inPlan.value || inProgramme.value
         ? "/studio/plan"
         : under("/studio/calendrier")

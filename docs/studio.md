@@ -154,13 +154,13 @@ l'objectif, les règles et les tests clés) et « Supprimer ».
 
 ### Profil
 
-`/studio/moi` montre la fiche (`data/profil/fiche.md`) : âge, taille, quotidien, matériel, courbe du poids (fiche
+`/studio/profil` montre la fiche (`data/profil/fiche.md`) : âge, taille, quotidien, matériel, courbe du poids (fiche
 et journal), « Endroits surveillés » (silhouette numérotée, un seul endroit ouvert : tes notes à gauche, les avis
 de soignants à droite, cités et datés), prochain rendez-vous, historique en frise.
 
-On lit d'abord ; un crayon ou « + Ajouter … » ouvre un volet. Tout s'enregistre seul dans `fiche.md` ; annuler et
-rétablir sont en haut (Ctrl+Z, Ctrl+Maj+Z), « Annuler les modifications » dans le volet remet le bloc comme à
-l'ouverture, « Supprimer » porte une corbeille. Si la fiche a changé ailleurs entre-temps, rien n'est écrasé.
+On lit d'abord ; un crayon ou « + Ajouter … » ouvre un volet, et rien ne s'écrit dans `fiche.md` avant
+« Enregistrer » ; « Annuler » remet le bloc d'avant. Fermer un volet modifié ne perd rien : il demande de choisir.
+Une fois enregistré, annuler et rétablir sont en haut (Ctrl+Z, Ctrl+Maj+Z). « Supprimer » agit tout de suite. Si la fiche a changé ailleurs entre-temps, rien n'est écrasé.
 Le corps de la note n'est jamais touché ; les autres notes du profil restent la référence, la fiche suit.
 
 L'historique se filtre (activités, gênes, rendez-vous et examens, endroit, année), se copie et s'exporte en PDF tel
@@ -180,7 +180,7 @@ Champs facultatifs d'un objectif dans `data/profil/objectifs.md` : `titre`, `ima
 
 ### Notes du profil
 
-`/studio/moi/notes` garde les notes entières et leurs réglages. À gauche :
+`/studio/profil/notes` garde les notes entières et leurs réglages. À gauche :
 matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
 soignants, et « Mes consignes » (`/studio/conseils`). À droite, « À quoi ça sert » dit qui lit la
 note. Ces textes restent dans `data/profil/` : jamais dans le bundle. Un avis de soignant se cite tel

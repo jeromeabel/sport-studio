@@ -273,7 +273,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   « Dupliquer » et « Supprimer » (refusé si une séance ou un programme cite le repère). Sur un
   repère existant, les paliers d'origine ne se retirent ni ne se réordonnent (ajout à la fin et
   retouche de texte seulement : garde de renumérotation) ; `objectifs` en lecture seule.
-- **Lot 23, l'emporte sur le lot 22** : rubriques Moi · Programme · Séances · Idées ; `/studio/moi` = vue
+- **Lot 23, l'emporte sur le lot 22** : rubriques Moi · Programme · Séances · Idées ; `/studio/profil` = vue
   d'ensemble (`MoiHome`) ; colonne de droite en onglets (`RightColumn` : travail, Références, Claude) ;
   « Cette séance travaille » (`SeanceBalance`, `app/domain/coverage.ts`) ; objectif en tête du programme
   avec ceux de Moi (`GoalsLine`). Chat (`app/node/studio-claude.ts`, `POST /api/studio/claude`) : lecture
@@ -300,12 +300,12 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   lecture d'abord, un volet au toucher, enregistrement seul ; anciens éditeurs sous `/reglages`. La dose d'une
   séance du plan se change dans Plan. Calendrier = dates réelles, fait et décalé, jamais la construction du plan ;
   ses gestes vont dans `data/journal/` (`app/node/studio-journal.ts`), pas sur le téléphone.
-- **Lot 25d, l'emporte sur les lots 22 à 25b pour ces pages** : Profil (`/studio/moi`, `ProfilPage`) lit et
-  écrit `data/profil/fiche.md` (`app/domain/fiche.ts`, `useFiche`) : lecture d'abord, volet au crayon, enregistrement
-  seul, annuler / rétablir dans l'en-tête ; résumé à tenir en phase avec les notes du profil. Courbe du poids aussi
+- **Lot 25d, l'emporte sur les lots 22 à 25b pour ces pages** : Profil (`/studio/profil`, `ProfilPage`) lit et
+  écrit `data/profil/fiche.md` (`app/domain/fiche.ts`, `useFiche`) : lecture d'abord, volet au crayon avec « Enregistrer » /
+  « Annuler » (rien d'écrit avant), annuler / rétablir dans l'en-tête, `/studio/moi` y redirige ; résumé à tenir en phase avec les notes du profil. Courbe du poids aussi
   dans Objectifs. Objectifs (`/studio/objectifs/<n>`, `ObjectifsPage`, `app/domain/objectif-view.ts`) : où on en est,
   chemin, exercices, jours du plan. Le numéro est le rang affiché : jamais l'id dans l'adresse. Champs
-  facultatifs de `objectifs.md` dans `docs/studio.md`. Anciens écrans sous `/studio/moi/notes`.
+  facultatifs de `objectifs.md` dans `docs/studio.md`. Anciens écrans sous `/studio/profil/notes`.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

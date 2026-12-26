@@ -144,7 +144,7 @@ afterEach(() => w?.unmount());
 
 describe("matériel", () => {
   test("décocher montre tout de suite ce qui se perd, puis enregistre", async () => {
-    await open("/studio/moi/materiel");
+    await open("/studio/profil/materiel");
     expect(w.get("[data-testid=save]").text()).toBe("Enregistré");
     await w.get('[data-item="interieur:elastique"]').setValue(false);
     expect(w.get("[data-testid=lost]").text()).toContain("Tirage");
@@ -162,7 +162,7 @@ describe("matériel", () => {
   });
 
   test("cocher puis décocher ne laisse rien à enregistrer", async () => {
-    await open("/studio/moi/materiel");
+    await open("/studio/profil/materiel");
     await w.get('[data-item="interieur:matelas"]').setValue(false);
     await w.get('[data-item="interieur:matelas"]').setValue(true);
     expect(w.get("[data-testid=save]").text()).toBe("Enregistré");
@@ -173,7 +173,7 @@ describe("matériel", () => {
       ok: true,
       data: { name: "materiel", present: false, version: null, data: null, body: "" },
     });
-    await open("/studio/moi/materiel");
+    await open("/studio/profil/materiel");
     expect(w.get("[data-testid=materiel-form]").text()).toContain("Rien n'est encore décrit");
     expect(w.find("[data-testid=lost]").exists()).toBe(false);
     w.unmount();
@@ -182,13 +182,13 @@ describe("matériel", () => {
       ok: true,
       data: { name: "materiel", present: true, version: "x", data: null, body: "", error: "non" },
     });
-    await open("/studio/moi/materiel");
+    await open("/studio/profil/materiel");
     expect(w.find("[data-testid=unreadable]").exists()).toBe(true);
     expect(w.find("[data-testid=save]").exists()).toBe(false);
   });
 
   test("changée ailleurs pendant une saisie : le brouillon reste, Recharger le remplace", async () => {
-    await open("/studio/moi/materiel");
+    await open("/studio/profil/materiel");
     await w.get('[data-item="interieur:elastique"]').setValue(false);
     api.getProfilNote.mockResolvedValue({ ok: true, data: { ...NOTES.materiel, version: "m2" } });
     window.dispatchEvent(new Event("focus"));
@@ -264,7 +264,7 @@ describe("objectifs", () => {
   });
 
   test("en lecture ; toucher une ligne l'ouvre en champ, une seule à la fois", async () => {
-    await open("/studio/moi/objectifs");
+    await open("/studio/profil/objectifs");
     expect(w.find("[data-field=texte]").exists()).toBe(false);
     expect(w.findAll("[data-testid=open-row]")).toHaveLength(2);
     await openRow(1);
@@ -277,7 +277,7 @@ describe("objectifs", () => {
   });
 
   test("retirer un objectif suivi nomme ses tests, puis envoie leur version", async () => {
-    await open("/studio/moi/objectifs");
+    await open("/studio/profil/objectifs");
     await openRow(0);
     await w.get("[data-testid=remove]").trigger("click");
     expect(w.get("[data-testid=ask-remove]").text()).toContain("« Test tractions »");
@@ -294,7 +294,7 @@ describe("objectifs", () => {
   });
 
   test("un seul objectif ne se retire pas ; un texte vide ne s'enregistre pas", async () => {
-    await open("/studio/moi/objectifs");
+    await open("/studio/profil/objectifs");
     await openRow(1);
     await w.get("[data-testid=remove]").trigger("click");
     await openRow(0);
@@ -309,7 +309,7 @@ describe("objectifs", () => {
   });
 
   test("cité par une idée ouverte : refus, avec le lien", async () => {
-    await open("/studio/moi/objectifs");
+    await open("/studio/profil/objectifs");
     await openRow(1);
     await w.get("[data-testid=remove]").trigger("click");
     api.saveProfilNote.mockResolvedValue({
@@ -326,7 +326,7 @@ describe("objectifs", () => {
 
 describe("notes de texte", () => {
   test("par parties, HTML inerte ; « Modifier » n'ouvre que la sienne", async () => {
-    await open("/studio/moi/contexte");
+    await open("/studio/profil/contexte");
     expect(w.findAll("[data-part]")).toHaveLength(2);
     expect(w.find("[data-part] b").exists()).toBe(false);
     expect(w.get("[data-testid=toc]").text()).toContain("Trajets");
@@ -345,18 +345,20 @@ describe("notes de texte", () => {
   });
 
   test("une saisie en cours n'est pas remplacée par une autre partie", async () => {
-    await open("/studio/moi/contexte");
+    await open("/studio/profil/contexte");
     await w.findAll("[data-testid=modify]")[0]!.trigger("click");
     await w.get("[data-edit] textarea").setValue("## Bureau\n\nDebout.");
     await w.get("[data-testid=modify]").trigger("click");
     expect((w.get("[data-edit] textarea").element as HTMLTextAreaElement).value).toContain(
       "Debout",
     );
-    expect(w.find('[data-moi="/studio/moi/contexte"] [data-testid=dirty-dot]').exists()).toBe(true);
+    expect(w.find('[data-moi="/studio/profil/contexte"] [data-testid=dirty-dot]').exists()).toBe(
+      true,
+    );
   });
 
   test("avis : sommaire du plus récent, ajout daté, jamais vidé", async () => {
-    await open("/studio/moi/avis-soignants");
+    await open("/studio/profil/avis-soignants");
     expect(aside().indexOf("Dr B")).toBeLessThan(aside().indexOf("Dr A"));
     await w.get("[data-testid=modify]").trigger("click");
     expect(w.find("[data-testid=avis-reminder]").exists()).toBe(true);
@@ -378,7 +380,7 @@ describe("notes de texte", () => {
   });
 
   test("rien du profil dans le navigateur", async () => {
-    await open("/studio/moi/contexte");
+    await open("/studio/profil/contexte");
     await w.findAll("[data-testid=modify]")[1]!.trigger("click");
     await w.get("[data-edit] textarea").setValue("## Trajets\n\nEn bateau.");
     await flushPromises();

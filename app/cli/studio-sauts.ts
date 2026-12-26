@@ -757,7 +757,7 @@ async function runDaysAndExercises(
       page.locator("[aria-label='Chercher un exercice']").fill("zzz"),
     );
 
-    await page.goto(hashUrl(baseUrl, "/studio/moi"));
+    await page.goto(hashUrl(baseUrl, "/studio/profil"));
     await page.locator("[data-testid=facts]").waitFor();
     await page.screenshot({ path: join(outDir, `${combo.name}-15-profil.png`), fullPage: true });
     await act("profil : copier la liste", () =>

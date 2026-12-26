@@ -188,14 +188,14 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
       {
-        path: "moi",
+        path: "profil",
         name: "studio-moi",
         component: () => import("./views/ProfilPage.vue"),
         meta: { wide: true },
       },
       {
         // Toutes les notes du profil, et leurs réglages.
-        path: "moi/notes",
+        path: "profil/notes",
         name: "studio-moi-notes",
         components: { default: () => import("./views/MoiHome.vue"), ...moiSides },
       },
@@ -209,12 +209,17 @@ export const studioRoutes: RouteRecordRaw[] = [
       },
       {
         // Le chemin porte la liste : une garde d'entrée ne joue pas quand seul le paramètre change.
-        path: `moi/:note(${MOI_NOTES.join("|")})`,
+        path: `profil/:note(${MOI_NOTES.join("|")})`,
         name: "studio-moi-note",
         components: { default: () => import("./views/MoiDesk.vue"), ...moiSides },
         props: { default: (route) => ({ note: String(route.params.note) }) },
       },
-      { path: "moi/:autre(.*)*", redirect: "/studio/moi" },
+      { path: "profil/:autre(.*)*", redirect: "/studio/profil" },
+      {
+        // Adresses d'avant le 27 décembre 2026.
+        path: "moi/:rest(.*)*",
+        redirect: (to) => ({ path: to.path.replace("/studio/moi", "/studio/profil") }),
+      },
       {
         path: "conseils",
         name: "studio-conseils",

@@ -28,23 +28,23 @@ export const MOI_GROUPS: { title: string; items: MoiItem[] }[] = [
   {
     title: "Ma santé",
     items: [
-      { to: "/studio/moi/contexte", label: "Contexte", note: "contexte" },
-      { to: "/studio/moi/points-faibles", label: "Points faibles", note: "points-faibles" },
-      { to: "/studio/moi/historique-medical", label: "Historique", note: "historique-medical" },
-      { to: "/studio/moi/avis-soignants", label: "Avis de soignants", note: "avis-soignants" },
+      { to: "/studio/profil/contexte", label: "Contexte", note: "contexte" },
+      { to: "/studio/profil/points-faibles", label: "Points faibles", note: "points-faibles" },
+      { to: "/studio/profil/historique-medical", label: "Historique", note: "historique-medical" },
+      { to: "/studio/profil/avis-soignants", label: "Avis de soignants", note: "avis-soignants" },
     ],
   },
   {
     title: "Ce que je vise",
     items: [
-      { to: "/studio/moi/objectifs", label: "Objectifs", note: "objectifs" },
+      { to: "/studio/profil/objectifs", label: "Objectifs", note: "objectifs" },
       { to: "/studio/tests", label: "Tests" },
     ],
   },
   {
     title: "Pour les séances",
     items: [
-      { to: "/studio/moi/materiel", label: "Matériel", note: "materiel" },
+      { to: "/studio/profil/materiel", label: "Matériel", note: "materiel" },
       { to: "/studio/conseils", label: "Mes consignes" },
     ],
   },
