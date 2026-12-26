@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useDesk } from "./desk";
+import { useProgrammeDrafts } from "./programme-drafts";
 import { useStudioStore } from "./store";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { studioRoutes } from "./routes";
@@ -66,6 +67,13 @@ describe("studioRoutes", () => {
     await router.push("/studio/seances/_nouvelle?depuis=a");
     expect(router.currentRoute.value.fullPath).toBe("/studio/seances/a");
     expect(useDesk().creating).toEqual({ from: "a" });
+  });
+
+  test("« Préparer la suite » d'un plan : `_nouveau?suite=` part de lui", async () => {
+    setActivePinia(createPinia());
+    useStudioStore().state = { studio: { seances: [], programmes: [] } } as never;
+    await router.push("/studio/programmes/_nouveau?suite=plan-a");
+    expect(useProgrammeDrafts().creating).toEqual({ from: "plan-a" });
   });
 
   test("sans aucune séance, le bureau vide s'affiche", async () => {

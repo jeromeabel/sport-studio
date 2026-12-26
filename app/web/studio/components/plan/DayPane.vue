@@ -5,7 +5,7 @@ import { hasTests } from "../../../../domain/bilan-days";
 import { unitOf } from "../../../../domain/dose-edit";
 import { estimateMinutes } from "../../../../domain/minutes";
 import type { AlertGroup, Fix } from "../../../../domain/plan-alerts";
-import { applyFix, dropNote, sameItem } from "../../../../domain/plan-choices";
+import { dropNote, sameItem } from "../../../../domain/plan-choices";
 import {
   doseText,
   itemRises,
@@ -19,7 +19,7 @@ import { resolveSchedule } from "../../../../domain/programme";
 import { phaseRole } from "../../../../domain/rules";
 import type { Day, DayItem, Step } from "../../../../domain/schema";
 import { principalItem } from "../../../../domain/week";
-import type { Pane } from "../../plan-page";
+import { fixWeek, useAlertAnswers, type Pane } from "../../plan-page";
 import { postureUrl } from "../../preview";
 import { capital, DAY_NAME } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
@@ -39,6 +39,7 @@ const props = defineProps<{
 const emit = defineEmits<{ open: [pane: NonNullable<Pane>] }>();
 const store = useStudioStore();
 const drafts = useProgrammeDrafts();
+const answers = useAlertAnswers(() => props.context);
 
 const weeks = computed(() => resolveSchedule(props.context.programme, props.context.seances).weeks);
 const now = computed(() => weeks.value[props.week - 1]);
@@ -135,13 +136,12 @@ const restWeeks = computed(() => {
   return capital(weeksText(free.length ? free : [props.week]));
 });
 
-const weekOf = (f: Fix) => (f.kind === "test" ? f.from.week : f.week);
 const here = computed(() =>
   props.alerts
     .filter((g) => g.cells.some((c) => c.week === props.week && c.day === props.day))
     .map((g) => ({
       group: g,
-      fixes: g.fixes.filter((f) => weekOf(f) === props.week),
+      fixes: g.fixes.filter((f) => fixWeek(f) === props.week),
       rising: rising.value && g.keys.some((k) => k.startsWith("hausse:")),
     })),
 );
@@ -158,15 +158,11 @@ const refocus = () =>
       root.value.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
   });
 function fix(f: Fix): void {
-  drafts.editPlan((w) => applyFix(w, f, props.context), {
-    toast: `Semaine ${weekOf(f)} : ${f.label.charAt(0).toLowerCase()}${f.label.slice(1)}`,
-  });
+  answers.fix(f);
   refocus();
 }
 function meant(keys: string[]): void {
-  drafts.edit((d) => ({ ...d, voulu: [...new Set([...(d.voulu ?? []), ...keys])] }), {
-    toast: "Noté, c'est voulu",
-  });
+  answers.meant(keys);
   refocus();
 }
 function forget(): void {

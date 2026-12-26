@@ -4,10 +4,12 @@ import { useEventListener } from "@vueuse/core";
 import { RouterLink } from "vue-router";
 import { estimateMinutes } from "../../../domain/minutes";
 import InvalidNote from "../components/InvalidNote.vue";
+import AlertsPane from "../components/plan/AlertsPane.vue";
 import DayPane from "../components/plan/DayPane.vue";
 import PlanBody from "../components/plan/PlanBody.vue";
 import PlanGrid, { type PlanGoal } from "../components/plan/PlanGrid.vue";
 import PlanPane from "../components/plan/PlanPane.vue";
+import PlanSettings from "../components/plan/PlanSettings.vue";
 import { useMoi } from "../moi";
 import { usePlanPage } from "../plan-page";
 import { addDays, currentWeek, programmeEnd, programmePath, shortDayMonth } from "../programme";
@@ -21,7 +23,7 @@ const store = useStudioStore();
 const drafts = useProgrammeDrafts();
 const moi = useMoi();
 const today = useStudioToday();
-const { context, grid, alerts, pane, open, close, goal } = usePlanPage(() => props.slug);
+const { context, grid, alerts, meant, pane, open, close, goal } = usePlanPage(() => props.slug);
 onMounted(() => void moi.load("objectifs"));
 
 const programme = computed(() => context.value?.programme ?? null);
@@ -35,11 +37,16 @@ const current = computed(() => programme.value && currentWeek(programme.value, t
 /** Objectifs du plan, nommés comme dans Profil ; `served` : au moins une séance y mène. */
 const goals = computed((): PlanGoal[] => {
   const items = grid.value?.rows.flatMap((r) => r.bands.flatMap((b) => b.items)) ?? [];
-  return (programme.value?.objectifs ?? []).map((o) => ({
-    ...o,
-    name: moi.objectifs?.rows.find((r) => r.id === o.id)?.texte.trim() || o.id.replaceAll("-", " "),
-    served: items.some((i) => o.cibles.includes("seance" in i ? i.seance : i.activity)),
-  }));
+  return (programme.value?.objectifs ?? []).flatMap((o) => {
+    const row = moi.objectifs?.rows.find((r) => r.id === o.id);
+    // Parti du profil : gardé dans la note, sans rien montrer.
+    if (moi.objectifs && !row) return [];
+    return {
+      ...o,
+      name: row?.texte.trim() || o.id.replaceAll("-", " "),
+      served: items.some((i) => o.cibles.includes("seance" in i ? i.seance : i.activity)),
+    };
+  });
 });
 /** Séances `daily` : chaque jour, donc hors de la grille. */
 const daily = computed(() =>
@@ -109,8 +116,9 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             status === "saving" ? "Enregistrement…" : "Enregistré"
           }}</span>
         </div>
-        <div v-if="goals.length" class="mt-1 mb-4 flex flex-wrap items-center gap-2">
+        <div class="mt-1 mb-4 flex min-h-9 flex-wrap items-center gap-2" data-testid="plan-goals">
           <span class="mr-1 text-sm font-semibold">Objectifs</span>
+          <span v-if="!goals.length" class="text-sm text-muted-foreground">Aucun</span>
           <button
             v-for="g in goals"
             :key="g.id"
@@ -146,6 +154,13 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
           :day="pane.day"
           @open="open"
         />
+        <AlertsPane
+          v-else-if="pane.kind === 'regles'"
+          :context="context"
+          :alerts="alerts"
+          :meant="meant"
+        />
+        <PlanSettings v-else :context="context" :rows="grid.rows" />
       </PlanPane>
     </template>
     <InvalidNote v-else-if="invalid && store.state" :note="invalid" :root="store.state.root" />
