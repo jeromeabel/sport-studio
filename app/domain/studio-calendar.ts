@@ -1,3 +1,4 @@
+import { hasTests } from "./bilan-days.ts";
 import { toExercise, toProgramme, toSeance, type Bundle } from "./bundle.ts";
 import { addDays, plannedTestsOn } from "./calendar.ts";
 import { activityEntry, declaredSeanceEntry, moveEntry } from "./gestures.ts";
@@ -123,8 +124,12 @@ function keyName(c: CalendarContext, key: string): string {
   return seanceName(c, key);
 }
 
-const sorteIn = (c: CalendarContext, item: DayItem): Sorte | null =>
-  sorteOf(item, { seances: c.seances, exercises: c.exercises });
+/** `null` aussi pour un bilan : il mesure, il n'entraîne pas. */
+const sorteIn = (c: CalendarContext, item: DayItem): Sorte | null => {
+  const seance = "seance" in item && c.seances.find((s) => s.slug === item.seance);
+  if (seance && hasTests(seance)) return null;
+  return sorteOf(item, { seances: c.seances, exercises: c.exercises });
+};
 
 const flag = (c: CalendarContext, slug: string, name: "quick" | "daily"): boolean =>
   c.seances.find((s) => s.slug === slug)?.[name] === true;
@@ -173,8 +178,8 @@ function plannedDetail(c: CalendarContext, item: DayItem, date: string): string 
 
 function moveOf(c: CalendarContext, key: string, date: string): DayLine["move"] {
   const p = c.bundle.programme;
-  if (!p || date < c.today) return null;
-  if (dayOf(date) === "dim") return { why: "Le lendemain est dans une autre semaine." };
+  // Le dimanche, le lendemain est dans une autre semaine : rien à proposer ni à expliquer.
+  if (!p || date < c.today || dayOf(date) === "dim") return null;
   const to = addDays(date, 1);
   const a = { bundle: c.bundle, date, today: c.today, seance: key, entries: c.entries, busy: true };
   if (moveTargets(a).includes(to)) return { to };
@@ -184,7 +189,13 @@ function moveOf(c: CalendarContext, key: string, date: string): DayLine["move"] 
     : { why: "Il faut 48 h entre deux jours de jambes." };
 }
 
-function doneLines(c: CalendarContext, date: string, on: JournalEntry[]): DayLine[] {
+/** Noté d'un simple geste, sans durée : l'élément garde celle du plan. */
+function doneLines(
+  c: CalendarContext,
+  date: string,
+  on: JournalEntry[],
+  due: DayItem[],
+): DayLine[] {
   const base = { status: "done", statusText: "Fait", canDo: false, move: null } as const;
   const seances = richest(
     on.filter(
@@ -200,7 +211,7 @@ function doneLines(c: CalendarContext, date: string, on: JournalEntry[]): DayLin
       key: `fait-${e.id}`,
       item,
       name: seanceName(c, e.seance),
-      detail: logDetail(e),
+      detail: logDetail(e) || plannedDetail(c, item, date),
       sorte: sorteIn(c, item),
       undo: e.status === "declared" && !e.note.trim() && e.pain === undefined ? e : null,
     };
@@ -209,15 +220,23 @@ function doneLines(c: CalendarContext, date: string, on: JournalEntry[]): DayLin
     on.filter((e): e is ActivityEntry => e.kind === "activity"),
     (e) => e.activity ?? e.label,
     (e) => (e.durationMin ?? 0) + (e.note?.trim() ? 0.5 : 0),
-  ).map((e): DayLine => ({
-    ...base,
-    key: `fait-${e.id}`,
-    item: { ...(e.activity && { activity: e.activity }), label: e.label } as DayItem,
-    name: e.label,
-    detail: e.durationMin ? `en ${e.durationMin} min` : "",
-    sorte: "souffle",
-    undo: e.durationMin === undefined && !e.note?.trim() ? e : null,
-  }));
+  ).map((e): DayLine => {
+    const item = { ...(e.activity && { activity: e.activity }), label: e.label } as DayItem;
+    const inPlan = due.find((i) => itemKey(i) === itemKey(item));
+    return {
+      ...base,
+      key: `fait-${e.id}`,
+      item,
+      name: e.label,
+      detail: e.durationMin
+        ? `en ${e.durationMin} min`
+        : inPlan
+          ? plannedDetail(c, inPlan, date)
+          : "",
+      sorte: "souffle",
+      undo: e.durationMin === undefined && !e.note?.trim() ? e : null,
+    };
+  });
   return [...seances, ...activities];
 }
 
@@ -233,7 +252,10 @@ export function calendarDay(c: CalendarContext, date: string): CalendarDay {
   const past = date < c.today;
   const today = date === c.today;
   const on = c.entries.filter((e) => e.date === date);
-  const done = doneLines(c, date, on);
+  const plan =
+    p && weekAt(p, date) !== null ? programmeWeek(p, date).plan.days[dayOf(date)] : undefined;
+  const due = effectiveItems(plan, date, c.entries, c.bundle);
+  const done = doneLines(c, date, on, due);
   const doneSeances = new Set(done.flatMap((l) => ("seance" in l.item ? [l.item.seance] : [])));
 
   const stopped = richest(
@@ -297,9 +319,6 @@ export function calendarDay(c: CalendarContext, date: string): CalendarDay {
     ];
   });
 
-  const plan =
-    p && weekAt(p, date) !== null ? programmeWeek(p, date).plan.days[dayOf(date)] : undefined;
-  const due = effectiveItems(plan, date, c.entries, c.bundle);
   // Un jour passé où autre chose a été fait : le prévu laissé de côté n'est pas rappelé.
   // Un simple « Je l'ai fait » ne cache rien, les autres éléments du jour restent à cocher.
   const settled =

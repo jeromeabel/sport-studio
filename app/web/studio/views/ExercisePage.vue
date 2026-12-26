@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { cueParts } from "../../../domain/cue";
 import { exerciseSeances, sectionOf, toAsk, variants } from "../../../domain/exercise-list";
@@ -10,7 +10,6 @@ import InvalidNote from "../components/InvalidNote.vue";
 import { missingImage } from "../exercise";
 import { useExerciseDrafts } from "../exercise-drafts";
 import { listContext, waitingFor } from "../list-context";
-import { namedGoals, useMoi } from "../moi";
 import { useStudioStore } from "../store";
 import { useStudioToday } from "../useStudioToday";
 
@@ -18,9 +17,7 @@ import { useStudioToday } from "../useStudioToday";
 const props = defineProps<{ slug: string }>();
 const store = useStudioStore();
 const drafts = useExerciseDrafts();
-const moi = useMoi();
 const today = useStudioToday();
-onMounted(() => void moi.load("objectifs"));
 
 const context = computed(() => listContext(store.state, today.value));
 const exercise = computed(() => context.value?.exercises.find((e) => e.slug === props.slug));
@@ -76,14 +73,6 @@ const care = computed(
     toAsk(context.value, waitingFor(store.state))(exercise.value),
 );
 const seances = computed(() => (context.value ? exerciseSeances(context.value, props.slug) : []));
-const goals = computed(() =>
-  namedGoals(
-    (context.value?.programme?.objectifs ?? []).filter((o) =>
-      seances.value.some((s) => o.cibles.includes(s.slug)),
-    ),
-    moi.objectifs?.rows ?? null,
-  ).slice(0, 3),
-);
 </script>
 
 <template>
@@ -191,27 +180,6 @@ const goals = computed(() =>
               <template v-if="!seances.length">Dans aucune séance de ton plan.</template>
             </p>
           </section>
-          <section v-if="goals.length" class="mt-6">
-            <h2 class="mb-1 text-[1.25rem] font-bold">Objectifs</h2>
-            <ul class="mt-2 flex flex-col items-start gap-2">
-              <li v-for="g in goals" :key="g.id" class="max-w-full">
-                <RouterLink to="/studio/moi/objectifs" class="goal" :title="g.name">
-                  <svg
-                    viewBox="0 0 16 16"
-                    class="mr-2 size-4 flex-none"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    aria-hidden="true"
-                  >
-                    <circle cx="8" cy="8" r="6.6" />
-                    <circle cx="8" cy="8" r="2.4" />
-                  </svg>
-                  <span class="truncate">{{ g.name }}</span><span class="flex-none">&nbsp;›</span>
-                </RouterLink>
-              </li>
-            </ul>
-          </section>
           <RouterLink
             :to="{ name: 'studio-exercise-settings', params: { slug } }"
             class="link mt-8 inline-flex items-center text-sm text-muted-foreground"
@@ -275,16 +243,6 @@ const goals = computed(() =>
   grid-template-columns: 5.5rem minmax(0, 1fr);
   gap: 0.5rem 1rem;
   margin: 1rem 0 2rem;
-}
-.goal {
-  display: inline-flex;
-  max-width: 100%;
-  min-height: 2.5rem;
-  align-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 2rem;
-  padding-inline: 1rem;
-  font-weight: 600;
 }
 .link {
   min-height: 2.25rem;

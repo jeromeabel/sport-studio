@@ -50,7 +50,8 @@ const phases = computed(() =>
   context.value && seance.value ? seancePhases(context.value, seance.value, week.value) : [],
 );
 const sorte = computed(
-  () => context.value && sorteOf({ seance: props.slug }, context.value as PlanContext),
+  () =>
+    context.value && !bilan.value && sorteOf({ seance: props.slug }, context.value as PlanContext),
 );
 /** Même durée que sur sa tuile, celle du plan. */
 const minutes = computed(() => {
@@ -194,9 +195,11 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             {{ planName(seance) }}
           </h1>
           <p class="mt-1 text-muted-foreground">
-            <span v-if="sorte" class="font-bold" :style="{ color: `var(--sorte-${sorte})` }">{{
+            <template v-if="bilan">Tests · </template
+            ><span v-if="sorte" class="font-bold" :style="{ color: `var(--sorte-${sorte})` }">{{
               SORTE_LABEL[sorte]
-            }}</span><template v-if="sorte"> · </template>{{ minutes }}
+            }}</span
+            ><template v-if="sorte"> · </template>{{ minutes }}
           </p>
           <p v-if="but" class="mt-3">{{ but }}</p>
           <button

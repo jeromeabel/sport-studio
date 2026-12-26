@@ -57,6 +57,16 @@ describe("seanceList", () => {
     expect(when(on, {}, on)).toBe("Mardi, semaines 1 et 3");
   });
 
+  test("un bilan se dit « Tests », sans famille d'effort", () => {
+    const steps = [{ id: "t", repere: "pompes", label: "Pompes" }];
+    const bilan = se("bilan", { phases: [{ title: "Tests", steps }] as never });
+    const [a, b] = seanceList(
+      context(plan({ lun: [S("a")], sam: [S("bilan")] }), [se("a"), bilan]),
+    ).inPlan;
+    expect([a!.tests, a!.sorte]).toEqual([false, "force"]);
+    expect([b!.tests, b!.sorte]).toEqual([true, null]);
+  });
+
   test("met la séance quotidienne en dernier, même non citée par le plan", () => {
     const list = seanceList(
       context(plan({ dim: [S("a")] }), [se("tous", { daily: true }), se("a")]),

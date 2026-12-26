@@ -66,11 +66,14 @@ const invalid = computed(
             </span>
             <span class="mt-3 font-bold" data-testid="seance-name">{{ c.name }}</span>
             <span class="text-sm text-muted-foreground" data-testid="seance-about">
+              <template v-if="c.tests">Tests</template>
               <span
-                v-if="c.sorte"
+                v-else-if="c.sorte"
                 class="font-bold"
                 :style="{ color: `var(--sorte-${c.sorte})` }"
-                >{{ SORTE_LABEL[c.sorte] }}</span><template v-if="c.sorte && c.minutes">
+                >{{ SORTE_LABEL[c.sorte] }}</span><template
+                v-if="(c.tests || c.sorte) && c.minutes"
+              >
                 · </template
               >{{ c.minutes }}
             </span>

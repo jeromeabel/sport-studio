@@ -49,6 +49,20 @@ beforeEach(() => {
 });
 
 describe("StudioShell", () => {
+  test("le texte grandit sur un grand écran, dans le studio seulement", async () => {
+    const w = await open("/studio/seances");
+    expect(document.documentElement.classList.contains("studio")).toBe(true);
+    w.unmount();
+    expect(document.documentElement.classList.contains("studio")).toBe(false);
+  });
+
+  test("au calendrier, le message se pose sous le mois et ne couvre aucun jour", async () => {
+    const place = async (path: string) =>
+      (await open(path)).get("[data-testid=toast]").element.parentElement!.className;
+    expect(await place("/studio/calendrier")).toContain("items-start");
+    expect(await place("/studio/seances")).toContain("items-center");
+  });
+
   test.each([
     ["/studio/moi", "Profil"],
     ["/studio/moi/contexte", "Profil"],

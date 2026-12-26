@@ -245,6 +245,8 @@ describe("SeancePage, ajout", () => {
     useStudioStore().apply(state({}, { slug: undefined, repere: "gainage" }));
     const w = await open();
     expect(w.find("[data-testid=add-exercise]").exists()).toBe(false);
+    expect(w.text()).toMatch(/Tests · /);
+    expect(w.text()).not.toMatch(/(Force|Souplesse|Souffle) · /);
   });
 });
 

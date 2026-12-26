@@ -109,6 +109,13 @@ describe("ExercisePage, lecture", () => {
     expect(w.text()).not.toContain("Voir avec le soignant");
   });
 
+  test("un objectif de sa séance n'est pas prêté à l'exercice", async () => {
+    useStudioStore().apply(state());
+    const w = await open();
+    expect(w.find("[data-testid=exercise-seances]").exists()).toBe(true);
+    expect(w.findAll("h2").map((h) => h.text())).not.toContain("Objectifs");
+  });
+
   test("trois façons d'abord, puis toutes", async () => {
     useStudioStore().apply(state());
     const w = await open();

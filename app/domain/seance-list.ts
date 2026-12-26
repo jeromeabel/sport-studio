@@ -1,3 +1,4 @@
+import { hasTests } from "./bilan-days.ts";
 import { estimateMinutes } from "./minutes.ts";
 import { planName, sorteOf, weekMinutes, type PlanContext, type Sorte } from "./plan-grid.ts";
 import { resolveSchedule, type ResolvedWeek } from "./programme.ts";
@@ -17,7 +18,9 @@ export type ListEntry = {
   slug: string | null;
   item: DayItem;
   name: string;
+  /** `null` aussi pour un bilan : il mesure, il n'entraîne pas. */
   sorte: Sorte | null;
+  tests: boolean;
   minutes: string | null;
   /** « Lundi, jeudi, semaines 2 à 6 » ; `null` hors du plan. */
   when: string | null;
@@ -78,8 +81,17 @@ export function seanceList(c: ListContext): { inPlan: ListEntry[]; outside: List
     first: ListEntry["first"] = null,
   ): ListEntry => {
     const item: DayItem = { seance: s.slug };
-    const sorte = sorteOf(item, base);
-    return { slug: s.slug, item, name: planName(s), sorte, minutes: `${minutes} min`, when, first };
+    const tests = hasTests(s);
+    return {
+      slug: s.slug,
+      item,
+      name: planName(s),
+      sorte: tests ? null : sorteOf(item, base),
+      tests,
+      minutes: `${minutes} min`,
+      when,
+      first,
+    };
   };
   for (const { item, days, weeks: on, at } of seen.values()) {
     const ordered = DAYS.filter((d) => days.has(d));
@@ -101,6 +113,7 @@ export function seanceList(c: ListContext): { inPlan: ListEntry[]; outside: List
         item,
         name: item.label,
         sorte: sorteOf(item, base),
+        tests: false,
         minutes,
         when,
         first,

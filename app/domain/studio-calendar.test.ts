@@ -52,6 +52,17 @@ const studio = (programme: object = {}) =>
       seance("souple", "Souplesse", { type: "mobilite" }),
       seance("matin", "Matin", { type: "mobilite", daily: true }),
       seance("pause", "Pause", { type: "bureau", quick: true }),
+      seance("bilan", "Bilan", {
+        phases: [
+          {
+            title: "Tests",
+            steps: [
+              { id: "bilan-1", slug: "pompe", label: "Pompes", dose: { sets: 1, reps: 8 } },
+              { id: "bilan-2", repere: "gainage", label: "Gainage" },
+            ],
+          },
+        ],
+      }),
     ],
     conseils: [],
     reperes: [
@@ -297,8 +308,16 @@ describe("les gestes", () => {
     expect(first(TODAY)).toMatchObject({ canDo: true, move: { to: "2026-12-10" } });
     expect(first("2026-12-10")).toMatchObject({ canDo: false, move: { to: "2026-12-11" } });
   });
-  test("dimanche : pas de lendemain dans la semaine, dit en clair", () => {
-    expect(first("2026-12-13").move).toEqual({ why: "Le lendemain est dans une autre semaine." });
+  test("dimanche : pas de lendemain dans la semaine, rien n'est proposé ni répété", () => {
+    expect(first("2026-12-13").move).toBeNull();
+  });
+  test("noté d'un geste, l'élément garde sa durée prévue", () => {
+    const now = "2026-12-09T10:00:00.000Z";
+    for (const date of [TODAY, "2026-12-03"]) {
+      const before = first(date);
+      expect(before.detail).toMatch(/min$/);
+      expect(first(date, [doneEntry(before, date, now)]).detail).toBe(before.detail);
+    }
   });
   test("48 h entre deux jours de jambes", () => {
     const s = studio();
@@ -379,6 +398,13 @@ describe("la semaine et le mois", () => {
     expect(at("2026-12-02")).toEqual([{ sorte: "souplesse", state: "missed" }]);
     expect(at("2026-12-10")).toEqual([{ sorte: "souffle", state: "planned" }]);
     expect(at(TODAY)).toEqual([]);
+  });
+  test("un bilan mesure : ni « Force » ni autre sorte sur son point", () => {
+    const bilan = { ven: { items: [{ seance: "bilan", main: true }] } };
+    const m = studioMonth(ctx([], { blocks: [{ weeks: 4, days: bilan, changes: [] }] }), "2026-12");
+    expect(m.cells.find((c) => c.date === "2026-12-11")!.dots).toEqual([
+      { sorte: null, state: "planned" },
+    ]);
   });
   test("bornes : du premier jour connu à la fin du plan", () => {
     expect(studioMonth(ctx(), "2026-12")).toMatchObject({ prev: "2026-11", next: null });

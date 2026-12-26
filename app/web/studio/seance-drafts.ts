@@ -108,8 +108,8 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     toast.value = t;
     timer = setTimeout(() => (toast.value = null), ms);
   }
-  const notify = (text: string, slug: string | null = null, undoable = false): void =>
-    show({ text, slug, undo: undoable });
+  const notify = (text: string, slug: string | null = null, undoable = false, ms?: number): void =>
+    show({ text, slug, undo: undoable }, ms);
   /** Même message pour un geste d'un autre écran ; `key` dit lequel, `run` le défait. */
   const notifyUndo = (text: string, key: string, run: () => void, ms?: number): void =>
     show({ text, slug: null, undo: true, key, run }, ms);

@@ -9,6 +9,7 @@ import type { JournalEntry } from "../../../domain/journal";
 import { SORTE_LABEL } from "../../../domain/plan-grid";
 import {
   calendarContext,
+  calendarDay,
   calendarWeek,
   doneEntry,
   moveToNextDay,
@@ -19,6 +20,7 @@ import {
   type Dot,
   type MonthCell,
 } from "../../../domain/studio-calendar";
+import { itemKey } from "../../../domain/week";
 import { getJournal, postJournal, type ApiResult } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
 import { listContext } from "../list-context";
@@ -83,6 +85,12 @@ const shownMonth = computed(() => {
   return isDate(`${String(m)}-01`) ? String(m) : chosen.value.slice(0, 7);
 });
 const go = (query: { mois: string; jour: string }) => router.replace({ query });
+/** Un autre mois montre aussi ses jours : aujourd'hui s'il y est, sinon le premier. */
+function goMonth(mois: string): void {
+  held.value = null;
+  allNotes.value = false;
+  void go({ mois, jour: today.value.startsWith(mois) ? today.value : `${mois}-01` });
+}
 /** Place gardée par le jour qui vient de se refermer, quand la page ne peut pas défiler. */
 const held = ref<{ date: string; height: number } | null>(null);
 /** Le jour choisi au-dessus se referme : la rangée touchée reste sous le pointeur. */
@@ -154,35 +162,55 @@ function write(entry: JournalEntry): Promise<boolean> {
 }
 const now = () => new Date().toISOString();
 
-async function gesture(entry: JournalEntry, back: JournalEntry, text: string, event: Event) {
+/** Le même élément tel qu'il est maintenant, une fois le journal écrit. */
+const lineNow = (l: DayLine, date: string): DayLine | undefined =>
+  context.value
+    ? calendarDay(context.value, date).lines.find((x) => itemKey(x.item) === itemKey(l.item))
+    : undefined;
+
+/** `onLine` : la ligne offre déjà le geste inverse, le message n'a pas à le redire. */
+async function gesture(
+  entry: JournalEntry,
+  back: JournalEntry,
+  text: string,
+  event: Event,
+  onLine: () => boolean,
+) {
   if (busy.value) return;
   busy.value = true;
   const row = (event.currentTarget as HTMLElement).closest<HTMLElement>("[data-line]");
   if (!(await write(entry))) return;
-  drafts.notifyUndo(
-    `${text}. Noté sur l'ordinateur, pas sur le téléphone.`,
-    "calendrier",
-    () => void write(back),
-    LIVE_TOAST_MS,
-  );
+  const message = `${text}. Noté sur l'ordinateur, pas sur le téléphone.`;
+  if (onLine()) drafts.notify(message, null, false, LIVE_TOAST_MS);
+  else drafts.notifyUndo(message, "calendrier", () => void write(back), LIVE_TOAST_MS);
   // Le bouton touché a pu disparaître : le clavier reste sur la même ligne.
   await nextTick();
   if (document.activeElement === document.body) row?.querySelector("button")?.focus();
 }
 function toggle(l: DayLine, date: string, event: Event): void {
   if (l.undo) {
-    const text = l.status === "moved" ? `${l.name} : remis` : `${l.name} : pas fait`;
-    void gesture(markRemoved(l.undo, now()), l.undo, text, event);
+    const moved = l.status === "moved";
+    const text = moved ? `${l.name} : remis` : `${l.name} : pas fait`;
+    void gesture(markRemoved(l.undo, now()), l.undo, text, event, () => {
+      const next = lineNow(l, date);
+      return moved ? !!next?.move && "to" in next.move : !!next?.canDo;
+    });
   } else {
     const entry = doneEntry(l, date, now());
-    void gesture(entry, markRemoved(entry, now()), `${l.name} : fait`, event);
+    void gesture(
+      entry,
+      markRemoved(entry, now()),
+      `${l.name} : fait`,
+      event,
+      () => !!lineNow(l, date)?.undo,
+    );
   }
 }
 function postpone(l: DayLine, date: string, event: Event): void {
   const entry = context.value && moveToNextDay(context.value, l, date, now());
   if (!entry) return;
   const text = `${l.name} : décalé au ${dayMonth(entry.to!)}`;
-  void gesture(entry, markRemoved(entry, now()), text, event);
+  void gesture(entry, markRemoved(entry, now()), text, event, () => !!lineNow(l, date)?.undo);
 }
 /** Le premier bouton garde sa place : seul son mot change. */
 const toggleLabel = (l: DayLine): string | null =>
@@ -210,7 +238,7 @@ const toggleLabel = (l: DayLine): string | null =>
               class="turn"
               aria-label="Mois d'avant"
               :disabled="!month.prev"
-              @click="go({ mois: month.prev!, jour: chosen })"
+              @click="goMonth(month.prev!)"
             >
               <ChevronLeft class="size-5" aria-hidden="true" />
             </button>
@@ -219,7 +247,7 @@ const toggleLabel = (l: DayLine): string | null =>
               class="turn"
               aria-label="Mois d'après"
               :disabled="!month.next"
-              @click="go({ mois: month.next!, jour: chosen })"
+              @click="goMonth(month.next!)"
             >
               <ChevronRight class="size-5" aria-hidden="true" />
             </button>

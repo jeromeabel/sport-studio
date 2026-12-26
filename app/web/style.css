@@ -240,6 +240,13 @@ body,
   min-height: 100dvh;
 }
 
+/* Studio sur un grand écran : tout grandit d'un cran, le téléphone et l'impression jamais. */
+@media screen and (min-width: 2000px) {
+  html.studio {
+    font-size: 18px;
+  }
+}
+
 body {
   margin: 0;
   background: var(--page);

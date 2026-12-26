@@ -132,6 +132,16 @@ describe("CalendarPage : lire", () => {
     expect(w.get('[aria-label="Mois d\'avant"]').attributes("disabled")).toBeDefined();
   });
 
+  test("changer de mois : la semaine de droite est dans le mois montré", async () => {
+    const { w, router } = await open();
+    await w.get('[aria-label="Mois d\'avant"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toMatchObject({ mois: "2026-11", jour: "2026-11-01" });
+    await w.get('[aria-label="Mois d\'après"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toMatchObject({ mois: "2026-12", jour: "2026-12-01" });
+  });
+
   test("une adresse fausse ramène à aujourd'hui", async () => {
     const { w } = await open("/studio/calendrier?mois=2026-99&jour=hier");
     expect(w.get("h1").text()).toBe("Décembre 2026");
@@ -196,7 +206,7 @@ describe("CalendarPage : notes", () => {
 });
 
 describe("CalendarPage : gestes", () => {
-  test("« Je l'ai fait » écrit au journal, et s'annule", async () => {
+  test("« Je l'ai fait » écrit au journal, « Pas fait » le défait", async () => {
     const { w } = await open();
     await button(w, "Je l'ai fait")!.trigger("click");
     await flushPromises();
@@ -210,10 +220,13 @@ describe("CalendarPage : gestes", () => {
     expect(button(w, "Pas fait")).toBeDefined();
     const drafts = useSeanceDrafts();
     expect(drafts.toast?.text).toContain("pas sur le téléphone");
+    // Le retour est déjà sur la ligne : le message n'en offre pas un second.
+    expect(drafts.toast?.undo).toBe(false);
     api.postJournal.mockResolvedValue(ok([]));
-    drafts.undoToast();
+    await button(w, "Pas fait")!.trigger("click");
     await flushPromises();
     expect(posted()[1]).toMatchObject({ id: posted()[0]!.id, removed: true });
+    expect(drafts.toast?.undo).toBe(false);
     expect(button(w, "Je l'ai fait")).toBeDefined();
   });
 
@@ -230,10 +243,10 @@ describe("CalendarPage : gestes", () => {
     expect(posted()[1]).toMatchObject({ id: posted()[0]!.id, removed: true });
   });
 
-  test("« Pas fait » s'annule aussi : l'entrée revient sans la marque d'effacement", async () => {
-    const e = seance({ status: "declared", durationSec: 0 });
+  test("« Pas fait » hors du plan : la ligne part, le message garde « Annuler »", async () => {
+    const e = seance({ status: "declared", durationSec: 0, date: "2026-11-30" });
     api.getJournal.mockResolvedValue(ok([e]));
-    const { w } = await open();
+    const { w } = await open("/studio/calendrier?mois=2026-11&jour=2026-11-30");
     api.postJournal.mockResolvedValue(ok([]));
     await button(w, "Pas fait")!.trigger("click");
     await flushPromises();
@@ -270,7 +283,7 @@ describe("CalendarPage : gestes", () => {
     expect(button(w, "Je l'ai fait")).toBeDefined();
   });
 
-  test("décaler interdit : la raison, sans bouton", async () => {
+  test("dimanche : ni bouton pour décaler, ni phrase", async () => {
     studioClock.today = () => "2026-12-06";
     const s = planState();
     const p = s.studio.programmes[0]!;
@@ -278,6 +291,6 @@ describe("CalendarPage : gestes", () => {
     useStudioStore().apply(s);
     const { w } = await open();
     expect(button(w, "Décaler au lendemain")).toBeUndefined();
-    expect(day(w, "2026-12-06").text()).toContain("Le lendemain est dans une autre semaine.");
+    expect(day(w, "2026-12-06").text()).not.toContain("lendemain");
   });
 });

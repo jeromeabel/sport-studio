@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, toRaw, watch } from "vue";
+import { computed, onMounted, onUnmounted, provide, ref, toRaw, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { Ellipsis } from "@lucide/vue";
@@ -39,6 +39,9 @@ const ideas = useIdeas();
 const route = useRoute();
 store.reloadOnFocus();
 useDraftGuard();
+/** Repère du texte agrandi sur un grand écran (`style.css`) : le studio seulement. */
+onMounted(() => document.documentElement.classList.add("studio"));
+onUnmounted(() => document.documentElement.classList.remove("studio"));
 onMounted(() => {
   if (!store.state) void store.load();
   void loadImportedAt();
@@ -58,6 +61,7 @@ const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"
 const inObjectifs = computed(() => under("/studio/moi/objectifs"));
 const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
+const inCalendrier = computed(() => under("/studio/calendrier"));
 const inIdees = computed(() => under("/studio/propositions"));
 /** La liste et la fiche prennent toute la page ; les réglages d'un exercice gardent les colonnes. */
 const inExercices = computed(() => under("/studio/exercices"));
@@ -309,8 +313,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
     <ConsigneDialog v-if="store.state" />
     <!-- Les idées ont une barre de boutons en bas : le message se pose au-dessus. -->
     <div
-      class="pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center gap-2"
-      :class="inIdees ? 'bottom-28' : 'bottom-5'"
+      class="pointer-events-none fixed inset-x-0 z-40 flex flex-col gap-2"
+      :class="[
+        inIdees ? 'bottom-28' : 'bottom-5',
+        // Au calendrier, les jours sont à droite : le message reste sous le mois.
+        inCalendrier ? 'under-month items-start' : 'items-center',
+      ]"
     >
       <p
         v-if="store.error"
@@ -340,3 +348,13 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Même marge et même largeur que la colonne du mois (`CalendarPage`). */
+.under-month {
+  padding-inline: max(2.5rem, calc((100vw - 112.5rem) / 2 + 2.5rem));
+}
+.under-month > * {
+  max-width: 36rem;
+}
+</style>

@@ -79,6 +79,22 @@ describe("SeancesPage", () => {
     expect(w.find("[data-testid=seance-when]").exists()).toBe(false);
   });
 
+  test("un bilan se dit « Tests », sans couleur d'effort", async () => {
+    const state = planState();
+    const bilan = {
+      ...state.studio.seances[0]!,
+      slug: "bilan-essai",
+      title: "Bilan",
+      phases: [{ title: "Corps", steps: [{ id: "te0001", repere: "test-essai", label: "Test" }] }],
+    };
+    useStudioStore().apply({
+      ...state,
+      studio: { ...state.studio, seances: [...state.studio.seances, bilan as never] },
+    });
+    const w = await open();
+    expect(texts(w, "section:last-of-type [data-testid=seance-about]")[0]).toMatch(/^Tests · /);
+  });
+
   test("sans séance, la page le dit", async () => {
     const state = planState();
     useStudioStore().apply({

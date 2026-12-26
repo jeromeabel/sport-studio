@@ -295,6 +295,11 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   jamais seul ; « C'est voulu » = `voulu` dans la note. `objectifs` du plan (`cibles`) et `voulu` jamais
   dans le bundle. Rien ne bouge d'un état à l'autre : `pnpm captures --sauts --demo --studio`. L'ancien
   éditeur de programme reste derrière « Tous les réglages › ».
+- **Lot 25b, l'emporte sur les lots 22 à 25a pour ces pages** : rubriques Profil · Objectifs · Plan · Calendrier ·
+  Séances · Exercices ; pages entières (`SeancesPage`, `SeancePage`, `ExercisesPage`, `ExercisePage`, `CalendarPage`),
+  lecture d'abord, un volet au toucher, enregistrement seul ; anciens éditeurs sous `/reglages`. La dose d'une
+  séance du plan se change dans Plan. Calendrier = dates réelles, fait et décalé, jamais la construction du plan ;
+  ses gestes vont dans `data/journal/` (`app/node/studio-journal.ts`), pas sur le téléphone.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,
