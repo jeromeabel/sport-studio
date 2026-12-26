@@ -290,6 +290,11 @@ const ActivityItem = z
     activity: z.enum(ACTIVITIES),
     label: z.string(),
     main: z.boolean().optional(),
+    /** Durée visée, en minutes : du moins au plus. */
+    minutes: z
+      .tuple([z.number().int().min(1).max(600), z.number().int().min(1).max(600)])
+      .refine(([min, max]) => min <= max, { message: "durée visée : du moins au plus" })
+      .optional(),
   })
   .strict();
 export const DayItem = z.union([SeanceItem, ActivityItem]);
@@ -309,11 +314,18 @@ export type DayPlan = z.infer<typeof DayPlan>;
 export const Change = z.object({ seance: z.string(), step: z.string(), dose: Dose }).strict();
 export type Change = z.infer<typeof Change>;
 
+/** Tours de la phase à tours qui contient l'étape visée, dès ce bloc. */
+export const RoundChange = z
+  .object({ seance: z.string(), step: z.string(), count: z.number().int().min(1).max(20) })
+  .strict();
+export type RoundChange = z.infer<typeof RoundChange>;
+
 export const Block = z
   .object({
     weeks: z.number().int().min(1),
     days: z.partialRecord(Day, DayPlan),
     changes: z.array(Change).default([]),
+    rounds: z.array(RoundChange).optional(),
   })
   .strict();
 export type Block = z.infer<typeof Block>;
@@ -346,6 +358,10 @@ export const ProgrammeFrontmatter = z
     tests: z.array(ProgrammeTest).min(1).optional(),
     /** Tests clés (2 à 4 repères), montrés par Progrès. */
     cles: z.array(z.string().trim().min(1)).min(2).max(4).optional(),
+    /** Objectifs du profil servis par ce plan (ids) et ce qu'ils visent. Jamais dans le bundle. */
+    objectifs: z.array(z.object({ id: z.string(), cibles: z.array(z.string()) })).optional(),
+    /** Alertes que l'utilisateur a dites voulues (clés). Jamais dans le bundle. */
+    voulu: z.array(z.string()).optional(),
   })
   .superRefine((p, ctx) => {
     const seenKeys = new Set<string>();
@@ -405,13 +421,6 @@ export const ProgrammeFrontmatter = z
       }
       perDay.add(key);
     });
-    if (p.blocks[0] && p.blocks[0].changes.length > 0) {
-      ctx.addIssue({
-        code: "custom",
-        message: "le premier bloc ne peut pas avoir de changes",
-        path: ["blocks", 0, "changes"],
-      });
-    }
   });
 export type ProgrammeFrontmatter = z.infer<typeof ProgrammeFrontmatter>;
 export type Programme = ProgrammeFrontmatter & { slug: string; notes: string };

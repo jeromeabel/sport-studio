@@ -115,6 +115,7 @@ const BundleProgramme = z.object({
         days: z.partialRecord(Day, DayPlan),
         doses: z.record(z.string(), z.record(z.string(), Dose)),
         changed: z.array(z.object({ seance: z.string(), step: z.string() })),
+        rounds: z.record(z.string(), z.record(z.string(), z.number().int().min(1))).optional(),
       }),
     )
     .min(1, "programme sans semaine"),

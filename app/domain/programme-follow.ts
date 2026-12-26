@@ -25,7 +25,7 @@ export function staleSteps(before: Phases, after: Phases): string[] {
   });
 }
 
-/** Programme sans les doses de ces étapes ; `null` = il n'en fixait aucune. */
+/** Programme sans les doses ni les tours de ces étapes ; `null` = il n'en fixait aucune. */
 export function dropDoses<P extends Pick<ProgrammeFrontmatter, "blocks">>(
   p: P,
   seance: string,
@@ -33,10 +33,17 @@ export function dropDoses<P extends Pick<ProgrammeFrontmatter, "blocks">>(
 ): P | null {
   const hit = (c: { seance: string; step: string }) =>
     c.seance === seance && steps.includes(c.step);
-  if (!p.blocks.some((b) => b.changes.some(hit))) return null;
+  if (!p.blocks.some((b) => b.changes.some(hit) || b.rounds?.some(hit))) return null;
   return {
     ...p,
-    blocks: p.blocks.map((b) => ({ ...b, changes: b.changes.filter((c) => !hit(c)) })),
+    blocks: p.blocks.map(({ rounds, ...b }) => {
+      const kept = rounds?.filter((r) => !hit(r)) ?? [];
+      return {
+        ...b,
+        changes: b.changes.filter((c) => !hit(c)),
+        ...(kept.length > 0 && { rounds: kept }),
+      };
+    }),
   };
 }
 
@@ -47,13 +54,11 @@ export function programmeDoses(
 ): Record<string, { week: number; dose: Dose }> {
   const out: Record<string, { week: number; dose: Dose }> = {};
   let week = 1;
-  p.blocks.forEach((b, i) => {
-    if (i > 0) {
-      for (const c of b.changes) {
-        if (c.seance === seance) out[c.step] ??= { week, dose: c.dose };
-      }
+  for (const b of p.blocks) {
+    for (const c of b.changes) {
+      if (c.seance === seance) out[c.step] ??= { week, dose: c.dose };
     }
     week += b.weeks;
-  });
+  }
   return out;
 }

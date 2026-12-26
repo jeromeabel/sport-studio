@@ -104,6 +104,29 @@ describe("programme suivi", () => {
     expect(next.blocks[2]!.changes).toHaveLength(1);
     expect(dropDoses(programme, "autre", ["aaa"])).toBeNull();
   });
+  it("retire aussi les tours fixés sur ces étapes", () => {
+    const rounds = [
+      { seance: "r", step: "aaa", count: 4 },
+      { seance: "r", step: "bbb", count: 5 },
+    ];
+    const p = {
+      ...programme,
+      blocks: [
+        { weeks: 1, days: {}, changes: [], rounds },
+        { weeks: 1, days: {}, changes: [], rounds: rounds.slice(0, 1) },
+      ],
+    };
+    expect(dropDoses(p, "r", ["aaa"])!.blocks).toEqual([
+      { weeks: 1, days: {}, changes: [], rounds: rounds.slice(1) },
+      { weeks: 1, days: {}, changes: [] },
+    ]);
+  });
+  it("une dose fixée dès la première semaine compte", () => {
+    const change = { seance: "r", step: "aaa", dose: { sets: 4 } };
+    expect(programmeDoses({ blocks: [{ weeks: 1, days: {}, changes: [change] }] }, "r")).toEqual({
+      aaa: { week: 1, dose: { sets: 4 } },
+    });
+  });
   it("dit dès quelle semaine le programme change une dose", () => {
     expect(programmeDoses(programme, "r")).toEqual({
       aaa: { week: 3, dose: { sets: 3, reps: 8 } },

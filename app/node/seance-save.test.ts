@@ -104,6 +104,19 @@ describe("save-seance", () => {
     expect(await read("data/programmes/automne.md")).toBe(PROG("Automne", "2026-11-30"));
   });
 
+  it("retire les tours fixés sur une étape disparue", async () => {
+    const at = "data/programmes/automne.md";
+    const tours = "    rounds: [{ seance: renfo-base, step: gainage-1, count: 4 }]\n---\nNotes";
+    await write(at, PROG("Automne", "2026-11-30").replace("---\nNotes", tours));
+    expect(await read(at)).toContain("count: 4");
+    const r = await post("save-seance/renfo-base", {
+      ...(await payload(without("gainage-1"))),
+      bases: (await state()).versions,
+    });
+    expect(r.status).toBe(200);
+    expect(await read(at)).not.toMatch(/rounds|count: 4/);
+  });
+
   it("retire les doses devenues fausses de tous les programmes, le reste intact", async () => {
     const r = await post("save-seance/renfo-base", {
       ...(await payload(without("gainage-1"))),

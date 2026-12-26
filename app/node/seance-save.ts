@@ -27,13 +27,16 @@ function dropChanges(doc: Document, seance: string, steps: readonly string[]) {
   const blocks = doc.get("blocks");
   if (!isSeq(blocks)) return;
   for (const block of blocks.items) {
-    const changes = isMap(block) ? block.get("changes") : undefined;
-    if (!isSeq(changes)) continue;
-    changes.items = changes.items.filter(
-      (c) =>
-        !isMap(c) || c.get("seance") !== seance || !steps.includes(String(c.get("step") ?? "")),
-    );
-    if (changes.items.length === 0 && isMap(block)) block.delete("changes");
+    if (!isMap(block)) continue;
+    for (const key of ["changes", "rounds"]) {
+      const list = block.get(key);
+      if (!isSeq(list)) continue;
+      list.items = list.items.filter(
+        (c) =>
+          !isMap(c) || c.get("seance") !== seance || !steps.includes(String(c.get("step") ?? "")),
+      );
+      if (list.items.length === 0) block.delete(key);
+    }
   }
 }
 
@@ -87,7 +90,9 @@ export async function saveSeance(root: string, slug: string, input: Json) {
       before: old,
     });
     const hit = new Set(
-      p.blocks.flatMap((b) => b.changes.filter((c) => c.seance === slug).map((c) => c.step)),
+      p.blocks.flatMap((b) =>
+        [...b.changes, ...(b.rounds ?? [])].filter((c) => c.seance === slug).map((c) => c.step),
+      ),
     );
     for (const st of before!.phases.flatMap((ph) => ph.steps)) {
       if (stale.includes(st.id) && hit.has(st.id)) {

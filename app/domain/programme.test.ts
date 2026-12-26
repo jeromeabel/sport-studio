@@ -75,6 +75,61 @@ describe("resolveSchedule", () => {
     expect(input).toEqual(before);
   });
 
+  it("le premier bloc peut changer une dose, la suite en hérite", () => {
+    const changes = [{ seance: "renfo", step: "abc123", dose: { sets: 3, hold: 20 } }];
+    const { weeks, errors } = resolveSchedule(
+      prog({
+        blocks: [
+          { weeks: 1, days: day, changes },
+          { weeks: 1, days: day, changes: [] },
+        ],
+      }),
+      [seance()],
+    );
+    expect(errors).toEqual([]);
+    expect(weeks.map((w) => w.doses.renfo?.abc123)).toEqual([changes[0]!.dose, changes[0]!.dose]);
+    expect(weeks.map((w) => w.changed)).toEqual([[{ seance: "renfo", step: "abc123" }], []]);
+  });
+
+  it("les tours changés se cumulent, absents tant que rien ne change", () => {
+    const rounds = [{ seance: "renfo", step: "abc123", count: 4 }];
+    const { weeks, errors } = resolveSchedule(
+      prog({
+        blocks: [
+          { weeks: 1, days: day, changes: [] },
+          { weeks: 1, days: day, changes: [], rounds },
+          { weeks: 1, days: {}, changes: [] },
+        ],
+      }),
+      [seance()],
+    );
+    expect(errors).toEqual([]);
+    expect(weeks[0]).not.toHaveProperty("rounds");
+    expect(weeks.slice(1).map((w) => w.rounds)).toEqual([
+      { renfo: { abc123: 4 } },
+      { renfo: { abc123: 4 } },
+    ]);
+  });
+
+  it("tours d'une étape inconnue : erreur qui la nomme", () => {
+    const { weeks, errors } = resolveSchedule(
+      prog({
+        blocks: [
+          { weeks: 1, days: day, changes: [] },
+          {
+            weeks: 1,
+            days: day,
+            changes: [],
+            rounds: [{ seance: "renfo", step: "zzz", count: 4 }],
+          },
+        ],
+      }),
+      [seance()],
+    );
+    expect(errors).toEqual(["data/programmes/p.md : bloc 2 : étape renfo/zzz introuvable"]);
+    expect(weeks[1]).not.toHaveProperty("rounds");
+  });
+
   it("un changement peut donner une dose à une étape sans dose de base", () => {
     const { weeks, errors } = resolveSchedule(
       prog({

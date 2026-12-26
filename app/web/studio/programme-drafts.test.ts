@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { draftForm, placeItem, useProgrammeDrafts } from "./programme-drafts";
+import { draftForm, placeItem, programmeDraft, useProgrammeDrafts } from "./programme-drafts";
 import { programmeGroups, programmeIssues } from "./programme-view";
 import { useSeanceDrafts } from "./seance-drafts";
 import { useStudioStore } from "./store";
@@ -45,6 +45,12 @@ beforeEach(() => {
   vi.resetAllMocks();
   setActivePinia(createPinia());
   useStudioStore().apply(state());
+});
+
+test("un brouillon garde les objectifs du plan et les choix voulus", () => {
+  const extra = { objectifs: [{ id: "o1", cibles: ["force"] }], voulu: ["regle:x"] };
+  const draft = programmeDraft({ ...programme("p", "P", "2026-11-30"), ...extra } as never, "");
+  expect(draftForm(draft)).toMatchObject(extra);
 });
 
 describe("placeItem", () => {

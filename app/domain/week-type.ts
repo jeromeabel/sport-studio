@@ -1,5 +1,5 @@
 import { DAYS, type Block, type Change, type Day, type DayPlan, type Dose } from "./schema.ts";
-import type { ProgrammeFrontmatter, ProgrammeTest } from "./schema.ts";
+import type { ProgrammeFrontmatter, ProgrammeTest, RoundChange } from "./schema.ts";
 
 /**
  * Un programme vu comme « une semaine type × une durée, plus quelques exceptions ». Les notes
@@ -8,12 +8,15 @@ import type { ProgrammeFrontmatter, ProgrammeTest } from "./schema.ts";
 export type Exception = { week: number; day: Day; plan: DayPlan };
 /** Dose fixée par le programme dès la semaine `week` (2 ou plus), jusqu'au changement suivant. */
 export type DoseChange = Change & { week: number };
+/** Tours fixés dès la semaine `week`, jusqu'au changement suivant. */
+export type RoundsFrom = RoundChange & { week: number };
 export type WeekType = {
   weeks: number;
   type: Block["days"];
   /** Triées par semaine puis par jour ; jamais égales à la semaine type. */
   exceptions: Exception[];
   changes: DoseChange[];
+  rounds: RoundsFrom[];
   tests: ProgrammeTest[];
 };
 
@@ -22,7 +25,7 @@ const planKey = (p: DayPlan | undefined): string =>
   JSON.stringify([
     p?.note ?? "",
     (p?.items ?? []).map((i) =>
-      "seance" in i ? [i.seance, !!i.main] : [i.activity, i.label, !!i.main],
+      "seance" in i ? [i.seance, !!i.main] : [i.activity, i.label, !!i.main, i.minutes ?? null],
     ),
   ]);
 export const samePlan = (a: DayPlan | undefined, b: DayPlan | undefined): boolean =>
@@ -51,16 +54,20 @@ export function toWeekType(p: ProgrammeFrontmatter): WeekType {
     });
   }
   let start = 1;
-  const changes = p.blocks.flatMap((b) => {
+  const changes: DoseChange[] = [];
+  const rounds: RoundsFrom[] = [];
+  for (const b of p.blocks) {
     const week = start;
+    changes.push(...b.changes.map((c) => ({ ...c, week })));
+    rounds.push(...(b.rounds ?? []).map((r) => ({ ...r, week })));
     start += b.weeks;
-    return b.changes.map((c) => ({ ...c, week }));
-  });
+  }
   return {
     weeks: weeks.length,
     type,
     exceptions: exceptions.sort(byDate),
     changes,
+    rounds,
     tests: p.tests ?? [],
   };
 }
@@ -77,7 +84,7 @@ export function daysOfWeek(w: WeekType, week: number): Block["days"] {
 const sameDays = (a: Block["days"], b: Block["days"]): boolean =>
   DAYS.every((d) => samePlan(a[d], b[d]));
 
-/** Un bloc par suite de semaines pareilles ; un changement de dose en ouvre toujours un. */
+/** Un bloc par suite de semaines pareilles ; un changement de dose ou de tours en ouvre un. */
 export function fromWeekType(w: WeekType): {
   weeks: number;
   blocks: Block[];
@@ -89,9 +96,12 @@ export function fromWeekType(w: WeekType): {
     const changes = w.changes
       .filter((c) => c.week === week)
       .map(({ seance, step, dose }) => ({ seance, step, dose }));
+    const rounds = w.rounds
+      .filter((r) => r.week === week)
+      .map(({ seance, step, count }) => ({ seance, step, count }));
     const last = blocks.at(-1);
-    if (last && changes.length === 0 && sameDays(last.days, days)) last.weeks += 1;
-    else blocks.push({ weeks: 1, days, changes });
+    if (last && changes.length + rounds.length === 0 && sameDays(last.days, days)) last.weeks += 1;
+    else blocks.push({ weeks: 1, days, changes, ...(rounds.length > 0 && { rounds }) });
   }
   return { weeks: w.weeks, blocks, ...(w.tests.length > 0 && { tests: w.tests }) };
 }
@@ -144,9 +154,10 @@ export const clearException = (w: WeekType, week: number, day?: Day): WeekType =
 export const beyond = (
   w: WeekType,
   weeks: number,
-): Pick<WeekType, "exceptions" | "changes" | "tests"> => ({
+): Pick<WeekType, "exceptions" | "changes" | "rounds" | "tests"> => ({
   exceptions: w.exceptions.filter((e) => e.week > weeks),
   changes: w.changes.filter((c) => c.week > weeks),
+  rounds: w.rounds.filter((r) => r.week > weeks),
   tests: w.tests.filter((t) => t.week > weeks),
 });
 
@@ -155,6 +166,7 @@ export const setWeeks = (w: WeekType, weeks: number): WeekType => ({
   weeks,
   exceptions: w.exceptions.filter((e) => e.week <= weeks),
   changes: w.changes.filter((c) => c.week <= weeks),
+  rounds: w.rounds.filter((r) => r.week <= weeks),
   tests: w.tests.filter((t) => t.week <= weeks),
 });
 

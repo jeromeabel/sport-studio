@@ -6,6 +6,8 @@ export type ResolvedWeek = {
   days: Partial<Record<Day, DayPlan>>;
   doses: Record<string, Record<string, Dose>>;
   changed: { seance: string; step: string }[];
+  /** Tours fixés par le plan (séance → étape → tours) ; absent si aucun n'est changé. */
+  rounds?: Record<string, Record<string, number>>;
 };
 
 type Doses = Record<string, Record<string, Dose>>;
@@ -27,7 +29,7 @@ const stepIds = (seances: Seance[]): Map<string, Set<string>> =>
     seances.map((s) => [s.slug, new Set(s.phases.flatMap((ph) => ph.steps.map((st) => st.id)))]),
   );
 
-/** Base = doses des séances ; bloc k = base + changes des blocs 2..k, dans l'ordre. */
+/** Base = doses des séances ; bloc k = base + changes et tours des blocs 1..k, dans l'ordre. */
 export function resolveSchedule(
   p: Programme,
   seances: Seance[],
@@ -36,20 +38,25 @@ export function resolveSchedule(
   const errors: string[] = [];
   const weeks: ResolvedWeek[] = [];
   let doses = baseDoses(seances);
+  let rounds: Record<string, Record<string, number>> = {};
   let week = 0;
 
   p.blocks.forEach((block, i) => {
     const k = i + 1;
-    const valid =
-      k === 1
-        ? []
-        : block.changes.filter((c) => {
-            if (ids.get(c.seance)?.has(c.step)) return true;
-            errors.push(
-              `data/programmes/${p.slug}.md : bloc ${k} : étape ${c.seance}/${c.step} introuvable`,
-            );
-            return false;
-          });
+    const known = (c: { seance: string; step: string }): boolean => {
+      if (ids.get(c.seance)?.has(c.step)) return true;
+      errors.push(
+        `data/programmes/${p.slug}.md : bloc ${k} : étape ${c.seance}/${c.step} introuvable`,
+      );
+      return false;
+    };
+    const valid = block.changes.filter(known);
+    rounds = (block.rounds ?? [])
+      .filter(known)
+      .reduce(
+        (acc, r) => ({ ...acc, [r.seance]: { ...acc[r.seance], [r.step]: r.count } }),
+        rounds,
+      );
     doses = valid.reduce<Doses>(
       (acc, c) => ({ ...acc, [c.seance]: { ...acc[c.seance], [c.step]: structuredClone(c.dose) } }),
       doses,
@@ -63,6 +70,7 @@ export function resolveSchedule(
         days: structuredClone(block.days),
         doses: structuredClone(doses),
         changed: changed.map((c) => ({ ...c })),
+        ...(Object.keys(rounds).length > 0 && { rounds: structuredClone(rounds) }),
       });
     }
   });

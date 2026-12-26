@@ -45,6 +45,10 @@ export type ProgrammeForm = {
   tests?: ProgrammeTest[];
   /** Tests clés : lus et gardés, jamais édités ici. */
   cles?: string[];
+  /** Objectifs du profil servis par le plan, et ce qu'ils visent. */
+  objectifs?: ProgrammeFrontmatter["objectifs"];
+  /** Alertes dites voulues (clés). */
+  voulu?: string[];
   body: string;
 };
 
@@ -56,7 +60,12 @@ function cleanItem(item: DayItem): DayItem {
   const main = item.main ? { main: true } : {};
   return "seance" in item
     ? { seance: item.seance, ...main }
-    : { activity: item.activity, label: item.label, ...main };
+    : {
+        activity: item.activity,
+        label: item.label,
+        ...main,
+        ...(item.minutes && { minutes: [item.minutes[0], item.minutes[1]] }),
+      };
 }
 
 /** Jour vide (aucun élément, pas de note) retiré ; note vide retirée. */
@@ -74,6 +83,7 @@ const cleanBlock = (b: Block): Block => ({
   weeks: b.weeks,
   days: cleanDays(b.days),
   changes: b.changes.map((c) => ({ seance: c.seance, step: c.step, dose: copyDose(c.dose) })),
+  ...(b.rounds?.length && { rounds: b.rounds.map((r) => ({ ...r })) }),
 });
 
 export function programmeFrontmatter(f: ProgrammeForm): ProgrammeFrontmatter {
@@ -86,6 +96,10 @@ export function programmeFrontmatter(f: ProgrammeForm): ProgrammeFrontmatter {
     blocks: f.blocks.map(cleanBlock),
     ...(f.tests && { tests: f.tests.map((t) => ({ ...t })) }),
     ...(f.cles && { cles: [...f.cles] }),
+    ...(f.objectifs?.length && {
+      objectifs: f.objectifs.map((o) => ({ id: o.id, cibles: [...o.cibles] })),
+    }),
+    ...(f.voulu?.length && { voulu: [...f.voulu] }),
   });
 }
 
@@ -113,6 +127,8 @@ export function programmeForm(p: ProgrammeFrontmatter, body: string): ProgrammeF
     blocks: fm.blocks,
     tests: fm.tests ?? [],
     ...(fm.cles && { cles: fm.cles }),
+    ...(fm.objectifs && { objectifs: fm.objectifs }),
+    ...(fm.voulu && { voulu: fm.voulu }),
     body,
   };
 }
@@ -131,7 +147,11 @@ const sameItem = (a: DayItem, b: DayItem): boolean =>
   (a.main === true) === (b.main === true) &&
   ("seance" in a && "seance" in b
     ? a.seance === b.seance
-    : "activity" in a && "activity" in b && a.activity === b.activity && a.label === b.label);
+    : "activity" in a &&
+      "activity" in b &&
+      a.activity === b.activity &&
+      a.label === b.label &&
+      a.minutes?.join() === b.minutes?.join());
 
 const samePlan = (a: DayPlan | undefined, b: DayPlan | undefined): boolean =>
   (a?.note ?? "") === (b?.note ?? "") && sameList(a?.items ?? [], b?.items ?? [], sameItem);
@@ -143,6 +163,11 @@ const sameBlock = (a: Block, b: Block): boolean =>
     a.changes,
     b.changes,
     (x, y) => x.seance === y.seance && x.step === y.step && deepEqualDose(x.dose, y.dose),
+  ) &&
+  sameList(
+    a.rounds ?? [],
+    b.rounds ?? [],
+    (x, y) => x.seance === y.seance && x.step === y.step && x.count === y.count,
   );
 
 /** Comparaison champ par champ, après nettoyage (doses : ordre des clés indifférent). */
@@ -165,7 +190,13 @@ export function sameProgrammeForm(a: ProgrammeForm, b: ProgrammeForm): boolean {
       y.tests ?? [],
       (t, u) => t.week === u.week && t.day === u.day && t.repere === u.repere,
     ) &&
-    sameList(x.cles ?? [], y.cles ?? [], (c, d) => c === d)
+    sameList(x.cles ?? [], y.cles ?? [], (c, d) => c === d) &&
+    sameList(
+      x.objectifs ?? [],
+      y.objectifs ?? [],
+      (o, q) => o.id === q.id && sameList(o.cibles, q.cibles, (c, d) => c === d),
+    ) &&
+    sameList(x.voulu ?? [], y.voulu ?? [], (c, d) => c === d)
   );
 }
 

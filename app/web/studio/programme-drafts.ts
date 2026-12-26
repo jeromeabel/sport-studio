@@ -32,6 +32,8 @@ import { COMMENTS_MESSAGE } from "./useNoteEditor";
 /** Un programme en cours de modification : une semaine type, sa durée et ce qui en diffère. */
 export type ProgrammeDraft = Pick<ProgrammeForm, "name" | "start" | "goal" | "rules" | "body"> & {
   cles?: string[];
+  objectifs?: ProgrammeForm["objectifs"];
+  voulu?: string[];
   plan: WeekType;
 };
 type Past = { draft: ProgrammeDraft; merge?: string };
@@ -57,6 +59,8 @@ export function programmeDraft(p: ProgrammeFrontmatter, body: string): Programme
     goal: f.goal,
     rules: f.rules,
     ...(f.cles && { cles: f.cles }),
+    ...(f.objectifs && { objectifs: f.objectifs }),
+    ...(f.voulu && { voulu: f.voulu }),
     body,
     plan: toWeekType({ ...p, blocks: f.blocks, tests: f.tests }),
   };
@@ -76,6 +80,8 @@ export function draftForm(d: ProgrammeDraft): ProgrammeForm {
     blocks,
     ...(tests && { tests }),
     ...(d.cles && { cles: d.cles }),
+    ...(d.objectifs && { objectifs: d.objectifs }),
+    ...(d.voulu && { voulu: d.voulu }),
     body: d.body,
   };
 }

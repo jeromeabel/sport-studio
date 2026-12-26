@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { loadStudioFiles } from "../node/load.ts";
 import { resolveSchedule } from "./programme.ts";
+import { checkStudio } from "./studio.ts";
 import {
   DAYS,
   ProgrammeFrontmatter,
@@ -61,14 +63,12 @@ function draw(seed: number): Programme {
         return [[d, { ...(r(5) === 0 && { note: "n" }), ...plan(slug()) }]];
       }),
     ),
-    changes:
-      bi === 0
-        ? []
-        : Array.from({ length: r(3) }, () => ({
-            seance: slug(),
-            step: `s${1 + r(2)}`,
-            dose: { sets: 1 + r(4), reps: 5 },
-          })),
+    changes: Array.from({ length: r(3) }, () => ({
+      seance: slug(),
+      step: `s${1 + r(2)}`,
+      dose: { sets: 1 + r(4), reps: 5 },
+    })),
+    ...(bi % 2 === 0 && { rounds: [{ seance: slug(), step: "s1", count: 1 + r(6) }] }),
   }));
   const weeks = blocks.reduce((n, b) => n + b.weeks, 0);
   return {
@@ -89,9 +89,9 @@ const write = (p: Programme, w: WeekType): Programme => {
   if (w.tests.length === 0) delete next.tests;
   return next;
 };
-/** Ce que le téléphone voit : jours et doses de chaque semaine. */
-const seen = (p: Programme) =>
-  resolveSchedule(p, seances).weeks.map(({ days, doses }) => ({ days, doses }));
+/** Ce que le téléphone voit : jours, doses et tours de chaque semaine. */
+const seen = (p: Programme, from = seances) =>
+  resolveSchedule(p, from).weeks.map(({ days, doses, rounds }) => ({ days, doses, rounds }));
 
 describe("semaine type", () => {
   test("aller-retour : mêmes jours, mêmes doses, mêmes tests, note valide", () => {
@@ -102,6 +102,38 @@ describe("semaine type", () => {
       const { slug: _s, notes: _n, ...fm } = back;
       expect(ProgrammeFrontmatter.safeParse(fm).error).toBeUndefined();
     }
+  });
+
+  test("aller-retour des programmes de démo", async () => {
+    const { studio, errors } = checkStudio(await loadStudioFiles("app/demo/studio"));
+    expect(errors).toEqual([]);
+    expect(studio.programmes.length).toBeGreaterThan(0);
+    for (const p of studio.programmes) {
+      expect(seen(write(p, toWeekType(p)), studio.seances)).toEqual(seen(p, studio.seances));
+    }
+  });
+
+  test("deux durées visées différentes font deux jours différents", () => {
+    const velo = (max: number): DayPlan => ({
+      items: [{ activity: "velo", label: "Vélo", minutes: [30, max] }],
+    });
+    const w = setTypeDay(toWeekType(base), "mar", velo(35));
+    const next = setException(w, 2, "mar", velo(45));
+    expect(next.exceptions).toHaveLength(1);
+    expect(daysOfWeek(next, 2).mar).toEqual(velo(45));
+  });
+
+  test("les tours suivent la durée du programme", () => {
+    const w: WeekType = {
+      ...toWeekType(base),
+      rounds: [{ week: 3, seance: "a", step: "s1", count: 4 }],
+    };
+    expect(fromWeekType(w).blocks.map((b) => [b.weeks, b.rounds?.length ?? 0])).toEqual([
+      [2, 0],
+      [2, 1],
+    ]);
+    expect(beyond(w, 2).rounds).toHaveLength(1);
+    expect(setWeeks(w, 2).rounds).toEqual([]);
   });
 
   test("une exception ne touche que son jour ; la retirer rend le programme d'avant", () => {

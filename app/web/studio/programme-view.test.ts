@@ -37,6 +37,7 @@ const plan: WeekType = {
   type: { lun: main("a") },
   exceptions: [{ week: 2, day: "lun", plan: main("b") }],
   changes: [{ week: 3, seance: "a", step: "s1", dose: { sets: 3, hold: 20 } }],
+  rounds: [],
   tests: [{ week: 5, day: "ven", repere: "r" }],
 };
 

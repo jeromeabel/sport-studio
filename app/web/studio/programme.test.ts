@@ -50,6 +50,58 @@ const form = (over: Partial<ProgrammeForm> = {}): ProgrammeForm => ({
   ...over,
 });
 
+describe("champs du plan", () => {
+  const full = (): ProgrammeForm =>
+    form({
+      objectifs: [{ id: "o1", cibles: ["force", "souffle"] }],
+      voulu: ["regle:x"],
+      blocks: [
+        block({
+          days: { mar: { items: [{ activity: "velo", label: "Vélo", minutes: [35, 40] }] } },
+          rounds: [{ seance: "renfo", step: "planche", count: 4 }],
+        }),
+      ],
+    });
+
+  test("gardés à l'aller-retour", () => {
+    const fm = programmeFrontmatter(full());
+    const back = programmeFrontmatter(programmeForm(fm, ""));
+    expect(back.objectifs).toEqual(full().objectifs);
+    expect(back.voulu).toEqual(["regle:x"]);
+    expect(back.blocks).toEqual(full().blocks);
+    expect(programmePayload(full()).data.blocks[0]!.rounds).toEqual(full().blocks[0]!.rounds);
+  });
+
+  test("absents quand ils sont vides", () => {
+    const fm = programmeFrontmatter(
+      form({ objectifs: [], voulu: [], blocks: [block({ rounds: [] })] }),
+    );
+    expect(fm).not.toHaveProperty("objectifs");
+    expect(fm).not.toHaveProperty("voulu");
+    expect(fm.blocks[0]).not.toHaveProperty("rounds");
+  });
+
+  test("chacun compte dans la comparaison", () => {
+    expect(sameProgrammeForm(full(), full())).toBe(true);
+    const b = full().blocks[0]!;
+    const others: Partial<ProgrammeForm>[] = [
+      { objectifs: [{ id: "o1", cibles: ["force"] }] },
+      { objectifs: [{ id: "o2", cibles: ["force", "souffle"] }] },
+      { voulu: [] },
+      { blocks: [{ ...b, rounds: [{ seance: "renfo", step: "planche", count: 5 }] }] },
+      {
+        blocks: [
+          {
+            ...b,
+            days: { mar: { items: [{ activity: "velo", label: "Vélo", minutes: [35, 45] }] } },
+          },
+        ],
+      },
+    ];
+    for (const o of others) expect(sameProgrammeForm(full(), { ...full(), ...o })).toBe(false);
+  });
+});
+
 describe("programmePayload", () => {
   test("weeks calculé, jours vides et notes vides retirés, main: false retiré", () => {
     const f = form({

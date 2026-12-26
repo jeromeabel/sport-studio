@@ -85,13 +85,11 @@ export function planCarryLevels(
   if (notFinished) return { allowed: false, reason: notFinished };
   const final = resolveSchedule(p, seances).weeks.at(-1)?.doses ?? {};
   const targets = new Map<string, { seance: string; step: string }>();
-  p.blocks
-    .slice(1)
-    .forEach((b) =>
-      b.changes.forEach((c) =>
-        targets.set(`${c.seance}/${c.step}`, { seance: c.seance, step: c.step }),
-      ),
-    );
+  p.blocks.forEach((b) =>
+    b.changes.forEach((c) =>
+      targets.set(`${c.seance}/${c.step}`, { seance: c.seance, step: c.step }),
+    ),
+  );
   const updates = [...targets.values()].flatMap(({ seance, step }): CarryUpdate[] => {
     const after = final[seance]?.[step];
     if (!after) return [];

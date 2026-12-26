@@ -135,6 +135,7 @@ function create(): void {
     type: newWeek(store.state.studio, days.value, before.value),
     exceptions: [],
     changes: [],
+    rounds: [],
     tests: [],
   };
   const p: ProgrammeFrontmatter = {

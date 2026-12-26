@@ -188,12 +188,44 @@ describe("ProgrammeFrontmatter", () => {
         .success,
     ).toBe(true);
   });
-  it("refuse des changes dans le premier bloc", () => {
+  it("accepte des changes dans le premier bloc", () => {
     const changes = [{ seance: "a", step: "abc123", dose: { reps: 5 } }];
     expect(
       ProgrammeFrontmatter.safeParse(programme({ blocks: [{ weeks: 4, days: {}, changes }] }))
         .success,
-    ).toBe(false);
+    ).toBe(true);
+  });
+  it("durée visée d'une activité : deux entiers dans l'ordre", () => {
+    const ok = (minutes: unknown) =>
+      ProgrammeFrontmatter.safeParse(
+        programme({
+          blocks: [
+            {
+              weeks: 4,
+              days: { lun: { items: [{ activity: "velo", label: "Vélo", minutes }] } },
+            },
+          ],
+        }),
+      ).success;
+    expect(ok([35, 40])).toBe(true);
+    expect(ok([30, 30])).toBe(true);
+    for (const bad of [[40, 35], [0, 5], [10, 601], [10.5, 20], [10]]) expect(ok(bad)).toBe(false);
+  });
+  it("tours d'un bloc : 1 à 20", () => {
+    const ok = (count: number) =>
+      ProgrammeFrontmatter.safeParse(
+        programme({
+          blocks: [{ weeks: 4, days: {}, rounds: [{ seance: "a", step: "x", count }] }],
+        }),
+      ).success;
+    expect([0, 1, 20, 21, 1.5].map(ok)).toEqual([false, true, true, false, false]);
+  });
+  it("objectifs et voulu : facultatifs, gardés", () => {
+    const plain = ProgrammeFrontmatter.parse(programme({}));
+    expect(plain).not.toHaveProperty("objectifs");
+    expect(plain).not.toHaveProperty("voulu");
+    const extra = { objectifs: [{ id: "o1", cibles: ["force"] }], voulu: ["regle:x"] };
+    expect(ProgrammeFrontmatter.parse(programme(extra))).toMatchObject(extra);
   });
   it("accepte des changes dans le second bloc", () => {
     const changes = [{ seance: "a", step: "abc123", dose: { reps: 5 } }];

@@ -84,6 +84,15 @@ describe("planCarryLevels", () => {
     });
   });
 
+  it("reporte aussi une dose fixée dès la première semaine", () => {
+    const after = { sets: 4, hold: 30, rest: 60 };
+    const p = prog({
+      blocks: [{ weeks: 1, days, changes: [{ seance: "renfo", step: "abc123", dose: after }] }],
+    });
+    const plan = planCarryLevels(p, [seance()], [], "2027-01-04");
+    expect(plan.allowed && plan.updates.map((u) => u.after)).toEqual([after]);
+  });
+
   it("omet une étape dont la dose finale égale déjà la base", () => {
     const p = twoBlocks();
     const s = seance();

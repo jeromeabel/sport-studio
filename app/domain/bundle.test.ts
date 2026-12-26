@@ -46,6 +46,37 @@ describe("buildBundle", () => {
     );
   });
 
+  it("minutes et tours du plan y sont ; objectifs et choix voulus jamais", async () => {
+    const base = await load();
+    const p = base.programmes[0]!;
+    const s = base.seances.find((x) => x.slug === "renfo-base")!;
+    const step = s.phases[0]!.steps[0]!.id;
+    const studio: Studio = {
+      ...base,
+      programmes: [
+        {
+          ...p,
+          objectifs: [{ id: "secret-o", cibles: ["force"] }],
+          voulu: ["secret-v"],
+          blocks: [
+            {
+              ...p.blocks[0]!,
+              days: { mar: { items: [{ activity: "velo", label: "Vélo", minutes: [35, 40] }] } },
+              rounds: [{ seance: s.slug, step, count: 4 }],
+            },
+          ],
+        },
+      ],
+    };
+    const r = buildBundle(studio, "2026-11-30", NOW);
+    expect(r.errors).toEqual([]);
+    const text = new TextDecoder().decode(r.files["programme.json"]);
+    expect(text).not.toMatch(/objectifs|voulu|secret/);
+    const read = BundleSchema.shape.programme.parse(JSON.parse(text))!;
+    expect(read.schedule[0]!.rounds).toEqual({ [s.slug]: { [step]: 4 } });
+    expect(read.schedule[0]!.days.mar!.items[0]).toMatchObject({ minutes: [35, 40] });
+  });
+
   it("daily passe de la note au bundle", async () => {
     const base = await load();
     const studio = {
