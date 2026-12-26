@@ -20,7 +20,7 @@ const canon = (d: Dose | undefined): string =>
     ? "undefined"
     : JSON.stringify(Object.fromEntries(Object.entries(d).sort(([a], [b]) => a.localeCompare(b))));
 
-const sameDose = (a: Dose | undefined, b: Dose | undefined) => canon(a) === canon(b);
+export const sameDose = (a: Dose | undefined, b: Dose | undefined) => canon(a) === canon(b);
 
 const baseDose = (seances: Seance[], seance: string, step: string): Dose | undefined =>
   seances

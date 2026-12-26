@@ -20,9 +20,15 @@ import {
   setException,
   setTypeDay,
   setWeeks,
-  toWeekType,
-  type WeekType,
+  addWeek,
   changesOf,
+  removeWeek,
+  setDaySpan,
+  setDoseSpan,
+  setRoundsSpan,
+  toWeekType,
+  type DoseChange,
+  type WeekType,
 } from "./week-type.ts";
 
 const plan = (...s: string[]): DayPlan => ({
@@ -223,5 +229,138 @@ describe("semaine type", () => {
       plan("c"),
       plan("c"),
     ]);
+  });
+});
+
+describe("changer une semaine seule ou les suivantes", () => {
+  const t = { seance: "a", step: "s1" };
+  const d = (sets: number, reps: number) => ({ sets, reps });
+  const base = d(3, 8);
+  const six: WeekType = {
+    weeks: 6,
+    type: { lun: plan("a"), jeu: plan("b") },
+    exceptions: [],
+    changes: [{ ...t, week: 4, dose: d(4, 8) }],
+    rounds: [],
+    tests: [
+      { week: 5, day: "mar", repere: "x" },
+      { week: 6, day: "lun", repere: "t" },
+    ],
+  };
+  const doses = (w: WeekType) => w.changes.map((c) => [c.week, c.dose.sets, c.dose.reps]);
+  /** La dose de `t`, semaine par semaine, telle que le programme la résout. */
+  const each = (w: WeekType) => {
+    let now = base as DoseChange["dose"];
+    return Array.from({ length: w.weeks }, (_, i) => {
+      for (const c of w.changes) if (c.week === i + 1 && c.step === t.step) now = c.dose;
+      return `${now.sets}×${now.reps}`;
+    });
+  };
+
+  test("une dose sur une seule semaine : la suivante reprend la sienne", () => {
+    const one = setDoseSpan(six, t, { from: 2, to: 2 }, d(3, 9), base);
+    expect(doses(one)).toEqual([
+      [2, 3, 9],
+      [3, 3, 8],
+      [4, 4, 8],
+    ]);
+    expect(doses(setDoseSpan(one, t, { from: 2, to: 2 }, d(3, 8), base))).toEqual([[4, 4, 8]]);
+  });
+
+  test("une dose jusqu'au bout remplace les changements suivants", () => {
+    expect(doses(setDoseSpan(six, t, { from: 2, to: 6 }, d(3, 9), base))).toEqual([[2, 3, 9]]);
+  });
+
+  test("la semaine 1 seule se change aussi", () => {
+    expect(doses(setDoseSpan(six, t, { from: 1, to: 1 }, d(3, 9), base))).toEqual([
+      [1, 3, 9],
+      [2, 3, 8],
+      [4, 4, 8],
+    ]);
+  });
+
+  test("les autres étapes ne bougent pas ; sans dose de départ, rien n'est inventé", () => {
+    const other = { ...t, step: "s2", week: 3, dose: d(2, 5) };
+    const w = { ...six, changes: [other, ...six.changes] };
+    const next = setDoseSpan(w, t, { from: 2, to: 2 }, d(3, 9), undefined);
+    expect(next.changes).toContainEqual(other);
+    expect(doses({ ...next, changes: next.changes.filter((c) => c.step === "s1") })).toEqual([
+      [2, 3, 9],
+      [4, 4, 8],
+    ]);
+  });
+
+  test("les tours suivent la même règle", () => {
+    const w = setRoundsSpan(six, t, { from: 2, to: 3 }, 5, 4);
+    expect(w.rounds).toEqual([
+      { ...t, week: 2, count: 5 },
+      { ...t, week: 4, count: 4 },
+    ]);
+    expect(setRoundsSpan(w, t, { from: 2, to: 3 }, 4, 4).rounds).toEqual([]);
+  });
+
+  test("un jour change de la semaine 3 à la fin", () => {
+    const w = setDaySpan(six, "lun", { from: 3, to: 6 }, plan("c"));
+    expect([1, 2, 3, 4, 5, 6].map((n) => daysOfWeek(w, n).lun)).toEqual([
+      ...Array<DayPlan>(2).fill(plan("a")),
+      ...Array<DayPlan>(4).fill(plan("c")),
+    ]);
+    expect([1, 6].map((n) => daysOfWeek(w, n).jeu)).toEqual([plan("b"), plan("b")]);
+    const all = setDaySpan(w, "lun", { from: 1, to: 6 }, plan("b"));
+    expect(all).toMatchObject({ type: { lun: plan("b") }, exceptions: [] });
+    expect(daysOfWeek(setDaySpan(all, "lun", { from: 1, to: 6 }, { items: [] }), 2)).toEqual({
+      jeu: plan("b"),
+    });
+  });
+
+  test("une semaine de plus : l'avant-dernière en double, la dernière garde ses tests", () => {
+    const w = setException(
+      setDoseSpan(setException(six, 6, "lun", plan("b")), t, { from: 5, to: 5 }, d(5, 8), base),
+      5,
+      "lun",
+      plan("c"),
+    );
+    const next = addWeek(w);
+    expect(next.weeks).toBe(7);
+    expect([5, 6, 7].map((n) => daysOfWeek(next, n).lun)).toEqual([
+      plan("c"),
+      plan("c"),
+      plan("b"),
+    ]);
+    expect(each(next)).toEqual(["3×8", "3×8", "3×8", "4×8", "5×8", "5×8", "4×8"]);
+    expect(next.tests.map((x) => [x.week, x.repere])).toEqual([
+      [5, "x"],
+      [7, "t"],
+    ]);
+  });
+
+  test("une semaine de moins : l'avant-dernière part avec ses tests, la dernière garde sa dose", () => {
+    const w = setRoundsSpan(
+      setException(setDoseSpan(six, t, { from: 5, to: 6 }, d(5, 8), base), 6, "lun", plan("c")),
+      t,
+      { from: 5, to: 6 },
+      5,
+      4,
+    );
+    const { plan: next, lostTests } = removeWeek(w);
+    expect(next.weeks).toBe(5);
+    expect(lostTests).toEqual([{ week: 5, day: "mar", repere: "x" }]);
+    expect(next.tests).toEqual([{ week: 5, day: "lun", repere: "t" }]);
+    expect(each(next)).toEqual(["3×8", "3×8", "3×8", "4×8", "5×8"]);
+    expect(next.rounds).toEqual([{ ...t, week: 5, count: 5 }]);
+    expect(daysOfWeek(next, 5).lun).toEqual(plan("c"));
+    const last = setDoseSpan(w, t, { from: 6, to: 6 }, d(2, 8), base);
+    expect(doses(removeWeek(last).plan)).toEqual([
+      [4, 4, 8],
+      [5, 2, 8],
+    ]);
+  });
+
+  test("entre 3 et 8 semaines, pas au-delà", () => {
+    const eight = { ...six, weeks: 8 };
+    const three = { ...six, weeks: 3, changes: [], tests: [] };
+    expect(addWeek(eight)).toBe(eight);
+    expect(removeWeek(three)).toEqual({ plan: three, lostTests: [] });
+    expect(removeWeek(three).plan).toBe(three);
   });
 });
