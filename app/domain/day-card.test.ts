@@ -587,3 +587,22 @@ describe("dayCard : activité principale remplacée", () => {
     expect(c).toMatchObject({ state: "done", replaces: { slug: "karate", title: "Karaté" } });
   });
 });
+
+test("activité principale : ses minutes prévues sur la carte, rien de plus sans minutes", () => {
+  const timed: Bundle = {
+    ...bundle,
+    programme: {
+      ...bundle.programme!,
+      schedule: bundle.programme!.schedule.map((w) => ({
+        ...w,
+        days: {
+          mar: { items: [{ activity: "marche", label: "Marche", main: true, minutes: [35, 40] }] },
+        },
+      })),
+    },
+  };
+  const planned = card([], { bundle: timed }, MAR);
+  expect(cardSummary(planned, "today", true)).toMatch(/^35–40 min/);
+  expect(cardSummary(planned)).toMatch(/^35–40 min/);
+  expect(cardSummary(card([], {}, MAR), "today", true)).not.toContain("min");
+});

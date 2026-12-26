@@ -1,5 +1,6 @@
 import type { Bundle } from "./bundle.ts";
-import type { Dose, Range } from "./schema.ts";
+import { phaseRounds } from "./programme.ts";
+import type { Dose, Range, Rounds, Step } from "./schema.ts";
 
 /** Ajustement fait sur le téléphone : valable tant que la dose résolue de l'étape est `basedOn`. */
 /** `date` présent = « Cette fois » : valable ce jour-là seulement. */
@@ -46,6 +47,22 @@ export function plannedDose(
   }
   return findStep(bundle, seance, step)?.dose;
 }
+
+/** Tours prévus d'une phase : ceux de la semaine s'ils sont fixés, sinon ceux de la séance. */
+export function plannedRounds(
+  bundle: Bundle,
+  seance: string,
+  phase: { rounds?: Rounds | undefined; steps: Pick<Step, "id">[] },
+  week: number | null,
+): Rounds | undefined {
+  const planned =
+    week === null ? undefined : bundle.programme?.schedule[week - 1]?.rounds?.[seance];
+  return phaseRounds(phase, planned);
+}
+
+/** « 35–40 min », « 30 min » si les deux bornes sont égales. */
+export const minutesText = ([min, max]: [number, number]): string =>
+  `${min === max ? min : `${min}–${max}`} min`;
 
 const sameRange = (a: Range | undefined, b: Range | undefined): boolean =>
   Array.isArray(a) && Array.isArray(b) ? a[0] === b[0] && a[1] === b[1] : a === b;

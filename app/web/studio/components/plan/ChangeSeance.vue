@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 import { estimateMinutes } from "../../../../domain/minutes";
 import { planChoices, replaceItem } from "../../../../domain/plan-choices";
-import { minutesText, SORTE_LABEL, type PlanContext } from "../../../../domain/plan-grid";
+import { minutesText } from "../../../../domain/dose-view";
+import { SORTE_LABEL, type PlanContext } from "../../../../domain/plan-grid";
 import type { Day, DayItem } from "../../../../domain/schema";
 import { daysOfWeek } from "../../../../domain/week-type";
 import { activityCover, seanceCover } from "../../../lib/covers";

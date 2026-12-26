@@ -1,5 +1,5 @@
 import type { Bundle } from "./bundle.ts";
-import type { Adjustment } from "./dose-view.ts";
+import { minutesText, type Adjustment } from "./dose-view.ts";
 import { DAY_NAMES } from "./home.ts";
 import type { ActivityEntry, ImprevuEntry, JournalEntry, SeanceEntry } from "./journal.ts";
 import { ACTIVITY_EQUIPMENT, formatKit } from "./kit.ts";
@@ -28,7 +28,13 @@ export type CardSubject =
       tests?: number;
       kit: string;
     }
-  | { kind: "activity"; activity?: Activity; label: string };
+  | {
+      kind: "activity";
+      activity?: Activity;
+      label: string;
+      /** Minutes prévues cette semaine-là, s'il y en a. */
+      planned?: [number, number];
+    };
 
 /** Élément prévu remplacé (séance ou activité) : `slug` (slug de séance ou identifiant d'activité) pour le journal et les routes, `title` pour l'affichage. */
 export type Replaced = { slug: string; title: string };
@@ -169,6 +175,7 @@ export function dayCard(a: {
       kind: "activity",
       activity: main.activity,
       label: main.label,
+      ...(main.minutes && { planned: main.minutes }),
     };
     // Même règle que `isItemDone` : `sameActivity` (identifiant, ou libellé sans identifiant).
     const e = entries.findLast(
@@ -382,6 +389,7 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       return join([
         !short && mode === "past" && "Pas notée",
         !short && duration(card),
+        s.kind === "activity" && s.planned && minutesText(s.planned),
         s.kind === "seance" &&
           (s.tests
             ? plural(s.tests, "test")

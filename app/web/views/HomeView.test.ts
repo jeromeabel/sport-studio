@@ -635,6 +635,23 @@ describe("HomeView", () => {
     expect(full(w).map((b) => b.attributes("data-testid"))).toEqual(["card-open"]);
   });
 
+  test("activité secondaire : ses minutes de la semaine dans la rangée", async () => {
+    const row = async (minutes?: [number, number]) => {
+      const days: Days = {
+        lun: {
+          items: [
+            { seance: "renfo", main: true },
+            { activity: "marche", label: "Marche", ...(minutes && { minutes }) },
+          ],
+        },
+      };
+      const { w } = await mountHome({ today: "2026-11-23", bundle: bundleWith(days) });
+      return w.get("[data-testid=secondary]").text();
+    };
+    expect(await row([35, 40])).toContain("35–40 min");
+    expect(await row()).not.toContain("min");
+  });
+
   const miniDone = (w: VueWrapper) =>
     w
       .get("[data-testid=secondary]")

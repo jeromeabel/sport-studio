@@ -382,3 +382,29 @@ describe("pickColumns", () => {
     expect(pickColumns([plain(3, 3, 3)], 2 + noteLines)).toBe(4);
   });
 });
+
+test("fiche imprimée : tours de la semaine, sinon ceux de la séance", () => {
+  const four: Bundle = {
+    ...bundle,
+    seances: bundle.seances.map((s) =>
+      s.slug === "renfo"
+        ? {
+            ...s,
+            phases: s.phases.map((p) => ({ ...p, rounds: { count: 3, between: 0, rest: 60 } })),
+          }
+        : s,
+    ),
+    programme: {
+      ...bundle.programme!,
+      schedule: bundle.programme!.schedule.map((w) =>
+        w.week === 3 ? { ...w, rounds: { renfo: { pompes: 4 } } } : w,
+      ),
+    },
+  };
+  const subtitle = (week: number) =>
+    seanceSheets(four, week, [])
+      .find((s) => s.slug === "renfo")!
+      .phases.find((p) => p.steps.some((s) => s.id === "pompes"))!.subtitle;
+  expect(subtitle(1)).toContain("3 tours");
+  expect(subtitle(3)).toContain("4 tours");
+});

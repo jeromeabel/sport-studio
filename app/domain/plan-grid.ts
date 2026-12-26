@@ -1,4 +1,5 @@
 import { familleOf, type Famille } from "./famille.ts";
+import { minutesText } from "./dose-view.ts";
 import { phaseRounds, resolveSchedule, type ResolvedWeek } from "./programme.ts";
 import { phaseRole } from "./rules.ts";
 import {
@@ -156,10 +157,6 @@ export function doseText(dose: Dose | undefined): string | null {
   }
   return dose.reps !== undefined ? `${amount} rép.` : amount;
 }
-
-/** « 35–40 min », « 30 min » si les deux bornes sont égales. */
-export const minutesText = ([min, max]: [number, number]): string =>
-  `${min === max ? min : `${min}–${max}`} min`;
 
 type Shown = CellPart & { key: string; volume: number };
 

@@ -1,5 +1,11 @@
 import type { Bundle } from "./bundle.ts";
-import { effectiveDose, pickAdjustment, plannedDose, type Adjustment } from "./dose-view.ts";
+import {
+  effectiveDose,
+  pickAdjustment,
+  plannedDose,
+  plannedRounds,
+  type Adjustment,
+} from "./dose-view.ts";
 import {
   low,
   type Pain,
@@ -130,8 +136,9 @@ export function buildPlan(a: {
 }): PlanStep[] {
   const seance = a.bundle.seances.find((s) => s.slug === a.seance);
   if (!seance) return [];
-  return seance.phases.flatMap((phase, group) =>
-    phase.steps
+  return seance.phases.flatMap((phase, group) => {
+    const rounds = plannedRounds(a.bundle, a.seance, phase, a.week);
+    return phase.steps
       .filter((step) => isStepPlayable(step, a.day))
       .map((step): PlanStep => {
         const adj = pickAdjustment(a.adjustments, a.seance, step.id, a.today);
@@ -154,10 +161,10 @@ export function buildPlan(a: {
           adjusted,
           caution: step.status === "caution",
           segments: segmentsOf(step, dose),
-          ...(phase.rounds && { rounds: { ...phase.rounds, group } }),
+          ...(rounds && { rounds: { ...rounds, group } }),
         };
-      }),
-  );
+      });
+  });
 }
 
 /**

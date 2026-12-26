@@ -1,7 +1,8 @@
 import { MOVEMENT_LABELS } from "./body.ts";
 import { DAY_NAMES } from "./home.ts";
 import { unitOf } from "./dose-edit.ts";
-import { doseText, minutesText, sorteOf, type PlanContext } from "./plan-grid.ts";
+import { minutesText } from "./dose-view.ts";
+import { doseText, sorteOf, type PlanContext } from "./plan-grid.ts";
 import { phaseRounds, resolveSchedule, type ResolvedWeek } from "./programme.ts";
 import { ACTIVITY_LABEL } from "./kit.ts";
 import type { Regle } from "./regles.ts";

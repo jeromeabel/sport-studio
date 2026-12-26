@@ -1,5 +1,11 @@
 import type { Bundle } from "./bundle.ts";
-import { doseText, effectiveDose, plannedDose, type Adjustment } from "./dose-view.ts";
+import {
+  doseText,
+  effectiveDose,
+  plannedDose,
+  plannedRounds,
+  type Adjustment,
+} from "./dose-view.ts";
 import { repereImage } from "./player.ts";
 import { addWeeks } from "./programme.ts";
 import { roundsText } from "./rounds.ts";
@@ -78,7 +84,9 @@ function buildSheet(
     .map((ph): SheetPhase => ({
       title: ph.title,
       ...((ph.subtitle !== undefined || ph.rounds) && {
-        subtitle: [ph.subtitle, roundsText(ph.rounds)].filter(Boolean).join(" · "),
+        subtitle: [ph.subtitle, roundsText(plannedRounds(bundle, s.slug, ph, week))]
+          .filter(Boolean)
+          .join(" · "),
       }),
       steps: ph.steps
         .filter((st) => st.status !== "paused")

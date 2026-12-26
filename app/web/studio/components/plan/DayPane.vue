@@ -6,11 +6,11 @@ import { unitOf } from "../../../../domain/dose-edit";
 import { estimateMinutes } from "../../../../domain/minutes";
 import type { AlertGroup, Fix } from "../../../../domain/plan-alerts";
 import { dropNote, sameItem } from "../../../../domain/plan-choices";
+import { minutesText } from "../../../../domain/dose-view";
 import {
   doseText,
   itemRises,
   mainStep,
-  minutesText,
   SORTE_LABEL,
   sorteOf,
   type PlanContext,

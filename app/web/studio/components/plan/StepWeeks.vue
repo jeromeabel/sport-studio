@@ -11,7 +11,8 @@ import {
   setPlanDose,
   setPlanRounds,
 } from "../../../../domain/plan-choices";
-import { doseText, minutesText, type PlanContext } from "../../../../domain/plan-grid";
+import { minutesText } from "../../../../domain/dose-view";
+import { doseText, type PlanContext } from "../../../../domain/plan-grid";
 import { phaseRounds, resolveSchedule } from "../../../../domain/programme";
 import { DAYS, type Day, type DayItem, type Dose, type Range } from "../../../../domain/schema";
 import type { WeekType } from "../../../../domain/week-type";

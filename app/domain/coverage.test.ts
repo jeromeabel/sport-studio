@@ -77,6 +77,18 @@ describe("weekCoverage : séries par geste", () => {
     expect(c.gestures).toHaveLength(10);
   });
 
+  it("phase en tours : un tour = une série, ceux de la semaine d'abord", () => {
+    const base = seance([step("p1", "pompes", { dose: { sets: 1, reps: 8 } })]);
+    const tours: Seance = {
+      ...base,
+      phases: base.phases.map((p) => ({ ...p, rounds: { count: 3, between: 0, rest: 0 } })),
+    };
+    const week = { days: { lun: key("s") }, doses: { s: { p1: { sets: 1, reps: 8 } } } };
+    expect(gesture(weekCoverage(week, [tours], exercises), "pousser").total).toBe(3);
+    const four = { ...week, rounds: { s: { p1: 4 } } };
+    expect(gesture(weekCoverage(four, [tours], exercises), "pousser").total).toBe(4);
+  });
+
   it("borne basse d'un intervalle ; deux côtés = une série", () => {
     const c = cover(
       [seance([step("p1", "pompes")])],

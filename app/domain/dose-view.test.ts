@@ -7,8 +7,10 @@ import {
   doseText,
   effectiveDose,
   formatDose,
+  minutesText,
   pickAdjustment,
   plannedDose,
+  plannedRounds,
   pruneAdjustments,
   type Adjustment,
 } from "./dose-view.ts";
@@ -170,4 +172,32 @@ test("buildPlan : un ajustement daté du jour s'applique", () => {
     today: "2026-11-24",
   });
   expect(later.find((p) => p.step.id === "pompes")!.adjusted).toBe(false);
+});
+
+test("minutesText : fourchette, ou un seul nombre si les bornes sont égales", () => {
+  expect(minutesText([35, 40])).toBe("35–40 min");
+  expect(minutesText([30, 30])).toBe("30 min");
+});
+
+test("plannedRounds : tours de la semaine, sinon ceux de la séance", () => {
+  const phase = {
+    title: "Corps",
+    rounds: { count: 3, between: 15, rest: 60 },
+    steps: [{ id: "jab", label: "Jab" }],
+  };
+  const four = {
+    ...bundle,
+    programme: {
+      ...bundle.programme!,
+      schedule: bundle.programme!.schedule.map((w) =>
+        w.week === 2 ? { ...w, rounds: { tours: { jab: 4 } } } : w,
+      ),
+    },
+  };
+  expect(plannedRounds(four, "tours", phase, 2)).toEqual({ count: 4, between: 15, rest: 60 });
+  expect(plannedRounds(four, "tours", phase, 1)).toEqual(phase.rounds);
+  expect(plannedRounds(four, "tours", phase, null)).toEqual(phase.rounds);
+  // Bundle d'avant : aucun champ `rounds` dans les semaines.
+  expect(plannedRounds(bundle, "tours", phase, 2)).toEqual(phase.rounds);
+  expect(plannedRounds(four, "tours", { steps: phase.steps }, 2)).toBeUndefined();
 });

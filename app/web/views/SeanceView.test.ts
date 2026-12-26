@@ -90,6 +90,32 @@ describe("SeanceView", () => {
     expect(other.find("[data-testid=seance-logged]").exists()).toBe(false);
   });
 
+  test("tours de la semaine affichée dans la fiche", async () => {
+    const four: typeof bundleFixture = {
+      ...bundleFixture,
+      seances: bundleFixture.seances.map((s) =>
+        s.slug === "renfo"
+          ? {
+              ...s,
+              phases: s.phases.map((p) => ({ ...p, rounds: { count: 3, between: 0, rest: 60 } })),
+            }
+          : s,
+      ),
+      programme: {
+        ...bundleFixture.programme!,
+        schedule: bundleFixture.programme!.schedule.map((w) =>
+          w.week === 4 ? { ...w, rounds: { renfo: { pompes: 4 } } } : w,
+        ),
+      },
+    };
+    const text = async (date: string) =>
+      (await mountSeance(`/seance/renfo?date=${date}`, [], "2026-11-23", [], four))
+        .get("[data-testid=phase-rounds]")
+        .text();
+    expect(await text("2026-11-23")).toContain("4 tours");
+    expect(await text("2026-11-16")).toContain("3 tours");
+  });
+
   test("ouverte du programme (`lire=1`) : fiche à relire, pas de Commencer", async () => {
     const w = await mountSeance("/seance/renfo?lire=1");
     expect(startButtons(w)).toHaveLength(0);

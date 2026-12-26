@@ -1,5 +1,6 @@
 import { dayCell, plannedTestsOn, type CalInput, type MarkSubject } from "./calendar.ts";
 import { dailyRows } from "./day-extras.ts";
+import { minutesText } from "./dose-view.ts";
 import { dayNoteOf } from "./gestures.ts";
 import { DAY_NAMES, fullDay } from "./home.ts";
 import type { SeanceEntry } from "./journal.ts";
@@ -30,8 +31,10 @@ export type DayAgenda = { date: string; heading: string; lines: AgendaLine[]; no
 export { plannedTestsOn };
 
 const PLANNED = "Prévu";
-const joined = (minutes: number | undefined, state: string): string =>
-  minutes !== undefined ? `${minutes} min · ${state}` : state;
+const joined = (minutes: number | [number, number] | undefined, state: string): string =>
+  minutes === undefined
+    ? state
+    : `${typeof minutes === "number" ? `${minutes} min` : minutesText(minutes)} · ${state}`;
 const movedTo = (to: string): string => `Décalé au ${DAY_NAMES[dayOf(to)].toLowerCase()}`;
 
 /** Ce qui est prévu un jour : l'élément principal, les autres, les « Petits plus », les tests. */
@@ -43,7 +46,9 @@ export function dayAgenda(a: CalInput, date: string): DayAgenda {
   const items = effectiveItems(plan, date, entries, bundle);
   const main = principalItem({ items });
 
-  const describe = (item: DayItem): { title: string; subject: MarkSubject; minutes?: number } => {
+  const describe = (
+    item: DayItem,
+  ): { title: string; subject: MarkSubject; minutes?: number | [number, number] } => {
     if ("seance" in item) {
       const s = bundle.seances.find((x) => x.slug === item.seance);
       return {
@@ -58,6 +63,7 @@ export function dayAgenda(a: CalInput, date: string): DayAgenda {
         kind: "activity",
         ...(item.activity !== undefined && { activity: item.activity }),
       },
+      ...(item.minutes && { minutes: item.minutes }),
     };
   };
 

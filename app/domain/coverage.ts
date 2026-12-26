@@ -1,6 +1,6 @@
 import { MOVEMENT_LABELS } from "./body.ts";
 import { low } from "./journal.ts";
-import type { ResolvedWeek } from "./programme.ts";
+import { phaseRounds, type ResolvedWeek } from "./programme.ts";
 import { phaseRole } from "./rules.ts";
 import {
   DAYS,
@@ -50,7 +50,7 @@ const roleIn = (exo: CoveredExercise, muscle: Muscle): MuscleRole | null => {
  * série ; sans nombre de séries : une. Une lecture des gestes, pas une mesure.
  */
 export function weekCoverage(
-  week: Pick<ResolvedWeek, "days" | "doses">,
+  week: Pick<ResolvedWeek, "days" | "doses" | "rounds">,
   seances: readonly CoveredSeance[],
   exercises: readonly CoveredExercise[],
 ): Coverage {
@@ -61,12 +61,16 @@ export function weekCoverage(
       if (!("seance" in item)) return [];
       return (seanceOf.get(item.seance)?.phases ?? [])
         .filter((ph) => phaseRole(ph.title) !== "warmup")
-        .flatMap((ph) => ph.steps)
-        .filter((st) => st.status !== "paused" && (!st.days || st.days.includes(day)))
-        .flatMap((st) => {
+        .flatMap((ph) => {
+          // Dans une phase à tours, un tour vaut une série : même règle que `seanceLoad`.
+          const count = phaseRounds(ph, week.rounds?.[item.seance])?.count;
+          return ph.steps.map((st) => ({ st, count }));
+        })
+        .filter(({ st }) => st.status !== "paused" && (!st.days || st.days.includes(day)))
+        .flatMap(({ st, count }) => {
           const exo = st.slug === undefined ? undefined : exoOf.get(st.slug);
           if (!exo) return [];
-          const sets = week.doses[item.seance]?.[st.id]?.sets;
+          const sets = count ?? week.doses[item.seance]?.[st.id]?.sets;
           return [{ day, label: st.label, exo, sets: sets === undefined ? 1 : low(sets) }];
         });
     }),

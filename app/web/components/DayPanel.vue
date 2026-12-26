@@ -18,6 +18,7 @@ import {
   pauseRows,
   seanceDayState,
 } from "../../domain/day-extras";
+import { minutesText } from "../../domain/dose-view";
 import { exerciseAt } from "../../domain/player";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
@@ -186,6 +187,7 @@ const secondary = computed<Mini[]>(() => {
           ...(item === main && { main: true as const }),
           title: item.label,
           icon: activityIcon(item.activity),
+          ...(item.minutes && { sub: minutesText(item.minutes) }),
           done: isItemDone(item, date, store.journal),
           ...(entry && { entryId: entry.id }),
           activity: {

@@ -68,6 +68,22 @@ describe("dayAgenda", () => {
     expect(a.lines[2]!.sub).toBe("5 min · Prévu");
     expect(a.lines[3]).toMatchObject({ title: "Poids démo", subject: null, sub: "Test prévu" });
   });
+  test("activité : minutes de la semaine devant l'état, rien de plus sans minutes", () => {
+    const timed: Bundle = {
+      ...bundle,
+      programme: {
+        ...bundle.programme!,
+        schedule: bundle.programme!.schedule.map((w) => ({
+          ...w,
+          days: { mar: { items: [{ activity: "marche", label: "Marche", minutes: [35, 40] }] } },
+        })),
+      },
+    };
+    const sub = (b: Bundle) =>
+      dayAgenda(input(b), "2026-11-10").lines.find((l) => l.title === "Marche")!.sub;
+    expect(sub(timed)).toBe("35–40 min · Prévu");
+    expect(sub(bundle)).toBe("Prévu");
+  });
   test("séance faite → Fait ; test noté → Noté", () => {
     const entries = [
       {

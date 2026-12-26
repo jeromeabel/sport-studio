@@ -56,6 +56,31 @@ function playTo(stepIndex: number): { s: PlayerState; now: number } {
 }
 const send = (s: PlayerState, e: PlayerEvent) => reducePlayer(plan, s, e);
 
+describe("tours fixés par la semaine", () => {
+  const programme = {
+    ...bundleFixture.programme!,
+    schedule: bundleFixture.programme!.schedule.map((w) =>
+      w.week === 2 ? { ...w, rounds: { tours: { jab: 4 } } } : w,
+    ),
+  };
+  const at = (week: number | null) =>
+    buildPlan({
+      bundle: { ...bundle, programme },
+      seance: "tours",
+      day: "lun",
+      week,
+      adjustments: [],
+    });
+  test("semaine à quatre tours : le plan les porte, le lecteur les déroule", () => {
+    expect(at(2).map((p) => p.rounds?.count)).toEqual([undefined, 4, 4]);
+    expect(unrollRounds(at(2)).filter((p) => p.step.id === "jab")).toHaveLength(4);
+  });
+  test("semaine sans tours fixés, ou sans programme : ceux de la séance", () => {
+    expect(at(1)[1]!.rounds?.count).toBe(2);
+    expect(at(null)[1]!.rounds?.count).toBe(2);
+  });
+});
+
 describe("schéma d'une phase en tours", () => {
   const parse = (step: object, rounds: object = { count: 2 }) =>
     SeanceFrontmatter.safeParse({
