@@ -1,4 +1,4 @@
-import type { Day, DayPlan, Dose, Programme, Seance } from "./schema.ts";
+import type { Day, DayPlan, Dose, Programme, Rounds, Seance, Step } from "./schema.ts";
 
 export type ResolvedWeek = {
   week: number;
@@ -75,6 +75,16 @@ export function resolveSchedule(
     }
   });
   return { weeks, errors };
+}
+
+/** Tours d'une phase, ceux de la semaine d'abord ; `undefined` : phase sans tours. */
+export function phaseRounds(
+  phase: { rounds?: Rounds; steps: Pick<Step, "id">[] },
+  planned: Record<string, number> | undefined,
+): Rounds | undefined {
+  if (!phase.rounds) return undefined;
+  const count = phase.steps.map((st) => planned?.[st.id]).find((n) => n !== undefined);
+  return count === undefined ? phase.rounds : { ...phase.rounds, count };
 }
 
 /** `start + n×7 jours`, en UTC, `AAAA-MM-JJ`. */
