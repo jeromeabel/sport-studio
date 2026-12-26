@@ -216,16 +216,24 @@ const preview = computed(() =>
     : undefined,
 );
 const title = computed(() => (creating.value ? "Nouvel exercice" : form.name || props.slug || ""));
-const crumbs = computed(() => [
-  props.from && back.value
-    ? {
+const crumbs = computed(() => {
+  if (props.from && back.value)
+    return [
+      {
         label: props.from.title,
         to: back.value,
         ...(props.from.phase ? { note: `· étape ${props.from.phase}` } : {}),
-      }
-    : { label: "Séances", to: "/studio/seances" },
-  { label: title.value },
-]);
+      },
+      { label: title.value },
+    ];
+  const list = { label: "Exercices", to: "/studio/exercices" };
+  if (creating.value) return [list, { label: title.value }];
+  return [
+    list,
+    { label: title.value, to: `/studio/exercices/${props.slug}` },
+    { label: "Tous les réglages" },
+  ];
+});
 const summary = computed(() =>
   !creating.value && loaded.value ? (form.private ? "Visible par moi seul" : "Public") : undefined,
 );

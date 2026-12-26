@@ -169,7 +169,7 @@ describe("à côté de ce qu'on modifie", () => {
     await flushPromises();
   }
   test("envoie la séance ouverte ; un exercice cité s'ajoute d'un geste", async () => {
-    await open("/studio/seances/renfo");
+    await open("/studio/seances/renfo/reglages");
     answers({ text: "Ajoute [Dips](exercice:dips)." }, { end: true, session: SESSION });
     await ask("Que manque-t-il ?");
     expect(asked().screen).toContain('"slug":"pompe"');
@@ -183,7 +183,7 @@ describe("à côté de ce qu'on modifie", () => {
     expect(steps.map((s) => ("slug" in s ? s.slug : ""))).toEqual(["pompe", "dips"]);
   });
   test("Maj+Entrée ne fait qu'aller à la ligne", async () => {
-    await open("/studio/seances/renfo");
+    await open("/studio/seances/renfo/reglages");
     await w.get("[data-right-tab=claude]").trigger("click");
     const field = w.get("[data-testid=claude-question]");
     await field.setValue("Une");
@@ -209,7 +209,7 @@ describe("à côté de ce qu'on modifie", () => {
     expect(w.find("[data-testid=claude-panel]").exists()).toBe(true);
   });
   test("les flèches passent d'un onglet à l'autre", async () => {
-    await open("/studio/seances/renfo");
+    await open("/studio/seances/renfo/reglages");
     api.findReferences.mockResolvedValue({ ok: true, data: [] });
     await w.get("[data-right-tab=work]").trigger("keydown", { key: "ArrowRight" });
     expect(w.get("[data-right-tab=refs]").attributes("aria-selected")).toBe("true");
@@ -217,7 +217,7 @@ describe("à côté de ce qu'on modifie", () => {
     expect(useColumns().tab).toBe("claude");
   });
   test("une référence se lit, son exercice s'ajoute, on revient à la liste", async () => {
-    await open("/studio/seances/renfo");
+    await open("/studio/seances/renfo/reglages");
     const ref = { kind: "source", id: "video", titre: "Dos", sub: "Vidéo", exercices: ["dips"] };
     api.findReferences.mockResolvedValue({ ok: true, data: [ref] });
     api.getReference.mockResolvedValue({ ok: true, data: { ...ref, body: "Pour le dos." } });
@@ -233,7 +233,7 @@ describe("à côté de ce qu'on modifie", () => {
     expect(document.activeElement?.getAttribute("data-ref")).toBe("source/video");
   });
   test("l'équilibre signale les exercices du même geste, brouillon compris", async () => {
-    await open("/studio/seances/renfo");
+    await open("/studio/seances/renfo/reglages");
     const balance = () => w.get("[data-testid=balance]");
     expect(balance().find("[data-testid=together]").exists()).toBe(false);
     answers({ text: "[Dips](exercice:dips)" }, { end: true, session: SESSION });

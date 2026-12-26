@@ -17,22 +17,55 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-Quatre rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Séances**. À droite, « Envoyer au téléphone »
+Six rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Calendrier · Séances · Exercices**. À droite, « Envoyer au téléphone »
 (avec le nombre de changements pas encore envoyés) et le menu « … » : « Idées du coach », « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
 chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
 vérifier avant l'envoi).
 
-À part la page **Plan** (plus bas), chaque rubrique a la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
+**Plan, Calendrier, Séances et Exercices** sont des pages entières, décrites plus bas : on lit d'abord, on touche pour
+modifier. Les autres écrans, dont « Tous les réglages › », ont la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
 peut y mettre **à droite**. Les séparateurs se glissent et les colonnes se replient ; les largeurs
 sont gardées.
 
 La colonne de droite a trois onglets : ce qui sert à l'écran ouvert
 (« Ajouter » pour une séance ou un programme), **Références** et **Claude**. On passe de l'un à l'autre sans perdre une recherche ni une conversation.
 
-Ailleurs que sur la page Plan, rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
+Sur les pages entières, tout s'enregistre seul, une demi-seconde après le dernier geste, et « Annuler » reste 8 secondes
+(au calendrier, seulement si la ligne n'offre pas déjà le geste inverse). Sur un écran large (2000 px et plus), le texte grandit.
+Ailleurs, rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
 d'une note à l'autre garde les changements en attente, tant que la page reste ouverte.
 
 ### Séances
+
+Les séances du plan avec leur image, leurs jours et leur durée ; « Nouvelle séance » est dans « … ».
+Une séance de bilan porte « Tests » : elle mesure, elle n'entraîne pas.
+
+**Une séance** : son image, son but, les objectifs qu'elle sert, puis une seule liste d'exercices. Toucher un
+exercice ouvre un volet à droite : la dose, « Voir l'exercice › »,
+« Plus haut », « Plus bas », « Retirer », puis « Remplacer par » (des exercices semblables). Pour une séance du plan, la dose se lit semaine par semaine et
+se change dans Plan. « Ajouter un exercice » ouvre le même volet. Un exercice en pause ou à surveiller
+dit seulement « Voir avec le soignant ».
+
+### Exercices
+
+Les exercices du plan, ou tous ; on cherche par nom ou en touchant une partie du corps.
+
+**Un exercice** : ses images, ses consignes, et les séances où il est. Toucher un
+texte le corrige, partout où l'exercice sert. Ses autres réglages sont derrière « Tous les réglages › ».
+
+### Calendrier
+
+Ce qui a été fait et ce qui vient, avec les vraies dates ; le plan se construit dans Plan. À gauche le
+mois, à droite la semaine du jour choisi : séances, tests, notes et réponses du coach.
+Changer de mois montre ses jours : aujourd'hui s'il y est, sinon le 1er.
+
+Toucher un jour montre ses notes et ses gestes : « Je l'ai fait », « Pas fait », « Décaler au lendemain » (même semaine, donc jamais le dimanche),
+« Remettre ». Ces gestes vont dans le journal de l'ordinateur (`data/journal/`), **pas sur le téléphone** : une
+séance décalée ici reste à sa place là-bas.
+
+### Tous les réglages d'une séance
+
+L'éditeur complet, ouvert par « Tous les réglages › » en bas d'une séance.
 
 **À gauche** : « Nouvelle séance », une recherche, puis trois groupes : « Dans le programme » (celui en
 cours ou à venir, les séances de chaque jour et les pauses), « Autres », et « Anciennes · n », repliées
@@ -166,8 +199,9 @@ depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour �
 | Écran      | Adresse               | Création              |
 | ---------- | --------------------- | --------------------- |
 | Plan       | `plan/<slug>`         | `programmes/_nouveau` |
-| Séances    | `seances/<slug>`      | `seances/_nouvelle`   |
-| Exercices  | `exercices/<slug>`    | `exercices/_nouveau`  |
+| Calendrier | `calendrier`          |                       |
+| Séances    | `seances/<slug>`, réglages : `seances/<slug>/reglages` | `seances/_nouvelle` |
+| Exercices  | `exercices/<slug>`, réglages : `exercices/<slug>/reglages` | `exercices/_nouveau` |
 | Programmes | `programmes/<slug>`   | `programmes/_nouveau` |
 | Tests      | `tests/<slug>`        | `tests/_nouveau`      |
 | Consignes  | `conseils/<slug>`     | `conseils/_nouveau`   |

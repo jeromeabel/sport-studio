@@ -18,7 +18,7 @@ export function sendIssue(e: SendError, studio: Studio): SendIssue {
   }
   if (kind === "catalogue") {
     const x = studio.exercises.find((y) => y.slug === slug);
-    return { name: x?.name ?? slug, reason: e.message, to: `/studio/exercices/${slug}` };
+    return { name: x?.name ?? slug, reason: e.message, to: `/studio/exercices/${slug}/reglages` };
   }
   if (kind === "programmes") {
     const p = studio.programmes.find((x) => x.slug === slug);

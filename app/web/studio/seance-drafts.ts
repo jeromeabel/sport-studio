@@ -1,4 +1,4 @@
-import { computed, shallowRef, toRaw, watch } from "vue";
+import { computed, ref, shallowRef, toRaw, watch } from "vue";
 import { defineStore } from "pinia";
 import { MATERIEL_PATH } from "../../domain/materiel";
 import type { SeanceFrontmatter } from "../../domain/schema";
@@ -26,7 +26,7 @@ export type EditOptions = {
   /** Même clé de suite (frappe dans un champ) : un seul pas d'annulation. */
   merge?: string;
 };
-type Past = { draft: SeanceDraft; merge?: string };
+type Past = { draft: SeanceDraft; merge?: string; at?: number };
 export type DeskEntry = {
   slug: string;
   /** Version de la note au moment de l'ouverture ; `null` = pas encore écrite. */
@@ -38,6 +38,8 @@ export type DeskEntry = {
   conflict: boolean;
   error: string | null;
   fields: FieldErrors | null;
+  /** Perte des commentaires déjà acceptée : l'enregistrement direct ne la redemande pas. */
+  commentsOk?: boolean;
 };
 export type Toast = {
   text: string;
@@ -49,6 +51,10 @@ export type Toast = {
 };
 
 export const TOAST_MS = 6000;
+/** Pages à enregistrement direct (Plan, Séance) : délai après le dernier geste. */
+export const LIVE_SAVE_MS = 600;
+export const LIVE_TOAST_MS = 8000;
+export type SaveStatus = "saving" | "saved" | "error";
 const PAST_MAX = 200;
 
 /** Note derrière une clé : la séance, ou la proposition du coach qui la porte. */
@@ -73,6 +79,14 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   const entries = shallowRef<Record<string, DeskEntry>>({});
   const toast = shallowRef<Toast | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Page Séance ouverte : chaque geste s'écrit seul. L'ancien écran garde « Enregistrer ». */
+  const live = ref(false);
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const flights = new Map<string, Promise<boolean>>();
+  const stopTimer = (slug: string): void => {
+    clearTimeout(timers.get(slug));
+    timers.delete(slug);
+  };
 
   const get = (slug: string): DeskEntry | null => entries.value[slug] ?? null;
   const put = (e: DeskEntry): void => {
@@ -83,6 +97,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     if (e) put({ ...e, ...change });
   };
   function forget(slug: string): void {
+    stopTimer(slug);
     const { [slug]: _gone, ...rest } = entries.value;
     entries.value = rest;
     if (toast.value?.slug === slug) toast.value = null;
@@ -93,8 +108,8 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     toast.value = t;
     timer = setTimeout(() => (toast.value = null), ms);
   }
-  const notify = (text: string, slug: string | null = null, undoable = false): void =>
-    show({ text, slug, undo: undoable });
+  const notify = (text: string, slug: string | null = null, undoable = false, ms?: number): void =>
+    show({ text, slug, undo: undoable }, ms);
   /** Même message pour un geste d'un autre écran ; `key` dit lequel, `run` le défait. */
   const notifyUndo = (text: string, key: string, run: () => void, ms?: number): void =>
     show({ text, slug: null, undo: true, key, run }, ms);
@@ -170,14 +185,21 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     const draft = fn(e.draft);
     if (draft === e.draft) return;
     const last = e.past.at(-1);
-    const merged = o.merge !== undefined && last?.merge === o.merge;
+    const at = Date.now();
+    // En direct, deux gestes éloignés sur le même réglage s'annulent chacun à leur tour.
+    const late = isLive(slug) && at - (last?.at ?? 0) >= LIVE_TOAST_MS;
+    const merged = o.merge !== undefined && last?.merge === o.merge && !late;
     const past = merged
-      ? e.past
-      : [...e.past, { draft: e.draft, ...(o.merge ? { merge: o.merge } : {}) }].slice(-PAST_MAX);
+      ? [...e.past.slice(0, -1), { ...last!, at }]
+      : [...e.past, { draft: e.draft, at, ...(o.merge ? { merge: o.merge } : {}) }].slice(
+          -PAST_MAX,
+        );
     put({ ...e, draft, past, error: null, fields: null });
-    if (o.toast) notify(o.toast, slug, true);
+    if (o.toast)
+      show({ text: o.toast, slug, undo: true }, isLive(slug) ? LIVE_TOAST_MS : undefined);
     // « Annuler » du message ne doit jamais défaire un geste plus récent que lui.
     else if (toast.value?.slug === slug && toast.value.undo) toast.value = null;
+    schedule(slug);
   }
   const editForm = (slug: string, fn: (f: SeanceForm) => SeanceForm, o?: EditOptions): void =>
     edit(
@@ -195,7 +217,35 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     if (!e || !last) return false;
     put({ ...e, draft: last.draft, past: e.past.slice(0, -1), error: null, fields: null });
     if (toast.value?.slug === slug) toast.value = null;
+    schedule(slug);
     return true;
+  }
+
+  /** Une idée du coach n'est pas une note du studio : elle ne s'écrit jamais toute seule. */
+  const isLive = (slug: string): boolean => live.value && !isIdea(slug);
+  /**
+   * Étape retirée ou remplacée : l'écriture efface aussi ses doses dans le programme, et
+   * « Annuler » ne les rendrait pas. On attend donc que le message soit passé.
+   */
+  function losesStep(e: DeskEntry): boolean {
+    const ids = new Set(e.draft.form.phases.flatMap((p) => p.steps.map((s) => s.id)));
+    return !!e.saved?.form.phases.some((p) => p.steps.some((s) => !ids.has(s.id)));
+  }
+  function schedule(slug: string): void {
+    const e = get(slug);
+    if (!e || !isLive(slug)) return;
+    stopTimer(slug);
+    timers.set(
+      slug,
+      setTimeout(
+        () => {
+          timers.delete(slug);
+          // Une écriture en cours enverra elle-même ce qui a changé depuis.
+          if (!flights.has(slug)) void start(slug, false, true);
+        },
+        losesStep(e) ? LIVE_TOAST_MS : LIVE_SAVE_MS,
+      ),
+    );
   }
 
   /** Versions de ce que l'enregistrement peut toucher en plus de la séance. */
@@ -233,13 +283,75 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     });
   }
 
+  /** Commentaires refusés : les gestes pas encore écrits sont défaits. */
+  function backToSaved(slug: string): void {
+    const e = get(slug);
+    if (!e?.saved) return;
+    const at = e.past.findLastIndex((p) => p.draft === e.saved);
+    put({
+      ...e,
+      draft: e.saved,
+      past: e.past.slice(0, Math.max(at, 0)),
+      error: null,
+      fields: null,
+    });
+    if (toast.value?.slug === slug) toast.value = null;
+  }
+
   /** `force` : réécrit même sans changement (une idée dont la note porte des erreurs corrigées ailleurs). */
-  async function save(slug: string, force = false): Promise<boolean> {
+  const save = (slug: string, force = false): Promise<boolean> => start(slug, force, isLive(slug));
+
+  function start(slug: string, force: boolean, auto: boolean): Promise<boolean> {
+    if (flights.has(slug)) return auto ? flush(slug) : Promise.resolve(false);
+    stopTimer(slug);
+    const next = write(slug, force, auto).finally(() => flights.delete(slug));
+    flights.set(slug, next);
+    return next;
+  }
+
+  /** Écrit ce qui attend, sans délai ; vrai si tout est écrit. */
+  async function flush(slug: string): Promise<boolean> {
+    await flights.get(slug);
+    const e = get(slug);
+    if (!e || !entryDirty(e)) {
+      stopTimer(slug);
+      return !e?.conflict;
+    }
+    return save(slug);
+  }
+  /** Fermeture de l'onglet : pas de question possible, ce qui en demande une attend. */
+  function flushQuietly(): void {
+    if (!live.value) return;
+    for (const slug of dirty.value) {
+      const e = get(slug)!;
+      const asks = e.base !== null && store.state?.comments[pathOf(slug)] && !e.commentsOk;
+      // Sans attendre : l'onglet peut se fermer juste après.
+      if (!asks) void (flights.has(slug) ? flush(slug) : start(slug, false, true));
+    }
+  }
+  const status = (slug: string): SaveStatus => {
+    const e = get(slug);
+    if (e?.conflict || e?.error) return "error";
+    return e && (e.saving || isDirty(slug)) ? "saving" : "saved";
+  };
+
+  /** `auto` : l'historique et « Annuler » survivent à l'écriture. `again` : second essai. */
+  async function write(
+    slug: string,
+    force: boolean,
+    auto: boolean,
+    again = false,
+  ): Promise<boolean> {
     const e = get(slug);
     if (!e || !store.state || e.saving || e.conflict) return false;
     if (!entryDirty(e) && !force) return true;
-    if (e.base !== null && store.state.comments[pathOf(slug)] && !window.confirm(COMMENTS_MESSAGE))
-      return false;
+    if (e.base !== null && store.state.comments[pathOf(slug)] && !(auto && e.commentsOk)) {
+      if (!window.confirm(COMMENTS_MESSAGE)) {
+        if (auto) backToSaved(slug);
+        return false;
+      }
+      if (auto) patch(slug, { commentsOk: true });
+    }
     const sent = e.draft;
     const steps = e.past.length;
     patch(slug, { saving: true, error: null, fields: null });
@@ -251,34 +363,40 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     }
     if (!res.ok) {
       const elsewhere = res.status === 409 && !!res.path && res.path !== pathOf(slug);
+      const retry = elsewhere && auto && !again;
       patch(slug, {
         saving: false,
         conflict: res.status === 409 && !elsewhere,
-        error: elsewhere
-          ? "Une autre note a changé entre-temps. Enregistre de nouveau."
-          : res.status === 409
-            ? null
-            : [res.error, ...(res.errors ?? [])].join(" · "),
+        error: retry
+          ? null
+          : elsewhere
+            ? "Une autre note a changé entre-temps. Enregistre de nouveau."
+            : res.status === 409
+              ? null
+              : [res.error, ...(res.errors ?? [])].join(" · "),
         fields: res.fields ? splitFieldErrors(res.fields, sent.form.phases) : null,
       });
       if (elsewhere) await store.load();
-      return false;
+      return retry ? write(slug, force, auto, true) : false;
     }
     // Saisi pendant l'enregistrement : reste en attente, avec son propre historique.
     put({
       ...now,
       base: res.data.state.versions[pathOf(slug)] ?? null,
       saved: sent,
-      past: now.draft === sent ? [] : now.past.slice(steps),
+      past: auto ? now.past : now.draft === sent ? [] : now.past.slice(steps),
       saving: false,
       conflict: false,
       error: null,
       fields: null,
     });
     store.apply(res.data.state);
-    if (toast.value?.slug === slug) toast.value = null;
+    if (!auto && toast.value?.slug === slug) toast.value = null;
     const text = droppedText(res.data.dropped);
     if (text) notify(text);
+    const after = get(slug);
+    // Un geste fait pendant l'écriture : son délai est passé, il part maintenant.
+    if (auto && after && entryDirty(after) && !timers.has(slug)) return write(slug, false, true);
     return true;
   }
 
@@ -289,6 +407,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
 
   /** Conflit : la note écrite l'emporte, le brouillon est abandonné. */
   async function reload(slug: string): Promise<void> {
+    stopTimer(slug);
     await store.load();
     const draft = read(slug);
     if (draft) put(fresh(slug, draft));
@@ -302,7 +421,9 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
       saved: read(slug),
       conflict: false,
       error: null,
+      commentsOk: false,
     });
+    schedule(slug);
   }
 
   // Note changée ailleurs : sans brouillon elle se relit seule, avec un brouillon c'est un conflit.
@@ -323,6 +444,10 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
   );
 
   return {
+    live,
+    flush,
+    flushQuietly,
+    status,
     entries,
     toast,
     dirty,

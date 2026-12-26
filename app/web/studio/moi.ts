@@ -82,6 +82,17 @@ export type OpenEdit =
 let lastKey = 0;
 /** Nom d'un objectif là où la place manque. */
 export const shortName = (r: ObjectifRow): string => r.court ?? r.texte.trim();
+/** Les objectifs d'un plan, nommés comme dans Profil ; `rows` nul = profil pas encore lu. */
+export const namedGoals = <T extends { id: string }>(
+  goals: readonly T[],
+  rows: readonly ObjectifRow[] | null,
+): (T & { name: string })[] =>
+  goals.flatMap((g) => {
+    const row = rows?.find((r) => r.id === g.id);
+    // Parti du profil : gardé dans la note, sans rien montrer.
+    if (rows && !row) return [];
+    return { ...g, name: (row && shortName(row)) || g.id.replaceAll("-", " ") };
+  });
 export const newRow = (): ObjectifRow => ({
   key: ++lastKey,
   id: null,

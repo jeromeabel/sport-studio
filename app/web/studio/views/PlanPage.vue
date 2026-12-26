@@ -11,7 +11,7 @@ import PlanBody from "../components/plan/PlanBody.vue";
 import PlanGrid, { type PlanGoal } from "../components/plan/PlanGrid.vue";
 import PlanPane from "../components/plan/PlanPane.vue";
 import PlanSettings from "../components/plan/PlanSettings.vue";
-import { shortName, useMoi } from "../moi";
+import { namedGoals, useMoi } from "../moi";
 import { usePlanPage } from "../plan-page";
 import { addDays, currentWeek, programmeEnd, programmePath, shortDayMonth } from "../programme";
 import { useProgrammeDrafts } from "../programme-drafts";
@@ -38,16 +38,10 @@ const current = computed(() => programme.value && currentWeek(programme.value, t
 /** Objectifs du plan, nommés comme dans Profil ; `served` : au moins une séance y mène. */
 const goals = computed((): PlanGoal[] => {
   const items = grid.value?.rows.flatMap((r) => r.bands.flatMap((b) => b.items)) ?? [];
-  return (programme.value?.objectifs ?? []).flatMap((o) => {
-    const row = moi.objectifs?.rows.find((r) => r.id === o.id);
-    // Parti du profil : gardé dans la note, sans rien montrer.
-    if (moi.objectifs && !row) return [];
-    return {
-      ...o,
-      name: (row && shortName(row)) || o.id.replaceAll("-", " "),
-      served: items.some((i) => o.cibles.includes("seance" in i ? i.seance : i.activity)),
-    };
-  });
+  return namedGoals(programme.value?.objectifs ?? [], moi.objectifs?.rows ?? null).map((o) => ({
+    ...o,
+    served: items.some((i) => o.cibles.includes("seance" in i ? i.seance : i.activity)),
+  }));
 });
 /** Séances `daily` : chaque jour, donc hors de la grille. */
 const daily = computed(() =>

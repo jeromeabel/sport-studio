@@ -41,7 +41,11 @@ async function mountAt(path: string, over: Partial<StudioState> = {}) {
     routes: [
       { path: "/studio/seances/:slug", name: "studio-seance", component: Stub },
       { path: "/studio/exercices/_nouveau", name: "studio-exercise-new", component: Stub },
-      { path: "/studio/exercices/:slug", name: "studio-exercise", component: Stub },
+      {
+        path: "/studio/exercices/:slug/reglages",
+        name: "studio-exercise-settings",
+        component: Stub,
+      },
       { path: "/studio/moi/:note", name: "studio-moi-note", component: Stub },
     ],
   });
@@ -54,7 +58,7 @@ async function mountAt(path: string, over: Partial<StudioState> = {}) {
 
 describe("ExerciseShelf à côté d'un exercice ouvert seul", () => {
   test("une tuile ouvre la fiche ; celle ouverte est signalée", async () => {
-    const { w, router } = await mountAt(`/studio/exercices/${first!.slug}`);
+    const { w, router } = await mountAt(`/studio/exercices/${first!.slug}/reglages`);
     expect(w.get("[data-testid=shelf-title]").text()).toBe("Exercices");
     const open = w.get(`[data-tile="${first!.slug}"] [data-add]`);
     expect(open.attributes("aria-current")).toBe("page");
@@ -62,11 +66,11 @@ describe("ExerciseShelf à côté d'un exercice ouvert seul", () => {
     expect(w.find("[data-help]").exists()).toBe(false);
     await w.get(`[data-tile="${second!.slug}"] [data-add]`).trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe(`/studio/exercices/${second!.slug}`);
+    expect(router.currentRoute.value.fullPath).toBe(`/studio/exercices/${second!.slug}/reglages`);
   });
 
   test("« Nouvel exercice » ouvre une fiche vide", async () => {
-    const { w } = await mountAt(`/studio/exercices/${first!.slug}`);
+    const { w } = await mountAt(`/studio/exercices/${first!.slug}/reglages`);
     expect(w.get("[data-testid=new-exercise]").attributes("href")).toBe(
       "/studio/exercices/_nouveau",
     );

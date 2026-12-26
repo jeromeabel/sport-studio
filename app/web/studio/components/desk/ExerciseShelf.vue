@@ -20,12 +20,12 @@ import { MENU, MENU_CHECK } from "./ui";
 
 /**
  * Colonne de droite : le catalogue en lignes, pour ajouter ou remplacer. À côté d'un exercice
- * ouvert seul (`/studio/exercices/…`), une tuile ouvre sa fiche au centre.
+ * ouvert seul (« Tous les réglages »), une tuile ouvre sa fiche au centre.
  */
 const route = useRoute();
 const router = useRouter();
 const browsing = computed(
-  () => route.name === "studio-exercise" || route.name === "studio-exercise-new",
+  () => route.name === "studio-exercise-settings" || route.name === "studio-exercise-new",
 );
 const store = useStudioStore();
 const desk = useDesk();
@@ -142,7 +142,7 @@ const hidden = computed(() => (testsOn.value ? 0 : found.value.hidden));
 
 function choose(t: Tile): void {
   if (browsing.value) {
-    if (t.exercise) void router.push({ name: "studio-exercise", params: { slug: t.key } });
+    if (t.exercise) void router.push({ name: "studio-exercise-settings", params: { slug: t.key } });
     return;
   }
   if (t.exercise) {

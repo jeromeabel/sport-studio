@@ -34,6 +34,7 @@ const detourProps = (kind: "seance" | "proposition") => (route: RouteLocationNor
   };
 };
 
+const SeancesPage = () => import("./views/SeancesPage.vue");
 const SeanceDesk = () => import("./views/SeanceDesk.vue");
 /** Colonnes de côté des séances : la liste à gauche, le catalogue à droite. */
 const seanceSides = {
@@ -61,13 +62,19 @@ const ideesSides = {
   right: () => import("./components/idees/IdeesAside.vue"),
 };
 
-/** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la première. */
-const toOpeningSeance = async (to: RouteLocationNormalized) => {
+/** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la liste. */
+const toOpeningSeance = async () => {
   const store = useStudioStore();
   if (!store.state) await store.load();
   const state = store.state ? toRaw(store.state) : null;
-  const asked = queryString(to, "s");
-  const slug = asked ?? (state ? openingSeance(state.studio, studioClock.today()) : null);
+  const slug = state ? openingSeance(state.studio, studioClock.today()) : null;
+  return slug
+    ? { name: "studio-seance", params: { slug }, replace: true }
+    : { name: "studio-seances", replace: true };
+};
+/** `?s=<slug>` : adresse d'avant le lot 22. */
+const toAskedSeance = (to: RouteLocationNormalized) => {
+  const slug = queryString(to, "s");
   return slug ? { name: "studio-seance", params: { slug }, replace: true } : true;
 };
 
@@ -92,21 +99,20 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "",
         name: "studio",
-        components: { default: SeanceDesk, ...seanceSides },
-        props: { default: { slug: null } },
+        component: SeancesPage,
+        meta: { wide: true },
         beforeEnter: toOpeningSeance,
       },
       {
-        // `?s=<slug>` : adresse d'avant le lot 22.
         path: "seances",
         name: "studio-seances",
-        components: { default: SeanceDesk, ...seanceSides },
-        props: { default: { slug: null } },
-        beforeEnter: toOpeningSeance,
+        component: SeancesPage,
+        meta: { wide: true },
+        beforeEnter: toAskedSeance,
       },
       {
         // `_` n'entre jamais dans un slug : ce chemin ne masque aucune note. Ouvre « Partir de
-        // quoi ? » par-dessus la séance d'accueil ; `?depuis=<slug>` : copie de cette séance.
+        // quoi ? » par-dessus la liste ; `?depuis=<slug>` : copie de cette séance.
         path: "seances/_nouvelle",
         name: "studio-seance-new",
         redirect: (to) => {
@@ -118,6 +124,14 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "seances/:slug",
         name: "studio-seance",
+        component: () => import("./views/SeancePage.vue"),
+        meta: { wide: true },
+        props: (route) => ({ slug: String(route.params.slug) }),
+      },
+      {
+        // L'ancien écran, derrière « Tous les réglages › » : rien n'y est écrit sans « Enregistrer ».
+        path: "seances/:slug/reglages",
+        name: "studio-seance-settings",
         components: { default: SeanceDesk, ...seanceSides },
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
@@ -266,10 +280,16 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: { default: detourProps("proposition") },
       },
       {
-        // Plus de rubrique Exercices : la colonne de droite des séances est la liste.
+        path: "calendrier",
+        name: "studio-calendar",
+        component: () => import("./views/CalendarPage.vue"),
+        meta: { wide: true },
+      },
+      {
         path: "exercices",
         name: "studio-exercises",
-        redirect: () => ({ name: "studio-seances", query: {} }),
+        component: () => import("./views/ExercisesPage.vue"),
+        meta: { wide: true },
       },
       {
         // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
@@ -281,6 +301,13 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "exercices/:slug",
         name: "studio-exercise",
+        component: () => import("./views/ExercisePage.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
+        meta: { wide: true },
+      },
+      {
+        path: "exercices/:slug/reglages",
+        name: "studio-exercise-settings",
         components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },

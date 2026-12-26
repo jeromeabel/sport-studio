@@ -12,9 +12,8 @@ import {
 } from "../../../../domain/plan-grid";
 import type { Day } from "../../../../domain/schema";
 import { principalItem } from "../../../../domain/week";
-import { activityCover, seanceCover } from "../../../lib/covers";
 import { testName, type Pane } from "../../plan-page";
-import { postureUrl } from "../../preview";
+import { itemImage } from "../../item-image";
 import { addDays, capital, DAY_NAME, shortDayMonth } from "../../programme";
 import PlanBand from "./PlanBand.vue";
 
@@ -68,11 +67,7 @@ function coverOf(row: PlanRow): string | null {
     .sort((a, b) => b.to - b.from - (a.to - a.from));
   const item = band && principalItem({ items: band.items });
   if (!item) return null;
-  if (!("seance" in item)) return activityCover(item.activity);
-  const seance = props.context.seances.find((s) => s.slug === item.seance);
-  if (!seance) return null;
-  const own = props.context.exercises.find((e) => e.slug === seance.plan?.image);
-  return (own && postureUrl(props.errors ?? [], own)) ?? seanceCover(seance);
+  return itemImage(item, props.context, props.errors);
 }
 const rows = computed(() => props.grid.rows.map((r) => ({ ...r, cover: coverOf(r) })));
 const testLabel = (t: PlanTest) =>

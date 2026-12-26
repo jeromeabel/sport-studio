@@ -17,9 +17,20 @@ vi.mock("./api", () => ({ getState: vi.fn() }));
 const router = createRouter({ history: createMemoryHistory(), routes: studioRoutes });
 
 describe("studioRoutes", () => {
+  test("le calendrier prend toute la page", () => {
+    const r = router.resolve("/studio/calendrier?mois=2026-12");
+    expect(r.name).toBe("studio-calendar");
+    expect(r.meta.wide).toBe(true);
+  });
+
   test("les exercices vivent sous /studio/exercices", () => {
     expect(router.resolve("/studio/exercices/_nouveau").name).toBe("studio-exercise-new");
     expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");
+    expect(router.resolve("/studio/exercices/planche").meta.wide).toBe(true);
+    // L'ancien éditeur, avec ses colonnes.
+    const old = router.resolve("/studio/exercices/planche/reglages");
+    expect(old.name).toBe("studio-exercise-settings");
+    expect(old.meta.wide).toBeUndefined();
   });
 
   test("les tests vivent sous /studio/tests", () => {
@@ -37,7 +48,7 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/moi");
   });
 
-  test("/studio et /studio/seances ouvrent une séance ; `?s=` la choisit", async () => {
+  test("/studio ouvre une séance, /studio/seances la liste ; `?s=` choisit", async () => {
     setActivePinia(createPinia());
     useStudioStore().state = {
       studio: {
@@ -53,10 +64,19 @@ describe("studioRoutes", () => {
       return router.currentRoute.value.fullPath;
     };
     expect(await go("/studio")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/seances")).toBe("/studio/seances");
+    expect(router.currentRoute.value.meta.wide).toBe(true);
+    await go("/studio/moi");
     expect(await go("/studio/seances?s=b")).toBe("/studio/seances/b");
-    // Plus d'accueil ni de liste d'exercices à part.
+    expect(router.currentRoute.value.meta.wide).toBe(true);
+    // L'ancien écran, avec ses colonnes.
+    await go("/studio/seances/b/reglages");
+    expect(router.currentRoute.value.name).toBe("studio-seance-settings");
+    expect(router.currentRoute.value.meta.wide).toBeUndefined();
+    // Plus d'accueil à part.
     expect(await go("/studio/ancien")).toMatch(/^\/studio\/seances\/[ab]$/);
-    expect(await go("/studio/exercices")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/exercices")).toBe("/studio/exercices");
+    expect(router.currentRoute.value.meta.wide).toBe(true);
   });
 
   test("`_nouvelle` ouvre « Partir de quoi ? » ; `?depuis=` part d'une copie", async () => {
@@ -65,7 +85,7 @@ describe("studioRoutes", () => {
       studio: { seances: [{ slug: "a", title: "A", phases: [] }], programmes: [] },
     } as never;
     await router.push("/studio/seances/_nouvelle?depuis=a");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/a");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances");
     expect(useDesk().creating).toEqual({ from: "a" });
   });
 
@@ -76,11 +96,11 @@ describe("studioRoutes", () => {
     expect(useProgrammeDrafts().creating).toEqual({ from: "plan-a" });
   });
 
-  test("sans aucune séance, le bureau vide s'affiche", async () => {
+  test("sans aucune séance, la liste s'affiche", async () => {
     setActivePinia(createPinia());
     useStudioStore().state = { studio: { seances: [], programmes: [] } } as never;
     await router.push("/studio");
-    expect(router.currentRoute.value.name).toBe("studio");
+    expect(router.currentRoute.value.name).toBe("studio-seances");
   });
 
   test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {

@@ -37,6 +37,7 @@ import { loadObjectifs, loadParsedPropositions, loadPropositions } from "./propo
 import { realGio, type Gio } from "./phone.ts";
 import { PublishError, publishExercise } from "./publish.ts";
 import { saveSeance } from "./seance-save.ts";
+import { getJournal, postJournal } from "./studio-journal.ts";
 import { profilRoute } from "./studio-profil.ts";
 import { sendBundle } from "./studio-send.ts";
 import { checkFuture, notePath, readState, sha256 } from "./studio-state.ts";
@@ -738,6 +739,7 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
   const m = req.method;
   if (rest.length > 0) throw new HttpError(404, "route inconnue");
   if (m === "GET" && head === "state" && a === undefined) return json(await readState(root));
+  if (m === "GET" && head === "journal" && a === undefined) return getJournal(root);
   if (head === "profil" && b === undefined) {
     const res = await profilRoute(root, m, a, req.body);
     if (res) return res;
@@ -758,6 +760,7 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
       const q = typeof query === "string" ? query.slice(0, 200) : "";
       return json(searchReferences(await loadReferences(root), q));
     }
+    if (m === "POST" && head === "journal") return postJournal(root, parseBody(req.body), now());
     if (m === "POST" && head === "compile") return compile(root, now());
     if (m === "POST" && head === "send") {
       return json(await sendBundle(root, now(), gio, parseBody(req.body).force === true));

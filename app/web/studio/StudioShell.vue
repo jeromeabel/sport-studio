@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, toRaw, watch } from "vue";
+import { computed, onMounted, onUnmounted, provide, ref, toRaw, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { Ellipsis } from "@lucide/vue";
@@ -18,6 +18,7 @@ import RightColumn from "./components/RightColumn.vue";
 import SendButton from "./components/SendButton.vue";
 import StudioColumns from "./components/StudioColumns.vue";
 import { useDesk } from "./desk";
+import { useExerciseDrafts } from "./exercise-drafts";
 import { useIdeas } from "./idea-actions";
 import { ideaKey } from "./ideas";
 import { loadInApp } from "./load-in-app";
@@ -33,10 +34,14 @@ const store = useStudioStore();
 const drafts = useSeanceDrafts();
 const desk = useDesk();
 const programmes = useProgrammeDrafts();
+const exercises = useExerciseDrafts();
 const ideas = useIdeas();
 const route = useRoute();
 store.reloadOnFocus();
 useDraftGuard();
+/** Repère du texte agrandi sur un grand écran (`style.css`) : le studio seulement. */
+onMounted(() => document.documentElement.classList.add("studio"));
+onUnmounted(() => document.documentElement.classList.remove("studio"));
 onMounted(() => {
   if (!store.state) void store.load();
   void loadImportedAt();
@@ -47,15 +52,18 @@ const links = [
   { to: "/studio/moi", label: "Profil" },
   { to: "/studio/moi/objectifs", label: "Objectifs" },
   { to: "/studio/plan", label: "Plan" },
+  { to: "/studio/calendrier", label: "Calendrier" },
   { to: "/studio/seances", label: "Séances" },
+  { to: "/studio/exercices", label: "Exercices" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
 const inObjectifs = computed(() => under("/studio/moi/objectifs"));
 const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
+const inCalendrier = computed(() => under("/studio/calendrier"));
 const inIdees = computed(() => under("/studio/propositions"));
-/** Un exercice ouvert seul : la liste est à droite, dans la rubrique Séances. */
+/** La liste et la fiche prennent toute la page ; les réglages d'un exercice gardent les colonnes. */
 const inExercices = computed(() => under("/studio/exercices"));
 /** Une seule rubrique à la fois ; les anciennes pages des programmes comptent pour « Plan ». */
 const active = computed(() =>
@@ -65,9 +73,13 @@ const active = computed(() =>
       ? "/studio/moi"
       : inPlan.value || inProgramme.value
         ? "/studio/plan"
-        : under("/studio/seances") || inExercices.value
-          ? "/studio/seances"
-          : null,
+        : under("/studio/calendrier")
+          ? "/studio/calendrier"
+          : under("/studio/seances")
+            ? "/studio/seances"
+            : inExercices.value
+              ? "/studio/exercices"
+              : null,
 );
 const isActive = (to: string) => active.value === to;
 /** Liste de gauche, premier onglet de droite. */
@@ -81,6 +93,10 @@ const labels = computed(() =>
         : { left: "Séances", work: inExercices.value ? "Exercices" : "Ajouter" },
 );
 
+/** Une séance ouverte : sa page, ou l'ancien écran de ses réglages. */
+const inSeance = computed(
+  () => route.name === "studio-seance" || route.name === "studio-seance-settings",
+);
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
 provide("studioPhoneTarget", phoneTarget);
 provide("studioInDesk", true);
@@ -95,7 +111,7 @@ watch(
   { flush: "sync" },
 );
 const target = computed<PhoneTarget>(() =>
-  route.name === "studio-seance" && desk.entry?.base
+  inSeance.value && desk.entry?.base
     ? { kind: "seance", slug: desk.entry.slug }
     : phoneTarget.value,
 );
@@ -135,18 +151,25 @@ const bundleLabel = computed(() =>
 
 // Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
 const centreKey = computed(() =>
-  route.name === "studio-seance-exercise" ||
-  route.name === "studio-proposition-exercise" ||
-  inMoi.value ||
-  inExercices.value
-    ? route.fullPath
-    : inPlan.value
-      ? "plan"
-      : inProgramme.value
-        ? "programme"
-        : inIdees.value
-          ? `idees:${String(route.params.slug ?? "")}`
-          : "seance",
+  // Le filtre de la liste et le jour choisi vivent dans l'adresse : ils ne remontent pas la page.
+  route.name === "studio-exercises" ||
+  route.name === "studio-exercise" ||
+  route.name === "studio-calendar"
+    ? route.path
+    : route.name === "studio-seance-exercise" ||
+        route.name === "studio-proposition-exercise" ||
+        inMoi.value ||
+        inExercices.value
+      ? route.fullPath
+      : inPlan.value
+        ? "plan"
+        : inProgramme.value
+          ? "programme"
+          : inIdees.value
+            ? `idees:${String(route.params.slug ?? "")}`
+            : route.name === "studio-seance-settings"
+              ? "seance"
+              : String(route.name),
 );
 
 // « Annuler » parle de l'écran qu'on quitte : il ne suit pas sur le suivant.
@@ -178,13 +201,14 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
       ?.click();
     return;
   }
-  const [notes, slug] =
-    route.name === "studio-seance"
-      ? [drafts, desk.slug]
-      : route.name === "studio-programme" || route.name === "studio-plan"
-        ? [programmes, programmes.slug]
-        : route.name === "studio-proposition"
-          ? ideaNotes(String(route.params.slug))
+  const [notes, slug] = inSeance.value
+    ? [drafts, desk.slug]
+    : route.name === "studio-programme" || route.name === "studio-plan"
+      ? [programmes, programmes.slug]
+      : route.name === "studio-proposition"
+        ? ideaNotes(String(route.params.slug))
+        : route.name === "studio-exercise"
+          ? [exercises, String(route.params.slug)]
           : [];
   if (!notes || !slug) return;
   const key = e.key.toLowerCase();
@@ -234,6 +258,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
               :side-offset="6"
               class="z-50 min-w-56 rounded-2xl bg-surface-2 p-1 shadow-lg"
             >
+              <DropdownMenuItem
+                class="hover-tint flex min-h-11 cursor-pointer items-center rounded-xl px-4 font-semibold"
+                data-testid="menu-new-seance"
+                @select="desk.creating = { from: null }"
+                >Nouvelle séance</DropdownMenuItem
+              >
               <DropdownMenuItem as-child>
                 <RouterLink
                   to="/studio/propositions"
@@ -283,8 +313,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
     <ConsigneDialog v-if="store.state" />
     <!-- Les idées ont une barre de boutons en bas : le message se pose au-dessus. -->
     <div
-      class="pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center gap-2"
-      :class="inIdees ? 'bottom-28' : 'bottom-5'"
+      class="pointer-events-none fixed inset-x-0 z-40 flex flex-col gap-2"
+      :class="[
+        inIdees ? 'bottom-28' : 'bottom-5',
+        // Au calendrier, les jours sont à droite : le message reste sous le mois.
+        inCalendrier ? 'under-month items-start' : 'items-center',
+      ]"
     >
       <p
         v-if="store.error"
@@ -314,3 +348,13 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Même marge et même largeur que la colonne du mois (`CalendarPage`). */
+.under-month {
+  padding-inline: max(2.5rem, calc((100vw - 112.5rem) / 2 + 2.5rem));
+}
+.under-month > * {
+  max-width: 36rem;
+}
+</style>

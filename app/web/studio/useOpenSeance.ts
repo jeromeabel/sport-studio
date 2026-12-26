@@ -16,7 +16,7 @@ export function useOpenSeance() {
   const open = computed(
     () =>
       desk.form !== null &&
-      (route.name === "studio-seance" ||
+      (route.name === "studio-seance-settings" ||
         (route.name === "studio-proposition" &&
           ideas.kindOf(String(route.params.slug)) === "seance")),
   );

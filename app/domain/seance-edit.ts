@@ -52,7 +52,24 @@ export function addStep(s: SeanceFrontmatter, pi: number, step: Step): SeanceFro
 export function removeStep(s: SeanceFrontmatter, id: string): SeanceFrontmatter {
   const next = structuredClone(s);
   for (const p of next.phases) p.steps = p.steps.filter((st) => st.id !== id);
-  return next;
+  return withKey(next, id, null);
+}
+
+/**
+ * Étape clé (`plan.cle`) retirée ou remplacée : la note serait refusée si elle visait une étape
+ * absente. Le mot (« 3 × 12 pompes ») nommait l'ancien exercice, il part avec lui.
+ */
+export function withKey<T extends Pick<SeanceFrontmatter, "plan">>(
+  s: T,
+  from: string,
+  to: string | null,
+): T {
+  if (!s.plan?.cle?.includes(from)) return s;
+  const { cle, mot: _mot, ...rest } = s.plan;
+  const kept = cle.flatMap((x) => (x !== from ? [x] : to === null ? [] : [to]));
+  const plan = kept.length ? { ...rest, cle: kept } : rest;
+  // Clé présente mais vide : elle doit écraser l'ancienne quand on fusionne les deux.
+  return { ...s, plan: Object.keys(plan).length ? plan : undefined };
 }
 
 export function moveStep(s: SeanceFrontmatter, id: string, dir: -1 | 1): SeanceFrontmatter {

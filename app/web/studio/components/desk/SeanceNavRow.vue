@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 import type { NavRow } from "../../nav";
 
 /** Une séance dans la colonne de gauche. */
 defineProps<{ row: NavRow }>();
+const route = useRoute();
 </script>
 
 <template>
   <RouterLink
-    :to="{ name: 'studio-seance', params: { slug: row.slug } }"
+    :to="{
+      // Dans les réglages, on passe d'une séance à l'autre sans en sortir.
+      name: route?.name === 'studio-seance-settings' ? route.name : 'studio-seance',
+      params: { slug: row.slug },
+    }"
     class="hover-tint flex h-17 items-center gap-2.5 rounded-xl border border-transparent px-2 aria-[current=page]:border-accent aria-[current=page]:bg-surface-2"
     :data-seance="row.slug"
     :title="row.unreadable ? row.line : undefined"
