@@ -18,6 +18,7 @@ import RightColumn from "./components/RightColumn.vue";
 import SendButton from "./components/SendButton.vue";
 import StudioColumns from "./components/StudioColumns.vue";
 import { useDesk } from "./desk";
+import { useExerciseDrafts } from "./exercise-drafts";
 import { useIdeas } from "./idea-actions";
 import { ideaKey } from "./ideas";
 import { loadInApp } from "./load-in-app";
@@ -33,6 +34,7 @@ const store = useStudioStore();
 const drafts = useSeanceDrafts();
 const desk = useDesk();
 const programmes = useProgrammeDrafts();
+const exercises = useExerciseDrafts();
 const ideas = useIdeas();
 const route = useRoute();
 store.reloadOnFocus();
@@ -48,6 +50,7 @@ const links = [
   { to: "/studio/moi/objectifs", label: "Objectifs" },
   { to: "/studio/plan", label: "Plan" },
   { to: "/studio/seances", label: "Séances" },
+  { to: "/studio/exercices", label: "Exercices" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
@@ -55,7 +58,7 @@ const inObjectifs = computed(() => under("/studio/moi/objectifs"));
 const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
 const inIdees = computed(() => under("/studio/propositions"));
-/** Un exercice ouvert seul : la liste est à droite, dans la rubrique Séances. */
+/** La liste et la fiche prennent toute la page ; les réglages d'un exercice gardent les colonnes. */
 const inExercices = computed(() => under("/studio/exercices"));
 /** Une seule rubrique à la fois ; les anciennes pages des programmes comptent pour « Plan ». */
 const active = computed(() =>
@@ -65,9 +68,11 @@ const active = computed(() =>
       ? "/studio/moi"
       : inPlan.value || inProgramme.value
         ? "/studio/plan"
-        : under("/studio/seances") || inExercices.value
+        : under("/studio/seances")
           ? "/studio/seances"
-          : null,
+          : inExercices.value
+            ? "/studio/exercices"
+            : null,
 );
 const isActive = (to: string) => active.value === to;
 /** Liste de gauche, premier onglet de droite. */
@@ -139,20 +144,23 @@ const bundleLabel = computed(() =>
 
 // Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
 const centreKey = computed(() =>
-  route.name === "studio-seance-exercise" ||
-  route.name === "studio-proposition-exercise" ||
-  inMoi.value ||
-  inExercices.value
-    ? route.fullPath
-    : inPlan.value
-      ? "plan"
-      : inProgramme.value
-        ? "programme"
-        : inIdees.value
-          ? `idees:${String(route.params.slug ?? "")}`
-          : route.name === "studio-seance-settings"
-            ? "seance"
-            : String(route.name),
+  // Le filtre de la liste vit dans l'adresse : il ne remonte pas la page.
+  route.name === "studio-exercises" || route.name === "studio-exercise"
+    ? route.path
+    : route.name === "studio-seance-exercise" ||
+        route.name === "studio-proposition-exercise" ||
+        inMoi.value ||
+        inExercices.value
+      ? route.fullPath
+      : inPlan.value
+        ? "plan"
+        : inProgramme.value
+          ? "programme"
+          : inIdees.value
+            ? `idees:${String(route.params.slug ?? "")}`
+            : route.name === "studio-seance-settings"
+              ? "seance"
+              : String(route.name),
 );
 
 // « Annuler » parle de l'écran qu'on quitte : il ne suit pas sur le suivant.
@@ -190,7 +198,9 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
       ? [programmes, programmes.slug]
       : route.name === "studio-proposition"
         ? ideaNotes(String(route.params.slug))
-        : [];
+        : route.name === "studio-exercise"
+          ? [exercises, String(route.params.slug)]
+          : [];
   if (!notes || !slug) return;
   const key = e.key.toLowerCase();
   if (key === "s") e.preventDefault();

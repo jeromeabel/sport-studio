@@ -71,7 +71,9 @@ export function useScreen() {
         starters: ["Explique cette idée simplement.", "Que change-t-elle pour ma semaine ?"],
       };
     }
-    const exo = String(route.params.exo ?? (route.name === "studio-exercise" ? slug : ""));
+    const exo = String(
+      route.params.exo ?? (String(route.name).startsWith("studio-exercise") ? slug : ""),
+    );
     const e = exo ? exercises().find((x) => x.slug === exo) : undefined;
     if (e) {
       return {

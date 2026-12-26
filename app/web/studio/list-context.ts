@@ -10,3 +10,7 @@ export function listContext(state: StudioState | null, today: string): ListConte
   const slug = currentProgrammeSlug(programmes, today);
   return { programme: programmes.find((p) => p.slug === slug) ?? null, seances, exercises };
 }
+
+/** Exercices et gestes dont une règle attend l'avis d'un soignant. */
+export const waitingFor = (state: StudioState | null): ReadonlySet<string> =>
+  new Set((state?.regles.items ?? []).flatMap((r) => (r.genre === "attente" ? [r.cible] : [])));

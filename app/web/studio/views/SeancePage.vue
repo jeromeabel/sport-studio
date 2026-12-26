@@ -18,6 +18,7 @@ import SeancePane from "../components/seance/SeancePane.vue";
 import StepPane from "../components/seance/StepPane.vue";
 import { useDesk } from "../desk";
 import { itemImage } from "../item-image";
+import { waitingFor } from "../list-context";
 import { namedGoals, useMoi } from "../moi";
 import { postureUrl } from "../preview";
 import { addDays, currentWeek, shortDayMonth } from "../programme";
@@ -95,9 +96,7 @@ const chosen = computed(() => {
 });
 const limits = computed((): Limits => ({
   available: desk.available,
-  waiting: new Set(
-    (store.state?.regles.items ?? []).flatMap((r) => (r.genre === "attente" ? [r.cible] : [])),
-  ),
+  waiting: waitingFor(store.state),
   used: new Set(seance.value?.phases.flatMap((p) => p.steps.flatMap((s) => s.slug ?? []))),
 }));
 

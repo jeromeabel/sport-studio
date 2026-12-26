@@ -57,7 +57,8 @@ describe("StudioShell", () => {
     ["/studio/plan/plan-a", "Plan"],
     ["/studio/programmes/plan-a", "Plan"],
     ["/studio/seances/renfo-a", "Séances"],
-    ["/studio/exercices/pompe-essai", "Séances"],
+    ["/studio/exercices", "Exercices"],
+    ["/studio/exercices/pompe-essai", "Exercices"],
   ])("%s : seul « %s » est actif", async (path, label) => {
     const w = await open(path);
     const active = w.findAllComponents(RouterLink).filter((l) => l.attributes("aria-current"));
@@ -72,6 +73,7 @@ describe("StudioShell", () => {
       "Objectifs",
       "Plan",
       "Séances",
+      "Exercices",
     ]);
     expect(nav.find("[aria-current]").exists()).toBe(false);
     const link = w.get("[data-testid=ideas-link]");

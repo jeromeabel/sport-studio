@@ -20,6 +20,11 @@ describe("studioRoutes", () => {
   test("les exercices vivent sous /studio/exercices", () => {
     expect(router.resolve("/studio/exercices/_nouveau").name).toBe("studio-exercise-new");
     expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");
+    expect(router.resolve("/studio/exercices/planche").meta.wide).toBe(true);
+    // L'ancien éditeur, avec ses colonnes.
+    const old = router.resolve("/studio/exercices/planche/reglages");
+    expect(old.name).toBe("studio-exercise-settings");
+    expect(old.meta.wide).toBeUndefined();
   });
 
   test("les tests vivent sous /studio/tests", () => {
@@ -62,9 +67,10 @@ describe("studioRoutes", () => {
     await go("/studio/seances/b/reglages");
     expect(router.currentRoute.value.name).toBe("studio-seance-settings");
     expect(router.currentRoute.value.meta.wide).toBeUndefined();
-    // Plus d'accueil ni de liste d'exercices à part.
+    // Plus d'accueil à part.
     expect(await go("/studio/ancien")).toMatch(/^\/studio\/seances\/[ab]$/);
-    expect(await go("/studio/exercices")).toBe("/studio/seances");
+    expect(await go("/studio/exercices")).toBe("/studio/exercices");
+    expect(router.currentRoute.value.meta.wide).toBe(true);
   });
 
   test("`_nouvelle` ouvre « Partir de quoi ? » ; `?depuis=` part d'une copie", async () => {

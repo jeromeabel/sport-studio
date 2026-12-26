@@ -280,10 +280,10 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: { default: detourProps("proposition") },
       },
       {
-        // Plus de rubrique Exercices : la colonne de droite des séances est la liste.
         path: "exercices",
         name: "studio-exercises",
-        redirect: () => ({ name: "studio-seances", query: {} }),
+        component: () => import("./views/ExercisesPage.vue"),
+        meta: { wide: true },
       },
       {
         // `_` n'entre jamais dans un slug : ce chemin ne masque aucun exercice (pas même `nouveau`).
@@ -295,6 +295,13 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "exercices/:slug",
         name: "studio-exercise",
+        component: () => import("./views/ExercisePage.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
+        meta: { wide: true },
+      },
+      {
+        path: "exercices/:slug/reglages",
+        name: "studio-exercise-settings",
         components: { default: () => import("./views/ExerciseEditor.vue"), ...seanceSides },
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
