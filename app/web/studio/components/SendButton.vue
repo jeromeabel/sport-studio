@@ -66,7 +66,7 @@ async function saveThenSend(): Promise<void> {
   // Les séances d'abord : un programme peut citer une séance toute neuve.
   let stuck: string | null = null;
   for (const slug of ok ? [...programmes.dirty] : []) {
-    if (await programmes.save(slug)) continue;
+    if (await programmes.flush(slug)) continue;
     ok = false;
     stuck = slug;
     break;

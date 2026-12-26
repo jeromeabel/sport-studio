@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { draftForm, placeItem, programmeDraft, useProgrammeDrafts } from "./programme-drafts";
 import { programmeGroups, programmeIssues } from "./programme-view";
@@ -155,6 +155,212 @@ describe("useProgrammeDrafts", () => {
     expect(await d.remove("neuf")).toBeNull();
     expect(api.deleteNote).not.toHaveBeenCalled();
     expect(d.get("neuf")).toBeNull();
+  });
+});
+
+describe("enregistrement immédiat (page Plan)", () => {
+  const ok = (version: string) => ({ ok: true, data: state(version) });
+  /** Une écriture qui attend qu'on la termine. */
+  const pending = () => {
+    let done!: (r: unknown) => void;
+    api.saveNote.mockReturnValueOnce(new Promise((resolve) => (done = resolve)));
+    return (r: unknown) => done(r);
+  };
+  const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  const setup = (live = true) => {
+    const d = useProgrammeDrafts();
+    d.live = live;
+    d.open("p");
+    return d;
+  };
+  const withComments = (version = "p1") => ({
+    ...(state(version) as object),
+    comments: { [P]: true },
+  });
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  test("deux gestes rapprochés : une seule écriture, 600 ms après le second", async () => {
+    const d = setup();
+    api.saveNote.mockResolvedValue(ok("p2"));
+    d.setDay("mar", main("b"));
+    expect(d.status("p")).toBe("saving");
+    await wait(300);
+    d.setDay("mer", main("b"));
+    await wait(599);
+    expect(api.saveNote).not.toHaveBeenCalled();
+    await wait(1);
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+    expect(d.status("p")).toBe("saved");
+  });
+
+  test("hors de la page Plan : rien ne s'écrit sans enregistrer", async () => {
+    const d = setup(false);
+    d.setDay("mar", main("b"));
+    await wait(5000);
+    expect(api.saveNote).not.toHaveBeenCalled();
+    expect(d.isDirty("p")).toBe(true);
+  });
+
+  test("quitter la page Plan n'arrête pas une écriture prévue", async () => {
+    const d = setup();
+    api.saveNote.mockResolvedValue(ok("p2"));
+    d.setDay("mar", main("b"));
+    d.live = false;
+    d.open("q");
+    await wait(600);
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+  });
+
+  test("« Annuler » reste après l'écriture, rend l'état d'avant et l'écrit", async () => {
+    const d = setup();
+    const messages = useSeanceDrafts();
+    api.saveNote.mockResolvedValueOnce(ok("p2")).mockResolvedValueOnce(ok("p3"));
+    d.setDay("mar", main("b"), { toast: "Mardi : B." });
+    await wait(600);
+    expect(d.entry!.past).toHaveLength(1);
+    expect(messages.toast?.text).toBe("Mardi : B.");
+    messages.undoToast();
+    expect(d.entry!.draft.plan.type.mar).toBeUndefined();
+    await wait(600);
+    expect(api.saveNote).toHaveBeenCalledTimes(2);
+    expect(api.saveNote.mock.calls[1]![0]).toMatchObject({ base: "p2" });
+    expect(JSON.stringify(api.saveNote.mock.calls[1]![0])).not.toContain('"mar"');
+  });
+
+  test("« Annuler » dure 8 s sur la page Plan, 6 s ailleurs", async () => {
+    const d = setup();
+    const messages = useSeanceDrafts();
+    api.saveNote.mockResolvedValue(ok("p2"));
+    d.setDay("mar", main("b"), { toast: "Mardi : B." });
+    await wait(7999);
+    expect(messages.toast).not.toBeNull();
+    await wait(1);
+    expect(messages.toast).toBeNull();
+    d.live = false;
+    d.setDay("mer", main("b"), { toast: "Mercredi : B." });
+    await wait(6000);
+    expect(messages.toast).toBeNull();
+  });
+
+  test("un geste pendant l'écriture part ensuite, avec la nouvelle version", async () => {
+    const d = setup();
+    const done = pending();
+    api.saveNote.mockResolvedValue(ok("p3"));
+    d.setDay("mar", main("b"));
+    await wait(600);
+    d.setDay("mer", main("b"));
+    await wait(1000);
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+    done(ok("p2"));
+    await wait(0);
+    expect(api.saveNote).toHaveBeenCalledTimes(2);
+    expect(api.saveNote.mock.calls[1]![0]).toMatchObject({ base: "p2" });
+    expect(JSON.stringify(api.saveNote.mock.calls[1]![0])).toContain('"mer"');
+    d.undo("p");
+    expect(d.entry!.draft.plan.type.mar).toEqual(main("b"));
+    expect(d.entry!.draft.plan.type.mer).toBeUndefined();
+  });
+
+  test("flush attend l'écriture en cours, puis écrit le reste", async () => {
+    const d = setup();
+    const done = pending();
+    api.saveNote.mockResolvedValue(ok("p3"));
+    d.setDay("mar", main("b"));
+    await wait(600);
+    d.setDay("mer", main("b"));
+    const flushed = d.flush("p");
+    done(ok("p2"));
+    expect(await flushed).toBe(true);
+    expect(api.saveNote).toHaveBeenCalledTimes(2);
+    expect(d.isDirty("p")).toBe(false);
+    await wait(600);
+    expect(api.saveNote).toHaveBeenCalledTimes(2);
+  });
+
+  test("échec : le brouillon reste, flush réessaie", async () => {
+    const d = setup();
+    api.saveNote.mockResolvedValueOnce({ ok: false, status: 500, error: "Disque plein" });
+    d.setDay("mar", main("b"));
+    await wait(600);
+    expect(d.status("p")).toBe("error");
+    expect(d.entry!.draft.plan.type.mar).toEqual(main("b"));
+    await wait(5000);
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+    api.saveNote.mockResolvedValue(ok("p2"));
+    expect(await d.flush("p")).toBe(true);
+    expect(d.status("p")).toBe("saved");
+  });
+
+  test("409 : plus d'écriture avant « garder la mienne »", async () => {
+    const d = setup();
+    api.saveNote.mockResolvedValueOnce({ ok: false, status: 409, error: "Changé ailleurs" });
+    d.setDay("mar", main("b"));
+    await wait(600);
+    expect(d.entry!.conflict).toBe(true);
+    expect(d.status("p")).toBe("error");
+    d.setDay("mer", main("b"));
+    await wait(5000);
+    expect(await d.flush("p")).toBe(false);
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+    api.getState.mockResolvedValue(ok("p5"));
+    api.saveNote.mockResolvedValue(ok("p6"));
+    await d.keepMine("p");
+    await wait(600);
+    expect(api.saveNote).toHaveBeenCalledTimes(2);
+    expect(api.saveNote.mock.calls[1]![0]).toMatchObject({ base: "p5" });
+  });
+
+  test("commentaires de la note : une seule question pour trois gestes", async () => {
+    useStudioStore().apply(withComments() as never);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const d = setup();
+    for (const [i, day] of (["mar", "mer", "jeu"] as const).entries()) {
+      api.saveNote.mockResolvedValueOnce({ ok: true, data: withComments(`p${i + 2}`) });
+      d.setDay(day, main("b"));
+      await wait(600);
+    }
+    expect(api.saveNote).toHaveBeenCalledTimes(3);
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  test("commentaires de la note : refuser défait le geste, rien n'est écrit", async () => {
+    useStudioStore().apply(withComments() as never);
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const d = setup();
+    d.setDay("mar", main("b"), { toast: "Mardi : B." });
+    await wait(600);
+    expect(api.saveNote).not.toHaveBeenCalled();
+    expect(d.isDirty("p")).toBe(false);
+    expect(d.entry!.past).toEqual([]);
+    expect(useSeanceDrafts().toast).toBeNull();
+  });
+
+  test("en quittant : écrit ce qui attend, sans poser de question", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const d = setup();
+    api.saveNote.mockResolvedValue(ok("p2"));
+    d.setDay("mar", main("b"));
+    d.flushQuietly();
+    expect(api.saveNote).toHaveBeenCalledTimes(1);
+    await wait(600);
+    useStudioStore().apply(withComments("p2") as never);
+    d.setDay("mer", main("b"));
+    d.flushQuietly();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(d.isDirty("p")).toBe(true);
+  });
+
+  test("sans nom : rien n'est écrit, l'erreur se dit", async () => {
+    const d = setup();
+    d.edit((x) => ({ ...x, name: " " }));
+    await wait(600);
+    expect(api.saveNote).not.toHaveBeenCalled();
+    expect(d.entry!.error).toBe("Donne un nom au programme.");
+    expect(d.status("p")).toBe("error");
   });
 });
 

@@ -47,9 +47,15 @@ export type ProgrammeEntry = {
   saving: boolean;
   conflict: boolean;
   error: string | null;
+  /** Page Plan : perte des commentaires de la note déjà acceptée, on ne la redemande pas. */
+  commentsOk?: boolean;
 };
+export type SaveStatus = "saved" | "saving" | "error";
 
 const PAST_MAX = 200;
+/** Page Plan : écriture après le dernier geste, et durée du message « Annuler ». */
+const LIVE_SAVE_MS = 600;
+const LIVE_TOAST_MS = 8000;
 
 export function programmeDraft(p: ProgrammeFrontmatter, body: string): ProgrammeDraft {
   const f = programmeForm(p, body);
@@ -126,6 +132,10 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
   const creating = ref<{ from: string | null } | null>(null);
   /** Élément tenu : choisi à droite ou tiré, en attente d'un jour. */
   const held = shallowRef<DayItem | null>(null);
+  /** Page Plan : chaque geste s'écrit tout de suite, « Annuler » écrit aussi. */
+  const live = ref(false);
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const flights = new Map<string, Promise<boolean>>();
 
   const get = (s: string): ProgrammeEntry | null => entries.value[s] ?? null;
   const put = (e: ProgrammeEntry): void => {
@@ -135,7 +145,12 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     const e = get(s);
     if (e) put({ ...e, ...change });
   };
+  function stopTimer(s: string): void {
+    clearTimeout(timers.get(s));
+    timers.delete(s);
+  }
   function forget(s: string): void {
+    stopTimer(s);
     const { [s]: _gone, ...rest } = entries.value;
     entries.value = rest;
     messages.dropUndo(`programme:${s}`);
@@ -227,7 +242,14 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     put({ ...e, draft, past, error: null });
     if (week.value !== null && week.value > draft.plan.weeks) week.value = null;
     messages.dropUndo(`programme:${e.slug}`);
-    if (o.toast) messages.notifyUndo(o.toast, `programme:${e.slug}`, () => undo(e.slug));
+    if (o.toast)
+      messages.notifyUndo(
+        o.toast,
+        `programme:${e.slug}`,
+        () => undo(e.slug),
+        o.toastMs ?? (isLive(e.slug) ? LIVE_TOAST_MS : undefined),
+      );
+    schedule(e.slug);
   }
   const editPlan = (fn: (w: WeekType) => WeekType, o?: EditOptions): void =>
     edit((d) => {
@@ -242,7 +264,23 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     put({ ...e, draft: last.draft, past: e.past.slice(0, -1), error: null });
     if (week.value !== null && week.value > last.draft.plan.weeks) week.value = null;
     messages.dropUndo(`programme:${s}`);
+    schedule(s);
     return true;
+  }
+
+  /** Une idée du coach n'est pas une note du studio : elle ne s'écrit jamais toute seule. */
+  const isLive = (s: string): boolean => live.value && !isIdea(s);
+  function schedule(s: string): void {
+    if (!isLive(s)) return;
+    stopTimer(s);
+    timers.set(
+      s,
+      setTimeout(() => {
+        timers.delete(s);
+        // Une écriture en cours enverra elle-même ce qui a changé depuis.
+        if (!flights.has(s)) void start(s, false, true);
+      }, LIVE_SAVE_MS),
+    );
   }
 
   /** Première semaine qui peut changer : une suite garde les semaines déjà commencées. */
@@ -274,8 +312,57 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     });
   }
 
+  /** Commentaires refusés : les gestes pas encore écrits sont défaits. */
+  function backToSaved(s: string): void {
+    const e = get(s);
+    if (!e?.saved) return;
+    const at = e.past.findLastIndex((p) => p.draft === e.saved);
+    put({ ...e, draft: e.saved, past: e.past.slice(0, Math.max(at, 0)), error: null });
+    if (week.value !== null && week.value > e.saved.plan.weeks) week.value = null;
+    messages.dropUndo(`programme:${s}`);
+  }
+
   /** `force` : réécrit même sans changement (idée dont la note porte encore ses erreurs). */
-  async function save(s: string, force = false): Promise<boolean> {
+  const save = (s: string, force = false): Promise<boolean> => start(s, force, isLive(s));
+
+  function start(s: string, force: boolean, auto: boolean): Promise<boolean> {
+    const flight = flights.get(s);
+    if (flight) return auto ? flush(s) : Promise.resolve(false);
+    stopTimer(s);
+    const next = write(s, force, auto).finally(() => flights.delete(s));
+    flights.set(s, next);
+    return next;
+  }
+
+  /** Écrit ce qui attend, sans délai ; vrai si tout est écrit. */
+  async function flush(s: string): Promise<boolean> {
+    await flights.get(s);
+    const e = get(s);
+    if (!e || !entryDirty(e)) {
+      stopTimer(s);
+      return !e?.conflict;
+    }
+    return save(s);
+  }
+  /** Fermeture de l'onglet : pas de question possible, ce qui en demande une attend. */
+  function flushQuietly(): void {
+    if (!live.value) return;
+    for (const s of dirty.value) {
+      const e = get(s)!;
+      const asks = e.base !== null && store.state?.comments[pathOf(s)] && !e.commentsOk;
+      if (asks) continue;
+      // Sans attendre : l'onglet peut se fermer juste après.
+      void (flights.has(s) ? flush(s) : start(s, false, true));
+    }
+  }
+  const status = (s: string): SaveStatus => {
+    const e = get(s);
+    if (e?.conflict || e?.error) return "error";
+    return e && (e.saving || isDirty(s)) ? "saving" : "saved";
+  };
+
+  /** `auto` (page Plan) : l'historique et « Annuler » survivent à l'écriture. */
+  async function write(s: string, force: boolean, auto: boolean): Promise<boolean> {
     const e = get(s);
     if (!e || !store.state || e.saving || e.conflict) return false;
     if (!entryDirty(e) && !force) return true;
@@ -284,8 +371,12 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
       return false;
     }
     const path = pathOf(s);
-    if (e.base !== null && store.state.comments[path] && !window.confirm(COMMENTS_MESSAGE)) {
-      return false;
+    if (e.base !== null && store.state.comments[path] && !(auto && e.commentsOk)) {
+      if (!window.confirm(COMMENTS_MESSAGE)) {
+        if (auto) backToSaved(s);
+        return false;
+      }
+      if (auto) patch(s, { commentsOk: true });
     }
     const sent = e.draft;
     const steps = e.past.length;
@@ -319,18 +410,23 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
       ...now,
       base: res.data.versions[path] ?? null,
       saved: sent,
-      past: now.draft === sent ? [] : now.past.slice(steps),
+      past: auto ? now.past : now.draft === sent ? [] : now.past.slice(steps),
       saving: false,
       conflict: false,
       error: null,
     });
-    messages.dropUndo(`programme:${s}`);
+    if (!auto) messages.dropUndo(`programme:${s}`);
     store.apply(res.data);
+    const after = get(s);
+    // Un geste fait pendant l'écriture : son délai est passé, il part maintenant.
+    if (auto && after && entryDirty(after) && !timers.has(s)) return write(s, false, true);
     return true;
   }
 
   /** Supprime la note ; rend la raison d'un refus, `null` si c'est fait. */
   async function remove(s: string): Promise<string | null> {
+    stopTimer(s);
+    await flights.get(s);
     const e = get(s);
     if (e && e.base === null) {
       forget(s);
@@ -346,6 +442,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
   }
 
   async function reload(s: string): Promise<void> {
+    stopTimer(s);
     await store.load();
     const draft = read(s);
     if (draft) put(fresh(s, draft));
@@ -358,7 +455,9 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
       saved: read(s),
       conflict: false,
       error: null,
+      commentsOk: false,
     });
+    schedule(s);
   }
 
   watch(
@@ -399,6 +498,10 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     setDay,
     undo,
     save,
+    live,
+    flush,
+    flushQuietly,
+    status,
     remove,
     reload,
     keepMine,

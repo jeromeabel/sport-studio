@@ -21,6 +21,8 @@ export type SeanceDraft = { form: SeanceForm; dehors: boolean };
 export type EditOptions = {
   /** Message de 6 s avec « Annuler ». */
   toast?: string;
+  /** Durée du message, quand ce n'est pas 6 s. */
+  toastMs?: number;
   /** Même clé de suite (frappe dans un champ) : un seul pas d'annulation. */
   merge?: string;
 };
@@ -86,16 +88,16 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     if (toast.value?.slug === slug) toast.value = null;
   }
 
-  function show(t: Toast): void {
+  function show(t: Toast, ms = TOAST_MS): void {
     clearTimeout(timer);
     toast.value = t;
-    timer = setTimeout(() => (toast.value = null), TOAST_MS);
+    timer = setTimeout(() => (toast.value = null), ms);
   }
   const notify = (text: string, slug: string | null = null, undoable = false): void =>
     show({ text, slug, undo: undoable });
   /** Même message pour un geste d'un autre écran ; `key` dit lequel, `run` le défait. */
-  const notifyUndo = (text: string, key: string, run: () => void): void =>
-    show({ text, slug: null, undo: true, key, run });
+  const notifyUndo = (text: string, key: string, run: () => void, ms?: number): void =>
+    show({ text, slug: null, undo: true, key, run }, ms);
   const dropUndo = (key: string): void => {
     if (toast.value?.key === key) toast.value = null;
   };

@@ -14,5 +14,7 @@ export function useDraftGuard(): void {
     const dirty = [drafts.allDirty, moi.dirty, programmes.allDirty].some((d) => d.length > 0);
     // Un refus attend encore ses 6 s : fermer maintenant le perdrait.
     if (dirty || ideas.leaving) e.preventDefault();
+    // Page Plan : le dernier geste part sans attendre son délai.
+    programmes.flushQuietly();
   });
 }

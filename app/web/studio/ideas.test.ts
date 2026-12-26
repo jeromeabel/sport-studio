@@ -198,6 +198,20 @@ describe("brouillon d'une idée", () => {
     expect(d.isDirty(key)).toBe(false);
   });
 
+  test("programme : une idée ne s'écrit jamais toute seule, même page Plan ouverte", async () => {
+    vi.useFakeTimers();
+    try {
+      const d = useProgrammeDrafts();
+      d.live = true;
+      d.open(ideaKey("g1"));
+      d.editPlan((w) => setTypeDay(w, "mar", main("a")));
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(api.saveProgrammeDraft).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("suite : semaines commencées gardées, seules les autres sont envoyées", async () => {
     const d = useProgrammeDrafts();
     const key = ideaKey("g1");
