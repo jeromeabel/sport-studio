@@ -6,6 +6,7 @@ import { applyFix } from "../../domain/plan-choices";
 import { planGrid, type PlanContext } from "../../domain/plan-grid";
 import { resolveSchedule } from "../../domain/programme";
 import { DAYS, MUSCLES, type Day, type Muscle } from "../../domain/schema";
+import { takeGoal } from "./plan-goal";
 import { DAY_NAME, formProgramme } from "./programme";
 import { draftForm, useProgrammeDrafts } from "./programme-drafts";
 import { useStudioStore } from "./store";
@@ -168,6 +169,6 @@ export function usePlanPage(slug: MaybeRefOrGetter<string>) {
     { flush: "post" },
   );
 
-  const goal = ref<string | null>(null);
+  const goal = ref<string | null>(takeGoal());
   return { context, grid, alerts, meant, pane, open, close, goal };
 }

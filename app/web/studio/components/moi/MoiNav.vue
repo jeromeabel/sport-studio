@@ -23,12 +23,12 @@ const row =
     class="min-h-0 flex-1 overflow-y-auto px-3 pt-13 pb-4 [scrollbar-gutter:stable]"
   >
     <RouterLink
-      to="/studio/moi"
+      to="/studio/moi/notes"
       :class="row"
       class="min-h-11 font-semibold"
-      :aria-current="route.path === '/studio/moi' ? 'page' : undefined"
-      data-moi="/studio/moi"
-      >Vue d'ensemble</RouterLink
+      :aria-current="route.path === '/studio/moi/notes' ? 'page' : undefined"
+      data-moi="/studio/moi/notes"
+      >Toutes tes notes</RouterLink
     >
     <section v-for="s in MOI_GROUPS" :key="s.title" class="mt-5">
       <h2 class="mb-1 px-3 text-sm text-muted-foreground">{{ s.title }}</h2>

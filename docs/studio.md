@@ -22,7 +22,7 @@ Six rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan �
 chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
 vérifier avant l'envoi).
 
-**Plan, Calendrier, Séances et Exercices** sont des pages entières, décrites plus bas : on lit d'abord, on touche pour
+**Profil, Objectifs, Plan, Calendrier, Séances et Exercices** sont des pages entières, décrites plus bas : on lit d'abord, on touche pour
 modifier. Les autres écrans, dont « Tous les réglages › », ont la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
 peut y mettre **à droite**. Les séparateurs se glissent et les colonnes se replient ; les largeurs
 sont gardées.
@@ -152,10 +152,35 @@ Si deux programmes se chevauchent, le dernier commencé est « en cours », comm
 Le menu « … » du programme : « Préparer la suite » (nouveau programme qui garde la semaine type,
 l'objectif, les règles et les tests clés) et « Supprimer ».
 
-### Moi
+### Profil
 
-`/studio/moi` ouvre sur ce qui compte : les objectifs prioritaires, puis ce que des soignants ont dit,
-daté et cité. Un objectif se lit ; le toucher, dans « Objectifs », l'ouvre en champ. À gauche :
+`/studio/moi` montre la fiche (`data/profil/fiche.md`) : âge, taille, quotidien, matériel, courbe du poids (fiche
+et journal), « Endroits surveillés » (silhouette numérotée, un seul endroit ouvert : tes notes à gauche, les avis
+de soignants à droite, cités et datés), prochain rendez-vous, historique en frise.
+
+On lit d'abord ; un crayon ou « + Ajouter … » ouvre un volet. Tout s'enregistre seul dans `fiche.md` ; annuler et
+rétablir sont en haut (Ctrl+Z, Ctrl+Maj+Z), « Annuler les modifications » dans le volet remet le bloc comme à
+l'ouverture, « Supprimer » porte une corbeille. Si la fiche a changé ailleurs entre-temps, rien n'est écrasé.
+Le corps de la note n'est jamais touché ; les autres notes du profil restent la référence, la fiche suit.
+
+L'historique se filtre (activités, gênes, rendez-vous et examens, endroit, année), se copie et s'exporte en PDF tel
+qu'il est filtré. Une fiche invalide dit où corriger, jamais ce qui est écrit.
+
+### Objectifs
+
+`/studio/objectifs/<n>` : la liste à gauche (« En premier », « Ensuite »), un objectif à droite. On y lit où on
+en est, la prochaine étape, le prochain test, le chemin, les exercices et les jours du plan qui y mènent.
+Le numéro est le rang affiché : l'adresse ne dit rien de l'objectif. Un résultat déclaré n'est
+jamais montré comme mesuré. Un objectif suivi par un test de poids montre aussi la courbe des pesées.
+
+Champs facultatifs d'un objectif dans `data/profil/objectifs.md` : `titre`, `image` (PNG du catalogue),
+`test` (slug d'un repère), `etapes` (sans test), `paliers` (poids visés, du plus haut au plus bas), `declare`
+(`{texte, valeur?, date?}`, dit avant toute mesure), `exercices`, `activites`
+(du plan), `niveaux` (textes liés à un niveau du test : `{niveau, valeur?, suite?, avant?, quand?, note?}`), `methode` (`{texte, jusqua?}`), `attention`.
+
+### Notes du profil
+
+`/studio/moi/notes` garde les notes entières et leurs réglages. À gauche :
 matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
 soignants, et « Mes consignes » (`/studio/conseils`). À droite, « À quoi ça sert » dit qui lit la
 note. Ces textes restent dans `data/profil/` : jamais dans le bundle. Un avis de soignant se cite tel
@@ -198,6 +223,8 @@ depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour �
 
 | Écran      | Adresse               | Création              |
 | ---------- | --------------------- | --------------------- |
+| Profil     | `moi`, notes : `moi/notes` |                 |
+| Objectifs  | `objectifs/<n>`       |                       |
 | Plan       | `plan/<slug>`         | `programmes/_nouveau` |
 | Calendrier | `calendrier`          |                       |
 | Séances    | `seances/<slug>`, réglages : `seances/<slug>/reglages` | `seances/_nouvelle` |

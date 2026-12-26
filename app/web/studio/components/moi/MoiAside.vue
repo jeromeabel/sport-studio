@@ -75,7 +75,7 @@ const WHY: Record<string, string> = {
 };
 const why = computed(() => {
   if (note.value) return WHY[note.value] ?? null;
-  if (route.name === "studio-moi")
+  if (route.name === "studio-moi-notes")
     return "Le coach lit ces notes avant de proposer un programme ou une séance. Elles restent sur cet ordinateur : le téléphone ne les reçoit pas.";
   if (route.name === "studio-tests") return "Choisis un test à gauche pour le modifier.";
   if (route.name === "studio-conseils")
@@ -98,7 +98,7 @@ const why = computed(() => {
                 ? "Dans cette note"
                 : target
                   ? "Exercice visé"
-                  : route.name === "studio-moi"
+                  : route.name === "studio-moi-notes"
                     ? "À quoi ça sert"
                     : "Aperçu"
       }}

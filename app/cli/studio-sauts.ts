@@ -107,11 +107,10 @@ async function trialRoot(): Promise<string> {
       ),
     ),
   );
-  await mkdir(join(root, "data/profil"), { recursive: true });
-  await writeFile(
-    join(root, "data/profil/objectifs.md"),
-    `---\nobjectifs:\n${GOALS.map(goalRow).join("")}---\n`,
-  );
+  // Les objectifs de la démo (fiche complète), puis des phrases longues sans rien d'autre.
+  const goals = join(root, "data/profil/objectifs.md");
+  const demoGoals = await readFile(goals, "utf8");
+  await writeFile(goals, demoGoals.replace(/\n---\n/, `\n${GOALS.map(goalRow).join("")}---\n`));
   await writeFile(join(root, "data/profil/materiel.md"), "---\ninterieur: [matelas]\n---\n");
   return root;
 }
@@ -556,9 +555,13 @@ async function runPlan(
     problems.push(...(await tallImageFaults(page)).map((f) => `${name} · ${f}`));
     const other = page.locator("[data-step=pont] button").first();
     await act("ouvrir un autre exercice", () => other.click(), { target: other });
-    await act("fermer le volet", () => page.locator("[data-testid=pane-close]").click(), {
-      flat: true,
-    });
+    await act(
+      "fermer le volet",
+      () => page.locator("[data-testid=pane-close]").dispatchEvent("click"),
+      {
+        flat: true,
+      },
+    );
   } catch (e) {
     problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
     await shot("plan-arret").catch(() => {});
@@ -626,13 +629,17 @@ async function runSeancePage(
       await pane.waitFor();
     });
     await page.screenshot({ path: join(outDir, `${combo.name}-11-seance-etape.png`) });
-    await act("fermer le volet", () => page.locator("[data-testid=pane-close]").click());
+    await act("fermer le volet", () =>
+      page.locator("[data-testid=pane-close]").dispatchEvent("click"),
+    );
     await act("ouvrir l'ajout", async () => {
       await page.locator("[data-testid=add-exercise]").click();
       await pane.waitFor();
     });
     await page.screenshot({ path: join(outDir, `${combo.name}-12-seance-ajout.png`) });
-    await act("fermer l'ajout", () => page.locator("[data-testid=pane-close]").click());
+    await act("fermer l'ajout", () =>
+      page.locator("[data-testid=pane-close]").dispatchEvent("click"),
+    );
   } catch (e) {
     problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
   } finally {
@@ -670,7 +677,9 @@ async function runDaysAndExercises(
         out[key] = { x: r.x, y: r.y, w: r.width, h: r.height };
       };
       const all = (q: string) => document.querySelectorAll(q);
-      for (const q of ["h1", "#calendar-week", '[aria-label="Mois d\'après"]'])
+      // D'un objectif à l'autre, le titre peut passer à la ligne : on suit son icône.
+      const title = document.querySelector("[data-testid=goal]") ? "h1 svg" : "h1";
+      for (const q of [title, "#calendar-week", '[aria-label="Mois d\'après"]'])
         all(q).forEach((el) => put(q, el));
       const left =
         "[aria-label='Chercher un exercice'], [data-testid^=scope-], [data-testid=muscle-line], svg[role=group]";
@@ -679,6 +688,10 @@ async function runDaysAndExercises(
       all("[data-testid=month-cell]").forEach((el, i) => i < 28 && put(`case ${i}`, el));
       all("[data-testid=week-day]").forEach((el, i) => put(`jour ${i}`, el));
       all("[data-line]").forEach((el, i) => put(`ligne ${i}`, el));
+      all("[data-testid=goal-row]").forEach((el, i) => put(`objectif ${i}`, el));
+      const profil =
+        "[data-testid=facts], [data-testid=weights], [data-testid=spot-row], [data-testid=copy]";
+      all(profil).forEach((el, i) => put(`profil ${i}`, el));
       return out;
     });
   const act = async (action: string, run: () => Promise<unknown>) => {
@@ -703,6 +716,9 @@ async function runDaysAndExercises(
   });
   const chosen = page.locator("[data-testid=week-day][data-chosen=true]");
   try {
+    // Le dimanche, la démo ne prévoit rien : on mesure la veille.
+    const now = new Date();
+    if (now.getDay() === 0) await page.clock.install({ time: now.getTime() - 86_400_000 });
     await page.goto(hashUrl(baseUrl, "/studio/calendrier"));
     await chosen.waitFor({ timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
@@ -740,6 +756,53 @@ async function runDaysAndExercises(
     await act("exercices : chercher", () =>
       page.locator("[aria-label='Chercher un exercice']").fill("zzz"),
     );
+
+    await page.goto(hashUrl(baseUrl, "/studio/moi"));
+    await page.locator("[data-testid=facts]").waitFor();
+    await page.screenshot({ path: join(outDir, `${combo.name}-15-profil.png`), fullPage: true });
+    await act("profil : copier la liste", () =>
+      page.locator("[data-testid=copy]").dispatchEvent("click"),
+    );
+    // `click()` fait défiler avant de toucher : on mesurerait le défilement, pas la page.
+    for (const [action, id] of [
+      ["toi", "edit-toi"],
+      ["pesées", "edit-poids"],
+      ["rendez-vous", "edit-rdv"],
+    ]) {
+      await act(`profil : volet ${action}`, () =>
+        page.locator(`[data-testid=${id}]`).dispatchEvent("click"),
+      );
+      await act(`profil : fermer ${action}`, () =>
+        page.locator("[data-testid=pane-close]").dispatchEvent("click"),
+      );
+    }
+    await act("profil : un trimestre", () =>
+      page.locator("[data-testid=quarter]").first().dispatchEvent("click"),
+    );
+    await act("profil : une famille de moins", () =>
+      page.locator("[data-testid=family-gene]").dispatchEvent("click"),
+    );
+    // Déplier pousse la suite : la rangée touchée, elle, reste en place.
+    await page.locator("[data-testid=spot-row]").first().click();
+    const second = page.locator("[data-testid=spot-row]").nth(1);
+    // Au milieu de l'écran : tout en haut, la page n'a rien à remonter.
+    await second.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const wasAt = (await second.boundingBox())!.y;
+    await second.dispatchEvent("click");
+    await page.waitForTimeout(200);
+    const moved = Math.round((await second.boundingBox())!.y - wasAt);
+    if (moved) problems.push(`${name} · ouvrir un autre endroit · sa rangée bouge de ${moved} px`);
+
+    await page.goto(hashUrl(baseUrl, "/studio/objectifs"));
+    const goals = page.locator("[data-testid=goal-row]");
+    await page.locator("[data-testid=goal]").waitFor();
+    await page.screenshot({ path: join(outDir, `${combo.name}-16-objectifs.png`), fullPage: true });
+    for (const i of [1, 2, 3]) {
+      await act(`objectifs : le ${i + 1}e`, async () => {
+        await goals.nth(i).click();
+        await page.locator(`[data-testid=goal-row][aria-current=page] >> nth=0`).waitFor();
+      });
+    }
   } catch (e) {
     problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
   } finally {

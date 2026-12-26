@@ -190,7 +190,22 @@ export const studioRoutes: RouteRecordRaw[] = [
       {
         path: "moi",
         name: "studio-moi",
+        component: () => import("./views/ProfilPage.vue"),
+        meta: { wide: true },
+      },
+      {
+        // Toutes les notes du profil, et leurs réglages.
+        path: "moi/notes",
+        name: "studio-moi-notes",
         components: { default: () => import("./views/MoiHome.vue"), ...moiSides },
+      },
+      {
+        // Le numéro est le rang affiché : ni l'identifiant ni le texte d'un objectif dans l'adresse.
+        path: "objectifs/:n(\\d+)?",
+        name: "studio-objectifs",
+        component: () => import("./views/ObjectifsPage.vue"),
+        meta: { wide: true },
+        props: (route) => ({ n: Number(route.params.n || 1) }),
       },
       {
         // Le chemin porte la liste : une garde d'entrée ne joue pas quand seul le paramètre change.

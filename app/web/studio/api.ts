@@ -4,11 +4,13 @@ import type {
   ProgrammeTest,
   SeanceFrontmatter,
 } from "../../domain/schema";
+import type { Fiche } from "../../domain/fiche";
 import type { JournalEntry } from "../../domain/journal";
 import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
 import type { SendResult } from "../../node/studio-send";
 import type {
+  FicheNote,
   MaterielNote,
   ObjectifsNote,
   ProfilEdit,
@@ -23,7 +25,15 @@ import type { ClaudeLine, Question } from "../../node/studio-claude";
 import { withoutPaths } from "./text";
 
 export type { CarryPlan, ClaudeLine, Reference, ReferenceText, SendResult, StudioState };
-export type { MaterielNote, ObjectifsNote, ProfilEdit, ProfilName, ProfilNote, TextNote };
+export type {
+  FicheNote,
+  MaterielNote,
+  ObjectifsNote,
+  ProfilEdit,
+  ProfilName,
+  ProfilNote,
+  TextNote,
+};
 export type ApiResult<T> =
   | { ok: true; data: T }
   | {
@@ -115,6 +125,9 @@ export type SaveSeanceResult = {
 export const saveSeance = (slug: string, req: SaveSeanceRequest) =>
   json<SaveSeanceResult>("POST", `save-seance/${slug}`, req);
 export const getProfilNote = (name: ProfilName) => call<ProfilNote>("GET", `profil/${name}`);
+export const getFiche = () => call<FicheNote>("GET", "profil/fiche");
+export const saveFiche = (version: string | null, data: Fiche) =>
+  json<FicheNote>("PUT", "profil/fiche", { version, data });
 /** `version` nulle = note encore absente, créée ici. */
 export type SaveProfilRequest = { version: string | null } & (
   | { edit: ProfilEdit }
