@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { isMap, isSeq, type Document } from "yaml";
 import { Materiel, MATERIEL_PATH } from "../domain/materiel.ts";
+import { Fiche, FICHE_PATH, parseFiche } from "../domain/fiche.ts";
 import { addDatedLine, addPart, replacePart, splitParts } from "../domain/note-parts.ts";
 import { editFrontmatter, NoteError, parseNote, rawHeader } from "../domain/note.ts";
 import { OBJECTIFS_PATH, ObjectifsFrontmatter, type Objectif } from "../domain/profil.ts";
@@ -78,10 +80,12 @@ function decode(bytes: Uint8Array, status: number): string {
   }
 }
 
-async function readRaw(root: string, name: ProfilName): Promise<string | null> {
-  const bytes = await readFile(join(root, pathOf(name))).catch((e: NodeJS.ErrnoException) => {
+const readRaw = (root: string, name: ProfilName) => readText(root, pathOf(name));
+
+async function readText(root: string, path: string): Promise<string | null> {
+  const bytes = await readFile(join(root, path)).catch((e: NodeJS.ErrnoException) => {
     if (e.code === "ENOENT") return null;
-    throw new HttpError(500, `${pathOf(name)} : illisible`);
+    throw new HttpError(500, `${path} : illisible`);
   });
   if (bytes === null) return null;
   if (bytes.length > MAX_NOTE) throw new HttpError(413, "note trop longue (1 Mo maximum)");
@@ -107,6 +111,54 @@ function noteOf(name: ProfilName, raw: string | null): ProfilNote {
   if (name !== "materiel" && name !== "objectifs") return { ...head, text: raw ?? "" };
   if (raw === null) return { ...head, data: null, body: "" };
   return { ...head, ...structured(name, raw) } as ProfilNote;
+}
+
+/** Fiche de la page Profil : écrite depuis la page, à la main ou par le coach. */
+export type FicheNote = {
+  present: boolean;
+  version: string | null;
+  data: Fiche | null;
+  error: string | null;
+};
+async function ficheNote(root: string): Promise<FicheNote> {
+  const raw = await readText(root, FICHE_PATH);
+  return ficheOf(raw);
+}
+function ficheOf(raw: string | null): FicheNote {
+  if (raw === null) return { present: false, version: null, data: null, error: null };
+  const { fiche, error } = parseFiche(raw);
+  return { present: true, version: sha256(raw), data: fiche, error };
+}
+
+/** Seules les rubriques changées sont réécrites : commentaires et texte libre restent. */
+async function putFiche(root: string, bytes: Uint8Array): Promise<ApiResponse> {
+  const input = bodyOf(bytes);
+  const raw = await readText(root, FICHE_PATH);
+  if (input.version !== (raw === null ? null : sha256(raw))) throw new HttpError(409, STALE);
+  const parsed = Fiche.safeParse(input.data);
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".")))];
+    // Le message zod citerait la valeur : seul l'endroit fautif part.
+    throw new HttpError(422, "fiche invalide", {
+      fields: Object.fromEntries(fields.map((f) => [f, "à corriger"])),
+    });
+  }
+  const before = raw === null ? null : parseFiche(raw).fiche;
+  if (raw !== null && !before) throw new HttpError(422, UNREADABLE);
+  const text = editFrontmatter(raw ?? "---\n{}\n---\n", (doc) => {
+    for (const key of Object.keys(Fiche.shape) as (keyof Fiche)[]) {
+      const next = parsed.data[key];
+      if (isDeepStrictEqual(next, before?.[key])) continue;
+      if (next === undefined) doc.delete(key);
+      else doc.set(key, doc.createNode(next));
+    }
+  });
+  if (!parseFiche(text).fiche) throw new HttpError(422, UNREADABLE);
+  if (new TextEncoder().encode(text).length > MAX_NOTE) {
+    throw new HttpError(413, "note trop longue (1 Mo maximum)");
+  }
+  await writeAll(root, [{ path: FICHE_PATH, text, before: raw ?? undefined }]);
+  return json(ficheOf(text));
 }
 
 async function listNotes(root: string): Promise<ProfilList> {
@@ -312,6 +364,10 @@ export async function profilRoute(
   body: Uint8Array,
 ): Promise<ApiResponse | null> {
   if (name === undefined) return method === "GET" ? json(await listNotes(root)) : null;
+  if (name === "fiche") {
+    if (method === "GET") return json(await ficheNote(root));
+    return method === "PUT" ? putFiche(root, body) : null;
+  }
   if (method === "GET") return json(noteOf(nameOf(name), await readRaw(root, nameOf(name))));
   if (method === "PUT") return putProfil(root, nameOf(name), body);
   return null;

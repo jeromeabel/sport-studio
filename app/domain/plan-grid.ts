@@ -62,7 +62,7 @@ const high = (r: Range): number => (typeof r === "number" ? r : r[1]);
 const show = (r: Range): string => (typeof r === "number" ? String(r) : `${r[0]}–${r[1]}`);
 
 const bodyPhases = (s: Seance) => s.phases.filter((ph) => phaseRole(ph.title) === "body");
-const isActive = (st: Step, day?: Day): boolean =>
+export const isActive = (st: Step, day?: Day): boolean =>
   st.status !== "paused" &&
   st.repere === undefined &&
   (day === undefined || !st.days || st.days.includes(day));
@@ -108,7 +108,7 @@ const plansSeance = (w: ResolvedWeek, slug: string, day?: Day): boolean =>
     w.days[d]?.items.some((i) => "seance" in i && i.seance === slug),
   );
 
-const doseVolume = (dose: Dose | undefined): number =>
+export const doseVolume = (dose: Dose | undefined): number =>
   dose
     ? (dose.sets === undefined ? 1 : high(dose.sets)) *
       high(dose.reps ?? dose.hold ?? dose.duration ?? 1)
@@ -116,7 +116,7 @@ const doseVolume = (dose: Dose | undefined): number =>
 
 const phaseOf = (seance: Seance, step: string) =>
   seance.phases.find((ph) => ph.steps.some((st) => st.id === step));
-const roundsIn = (w: ResolvedWeek, seance: Seance, step: string): number => {
+export const roundsIn = (w: ResolvedWeek, seance: Seance, step: string): number => {
   const phase = phaseOf(seance, step);
   return (phase && phaseRounds(phase, w.rounds?.[seance.slug])?.count) ?? 1;
 };

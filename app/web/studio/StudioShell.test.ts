@@ -67,6 +67,8 @@ describe("StudioShell", () => {
     ["/studio/moi", "Profil"],
     ["/studio/moi/contexte", "Profil"],
     ["/studio/tests", "Profil"],
+    ["/studio/moi/notes", "Profil"],
+    ["/studio/objectifs/2", "Objectifs"],
     ["/studio/moi/objectifs", "Objectifs"],
     ["/studio/plan/plan-a", "Plan"],
     ["/studio/programmes/plan-a", "Plan"],

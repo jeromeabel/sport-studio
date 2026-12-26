@@ -50,7 +50,7 @@ onMounted(() => {
 /** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances. Les idées du coach sont dans « … ». */
 const links = [
   { to: "/studio/moi", label: "Profil" },
-  { to: "/studio/moi/objectifs", label: "Objectifs" },
+  { to: "/studio/objectifs", label: "Objectifs" },
   { to: "/studio/plan", label: "Plan" },
   { to: "/studio/calendrier", label: "Calendrier" },
   { to: "/studio/seances", label: "Séances" },
@@ -58,7 +58,7 @@ const links = [
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
-const inObjectifs = computed(() => under("/studio/moi/objectifs"));
+const inObjectifs = computed(() => ["/studio/objectifs", "/studio/moi/objectifs"].some(under));
 const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
 const inCalendrier = computed(() => under("/studio/calendrier"));
@@ -68,7 +68,7 @@ const inExercices = computed(() => under("/studio/exercices"));
 /** Une seule rubrique à la fois ; les anciennes pages des programmes comptent pour « Plan ». */
 const active = computed(() =>
   inObjectifs.value
-    ? "/studio/moi/objectifs"
+    ? "/studio/objectifs"
     : inMoi.value
       ? "/studio/moi"
       : inPlan.value || inProgramme.value
@@ -156,20 +156,22 @@ const centreKey = computed(() =>
   route.name === "studio-exercise" ||
   route.name === "studio-calendar"
     ? route.path
-    : route.name === "studio-seance-exercise" ||
-        route.name === "studio-proposition-exercise" ||
-        inMoi.value ||
-        inExercices.value
-      ? route.fullPath
-      : inPlan.value
-        ? "plan"
-        : inProgramme.value
-          ? "programme"
-          : inIdees.value
-            ? `idees:${String(route.params.slug ?? "")}`
-            : route.name === "studio-seance-settings"
-              ? "seance"
-              : String(route.name),
+    : route.name === "studio-objectifs"
+      ? "objectifs"
+      : route.name === "studio-seance-exercise" ||
+          route.name === "studio-proposition-exercise" ||
+          inMoi.value ||
+          inExercices.value
+        ? route.fullPath
+        : inPlan.value
+          ? "plan"
+          : inProgramme.value
+            ? "programme"
+            : inIdees.value
+              ? `idees:${String(route.params.slug ?? "")}`
+              : route.name === "studio-seance-settings"
+                ? "seance"
+                : String(route.name),
 );
 
 // « Annuler » parle de l'écran qu'on quitte : il ne suit pas sur le suivant.
@@ -244,6 +246,8 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         >
       </nav>
       <div class="ml-auto flex items-center gap-2">
+        <!-- Annuler, refaire et l'état d'une page qui s'enregistre seule (Profil). -->
+        <div id="studio-tools" class="mr-2"></div>
         <SendButton />
         <DropdownMenuRoot :modal="false">
           <DropdownMenuTrigger

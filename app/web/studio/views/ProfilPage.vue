@@ -1,0 +1,682 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useEventListener, useTimeoutFn } from "@vueuse/core";
+import { RouterLink } from "vue-router";
+import { Check, ChevronDown, Copy, Pencil, Plus, Redo2, Undo2 } from "@lucide/vue";
+import { ageAt, freeId, removeAvis, removeEndroit, type Avis } from "../../../domain/fiche";
+import { frieze, NO_FILTER, type HistoryFilter } from "../../../domain/fiche-history";
+import { isLive } from "../../../domain/journal";
+import AvisText from "../components/moi/AvisText.vue";
+import BodyMarks from "../components/moi/BodyMarks.vue";
+import HistorySection from "../components/moi/HistorySection.vue";
+import ProfilForm from "../components/moi/ProfilForm.vue";
+import ProfilPaneShell from "../components/moi/ProfilPane.vue";
+import WeightChart from "../components/moi/WeightChart.vue";
+import InfoBubble from "../components/plan/InfoBubble.vue";
+import { paneId, type ProfilPane } from "../profil-pane";
+import { nearDate, num, tidy, weekday } from "../profil-text";
+import { capital } from "../programme";
+import { useFiche, type FicheStatus } from "../useFiche";
+import { useJournal } from "../useJournal";
+import { useStudioToday } from "../useStudioToday";
+import { useWeight } from "../useWeight";
+import "../components/moi/profil.css";
+
+/** Ce que le plan doit respecter : lu d'abord, chaque bloc se modifie dans un volet, enregistré seul. */
+const today = useStudioToday();
+const desk = useFiche();
+const { data: fiche, status, edit } = desk;
+const journal = useJournal();
+const {
+  points: weights,
+  lines: weightMarks,
+  ready: weightReady,
+} = useWeight(
+  () => fiche.value,
+  () => journal.entries.value,
+);
+/** Déjà dans la fiche : elle se corrige là, une seule fois. */
+const noted = (date: string) => fiche.value?.pesees.some((p) => p.date === date);
+const phone = computed(() =>
+  (journal.entries.value ?? []).flatMap((e) =>
+    e.kind === "releve" && e.unit === "poids" && isLive(e) && !noted(e.date)
+      ? [{ date: e.date, kg: e.value }]
+      : [],
+  ),
+);
+
+/** Annuler, refaire et l'état vivent dans l'en-tête du studio : le volet ne les cache pas. */
+const tools = ref<Element | null>(null);
+onMounted(() => (tools.value = document.querySelector("#studio-tools")));
+const STATUS: Record<FicheStatus, string> = {
+  idle: "",
+  todo: "À compléter",
+  saving: "",
+  saved: "Enregistré",
+  error: "Pas enregistré",
+  conflict: "La note a changé ailleurs",
+};
+
+// ---- Volet
+const pane = ref<ProfilPane | null>(null);
+const notice = ref<string | null>(null);
+/** L'état à l'ouverture, pour « Annuler les modifications » ; pour un ajout, celui d'avant l'ajout. */
+const before = ref("");
+let untouched: string | null = null;
+let opener: HTMLElement | null = null;
+const changed = computed(() => !!fiche.value && desk.photo() !== before.value);
+
+function open(next: ProfilPane, add?: () => void): void {
+  if (pane.value) settle();
+  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  notice.value = null;
+  before.value = desk.photo();
+  add?.();
+  untouched = add ? desk.photo() : null;
+  pane.value = next;
+}
+const form = ref<{ commit: () => void } | null>(null);
+/** Un ajout laissé vide s'en va sans rien dire. */
+function settle(): void {
+  form.value?.commit();
+  const empty = untouched !== null && untouched === desk.photo();
+  untouched = null;
+  const missing = desk.settle();
+  if (missing && !empty) notice.value = `Pas gardé : il manquait ${missing}`;
+}
+function close(focus = false): void {
+  if (!pane.value) return;
+  settle();
+  pane.value = null;
+  if (focus) void nextTick(() => opener?.isConnected && opener.focus({ preventScroll: true }));
+}
+function cancel(): void {
+  const added = untouched !== null;
+  desk.restore(before.value);
+  untouched = null;
+  if (added || !stillThere()) close(true);
+}
+function stillThere(): boolean {
+  const p = pane.value;
+  const f = fiche.value;
+  if (!p || !f) return false;
+  if (p.kind === "endroit") return f.endroits.some((e) => e.id === p.id);
+  if (p.kind === "avis") return f.avis.some((a) => a.id === p.id);
+  if (p.kind === "moment") return p.index < f.historique.moments.length;
+  return true;
+}
+function step(go: () => void): void {
+  const count = fiche.value?.historique.moments.length;
+  notice.value = null;
+  go();
+  const moved = pane.value?.kind === "moment" && count !== fiche.value?.historique.moments.length;
+  if (pane.value && (moved || !stillThere())) close();
+}
+function remove(): void {
+  const p = pane.value;
+  if (!p) return;
+  edit(null, (f) => {
+    if (p.kind === "endroit") removeEndroit(f, p.id);
+    if (p.kind === "avis") removeAvis(f, p.id);
+    if (p.kind === "moment") f.historique.moments.splice(p.index, 1);
+    if (p.kind === "rdv") delete f.rendezvous;
+  });
+  untouched = null;
+  close(true);
+}
+const REMOVES: Partial<Record<ProfilPane["kind"], string>> = {
+  endroit: "cet endroit",
+  avis: "cet avis",
+  moment: "ce moment",
+  rdv: "ce rendez-vous",
+};
+const removes = computed(() =>
+  pane.value && !(pane.value.kind === "rdv" && !fiche.value?.rendezvous)
+    ? REMOVES[pane.value.kind]
+    : undefined,
+);
+const title = computed(() => {
+  const p = pane.value;
+  if (p?.kind === "toi") return "Toi";
+  if (p?.kind === "poids") return "Pesées";
+  if (p?.kind === "rdv") return "Rendez-vous";
+  if (p?.kind === "moment") return "Un moment";
+  if (p?.kind === "endroit")
+    return fiche.value?.endroits.find((e) => e.id === p.id)?.titre || "Nouvel endroit";
+  return "Avis";
+});
+/** Toucher la page referme le volet ; ce qui est touché agit quand même. */
+function outside(e: MouseEvent): void {
+  if (pane.value && !(e.target as Element).closest(".pane")) close();
+}
+useEventListener(window, "keydown", (e: KeyboardEvent) => {
+  if (e.key === "Escape" && !e.defaultPrevented) return close(true);
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "z") return;
+  if ((e.target as Element).closest?.("input:not([type=checkbox]), textarea, select")) return;
+  e.preventDefault();
+  step(e.shiftKey ? desk.redo : desk.undo);
+});
+
+function begin(): void {
+  desk.begin();
+  open({ kind: "toi" });
+}
+
+// ---- Toi, poids
+const facts = computed(() => {
+  const f = fiche.value;
+  if (!f) return [];
+  const size = f.taille && (f.taille / 100).toFixed(2).replace(".", ",");
+  return [
+    f.naissance && { name: "Âge", value: `${ageAt(f.naissance, today.value)} ans`, detail: null },
+    size && { name: "Taille", value: `${size} m`, detail: null },
+    f.quotidien?.valeur && { name: "Tous les jours", ...f.quotidien, value: f.quotidien.valeur },
+    f.maintenant?.valeur && { name: "Aujourd'hui", ...f.maintenant, value: f.maintenant.valeur },
+  ].filter((x) => !!x);
+});
+const weight = computed(() => {
+  const last = weights.value[0];
+  if (!last) return null;
+  const first = weights.value.at(-1)!;
+  const gap = Math.round((last.kg - first.kg) * 10) / 10;
+  const since = `le ${nearDate(first.date, today.value)}`;
+  return {
+    date: nearDate(last.date, today.value),
+    kg: num(last.kg),
+    gap:
+      first === last
+        ? null
+        : gap === 0
+          ? `Comme ${since}`
+          : `${num(Math.abs(gap))} kg de ${gap < 0 ? "moins" : "plus"} que ${since}`,
+  };
+});
+
+// ---- Endroits surveillés
+const spot = ref<string | null>(null);
+const list = ref<HTMLElement | null>(null);
+const sentences = (t: string): string[] => t.split(/(?<=\.) (?=[A-ZÀÉ])/);
+const spots = computed(() =>
+  (fiche.value?.endroits ?? []).map((e, i) => ({
+    ...e,
+    n: i + 1,
+    avis: fiche.value!.avis.filter((a) => a.endroits.includes(e.id)),
+  })),
+);
+const rowOf = (id: string) =>
+  list.value?.querySelector<HTMLElement>(`[data-spot="${CSS.escape(id)}"]`) ?? null;
+/** La ligne touchée reste sous le doigt, même si une autre se replie au-dessus. */
+async function toggleSpot(id: string, fromBody = false): Promise<void> {
+  const y = rowOf(id)?.getBoundingClientRect().top ?? 0;
+  spot.value = spot.value === id ? null : id;
+  await nextTick();
+  const row = rowOf(id);
+  if (!row) return;
+  if (!fromBody) row.closest("main")?.scrollBy(0, row.getBoundingClientRect().top - y);
+  else if (spot.value) row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function addSpot(): void {
+  const id = freeId("endroit", fiche.value!.endroits);
+  open({ kind: "endroit", id }, () =>
+    edit(null, (f) => f.endroits.push({ id, titre: "", points: [] })),
+  );
+  spot.value = id;
+}
+
+// ---- Avis
+const month = (): string => {
+  const [, ...rest] = nearDate(today.value, "").split(" ");
+  return capital(rest.join(" "));
+};
+function addAvis(endroit: string): void {
+  const id = freeId("avis", fiche.value!.avis);
+  open({ kind: "avis", id, write: true }, () =>
+    edit(null, (f) =>
+      f.avis.unshift({ id, titre: "", qui: "", date: month(), endroits: [endroit], extraits: [] }),
+    ),
+  );
+}
+const quote = (a: Avis) => tidy(a.extraits.map((x) => `« ${x} »`).join(" […] ") || a.titre);
+const reading = computed(() => {
+  const p = pane.value;
+  const all = fiche.value?.avis ?? [];
+  if (p?.kind !== "avis") return null;
+  const i = all.findIndex((a) => a.id === p.id);
+  const avis = all[i];
+  if (!avis) return null;
+  const about = fiche.value!.endroits.filter((e) => avis.endroits.includes(e.id));
+  return {
+    avis,
+    about: about.map((e) => e.titre).join(" ; "),
+    older: all[i + 1]?.id,
+    newer: all[i - 1]?.id,
+    write: p.write ?? false,
+  };
+});
+/** D'un avis à l'autre, fermer rend la main au même endroit. */
+function turn(id: string | undefined): void {
+  if (!id) return;
+  const from = opener;
+  open({ kind: "avis", id });
+  opener = from;
+}
+
+// ---- Rendez-vous
+const visit = computed(() => {
+  const r = fiche.value?.rendezvous;
+  if (!r?.date) return null;
+  return {
+    past: r.date < today.value,
+    title: `${r.titre}, ${weekday(r.date)} ${nearDate(r.date, today.value)}`,
+    lists: [
+      { name: "Apporter", items: r.apporter },
+      { name: "Demander", items: r.demander },
+    ],
+  };
+});
+const copied = ref<"Copié" | "Copie impossible" | null>(null);
+const { start } = useTimeoutFn(() => (copied.value = null), 2000, { immediate: false });
+async function copyVisit(): Promise<void> {
+  const v = visit.value;
+  if (!v) return;
+  const text = [
+    v.title,
+    ...v.lists
+      .filter((l) => l.items.length)
+      .map((l) => [l.name, ...l.items.map((i) => `- ${i}`)].join("\n")),
+  ].join("\n\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    copied.value = "Copié";
+  } catch {
+    copied.value = "Copie impossible";
+  }
+  start();
+}
+
+// ---- Historique : ouvert sur le dernier trimestre noté
+const filter = ref<HistoryFilter>(NO_FILTER);
+function lastQuarter(): HistoryFilter {
+  const h = fiche.value?.historique;
+  const last = h?.moments.reduce((m, x) => (x.au > m ? x.au : m), "");
+  const q = last && frieze(h!, NO_FILTER).quarters.find((x) => x.du <= last && x.au >= last);
+  return q ? { ...NO_FILTER, periode: { du: q.du, au: q.au } } : NO_FILTER;
+}
+watch(desk.loaded, () => (filter.value = lastQuarter()), { once: true });
+function addMoment(): void {
+  const now = today.value.slice(0, 7);
+  const index = fiche.value!.historique.moments.length;
+  open({ kind: "moment", index }, () =>
+    edit(null, (f) =>
+      f.historique.moments.push({
+        texte: "",
+        quand: month().replace(/ \d+$/, ""),
+        du: now,
+        au: now,
+        sorte: "fait",
+        lignes: [],
+      }),
+    ),
+  );
+  filter.value = lastQuarter();
+}
+</script>
+
+<template>
+  <div class="profil page" @click.capture="outside">
+    <h1>Profil</h1>
+
+    <Teleport v-if="tools && fiche" :to="tools">
+      <div class="profil tools" data-testid="fiche-tools">
+        <span role="status" class="muted" data-testid="fiche-status">{{
+          notice ?? STATUS[status]
+        }}</span>
+        <button v-if="status === 'error'" type="button" class="link" @click="desk.flush">
+          Réessayer
+        </button>
+        <button
+          v-if="status === 'conflict'"
+          type="button"
+          class="link"
+          @click="(close(), desk.read())"
+        >
+          Recharger
+        </button>
+        <button
+          type="button"
+          class="round"
+          aria-label="Annuler la dernière modification"
+          title="Annuler (Ctrl+Z)"
+          :disabled="!desk.canUndo.value"
+          data-testid="undo"
+          @click="step(desk.undo)"
+        >
+          <Undo2 aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="round"
+          aria-label="Refaire"
+          title="Refaire (Ctrl+Maj+Z)"
+          :disabled="!desk.canRedo.value"
+          data-testid="redo"
+          @click="step(desk.redo)"
+        >
+          <Redo2 aria-hidden="true" />
+        </button>
+      </div>
+    </Teleport>
+
+    <div v-if="desk.readError.value" role="alert" class="message">
+      <p><b>Ton profil ne se lit pas</b> : {{ desk.readError.value }}</p>
+      <button type="button" class="pill" @click="desk.read">Réessayer</button>
+    </div>
+    <p v-else-if="!desk.loaded.value" class="message muted">Chargement…</p>
+    <div v-else-if="desk.noteError.value" role="alert" class="message">
+      <p><b>La fiche de ton profil a une erreur.</b> {{ desk.noteError.value }}</p>
+      <p class="muted">data/profil/fiche.md</p>
+    </div>
+    <div v-else-if="!fiche" class="message" data-testid="profil-empty">
+      <p><b>Pas encore de fiche.</b></p>
+      <button type="button" class="pill" @click="begin">Commencer</button>
+    </div>
+
+    <template v-else>
+      <p v-if="journal.error.value" role="alert" class="mt-4">
+        <b>Le journal ne se lit pas</b> : les dernières pesées peuvent manquer.
+        <button type="button" class="link" @click="journal.read">Réessayer</button>
+      </p>
+
+      <div class="top">
+        <div class="card" :class="{ on: pane?.kind === 'toi' }" data-testid="facts">
+          <button
+            type="button"
+            class="round quiet corner"
+            aria-label="Modifier : toi"
+            title="Modifier"
+            data-testid="edit-toi"
+            @click="open({ kind: 'toi' })"
+          >
+            <Pencil aria-hidden="true" />
+          </button>
+          <dl class="facts">
+            <div v-for="f in facts" :key="f.name">
+              <dt>{{ f.name }}</dt>
+              <dd>
+                <b>{{ tidy(f.value) }}</b><span v-if="f.detail" class="muted block">{{
+                  f.detail
+                }}</span>
+              </dd>
+            </div>
+            <div class="wide">
+              <dt>Matériel</dt>
+              <dd v-for="(m, i) in fiche.materiel" :key="i">{{ tidy(m) }}</dd>
+              <dd v-if="!fiche.materiel.length" class="muted">Rien de noté.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="card weight" :class="{ on: pane?.kind === 'poids' }" data-testid="weights">
+          <button
+            type="button"
+            class="pill corner"
+            data-testid="edit-poids"
+            @click="open({ kind: 'poids' })"
+          >
+            <Plus aria-hidden="true" />Ajouter une pesée
+          </button>
+          <div v-if="weight">
+            <p class="muted">Poids, le {{ weight.date }}</p>
+            <p class="kg">{{ weight.kg }}{{ "\u00a0" }}kg</p>
+            <p class="muted">{{ weight.gap && tidy(weight.gap) }}</p>
+          </div>
+          <div v-else>
+            <p class="muted">Poids</p>
+            <p>Pas encore de pesée.</p>
+          </div>
+          <WeightChart
+            v-if="weight"
+            :class="{ invisible: !weightReady }"
+            :points="weights"
+            :lines="weightMarks"
+            :today="today"
+          />
+        </div>
+      </div>
+
+      <section>
+        <div class="head">
+          <h2>
+            Endroits surveillés
+            <InfoBubble label="Comment lire les endroits surveillés"
+              >Touche un endroit, sur le corps ou dans la liste, pour voir tes notes et les avis.
+              Touche-le encore pour le refermer. Les choix du plan sont à confirmer avec ton
+              soignant.</InfoBubble
+            >
+          </h2>
+          <button type="button" class="pill" data-testid="spot-add" @click="addSpot">
+            <Plus aria-hidden="true" />Ajouter un endroit
+          </button>
+        </div>
+        <div class="watched">
+          <BodyMarks
+            class="stick"
+            :endroits="fiche.endroits"
+            :selected="spot"
+            @select="toggleSpot($event, true)"
+          />
+          <div class="min-w-0">
+            <p v-if="!spots.length" class="muted">Rien de noté.</p>
+            <template v-else>
+              <div class="spot-head" aria-hidden="true">
+                <span>Endroit</span><span>Dans le plan</span>
+              </div>
+              <ol ref="list" class="spots">
+                <li
+                  v-for="e in spots"
+                  :key="e.id"
+                  :data-spot="e.id"
+                  class="spot"
+                  :class="{ on: pane?.kind === 'endroit' && pane.id === e.id }"
+                  data-testid="spot"
+                >
+                  <button
+                    type="button"
+                    class="spot-row"
+                    :aria-expanded="spot === e.id"
+                    data-testid="spot-row"
+                    @click="toggleSpot(e.id)"
+                  >
+                    <span class="number">{{ e.n }}</span>
+                    <span class="spot-name">{{ e.titre || "Nouvel endroit" }}</span>
+                    <span
+                      ><span v-for="(s, i) in sentences(e.plan ?? '')" :key="i" class="block">{{
+                        tidy(s)
+                      }}</span></span
+                    >
+                    <ChevronDown class="chevron" aria-hidden="true" />
+                  </button>
+                  <div v-if="spot === e.id" class="detail">
+                    <div>
+                      <h4>Tes notes</h4>
+                      <p v-if="e.precision">{{ tidy(e.precision) }}</p>
+                      <p v-if="e.citation">
+                        {{ tidy(`« ${e.citation} »`) }}
+                        <span v-if="e.date" class="muted">{{ nearDate(e.date, today) }}</span>
+                      </p>
+                      <p v-if="!e.precision && !e.citation" class="muted">Rien de noté.</p>
+                    </div>
+                    <div>
+                      <h4>Les soignants</h4>
+                      <p v-if="!e.avis.length" class="muted">Aucun avis noté.</p>
+                      <button
+                        v-for="a in e.avis"
+                        :key="a.id"
+                        type="button"
+                        class="quote"
+                        :class="{ on: reading?.avis.id === a.id }"
+                        data-testid="quote"
+                        @click="open({ kind: 'avis', id: a.id })"
+                      >
+                        {{ quote(a) }}
+                        <span class="muted block"
+                          >{{ a.qui }}, {{ a.date.toLowerCase() }} <u>Lire l'avis</u></span
+                        >
+                      </button>
+                      <button
+                        type="button"
+                        class="pill mt-4"
+                        data-testid="avis-add"
+                        @click="addAvis(e.id)"
+                      >
+                        <Plus aria-hidden="true" />Ajouter un avis
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      class="round quiet detail-edit"
+                      :aria-label="`Modifier : ${e.titre}`"
+                      title="Modifier"
+                      data-testid="spot-edit"
+                      @click="open({ kind: 'endroit', id: e.id })"
+                    >
+                      <Pencil aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              </ol>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" :class="{ on: pane?.kind === 'rdv' }" data-testid="visit">
+        <div v-if="visit" class="visit">
+          <div>
+            <p class="muted">{{ visit.past ? "Rendez-vous passé" : "Prochain rendez-vous" }}</p>
+            <h2>{{ tidy(visit.title) }}</h2>
+          </div>
+          <div v-for="l in visit.lists" :key="l.name">
+            <h3>{{ l.name }}</h3>
+            <ul v-if="l.items.length" class="bullets">
+              <li v-for="(t, i) in l.items" :key="i">{{ tidy(t) }}</li>
+            </ul>
+            <p v-else class="muted">Rien de noté.</p>
+          </div>
+          <div class="tools visit-tools">
+            <span role="status" class="muted copied">{{ copied }}</span>
+            <button
+              type="button"
+              class="round"
+              aria-label="Copier ce qu'il faut apporter et demander"
+              title="Copier ce qu'il faut apporter et demander"
+              data-testid="copy"
+              @click="copyVisit"
+            >
+              <Check v-if="copied === 'Copié'" aria-hidden="true" /><Copy
+                v-else
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              class="round quiet"
+              aria-label="Modifier : rendez-vous"
+              title="Modifier"
+              data-testid="edit-rdv"
+              @click="open({ kind: 'rdv' })"
+            >
+              <Pencil aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div v-else class="head">
+          <p class="muted">Pas de rendez-vous noté.</p>
+          <button type="button" class="pill" data-testid="visit-add" @click="open({ kind: 'rdv' })">
+            <Plus aria-hidden="true" />Ajouter un rendez-vous
+          </button>
+        </div>
+      </section>
+
+      <HistorySection
+        v-model="filter"
+        :fiche="fiche"
+        :current="pane?.kind === 'moment' ? pane.index : null"
+        @add="addMoment"
+        @edit="open({ kind: 'moment', index: $event })"
+        @read="open({ kind: 'avis', id: $event })"
+      />
+
+      <ProfilPaneShell
+        v-if="pane && (pane.kind !== 'avis' || reading)"
+        :id="paneId(pane)"
+        :title="title"
+        :changed="changed"
+        :removes="removes"
+        @close="close(true)"
+        @cancel="cancel"
+        @remove="remove"
+      >
+        <template v-if="reading" #bar>
+          <button
+            type="button"
+            class="link"
+            :disabled="!reading.older"
+            data-testid="avis-older"
+            @click="turn(reading.older)"
+          >
+            ‹ Plus ancien
+          </button>
+          <button
+            type="button"
+            class="link"
+            :disabled="!reading.newer"
+            data-testid="avis-newer"
+            @click="turn(reading.newer)"
+          >
+            Plus récent ›
+          </button>
+        </template>
+        <template v-if="reading">
+          <p class="muted">{{ reading.avis.date }}</p>
+          <h2>{{ reading.avis.titre || "Nouvel avis" }}</h2>
+          <p>{{ reading.avis.qui }}</p>
+          <p v-if="reading.about" class="muted">Concerne : {{ reading.about }}</p>
+          <div v-if="reading.avis.texte" class="part">
+            <AvisText :text="reading.avis.texte" :quotes="reading.avis.extraits" />
+            <p v-if="reading.avis.remarque" class="muted">{{ reading.avis.remarque }}</p>
+          </div>
+          <div v-if="reading.avis.avant" class="part">
+            <h3>Le début du texte</h3>
+            <AvisText :text="reading.avis.avant" />
+          </div>
+          <details v-if="reading.avis.entete" class="part">
+            <summary>En-tête du document</summary>
+            <AvisText :text="reading.avis.entete" />
+          </details>
+          <details :key="reading.avis.id" class="part" :open="reading.write">
+            <summary data-testid="avis-write">Modifier</summary>
+            <ProfilForm :pane="pane" :fiche="fiche" :edit="edit" :today="today" :phone="phone" />
+          </details>
+        </template>
+        <ProfilForm
+          v-else
+          ref="form"
+          :key="paneId(pane)"
+          :pane="pane"
+          :fiche="fiche"
+          :edit="edit"
+          :today="today"
+          :phone="phone"
+        />
+      </ProfilPaneShell>
+    </template>
+
+    <RouterLink
+      v-if="desk.loaded.value || desk.readError.value"
+      :to="{ name: 'studio-moi-notes' }"
+      class="link mt-8"
+      >Toutes tes notes ›</RouterLink
+    >
+  </div>
+</template>

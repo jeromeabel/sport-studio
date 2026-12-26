@@ -120,13 +120,18 @@ export function objectifsOf(rows: readonly ObjectifRow[], before: readonly Objec
     taken.add(id);
     return id;
   };
-  return rows.map((r) => ({
-    id: r.id ?? fresh(r.texte),
-    texte: r.texte.trim(),
-    ...(r.court && { court: r.court }),
-    rang: r.prioritaire ? "prioritaire" : "general",
-    ...(r.indicateur.trim() ? { indicateur: r.indicateur.trim() } : {}),
-  }));
+  return rows.map((r) => {
+    // Ce que le formulaire ne montre pas (étapes, méthode, exercices…) reste tel quel.
+    const { court: _c, indicateur: _i, ...kept } = before.find((o) => o.id === r.id) ?? {};
+    return {
+      ...kept,
+      id: r.id ?? fresh(r.texte),
+      texte: r.texte.trim(),
+      ...(r.court && { court: r.court }),
+      rang: r.prioritaire ? "prioritaire" : "general",
+      ...(r.indicateur.trim() ? { indicateur: r.indicateur.trim() } : {}),
+    };
+  });
 }
 
 /** À la lecture : prioritaires puis généraux, chacun dans l'ordre de la note. */

@@ -190,7 +190,7 @@ describe("à côté de ce qu'on modifie", () => {
     await field.trigger("keydown", { key: "Enter", shiftKey: true });
     expect(api.askClaude).not.toHaveBeenCalled();
   });
-  test.each(["/studio/moi", "/studio/moi/objectifs", "/studio/moi/contexte"])(
+  test.each(["/studio/moi/notes", "/studio/moi/objectifs", "/studio/moi/contexte"])(
     "%s : aucun texte du profil ne part ni ne reste dans le navigateur",
     async (path) => {
       await open(path);
@@ -202,7 +202,7 @@ describe("à côté de ce qu'on modifie", () => {
     },
   );
   test("la vue d'ensemble de Moi montre les objectifs et ouvre Claude", async () => {
-    await open("/studio/moi");
+    await open("/studio/moi/notes");
     expect(w.get("[data-testid=home-goals]").text()).toContain(SECRET);
     await w.get("[data-testid=home-claude]").trigger("click");
     expect(useColumns().tab).toBe("claude");

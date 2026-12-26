@@ -27,7 +27,7 @@ const line = computed(() => {
       {{ line }}
     </p>
     <RouterLink
-      to="/studio/moi/objectifs"
+      to="/studio/objectifs"
       class="inline-flex min-h-9 shrink-0 items-center underline underline-offset-4"
       >Mes objectifs</RouterLink
     >

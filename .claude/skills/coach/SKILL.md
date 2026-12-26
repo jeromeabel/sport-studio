@@ -76,6 +76,12 @@ objectifs:
 `id` : slug unique ; `rang` : `prioritaire` | `general` ; `indicateur` facultatif. Si le fichier
 manque, **l'écrire avec l'utilisateur** (ses mots dans `texte`, jamais les tiens) avant toute
 proposition de programme ; l'écrire seulement après son accord, puis `pnpm coach:check`.
+Les autres champs (`titre`, `test`, `etapes`, `paliers`, `declare`, `niveaux`, `exercices`, `activites`, `methode`, `attention`) servent à la page
+Objectifs du studio : voir `docs/studio.md`.
+
+`data/profil/fiche.md` résume le profil pour la page Profil du studio. Quand une note du profil change
+(avis, historique, rendez-vous, matériel), mettre la fiche à jour dans le même tour ; un avis reste cité tel quel.
+L'utilisateur la modifie aussi dans le studio : la relire avant d'écrire, ne rien écraser.
 
 ## Garde-fous (toujours)
 

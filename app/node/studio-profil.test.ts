@@ -123,6 +123,54 @@ describe("lecture", () => {
     expect(JSON.stringify(bad.body)).not.toContain("secret-42");
   });
 
+  it("fiche : absente, lue, ou fautive sans citer", async () => {
+    expect((await call("GET", "profil/fiche")).body).toEqual({
+      present: false,
+      version: null,
+      data: null,
+      error: null,
+    });
+    await put("fiche", "---\ntaille: 170\n---\nLibre secret-42.\n");
+    const r = await call("GET", "profil/fiche");
+    expect(r.body).toMatchObject({ present: true, error: null, data: { taille: 170 } });
+    expect(JSON.stringify(r.body)).not.toContain("secret-42");
+    await put("fiche", "---\ntaille: secret-42\n---\n");
+    const bad = await call("GET", "profil/fiche");
+    expect(bad.status).toBe(200);
+    expect(bad.body).toMatchObject({ present: true, data: null });
+    expect(bad.body.error).toContain("taille");
+    expect(JSON.stringify(bad.body)).not.toContain("secret-42");
+    // Une fiche illisible n'est jamais écrasée.
+    const over = await call("PUT", "profil/fiche", { version: bad.body.version, data: {} });
+    expect(over.status).toBe(422);
+    expect(await read("fiche")).toContain("secret-42");
+  });
+
+  it("fiche : seules les rubriques changées sont réécrites ; version dépassée refusée", async () => {
+    const RAW = "---\n# à garder\ntaille: 170 # mesurée\npoidsVise: abc\n---\nLibre.\n";
+    await put("fiche", RAW);
+    const { version, data } = (await call("GET", "profil/fiche")).body;
+    const r = await call("PUT", "profil/fiche", { version, data: { ...data, poidsVise: "58" } });
+    expect(r.status).toBe(200);
+    expect(r.body.data.poidsVise).toBe("58");
+    const now = await read("fiche");
+    expect(now).toContain("# à garder\ntaille: 170 # mesurée");
+    expect(now).toContain("Libre.");
+    expect(r.body.version).toBe(sha256(now));
+    expect((await call("PUT", "profil/fiche", { version, data })).status).toBe(409);
+    expect(await read("fiche")).toBe(now);
+  });
+
+  it("fiche : absente, elle se crée ; invalide, l'erreur dit où sans citer", async () => {
+    const bad = await call("PUT", "profil/fiche", { version: null, data: { taille: "secret-42" } });
+    expect(bad.status).toBe(422);
+    expect(bad.body.fields).toEqual({ taille: "à corriger" });
+    expect(JSON.stringify(bad.body)).not.toContain("secret-42");
+    const r = await call("PUT", "profil/fiche", { version: null, data: { taille: 170 } });
+    expect(r.status).toBe(200);
+    expect(await read("fiche")).toContain("taille: 170");
+  });
+
   it("pas en UTF-8 : refusé", async () => {
     await put("contexte", new Uint8Array([0x23, 0x20, 0xe9]));
     const r = await call("GET", "profil/contexte");

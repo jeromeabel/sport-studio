@@ -216,7 +216,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             <h2 class="font-semibold text-muted-foreground">Objectifs</h2>
             <ul class="mt-2 flex flex-col items-start gap-2">
               <li v-for="g in goals" :key="g.id" class="max-w-full">
-                <RouterLink to="/studio/moi/objectifs" class="goal" :title="g.name">
+                <RouterLink to="/studio/objectifs" class="goal" :title="g.name">
                   <svg
                     viewBox="0 0 16 16"
                     class="mr-2 size-4 flex-none"

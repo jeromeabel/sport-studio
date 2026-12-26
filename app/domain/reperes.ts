@@ -271,7 +271,7 @@ export function isValidValue(r: Repere, value: number, mode?: ReleveMode): boole
 }
 
 /** Rang (à partir de 1, 0 = aucun) du palier atteint par une valeur. */
-const rankOf = (r: Repere, value: number): number =>
+export const rankOf = (r: Repere, value: number): number =>
   r.kind === "palier"
     ? value
     : r.paliers.filter((p) => Math.round(p * 10) <= Math.round(value * 10)).length;

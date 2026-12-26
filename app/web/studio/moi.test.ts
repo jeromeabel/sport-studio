@@ -225,6 +225,31 @@ describe("objectifs", () => {
     ]);
   });
 
+  test("ce que le formulaire ne montre pas survit ; un indicateur vidé part", () => {
+    const before = [
+      {
+        id: "courir",
+        texte: "Courir",
+        rang: "general" as const,
+        indicateur: "Vieux",
+        titre: "Courir loin",
+        etapes: ["Un tour", "Deux tours"],
+        methode: [{ texte: "Lentement" }],
+      },
+    ];
+    const row = { ...newRow(), id: "courir", texte: "Courir encore", indicateur: "" };
+    expect(objectifsOf([row], before)).toEqual([
+      {
+        id: "courir",
+        texte: "Courir encore",
+        rang: "general",
+        titre: "Courir loin",
+        etapes: ["Un tour", "Deux tours"],
+        methode: [{ texte: "Lentement" }],
+      },
+    ]);
+  });
+
   const row = (id: string, prioritaire: boolean) => ({ ...newRow(), id, texte: id, prioritaire });
 
   test("prioritaires puis généraux ; monter reste dans son groupe", () => {
