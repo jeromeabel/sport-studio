@@ -71,6 +71,19 @@ const toOpeningSeance = async (to: RouteLocationNormalized) => {
   return slug ? { name: "studio-seance", params: { slug }, replace: true } : true;
 };
 
+/** L'état peut ne pas être chargé (adresse tapée) : on le charge avant de décider. */
+const toCurrentProgramme = (name: string) => async () => {
+  const store = useStudioStore();
+  if (!store.state) await store.load();
+  const slug = store.state
+    ? currentProgrammeSlug(store.state.studio.programmes, studioClock.today())
+    : null;
+  return slug
+    ? { name, params: { slug }, replace: true }
+    : { name: "studio-programmes", replace: true };
+};
+const PlanPage = () => import("./views/PlanPage.vue");
+
 export const studioRoutes: RouteRecordRaw[] = [
   {
     path: "/studio",
@@ -116,22 +129,27 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: { default: detourProps("seance") },
       },
       {
-        // Le programme en cours, sinon l'écran vide. L'état peut ne pas être chargé (adresse
-        // tapée) : on le charge avant de décider.
+        // Le plan en cours, sinon l'ancienne liste. `wide` : pas de colonnes.
+        path: "plan",
+        name: "studio-plan-current",
+        component: PlanPage,
+        meta: { wide: true },
+        beforeEnter: toCurrentProgramme("studio-plan"),
+      },
+      {
+        path: "plan/:slug",
+        name: "studio-plan",
+        component: PlanPage,
+        meta: { wide: true },
+        props: (route) => ({ slug: String(route.params.slug) }),
+      },
+      {
+        // Le programme en cours, sinon l'écran vide.
         path: "programme",
         name: "studio-programme-current",
         components: { default: ProgrammeDesk, ...programmeSides },
         props: { default: { slug: null } },
-        beforeEnter: async () => {
-          const store = useStudioStore();
-          if (!store.state) await store.load();
-          const slug = store.state
-            ? currentProgrammeSlug(store.state.studio.programmes, studioClock.today())
-            : null;
-          return slug
-            ? { name: "studio-programme", params: { slug }, replace: true }
-            : { name: "studio-programmes", replace: true };
-        },
+        beforeEnter: toCurrentProgramme("studio-programme"),
       },
       {
         path: "programmes",

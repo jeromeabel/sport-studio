@@ -81,16 +81,19 @@ function lum(value: string): number {
   const [r, g, b] = linearRgb(parse(value));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-/** Contraste d'une couleur sur elle-même posée à `alpha` sur un fond (mélange en sRGB). */
-function tintRatio(color: string, bg: string, alpha: number): number {
+/** Couleur posée à `alpha` sur un fond (mélange en sRGB, comme `color-mix(in srgb)`). */
+function mix(color: string, bg: string, alpha: number): string {
   const gamma = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
   const [c, b] = [color, bg].map((v) => linearRgb(parse(v)).map(gamma)) as [number[], number[]];
   const hex = c
     .map((v, i) => Math.round((v * alpha + b[i]! * (1 - alpha)) * 255))
     .map((v) => v.toString(16).padStart(2, "0"))
     .join("");
-  return ratio(color, `#${hex}`);
+  return `#${hex}`;
 }
+/** Contraste d'une couleur sur elle-même posée à `alpha` sur un fond. */
+const tintRatio = (color: string, bg: string, alpha: number): number =>
+  ratio(color, mix(color, bg, alpha));
 function ratio(a: string, b: string): number {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
@@ -162,6 +165,21 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
           tintRatio(t[`--status-${k}`]!, t[bg]!, 0.12),
           `${k} sur son pastel, ${bg}`,
         ).toBeGreaterThanOrEqual(4.5);
+  });
+  it(`${label} : page Plan, mots et chiffres ≥ 4,5:1 sur une bande et sur une case en hausse`, () => {
+    for (const k of ["force", "souffle", "souplesse"]) {
+      const sorte = t[`--sorte-${k}`]!;
+      expect(ratio(sorte, t["--background"]!), k).toBeGreaterThanOrEqual(4.5);
+      const band = mix(sorte, t["--surface"]!, 0.16);
+      for (const [name, bg] of [
+        ["bande", band],
+        ["hausse", mix(sorte, band, 0.26)],
+      ] as const) {
+        // Sur une bande, mots et chiffres sont à l'encre ; la couleur de sorte n'écrit que sur le fond.
+        expect(ratio(t["--foreground"]!, bg), `${k}, ${name}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(ratio(sorte, t["--surface"]!), `${k} sur surface`).toBeGreaterThanOrEqual(4.5);
+    }
   });
   it(`${label} : articulations (--joint) ≥ 4,5:1 et teinte distincte de l'accent des muscles`, () => {
     for (const bg of surfaces)

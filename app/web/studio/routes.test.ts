@@ -137,6 +137,26 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/propositions/b");
   });
 
+  describe("/studio/plan", () => {
+    beforeEach(() => {
+      setActivePinia(createPinia());
+      useStudioStore().state = { studio: { programmes: [] } } as never;
+    });
+
+    test("mène au plan en cours, sans colonnes", async () => {
+      slug.value = "hiver";
+      await router.push("/studio/plan");
+      expect(router.currentRoute.value.fullPath).toBe("/studio/plan/hiver");
+      expect(router.currentRoute.value.meta.wide).toBe(true);
+    });
+
+    test("sans plan : l'ancienne liste", async () => {
+      slug.value = null;
+      await router.push("/studio/plan");
+      expect(router.currentRoute.value.fullPath).toBe("/studio/programmes");
+    });
+  });
+
   describe("/studio/programme", () => {
     beforeEach(() => {
       setActivePinia(createPinia());

@@ -54,6 +54,10 @@
   --status-success: oklch(0.8 0.13 150);
   --status-info: oklch(0.8 0.1 245);
   --joint: oklch(0.8 0.1 245); /* articulations, pas l'accent des muscles */
+  /* Page Plan (lot 25) : ce que travaille un jour, écrit en toutes lettres à côté. */
+  --sorte-force: oklch(0.738 0.093 53);
+  --sorte-souffle: oklch(0.743 0.043 181);
+  --sorte-souplesse: oklch(0.767 0.044 338);
   --state-work: oklch(0.17 0.008 70); /* = background */
   --state-rest: oklch(0.906 0.145 120); /* #d4ee7a : écran de repos citron, deux thèmes */
   --state-prep: oklch(0.27 0.012 70); /* = surface-2 */
@@ -117,6 +121,9 @@
     --status-info: oklch(0.45 0.12 250);
     --card-off: oklch(0.74 0.012 75); /* = plate-dim */
     --joint: oklch(0.45 0.12 250); /* articulations, pas l'accent des muscles */
+    --sorte-force: oklch(0.479 0.102 50);
+    --sorte-souffle: oklch(0.458 0.057 182);
+    --sorte-souplesse: oklch(0.476 0.08 339);
     --state-work: oklch(0.975 0.006 80); /* = background */
     --state-rest: oklch(0.906 0.145 120); /* #d4ee7a : écran de repos citron, deux thèmes */
     --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
@@ -153,6 +160,9 @@
   --status-info: oklch(0.45 0.12 250);
   --card-off: oklch(0.74 0.012 75); /* = plate-dim */
   --joint: oklch(0.45 0.12 250); /* articulations, pas l'accent des muscles */
+  --sorte-force: oklch(0.479 0.102 50);
+  --sorte-souffle: oklch(0.458 0.057 182);
+  --sorte-souplesse: oklch(0.476 0.08 339);
   --state-work: oklch(0.975 0.006 80); /* = background */
   --state-rest: oklch(0.906 0.145 120); /* #d4ee7a : écran de repos citron, deux thèmes */
   --state-prep: oklch(0.94 0.008 80); /* = surface-2 */
@@ -208,6 +218,9 @@
   --color-plate-paper: var(--plate-paper);
   --color-status-info: var(--status-info);
   --color-joint: var(--joint);
+  --color-sorte-force: var(--sorte-force);
+  --color-sorte-souffle: var(--sorte-souffle);
+  --color-sorte-souplesse: var(--sorte-souplesse);
   --color-timer-ring: var(--timer-ring);
   --color-timer-ring-track: var(--timer-ring-track);
   --color-player-panel: var(--player-panel);

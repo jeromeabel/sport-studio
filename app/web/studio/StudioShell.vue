@@ -42,27 +42,37 @@ onMounted(() => {
   void loadImportedAt();
 });
 
-/** Dans l'ordre du travail : qui je suis, ma semaine, mes séances, ce que le coach propose. */
+/** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances, ce que le coach propose. */
 const links = [
-  { to: "/studio/moi", label: "Moi" },
-  { to: "/studio/programme", label: "Programme" },
+  { to: "/studio/moi", label: "Profil" },
+  { to: "/studio/moi/objectifs", label: "Objectifs" },
+  { to: "/studio/plan", label: "Plan" },
   { to: "/studio/seances", label: "Séances" },
   { to: "/studio/propositions", label: "Idées" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
+const inObjectifs = computed(() => under("/studio/moi/objectifs"));
+const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
 const inIdees = computed(() => under("/studio/propositions"));
 /** Un exercice ouvert seul : la liste est à droite, dans la rubrique Séances. */
 const inExercices = computed(() => under("/studio/exercices"));
-const isActive = (to: string) =>
-  to === "/studio/moi"
-    ? inMoi.value
-    : to === "/studio/programme"
-      ? inProgramme.value
-      : to === "/studio/propositions"
-        ? inIdees.value
-        : under(to) || inExercices.value;
+/** Une seule rubrique à la fois ; les anciennes pages des programmes comptent pour « Plan ». */
+const active = computed(() =>
+  inObjectifs.value
+    ? "/studio/moi/objectifs"
+    : inMoi.value
+      ? "/studio/moi"
+      : inPlan.value || inProgramme.value
+        ? "/studio/plan"
+        : inIdees.value
+          ? "/studio/propositions"
+          : under("/studio/seances") || inExercices.value
+            ? "/studio/seances"
+            : null,
+);
+const isActive = (to: string) => active.value === to;
 /** Liste de gauche, premier onglet de droite. */
 const labels = computed(() =>
   inMoi.value
@@ -133,11 +143,13 @@ const centreKey = computed(() =>
   inMoi.value ||
   inExercices.value
     ? route.fullPath
-    : inProgramme.value
-      ? "programme"
-      : inIdees.value
-        ? `idees:${String(route.params.slug ?? "")}`
-        : "seance",
+    : inPlan.value
+      ? "plan"
+      : inProgramme.value
+        ? "programme"
+        : inIdees.value
+          ? `idees:${String(route.params.slug ?? "")}`
+          : "seance",
 );
 
 // « Annuler » parle de l'écran qu'on quitte : il ne suit pas sur le suivant.
@@ -172,7 +184,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
   const [notes, slug] =
     route.name === "studio-seance"
       ? [drafts, desk.slug]
-      : route.name === "studio-programme"
+      : route.name === "studio-programme" || route.name === "studio-plan"
         ? [programmes, programmes.slug]
         : route.name === "studio-proposition"
           ? ideaNotes(String(route.params.slug))
@@ -253,7 +265,10 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         </DropdownMenuRoot>
       </div>
     </header>
-    <StudioColumns :left-label="labels.left" right-label="Aide">
+    <main v-if="route.meta.wide" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+      <RouterView :key="centreKey" />
+    </main>
+    <StudioColumns v-else :left-label="labels.left" right-label="Aide">
       <template #left><RouterView name="left" /></template>
       <template #centre><RouterView :key="centreKey" /></template>
       <template #right>

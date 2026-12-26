@@ -360,7 +360,7 @@ test("tests : la liste à gauche, l'éditeur au centre, son aperçu à droite", 
   await vi.waitFor(() => {
     if (!w.get("#studio-aside").element.childElementCount) throw new Error("pas d'aperçu");
   });
-  expect(w.get('nav[aria-label="Studio"] [aria-current=page]').text()).toBe("Moi");
+  expect(w.get('nav[aria-label="Studio"] [aria-current=page]').text()).toBe("Profil");
 });
 
 describe("saisi pendant l'enregistrement", () => {

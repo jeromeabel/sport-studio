@@ -257,6 +257,9 @@
     "code": {
       "--duration-state": "mouvement, pas de variable Figma",
       "--ease-state": "mouvement, pas de variable Figma",
+      "--sorte-force": "page Plan (lot 25) : pas encore en variable Figma",
+      "--sorte-souffle": "page Plan (lot 25) : pas encore en variable Figma",
+      "--sorte-souplesse": "page Plan (lot 25) : pas encore en variable Figma",
       "--plate-paper": "carte du jour (2026-12-21) : pas encore en variable Figma",
       "--card-off": "carte du jour (2026-12-21) : pas encore en variable Figma",
       "--plate-status-success": "carte du jour (2026-12-21) : pas encore en variable Figma",

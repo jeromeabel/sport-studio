@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { describe, expect, test } from "vitest";
+import { planGrid } from "../../../../domain/plan-grid";
+import { groupAlerts, type PlanAlert } from "../../../../domain/plan-alerts";
+import type { Pane } from "../../plan-page";
+import { planProgramme, planState } from "../../plan-fixture";
+import PlanGrid from "./PlanGrid.vue";
+
+const { studio } = planState();
+const context = {
+  programme: planProgramme() as never,
+  seances: studio.seances,
+  exercises: studio.exercises,
+};
+const open = (props: object = {}) =>
+  mount(PlanGrid, {
+    props: {
+      context,
+      grid: planGrid(context),
+      goals: [{ id: "tenir", name: "Tenir la planche", cibles: ["renfo-a"], served: true }],
+      goal: null,
+      alerts: [],
+      pane: null as Pane,
+      current: 2,
+      reperes: studio.reperes ?? [],
+      ...props,
+    },
+    attachTo: document.body,
+  });
+const cell = (w: ReturnType<typeof open>, day: string, from: number) =>
+  w.get<HTMLButtonElement>(`[data-cell="${day}-${from}"]`);
+
+describe("PlanGrid", () => {
+  test("sept jours, une colonne par semaine, la semaine en cours nommée", () => {
+    const w = open();
+    expect(w.findAll("[data-week]")).toHaveLength(4);
+    expect(w.findAll("[data-row]")).toHaveLength(7);
+    expect(w.get('[data-week="2"]').text()).toContain("en cours");
+    expect(w.get('[data-week="1"]').text()).toContain("30 nov.");
+    expect(w.get('[data-week="4"]').text()).toContain("On monte");
+    expect(cell(w, "mar", 1).text()).toMatch(/2 × 8 \S/);
+    expect(cell(w, "mar", 1).attributes("aria-label")).toContain("Mardi, semaines 1 à 3");
+    expect(cell(w, "mar", 4).text()).toContain("↗");
+    expect(cell(w, "lun", 1).text()).toContain("Rien, chaque semaine");
+  });
+
+  test("une case de trois semaines ouvre la semaine sous le pointeur", () => {
+    const w = open();
+    const b = cell(w, "mar", 1).element;
+    b.getBoundingClientRect = () => ({ left: 100, width: 300 }) as DOMRect;
+    const click = (clientX: number) =>
+      b.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, clientX }));
+    click(250);
+    click(399);
+    click(400);
+    expect(w.emitted("open")).toEqual(
+      [2, 3, 3].map((week) => [{ kind: "jour", week, day: "mar" }]),
+    );
+  });
+
+  test("au clavier, la première semaine de la case", () => {
+    const w = open();
+    // Entrée sur un bouton : un clic sans position, `detail` à 0.
+    cell(w, "mar", 1).element.click();
+    expect(w.emitted("open")).toEqual([[{ kind: "jour", week: 1, day: "mar" }]]);
+  });
+
+  test("objectif choisi : ce qui ne le sert pas s'efface", () => {
+    const w = open({ goal: "tenir" });
+    expect(cell(w, "mar", 1).attributes("data-off")).toBeUndefined();
+    expect(cell(w, "jeu", 1).attributes("data-off")).toBeDefined();
+    expect(cell(w, "lun", 1).attributes("data-off")).toBeDefined();
+  });
+
+  test("le jour ouvert se marque dans la case, le jour et la semaine", () => {
+    const w = open({ pane: { kind: "jour", week: 2, day: "mar" } });
+    expect(cell(w, "mar", 1).attributes("aria-pressed")).toBe("true");
+    expect(cell(w, "mar", 4).attributes("aria-pressed")).toBe("false");
+    expect(w.get('[data-week="2"]').attributes("data-selected")).toBeDefined();
+    expect(w.get('[data-row="mar"]').attributes("data-selected")).toBeDefined();
+  });
+
+  test("un avis pose son signe sur la bonne semaine, dit aussi au lecteur d'écran", () => {
+    const alert = (key: string, cells: PlanAlert["cells"]): PlanAlert => ({
+      key,
+      title: "Essai",
+      why: "",
+      origin: "usage",
+      cells,
+    });
+    const w = open({
+      alerts: groupAlerts([
+        alert("double:mar:s2", [{ week: 2, day: "mar" }]),
+        alert("double:mar:s3", [{ week: 3, day: "mar" }]),
+        alert("tests:s2", [{ week: 2, day: "sam" }]),
+      ]),
+    });
+    expect(w.findAll("[data-alert]").map((b) => b.attributes("data-alert"))).toEqual([
+      "mar-2",
+      "tests-2",
+    ]);
+    expect(cell(w, "mar", 1).attributes("aria-label")).toContain("à regarder");
+  });
+
+  test("la ligne des tests ouvre leur jour", async () => {
+    const w = open();
+    const b = w.get('[data-test-week="2"] button');
+    expect(b.text()).toBe("sam. Gainage");
+    await b.trigger("click");
+    expect(w.emitted("open")).toEqual([[{ kind: "jour", week: 2, day: "sam" }]]);
+    expect(w.get('[data-test-week="1"]').text()).toBe("Aucun");
+  });
+
+  test("toucher le signe ouvre la semaine du point, pas celle sous le pointeur", async () => {
+    const alert: PlanAlert = {
+      key: "hausse:renfo-a/pompes:s2",
+      title: "Pompes",
+      why: "",
+      origin: "",
+      cells: [{ day: "mar", week: 2 }],
+    };
+    const w = open({ alerts: groupAlerts([alert]) });
+    const b = cell(w, "mar", 1).element;
+    b.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
+    w.get('[data-alert="mar-2"]').element.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, detail: 1, clientX: 290 }),
+    );
+    expect(w.emitted("open")).toEqual([[{ kind: "jour", week: 2, day: "mar" }]]);
+  });
+});
