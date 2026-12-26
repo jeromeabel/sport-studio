@@ -184,6 +184,19 @@ function shownOf(item: DayItem, w: ResolvedWeek, weeks: ResolvedWeek[], day: Day
   return text === null ? null : { text, what, key, volume: doseVolume(dose) };
 }
 
+/** Cet élément du jour demande plus que toutes les semaines d'avant. */
+export function itemRises(item: DayItem, at: { week: number; day: Day }, c: PlanContext): boolean {
+  const { weeks } = resolveSchedule(c.programme, c.seances);
+  const name = (i: DayItem) => ("seance" in i ? i.seance : `${i.activity}|${i.label}`);
+  const shown = weeks.map((w) => {
+    const here = w.days[at.day]?.items.find((i) => name(i) === name(item));
+    return here ? shownOf(here, w, weeks, at.day, c) : null;
+  });
+  const now = shown[at.week - 1];
+  const before = shown.slice(0, at.week - 1).filter((s) => s !== null && s.key === now?.key);
+  return !!now && before.length > 0 && before.every((s) => s!.volume < now.volume);
+}
+
 const bandKey = (items: DayItem[]): string =>
   JSON.stringify(
     items.map((i) => ("seance" in i ? [i.seance, !!i.main] : [i.activity, i.label, !!i.main])),

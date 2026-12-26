@@ -290,6 +290,8 @@ export function dayRange(first: string, last: string): string {
   return `${from} – ${shortDayMonth(last)}`;
 }
 
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const DAY_NAME: Record<Day, string> = {
   lun: "lundi",
   mar: "mardi",

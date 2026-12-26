@@ -5,7 +5,8 @@ export type DoseUnit = "reps" | "hold" | "duration";
 export type DoseField = "sets" | DoseUnit | "rest";
 
 /** Pas et minimum des boutons − / +. */
-export const DOSE_STEPS: Record<DoseField, { step: number; min: number }> = {
+export type DoseSteps = Record<DoseField, { step: number; min: number }>;
+export const DOSE_STEPS: DoseSteps = {
   sets: { step: 1, min: 1 },
   reps: { step: 1, min: 1 },
   hold: { step: 5, min: 5 },
@@ -28,8 +29,8 @@ const low = (r: Range): number => (typeof r === "number" ? r : r[0]);
 const high = (r: Range): number => (typeof r === "number" ? r : r[1]);
 
 /** Une valeur de plus ou de moins ; une fourchette glisse en gardant son écart. */
-export function bumpDose(d: Dose, field: DoseField, dir: 1 | -1): Dose {
-  const { step, min } = DOSE_STEPS[field];
+export function bumpDose(d: Dose, field: DoseField, dir: 1 | -1, steps = DOSE_STEPS): Dose {
+  const { step, min } = steps[field];
   if (field === "rest") {
     const rest = Math.max(min, (d.rest ?? 0) + dir * step);
     const { rest: _old, ...others } = d;

@@ -51,7 +51,7 @@ const inProgramme = (p: Studio["programmes"][number], slug: string): boolean =>
   );
 
 /** URL de la première posture, sauf si une image de l'exercice manque sur le disque. */
-const postureUrl = (errors: readonly string[], e: Exercise): string | undefined => {
+export const postureUrl = (errors: readonly string[], e: Exercise): string | undefined => {
   const first = e.postures[0];
   return first && !missingImage(errors, e) ? studioImageUrl(e, first.image) : undefined;
 };

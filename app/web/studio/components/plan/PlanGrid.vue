@@ -13,7 +13,7 @@ import type { Day } from "../../../../domain/schema";
 import { principalItem } from "../../../../domain/week";
 import { activityCover, seanceCover } from "../../../lib/covers";
 import type { Pane } from "../../plan-page";
-import { addDays, DAY_NAME, shortDayMonth } from "../../programme";
+import { addDays, capital, DAY_NAME, shortDayMonth } from "../../programme";
 import PlanBand from "./PlanBand.vue";
 
 export type PlanGoal = { id: string; name: string; cibles: string[]; served: boolean };
@@ -33,7 +33,6 @@ const emit = defineEmits<{ open: [pane: NonNullable<Pane>] }>();
 
 const weeks = computed(() => props.grid.roles.length);
 const chosen = computed(() => (props.pane?.kind === "jour" ? props.pane : null));
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const openDay = (day: Day, week: number) => emit("open", { kind: "jour", week, day });
 
 /** Un signe par point : la dernière case de sa première semaine ; les tests ont leur ligne. */

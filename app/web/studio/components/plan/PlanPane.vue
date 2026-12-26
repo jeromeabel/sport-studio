@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { X } from "@lucide/vue";
-import { DAY_NAME } from "../../programme";
+import { capital, DAY_NAME } from "../../programme";
 import type { Pane } from "../../plan-page";
 import InfoBubble from "./InfoBubble.vue";
 
@@ -13,8 +13,7 @@ const title = computed(() => {
   const p = props.pane;
   if (p.kind === "regles") return "À regarder";
   if (p.kind === "reglages") return "Régler le plan";
-  const day = DAY_NAME[p.day];
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, semaine ${p.week}`;
+  return `${capital(DAY_NAME[p.day])}, semaine ${p.week}`;
 });
 
 const root = ref<HTMLElement | null>(null);
@@ -32,7 +31,13 @@ watch(title, () => void nextTick(focus));
     class="pane"
   >
     <div class="flex items-start gap-3">
-      <h2 id="plan-pane-title" class="min-w-0 flex-1 pt-1 text-2xl leading-tight font-bold">
+      <h2
+        id="plan-pane-title"
+        class="min-w-0 flex-1"
+        :class="
+          pane.kind === 'jour' ? 'pt-2.5 font-semibold' : 'pt-1 text-2xl leading-tight font-bold'
+        "
+      >
         {{ title }}
       </h2>
       <button
@@ -45,7 +50,7 @@ watch(title, () => void nextTick(focus));
         <X class="size-5" aria-hidden="true" />
       </button>
     </div>
-    <p v-if="pane.kind === 'jour'" class="mt-3 flex items-center gap-1">
+    <p v-if="pane.kind === 'jour'" class="flex items-center gap-1 text-sm text-muted-foreground">
       Chiffres de la semaine {{ pane.week }}
       <InfoBubble label="Pourquoi cette semaine"
         >Les chiffres sont ceux de la semaine que tu as touchée dans la grille. Touche une autre

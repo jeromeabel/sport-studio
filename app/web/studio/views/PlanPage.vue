@@ -4,6 +4,7 @@ import { useEventListener } from "@vueuse/core";
 import { RouterLink } from "vue-router";
 import { estimateMinutes } from "../../../domain/minutes";
 import InvalidNote from "../components/InvalidNote.vue";
+import DayPane from "../components/plan/DayPane.vue";
 import PlanBody from "../components/plan/PlanBody.vue";
 import PlanGrid, { type PlanGoal } from "../components/plan/PlanGrid.vue";
 import PlanPane from "../components/plan/PlanPane.vue";
@@ -136,7 +137,16 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
       />
       <p v-if="daily.length" class="mt-4">En plus, chaque jour : {{ daily.join(" ; ") }}.</p>
       <PlanBody :context="context" />
-      <PlanPane v-if="pane" :pane="pane" @close="close" />
+      <PlanPane v-if="pane" :pane="pane" @close="close">
+        <DayPane
+          v-if="pane.kind === 'jour'"
+          :context="context"
+          :alerts="alerts"
+          :week="pane.week"
+          :day="pane.day"
+          @open="open"
+        />
+      </PlanPane>
     </template>
     <InvalidNote v-else-if="invalid && store.state" :note="invalid" :root="store.state.root" />
     <div v-else-if="store.state" role="alert">
