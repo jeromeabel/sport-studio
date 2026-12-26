@@ -41,8 +41,8 @@ Les séances du plan avec leur image, leurs jours et leur durée ; « Nouvelle s
 Une séance de bilan porte « Tests » : elle mesure, elle n'entraîne pas.
 
 **Une séance** : son image, son but, les objectifs qu'elle sert, puis une seule liste d'exercices. Toucher un
-exercice ouvre un volet à droite : la dose, « Remplacer par » (des exercices semblables), « Voir
-l'exercice › », monter, descendre, « Retirer ». Pour une séance du plan, la dose se lit semaine par semaine et
+exercice ouvre un volet à droite : la dose, « Voir l'exercice › »,
+« Plus haut », « Plus bas », « Retirer », puis « Remplacer par » (des exercices semblables). Pour une séance du plan, la dose se lit semaine par semaine et
 se change dans Plan. « Ajouter un exercice » ouvre le même volet. Un exercice en pause ou à surveiller
 dit seulement « Voir avec le soignant ».
 

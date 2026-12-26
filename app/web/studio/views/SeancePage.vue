@@ -11,6 +11,7 @@ import { allStepIds, removeStep } from "../../../domain/seance-edit";
 import { seanceList, weekShown } from "../../../domain/seance-list";
 import { bodyPhase, seancePhases } from "../../../domain/seance-view";
 import type { Limits } from "../../../domain/step-choices";
+import { seanceIcon } from "../../lib/seance-icons";
 import InfoBubble from "../components/plan/InfoBubble.vue";
 import InvalidNote from "../components/InvalidNote.vue";
 import AddPane from "../components/seance/AddPane.vue";
@@ -257,18 +258,23 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
                   :aria-expanded="s.kind === 'test' ? undefined : selected === s.id"
                   @click="open({ kind: 'step', id: s.id })"
                 >
-                  <span class="image" :class="{ 'bg-surface-2': !imageOf(s.exercise) }"
-                    ><img v-if="imageOf(s.exercise)" :src="imageOf(s.exercise)!" alt=""
+                  <span class="image plate" data-testid="step-image"
+                    ><img v-if="imageOf(s.exercise)" :src="imageOf(s.exercise)!" alt="" />
+                    <component
+                      :is="seanceIcon(s.exercise?.type)"
+                      v-else
+                      class="size-7 place-self-center text-muted-foreground"
+                      aria-hidden="true"
                   /></span>
-                  <span class="name min-w-0 flex-1 font-bold" data-testid="step-name">{{
-                    s.name
-                  }}</span>
-                  <span
-                    class="max-w-[45%] flex-none text-right"
-                    :class="s.kind === 'step' ? 'font-bold' : 'text-muted-foreground'"
-                    data-testid="step-dose"
-                    >{{ s.dose }}</span
-                  >
+                  <span class="min-w-0 flex-1">
+                    <span class="name block font-bold" data-testid="step-name">{{ s.name }}</span>
+                    <span
+                      class="mt-0.5 block"
+                      :class="{ 'text-muted-foreground': s.kind !== 'step' }"
+                      data-testid="step-dose"
+                      >{{ s.dose }}</span
+                    >
+                  </span>
                 </button>
               </li>
             </ul>

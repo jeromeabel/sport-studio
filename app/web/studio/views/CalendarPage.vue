@@ -365,7 +365,7 @@ const toggleLabel = (l: DayLine): string | null =>
               <p v-for="t in d.tests" :key="t" class="text-muted-foreground">{{ t }}</p>
               <p
                 v-if="!d.lines.length && !d.tests.length && !d.notes.length"
-                class="line text-muted-foreground"
+                class="min-h-[1.9rem] text-muted-foreground"
               >
                 Rien
               </p>
@@ -527,12 +527,14 @@ const toggleLabel = (l: DayLine): string | null =>
 .line {
   display: grid;
   min-height: 1.9rem;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* L'état suit le nom, sans traverser la page. */
+  grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr);
   align-items: start;
-  column-gap: 1rem;
+  column-gap: 1.25rem;
 }
 .status {
   display: inline-flex;
+  justify-self: start;
   min-height: 1.75rem;
   align-items: center;
   color: var(--muted-foreground);
@@ -547,6 +549,8 @@ const toggleLabel = (l: DayLine): string | null =>
 .acts {
   display: flex;
   grid-column: 1 / -1;
+  /* Les boutons ne comptent pas dans la largeur des colonnes : le nom garde la sienne. */
+  contain: inline-size;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.25rem;

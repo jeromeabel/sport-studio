@@ -146,6 +146,20 @@ describe("SeancePage, lecture", () => {
     ]);
     expect(pane(w).exists()).toBe(false);
   });
+  test("chaque vignette est sur papier, avec une icône quand l'image manque", async () => {
+    const w = await open();
+    const images = w.findAll("[data-testid=step-image]");
+    expect(images.map((i) => i.classes("plate"))).toEqual([true, true, true]);
+    expect(images.map((i) => i.find("svg").exists())).toEqual([true, false, false]);
+    expect(images.map((i) => i.find("img").exists())).toEqual([false, true, true]);
+  });
+  test("la dose est sous le nom : le volet ne la cache pas", async () => {
+    const w = await open();
+    const name = w.findAll("[data-testid=step-name]")[1]!.element;
+    expect(name.nextElementSibling?.getAttribute("data-testid")).toBe("step-dose");
+    // Un même bloc, pas deux colonnes de la rangée.
+    expect(name.parentElement?.matches("[data-testid=step-row]")).toBe(false);
+  });
   test("hors du plan : ni semaine ni objectif", async () => {
     const w = await open("/studio/seances/libre");
     expect(w.text()).not.toContain("Chiffres de la semaine");
@@ -196,6 +210,13 @@ describe("SeancePage, volet d'un exercice", () => {
     await press(button(w, "Plus bas"));
     expect(names(w)).toEqual(["Marche sur place", "Gainage", "Pompes"]);
     expect(button(w, "Plus bas").attributes("disabled")).toBeDefined();
+  });
+  test("les gestes sont juste après « Combien », avant « Remplacer par »", async () => {
+    const w = await open("/studio/seances/renfo-a?etape=p1");
+    const text = pane(w).text();
+    const order = ["Combien", "Plus haut", "Retirer", "Remplacer par"].map((t) => text.indexOf(t));
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((x, y) => x - y));
   });
   test("retirer ferme le volet et se défait", async () => {
     const w = await open("/studio/seances/renfo-a?etape=p1");
