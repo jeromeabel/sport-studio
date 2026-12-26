@@ -3,7 +3,8 @@ import { missingItems, type Item } from "./materiel.ts";
 import { timedStep } from "./rounds-edit.ts";
 import { phaseRole } from "./rules.ts";
 import type { Exercise, SeanceFrontmatter, Step } from "./schema.ts";
-import { allStepIds, stepFromExercise } from "./seance-edit.ts";
+import { allStepIds, stepFromExercise, withKey } from "./seance-edit.ts";
+import { precaution } from "./step-choices.ts";
 
 type Random = (n: number) => Uint8Array;
 type Phase = SeanceFrontmatter["phases"][number];
@@ -17,7 +18,7 @@ export function deskStep(e: Exercise, ids: Set<string>, random?: Random): Step {
 
 /**
  * Remplace l'exercice d'une étape. Nouvel identifiant : le journal ne mélange pas deux exercices.
- * Séries et jours gardés ; le statut (pause, prudence) visait l'ancien exercice, il part avec lui.
+ * Séries, jours et précaution du détail gardés ; le statut (pause, prudence) visait l'ancien exercice, il part avec lui.
  */
 export function replaceStep(
   s: SeanceFrontmatter,
@@ -33,12 +34,14 @@ export function replaceStep(
     if (old.dose.rest !== undefined) next.dose.rest ??= old.dose.rest;
   }
   if (old.days) next.days = [...old.days];
+  const careful = precaution(old.detail);
+  if (careful) next.detail = careful;
   const phases = s.phases.map((p) => {
     if (!p.steps.some((st) => st.id === id)) return p;
     if (p.rounds) next = timedStep(next);
     return { ...p, steps: p.steps.map((st) => (st.id === id ? next : st)) };
   });
-  return { seance: { ...s, phases }, id: next.id };
+  return { seance: withKey({ ...s, phases }, id, next.id), id: next.id };
 }
 
 const shared = (a: readonly string[] = [], b: readonly string[] = []): number =>
