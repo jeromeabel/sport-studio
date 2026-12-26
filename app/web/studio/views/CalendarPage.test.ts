@@ -182,6 +182,26 @@ describe("CalendarPage : notes", () => {
     expect(day(w, "2026-12-01").text()).toContain("Bien passé");
   });
 
+  test("la réponse du coach porte son signe, une note seule non", async () => {
+    const state = planState();
+    state.studio.reponses = [
+      { slug: "r1", date: "2026-12-01", entry: "s1", note: "Bien passé", text: "Garde ce rythme." },
+    ];
+    useStudioStore().apply(state);
+    api.getJournal.mockResolvedValue(
+      ok([
+        seance({ note: "Bien passé" }),
+        seance({ id: "s2", seance: "autre", note: "Sans suite" }),
+      ]),
+    );
+    const { w } = await open();
+    const [answered, alone] = w.findAll("[data-testid=day-note]");
+    expect(answered!.text()).toContain("Garde ce rythme.");
+    expect(answered!.text()).toContain("Réponse du coach");
+    expect(answered!.find("[data-testid=coach-badge]").exists()).toBe(true);
+    expect(alone!.find("[data-testid=coach-badge]").exists()).toBe(false);
+  });
+
   test("une longue note est coupée, puis entière, puis réduite", async () => {
     const note = `${"mot ".repeat(80)}fin`;
     api.getJournal.mockResolvedValue(ok([seance({ note })]));

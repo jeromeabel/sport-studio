@@ -21,6 +21,7 @@ import {
   type MonthCell,
 } from "../../../domain/studio-calendar";
 import { itemKey } from "../../../domain/week";
+import CoachBadge from "../../components/CoachBadge.vue";
 import { getJournal, postJournal, type ApiResult } from "../api";
 import InvalidNote from "../components/InvalidNote.vue";
 import { listContext } from "../list-context";
@@ -384,10 +385,14 @@ const toggleLabel = (l: DayLine): string | null =>
                       <b v-if="n.about" class="block">{{ n.about }}</b>
                       <p class="whitespace-pre-line">« {{ noteText(n) }} »</p>
                       <div v-if="n.answer" class="answer">
-                        <p v-if="n.stale" class="text-sm text-muted-foreground">
-                          Avant ta modification
-                        </p>
-                        <p class="whitespace-pre-line">{{ n.answer }}</p>
+                        <CoachBadge small />
+                        <div class="min-w-0">
+                          <span class="sr-only">Réponse du coach</span>
+                          <p v-if="n.stale" class="text-sm text-muted-foreground">
+                            Avant ta modification
+                          </p>
+                          <p class="whitespace-pre-line">{{ n.answer }}</p>
+                        </div>
                       </div>
                     </li>
                   </ul>
@@ -574,9 +579,10 @@ const toggleLabel = (l: DayLine): string | null =>
   padding-block: 0.6rem;
 }
 .answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
   margin-top: 0.35rem;
-  border-left: 3px solid var(--primary);
-  padding-left: 0.9rem;
 }
 .more {
   min-height: 2rem;
