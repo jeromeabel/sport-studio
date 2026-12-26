@@ -4,6 +4,7 @@ import type {
   ProgrammeTest,
   SeanceFrontmatter,
 } from "../../domain/schema";
+import type { JournalEntry } from "../../domain/journal";
 import type { CarryPlan } from "../../domain/programme-edit";
 import type { StudioState } from "../../node/studio-state";
 import type { SendResult } from "../../node/studio-send";
@@ -93,6 +94,10 @@ const json = <T>(method: string, path: string, body?: unknown): Promise<ApiResul
   call<T>(method, path, body === undefined ? undefined : "application/json", JSON.stringify(body));
 
 export const getState = () => call<StudioState>("GET", "state");
+/** Journal rangé sur l'ordinateur, entrées effacées exclues. */
+export const getJournal = () => call<{ entries: JournalEntry[] }>("GET", "journal");
+export const postJournal = (entry: JournalEntry) =>
+  json<{ entries: JournalEntry[] }>("POST", "journal", { entry });
 export const saveNote = (req: SaveRequest) => json<StudioState>("PUT", "note", req);
 export type SaveSeanceRequest = {
   base: string | null;

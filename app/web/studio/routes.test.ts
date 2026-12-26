@@ -17,6 +17,12 @@ vi.mock("./api", () => ({ getState: vi.fn() }));
 const router = createRouter({ history: createMemoryHistory(), routes: studioRoutes });
 
 describe("studioRoutes", () => {
+  test("le calendrier prend toute la page", () => {
+    const r = router.resolve("/studio/calendrier?mois=2026-12");
+    expect(r.name).toBe("studio-calendar");
+    expect(r.meta.wide).toBe(true);
+  });
+
   test("les exercices vivent sous /studio/exercices", () => {
     expect(router.resolve("/studio/exercices/_nouveau").name).toBe("studio-exercise-new");
     expect(router.resolve("/studio/exercices/planche").name).toBe("studio-exercise");

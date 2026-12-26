@@ -57,6 +57,7 @@ describe("StudioShell", () => {
     ["/studio/plan/plan-a", "Plan"],
     ["/studio/programmes/plan-a", "Plan"],
     ["/studio/seances/renfo-a", "Séances"],
+    ["/studio/calendrier", "Calendrier"],
     ["/studio/exercices", "Exercices"],
     ["/studio/exercices/pompe-essai", "Exercices"],
   ])("%s : seul « %s » est actif", async (path, label) => {
@@ -72,6 +73,7 @@ describe("StudioShell", () => {
       "Profil",
       "Objectifs",
       "Plan",
+      "Calendrier",
       "Séances",
       "Exercices",
     ]);

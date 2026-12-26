@@ -167,6 +167,29 @@ describe("un jour : le fait", () => {
       day(TODAY, [done({ date: TODAY, seance: "renfo-b" })]).lines.map((l) => l.status),
     ).toEqual(["done", "today"]);
   });
+  test("cocher un élément du jour ne déplace ni ne cache les autres", () => {
+    const two = {
+      blocks: [
+        {
+          weeks: 4,
+          days: { lun: { items: [{ seance: "renfo-a", main: true }, { seance: "renfo-b" }] } },
+          changes: [],
+        },
+      ],
+    };
+    const names = (entries: JournalEntry[]) =>
+      calendarDay(ctx(entries, two), "2026-12-07").lines.map((l) => [l.name, l.status]);
+    const tick = (id: string, seance: string) =>
+      done({ id, seance, status: "declared", durationSec: 0 });
+    expect(names([tick("a", "renfo-b")])).toEqual([
+      ["Renfo", "missed"],
+      ["Renfo B", "done"],
+    ]);
+    expect(names([tick("a", "renfo-a")])).toEqual([
+      ["Renfo", "done"],
+      ["Renfo B", "missed"],
+    ]);
+  });
   test("les pauses ne se listent pas", () => {
     expect(lines("2026-12-08", [done({ date: "2026-12-08", seance: "pause" })])).toEqual([]);
   });

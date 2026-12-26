@@ -49,6 +49,7 @@ const links = [
   { to: "/studio/moi", label: "Profil" },
   { to: "/studio/moi/objectifs", label: "Objectifs" },
   { to: "/studio/plan", label: "Plan" },
+  { to: "/studio/calendrier", label: "Calendrier" },
   { to: "/studio/seances", label: "Séances" },
   { to: "/studio/exercices", label: "Exercices" },
 ];
@@ -68,11 +69,13 @@ const active = computed(() =>
       ? "/studio/moi"
       : inPlan.value || inProgramme.value
         ? "/studio/plan"
-        : under("/studio/seances")
-          ? "/studio/seances"
-          : inExercices.value
-            ? "/studio/exercices"
-            : null,
+        : under("/studio/calendrier")
+          ? "/studio/calendrier"
+          : under("/studio/seances")
+            ? "/studio/seances"
+            : inExercices.value
+              ? "/studio/exercices"
+              : null,
 );
 const isActive = (to: string) => active.value === to;
 /** Liste de gauche, premier onglet de droite. */
@@ -144,8 +147,10 @@ const bundleLabel = computed(() =>
 
 // Le centre des séances reste monté d'une séance à l'autre ; une fiche d'exercice se remonte.
 const centreKey = computed(() =>
-  // Le filtre de la liste vit dans l'adresse : il ne remonte pas la page.
-  route.name === "studio-exercises" || route.name === "studio-exercise"
+  // Le filtre de la liste et le jour choisi vivent dans l'adresse : ils ne remontent pas la page.
+  route.name === "studio-exercises" ||
+  route.name === "studio-exercise" ||
+  route.name === "studio-calendar"
     ? route.path
     : route.name === "studio-seance-exercise" ||
         route.name === "studio-proposition-exercise" ||

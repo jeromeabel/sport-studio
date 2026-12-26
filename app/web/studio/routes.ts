@@ -280,6 +280,12 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: { default: detourProps("proposition") },
       },
       {
+        path: "calendrier",
+        name: "studio-calendar",
+        component: () => import("./views/CalendarPage.vue"),
+        meta: { wide: true },
+      },
+      {
         path: "exercices",
         name: "studio-exercises",
         component: () => import("./views/ExercisesPage.vue"),

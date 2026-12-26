@@ -641,6 +641,113 @@ async function runSeancePage(
   return { steps, problems };
 }
 
+/** Page Calendrier (lot 25b) : ni un geste ni un changement de mois ne déplacent la semaine ;
+ * un mot cherché, un muscle ou « Tous » ne déplacent pas la colonne de gauche des Exercices. */
+async function runDaysAndExercises(
+  browser: Browser,
+  baseUrl: string,
+  combo: Combo,
+  outDir: string,
+): Promise<StudioReport> {
+  const steps: StudioStep[] = [];
+  const problems: string[] = [];
+  const name = `${combo.name} · calendrier`;
+  const context = await browser.newContext({
+    viewport: { width: combo.width, height: combo.height },
+    colorScheme: combo.scheme,
+    reducedMotion: "reduce",
+    locale: "fr-FR",
+  });
+  await context.addInitScript("globalThis.__name = (f) => f");
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on("pageerror", (e) => problems.push(`${name} · erreur : ${e.message}`));
+  const boxes = (): Promise<Record<string, Box>> =>
+    page.evaluate(() => {
+      const out: Record<string, { x: number; y: number; w: number; h: number }> = {};
+      const put = (key: string, el: Element) => {
+        const r = el.getBoundingClientRect();
+        out[key] = { x: r.x, y: r.y, w: r.width, h: r.height };
+      };
+      const all = (q: string) => document.querySelectorAll(q);
+      for (const q of ["h1", "#calendar-week", '[aria-label="Mois d\'après"]'])
+        all(q).forEach((el) => put(q, el));
+      const left =
+        "[aria-label='Chercher un exercice'], [data-testid^=scope-], [data-testid=muscle-line], svg[role=group]";
+      all(left).forEach((el, i) => put(`exercices ${i}`, el));
+      // Le premier de chaque ligne : le mois montré change, pas la grille.
+      all("[data-testid=month-cell]").forEach((el, i) => i < 28 && put(`case ${i}`, el));
+      all("[data-testid=week-day]").forEach((el, i) => put(`jour ${i}`, el));
+      all("[data-line]").forEach((el, i) => put(`ligne ${i}`, el));
+      return out;
+    });
+  const act = async (action: string, run: () => Promise<unknown>) => {
+    const before = await boxes();
+    await run();
+    await page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
+    steps.push({ combo: name, action, before, after: await boxes(), free: [] });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+      problems.push(`${name} · ${action} · la page déborde`);
+  };
+  // Le journal reste en mémoire : les trois largeurs partagent la même racine d'essai.
+  let entries: { id: string; removed?: boolean }[] = [];
+  await page.route("**/api/studio/journal", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      const { entry } = request.postDataJSON() as { entry: (typeof entries)[number] };
+      entries = [...entries.filter((x) => x.id !== entry.id), ...(entry.removed ? [] : [entry])];
+    }
+    await route.fulfill({ json: { entries } });
+  });
+  const chosen = page.locator("[data-testid=week-day][data-chosen=true]");
+  try {
+    await page.goto(hashUrl(baseUrl, "/studio/calendrier"));
+    await chosen.waitFor({ timeout: 20_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(outDir, `${combo.name}-13-calendrier.png`) });
+    const gesture = chosen.locator("[data-line] button").first();
+    if (await gesture.count()) {
+      await act("noter fait", async () => {
+        await gesture.click();
+        await chosen.getByText("Pas fait").first().waitFor();
+      });
+      await act("défaire", async () => {
+        await gesture.click();
+        await chosen.getByText("Je l'ai fait").first().waitFor();
+      });
+    } else problems.push(`${name} · aucun geste à mesurer aujourd'hui`);
+    const next = page.locator('[aria-label="Mois d\'après"]');
+    if (await next.isEnabled()) await act("mois d'après", () => next.click());
+    const other = page.locator("[data-testid=week-day][data-chosen=false]").last();
+    const date = await other.getAttribute("data-date");
+    const touched = page.locator(`[data-testid=week-day][data-date="${date}"]`);
+    await touched.scrollIntoViewIfNeeded();
+    const from = (await touched.boundingBox())!.y;
+    await touched.locator("[data-testid=choose-day]").click();
+    await page.waitForTimeout(200);
+    const gap = Math.round((await touched.boundingBox())!.y - from);
+    if (gap) problems.push(`${name} · choisir un autre jour · sa rangée bouge de ${gap} px`);
+
+    await page.goto(hashUrl(baseUrl, "/studio/exercices"));
+    await page.locator("[data-testid=exercise-card]").first().waitFor();
+    await act("exercices : tous", () => page.locator("[data-testid=scope-all]").click());
+    await page.screenshot({ path: join(outDir, `${combo.name}-14-exercices.png`) });
+    await act("exercices : un muscle", () =>
+      page.locator("svg[role=group] [role=button]").first().press("Enter"),
+    );
+    await act("exercices : chercher", () =>
+      page.locator("[aria-label='Chercher un exercice']").fill("zzz"),
+    );
+  } catch (e) {
+    problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);
+  } finally {
+    await context.close();
+  }
+  return { steps, problems };
+}
+
 /** Mesure toutes les largeurs ; rend les défauts, écrit `rapport.md` et les captures. */
 export async function runStudioSauts(outDir: string): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
@@ -667,6 +774,9 @@ export async function runStudioSauts(outDir: string): Promise<string[]> {
           )),
           ...(await Promise.all(
             PLANS.slice(i, i + 3).map((c) => runSeancePage(browser, app.baseUrl, c, outDir)),
+          )),
+          ...(await Promise.all(
+            PLANS.slice(i, i + 3).map((c) => runDaysAndExercises(browser, app.baseUrl, c, outDir)),
           )),
         );
       const report = {

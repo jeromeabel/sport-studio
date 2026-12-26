@@ -221,6 +221,13 @@ function doneLines(c: CalendarContext, date: string, on: JournalEntry[]): DayLin
   return [...seances, ...activities];
 }
 
+/** Hors plan d'abord, puis l'ordre du plan : un geste ne déplace aucune ligne. */
+function inPlanOrder(lines: DayLine[], due: DayItem[]): DayLine[] {
+  const keys = due.map(itemKey);
+  const rank = (l: DayLine) => keys.indexOf(itemKey(l.item));
+  return [...lines].sort((a, b) => rank(a) - rank(b));
+}
+
 export function calendarDay(c: CalendarContext, date: string): CalendarDay {
   const p = c.bundle.programme;
   const past = date < c.today;
@@ -292,10 +299,15 @@ export function calendarDay(c: CalendarContext, date: string): CalendarDay {
 
   const plan =
     p && weekAt(p, date) !== null ? programmeWeek(p, date).plan.days[dayOf(date)] : undefined;
-  // Un jour passé où une vraie séance est faite : le prévu laissé de côté n'est pas rappelé.
+  const due = effectiveItems(plan, date, c.entries, c.bundle);
+  // Un jour passé où autre chose a été fait : le prévu laissé de côté n'est pas rappelé.
+  // Un simple « Je l'ai fait » ne cache rien, les autres éléments du jour restent à cocher.
   const settled =
-    past && done.some((l) => !("seance" in l.item) || !flag(c, l.item.seance, "daily"));
-  const planned = effectiveItems(plan, date, c.entries, c.bundle)
+    past &&
+    done.some(
+      (l) => l.undo === null && (!("seance" in l.item) || !flag(c, l.item.seance, "daily")),
+    );
+  const planned = due
     .filter(
       (i) =>
         !(settled && !i.movedFrom) &&
@@ -329,7 +341,7 @@ export function calendarDay(c: CalendarContext, date: string): CalendarDay {
     date,
     today,
     past,
-    lines: [...done, ...stopped, ...changed, ...planned],
+    lines: inPlanOrder([...done, ...stopped, ...changed, ...planned], due),
     tests: dayTests(c, date),
     notes: dayNotes(c, on),
   };
