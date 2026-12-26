@@ -174,14 +174,23 @@ phases:
 ## Programme (`data/programmes/<slug>.md`)
 
 Frontmatter : `name`, `start` (un lundi, `AAAA-MM-JJ`), `weeks` (égal à la somme des `weeks` des
-blocs), `goal`, `rules[]` (facultatif, `{title, items[]}`), `blocks[]` (au moins un ; le premier n'a
-pas de `changes`, les suivants en ont facultativement). Un bloc : `weeks` (répétitions de la semaine type), `days`
+blocs), `goal`, `rules[]` (facultatif, `{title, items[]}`), `blocks[]` (au moins un ; `changes`
+facultatif partout, premier bloc compris). Un bloc : `weeks` (répétitions de la semaine type), `days`
 (`lun` à `dim`, chacun `{note?, items[]}`) et `changes[]`. Un élément de jour est soit
 `{seance, main?}`, soit `{activity, label, main?}` (`karate` | `velo` | `marche` | `footing`) ; au
 plus un `main` par jour. Un changement `{seance, step, dose}` remplace la dose entière de l'étape
 visée (par `id`). Les blocs sont des surcouches cumulatives sur la note de séance.
 `tests?` (lot 17b) : `[{ week, day, repere }]`, un test prévu un jour de la semaine `week` (au plus 2 par
 semaine, 1 par jour, test existant et non en pause) ; l'écran « Mes tests » dit « Prochain bilan ».
+
+Ajouts du lot 25a, tous facultatifs :
+
+- activité : `minutes: [35, 40]`, durée visée du moins au plus (dans le bundle) ;
+- bloc : `rounds[]`, le nombre de tours d'une phase à tours, désignée par une de ses étapes (dans le
+  bundle, déjà résolu par semaine) ;
+- programme : `objectifs[]` `{id, cibles[]}`, un objectif du profil et les séances ou activités qui y
+  mènent ; `voulu[]`, les points « À regarder » que l'utilisateur a dits voulus. **Jamais dans le
+  bundle.**
 
 ```markdown
 ---
@@ -227,6 +236,28 @@ quand même résolus : une erreur dans n'importe lequel bloque la compilation.
 La compilation est refusée, sans rien écrire, si une note est invalide, si une étape vise un
 exercice inconnu, si un jour vise une séance inconnue, si un `change` vise une étape inconnue
 (`seance` + `id`), ou si une règle d'image ci-dessus n'est pas tenue.
+
+## Règles du plan (`data/profil/regles.md`)
+
+Facultatif. Lues par la page Plan du studio pour prévenir, jamais pour bloquer ; jamais dans le
+bundle. Frontmatter : `regles[]`, chacune `{id, genre, cible, valeur?, pourquoi, origine}`.
+
+| `genre`        | Prévient quand…                                   | `valeur`    |
+| -------------- | ------------------------------------------------- | ----------- |
+| `pas-de-suite` | la cible revient deux jours de suite              | interdite   |
+| `max-semaine`  | la cible revient plus de `valeur` fois            | obligatoire |
+| `max-minutes`  | une activité dure plus de `valeur` minutes        | obligatoire |
+| `attente`      | la cible est prévue alors qu'elle attend un avis  | interdite   |
+
+`cible` : une activité, une séance, un geste ou un exercice qui existe. `origine` : `soignant`,
+`moi` ou `usage`, affichée avec le point. `pourquoi` s'affiche tel quel.
+
+```yaml
+---
+regles:
+  - { id: marche-espacee, genre: pas-de-suite, cible: marche, pourquoi: Un jour de repos entre deux., origine: moi }
+---
+```
 
 ## Conseil (`data/conseils/<slug>.md`)
 

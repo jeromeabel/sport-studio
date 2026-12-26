@@ -17,19 +17,19 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-Quatre rubriques en haut, dans l'ordre du travail : **Moi · Programme · Séances · Idées**. À droite, « Envoyer au téléphone » et le
-menu « … » : « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
+Quatre rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Séances · Idées**. À droite, « Envoyer au téléphone »
+(avec le nombre de changements pas encore envoyés) et le menu « … » : « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
 chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
 vérifier avant l'envoi).
 
-Chaque rubrique a la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
+À part la page **Plan** (plus bas), chaque rubrique a la même forme : une **liste à gauche**, ce qu'on modifie **au centre**, ce qu'on
 peut y mettre **à droite**. Les séparateurs se glissent et les colonnes se replient ; les largeurs
 sont gardées.
 
 La colonne de droite a trois onglets : ce qui sert à l'écran ouvert
 (« Ajouter » pour une séance ou un programme), **Références** et **Claude**. On passe de l'un à l'autre sans perdre une recherche ni une conversation.
 
-Rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
+Ailleurs que sur la page Plan, rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
 d'une note à l'autre garde les changements en attente, tant que la page reste ouverte.
 
 ### Séances
@@ -70,6 +70,30 @@ Une phase peut tourner en boucle, dans la note de séance : `rounds: {count: 6, 
 
 **La fiche d'un exercice** s'ouvre depuis la liste de droite ou depuis sa ligne, sans perdre la
 séance en cours. Elle s'enregistre à part, tout de suite.
+
+### Plan
+
+La page d'ouverture : tout le plan d'un coup d'œil, **une ligne par jour, une colonne par semaine**.
+
+- **La grille.** Une bande = la même séance plusieurs semaines de suite, avec la dose de son exercice
+  principal. ↗ = plus que les semaines d'avant. Sous chaque semaine, ce qu'elle fait : on monte, on
+  change, on allège. La ligne **Tests** montre les tests prévus et les séances de bilan.
+- **Un jour.** Toucher une case ouvre le jour à droite : changer la séance (cette semaine, ou celle-ci
+  et les suivantes), changer une dose semaine par semaine avec − / +, retirer le texte du jour.
+- **À regarder.** Ce que le plan a d'inhabituel : hausse rapide, deux séances de force de suite, trop
+  de tests, geste en attente d'un avis. Chaque point dit d'où vient sa règle, propose une correction
+  quand il y en a une, ou « C'est voulu ». Dessous, ce qui attend un avis et les avis de médecin et de
+  kiné, cités tels quels. Rien n'est bloqué ni corrigé tout seul.
+- **Régler le plan.** Nom, durée (3 à 8 semaines), objectifs et les séances qui y mènent.
+  « Tous les réglages › » ouvre l'éditeur complet, décrit dessous.
+- **Objectifs.** En toucher un éclaire les jours qui y mènent.
+- **Les parties du corps**, en bas : celles qui font de la force, et quels jours.
+
+**Ici, tout s'enregistre seul**, une demi-seconde après le dernier geste ; « Annuler » reste 8 secondes.
+Le téléphone ne change qu'à l'envoi.
+
+Vos règles viennent de `data/profil/regles.md` (facultatif) : une liste `regles` où chacune dit son
+genre, ce qu'elle vise et pourquoi. Elles n'entrent jamais dans le bundle.
 
 ### Programme
 
@@ -139,6 +163,7 @@ depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour �
 
 | Écran      | Adresse               | Création              |
 | ---------- | --------------------- | --------------------- |
+| Plan       | `plan/<slug>`         | `programmes/_nouveau` |
 | Séances    | `seances/<slug>`      | `seances/_nouvelle`   |
 | Exercices  | `exercices/<slug>`    | `exercices/_nouveau`  |
 | Programmes | `programmes/<slug>`   | `programmes/_nouveau` |

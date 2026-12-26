@@ -287,6 +287,14 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   (`app/domain/hub-split.ts`, aujourd'hui seulement ; une séance en cours jamais cachée) ; « Autres
   séances · n » ; réglage « Voix » coupé par défaut, voix française locale seulement (`useVoice`) ;
   rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
+- **Lot 25a, l'emporte sur les lots 22 à 24 pour le programme** : rubriques Profil · Objectifs · Plan ·
+  Séances · Idées ; page Plan (`/studio/plan/<slug>`, `PlanPage`) : une ligne par jour, une colonne par
+  semaine (`app/domain/plan-grid.ts`, écriture par `week-type.ts` et `plan-choices.ts`), volet à droite,
+  enregistrement seul (600 ms, « Annuler » 8 s). « À regarder » (`plan-alerts.ts`) : règles de
+  `data/profil/regles.md` et règles du projet, avec leur origine ; prévient, ne bloque ni ne corrige
+  jamais seul ; « C'est voulu » = `voulu` dans la note. `objectifs` du plan (`cibles`) et `voulu` jamais
+  dans le bundle. Rien ne bouge d'un état à l'autre : `pnpm captures --sauts --demo --studio`. L'ancien
+  éditeur de programme reste derrière « Tous les réglages › ».
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,
