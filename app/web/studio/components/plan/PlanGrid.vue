@@ -150,12 +150,13 @@ const testLabel = (t: PlanTest) =>
       <button
         v-for="t in list"
         :key="`${t.day}-${testLabel(t)}`"
-        :title="testLabel(t)"
+        :title="`${capital(DAY_NAME[t.day])} : ${testLabel(t)}`"
+        :aria-label="`${capital(DAY_NAME[t.day])} : ${testLabel(t)}`"
         type="button"
         class="test hover-tint"
         @click="openDay(t.day, i + 1)"
       >
-        {{ t.day }}. {{ testLabel(t) }}
+        <span class="test-day">{{ t.day }}. </span>{{ testLabel(t) }}
       </button>
       <span v-if="!list.length" class="text-muted-foreground">Aucun</span>
       <span
@@ -306,6 +307,17 @@ const testLabel = (t: PlanTest) =>
   .beside .date,
   .beside :deep(.unit) {
     display: none;
+  }
+  /* Le nom du test tient en entier : son jour se lit au survol et dans le volet. */
+  .beside .tests {
+    padding-inline: 0.5rem 0.3rem;
+  }
+  .beside .test-day {
+    display: none;
+  }
+  /* Le signe est en bas : seule la dernière ligne lui laisse sa place. */
+  .beside .tests:has(.badge) .test:last-of-type {
+    max-width: calc(100% - 1.4rem);
   }
 }
 </style>

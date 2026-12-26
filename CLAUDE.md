@@ -288,7 +288,7 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   séances · n » ; réglage « Voix » coupé par défaut, voix française locale seulement (`useVoice`) ;
   rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
 - **Lot 25a, l'emporte sur les lots 22 à 24 pour le programme** : rubriques Profil · Objectifs · Plan ·
-  Séances · Idées ; page Plan (`/studio/plan/<slug>`, `PlanPage`) : une ligne par jour, une colonne par
+  Séances (« Idées du coach » dans le menu « … ») ; page Plan (`/studio/plan/<slug>`, `PlanPage`) : une ligne par jour, une colonne par
   semaine (`app/domain/plan-grid.ts`, écriture par `week-type.ts` et `plan-choices.ts`), volet à droite,
   enregistrement seul (600 ms, « Annuler » 8 s). « À regarder » (`plan-alerts.ts`) : règles de
   `data/profil/regles.md` et règles du projet, avec leur origine ; prévient, ne bloque ni ne corrige

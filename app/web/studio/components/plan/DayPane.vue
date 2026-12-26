@@ -213,7 +213,7 @@ function changed(next: DayItem | null): void {
         <p v-if="but" class="mt-1 text-muted-foreground" data-testid="day-goal">{{ but }}</p>
         <div class="mt-4 flex flex-wrap gap-2">
           <button type="button" class="action" data-focus @click="changing = cell">
-            Changer la séance
+            Changer de séance
           </button>
           <RouterLink v-if="seance" :to="`/studio/seances/${seance.slug}`" class="action"
             >Voir la séance ›</RouterLink

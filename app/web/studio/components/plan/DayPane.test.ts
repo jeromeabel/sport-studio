@@ -287,7 +287,7 @@ describe("lire un jour", () => {
 describe("changer de séance", () => {
   test("« et les suivantes » par défaut ; le texte part, « Annuler » le rend", async () => {
     await open(3, "mardi");
-    await tap("Changer la séance");
+    await tap("Changer de séance");
     expect(find("Semaine 3 et les suivantes")!.attributes("aria-pressed")).toBe("true");
     expect(pane().findAll("[data-choice]").length).toBeLessThanOrEqual(3);
     await tap("Renfo B");
@@ -302,7 +302,7 @@ describe("changer de séance", () => {
 
   test("« Semaine 3 seulement » n'en change qu'une ; Repos vide le jour", async () => {
     await open(3, "mardi");
-    await tap("Changer la séance");
+    await tap("Changer de séance");
     await tap("Semaine 3 seulement");
     await tap("Renfo B");
     expect(items("mar")).toEqual([
@@ -313,7 +313,7 @@ describe("changer de séance", () => {
       "renfo-a",
       "renfo-a",
     ]);
-    await tap("Changer la séance");
+    await tap("Changer de séance");
     await tap("Semaine 3 seulement");
     await tap("Repos");
     expect(items("mar")[2]).toBe("");
@@ -322,9 +322,9 @@ describe("changer de séance", () => {
 
   test("« Garder comme avant » ne change rien", async () => {
     await open(3, "mardi");
-    await tap("Changer la séance");
+    await tap("Changer de séance");
     await tap("Garder comme avant");
-    expect(find("Changer la séance")).toBeDefined();
+    expect(find("Changer de séance")).toBeDefined();
     expect(useProgrammeDrafts().isDirty("plan-a")).toBe(false);
   });
 

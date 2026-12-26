@@ -17,8 +17,8 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-Cinq rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Séances · Idées**. À droite, « Envoyer au téléphone »
-(avec le nombre de changements pas encore envoyés) et le menu « … » : « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
+Quatre rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Séances**. À droite, « Envoyer au téléphone »
+(avec le nombre de changements pas encore envoyés) et le menu « … » : « Idées du coach », « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
 chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
 vérifier avant l'envoi).
 
@@ -299,7 +299,7 @@ une séance visé par une consigne ne peut pas être supprimé.
 
 Le coach est un skill Claude Code (`coach`), pas une fonction de l'appli : il lit le journal, le
 profil et le savoir, puis **propose**. Il n'écrit que dans `data/propositions/` ; vous décidez dans le
-studio, rubrique **Idées** (`/studio/propositions`). Celles de plus de sept jours sont repliées sous
+studio, menu « … » › **Idées du coach** (`/studio/propositions`). Celles de plus de sept jours sont repliées sous
 « Anciennes ».
 
 Une idée s'ouvre dans l'éditeur habituel, avec ses raisons et ses sources à droite. On peut la

@@ -42,13 +42,12 @@ onMounted(() => {
   void loadImportedAt();
 });
 
-/** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances, ce que le coach propose. */
+/** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances. Les idées du coach sont dans « … ». */
 const links = [
   { to: "/studio/moi", label: "Profil" },
   { to: "/studio/moi/objectifs", label: "Objectifs" },
   { to: "/studio/plan", label: "Plan" },
   { to: "/studio/seances", label: "Séances" },
-  { to: "/studio/propositions", label: "Idées" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 const inMoi = computed(() => ["/studio/moi", "/studio/tests", "/studio/conseils"].some(under));
@@ -66,11 +65,9 @@ const active = computed(() =>
       ? "/studio/moi"
       : inPlan.value || inProgramme.value
         ? "/studio/plan"
-        : inIdees.value
-          ? "/studio/propositions"
-          : under("/studio/seances") || inExercices.value
-            ? "/studio/seances"
-            : null,
+        : under("/studio/seances") || inExercices.value
+          ? "/studio/seances"
+          : null,
 );
 const isActive = (to: string) => active.value === to;
 /** Liste de gauche, premier onglet de droite. */
@@ -207,25 +204,19 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         class="mr-2 inline-flex min-h-9 items-center text-lg font-bold whitespace-nowrap"
         >Sport Studio</RouterLink
       >
-      <nav aria-label="Studio" class="flex items-center gap-0.5">
+      <nav aria-label="Studio" class="flex gap-6 self-stretch">
         <RouterLink
           v-for="l in links"
           :key="l.to"
           :to="l.to"
-          class="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold"
+          class="inline-flex items-center border-y-3 border-transparent font-semibold"
           :aria-current="isActive(l.to) ? 'page' : undefined"
           :class="
             isActive(l.to)
-              ? 'bg-select text-select-foreground'
-              : 'text-muted-foreground hover:bg-surface-2'
+              ? 'border-b-primary text-foreground'
+              : 'text-muted-foreground hover:text-foreground'
           "
-          >{{ l.label
-          }}<span
-            v-if="l.to === '/studio/propositions' && ideas.open.length"
-            class="ml-1.5 tabular-nums"
-            data-testid="ideas-count"
-            >{{ ideas.open.length }}</span
-          ></RouterLink
+          >{{ l.label }}</RouterLink
         >
       </nav>
       <div class="ml-auto flex items-center gap-2">
@@ -243,6 +234,18 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
               :side-offset="6"
               class="z-50 min-w-56 rounded-2xl bg-surface-2 p-1 shadow-lg"
             >
+              <DropdownMenuItem as-child>
+                <RouterLink
+                  to="/studio/propositions"
+                  class="hover-tint flex min-h-11 items-center rounded-xl px-4 font-semibold"
+                  data-testid="ideas-link"
+                  >Idées du coach<span
+                    v-if="ideas.open.length"
+                    class="ml-1.5 text-muted-foreground tabular-nums"
+                    >· {{ ideas.open.length }}</span
+                  ></RouterLink
+                >
+              </DropdownMenuItem>
               <DropdownMenuItem as-child>
                 <a
                   :href="href"

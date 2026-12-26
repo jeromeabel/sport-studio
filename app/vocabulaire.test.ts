@@ -13,7 +13,6 @@ const OLD_WORDS = [
   "Notée faite",
   "Marquer non faite",
   "Faire autre chose",
-  "Changer de séance",
   "J'ai fait autre chose",
 ];
 

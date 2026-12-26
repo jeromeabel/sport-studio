@@ -20,11 +20,22 @@ const flat = studioRoutes[0]!
     meta: r.meta ?? {},
     component: { template: "<i/>" },
   }));
+/** Le menu « … », comme s'il était ouvert. */
+const open_ = { template: "<div><slot /></div>" };
 async function open(path: string) {
   const router = createRouter({ history: createMemoryHistory(), routes: flat });
   await router.push(path);
   const w = shallowMount(StudioShell, {
-    global: { plugins: [router], stubs: { RouterLink: false } },
+    global: {
+      plugins: [router],
+      stubs: {
+        RouterLink: false,
+        DropdownMenuRoot: open_,
+        DropdownMenuPortal: open_,
+        DropdownMenuContent: open_,
+        DropdownMenuItem: open_,
+      },
+    },
   });
   await flushPromises();
   return w;
@@ -45,11 +56,25 @@ describe("StudioShell", () => {
     ["/studio/programmes/plan-a", "Plan"],
     ["/studio/seances/renfo-a", "Séances"],
     ["/studio/exercices/pompe-essai", "Séances"],
-    ["/studio/propositions", "Idées"],
   ])("%s : seul « %s » est actif", async (path, label) => {
     const w = await open(path);
     const active = w.findAllComponents(RouterLink).filter((l) => l.attributes("aria-current"));
     expect(active.map((l) => l.text())).toEqual([label]);
+  });
+
+  test("les idées du coach sont dans « … », pas dans les rubriques", async () => {
+    const w = await open("/studio/propositions");
+    const nav = w.get("nav[aria-label=Studio]");
+    expect(nav.findAll("a").map((a) => a.text())).toEqual([
+      "Profil",
+      "Objectifs",
+      "Plan",
+      "Séances",
+    ]);
+    expect(nav.find("[aria-current]").exists()).toBe(false);
+    const link = w.get("[data-testid=ideas-link]");
+    expect(link.attributes("href")).toBe("/studio/propositions");
+    expect(link.text()).toContain("Idées du coach");
   });
 
   test("la page Plan prend toute la largeur, les autres gardent les colonnes", async () => {
