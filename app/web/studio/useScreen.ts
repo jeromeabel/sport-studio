@@ -40,7 +40,7 @@ export function useScreen() {
   const screen = computed<Screen>(() => {
     const path = route.path;
     const slug = String(route.params.slug ?? "");
-    if (route.name === "studio-seance" && desk.entry) {
+    if (route.name === "studio-seance-settings" && desk.entry) {
       const entry = desk.entry;
       return {
         label: `la séance « ${entry.draft.form.title || "sans titre"} »`,

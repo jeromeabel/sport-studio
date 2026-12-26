@@ -37,7 +37,7 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.fullPath).toBe("/studio/moi");
   });
 
-  test("/studio et /studio/seances ouvrent une séance ; `?s=` la choisit", async () => {
+  test("/studio ouvre une séance, /studio/seances la liste ; `?s=` choisit", async () => {
     setActivePinia(createPinia());
     useStudioStore().state = {
       studio: {
@@ -53,10 +53,18 @@ describe("studioRoutes", () => {
       return router.currentRoute.value.fullPath;
     };
     expect(await go("/studio")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/seances")).toBe("/studio/seances");
+    expect(router.currentRoute.value.meta.wide).toBe(true);
+    await go("/studio/moi");
     expect(await go("/studio/seances?s=b")).toBe("/studio/seances/b");
+    expect(router.currentRoute.value.meta.wide).toBe(true);
+    // L'ancien écran, avec ses colonnes.
+    await go("/studio/seances/b/reglages");
+    expect(router.currentRoute.value.name).toBe("studio-seance-settings");
+    expect(router.currentRoute.value.meta.wide).toBeUndefined();
     // Plus d'accueil ni de liste d'exercices à part.
     expect(await go("/studio/ancien")).toMatch(/^\/studio\/seances\/[ab]$/);
-    expect(await go("/studio/exercices")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/exercices")).toBe("/studio/seances");
   });
 
   test("`_nouvelle` ouvre « Partir de quoi ? » ; `?depuis=` part d'une copie", async () => {
@@ -65,7 +73,7 @@ describe("studioRoutes", () => {
       studio: { seances: [{ slug: "a", title: "A", phases: [] }], programmes: [] },
     } as never;
     await router.push("/studio/seances/_nouvelle?depuis=a");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/seances/a");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/seances");
     expect(useDesk().creating).toEqual({ from: "a" });
   });
 
@@ -76,11 +84,11 @@ describe("studioRoutes", () => {
     expect(useProgrammeDrafts().creating).toEqual({ from: "plan-a" });
   });
 
-  test("sans aucune séance, le bureau vide s'affiche", async () => {
+  test("sans aucune séance, la liste s'affiche", async () => {
     setActivePinia(createPinia());
     useStudioStore().state = { studio: { seances: [], programmes: [] } } as never;
     await router.push("/studio");
-    expect(router.currentRoute.value.name).toBe("studio");
+    expect(router.currentRoute.value.name).toBe("studio-seances");
   });
 
   test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {

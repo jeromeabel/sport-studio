@@ -81,6 +81,10 @@ const labels = computed(() =>
         : { left: "Séances", work: inExercices.value ? "Exercices" : "Ajouter" },
 );
 
+/** Une séance ouverte : sa page, ou l'ancien écran de ses réglages. */
+const inSeance = computed(
+  () => route.name === "studio-seance" || route.name === "studio-seance-settings",
+);
 const phoneTarget = ref<PhoneTarget>({ kind: "accueil" });
 provide("studioPhoneTarget", phoneTarget);
 provide("studioInDesk", true);
@@ -95,7 +99,7 @@ watch(
   { flush: "sync" },
 );
 const target = computed<PhoneTarget>(() =>
-  route.name === "studio-seance" && desk.entry?.base
+  inSeance.value && desk.entry?.base
     ? { kind: "seance", slug: desk.entry.slug }
     : phoneTarget.value,
 );
@@ -146,7 +150,9 @@ const centreKey = computed(() =>
         ? "programme"
         : inIdees.value
           ? `idees:${String(route.params.slug ?? "")}`
-          : "seance",
+          : route.name === "studio-seance-settings"
+            ? "seance"
+            : String(route.name),
 );
 
 // « Annuler » parle de l'écran qu'on quitte : il ne suit pas sur le suivant.
@@ -178,14 +184,13 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
       ?.click();
     return;
   }
-  const [notes, slug] =
-    route.name === "studio-seance"
-      ? [drafts, desk.slug]
-      : route.name === "studio-programme" || route.name === "studio-plan"
-        ? [programmes, programmes.slug]
-        : route.name === "studio-proposition"
-          ? ideaNotes(String(route.params.slug))
-          : [];
+  const [notes, slug] = inSeance.value
+    ? [drafts, desk.slug]
+    : route.name === "studio-programme" || route.name === "studio-plan"
+      ? [programmes, programmes.slug]
+      : route.name === "studio-proposition"
+        ? ideaNotes(String(route.params.slug))
+        : [];
   if (!notes || !slug) return;
   const key = e.key.toLowerCase();
   if (key === "s") e.preventDefault();
@@ -234,6 +239,12 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
               :side-offset="6"
               class="z-50 min-w-56 rounded-2xl bg-surface-2 p-1 shadow-lg"
             >
+              <DropdownMenuItem
+                class="hover-tint flex min-h-11 cursor-pointer items-center rounded-xl px-4 font-semibold"
+                data-testid="menu-new-seance"
+                @select="desk.creating = { from: null }"
+                >Nouvelle séance</DropdownMenuItem
+              >
               <DropdownMenuItem as-child>
                 <RouterLink
                   to="/studio/propositions"

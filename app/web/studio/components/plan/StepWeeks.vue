@@ -14,15 +14,9 @@ import {
 import { minutesText } from "../../../../domain/dose-view";
 import { doseText, type PlanContext } from "../../../../domain/plan-grid";
 import { phaseRounds, resolveSchedule } from "../../../../domain/programme";
-import {
-  DAYS,
-  MAX_ROUNDS,
-  type Day,
-  type DayItem,
-  type Dose,
-  type Range,
-} from "../../../../domain/schema";
+import { DAYS, MAX_ROUNDS, type Day, type DayItem, type Dose } from "../../../../domain/schema";
 import type { WeekType } from "../../../../domain/week-type";
+import { doseFields, rangeText as range, type DoseFieldView } from "../../dose-fields";
 import { DAY_NAME } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
 
@@ -81,9 +75,6 @@ const sameNumbers = (a: Row, b: Row) =>
   deepEqualDose(a.dose, b.dose) && a.rounds === b.rounds && String(a.minutes) === String(b.minutes);
 const alike = computed(() => later.value.every((r) => now.value && sameNumbers(r, now.value)));
 
-const range = (r: Range) => (typeof r === "number" ? String(r) : r.join("–"));
-const seconds = (n: number) =>
-  n < 60 ? `${n} s` : n % 60 ? `${Math.floor(n / 60)} min ${n % 60}` : `${n / 60} min`;
 const roundsText = (n: number) => `${n} tour${n > 1 ? "s" : ""}`;
 const textOf = (r: Row) =>
   "activity" in props.item
@@ -92,7 +83,7 @@ const textOf = (r: Row) =>
       : "Sans durée"
     : [r.rounds && roundsText(r.rounds), doseText(r.dose)].filter(Boolean).join(" · ");
 
-type Field = { id: DoseField | "rounds" | "minutes"; name: string; value: string; unit: string };
+type Field = Omit<DoseFieldView, "id"> & { id: DoseField | "rounds" | "minutes" };
 const fields = computed((): Field[] => {
   const r = now.value;
   if (!r) return [];
@@ -111,26 +102,7 @@ const fields = computed((): Field[] => {
       value: String(r.rounds),
       unit: r.rounds > 1 ? "tours" : "tour",
     });
-  const d = r.dose;
-  if (d?.sets !== undefined)
-    out.push({
-      id: "sets",
-      name: "séries",
-      value: range(d.sets),
-      unit: d.sets === 1 ? "série" : "séries",
-    });
-  if (d?.reps !== undefined)
-    out.push({ id: "reps", name: "fois", value: range(d.reps), unit: "fois" });
-  else if (d?.hold !== undefined)
-    out.push({ id: "hold", name: "secondes", value: range(d.hold), unit: "secondes" });
-  else if (d?.duration !== undefined)
-    out.push({
-      id: "duration",
-      name: "durée",
-      value: [d.duration].flat().map(seconds).join(" – "),
-      unit: d.sets === undefined ? "durée" : "chacune",
-    });
-  return out;
+  return [...out, ...doseFields(r.dose)];
 });
 
 const target = computed(() =>

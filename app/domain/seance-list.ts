@@ -21,6 +21,8 @@ export type ListEntry = {
   minutes: string | null;
   /** « Lundi, jeudi, semaines 2 à 6 » ; `null` hors du plan. */
   when: string | null;
+  /** Son premier jour dans le plan ; `null` pour une séance quotidienne ou hors du plan. */
+  first: { week: number; day: Day } | null;
 };
 
 const FULL: Record<Day, string> = {
@@ -35,7 +37,7 @@ const FULL: Record<Day, string> = {
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const keyOf = (i: DayItem): string => ("seance" in i ? `s:${i.seance}` : `a:${i.activity}`);
 
-function weeksText(weeks: number[], total: number): string {
+export function weeksText(weeks: number[], total: number): string {
   if (weeks.length >= total) return "";
   if (weeks.length === 1) return `, semaine ${weeks[0]}`;
   const last = weeks.at(-1)!;
@@ -69,10 +71,15 @@ export function seanceList(c: ListContext): { inPlan: ListEntry[]; outside: List
   const seanceBy = new Map(c.seances.map((s) => [s.slug, s]));
   const inPlan: ListEntry[] = [];
   const daily: ListEntry[] = [];
-  const entry = (s: Seance, minutes: number, when: string | null): ListEntry => {
+  const entry = (
+    s: Seance,
+    minutes: number,
+    when: string | null,
+    first: ListEntry["first"] = null,
+  ): ListEntry => {
     const item: DayItem = { seance: s.slug };
     const sorte = sorteOf(item, base);
-    return { slug: s.slug, item, name: planName(s), sorte, minutes: `${minutes} min`, when };
+    return { slug: s.slug, item, name: planName(s), sorte, minutes: `${minutes} min`, when, first };
   };
   for (const { item, days, weeks: on, at } of seen.values()) {
     const ordered = DAYS.filter((d) => days.has(d));
@@ -82,6 +89,10 @@ export function seanceList(c: ListContext): { inPlan: ListEntry[]; outside: List
         [...on].sort((a, b) => a - b),
         weeks.length,
       );
+    const first = {
+      week: at.week,
+      day: DAYS.find((d) => at.days[d]?.items.includes(item)) ?? ordered[0]!,
+    };
     if (!("seance" in item)) {
       const [min, max] = item.minutes ?? [];
       const minutes = min === undefined ? null : min === max ? `${min} min` : `${min} à ${max} min`;
@@ -92,11 +103,12 @@ export function seanceList(c: ListContext): { inPlan: ListEntry[]; outside: List
         sorte: sorteOf(item, base),
         minutes,
         when,
+        first,
       });
       continue;
     }
     const s = seanceBy.get(item.seance);
-    if (s && !s.daily) inPlan.push(entry(s, weekMinutes(s, at, ordered[0]!), when));
+    if (s && !s.daily) inPlan.push(entry(s, weekMinutes(s, at, ordered[0]!), when, first));
   }
   if (c.programme)
     for (const s of c.seances) if (s.daily) daily.push(entry(s, estimateMinutes(s), "Chaque jour"));

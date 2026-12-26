@@ -87,7 +87,7 @@ const make = (): StudioState =>
   }) as unknown as StudioState;
 
 const mounted: { unmount: () => void }[] = [];
-async function open(path = "/studio/seances/renfo", state = make()) {
+async function open(path = "/studio/seances/renfo/reglages", state = make()) {
   api.getState.mockResolvedValue({ ok: true, data: state });
   const router = createRouter({ history: createMemoryHistory(), routes: studioRoutes });
   useStudioStore().apply(state);
@@ -148,7 +148,7 @@ describe("bureau : une séance au centre", () => {
   });
 
   test("une étape sans dose propose d'en fixer une", async () => {
-    const { w } = await open("/studio/seances/autre");
+    const { w } = await open("/studio/seances/autre/reglages");
     await w.get("[data-step=ccc] [data-testid=fix-dose]").trigger("click");
     expect(useDesk().form!.phases[0]!.steps[0]!.dose?.reps).toBeGreaterThan(0);
   });
@@ -165,7 +165,7 @@ describe("bureau : une séance au centre", () => {
   });
 
   test("ajouter depuis la droite : la rangée est montrée", async () => {
-    const { w } = await open("/studio/seances/autre");
+    const { w } = await open("/studio/seances/autre/reglages");
     await w.get("[data-tile=pompe] [data-add]").trigger("click");
     await flushPromises();
     expect(steps()).toEqual([["Squat", "Pompe"]]);
@@ -216,7 +216,7 @@ describe("bureau : une séance au centre", () => {
   test("matériel pas décrit : ni filtre ni alerte", async () => {
     const state = make();
     state.materiel = { state: "absent", value: null, version: null } as never;
-    const { w } = await open("/studio/seances/renfo", state);
+    const { w } = await open("/studio/seances/renfo/reglages", state);
     expect(w.find("[data-tile=tirage]").exists()).toBe(true);
     await w.get("[data-testid=filter]").trigger("click");
     await flushPromises();
@@ -250,7 +250,7 @@ describe("bureau : une séance au centre", () => {
     const [a, b] = state.studio.seances[0]!.phases[1]!.steps;
     a!.detail = "10 rép.";
     b!.detail = "Descendre lentement";
-    const { w } = await open("/studio/seances/renfo", state);
+    const { w } = await open("/studio/seances/renfo/reglages", state);
     expect(w.find("[data-step=aaa] [data-testid=row-note]").exists()).toBe(false);
     expect(w.get("[data-step=bbb] [data-testid=row-note]").text()).toContain("Descendre");
   });
@@ -304,7 +304,7 @@ describe("bureau : une séance au centre", () => {
         blocks: [{ weeks: 1, days: { lun: { items: [{ seance: "autre" }] } }, changes: [] }],
       },
     ] as never;
-    const { w, router } = await open("/studio/seances/renfo", state);
+    const { w, router } = await open("/studio/seances/renfo/reglages", state);
     const old = w.get<HTMLDetailsElement>("[data-group=old]");
     expect(old.element.open).toBe(false);
     expect(old.get("summary").text()).toContain("Anciennes · 1");
@@ -316,7 +316,7 @@ describe("bureau : une séance au centre", () => {
     // La séance ouverte reste visible, même rangée avec les anciennes.
     await w.get("[data-testid=nav-search]").setValue("");
     expect(w.get<HTMLDetailsElement>("[data-group=old]").element.open).toBe(false);
-    await router.push("/studio/seances/autre");
+    await router.push("/studio/seances/autre/reglages");
     await flushPromises();
     expect(w.get<HTMLDetailsElement>("[data-group=old]").element.open).toBe(true);
   });
@@ -331,11 +331,11 @@ describe("bureau : une séance au centre", () => {
   test("changer de séance garde le brouillon et le point « pas enregistré »", async () => {
     const { w, router } = await open();
     await w.get("[data-testid=title]").setValue("Renfo 2");
-    await router.push("/studio/seances/autre");
+    await router.push("/studio/seances/autre/reglages");
     await flushPromises();
     expect(w.get<HTMLInputElement>("[data-testid=title]").element.value).toBe("Autre");
     expect(w.get("[data-seance=renfo]").find("[data-testid=dirty-dot]").exists()).toBe(true);
-    await router.push("/studio/seances/renfo");
+    await router.push("/studio/seances/renfo/reglages");
     await flushPromises();
     expect(w.get<HTMLInputElement>("[data-testid=title]").element.value).toBe("Renfo 2");
   });
@@ -343,15 +343,15 @@ describe("bureau : une séance au centre", () => {
   test("séance inconnue et note illisible : dites au centre", async () => {
     const state = make();
     state.invalid = [{ path: "data/seances/casse.md", text: "---", errors: ["titre absent"] }];
-    const { w, router } = await open("/studio/seances/rien", state);
+    const { w, router } = await open("/studio/seances/rien/reglages", state);
     expect(w.text()).toContain("Aucune séance « rien »");
-    await router.push("/studio/seances/casse");
+    await router.push("/studio/seances/casse/reglages");
     await flushPromises();
     expect(w.text()).toContain("titre absent");
   });
 
   test("« ?etape= » montre la rangée", async () => {
-    await open("/studio/seances/renfo?etape=bbb");
+    await open("/studio/seances/renfo/reglages?etape=bbb");
     expect(document.activeElement?.getAttribute("data-step")).toBe("bbb");
   });
 });
@@ -445,7 +445,7 @@ describe("envoyer au téléphone", () => {
 });
 
 describe("nouvelle séance", () => {
-  test("vide : ouverte au centre, rien d'écrit", async () => {
+  test("vide : ouverte sur sa page, et écrite tout de suite", async () => {
     const { w, router } = await open();
     await w.get("[data-testid=new-seance]").trigger("click");
     await flushPromises();
@@ -456,20 +456,25 @@ describe("nouvelle séance", () => {
     name.value = "Renfo";
     name.dispatchEvent(new Event("input"));
     await flushPromises();
+    api.saveSeance.mockReturnValue(new Promise(() => {}));
     q("new-create").click();
-    await flushPromises();
     // Nom déjà pris : l'adresse prend un numéro, l'autre séance n'est pas touchée.
-    expect(router.currentRoute.value.params.slug).toBe("renfo-2");
+    await vi.waitFor(() => expect(router.currentRoute.value.params.slug).toBe("renfo-2"));
+    await flushPromises();
     expect(steps()).toEqual([[], [], []]);
-    expect(api.saveSeance).not.toHaveBeenCalled();
+    expect(api.saveSeance).toHaveBeenCalledOnce();
+    expect(JSON.stringify(api.saveSeance.mock.calls[0])).toContain("renfo-2");
   });
 
   test("copie : étapes à nouveaux ids", async () => {
-    const { router } = await open("/studio/seances/_nouvelle?depuis=renfo");
+    const { router } = await open();
+    await router.push("/studio/seances/_nouvelle?depuis=renfo");
+    await flushPromises();
+    api.saveSeance.mockReturnValue(new Promise(() => {}));
     const make = document.querySelector<HTMLElement>("[data-testid=new-create]")!;
     make.click();
+    await vi.waitFor(() => expect(router.currentRoute.value.params.slug).toBe("renfo-copie"));
     await flushPromises();
-    expect(router.currentRoute.value.params.slug).toBe("renfo-copie");
     const ids = useDesk().form!.phases.flatMap((p) => p.steps.map((s) => s.id));
     expect(ids).toHaveLength(3);
     expect(ids).not.toContain("aaa");

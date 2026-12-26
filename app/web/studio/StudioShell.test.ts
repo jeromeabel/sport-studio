@@ -3,9 +3,11 @@ import { flushPromises, shallowMount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory, createRouter, RouterLink } from "vue-router";
+import { useDesk } from "./desk";
 import { useProgrammeDrafts } from "./programme-drafts";
 import { planState } from "./plan-fixture";
 import { studioRoutes } from "./routes";
+import { useSeanceDrafts } from "./seance-drafts";
 import { useStudioStore } from "./store";
 import StudioShell from "./StudioShell.vue";
 
@@ -43,7 +45,7 @@ async function open(path: string) {
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  useStudioStore().apply(planState());
+  useStudioStore().apply(planState({ materiel: { state: "absent", value: null } }));
 });
 
 describe("StudioShell", () => {
@@ -80,8 +82,31 @@ describe("StudioShell", () => {
   test("la page Plan prend toute la largeur, les autres gardent les colonnes", async () => {
     const wide = await open("/studio/plan/plan-a");
     expect(wide.find("studio-columns-stub").exists()).toBe(false);
-    expect((await open("/studio/seances/renfo-a")).find("studio-columns-stub").exists()).toBe(true);
+    for (const path of ["/studio/seances", "/studio/seances/renfo-a"])
+      expect((await open(path)).find("studio-columns-stub").exists()).toBe(false);
+    const old = await open("/studio/seances/renfo-a/reglages");
+    expect(old.find("studio-columns-stub").exists()).toBe(true);
   });
+
+  test("« Nouvelle séance » est dans « … »", async () => {
+    const w = await open("/studio/seances");
+    await w.get("[data-testid=menu-new-seance]").trigger("select");
+    expect(useDesk().creating).toEqual({ from: null });
+  });
+
+  test.each(["/studio/seances/renfo-a", "/studio/seances/renfo-a/reglages"])(
+    "Ctrl+Z annule sur %s",
+    async (path) => {
+      await open(path);
+      const drafts = useSeanceDrafts();
+      drafts.open("renfo-a");
+      useDesk().open("renfo-a");
+      const before = drafts.get("renfo-a")!.draft.form.title;
+      drafts.editForm("renfo-a", (f) => ({ ...f, title: "Autre" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }));
+      expect(drafts.get("renfo-a")!.draft.form.title).toBe(before);
+    },
+  );
 
   test("Ctrl+Z annule sur la page Plan", async () => {
     await open("/studio/plan/plan-a");

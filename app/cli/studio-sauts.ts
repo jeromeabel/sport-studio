@@ -274,7 +274,7 @@ async function runCombo(
   const press = (action: string, target: Locator) => act(action, () => target.click(), target);
 
   try {
-    await page.goto(hashUrl(baseUrl, `/studio/seances/a-${index}`));
+    await page.goto(hashUrl(baseUrl, `/studio/seances/a-${index}/reglages`));
     await row(3).waitFor({ timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
     await settle();
