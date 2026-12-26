@@ -14,7 +14,14 @@ import {
 import { minutesText } from "../../../../domain/dose-view";
 import { doseText, type PlanContext } from "../../../../domain/plan-grid";
 import { phaseRounds, resolveSchedule } from "../../../../domain/programme";
-import { DAYS, type Day, type DayItem, type Dose, type Range } from "../../../../domain/schema";
+import {
+  DAYS,
+  MAX_ROUNDS,
+  type Day,
+  type DayItem,
+  type Dose,
+  type Range,
+} from "../../../../domain/schema";
 import type { WeekType } from "../../../../domain/week-type";
 import { DAY_NAME } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
@@ -30,7 +37,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [at: { week: number; day: Day }] }>();
 const drafts = useProgrammeDrafts();
-const MAX_ROUNDS = 6;
 
 type Row = {
   week: number;
@@ -71,14 +77,9 @@ const rows = computed((): Row[] => {
 });
 const now = computed(() => rows.value.find((r) => r.week === props.week));
 const later = computed(() => rows.value.filter((r) => r.week > props.week));
-const alike = computed(() =>
-  later.value.every(
-    (r) =>
-      deepEqualDose(r.dose, now.value?.dose) &&
-      r.rounds === now.value?.rounds &&
-      String(r.minutes) === String(now.value?.minutes),
-  ),
-);
+const sameNumbers = (a: Row, b: Row) =>
+  deepEqualDose(a.dose, b.dose) && a.rounds === b.rounds && String(a.minutes) === String(b.minutes);
+const alike = computed(() => later.value.every((r) => now.value && sameNumbers(r, now.value)));
 
 const range = (r: Range) => (typeof r === "number" ? String(r) : r.join("–"));
 const seconds = (n: number) =>
@@ -145,6 +146,8 @@ const write = (w: WeekType, r: Row, from: number, to: number): WeekType => {
   return r.rounds ? setPlanRounds(dosed, props.context, t, span, r.rounds) : dosed;
 };
 function save(next: Row): void {
+  // Au minimum ou au maximum, le geste ne change rien : rien à écrire ni à annoncer.
+  if (now.value && sameNumbers(next, now.value)) return;
   const { week, day, step } = props;
   const what = target.value ? `${target.value.seance}/${step}` : day;
   drafts.editPlan((w) => write(w, next, week, week), {

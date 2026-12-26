@@ -2,7 +2,7 @@ import type { Bundle } from "./bundle.ts";
 import { addDays } from "./calendar.ts";
 import { formatDose } from "./dose-view.ts";
 import { estimateMinutes } from "./minutes.ts";
-import { addWeeks } from "./programme.ts";
+import { addWeeks, phaseRounds } from "./programme.ts";
 import { DAYS, type Activity, type Day, type SeanceType } from "./schema.ts";
 import { principalItem, programmeWeek } from "./week.ts";
 
@@ -92,17 +92,29 @@ export function programmeSummary(a: { bundle: Bundle; today: string }): Programm
       .find((s) => s.slug === seance)
       ?.phases.flatMap((ph) => ph.steps)
       .find((st) => st.id === step)?.label;
-  const changes = p.schedule
-    .filter((w) => w.week > 1)
-    .sort((x, y) => x.week - y.week)
-    .map((w) => {
+  type Week = (typeof p.schedule)[number];
+  /** Tours qui changent d'une semaine à l'autre ; la phase n'est dite que s'il y en a plusieurs. */
+  const roundLines = (w: Week, before: Week): string[] =>
+    a.bundle.seances.flatMap((s) => {
+      const phases = s.phases.filter((ph) => ph.rounds);
+      return phases.flatMap((ph) => {
+        const n = phaseRounds(ph, w.rounds?.[s.slug])!.count;
+        if (n === phaseRounds(ph, before.rounds?.[s.slug])!.count) return [];
+        const name = phases.length > 1 ? `${s.title}, ${ph.title}` : s.title;
+        return [`${name} : ${n} tour${n > 1 ? "s" : ""}`];
+      });
+    });
+  const weeks = [...p.schedule].sort((x, y) => x.week - y.week);
+  const changes = weeks
+    .slice(1)
+    .map((w, i) => {
       const texts = w.changed.flatMap((c) => {
         const label = stepLabel(c.seance, c.step);
         const dose = w.doses[c.seance]?.[c.step];
         if (label === undefined || dose === undefined) return [];
         return [`${label} ${formatDose(dose)}`];
       });
-      return { week: w.week, lines: [...new Set(texts)] };
+      return { week: w.week, lines: [...new Set([...texts, ...roundLines(w, weeks[i]!)])] };
     })
     .filter((c) => c.lines.length > 0);
   return {

@@ -47,8 +47,11 @@ export function nextImageName(slug: string, taken: string[]): string {
   return `${slug}-${n}.png`;
 }
 
+/** Un bloc coupé en deux renumérote les suivants : la même erreur y reste la même. */
+const errorKey = (e: string): string => e.replace(/ : bloc \d+ : /, " : bloc : ");
+
 /** Erreurs présentes après et absentes avant. */
 export function newErrors(before: string[], after: string[]): string[] {
-  const known = new Set(before);
-  return after.filter((e) => !known.has(e));
+  const known = new Set(before.map(errorKey));
+  return after.filter((e) => !known.has(errorKey(e)));
 }

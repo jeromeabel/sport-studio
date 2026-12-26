@@ -19,6 +19,13 @@ describe("parseObjectifs", () => {
     expect(r.errors).toEqual([]);
   });
 
+  it("nom court : facultatif, 24 signes au plus", () => {
+    const named = (court: string) =>
+      ok.replace("    rang: general", `    court: ${court}\n    rang: general`);
+    expect(parseObjectifs(P, note(named("Souffle"))).objectifs?.[1]?.court).toBe("Souffle");
+    expect(parseObjectifs(P, note(named("x".repeat(25)))).errors.join()).toContain("court");
+  });
+
   it("id en double", () => {
     const dup = ok.replace("id: entretien-cardio", "id: souplesse-hanches");
     const r = parseObjectifs(P, note(dup));

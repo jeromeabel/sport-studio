@@ -17,7 +17,7 @@ API. Il est à l'adresse `/studio`.
 
 ## Écrans
 
-Quatre rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Séances · Idées**. À droite, « Envoyer au téléphone »
+Cinq rubriques en haut, dans l'ordre du travail : **Profil · Objectifs · Plan · Séances · Idées**. À droite, « Envoyer au téléphone »
 (avec le nombre de changements pas encore envoyés) et le menu « … » : « Ouvrir dans l'appli » (la PWA de cet ordinateur, avec la date du bundle qu'elle a
 chargé) et « Charger dans l'appli de cet ordinateur » (préparer le bundle et l'importer ici, pour
 vérifier avant l'envoi).

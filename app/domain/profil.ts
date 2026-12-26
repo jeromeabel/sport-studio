@@ -12,6 +12,8 @@ export const Objectif = z
   .object({
     id: slug,
     texte: z.string().min(1),
+    /** Nom court, pour les écrans étroits (page Plan). */
+    court: z.string().trim().min(1).max(24).optional(),
     rang: z.enum(OBJECTIF_RANKS),
     indicateur: z.string().optional(),
   })

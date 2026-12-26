@@ -8,6 +8,7 @@ import type { Day, DayItem } from "../../../../domain/schema";
 import { planState } from "../../plan-fixture";
 import { formProgramme } from "../../programme";
 import { draftForm, useProgrammeDrafts } from "../../programme-drafts";
+import { useSeanceDrafts } from "../../seance-drafts";
 import { useStudioStore } from "../../store";
 import PlanPage from "../../views/PlanPage.vue";
 
@@ -324,12 +325,30 @@ describe("changer une dose", () => {
     expect(doses("renfo-a", "p1").map((d) => d!.sets)).toEqual([2, 2, 2, 2, 3, 2]);
   });
 
-  test("tours : de 1 à 6", async () => {
+  test("« Moins » au minimum ne change rien et ne dit rien", async () => {
+    await open(3, "mercredi");
+    await bump("Moins, tours", 2);
+    const past = useProgrammeDrafts().entry!.past.length;
+    const before = useProgrammeDrafts().entry!.draft;
+    useSeanceDrafts().dropUndo("programme:plan-a");
+    await bump("Moins, tours");
+    expect(useProgrammeDrafts().entry!.draft).toBe(before);
+    expect(useProgrammeDrafts().entry!.past).toHaveLength(past);
+    expect(useSeanceDrafts().toast).toBeNull();
+    await bump("Moins, durée");
+    const shortest = useProgrammeDrafts().entry!.draft;
+    await bump("Moins, durée");
+    expect(useProgrammeDrafts().entry!.draft).toBe(shortest);
+  });
+
+  test("tours : de 1 à 20, comme dans la note", async () => {
     await open(3, "mercredi");
     const count = () => weeks()[2]!.rounds?.tours?.t1 ?? 3;
-    await bump("Plus, tours", 6);
-    expect(count()).toBe(6);
-    await bump("Moins, tours", 9);
+    await bump("Plus, tours", 5);
+    expect(count()).toBe(8);
+    await bump("Plus, tours", 15);
+    expect(count()).toBe(20);
+    await bump("Moins, tours", 22);
     expect(count()).toBe(1);
     expect(weeks()[3]!.rounds?.tours?.t1 ?? 3).toBe(3);
   });

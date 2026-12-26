@@ -205,13 +205,16 @@ export const Step = z
   .strict();
 export type Step = z.infer<typeof Step>;
 
+/** Le plus de tours qu'une note peut demander. */
+export const MAX_ROUNDS = 20;
+
 /**
  * Phase en tours (lot 20) : les étapes s'enchaînent seules, `count` fois. `between` : secondes
  * entre deux exercices ; `rest` : secondes entre deux tours.
  */
 export const Rounds = z
   .object({
-    count: z.number().int().min(1).max(20),
+    count: z.number().int().min(1).max(MAX_ROUNDS),
     between: z.number().int().min(0).max(600).default(0),
     rest: z.number().int().min(0).max(600).default(0),
   })
@@ -316,7 +319,7 @@ export type Change = z.infer<typeof Change>;
 
 /** Tours de la phase à tours qui contient l'étape visée, dès ce bloc. */
 export const RoundChange = z
-  .object({ seance: z.string(), step: z.string(), count: z.number().int().min(1).max(20) })
+  .object({ seance: z.string(), step: z.string(), count: z.number().int().min(1).max(MAX_ROUNDS) })
   .strict();
 export type RoundChange = z.infer<typeof RoundChange>;
 

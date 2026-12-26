@@ -192,6 +192,9 @@ Ajouts du lot 25a, tous facultatifs :
   mènent ; `voulu[]`, les points « À regarder » que l'utilisateur a dits voulus. **Jamais dans le
   bundle.**
 
+Une appli d'avant le lot 25a refuse un bundle qui porte `minutes` : publier l'appli, l'ouvrir une
+fois sur le téléphone, puis envoyer le bundle.
+
 ```markdown
 ---
 name: Exemple
@@ -373,8 +376,9 @@ compilation, le téléphone ne la montre pas. `pnpm coach:revue` liste les notes
 ## Objectifs (`data/profil/objectifs.md`)
 
 Ce que l'utilisateur veut travailler, dans ses mots ; lu par le coach, validé par `pnpm coach:check`,
-jamais compilé dans le bundle. Frontmatter : `objectifs[]` (au moins un), chacun `{id, texte, rang,
-indicateur?}` : `id` unique (slug), `rang` `prioritaire` ou `general`.
+jamais compilé dans le bundle. Frontmatter : `objectifs[]` (au moins un), chacun `{id, texte, court?,
+rang, indicateur?}` : `id` unique (slug), `court` nom de 24 signes au plus montré sur la page Plan
+(à défaut `texte`), `rang` `prioritaire` ou `general`.
 
 ```yaml
 ---

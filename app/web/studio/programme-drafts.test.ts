@@ -246,6 +246,24 @@ describe("enregistrement immédiat (page Plan)", () => {
     expect(messages.toast).toBeNull();
   });
 
+  test("même réglage : rapprochés, un seul « Annuler » ; après 8 s, chacun le sien", async () => {
+    const d = setup();
+    api.saveNote.mockResolvedValue(ok("p2"));
+    const name = (n: string) => d.edit((x) => ({ ...x, name: n }), { merge: "name" });
+    name("A");
+    await wait(5000);
+    name("B");
+    await wait(5000);
+    name("C");
+    expect(d.entry!.past).toHaveLength(1);
+    await wait(8000);
+    name("D");
+    d.undo("p");
+    expect(d.entry!.draft.name).toBe("C");
+    d.undo("p");
+    expect(d.entry!.draft.name).toBe("P");
+  });
+
   test("un geste pendant l'écriture part ensuite, avec la nouvelle version", async () => {
     const d = setup();
     const done = pending();

@@ -36,7 +36,8 @@ export type ProgrammeDraft = Pick<ProgrammeForm, "name" | "start" | "goal" | "ru
   voulu?: string[];
   plan: WeekType;
 };
-type Past = { draft: ProgrammeDraft; merge?: string };
+/** `at` : heure du dernier geste regroupé sous `merge`. */
+type Past = { draft: ProgrammeDraft; merge?: string; at?: number };
 export type ProgrammeEntry = {
   slug: string;
   /** Version de la note à l'ouverture ; `null` = pas encore écrite. */
@@ -235,10 +236,15 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     if (!e) return;
     const draft = fn(e.draft);
     if (draft === e.draft) return;
-    const merged = o.merge !== undefined && e.past.at(-1)?.merge === o.merge;
+    const last = e.past.at(-1);
+    const at = Date.now();
+    // Deux gestes éloignés sur le même réglage s'annulent chacun à leur tour.
+    const merged = last?.at !== undefined && last.merge === o.merge && at - last.at < LIVE_TOAST_MS;
     const past = merged
-      ? e.past
-      : [...e.past, { draft: e.draft, ...(o.merge ? { merge: o.merge } : {}) }].slice(-PAST_MAX);
+      ? [...e.past.slice(0, -1), { ...last, at }]
+      : [...e.past, { draft: e.draft, ...(o.merge ? { merge: o.merge, at } : {}) }].slice(
+          -PAST_MAX,
+        );
     put({ ...e, draft, past, error: null });
     if (week.value !== null && week.value > draft.plan.weeks) week.value = null;
     messages.dropUndo(`programme:${e.slug}`);

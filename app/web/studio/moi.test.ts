@@ -218,6 +218,13 @@ describe("objectifs", () => {
     expect(objectifsOf([{ ...newRow(), texte: "!!" }], [])[0]!.id).toBe("objectif");
   });
 
+  test("le nom court d'un objectif survit à l'enregistrement", () => {
+    const row = { ...newRow(), id: "courir", texte: "Courir longtemps", court: "Courir" };
+    expect(objectifsOf([row], [])).toEqual([
+      { id: "courir", texte: "Courir longtemps", court: "Courir", rang: "general" },
+    ]);
+  });
+
   const row = (id: string, prioritaire: boolean) => ({ ...newRow(), id, texte: id, prioritaire });
 
   test("prioritaires puis généraux ; monter reste dans son groupe", () => {

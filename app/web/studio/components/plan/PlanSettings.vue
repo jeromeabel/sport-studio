@@ -11,7 +11,7 @@ import {
   removeWeek,
   type WeekType,
 } from "../../../../domain/week-type";
-import { useMoi } from "../../moi";
+import { shortName, useMoi } from "../../moi";
 import { addDays, longDay, programmeEnd } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
 
@@ -53,7 +53,7 @@ const own = computed(() => programme.value.objectifs ?? []);
 const goals = computed(() =>
   (moi.objectifs?.rows ?? []).flatMap((r) =>
     r.id && r.texte.trim()
-      ? { id: r.id, name: r.texte.trim(), plan: own.value.find((o) => o.id === r.id) }
+      ? { id: r.id, name: shortName(r), plan: own.value.find((o) => o.id === r.id) }
       : [],
   ),
 );

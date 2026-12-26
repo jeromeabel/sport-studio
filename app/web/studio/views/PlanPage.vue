@@ -10,7 +10,7 @@ import PlanBody from "../components/plan/PlanBody.vue";
 import PlanGrid, { type PlanGoal } from "../components/plan/PlanGrid.vue";
 import PlanPane from "../components/plan/PlanPane.vue";
 import PlanSettings from "../components/plan/PlanSettings.vue";
-import { useMoi } from "../moi";
+import { shortName, useMoi } from "../moi";
 import { usePlanPage } from "../plan-page";
 import { addDays, currentWeek, programmeEnd, programmePath, shortDayMonth } from "../programme";
 import { useProgrammeDrafts } from "../programme-drafts";
@@ -43,7 +43,7 @@ const goals = computed((): PlanGoal[] => {
     if (moi.objectifs && !row) return [];
     return {
       ...o,
-      name: row?.texte.trim() || o.id.replaceAll("-", " "),
+      name: (row && shortName(row)) || o.id.replaceAll("-", " "),
       served: items.some((i) => o.cibles.includes("seance" in i ? i.seance : i.activity)),
     };
   });

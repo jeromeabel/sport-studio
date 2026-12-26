@@ -65,6 +65,25 @@ afterEach(() => {
 });
 
 describe("PlanPage", () => {
+  test("un objectif se montre par son nom court", async () => {
+    api.getProfilNote.mockResolvedValue({
+      ok: true,
+      data: {
+        name: "objectifs",
+        version: "o1",
+        body: "",
+        data: {
+          objectifs: [
+            { id: "tenir", texte: "Tenir la planche", court: "Planche", rang: "prioritaire" },
+          ],
+        },
+      },
+    });
+    const w = await open("/studio/plan/plan-a?volet=reglages");
+    expect(w.text()).toContain("Planche");
+    expect(w.text()).not.toContain("Tenir la planche");
+  });
+
   // Une classe de la page posée sur la grille lui donnerait aussi ses marges.
   test("volet ouvert : la marge du volet ne va qu'à la page", async () => {
     const w = await open("/studio/plan/plan-a?volet=reglages");

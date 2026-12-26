@@ -7,7 +7,7 @@ import type { ProgrammeFrontmatter, ProgrammeTest, RoundChange } from "./schema.
  * gardent leurs blocs : `toWeekType` les lit, `fromWeekType` les réécrit.
  */
 export type Exception = { week: number; day: Day; plan: DayPlan };
-/** Dose fixée par le programme dès la semaine `week` (2 ou plus), jusqu'au changement suivant. */
+/** Dose fixée par le programme dès la semaine `week`, la première comprise, jusqu'au changement suivant. */
 export type DoseChange = Change & { week: number };
 /** Tours fixés dès la semaine `week`, jusqu'au changement suivant. */
 export type RoundsFrom = RoundChange & { week: number };

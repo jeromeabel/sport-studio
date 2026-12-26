@@ -114,6 +114,37 @@ describe("programmeSummary", () => {
     expect(at("2026-12-01")!.changes).toEqual([{ week: 3, lines: ["Planche 2 × 40 s"] }]);
   });
 
+  it("changes : les tours d'une phase, la semaine où ils changent", () => {
+    const circuit = {
+      slug: "circuit",
+      title: "Circuit",
+      phases: [
+        {
+          title: "Corps",
+          rounds: { count: 3, between: 0, rest: 0 },
+          steps: [{ id: "a", label: "Squat" }],
+        },
+      ],
+    };
+    const count = [undefined, 4, 4, 3];
+    const b: Bundle = {
+      ...bundle,
+      seances: [renfo, circuit],
+      programme: {
+        ...programme,
+        schedule: programme.schedule.map((w, i) => ({
+          ...w,
+          ...(count[i] && { rounds: { circuit: { a: count[i] } } }),
+        })),
+      },
+    };
+    expect(programmeSummary({ bundle: b, today: "2026-12-01" })!.changes).toEqual([
+      { week: 2, lines: ["Circuit : 4 tours"] },
+      { week: 3, lines: ["Planche 2 × 40 s"] },
+      { week: 4, lines: ["Circuit : 3 tours"] },
+    ]);
+  });
+
   it("shortDate('2026-12-27') === '27 déc.'", () => {
     expect(shortDate("2026-12-27")).toBe("27 déc.");
     expect(shortDate("2026-11-30")).toBe("30 nov.");

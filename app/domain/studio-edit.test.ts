@@ -41,3 +41,10 @@ test("newErrors", () => {
   expect(newErrors(["a"], ["a", "b"])).toEqual(["b"]);
   expect(newErrors(["a", "b"], ["a"])).toEqual([]);
 });
+
+test("newErrors : une erreur déjà là reste connue quand son bloc change de numéro", () => {
+  const at = (bloc: number, step = "vieux") =>
+    `data/programmes/p.md : bloc ${bloc} : étape renfo/${step} introuvable`;
+  expect(newErrors([at(2)], [at(3)])).toEqual([]);
+  expect(newErrors([at(2)], [at(3), at(3, "autre")])).toEqual([at(3, "autre")]);
+});

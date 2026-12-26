@@ -66,6 +66,8 @@ export type ObjectifRow = {
   key: number;
   id: string | null;
   texte: string;
+  /** Écrit dans la note, pas à l'écran : gardé tel quel à l'enregistrement. */
+  court?: string;
   prioritaire: boolean;
   indicateur: string;
 };
@@ -78,6 +80,8 @@ export type OpenEdit =
   | { kind: "avis"; date: string; who: string; text: string };
 
 let lastKey = 0;
+/** Nom d'un objectif là où la place manque. */
+export const shortName = (r: ObjectifRow): string => r.court ?? r.texte.trim();
 export const newRow = (): ObjectifRow => ({
   key: ++lastKey,
   id: null,
@@ -90,6 +94,7 @@ const rowsOf = (list: readonly Objectif[]): ObjectifRow[] =>
     key: ++lastKey,
     id: o.id,
     texte: o.texte,
+    ...(o.court && { court: o.court }),
     prioritaire: o.rang === "prioritaire",
     indicateur: o.indicateur ?? "",
   }));
@@ -107,6 +112,7 @@ export function objectifsOf(rows: readonly ObjectifRow[], before: readonly Objec
   return rows.map((r) => ({
     id: r.id ?? fresh(r.texte),
     texte: r.texte.trim(),
+    ...(r.court && { court: r.court }),
     rang: r.prioritaire ? "prioritaire" : "general",
     ...(r.indicateur.trim() ? { indicateur: r.indicateur.trim() } : {}),
   }));
