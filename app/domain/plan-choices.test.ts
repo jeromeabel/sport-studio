@@ -288,6 +288,31 @@ describe("applyFix", () => {
     expect(planAlerts(next, []).map((a) => a.key)).not.toContain(alert!.key);
   });
 
+  test("minutes : deux activités le même jour, seule celle de l'avis change", () => {
+    const c = ctx({
+      mar: {
+        items: [
+          { activity: "velo", label: "Vélo", main: true, minutes: [50, 60] },
+          { activity: "marche", label: "Marche", minutes: [40, 45] },
+        ],
+      },
+    });
+    const regle: Regle = {
+      id: "marche-courte",
+      genre: "max-minutes",
+      cible: "marche",
+      valeur: 30,
+      pourquoi: "Court.",
+      origine: "moi",
+    };
+    const alert = planAlerts(c, [regle]).find((a) => a.key.startsWith("perso:marche-courte"))!;
+    const w = applyFix(toWeekType(c.programme), alert.fix!, c);
+    expect(daysOfWeek(w, alert.cells[0]!.week).mar!.items).toEqual([
+      { activity: "velo", label: "Vélo", main: true, minutes: [50, 60] },
+      { activity: "marche", label: "Marche", minutes: [30, 30] },
+    ]);
+  });
+
   test("dose : cette semaine seulement", () => {
     const c = ctx({ mar: { items: [S("actuelle")] } });
     const w = applyFix(

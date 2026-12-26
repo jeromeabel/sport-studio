@@ -3,7 +3,14 @@ import { computed, onMounted } from "vue";
 import { Minus, Plus } from "@lucide/vue";
 import { RouterLink } from "vue-router";
 import type { PlanContext, PlanRow } from "../../../../domain/plan-grid";
-import { addWeek, MAX_WEEKS, MIN_WEEKS, removeWeek } from "../../../../domain/week-type";
+import { meantAfterResize } from "../../../../domain/meant";
+import {
+  addWeek,
+  MAX_WEEKS,
+  MIN_WEEKS,
+  removeWeek,
+  type WeekType,
+} from "../../../../domain/week-type";
 import { useMoi } from "../../moi";
 import { addDays, longDay, programmeEnd } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
@@ -20,14 +27,25 @@ function rename(e: Event): void {
   drafts.edit((d) => ({ ...d, name }), { merge: "name" });
 }
 
+/** La durée et les « C'est voulu » changent d'un même geste : « Annuler » remet les deux. */
+function resize(plan: WeekType, lost: string): void {
+  drafts.edit(
+    (d) => ({
+      ...d,
+      plan,
+      ...(d.voulu && { voulu: meantAfterResize(d.voulu, d.plan.weeks, plan.weeks) }),
+    }),
+    { toast: `${plan.weeks} semaines${lost}` },
+  );
+}
 function longer(): void {
-  drafts.editPlan(addWeek, { toast: `${programme.value.weeks + 1} semaines` });
+  resize(addWeek(drafts.entry!.draft.plan), "");
 }
 function shorter(): void {
   const { plan, lostTests } = removeWeek(drafts.entry!.draft.plan);
   const n = lostTests.length;
   const lost = n ? `. ${n} test${n > 1 ? "s" : ""} retiré${n > 1 ? "s" : ""}` : "";
-  drafts.editPlan(() => plan, { toast: `${plan.weeks} semaines${lost}` });
+  resize(plan, lost);
 }
 
 const own = computed(() => programme.value.objectifs ?? []);

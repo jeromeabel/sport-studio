@@ -153,10 +153,7 @@ export function applyFix(w: WeekType, fix: Fix, c: PlanContext): WeekType {
   const span = { from: fix.week, to: fix.week };
   if (fix.kind === "dose") return setPlanDose(w, c, fix, span, fix.dose);
   if (fix.kind === "rounds") return setPlanRounds(w, c, fix, span, fix.count);
-  const item = daysOfWeek(w, fix.week)[fix.day]?.items.find(
-    (i) => "activity" in i && i.minutes !== undefined && i.minutes[1] > fix.minutes[1],
-  );
-  return item ? setItemMinutes(w, fix.day, span, item, fix.minutes) : w;
+  return setItemMinutes(w, fix.day, span, fix.item, fix.minutes);
 }
 
 export type PlanChoice = {

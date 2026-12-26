@@ -167,6 +167,12 @@ describe("applySuite", () => {
     if (r.ok) expect(r.programme.blocks.map((b) => b.weeks)).toEqual([4, 2]);
   });
 
+  it("voulu : ceux des semaines remplacées partent", () => {
+    const p = programme({ voulu: ["hausse:marche:mar:s2", "hausse:marche:mar:s4"] });
+    const r = applySuite(p, next, "2026-11-18");
+    expect(r.ok && r.programme.voulu).toEqual(["hausse:marche:mar:s2"]);
+  });
+
   it("cles : absent garde ceux du programme, fourni les remplace", () => {
     const p = programme({ cles: ["a-demo", "b-demo"] });
     const kept = applySuite(p, next, "2026-11-18");

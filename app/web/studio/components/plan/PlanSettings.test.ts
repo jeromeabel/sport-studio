@@ -113,6 +113,18 @@ describe("durée", () => {
     expect(draft().plan.tests).toHaveLength(3);
   });
 
+  test("« C'est voulu » suit sa semaine, et « Annuler » le remet", async () => {
+    await open(lasting(6));
+    const drafts = useProgrammeDrafts();
+    drafts.edit((d) => ({ ...d, voulu: ["hausse:a:s5", "hausse:a:s6"] }));
+    await step("Moins").trigger("click");
+    expect(draft().voulu).toEqual(["hausse:a:s5"]);
+    drafts.undo("plan-a");
+    expect(draft().voulu).toEqual(["hausse:a:s5", "hausse:a:s6"]);
+    await step("Plus").trigger("click");
+    expect(draft().voulu).toEqual(["hausse:a:s5", "hausse:a:s7"]);
+  });
+
   test("sans test perdu, le message dit seulement la durée", async () => {
     await open(lasting(6));
     await step("Moins").trigger("click");

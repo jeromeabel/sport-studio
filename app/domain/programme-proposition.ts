@@ -1,3 +1,4 @@
+import { meantUntil } from "./meant.ts";
 import { programmeKeyIssues, programmeTestIssues } from "./bilan.ts";
 import { DAY_NAMES } from "./home.ts";
 import type { Objectif } from "./profil.ts";
@@ -115,6 +116,7 @@ export function applySuite(
       blocks: [...kept, ...blocks],
       tests: [...(p.tests ?? []).filter((t) => t.week <= started), ...tests],
       ...(keys ? { cles: keys } : {}),
+      ...(p.voulu && { voulu: meantUntil(p.voulu, started) }),
     }),
     kept: kept.length,
     fromWeek: started + 1,

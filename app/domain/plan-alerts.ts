@@ -10,6 +10,7 @@ import { phaseRole } from "./rules.ts";
 import {
   DAYS,
   isActivityId,
+  type Activity,
   type Day,
   type Dose,
   type Movement,
@@ -21,7 +22,14 @@ import {
 export type Fix = { label: string } & (
   | { kind: "dose"; week: number; seance: string; step: string; dose: Dose }
   | { kind: "rounds"; week: number; seance: string; step: string; count: number }
-  | { kind: "minutes"; week: number; day: Day; minutes: [number, number] }
+  | {
+      kind: "minutes";
+      week: number;
+      day: Day;
+      /** L'activité visée : le jour peut en porter plusieurs. */
+      item: { activity: Activity; label: string };
+      minutes: [number, number];
+    }
   | { kind: "test"; from: { week: number; day: Day }; to: Day }
 );
 export type PlanAlert = {
@@ -269,6 +277,7 @@ export function planAlerts(c: PlanContext, regles: Regle[]): PlanAlert[] {
             kind: "minutes",
             week: s.week,
             day: s.day,
+            item: { activity: id, label },
             minutes: capped,
             label: `Mettre ${minutesText(capped)}`,
           },
@@ -378,6 +387,7 @@ export function planAlerts(c: PlanContext, regles: Regle[]): PlanAlert[] {
               kind: "minutes",
               week: s.week,
               day: s.day,
+              item: { activity: over.id, label: over.label },
               minutes,
               label: `Mettre ${minutesText(minutes)}`,
             }),
