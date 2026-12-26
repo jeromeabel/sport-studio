@@ -40,6 +40,10 @@ watch(title, () => void nextTick(focus));
       >
         {{ title }}
       </h2>
+      <InfoBubble v-if="pane.kind === 'jour'" label="Pourquoi cette semaine"
+        >Les chiffres sont ceux de la semaine que tu as touchée dans la grille. Touche une autre
+        semaine pour voir les siens.</InfoBubble
+      >
       <button
         type="button"
         class="sticky top-0 grid size-11 shrink-0 place-items-center rounded-full bg-surface-2"
@@ -50,13 +54,6 @@ watch(title, () => void nextTick(focus));
         <X class="size-5" aria-hidden="true" />
       </button>
     </div>
-    <p v-if="pane.kind === 'jour'" class="flex items-center gap-1 text-sm text-muted-foreground">
-      Chiffres de la semaine {{ pane.week }}
-      <InfoBubble label="Pourquoi cette semaine"
-        >Les chiffres sont ceux de la semaine que tu as touchée dans la grille. Touche une autre
-        semaine pour voir les siens.</InfoBubble
-      >
-    </p>
     <slot />
   </aside>
 </template>

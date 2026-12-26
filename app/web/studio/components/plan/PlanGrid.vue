@@ -13,7 +13,8 @@ import {
 import type { Day } from "../../../../domain/schema";
 import { principalItem } from "../../../../domain/week";
 import { activityCover, seanceCover } from "../../../lib/covers";
-import type { Pane } from "../../plan-page";
+import { testName, type Pane } from "../../plan-page";
+import { postureUrl } from "../../preview";
 import { addDays, capital, DAY_NAME, shortDayMonth } from "../../programme";
 import PlanBand from "./PlanBand.vue";
 
@@ -28,7 +29,9 @@ const props = defineProps<{
   alerts: AlertGroup[];
   pane: Pane;
   current: number | null;
-  reperes: { slug: string; label: string }[];
+  reperes: { slug: string; label: string; court?: string }[];
+  /** Images qui manquent sur le disque (`checkStudio`). */
+  errors?: readonly string[];
 }>();
 const emit = defineEmits<{ open: [pane: NonNullable<Pane>] }>();
 
@@ -58,7 +61,7 @@ const isOff = (b: Band) => {
   const g = props.goals.find((x) => x.id === props.goal);
   return g !== undefined && !b.items.some((i) => servesGoal(i, g));
 };
-/** L'image du jour : ce qu'on y fait le plus longtemps. */
+/** L'image du jour : ce qu'on y fait le plus longtemps ; celle choisie dans la note d'abord. */
 function coverOf(row: PlanRow): string | null {
   const [band] = row.bands
     .filter((b) => b.items.length)
@@ -67,13 +70,15 @@ function coverOf(row: PlanRow): string | null {
   if (!item) return null;
   if (!("seance" in item)) return activityCover(item.activity);
   const seance = props.context.seances.find((s) => s.slug === item.seance);
-  return seance ? seanceCover(seance) : null;
+  if (!seance) return null;
+  const own = props.context.exercises.find((e) => e.slug === seance.plan?.image);
+  return (own && postureUrl(props.errors ?? [], own)) ?? seanceCover(seance);
 }
 const rows = computed(() => props.grid.rows.map((r) => ({ ...r, cover: coverOf(r) })));
 const testLabel = (t: PlanTest) =>
   "bilan" in t
     ? `${t.bilan}, ${t.count} test${t.count > 1 ? "s" : ""}`
-    : (props.reperes.find((r) => r.slug === t.repere)?.label ?? t.repere);
+    : testName(props.reperes, t.repere);
 </script>
 
 <template>
@@ -186,7 +191,12 @@ const testLabel = (t: PlanTest) =>
 .head[data-current] {
   border-color: var(--primary);
 }
+/* La semaine en cours garde son trait : la semaine touchée se dit aussi par son fond. */
 .head[data-selected] {
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--surface);
+}
+.head[data-selected]:not([data-current]) {
   border-color: var(--foreground);
 }
 .now {

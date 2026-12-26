@@ -22,6 +22,7 @@ const nombre: Repere = {
   order: 100,
   paliers: [5, 7.5, 10],
   question: "Combien de pompes ?",
+  court: "Pompes d'affilée",
   part: "force",
   decides: "Choisit la variante",
   movements: ["pousser", "tirer"],

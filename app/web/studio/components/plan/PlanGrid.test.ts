@@ -103,6 +103,50 @@ describe("PlanGrid", () => {
     expect(cell(w, "mar", 1).attributes("aria-label")).toContain("à regarder");
   });
 
+  test("l'image, le but et le nom court viennent de la note de séance", () => {
+    const [first, ...others] = studio.seances;
+    const posture = { image: "essai.png", label: "Essai" };
+    const own = {
+      ...context,
+      seances: [
+        { ...first!, plan: { court: "Haut", but: "Pousser sans forcer", image: "pompe-essai" } },
+        ...others,
+      ],
+      exercises: studio.exercises.map((e) => ({ ...e, postures: [posture] })),
+    } as typeof context;
+    const w = open({ context: own, grid: planGrid(own) });
+    const row = w.get('[data-row="mar"]');
+    expect(row.get("img").attributes("src")).toContain("essai.png");
+    expect(row.get(".title").text()).toBe("Haut · Pousser sans forcer");
+    // Une image qui manque sur le disque : la couverture, jamais un cadre vide.
+    const missing = open({
+      context: { ...own, exercises: studio.exercises },
+      grid: planGrid(own),
+    });
+    expect(missing.html()).not.toContain("essai.png");
+  });
+
+  test("une activité dit à quoi elle sert", () => {
+    expect(open().get('[data-row="jeu"] .title').text()).toBe(
+      "Marche · Bouger dehors, sans courir",
+    );
+  });
+
+  test("seule la semaine touchée s'inverse ; le titre reste lisible", () => {
+    const w = open({ pane: { kind: "jour", week: 2, day: "mar" } });
+    const picked = w.findAll(".picked");
+    expect(picked).toHaveLength(1);
+    expect(picked[0]!.attributes("aria-hidden")).toBe("true");
+    expect(picked[0]!.attributes("style")).toContain("--at: 1");
+    expect(picked[0]!.attributes("style")).toContain("--n: 3");
+    expect(w.find(".inverted").exists()).toBe(false);
+  });
+
+  test("un test se nomme par son nom court", () => {
+    const reperes = [{ slug: "gainage", label: "Tenir la planche longtemps", court: "Planche" }];
+    expect(open({ reperes }).get('[data-test-week="2"] button').text()).toBe("sam. Planche");
+  });
+
   test("la ligne des tests ouvre leur jour", async () => {
     const w = open();
     const b = w.get('[data-test-week="2"] button');

@@ -3,6 +3,7 @@ import { computed, onMounted } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { RouterLink } from "vue-router";
 import { estimateMinutes } from "../../../domain/minutes";
+import { planName } from "../../../domain/plan-grid";
 import InvalidNote from "../components/InvalidNote.vue";
 import AlertsPane from "../components/plan/AlertsPane.vue";
 import DayPane from "../components/plan/DayPane.vue";
@@ -52,7 +53,7 @@ const goals = computed((): PlanGoal[] => {
 const daily = computed(() =>
   (context.value?.seances ?? [])
     .filter((s) => s.daily)
-    .map((s) => `${s.title}, ${estimateMinutes(s)} min`),
+    .map((s) => ({ slug: s.slug, name: planName(s), minutes: estimateMinutes(s) })),
 );
 
 useEventListener(window, "keydown", (e: KeyboardEvent) => {
@@ -69,13 +70,6 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         <div class="flex flex-wrap items-start gap-x-6 gap-y-2">
           <div class="min-w-0 flex-1">
             <h1 class="text-xl font-bold">{{ programme.name }}</h1>
-            <p class="mt-1 truncate text-muted-foreground">
-              Du {{ shortDayMonth(programme.start) }} au
-              {{ shortDayMonth(addDays(programmeEnd(programme), -1)) }} ·
-              {{ programme.weeks }} semaines<span class="legend">
-                · ↗ plus que les semaines d'avant</span
-              >
-            </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="action" @click="open({ kind: 'reglages' })">
@@ -96,25 +90,36 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
           </div>
         </div>
         <!-- Toujours là, même quand tout va bien : la grille ne descend pas d'une ligne. -->
-        <div
-          class="flex min-h-9 flex-wrap items-center gap-x-3 text-sm"
-          role="status"
-          data-testid="plan-status"
-        >
-          <template v-if="entry?.conflict">
-            <span class="font-semibold">Cette note a changé ailleurs.</span>
-            <button type="button" class="link" @click="drafts.reload(slug)">Recharger</button>
-            <button type="button" class="link" @click="drafts.keepMine(slug)">
-              Garder ma version
-            </button>
-          </template>
-          <template v-else-if="status === 'error'">
-            <span><b>Pas enregistré</b> : {{ entry?.error }}</span>
-            <button type="button" class="link" @click="drafts.save(slug)">Réessayer</button>
-          </template>
-          <span v-else class="text-muted-foreground">{{
-            status === "saving" ? "Enregistrement…" : "Enregistré"
-          }}</span>
+        <div class="flex min-h-9 items-center gap-4">
+          <p class="max-w-3/5 flex-none truncate text-muted-foreground">
+            Du {{ shortDayMonth(programme.start) }} au
+            {{ shortDayMonth(addDays(programmeEnd(programme), -1)) }} ·
+            {{ programme.weeks }} semaines<span class="legend">
+              · ↗ plus que les semaines d'avant</span
+            >
+          </p>
+          <div
+            class="flex h-9 min-w-0 flex-1 items-center gap-x-3 text-sm whitespace-nowrap"
+            role="status"
+            data-testid="plan-status"
+          >
+            <template v-if="entry?.conflict">
+              <span class="font-semibold">Cette note a changé ailleurs.</span>
+              <button type="button" class="link" @click="drafts.reload(slug)">Recharger</button>
+              <button type="button" class="link" @click="drafts.keepMine(slug)">
+                Garder ma version
+              </button>
+            </template>
+            <template v-else-if="status === 'error'">
+              <span class="min-w-0 truncate" :title="entry?.error ?? undefined"
+                ><b>Pas enregistré</b> : {{ entry?.error }}</span
+              >
+              <button type="button" class="link" @click="drafts.save(slug)">Réessayer</button>
+            </template>
+            <span v-else class="text-muted-foreground">{{
+              status === "saving" ? "Enregistrement…" : "Enregistré"
+            }}</span>
+          </div>
         </div>
         <!-- Une seule ligne : un objectif écrit en phrase est coupé, jamais la grille poussée. -->
         <div class="mt-1 mb-4 flex min-h-9 items-center gap-2" data-testid="plan-goals">
@@ -131,6 +136,17 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
             :aria-pressed="goal === g.id"
             @click="goal = goal === g.id ? null : g.id"
           >
+            <svg
+              viewBox="0 0 16 16"
+              class="mr-2 size-4 flex-none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="8" r="6.6" />
+              <circle cx="8" cy="8" r="2.4" />
+            </svg>
             <span class="truncate">{{ g.name }}</span><span v-if="!g.served" class="flex-none"
               >&nbsp;· aucune séance</span
             >
@@ -146,9 +162,17 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         :pane="pane"
         :current="current"
         :reperes="store.state!.studio.reperes ?? []"
+        :errors="store.state!.errors"
         @open="open"
       />
-      <p v-if="daily.length" class="mt-4">En plus, chaque jour : {{ daily.join(" ; ") }}.</p>
+      <p v-if="daily.length" class="mt-4">
+        En plus, chaque jour :
+        <template v-for="(d, i) in daily" :key="d.slug"
+          ><template v-if="i"> ; </template
+          ><RouterLink :to="`/studio/seances/${d.slug}`" class="link">{{ d.name }}</RouterLink
+          >, {{ d.minutes }} min</template
+        >.
+      </p>
       <PlanBody :context="context" />
       <PlanPane v-if="pane" :pane="pane" @close="close">
         <DayPane

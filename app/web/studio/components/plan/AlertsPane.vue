@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
+import { ChevronDown } from "@lucide/vue";
+import { RouterLink } from "vue-router";
 import { renderNote } from "../../../../domain/note-parts";
 import type { AlertGroup, Fix } from "../../../../domain/plan-alerts";
 import type { PlanContext } from "../../../../domain/plan-grid";
@@ -11,7 +13,7 @@ import { weeksText } from "../../usage";
 import NoteBlocks from "../moi/NoteBlocks.vue";
 import AlertCard from "./AlertCard.vue";
 
-/** Tout ce que les règles disent du plan entier, puis ce qu'un médecin ou un kiné a écrit. */
+/** Tout ce que les règles disent du plan entier, puis le dernier avis d'un médecin ou d'un kiné. */
 const props = defineProps<{ context: PlanContext; alerts: AlertGroup[]; meant: AlertGroup[] }>();
 const answers = useAlertAnswers(() => props.context);
 const moi = useMoi();
@@ -28,7 +30,9 @@ const rises = (g: AlertGroup) => g.keys.some((k) => k.startsWith("hausse:"));
 /** Sans note lisible, rien : ce volet parle du plan, l'erreur se lit dans Moi. */
 const avis = computed(() => {
   const note = moi.errors["avis-soignants"] ? undefined : moi.textNote("avis-soignants");
-  return avisOf(note?.text ?? "").map((a) => ({ ...a, blocks: renderNote(a.text) }));
+  return avisOf(note?.text ?? "")
+    .slice(0, 1)
+    .map((a) => ({ ...a, blocks: renderNote(a.text) }));
 });
 
 const root = ref<HTMLElement | null>(null);
@@ -76,12 +80,18 @@ const fix = (f: Fix) => answer(() => answers.fix(f));
 
     <section v-if="avis.length" class="mt-10" data-testid="plan-avis">
       <h3 class="text-2xl leading-tight font-bold">Médecin et kiné</h3>
-      <details v-for="(a, i) in avis" :key="i" class="border-t border-border first-of-type:mt-3">
-        <summary class="min-h-11 py-2.5 font-semibold">
+      <details v-for="(a, i) in avis" :key="i" class="group mt-3">
+        <summary
+          class="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2.5 font-semibold [&::-webkit-details-marker]:hidden"
+        >
           {{ a.date ? `${a.who}, ${avisDate(a.date)}` : a.who }}
+          <ChevronDown class="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
         </summary>
         <NoteBlocks :blocks="a.blocks" class="pb-4" />
       </details>
+      <RouterLink to="/studio/moi/avis-soignants" class="again inline-flex items-center"
+        >Tous les avis ›</RouterLink
+      >
     </section>
   </div>
 </template>

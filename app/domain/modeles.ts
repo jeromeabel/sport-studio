@@ -42,13 +42,18 @@ export function copySeance(
     ids.add(id);
     return id;
   };
-  const { quick: _q, daily: _d, depart: _p, variantOf: _v, light: _l, ...rest } = s;
+  const { quick: _q, daily: _d, depart: _p, variantOf: _v, light: _l, plan, ...rest } = s;
+  const renamed = new Map(s.phases.flatMap((p) => p.steps.map((st) => [st.id, fresh()] as const)));
+  // Le nom court est celui de l'original ; l'étape clé suit son nouvel identifiant.
+  const { court: _c, cle, ...shown } = plan ?? {};
+  const own = { ...shown, ...(cle && { cle: cle.map((id) => renamed.get(id)!) }) };
   return {
     ...structuredClone(rest),
     title,
+    ...(Object.keys(own).length > 0 && { plan: own }),
     phases: s.phases.map((p) => ({
       ...structuredClone(p),
-      steps: p.steps.map((st) => ({ ...structuredClone(st), id: fresh() })),
+      steps: p.steps.map((st) => ({ ...structuredClone(st), id: renamed.get(st.id)! })),
     })),
   };
 }

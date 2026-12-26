@@ -77,6 +77,30 @@ describe("buildBundle", () => {
     expect(read.schedule[0]!.days.mar!.items[0]).toMatchObject({ minutes: [35, 40] });
   });
 
+  it("noms courts et réglages de la page Plan : jamais dans le bundle", async () => {
+    const base = await load();
+    const studio: Studio = {
+      ...base,
+      seances: base.seances.map((s) => ({ ...s, plan: { court: "secret-s", but: "secret-b" } })),
+      reperes: [
+        {
+          slug: "pompes",
+          kind: "nombre",
+          label: "Pompes",
+          court: "secret-r",
+          how: [],
+          every: 1,
+          order: 100,
+          paliers: [5, 10],
+        },
+      ],
+    };
+    const r = buildBundle(studio, "2026-11-30", NOW);
+    expect(r.errors).toEqual([]);
+    for (const f of ["seances.json", "reperes.json"])
+      expect(new TextDecoder().decode(r.files[f])).not.toContain("secret");
+  });
+
   it("daily passe de la note au bundle", async () => {
     const base = await load();
     const studio = {

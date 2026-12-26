@@ -155,6 +155,13 @@ describe("objectifs", () => {
     expect(draft().objectifs!.some((o) => o.id === "courir")).toBe(false);
   });
 
+  test("coché ou à ajouter : un signe le dit, pas seulement la couleur", async () => {
+    await open();
+    const sign = (text: string) => button(text).get("svg").classes().join(" ");
+    expect(sign("Courir")).toContain("plus");
+    expect(sign("Tenir")).toContain("check");
+  });
+
   test("sans objectif, la ligne reste : en cocher un ne fait pas descendre la grille", async () => {
     await open({ objectifs: [] });
     const row = view.get("[data-testid=plan-goals]");

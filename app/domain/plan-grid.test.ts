@@ -346,3 +346,89 @@ test("un objectif vise une séance ou une activité", () => {
   expect(servesGoal(main("bbb"), goal)).toBe(false);
   expect(servesGoal({ activity: "velo", label: "Vélo" }, goal)).toBe(true);
 });
+
+describe("réglages de la séance pour le plan", () => {
+  const cell = (s: Seance) => row(context([{ days: lundi(main(s.slug)) }], [s])).bands[0]!;
+
+  test("nom court et but de l'élément principal", () => {
+    const band = cell({ ...A, plan: { court: "Haut du corps", but: "Pousser et tirer" } });
+    expect(band).toMatchObject({ title: "Haut du corps", but: "Pousser et tirer" });
+  });
+
+  test("étape clé : sa dose et son mot, même si une autre étape change", () => {
+    const s: Seance = { ...A, plan: { cle: ["a-deux"], mot: "pompes" } };
+    const c = context(
+      [{ days: lundi(main("aaa")) }, { days: lundi(main("aaa")), changes: [change(d(4, 8))] }],
+      [s],
+    );
+    expect(row(c).bands[0]!.cells).toMatchObject([
+      { from: 1, to: 2, text: "2 × 10", parts: [{ text: "2 × 10", what: "pompes" }] },
+    ]);
+    expect(mainStep(s, c)).toEqual({ step: "a-deux", kind: "dose" });
+  });
+
+  test("deux étapes clés de même effort : séries additionnées", () => {
+    const reprise = (id: string, sets: number) => step(id, { sets, duration: 90 });
+    const s = seance("box", [reprise("un", 2), reprise("deux", 3)], {
+      plan: { cle: ["un", "deux"], mot: "de boxe" },
+    });
+    expect(cell(s).cells[0]!.parts).toEqual([{ text: "5 × 90 s", what: "de boxe" }]);
+  });
+
+  test("étape clé en pause : la case ne la montre pas", () => {
+    const s = seance(
+      "aaa",
+      [step("a-un", d(3, 8)), step("a-deux", d(2, 10), { status: "paused" })],
+      {
+        plan: { cle: ["a-deux"], mot: "pompes" },
+      },
+    );
+    expect(cell(s).cells[0]!.parts).toEqual([{ text: "3 × 8", what: "Geste a-un" }]);
+  });
+
+  test("un but sans étape clé : la durée de la séance cette semaine-là", () => {
+    const s = seance("mob", [step("m", { duration: 600 })], { plan: { but: "Bouger" } });
+    const c = context(
+      [
+        { days: lundi(main("mob")) },
+        { days: lundi(main("mob")), changes: [change({ duration: 1200 }, "m", "mob")] },
+      ],
+      [s],
+    );
+    expect(spans(c)).toEqual([
+      [1, 1, "11 min", false],
+      [2, 2, "21 min", true],
+    ]);
+  });
+
+  test("un but, des tours : les tours", () => {
+    const s = seance("tour", [], { plan: { but: "En tours" } });
+    s.phases[1] = {
+      title: "Corps",
+      rounds: { count: 3, between: 0, rest: 0 },
+      steps: [step("t", { duration: 30 })],
+    };
+    expect(cell(s).cells[0]!.text).toBe("3 tours");
+  });
+
+  test("un bilan garde son nombre de tests, avec son nom court", () => {
+    const s = seance("bil", [step("b", undefined, { repere: "pompes" })], {
+      plan: { court: "Bilan", but: "Refaire les tests" },
+    });
+    const { rows, tests } = planGrid(context([{ days: lundi(main("bil")) }], [s]));
+    expect(rows[0]!.bands[0]!.cells[0]!.text).toBe("1 test");
+    expect(tests[0]).toEqual([{ week: 1, day: "lun", bilan: "Bilan", count: 1 }]);
+  });
+});
+
+test("sortes du jour : celles de chaque séance prévue, sans la pause ni le bilan", () => {
+  const pause = seance("pau", [step("p", d(1, 5))], { quick: true, type: "souplesse" });
+  const bilan = seance("bil", [step("b", undefined, { repere: "pompes" })]);
+  const items: DayItem[] = [
+    { activity: "marche", label: "Marche", main: true },
+    { seance: "aaa" },
+    { seance: "pau" },
+  ];
+  const c = context([{ days: lundi(...items) }, { days: lundi(main("bil")) }], [A, pause, bilan]);
+  expect(row(c).sortes).toEqual(["souffle", "force"]);
+});

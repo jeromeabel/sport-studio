@@ -150,6 +150,15 @@ Une étape : `id` stable (a-z, 0-9, `-`, 3 caractères minimum, unique dans la s
 (exercice du catalogue, facultatif), `label`, `detail?`, `dose?`, `days?` (`lun` à `dim`),
 `status?` (`paused` | `caution`).
 
+**Sur la page Plan (lot 25a).** `plan?` dit comment la séance se montre dans la grille du studio ; tout
+est facultatif, et rien n'entre dans le bundle : `court` (nom, 24 signes au plus), `but` (à quoi elle
+sert, 60 signes au plus), `cle` (un ou deux `id` d'étape dont la dose se lit dans la case), `mot` (ce
+que compte cette dose, 20 signes au plus), `image` (exercice qui illustre le jour).
+
+```yaml
+plan: { court: Haut du corps, but: Pousser et tirer, cle: [pompes], mot: pompes, image: pompe-genoux }
+```
+
 **Bilan (lot 17b).** Une étape peut porter `repere: <slug>` à la place de `slug` (les deux ensemble sont
 refusés) : c'est un test, un écran du lecteur ; une séance dont les étapes de test dominent est un
 bilan. Le slug doit nommer un test de `data/reperes/`.
@@ -336,6 +345,7 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | Champ | Rôle |
 | --- | --- |
 | `label` | nom affiché |
+| `court` | nom de 24 signes au plus pour la page Plan du studio (facultatif, hors du bundle) |
 | `how` | consignes, une ligne chacune (facultatif) |
 | `kind` | `nombre` (fois), `temps` (secondes), `distance` (km), `poids` (kg), `palier` (marches en texte) |
 | `paliers` | nombres croissants, ou textes pour `palier` ; pour `poids`, les kilos en moins depuis le premier relevé (jamais un poids visé) |

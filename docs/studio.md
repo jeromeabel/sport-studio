@@ -76,18 +76,20 @@ séance en cours. Elle s'enregistre à part, tout de suite.
 La page d'ouverture : tout le plan d'un coup d'œil, **une ligne par jour, une colonne par semaine**.
 
 - **La grille.** Une bande = la même séance plusieurs semaines de suite, avec la dose de son exercice
-  principal. ↗ = plus que les semaines d'avant. Sous chaque semaine, ce qu'elle fait : on monte, on
+  principal. Le nom court, le but, l'exercice montré et l'image se choisissent dans la note de la séance
+  (`plan:`, voir `docs/donnees.md`). ↗ = plus que les semaines d'avant. Sous chaque semaine, ce qu'elle fait : on monte, on
   change, on allège. La ligne **Tests** montre les tests prévus et les séances de bilan.
 - **Un jour.** Toucher une case ouvre le jour à droite : changer la séance (cette semaine, ou celle-ci
   et les suivantes), changer une dose semaine par semaine avec − / +, retirer le texte du jour.
 - **À regarder.** Ce que le plan a d'inhabituel : hausse rapide, deux séances de force de suite, trop
   de tests, geste en attente d'un avis. Chaque point dit d'où vient sa règle, propose une correction
-  quand il y en a une, ou « C'est voulu ». Dessous, ce qui attend un avis et les avis de médecin et de
-  kiné, cités tels quels. Rien n'est bloqué ni corrigé tout seul.
+  quand il y en a une, ou « C'est voulu ». Dessous, ce qui attend un avis et le dernier avis de
+  médecin ou de kiné, cité tel quel ; « Tous les avis › » mène aux autres. Rien n'est bloqué ni corrigé tout seul.
 - **Régler le plan.** Nom, durée (3 à 8 semaines), objectifs et les séances qui y mènent.
   « Tous les réglages › » ouvre l'éditeur complet, décrit dessous.
 - **Objectifs.** En toucher un éclaire les jours qui y mènent.
-- **Les parties du corps**, en bas : celles qui font de la force, et quels jours.
+- **Les parties du corps**, en bas : celles qui font de la force, et quels jours. Plus la teinte est forte,
+  plus il y a de jours.
 
 **Ici, tout s'enregistre seul**, une demi-seconde après le dernier geste ; « Annuler » reste 8 secondes.
 Le téléphone ne change qu'à l'envoi.

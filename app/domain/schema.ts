@@ -221,6 +221,22 @@ export const Rounds = z
   .strict();
 export type Rounds = z.infer<typeof Rounds>;
 
+/** Comment la page Plan montre la séance ; jamais dans le bundle. */
+export const SeancePlan = z
+  .object({
+    court: z.string().trim().min(1).max(24).optional(),
+    /** Ce que la séance cherche, en quelques mots. */
+    but: z.string().trim().min(1).max(60).optional(),
+    /** Étape dont la dose résume la séance ; à deux, leurs séries s'additionnent. */
+    cle: z.array(z.string()).min(1).max(2).optional(),
+    /** Écrit après la dose de l'étape clé (« 3 × 12 pompes »). */
+    mot: z.string().trim().min(1).max(20).optional(),
+    /** Exercice dont la première posture illustre la séance. */
+    image: z.string().trim().min(1).optional(),
+  })
+  .strict();
+export type SeancePlan = z.infer<typeof SeancePlan>;
+
 export const SeanceFrontmatter = z
   .object({
     title: z.string(),
@@ -238,6 +254,7 @@ export const SeanceFrontmatter = z
       .optional(),
     /** Liens choisis, comme sur un exercice. */
     refs: Refs.optional(),
+    plan: SeancePlan.optional(),
     phases: z
       .array(
         z
@@ -283,6 +300,14 @@ export const SeanceFrontmatter = z
         }
       }),
     );
+    seance.plan?.cle?.forEach((id, i) => {
+      if (seen.has(id)) return;
+      ctx.addIssue({
+        code: "custom",
+        message: `étape clé inconnue : ${id}`,
+        path: ["plan", "cle", i],
+      });
+    });
   });
 export type SeanceFrontmatter = z.infer<typeof SeanceFrontmatter>;
 export type Seance = SeanceFrontmatter & { slug: string; notes: string };

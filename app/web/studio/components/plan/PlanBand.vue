@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { PlanBand, PlanCell } from "../../../../domain/plan-grid";
 import type { Day } from "../../../../domain/schema";
 import { DAY_NAME, weeksLabel } from "../../programme";
@@ -17,6 +18,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [week: number] }>();
 
+/** À quoi sert la séance ; sans but écrit, l'objectif qu'elle sert. */
+const why = computed(() => props.band.but ?? props.goalName);
 const span = (c: { from: number; to: number }) => c.to - c.from + 1;
 const alertsIn = (c: PlanCell) => props.alertWeeks.filter((w) => w >= c.from && w <= c.to);
 const isOn = (c: PlanCell) =>
@@ -68,15 +71,15 @@ function touch(e: MouseEvent, c: PlanCell): void {
     }"
     :data-off="off ? '' : undefined"
   >
-    <p class="title" :class="{ inverted: band.cells.length === 1 && isOn(band.cells[0]!) }">
-      {{ band.title }}<span v-if="goalName && span(band) > 2" class="goal"> · {{ goalName }}</span>
+    <p class="title">
+      {{ band.title }}<span v-if="why && span(band) > 2" class="goal"> · {{ why }}</span>
     </p>
     <button
       v-for="c in band.cells"
       :key="c.from"
       type="button"
       class="cell"
-      :class="{ up: c.up, on: isOn(c), whole: band.cells.length === 1 }"
+      :class="{ up: c.up }"
       :style="{ gridColumn: `span ${span(c)}`, '--marks': alertsIn(c).length }"
       :data-cell="`${day}-${c.from}`"
       :data-off="off ? '' : undefined"
@@ -84,7 +87,21 @@ function touch(e: MouseEvent, c: PlanCell): void {
       :aria-label="label(c)"
       @click="touch($event, c)"
     >
-      <span class="line">
+      <!-- La semaine touchée : la même ligne, inversée, découpée à la largeur de sa colonne. -->
+      <span
+        v-for="copy in isOn(c) ? 2 : 1"
+        :key="copy"
+        class="line"
+        v-bind="
+          copy === 2
+            ? {
+                class: 'picked',
+                'aria-hidden': 'true',
+                style: { '--at': selected! - c.from, '--n': span(c) },
+              }
+            : {}
+        "
+      >
         <template v-for="(p, i) in c.parts" :key="i"
           ><template v-if="i"> · </template><b>{{ p.text }}</b
           ><b v-if="c.up && !i" class="rise"> ↗</b
@@ -150,10 +167,13 @@ function touch(e: MouseEvent, c: PlanCell): void {
 }
 .cell {
   position: relative;
+  /* Un bouton centre son contenu en hauteur ; ici la ligne part toujours du haut. */
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border-radius: inherit;
-  padding: 2.05rem 0.85rem 0.3rem;
+  padding: 2.2rem 0.85rem 0.3rem;
   text-align: left;
 }
 .narrow .cell {
@@ -189,15 +209,22 @@ function touch(e: MouseEvent, c: PlanCell): void {
     );
   }
 }
-.cell.on {
-  background-image: linear-gradient(transparent 1.95rem, var(--foreground) 1.95rem);
+/* Même place et mêmes marges que la ligne d'origine : rien ne bouge quand on touche. */
+.picked {
+  --col: calc((100% + var(--gap)) / var(--n));
+  position: absolute;
+  inset: 0;
+  margin-right: 0;
+  padding: inherit;
+  padding-right: calc(0.85rem + var(--marks) * 1.4rem);
+  background: linear-gradient(transparent 1.95rem, var(--foreground) 1.95rem);
+  clip-path: inset(
+    1.95rem calc(100% - var(--col) * (var(--at) + 1) + var(--gap)) 0 calc(var(--col) * var(--at))
+  );
   color: var(--background);
 }
-.cell.on.whole {
-  background-image: linear-gradient(var(--foreground), var(--foreground));
-}
-.title.inverted {
-  color: var(--background);
+.narrow .picked {
+  padding-right: calc(0.3rem + var(--marks) * 1.4rem);
 }
 .cell:focus-visible {
   outline-offset: -3px;

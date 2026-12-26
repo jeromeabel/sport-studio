@@ -21,6 +21,8 @@ export const referencePath = (slug: string): string => `data/reperes/${slug}.md`
 export type RepereForm = {
   label: string;
   question: string;
+  /** Nom court de la page Plan, gardé tel quel. */
+  court: string;
   part: ReperePart | "";
   kind: RepereKind;
   how: string[];
@@ -57,6 +59,7 @@ export const isValued = (k: RepereKind): boolean => VALUED.includes(k);
 export const emptyRepereForm = (kind: RepereKind = "nombre"): RepereForm => ({
   label: "",
   question: "",
+  court: "",
   part: "",
   kind,
   how: [],
@@ -85,6 +88,7 @@ export function repereForm(r: Repere): RepereForm {
   return {
     label: r.label,
     question: r.question ?? "",
+    court: r.court ?? "",
     part: r.part ?? "",
     kind: r.kind,
     how: [...r.how],
@@ -130,6 +134,7 @@ export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   if (f.lignes.length && isValued(f.kind)) out.lignes = f.lignes.map((l) => ({ ...l }));
   if (f.part) out.part = f.part;
   if (f.question.trim()) out.question = f.question.trim();
+  if (f.court.trim()) out.court = f.court.trim();
   if (f.images.some((i) => i !== null)) out.images = f.images.map((i) => i || null);
   if (f.depart) out.depart = true;
   if (f.kind === "palier") {

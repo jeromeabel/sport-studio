@@ -288,8 +288,8 @@ export function buildBundle(
       [BUNDLE_FILES.reperes]: encode(
         reperes
           .sort((a, b) => a.order - b.order)
-          // Le profil n'entre jamais dans le bundle.
-          .map((r) => ({ ...r, objectifs: undefined })),
+          // Le profil n'entre jamais dans le bundle ; le nom court ne sert qu'au studio.
+          .map((r) => ({ ...r, objectifs: undefined, court: undefined })),
       ),
     }),
   };

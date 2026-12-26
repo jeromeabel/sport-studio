@@ -79,6 +79,23 @@ describe("SeanceFrontmatter", () => {
       true,
     );
   });
+  it("plan : nom court, but, étape clé et image pour la page Plan", () => {
+    const plan = {
+      court: "Haut du corps",
+      but: "Pousser et tirer",
+      cle: ["abc123"],
+      mot: "pompes",
+    };
+    const r = SeanceFrontmatter.safeParse({ ...seance([step("abc123")]), plan });
+    expect(r.success && r.data.plan).toEqual(plan);
+  });
+  it("plan : refuse un nom trop long et une étape clé absente", () => {
+    const court = { ...seance([step("abc123")]), plan: { court: "x".repeat(25) } };
+    expect(SeanceFrontmatter.safeParse(court).success).toBe(false);
+    const cle = SeanceFrontmatter.safeParse({ ...seance([step("abc123")]), plan: { cle: ["zz"] } });
+    expect(cle.success).toBe(false);
+    expect(messages(cle)).toContain("zz");
+  });
   it("refuse deux étapes de même id, message avec l'id", () => {
     const r = SeanceFrontmatter.safeParse(seance([step("abc123"), step("abc123")]));
     expect(r.success).toBe(false);

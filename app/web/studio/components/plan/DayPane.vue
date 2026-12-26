@@ -3,17 +3,19 @@ import { computed, nextTick, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { hasTests } from "../../../../domain/bilan-days";
 import { unitOf } from "../../../../domain/dose-edit";
-import { estimateMinutes } from "../../../../domain/minutes";
 import type { AlertGroup, Fix } from "../../../../domain/plan-alerts";
 import { dropNote, sameItem } from "../../../../domain/plan-choices";
 import { minutesText } from "../../../../domain/dose-view";
 import {
+  butOf,
   doseText,
   itemRises,
   mainStep,
+  planName,
   SORTE_LABEL,
   sorteOf,
   testsOf,
+  weekMinutes,
   type PlanContext,
 } from "../../../../domain/plan-grid";
 import { renderNote } from "../../../../domain/note-parts";
@@ -21,7 +23,7 @@ import { resolveSchedule } from "../../../../domain/programme";
 import { phaseRole } from "../../../../domain/rules";
 import type { Day, DayItem, Step } from "../../../../domain/schema";
 import { principalItem } from "../../../../domain/week";
-import { fixWeek, useAlertAnswers, type Pane } from "../../plan-page";
+import { fixWeek, saysMore, testName, useAlertAnswers, type Pane } from "../../plan-page";
 import { postureUrl } from "../../preview";
 import { capital, DAY_NAME } from "../../programme";
 import { useProgrammeDrafts } from "../../programme-drafts";
@@ -62,10 +64,11 @@ const seance = computed(() => {
   const i = item.value;
   return i && "seance" in i ? props.context.seances.find((s) => s.slug === i.seance) : undefined;
 });
-const titleOf = (i: DayItem) =>
-  "seance" in i
-    ? (props.context.seances.find((s) => s.slug === i.seance)?.title ?? i.seance)
-    : i.label;
+function titleOf(i: DayItem): string {
+  if (!("seance" in i)) return i.label;
+  const s = props.context.seances.find((x) => x.slug === i.seance);
+  return s ? planName(s) : i.seance;
+}
 const about = computed(() => {
   const i = item.value;
   if (!i) return "";
@@ -75,8 +78,16 @@ const about = computed(() => {
   const minutes =
     "activity" in i
       ? i.minutes && minutesText(i.minutes)
-      : seance.value && `${estimateMinutes(seance.value)} min`;
+      : s && now.value && `${weekMinutes(s, now.value, props.day)} min`;
   return [tested && "Tests", sorte && SORTE_LABEL[sorte], minutes].filter(Boolean).join(" · ");
+});
+
+const but = computed(() => item.value && butOf(item.value, props.context));
+/** Le texte du jour, sauf s'il ne fait que redire le titre et la durée. */
+const note = computed(() => {
+  const text = plan.value?.note;
+  const shown = [...items.value.map(titleOf), about.value].join(" ");
+  return text && saysMore(text, shown) ? text : null;
 });
 
 const main = computed(() => seance.value && mainStep(seance.value, props.context, props.day)?.step);
@@ -134,7 +145,7 @@ function toggle(step: string): void {
 const tests = computed(() =>
   (props.context.programme.tests ?? [])
     .filter((t) => t.week === props.week && t.day === props.day)
-    .map((t) => store.state?.studio.reperes?.find((r) => r.slug === t.repere)?.label ?? t.repere),
+    .map((t) => testName(store.state?.studio.reperes ?? [], t.repere)),
 );
 const restWeeks = computed(() => {
   const free = weeks.value.filter((w) => !w.days[props.day]?.items.length).map((w) => w.week);
@@ -199,6 +210,7 @@ function changed(next: DayItem | null): void {
       <template v-if="item">
         <h3 class="mt-2 text-2xl leading-tight font-bold">{{ titleOf(item) }}</h3>
         <p class="mt-1">{{ about }}</p>
+        <p v-if="but" class="mt-1 text-muted-foreground" data-testid="day-goal">{{ but }}</p>
         <div class="mt-4 flex flex-wrap gap-2">
           <button type="button" class="action" data-focus @click="changing = cell">
             Changer la séance
@@ -228,8 +240,8 @@ function changed(next: DayItem | null): void {
         </button>
       </template>
 
-      <div v-if="plan?.note" class="mt-4">
-        <NoteBlocks :blocks="renderNote(plan.note)" data-testid="day-note" />
+      <div v-if="note" class="mt-4">
+        <NoteBlocks :blocks="renderNote(note)" data-testid="day-note" />
         <button type="button" class="link" @click="forget">Retirer ce texte</button>
       </div>
 

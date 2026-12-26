@@ -1,8 +1,10 @@
 import { familleOf, type Famille } from "./famille.ts";
 import { minutesText } from "./dose-view.ts";
+import { estimateMinutes } from "./minutes.ts";
 import { phaseRounds, resolveSchedule, type ResolvedWeek } from "./programme.ts";
 import { phaseRole } from "./rules.ts";
 import {
+  type Activity,
   DAYS,
   type Day,
   type DayItem,
@@ -40,6 +42,8 @@ export type PlanBand = {
   items: DayItem[];
   sorte: Sorte | null;
   title: string;
+  /** Ce que cherche la séance principale ; `null` : rien d'écrit. */
+  but: string | null;
   cells: PlanCell[];
 };
 export type PlanRow = { day: Day; sortes: Sorte[]; bands: PlanBand[] };
@@ -64,6 +68,9 @@ const isActive = (st: Step, day?: Day): boolean =>
   (day === undefined || !st.days || st.days.includes(day));
 const seanceOf = (item: DayItem, c: PlanContext): Seance | undefined =>
   "seance" in item ? c.seances.find((s) => s.slug === item.seance) : undefined;
+
+/** Nom d'une séance dans le plan : le nom court de sa note, sinon son titre. */
+export const planName = (s: Pick<Seance, "title" | "plan">): string => s.plan?.court ?? s.title;
 
 /** Sorte d'effort d'un élément du plan ; pause bureau ou séance sans type : celle de ses exercices. */
 export function sorteOf(item: DayItem, c: PlanContext): Sorte | null {
@@ -111,7 +118,15 @@ const roundsIn = (w: ResolvedWeek, seance: Seance, step: string): number => {
   return (phase && phaseRounds(phase, w.rounds?.[seance.slug])?.count) ?? 1;
 };
 
+/** Étapes clés choisies dans la note, celles qu'on fait vraiment ce jour-là. */
+const keySteps = (seance: Seance, day?: Day): Step[] =>
+  (seance.plan?.cle ?? []).flatMap(
+    (id) => phaseOf(seance, id)?.steps.filter((st) => st.id === id && isActive(st, day)) ?? [],
+  );
+
 function findMain(seance: Seance, weeks: ResolvedWeek[], day?: Day): MainStep | null {
+  const key = keySteps(seance, day)[0];
+  if (key) return { step: key.id, kind: phaseOf(seance, key.id)?.rounds ? "rounds" : "dose" };
   const planned = weeks.filter((w) => plansSeance(w, seance.slug, day));
   const seen = planned.length > 0 ? planned : weeks;
   const dose = (w: ResolvedWeek, step: string) => w.doses[seance.slug]?.[step];
@@ -143,7 +158,7 @@ function findMain(seance: Seance, weeks: ResolvedWeek[], day?: Day): MainStep | 
 }
 
 /**
- * Étape qui dit le mieux comment la séance évolue : celle du corps qui change le plus souvent, à
+ * Étape qui dit le mieux comment la séance évolue : l'étape clé de la note, sinon celle du corps qui change le plus souvent, à
  * égalité la première. Jamais l'échauffement, une étape en pause ni un test. `day` : écarte les
  * étapes réservées à d'autres jours.
  */
@@ -169,6 +184,32 @@ export function doseText(dose: Dose | undefined): string | null {
   return dose.reps !== undefined ? `${amount} rép.` : amount;
 }
 
+/** Durée de la séance un jour d'une semaine donnée, doses et tours de cette semaine compris. */
+export const weekMinutes = (seance: Seance, w: ResolvedWeek, day: Day): number =>
+  estimateMinutes({
+    phases: seance.phases.map((ph) => {
+      const rounds = phaseRounds(ph, w.rounds?.[seance.slug]);
+      return {
+        ...ph,
+        ...(rounds && { rounds }),
+        steps: ph.steps
+          .filter((st) => !st.days || st.days.includes(day))
+          .map((st) => ({ ...st, dose: w.doses[seance.slug]?.[st.id] ?? st.dose })),
+      };
+    }),
+  });
+
+/** Dose des étapes clés : à deux et de même effort, une seule dose aux séries additionnées. */
+function keyDose(seance: Seance, w: ResolvedWeek, day: Day, first: string): Dose | undefined {
+  const doses = w.doses[seance.slug];
+  const one = doses?.[first];
+  const other = keySteps(seance, day)[1];
+  const two = other && doses?.[other.id];
+  if (typeof one?.sets !== "number" || typeof two?.sets !== "number") return one;
+  const same = doseText({ ...one, sets: 1 }) === doseText({ ...two, sets: 1 });
+  return same ? { ...one, sets: one.sets + two.sets } : one;
+}
+
 type Shown = CellPart & { key: string; volume: number };
 
 /** Ce qu'un élément montre une semaine donnée ; `null` : rien à dire. */
@@ -186,14 +227,21 @@ function shownOf(item: DayItem, w: ResolvedWeek, weeks: ResolvedWeek[], day: Day
     return n === 0 ? null : { text, what: null, key: `${seance.slug}|tests`, volume: 0 };
   }
   if (!main) return null;
+  // Un but écrit sans étape clé : aucun exercice ne résume la séance, sa durée si.
+  if (main.kind === "dose" && seance.plan?.but && keySteps(seance, day).length === 0) {
+    const n = weekMinutes(seance, w, day);
+    return { text: `${n} min`, what: null, key: `${seance.slug}|minutes`, volume: n };
+  }
   const key = `${seance.slug}|${main.kind}|${main.step}`;
   if (main.kind === "rounds") {
     const n = roundsIn(w, seance, main.step);
     return { text: n === 1 ? "1 tour" : `${n} tours`, what: null, key, volume: n };
   }
-  const dose = w.doses[seance.slug]?.[main.step];
+  const dose = keyDose(seance, w, day, main.step);
   const text = doseText(dose);
-  const what = phaseOf(seance, main.step)?.steps.find((st) => st.id === main.step)?.label ?? null;
+  const mot = keySteps(seance, day).length > 0 ? seance.plan?.mot : undefined;
+  const what =
+    mot ?? phaseOf(seance, main.step)?.steps.find((st) => st.id === main.step)?.label ?? null;
   return text === null ? null : { text, what, key, volume: doseVolume(dose) };
 }
 
@@ -287,6 +335,16 @@ function rolesOf(weeks: ResolvedWeek[], ups: Set<number>, c: PlanContext): WeekR
 }
 
 /** Le plan en grille : une ligne par jour, des bandes de semaines pareilles, un rôle par semaine. */
+/** Une activité n'a pas de note où écrire son but : le même pour tout le monde. */
+const ACTIVITY_BUT: Partial<Record<Activity, string>> = {
+  footing: "Courir tranquille, en pouvant parler",
+  velo: "Bouger dehors, sans courir",
+  marche: "Bouger dehors, sans courir",
+};
+/** À quoi sert un élément du jour, en quelques mots ; `null` : rien d'écrit. */
+export const butOf = (item: DayItem, c: PlanContext): string | null =>
+  ("activity" in item ? ACTIVITY_BUT[item.activity] : seanceOf(item, c)?.plan?.but) ?? null;
+
 export function planGrid(c: PlanContext): {
   rows: PlanRow[];
   roles: WeekRole[];
@@ -294,6 +352,14 @@ export function planGrid(c: PlanContext): {
 } {
   const { weeks } = resolveSchedule(c.programme, c.seances);
   const ups = new Set<number>();
+  /** Sortes d'un jour, l'élément principal d'abord ; ni pause bureau ni bilan. */
+  const bandSortes = (band: PlanBand, day: Day): Sorte[] => [
+    ...(band.sorte ? [band.sorte] : []),
+    ...band.items.flatMap((i) => {
+      const seance = seanceOf(i, c);
+      return seance?.quick || (seance && testsOf(seance, day) > 0) ? [] : (sorteOf(i, c) ?? []);
+    }),
+  ];
 
   const rows = DAYS.map((day): PlanRow => {
     const best = new Map<string, number>();
@@ -324,8 +390,13 @@ export function planGrid(c: PlanContext): {
         sorte: main && !tested ? sorteOf(main, c) : null,
         title:
           items
-            .map((i) => ("seance" in i ? (seanceOf(i, c)?.title ?? i.seance) : i.label))
+            .map((i) => {
+              if ("activity" in i) return i.label;
+              const seance = seanceOf(i, c);
+              return seance ? planName(seance) : i.seance;
+            })
             .join(" + ") || "Repos",
+        but: main ? butOf(main, c) : null,
         cells: cells.map((cell) => ({
           from: cell[0]!.week,
           to: cell.at(-1)!.week,
@@ -337,7 +408,7 @@ export function planGrid(c: PlanContext): {
     });
     return {
       day,
-      sortes: [...new Set(bands.flatMap((b) => b.sorte ?? []))],
+      sortes: [...new Set(bands.flatMap((b) => bandSortes(b, day)))],
       bands,
     };
   });
@@ -352,7 +423,9 @@ export function planGrid(c: PlanContext): {
           (w.days[day]?.items ?? []).flatMap((i) => {
             const seance = seanceOf(i, c);
             const count = seance ? testsOf(seance, day) : 0;
-            return seance && count > 0 ? [{ week: w.week, day, bilan: seance.title, count }] : [];
+            return seance && count > 0
+              ? [{ week: w.week, day, bilan: planName(seance), count }]
+              : [];
           }),
         ),
       ].sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day)),

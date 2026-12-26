@@ -106,6 +106,23 @@ describe("PlanPage", () => {
     expect(useProgrammeDrafts().live).toBe(false);
   });
 
+  test("« Enregistré » au bout des dates ; la séance de chaque jour s'ouvre", async () => {
+    const w = await open();
+    const status = w.get("[data-testid=plan-status]");
+    expect(status.text()).toBe("Enregistré");
+    expect(status.element.parentElement!.textContent).toContain("Du 30 nov. au 27 déc.");
+    const link = w.findAll("a").find((a) => a.text() === "Chaque jour");
+    expect(link!.attributes("href")).toBe("/studio/seances/chaque-jour");
+    expect(w.get("[data-goal] svg").attributes("aria-hidden")).toBe("true");
+  });
+
+  test("la silhouette : plus il y a de jours, plus la teinte est pleine", async () => {
+    const w = await open();
+    const parts = w.findAll("[data-testid=body-map] .part.principal");
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts[0]!.attributes("style")).toContain("fill-opacity: 0.35");
+  });
+
   test("un objectif choisi s'enfonce ; sans séance, il le dit", async () => {
     const w = await open();
     const [first, second] = w.findAll("[data-goal]");

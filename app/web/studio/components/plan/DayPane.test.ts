@@ -63,7 +63,7 @@ const SEANCES = [
   seance("tours", "Circuit", [
     {
       title: "Corps",
-      rounds: { count: 3 },
+      rounds: { count: 3, between: 0, rest: 0 },
       steps: [{ id: "t1", slug: "tirage", label: "Tour tirage", dose: { duration: 30 } }],
     },
   ]),
@@ -170,6 +170,66 @@ describe("lire un jour", () => {
     expect(caution.find("button").exists()).toBe(false);
     expect(pane().get("[data-step=p6]").find("button").exists()).toBe(false);
     expect(pane().get("a").attributes("href")).toContain("/studio/seances/renfo-a");
+  });
+
+  test("le nom court, la durée de la semaine et le but, comme dans la grille", async () => {
+    const [first, ...others] = SEANCES;
+    const own = { ...first, plan: { court: "Haut", but: "Pousser sans forcer" } };
+    await open(3, "mardi");
+    const base = state();
+    useStudioStore().apply({
+      ...base,
+      studio: { ...base.studio, seances: [own, ...others] },
+    } as unknown as typeof base);
+    await flushPromises();
+    expect(pane().get("h3").text()).toBe("Haut");
+    expect(pane().get("h3 + p").text()).toMatch(/^Force · \d+ min$/);
+    expect(pane().get("[data-testid=day-goal]").text()).toBe("Pousser sans forcer");
+    expect(pane().text()).not.toContain("Chiffres de la semaine");
+  });
+
+  test("les tours ajoutés une semaine allongent la durée de cette semaine", async () => {
+    const programme = {
+      blocks: [
+        { weeks: 3, days, changes: [] },
+        { weeks: 3, days, changes: [], rounds: [{ seance: "tours", step: "t1", count: 12 }] },
+      ],
+    };
+    const shown = async (week: number) => {
+      await open(week, "mercredi", programme);
+      const text = pane().get("h3 + p").text();
+      if (week === 1) view.unmount();
+      return Number(/(\d+) min/.exec(text)![1]);
+    };
+    const before = await shown(1);
+    expect(await shown(4)).toBeGreaterThan(before);
+  });
+
+  test("un texte du jour qui redit le titre et la durée ne se montre pas", async () => {
+    const walk = (note: string) => ({
+      blocks: [
+        {
+          weeks: 6,
+          days: {
+            jeu: {
+              note,
+              items: [{ activity: "marche", label: "Marche", main: true, minutes: [20, 30] }],
+            },
+          },
+          changes: [],
+        },
+      ],
+    });
+    await open(1, "jeudi", walk("**Marche** : 20 à 30 min."));
+    expect(pane().find("[data-testid=day-note]").exists()).toBe(false);
+    view.unmount();
+    setActivePinia(createPinia());
+    await open(1, "jeudi", walk("Marche : 45 min."));
+    expect(pane().find("[data-testid=day-note]").exists()).toBe(true);
+    view.unmount();
+    setActivePinia(createPinia());
+    await open(1, "jeudi", walk("Marche, sans côte."));
+    expect(pane().find("[data-testid=day-note]").exists()).toBe(true);
   });
 
   test("un seul exercice ouvert ; toucher encore le referme", async () => {

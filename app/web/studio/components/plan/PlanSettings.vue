@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
-import { Minus, Plus } from "@lucide/vue";
+import { Check, ChevronDown, Minus, Plus } from "@lucide/vue";
 import { RouterLink } from "vue-router";
 import type { PlanContext, PlanRow } from "../../../../domain/plan-grid";
 import { meantAfterResize } from "../../../../domain/meant";
@@ -153,11 +153,15 @@ function toggleTarget(id: string, target: string): void {
     <p v-else-if="!goals.length" class="mt-2">Aucun objectif écrit dans Moi.</p>
     <div v-for="g in goals" :key="g.id" class="mt-3">
       <button type="button" class="chip" :aria-pressed="!!g.plan" @click="toggleGoal(g.id)">
-        {{ g.name }}
+        <component :is="g.plan ? Check : Plus" class="size-4" aria-hidden="true" />{{ g.name }}
       </button>
-      <details v-if="g.plan" class="mt-1 mb-4 pl-4">
-        <summary :id="`cibles-${g.id}`" class="min-h-9 py-1.5 text-sm text-muted-foreground">
+      <details v-if="g.plan" class="group mt-1 mb-4 pl-4">
+        <summary
+          :id="`cibles-${g.id}`"
+          class="flex min-h-9 cursor-pointer list-none items-center gap-2 py-1.5 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden"
+        >
           Ce qui y mène : {{ servedText(g.plan.cibles) }}
+          <ChevronDown class="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div
           class="mt-1.5 flex flex-wrap gap-2"
@@ -173,7 +177,11 @@ function toggleTarget(id: string, target: string): void {
             :aria-pressed="g.plan.cibles.includes(t.id)"
             @click="toggleTarget(g.id, t.id)"
           >
-            {{ t.name }}
+            <component
+              :is="g.plan.cibles.includes(t.id) ? Check : Plus"
+              class="size-4"
+              aria-hidden="true"
+            />{{ t.name }}
           </button>
         </div>
       </details>
@@ -210,6 +218,7 @@ function toggleTarget(id: string, target: string): void {
   display: inline-flex;
   min-height: 2.5rem;
   align-items: center;
+  gap: 0.4rem;
   border: 1px solid var(--border-strong);
   border-radius: 1.25rem;
   padding: 0.3rem 1rem;

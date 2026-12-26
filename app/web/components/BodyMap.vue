@@ -10,7 +10,12 @@ import { BACK, BODY_HALF, FRONT, mapLabels, type MuscleRoles } from "../lib/body
  * cerné, souplesse en pointillé : jamais la couleur seule, le nom principal est aussi en gras.
  * `wide` : place d'ordinateur ; sinon les noms restent lisibles dans une carte de 360 px.
  */
-const props = defineProps<{ roles: MuscleRoles; wide?: boolean }>();
+const props = defineProps<{
+  roles: MuscleRoles;
+  wide?: boolean;
+  /** Force de la teinte par muscle, de 0 à 1 ; absente : pleine. */
+  tints?: Partial<Record<Muscle, number>>;
+}>();
 
 /** Largeur utile d'une face : mains comprises, de x = 24 à x = 176. */
 const INSET = 24;
@@ -64,6 +69,7 @@ const description = computed(() => {
           :key="p.muscle"
           class="part"
           :class="partClass(p.muscle)"
+          :style="{ fillOpacity: tints?.[p.muscle] }"
           :d="p.d"
         />
         <path class="contour" :d="BODY_HALF" />

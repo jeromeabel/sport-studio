@@ -56,6 +56,22 @@ export function strengthDays(c: PlanContext): StrengthDays[] {
     .map((count) => ({ count, muscles: rows.filter((r) => r.days.length === count) }));
 }
 
+/** Un test par son nom court ; absent du studio, son `slug`. */
+export function testName(
+  reperes: readonly { slug: string; label: string; court?: string }[],
+  slug: string,
+): string {
+  const r = reperes.find((x) => x.slug === slug);
+  return r?.court ?? r?.label ?? slug;
+}
+
+/** Vrai si un texte du jour dit autre chose que ce qui se lit déjà au-dessus de lui. */
+export function saysMore(note: string, shown: string): boolean {
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+  const known = new Set([...words(shown), "min", "minutes", "à"]);
+  return words(note).some((w) => !known.has(w));
+}
+
 export const fixWeek = (f: Fix): number => (f.kind === "test" ? f.from.week : f.week);
 /** « Semaine 4 : mettre 3 × 8 » : hors de sa case, une correction dit sa semaine. */
 export const fixText = (f: Fix): string =>
@@ -112,7 +128,19 @@ export function usePlanPage(slug: MaybeRefOrGetter<string>) {
     const all = planAlerts(context.value, toRaw(store.state).regles.items);
     return splitAlerts(all, context.value.programme.voulu ?? []);
   });
-  const alerts = computed(() => groupAlerts(split.value.open));
+  /** « Déplacer Planche au samedi » : une correction nomme le test qu'elle déplace. */
+  const named = (f: Fix): Fix => {
+    if (f.kind !== "test") return f;
+    const test = context.value?.programme.tests?.find(
+      (t) => t.week === f.from.week && t.day === f.from.day,
+    );
+    if (!test) return f;
+    const name = testName(store.state?.studio.reperes ?? [], test.repere);
+    return { ...f, label: `Déplacer ${name} au ${DAY_NAME[f.to]}` };
+  };
+  const alerts = computed(() =>
+    groupAlerts(split.value.open).map((g) => ({ ...g, fixes: g.fixes.map(named) })),
+  );
   const meant = computed(() => groupAlerts(split.value.meant));
 
   const pane = computed(() => readPane(route.query, context.value?.programme.weeks ?? 0));

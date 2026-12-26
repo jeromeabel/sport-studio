@@ -150,4 +150,11 @@ describe("modèles", () => {
     const ids = c.phases[0]!.steps.map((s) => s.id);
     expect(new Set([...ids, "aaa", "bbb"]).size).toBe(4);
   });
+
+  it("copie : l'étape clé suit son nouvel identifiant, le nom court reste à l'original", () => {
+    const plan = { court: "Court", but: "Tenir droit", cle: ["bbb"] };
+    const c = copySeance({ ...base, plan }, "Copie");
+    expect(c.plan).toEqual({ but: "Tenir droit", cle: [c.phases[0]!.steps[1]!.id] });
+    expect(copySeance({ ...base, plan: { court: "Court" } }, "Copie")).not.toHaveProperty("plan");
+  });
 });

@@ -4,6 +4,7 @@ import type { Studio } from "../../domain/studio";
 import {
   programmesUsing,
   sameSeanceForm,
+  seanceForm,
   seancePayload,
   splitFieldErrors,
   variantBases,
@@ -231,5 +232,25 @@ describe("phase en tours", () => {
     f.phases[0]!.rounds = { count: 6, between: 15, rest: 60 };
     expect(seancePayload(f).data.phases[0]!.rounds).toEqual({ count: 6, between: 15, rest: 60 });
     expect(sameSeanceForm(form(), f)).toBe(false);
+  });
+});
+
+describe("réglages de la page Plan", () => {
+  const plan = { court: "Renfo", cle: ["a1b2"] };
+
+  test("gardés tels quels à l'enregistrement", () => {
+    const data = { ...seancePayload(form()).data, plan };
+    expect(seancePayload(seanceForm(data, "")).data.plan).toEqual(plan);
+  });
+
+  test("étape clé supprimée : elle sort du plan, sans bloquer", () => {
+    const f = { ...form(), plan };
+    f.phases[0]!.steps.shift();
+    expect(seancePayload(f).data.plan).toEqual({ court: "Renfo" });
+  });
+
+  test("une différence se voit", () => {
+    expect(sameSeanceForm({ ...form(), plan }, { ...form(), plan: { ...plan } })).toBe(true);
+    expect(sameSeanceForm({ ...form(), plan }, form())).toBe(false);
   });
 });

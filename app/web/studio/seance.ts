@@ -6,6 +6,7 @@ import {
   type Dose,
   type Range,
   type SeanceFrontmatter,
+  type SeancePlan,
   type SeanceType,
   type Step,
 } from "../../domain/schema";
@@ -27,6 +28,8 @@ export type SeanceForm = {
   type?: SeanceType;
   variantOf?: string;
   refs?: Ref[];
+  /** Réglages de la page Plan : gardés tels quels, jamais réglés ici. */
+  plan?: SeancePlan;
   /** `uid` : clé locale de l'éditeur (stabilité au déplacement), jamais envoyée. */
   phases: (SeanceFrontmatter["phases"][number] & { uid?: string })[];
   body: string;
@@ -50,7 +53,24 @@ function cleanStep(st: Step): Step {
   return out;
 }
 
+/** Réglages envoyés : une étape clé supprimée en sort, un réglage vide aussi. */
+function cleanPlan({ plan, phases }: SeanceForm): SeancePlan | undefined {
+  const ids = new Set(phases.flatMap((p) => p.steps.map((st) => st.id)));
+  const { cle, ...rest } = plan ?? {};
+  const kept = cle?.filter((id) => ids.has(id)) ?? [];
+  const out: SeancePlan = { ...rest, ...(kept.length ? { cle: kept } : {}) };
+  return Object.keys(out).length ? out : undefined;
+}
+
+const samePlan = (a: SeancePlan = {}, b: SeancePlan = {}): boolean =>
+  a.court === b.court &&
+  a.but === b.but &&
+  a.mot === b.mot &&
+  a.image === b.image &&
+  (a.cle ?? []).join() === (b.cle ?? []).join();
+
 export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: string } {
+  const plan = cleanPlan(f);
   return {
     data: {
       title: f.title,
@@ -61,6 +81,7 @@ export function seancePayload(f: SeanceForm): { data: SeanceFrontmatter; body: s
       ...(f.type ? { type: f.type } : {}),
       ...(f.variantOf ? { variantOf: f.variantOf } : {}),
       ...(f.refs?.length ? { refs: f.refs.map((r) => ({ ...r })) } : {}),
+      ...(plan ? { plan } : {}),
       phases: f.phases.map((p) => ({
         title: p.title,
         ...(p.subtitle ? { subtitle: p.subtitle } : {}),
@@ -82,6 +103,7 @@ export const seanceForm = (s: SeanceFrontmatter, body: string): SeanceForm => ({
   ...(s.type ? { type: s.type } : {}),
   ...(s.variantOf ? { variantOf: s.variantOf } : {}),
   ...(s.refs?.length ? { refs: s.refs } : {}),
+  ...(s.plan ? { plan: s.plan } : {}),
   phases: s.phases,
   body,
 });
@@ -115,6 +137,7 @@ export function sameSeanceForm(a: SeanceForm, b: SeanceForm): boolean {
     (a.type ?? "") === (b.type ?? "") &&
     (a.variantOf ?? "") === (b.variantOf ?? "") &&
     sameRefs(a.refs, b.refs) &&
+    samePlan(a.plan, b.plan) &&
     a.body === b.body &&
     sameList(
       a.phases,

@@ -118,8 +118,45 @@ describe("À regarder", () => {
   });
 });
 
+describe("jours de tests", () => {
+  test("la correction nomme le test à déplacer", async () => {
+    await open({
+      weeks: 4,
+      tests: [
+        { week: 2, day: "lun", repere: "gainage" },
+        { week: 2, day: "mer", repere: "gainage" },
+      ],
+      blocks: [
+        {
+          weeks: 4,
+          days: { mar: strong, sam: { items: [{ seance: "bilan-essai", main: true }] } },
+          changes: [],
+        },
+      ],
+    });
+    const state = toRaw(useStudioStore().state!);
+    const bilan = {
+      slug: "bilan-essai",
+      title: "Bilan",
+      type: "renfo",
+      notes: "",
+      phases: [{ title: "Corps", steps: [{ id: "b1", repere: "gainage", label: "Gainage" }] }],
+    };
+    useStudioStore().apply({
+      ...state,
+      studio: {
+        ...state.studio,
+        seances: [...state.studio.seances, bilan],
+        reperes: [{ ...state.studio.reperes![0]!, court: "Planche" }],
+      },
+    } as unknown as typeof state);
+    await flushPromises();
+    expect(pane().text()).toContain("Déplacer Planche au samedi");
+  });
+});
+
 describe("Médecin et kiné", () => {
-  test("les avis datés, tels quels, le plus récent d'abord", async () => {
+  test("le dernier avis, tel quel et replié ; les autres sont dans Profil", async () => {
     api.getProfilNote.mockImplementation(async (name: string) =>
       name === "avis-soignants"
         ? { ok: true, data: { name, present: true, version: "a1", text: AVIS } }
@@ -128,14 +165,16 @@ describe("Médecin et kiné", () => {
     await open(plan());
     const block = pane().get("[data-testid=plan-avis]");
     expect(block.get("h3").text()).toBe("Médecin et kiné");
-    const text = block.text();
-    expect(text).toContain("Dr Deux, 4 mars 2026");
-    expect(text).toContain("Pas de saut.");
-    expect(text.indexOf("Dr Deux")).toBeLessThan(text.indexOf("Dr Un"));
-    // Un document entier peut suivre : chaque avis s'ouvre au toucher.
-    const [first] = block.findAll("details");
-    expect(first!.get("summary").text()).toBe("Dr Deux, 4 mars 2026");
-    expect(first!.attributes("open")).toBeUndefined();
+    const folds = block.findAll("details");
+    expect(folds).toHaveLength(1);
+    expect(folds[0]!.get("summary").text()).toBe("Dr Deux, 4 mars 2026");
+    expect(folds[0]!.attributes("open")).toBeUndefined();
+    expect(folds[0]!.get("summary svg").attributes("aria-hidden")).toBe("true");
+    expect(block.text()).toContain("Pas de saut.");
+    expect(block.text()).not.toContain("Dr Un");
+    const all = block.get("a");
+    expect(all.text()).toBe("Tous les avis ›");
+    expect(all.attributes("href")).toBe("/studio/moi/avis-soignants");
   });
 
   test("ce qui attend un avis se dit une fois par raison", async () => {

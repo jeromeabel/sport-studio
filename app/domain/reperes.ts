@@ -23,6 +23,8 @@ export type ReperePart = (typeof REPERE_PARTS)[number];
 
 const common = {
   label: z.string().trim().min(1),
+  /** Nom court, pour la page Plan ; jamais dans le bundle. */
+  court: z.string().trim().min(1).max(24).optional(),
   how: z.array(z.string().trim().min(1)).default([]),
   /** Toutes les n semaines. */
   every: z.number().int().min(1).default(1),
