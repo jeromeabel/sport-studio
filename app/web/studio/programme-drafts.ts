@@ -1,3 +1,4 @@
+import { PAST_MAX, stepBack, stepForward, type Past } from "./history";
 import { computed, ref, shallowRef, toRaw, watch } from "vue";
 import { defineStore } from "pinia";
 import type { Day, DayItem, DayPlan, ProgrammeFrontmatter } from "../../domain/schema";
@@ -42,23 +43,21 @@ export type ProgrammeDraft = Pick<ProgrammeForm, "name" | "start" | "goal" | "ru
   voulu?: string[];
   plan: WeekType;
 };
-/** `at` : heure du dernier geste regroupé sous `merge`. */
-type Past = { draft: ProgrammeDraft; merge?: string; at?: number };
 export type ProgrammeEntry = {
   slug: string;
   /** Version de la note à l'ouverture ; `null` = pas encore écrite. */
   base: string | null;
   saved: ProgrammeDraft | null;
   draft: ProgrammeDraft;
-  past: Past[];
+  past: Past<ProgrammeDraft>[];
+  /** Gestes annulés, à refaire ; un nouveau geste les oublie. */
+  future: ProgrammeDraft[];
   saving: boolean;
   conflict: boolean;
   error: string | null;
   /** Page Plan : perte des commentaires de la note déjà acceptée, on ne la redemande pas. */
   commentsOk?: boolean;
 };
-
-const PAST_MAX = 200;
 
 export function programmeDraft(p: ProgrammeFrontmatter, body: string): ProgrammeDraft {
   const f = programmeForm(p, body);
@@ -180,6 +179,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     saved: draft,
     draft,
     past: [],
+    future: [],
     saving: false,
     conflict: false,
     error: null,
@@ -241,13 +241,17 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     const last = e.past.at(-1);
     const at = Date.now();
     // Deux gestes éloignés sur le même réglage s'annulent chacun à leur tour.
-    const merged = last?.at !== undefined && last.merge === o.merge && at - last.at < LIVE_TOAST_MS;
+    const merged =
+      last?.at !== undefined &&
+      last.merge === o.merge &&
+      at - last.at < LIVE_TOAST_MS &&
+      !e.future.length;
     const past = merged
       ? [...e.past.slice(0, -1), { ...last, at }]
       : [...e.past, { draft: e.draft, ...(o.merge ? { merge: o.merge, at } : {}) }].slice(
           -PAST_MAX,
         );
-    put({ ...e, draft, past, error: null });
+    put({ ...e, draft, past, future: [], error: null });
     if (week.value !== null && week.value > draft.plan.weeks) week.value = null;
     messages.dropUndo(`programme:${e.slug}`);
     if (o.toast)
@@ -265,16 +269,20 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
       return plan === d.plan ? d : { ...d, plan };
     }, o);
 
-  function undo(s: string): boolean {
+  function move(s: string, step: typeof stepBack<ProgrammeDraft>): boolean {
     const e = get(s);
-    const last = e?.past.at(-1);
-    if (!e || !last) return false;
-    put({ ...e, draft: last.draft, past: e.past.slice(0, -1), error: null });
-    if (week.value !== null && week.value > last.draft.plan.weeks) week.value = null;
+    const next = e && !e.conflict && step(e);
+    if (!next) return false;
+    put({ ...e, ...next, error: null });
+    if (week.value !== null && week.value > next.draft.plan.weeks) week.value = null;
     messages.dropUndo(`programme:${s}`);
     schedule(s);
     return true;
   }
+  const undo = (s: string): boolean => move(s, stepBack);
+  const redo = (s: string): boolean => move(s, stepForward);
+  const canUndo = (s: string): boolean => !get(s)?.conflict && !!get(s)?.past.length;
+  const canRedo = (s: string): boolean => !get(s)?.conflict && !!get(s)?.future.length;
 
   /** Une idée du coach n'est pas une note du studio : elle ne s'écrit jamais toute seule. */
   const isLive = (s: string): boolean => live.value && !isIdea(s);
@@ -325,7 +333,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     const e = get(s);
     if (!e?.saved) return;
     const at = e.past.findLastIndex((p) => p.draft === e.saved);
-    put({ ...e, draft: e.saved, past: e.past.slice(0, Math.max(at, 0)), error: null });
+    put({ ...e, draft: e.saved, past: e.past.slice(0, Math.max(at, 0)), future: [], error: null });
     if (week.value !== null && week.value > e.saved.plan.weeks) week.value = null;
     messages.dropUndo(`programme:${s}`);
   }
@@ -419,6 +427,7 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
       base: res.data.versions[path] ?? null,
       saved: sent,
       past: auto ? now.past : now.draft === sent ? [] : now.past.slice(steps),
+      future: auto ? now.future : [],
       saving: false,
       conflict: false,
       error: null,
@@ -505,6 +514,9 @@ export const useProgrammeDrafts = defineStore("studio-programme-drafts", () => {
     editPlan,
     setDay,
     undo,
+    redo,
+    canUndo,
+    canRedo,
     save,
     live,
     flush,

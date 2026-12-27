@@ -264,6 +264,23 @@ describe("enregistrement immédiat (page Plan)", () => {
     expect(d.entry!.draft.name).toBe("P");
   });
 
+  test("refaire, même après l'écriture ; un nouveau geste l'oublie", async () => {
+    const d = useProgrammeDrafts();
+    d.live = true;
+    d.open("p");
+    api.saveNote.mockResolvedValue({ ok: true, data: state("p2") });
+    d.edit((x) => ({ ...x, name: "Un" }));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(d.canUndo("p")).toBe(true);
+    d.undo("p");
+    expect([d.canUndo("p"), d.canRedo("p")]).toEqual([false, true]);
+    d.redo("p");
+    expect(d.entry!.draft.name).toBe("Un");
+    d.undo("p");
+    d.edit((x) => ({ ...x, name: "Deux" }));
+    expect(d.canRedo("p")).toBe(false);
+  });
+
   test("un geste pendant l'écriture part ensuite, avec la nouvelle version", async () => {
     const d = setup();
     const done = pending();

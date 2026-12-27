@@ -2,11 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
-import { Check, ChevronDown, Copy, Pencil, Plus, Redo2, Undo2 } from "@lucide/vue";
+import { Check, ChevronDown, Copy, Pencil, Plus } from "@lucide/vue";
 import { itemLabel, MATERIEL_PATH } from "../../../domain/materiel";
 import { ageAt, freeId, removeAvis, removeEndroit, type Avis } from "../../../domain/fiche";
 import { frieze, NO_FILTER, type HistoryFilter } from "../../../domain/fiche-history";
 import { isLive } from "../../../domain/journal";
+import HistoryButtons from "../components/HistoryButtons.vue";
 import AvisText from "../components/moi/AvisText.vue";
 import BodyMarks from "../components/moi/BodyMarks.vue";
 import HistorySection from "../components/moi/HistorySection.vue";
@@ -16,10 +17,11 @@ import ProfilPaneShell from "../components/moi/ProfilPane.vue";
 import Unreadable from "../components/moi/Unreadable.vue";
 import WeightChart from "../components/moi/WeightChart.vue";
 import InfoBubble from "../components/plan/InfoBubble.vue";
-import { useMoi } from "../moi";
+import { useMoi, type MaterielDraft } from "../moi";
 import { paneId, type ProfilPane } from "../profil-pane";
 import { nearDate, num, tidy, weekday } from "../profil-text";
 import { capital } from "../programme";
+import { useSeanceDrafts } from "../seance-drafts";
 import { useFiche, type EditFiche, type FicheStatus } from "../useFiche";
 import { useJournal } from "../useJournal";
 import { useStudioToday } from "../useStudioToday";
@@ -124,10 +126,39 @@ function close(focus = false): boolean {
   shut(focus);
   return true;
 }
+const messages = useSeanceDrafts();
+const kitOf = (d: MaterielDraft) => JSON.stringify(d);
+/** La liste telle qu'écrite dans la note. */
+const written = () =>
+  kitOf({
+    interieur: moi.materielNote?.data?.interieur ?? [],
+    exterieur: moi.materielNote?.data?.exterieur ?? [],
+    body: moi.materielNote?.body ?? "",
+  });
+/** Remet la liste `to`, si la note est encore celle qu'on a laissée. */
+async function putMateriel(from: string, to: string): Promise<boolean> {
+  await loadMateriel();
+  if (moi.errors.materiel || written() !== from) {
+    messages.notify(
+      moi.errors.materiel
+        ? "Le matériel ne se lit pas : rien n'a changé."
+        : "Le matériel a changé ailleurs : il reste comme il est.",
+    );
+    return false;
+  }
+  moi.materiel = JSON.parse(to) as MaterielDraft;
+  if (await moi.save("materiel", "Matériel remis.")) return true;
+  moi.cancel("materiel");
+  messages.notify("Matériel pas enregistré : il reste comme il est.");
+  return false;
+}
 async function saveMateriel(): Promise<void> {
   notice.value = null;
+  const was = written();
   if (!moi.isDirty("materiel") && moi.materielNote?.present) return shut(true);
   if (await moi.save("materiel", "Matériel enregistré.")) {
+    const now = written();
+    desk.record({ back: () => putMateriel(now, was), again: () => putMateriel(was, now) });
     // Coché pendant l'enregistrement : le volet reste ouvert sur ce qui n'est pas écrit.
     if (pane.value?.kind === "materiel" && !moi.isDirty("materiel")) shut(true);
   } else if (moi.conflicts.materiel)
@@ -376,7 +407,13 @@ function addMoment(): void {
     <h1>Profil</h1>
 
     <Teleport v-if="tools && fiche" :to="tools">
-      <div class="profil tools" data-testid="fiche-tools">
+      <HistoryButtons
+        data-testid="fiche-tools"
+        :can-undo="!pane && desk.canUndo.value"
+        :can-redo="!pane && desk.canRedo.value"
+        @undo="desk.undo"
+        @redo="desk.redo"
+      >
         <span role="status" class="muted" data-testid="fiche-status">{{ STATUS[status] }}</span>
         <button v-if="status === 'error'" type="button" class="link" @click="desk.flush">
           Réessayer
@@ -389,29 +426,7 @@ function addMoment(): void {
         >
           Recharger
         </button>
-        <button
-          type="button"
-          class="round"
-          aria-label="Annuler la dernière modification"
-          title="Annuler (Ctrl+Z)"
-          :disabled="!!pane || !desk.canUndo.value"
-          data-testid="undo"
-          @click="desk.undo"
-        >
-          <Undo2 aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="round"
-          aria-label="Refaire"
-          title="Refaire (Ctrl+Maj+Z)"
-          :disabled="!!pane || !desk.canRedo.value"
-          data-testid="redo"
-          @click="desk.redo"
-        >
-          <Redo2 aria-hidden="true" />
-        </button>
-      </div>
+      </HistoryButtons>
     </Teleport>
 
     <div v-if="desk.readError.value" role="alert" class="message">

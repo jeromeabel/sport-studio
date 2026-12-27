@@ -2,6 +2,7 @@
 import { flushPromises, shallowMount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { nextTick } from "vue";
 import { createMemoryHistory, createRouter, RouterLink } from "vue-router";
 import { useDesk } from "./desk";
 import { useProgrammeDrafts } from "./programme-drafts";
@@ -32,6 +33,7 @@ async function open(path: string) {
       plugins: [router],
       stubs: {
         RouterLink: false,
+        HistoryButtons: false,
         DropdownMenuRoot: open_,
         DropdownMenuPortal: open_,
         DropdownMenuContent: open_,
@@ -134,5 +136,25 @@ describe("StudioShell", () => {
     drafts.edit((d) => ({ ...d, name: "Plan B" }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }));
     expect(drafts.entry!.draft.name).toBe("Plan A");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Z", ctrlKey: true, shiftKey: true }));
+    expect(drafts.entry!.draft.name).toBe("Plan B");
+  });
+
+  test("les boutons de l'en-tête annulent et refont ; absents sans rien d'ouvert", async () => {
+    const empty = await open("/studio/calendrier");
+    expect(empty.find("#studio-tools [data-testid=undo]").exists()).toBe(false);
+    empty.unmount();
+    const w = await open("/studio/plan/plan-a");
+    const drafts = useProgrammeDrafts();
+    drafts.open("plan-a");
+    await nextTick();
+    const button = (name: string) => w.get(`#studio-tools [data-testid=${name}]`);
+    expect(button("undo").attributes("disabled")).toBeDefined();
+    drafts.edit((d) => ({ ...d, name: "Plan B" }));
+    await nextTick();
+    await button("undo").trigger("click");
+    expect(drafts.entry!.draft.name).toBe("Plan A");
+    await button("redo").trigger("click");
+    expect(drafts.entry!.draft.name).toBe("Plan B");
   });
 });

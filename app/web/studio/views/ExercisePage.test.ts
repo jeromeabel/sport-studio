@@ -192,6 +192,29 @@ describe("ExercisePage, correction", () => {
     expect(api.saveNote.mock.calls[1]![0]).toMatchObject({ base: "v2", data: { name: "Pompes" } });
   });
 
+  test("annuler et refaire après l'écriture, sans le message ; note changée ailleurs : plus rien", async () => {
+    useStudioStore().apply(state());
+    const w = await open();
+    const notes = useExerciseDrafts();
+    await type(w, "name", "Pompes lentes");
+    api.saveNote.mockResolvedValueOnce({ ok: true, data: state({ name: "Pompes lentes" }, "v2") });
+    await wait();
+    useSeanceDrafts().toast = null;
+    expect(notes.canUndo("pompe-essai")).toBe(true);
+    api.saveNote.mockResolvedValueOnce({ ok: true, data: state({}, "v3") });
+    notes.undo("pompe-essai");
+    await wait();
+    expect(w.get("h1").text()).toBe("Pompes");
+    expect(notes.canUndo("pompe-essai")).toBe(false);
+    notes.redo("pompe-essai");
+    expect(notes.text("pompe-essai")!.name).toBe("Pompes lentes");
+    api.saveNote.mockResolvedValueOnce({ ok: true, data: state({ name: "Pompes lentes" }, "v4") });
+    await wait();
+    useStudioStore().apply(state({ name: "Ailleurs" }, "v5"));
+    expect(notes.canUndo("pompe-essai")).toBe(false);
+    expect(notes.undo("pompe-essai")).toBe(false);
+  });
+
   test("un texte vidé n'est pas écrit et revient en quittant le champ", async () => {
     useStudioStore().apply(state());
     const w = await open();

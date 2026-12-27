@@ -32,7 +32,10 @@ La colonne de droite a trois onglets : ce qui sert à l'écran ouvert
 
 Sur les pages entières, tout s'enregistre seul, une demi-seconde après le dernier geste, et « Annuler » reste 8 secondes
 (au calendrier, seulement si la ligne n'offre pas déjà le geste inverse). Sur un écran large (2000 px et plus), le texte grandit.
-Ailleurs, rien n'est écrit avant « Enregistrer » (ou Ctrl+S). « Annuler » (Ctrl+Z) revient d'un pas. Passer
+**Annuler et rétablir** sont toujours en haut, à gauche de l'envoi (Ctrl+Z, Ctrl+Maj+Z) : Plan, Séance, Exercice et Profil,
+même après l'enregistrement, tant que la page du navigateur reste ouverte. Un exercice retiré puis remis retrouve aussi ses doses
+du plan, sauf si le plan a changé entre-temps : c'est alors dit. Une note modifiée ailleurs vide cet historique.
+Ailleurs, rien n'est écrit avant « Enregistrer » (ou Ctrl+S). Passer
 d'une note à l'autre garde les changements en attente, tant que la page reste ouverte.
 
 ### Séances
@@ -164,7 +167,7 @@ Une fois enregistré, annuler et rétablir sont en haut (Ctrl+Z, Ctrl+Maj+Z). «
 Le corps de la note n'est jamais touché ; les autres notes du profil restent la référence, la fiche suit.
 
 **Matériel** : le crayon ouvre la liste des objets, à cocher « Chez moi » ou « Dehors », et une remarque. Il s'écrit dans
-`data/profil/materiel.md`, au clic sur « Enregistrer » ; annuler et rétablir, en haut, ne le concernent pas.
+`data/profil/materiel.md`, au clic sur « Enregistrer » ; annuler et rétablir, en haut, le concernent aussi.
 
 L'historique se filtre (activités, gênes, rendez-vous et examens, endroit, année), se copie et s'exporte en PDF tel
 qu'il est filtré. Une fiche invalide dit où corriger, jamais ce qui est écrit.

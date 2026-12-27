@@ -1,10 +1,13 @@
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { cleanFiche, Fiche } from "../../domain/fiche";
 import { getFiche, saveFiche } from "./api";
 
 export type FicheStatus = "idle" | "saving" | "saved" | "error" | "conflict";
 const PAST_MAX = 200;
+/** Pas d'une autre note de la page (matériel) : elle s'écrit elle-même ; faux = rien n'a bougé. */
+export type OutsideStep = { back: () => Promise<boolean>; again: () => Promise<boolean> };
+type Step = string | OutsideStep;
 
 const MISSING: Record<string, string> = {
   titre: "le nom",
@@ -26,11 +29,13 @@ export function useFiche() {
   const noteError = ref<string | null>(null);
   const data = ref<Fiche | null>(null);
   const status = ref<FicheStatus>("idle");
-  const past = ref<string[]>([]);
-  const future = ref<string[]>([]);
+  const past = shallowRef<Step[]>([]);
+  const future = shallowRef<Step[]>([]);
+  /** Un pas d'une autre note est en train de s'écrire. */
+  const stepping = ref(false);
   let version: string | null = null;
   /** Volet ouvert : ce qui est gardé si on annule. Rien ne s'écrit avant `keep`. */
-  let held: { state: string; past: string[] } | null = null;
+  let held: { state: string; past: Step[] } | null = null;
   let dirty = false;
   let running: Promise<void> | null = null;
 
@@ -113,9 +118,23 @@ export function useFiche() {
   function edit(change: (f: Fiche) => void): void {
     if (held && data.value) change(data.value);
   }
-  function step(from: typeof past, to: typeof past): void {
+  function record(step: OutsideStep): void {
+    past.value = [...past.value, step].slice(-PAST_MAX);
+    future.value = [];
+  }
+  async function step(way: keyof OutsideStep): Promise<void> {
+    const [from, to] = way === "back" ? [past, future] : [future, past];
     const back = from.value.at(-1);
-    if (back === undefined || held) return;
+    if (back === undefined || held || stepping.value) return;
+    if (typeof back !== "string") {
+      stepping.value = true;
+      const ok = await back[way]().finally(() => (stepping.value = false));
+      // La fiche relue entre-temps a pu vider les pas.
+      if (!ok || from.value.at(-1) !== back) return;
+      from.value = from.value.slice(0, -1);
+      to.value = [...to.value, back];
+      return;
+    }
     from.value = from.value.slice(0, -1);
     to.value = [...to.value, photo()];
     data.value = JSON.parse(back) as Fiche;
@@ -138,8 +157,8 @@ export function useFiche() {
     noteError,
     data,
     status,
-    canUndo: computed(() => past.value.length > 0),
-    canRedo: computed(() => future.value.length > 0),
+    canUndo: computed(() => past.value.length > 0 && !stepping.value),
+    canRedo: computed(() => future.value.length > 0 && !stepping.value),
     read,
     begin,
     flush,
@@ -148,8 +167,9 @@ export function useFiche() {
     drop,
     keep,
     edit,
-    undo: () => step(past, future),
-    redo: () => step(future, past),
+    record,
+    undo: () => step("back"),
+    redo: () => step("again"),
   };
 }
 export type FicheDesk = ReturnType<typeof useFiche>;

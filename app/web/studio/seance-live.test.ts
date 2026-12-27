@@ -6,7 +6,7 @@ import { useSeanceDrafts } from "./seance-drafts";
 import type { SeanceForm } from "./seance";
 import { useStudioStore } from "./store";
 
-const api = vi.hoisted(() => ({ saveSeance: vi.fn(), getState: vi.fn() }));
+const api = vi.hoisted(() => ({ saveSeance: vi.fn(), saveNote: vi.fn(), getState: vi.fn() }));
 vi.mock("./api", () => api);
 
 const A = "data/seances/a.md";
@@ -29,7 +29,7 @@ const state = (a = "a1", more: object = {}) =>
         ],
       })),
       exercises: [],
-      programmes: [{ slug: "p" }],
+      programmes: [{ slug: "p", blocks: [] }],
     },
     versions: { [A]: a, "data/seances/b.md": "b1", [P]: "p1" },
     comments: {},
@@ -211,5 +211,85 @@ describe("enregistrement immédiat (page Séance)", () => {
     d.editForm("a", title("Y"), { merge: "t" });
     d.undo("a");
     expect(d.get("a")!.draft.form.title).toBe("X");
+  });
+
+  test("refaire rend le geste défait ; un nouveau geste oublie ce qui était à refaire", async () => {
+    const d = setup();
+    api.saveSeance.mockResolvedValue(ok("a2"));
+    d.editForm("a", title("X"));
+    await wait(600);
+    expect([d.canUndo("a"), d.canRedo("a")]).toEqual([true, false]);
+    d.undo("a");
+    expect([d.canUndo("a"), d.canRedo("a")]).toEqual([false, true]);
+    await wait(600);
+    expect(d.redo("a")).toBe(true);
+    expect(d.get("a")!.draft.form.title).toBe("X");
+    await wait(600);
+    expect(api.saveSeance).toHaveBeenCalledTimes(3);
+    d.undo("a");
+    d.editForm("a", title("Y"));
+    expect(d.canRedo("a")).toBe(false);
+    expect(d.redo("a")).toBe(false);
+  });
+
+  describe("doses du plan parties avec une étape", () => {
+    const change = { seance: "a", step: "aaa", dose: { sets: 4, reps: 8 } };
+    const plan = (slug: string, changes: object[]) => ({
+      slug,
+      name: slug,
+      start: "2026-11-30",
+      weeks: 4,
+      goal: "Tenir",
+      rules: [],
+      notes: "Texte",
+      blocks: [{ weeks: 4, changes, days: { lun: { items: [{ seance: "a", main: true }] } } }],
+    });
+    const Q = "data/programmes/q.md";
+    /** `p` porte la dose, `q` non ; `q1` : version de l'autre plan. */
+    const full = (a: string, p: string, changes: object[], q = "q1") => {
+      const s = state(a) as { studio: { programmes: unknown[] }; versions: object };
+      s.studio.programmes = [plan("p", changes), plan("q", [])];
+      s.versions = { ...s.versions, [P]: p, [Q]: q };
+      return s as never;
+    };
+    const answer = (st: never, dropped: object[] = []) => ({
+      ok: true,
+      data: { state: st, dropped },
+    });
+    async function removed(q = "q1") {
+      useStudioStore().apply(full("a1", "p1", [change]));
+      const d = setup();
+      api.saveSeance.mockResolvedValueOnce(
+        answer(full("a2", "p2", [], q), [{ programme: "p", label: "Pompe" }]),
+      );
+      d.editForm("a", drop("aaa"));
+      await wait(8000);
+      expect(api.saveSeance).toHaveBeenCalledTimes(1);
+      return d;
+    }
+
+    test("annuler après l'écriture les rend, et seulement au plan touché", async () => {
+      const d = await removed("q2");
+      api.saveSeance.mockResolvedValueOnce(answer(full("a3", "p2", [], "q2")));
+      api.saveNote.mockResolvedValue({ ok: true, data: full("a3", "p3", [change], "q2") });
+      d.undo("a");
+      await wait(600);
+      expect(api.saveNote).toHaveBeenCalledTimes(1);
+      const sent = api.saveNote.mock.calls[0]![0];
+      expect(sent).toMatchObject({ kind: "programme", slug: "p", base: "p2" });
+      expect(sent.data.blocks[0].changes).toEqual([change]);
+      expect(d.toast?.text).toBe("Les doses du plan sont revenues aussi.");
+      expect(d.status("a")).toBe("saved");
+    });
+
+    test("plan modifié depuis : il n'est pas touché, et c'est dit", async () => {
+      const d = await removed();
+      useStudioStore().apply(full("a2", "p9", []));
+      api.saveSeance.mockResolvedValueOnce(answer(full("a3", "p9", [])));
+      d.undo("a");
+      await wait(600);
+      expect(api.saveNote).not.toHaveBeenCalled();
+      expect(d.toast?.text).toContain("Le plan a changé depuis");
+    });
   });
 });
