@@ -13,7 +13,6 @@ import type {
   FicheNote,
   MaterielNote,
   ObjectifsNote,
-  ProfilEdit,
   ProfilName,
   ProfilNote,
   ProfilSaved,
@@ -25,15 +24,7 @@ import type { ClaudeLine, Question } from "../../node/studio-claude";
 import { withoutPaths } from "./text";
 
 export type { CarryPlan, ClaudeLine, Reference, ReferenceText, SendResult, StudioState };
-export type {
-  FicheNote,
-  MaterielNote,
-  ObjectifsNote,
-  ProfilEdit,
-  ProfilName,
-  ProfilNote,
-  TextNote,
-};
+export type { FicheNote, MaterielNote, ObjectifsNote, ProfilName, ProfilNote, TextNote };
 export type ApiResult<T> =
   | { ok: true; data: T }
   | {
@@ -129,10 +120,12 @@ export const getFiche = () => call<FicheNote>("GET", "profil/fiche");
 export const saveFiche = (version: string | null, data: Fiche) =>
   json<FicheNote>("PUT", "profil/fiche", { version, data });
 /** `version` nulle = note encore absente, créée ici. */
-export type SaveProfilRequest = { version: string | null } & (
-  | { edit: ProfilEdit }
-  | { data: Record<string, unknown>; body: string; bases?: Record<string, string> }
-);
+export type SaveProfilRequest = {
+  version: string | null;
+  data: Record<string, unknown>;
+  body: string;
+  bases?: Record<string, string>;
+};
 export const saveProfilNote = (name: ProfilName, req: SaveProfilRequest) =>
   json<ProfilSaved>("PUT", `profil/${name}`, req);
 export const sendToPhone = (force = false) => json<SendResult>("POST", "send", { force });

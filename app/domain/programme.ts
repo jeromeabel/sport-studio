@@ -95,11 +95,11 @@ export function addWeeks(start: string, n: number): string {
 
 const latest = (ps: Programme[]) => ps.reduce((a, b) => (b.start > a.start ? b : a));
 
-/** En cours (le plus récent), sinon le dernier commencé, sinon le plus proche à venir. */
+/** En cours (le plus récent), sinon le plus proche à venir, sinon le dernier commencé. */
 export function pickActiveProgramme(ps: Programme[], today: string): Programme | null {
   const inProgress = ps.filter((p) => p.start <= today && today < addWeeks(p.start, p.weeks));
   if (inProgress.length > 0) return latest(inProgress);
-  const started = ps.filter((p) => p.start <= today);
-  if (started.length > 0) return latest(started);
-  return ps.reduce<Programme | null>((a, b) => (a === null || b.start < a.start ? b : a), null);
+  const next = ps.filter((p) => p.start > today);
+  if (next.length > 0) return next.reduce((a, b) => (b.start < a.start ? b : a));
+  return ps.length > 0 ? latest(ps) : null;
 }

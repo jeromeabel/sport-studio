@@ -95,18 +95,6 @@ const NOTES: Record<string, object> = {
     },
     body: "",
   },
-  contexte: {
-    name: "contexte",
-    present: true,
-    version: "c1",
-    text: "# Contexte\n\n## Bureau\n\nAssis <b>longtemps</b>.\n\n## Trajets\n\nÀ vélo.\n",
-  },
-  "avis-soignants": {
-    name: "avis-soignants",
-    present: true,
-    version: "a1",
-    text: "# Avis de soignants\n\n## 2026-01-02 — Dr A\n\nUn.\n\n## 2026-03-04 — Dr B\n\nDeux.\n",
-  },
 };
 
 let w: VueWrapper;
@@ -128,7 +116,6 @@ const saved = (name: string, more: object = {}) =>
     ok: true,
     data: { note: { ...NOTES[name], version: "v2", ...more }, state: make() },
   });
-const aside = () => w.get("[data-testid=moi-aside]").text();
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -141,67 +128,6 @@ beforeEach(() => {
   }));
 });
 afterEach(() => w?.unmount());
-
-describe("matériel", () => {
-  test("décocher montre tout de suite ce qui se perd, puis enregistre", async () => {
-    await open("/studio/profil/materiel");
-    expect(w.get("[data-testid=save]").text()).toBe("Enregistré");
-    await w.get('[data-item="interieur:elastique"]').setValue(false);
-    expect(w.get("[data-testid=lost]").text()).toContain("Tirage");
-    expect(w.get("[data-testid=to-fix]").text()).toContain("Dos");
-    expect(w.get("[data-testid=save]").text()).toBe("Enregistrer");
-    saved("materiel", { data: { interieur: ["matelas"], exterieur: [], dehors: [] } });
-    await w.get("[data-testid=save]").trigger("click");
-    await flushPromises();
-    expect(api.saveProfilNote).toHaveBeenCalledWith("materiel", {
-      version: "m1",
-      data: { interieur: ["matelas"], exterieur: [] },
-      body: "Une gourde.\n",
-    });
-    expect(w.get("[data-testid=save]").text()).toBe("Enregistré");
-  });
-
-  test("cocher puis décocher ne laisse rien à enregistrer", async () => {
-    await open("/studio/profil/materiel");
-    await w.get('[data-item="interieur:matelas"]').setValue(false);
-    await w.get('[data-item="interieur:matelas"]').setValue(true);
-    expect(w.get("[data-testid=save]").text()).toBe("Enregistré");
-  });
-
-  test("note absente : vide, rien n'est filtré ; note illisible : rien à enregistrer", async () => {
-    api.getProfilNote.mockResolvedValue({
-      ok: true,
-      data: { name: "materiel", present: false, version: null, data: null, body: "" },
-    });
-    await open("/studio/profil/materiel");
-    expect(w.get("[data-testid=materiel-form]").text()).toContain("Rien n'est encore décrit");
-    expect(w.find("[data-testid=lost]").exists()).toBe(false);
-    w.unmount();
-    setActivePinia(createPinia());
-    api.getProfilNote.mockResolvedValue({
-      ok: true,
-      data: { name: "materiel", present: true, version: "x", data: null, body: "", error: "non" },
-    });
-    await open("/studio/profil/materiel");
-    expect(w.find("[data-testid=unreadable]").exists()).toBe(true);
-    expect(w.find("[data-testid=save]").exists()).toBe(false);
-  });
-
-  test("changée ailleurs pendant une saisie : le brouillon reste, Recharger le remplace", async () => {
-    await open("/studio/profil/materiel");
-    await w.get('[data-item="interieur:elastique"]').setValue(false);
-    api.getProfilNote.mockResolvedValue({ ok: true, data: { ...NOTES.materiel, version: "m2" } });
-    window.dispatchEvent(new Event("focus"));
-    await flushPromises();
-    const box = () => w.get('[data-item="interieur:elastique"]').element as HTMLInputElement;
-    expect(box().checked).toBe(false);
-    await w.get("[data-testid=save]").trigger("click");
-    expect(api.saveProfilNote).not.toHaveBeenCalled();
-    await w.get("[data-testid=reload]").trigger("click");
-    await flushPromises();
-    expect(box().checked).toBe(true);
-  });
-});
 
 const openRow = (i: number) =>
   w.findAll("[data-row]")[i]!.find("[data-testid=open-row]").exists()
@@ -264,7 +190,7 @@ describe("objectifs", () => {
   });
 
   test("en lecture ; toucher une ligne l'ouvre en champ, une seule à la fois", async () => {
-    await open("/studio/profil/objectifs");
+    await open("/studio/objectifs/modifier");
     expect(w.find("[data-field=texte]").exists()).toBe(false);
     expect(w.findAll("[data-testid=open-row]")).toHaveLength(2);
     await openRow(1);
@@ -277,7 +203,7 @@ describe("objectifs", () => {
   });
 
   test("retirer un objectif suivi nomme ses tests, puis envoie leur version", async () => {
-    await open("/studio/profil/objectifs");
+    await open("/studio/objectifs/modifier");
     await openRow(0);
     await w.get("[data-testid=remove]").trigger("click");
     expect(w.get("[data-testid=ask-remove]").text()).toContain("« Test tractions »");
@@ -294,7 +220,7 @@ describe("objectifs", () => {
   });
 
   test("un seul objectif ne se retire pas ; un texte vide ne s'enregistre pas", async () => {
-    await open("/studio/profil/objectifs");
+    await open("/studio/objectifs/modifier");
     await openRow(1);
     await w.get("[data-testid=remove]").trigger("click");
     await openRow(0);
@@ -309,7 +235,7 @@ describe("objectifs", () => {
   });
 
   test("cité par une idée ouverte : refus, avec le lien", async () => {
-    await open("/studio/profil/objectifs");
+    await open("/studio/objectifs/modifier");
     await openRow(1);
     await w.get("[data-testid=remove]").trigger("click");
     api.saveProfilNote.mockResolvedValue({
@@ -324,68 +250,12 @@ describe("objectifs", () => {
   });
 });
 
-describe("notes de texte", () => {
-  test("par parties, HTML inerte ; « Modifier » n'ouvre que la sienne", async () => {
-    await open("/studio/profil/contexte");
-    expect(w.findAll("[data-part]")).toHaveLength(2);
-    expect(w.find("[data-part] b").exists()).toBe(false);
-    expect(w.get("[data-testid=toc]").text()).toContain("Trajets");
-    await w.findAll("[data-testid=modify]")[1]!.trigger("click");
-    const area = w.get("[data-edit] textarea");
-    expect((area.element as HTMLTextAreaElement).value).toBe("## Trajets\n\nÀ vélo.");
-    await area.setValue("## Trajets\n\nÀ pied.");
-    saved("contexte");
-    await w.get("[data-edit]").trigger("submit");
-    await flushPromises();
-    expect(api.saveProfilNote).toHaveBeenCalledWith("contexte", {
-      version: "c1",
-      edit: { kind: "part", index: 2, text: "## Trajets\n\nÀ pied." },
-    });
-    expect(w.find("[data-edit]").exists()).toBe(false);
-  });
-
-  test("une saisie en cours n'est pas remplacée par une autre partie", async () => {
-    await open("/studio/profil/contexte");
-    await w.findAll("[data-testid=modify]")[0]!.trigger("click");
-    await w.get("[data-edit] textarea").setValue("## Bureau\n\nDebout.");
-    await w.get("[data-testid=modify]").trigger("click");
-    expect((w.get("[data-edit] textarea").element as HTMLTextAreaElement).value).toContain(
-      "Debout",
-    );
-    expect(w.find('[data-moi="/studio/profil/contexte"] [data-testid=dirty-dot]').exists()).toBe(
-      true,
-    );
-  });
-
-  test("avis : sommaire du plus récent, ajout daté, jamais vidé", async () => {
-    await open("/studio/profil/avis-soignants");
-    expect(aside().indexOf("Dr B")).toBeLessThan(aside().indexOf("Dr A"));
-    await w.get("[data-testid=modify]").trigger("click");
-    expect(w.find("[data-testid=avis-reminder]").exists()).toBe(true);
-    await w.get("[data-edit] textarea").setValue("");
-    await w.get("[data-edit]").trigger("submit");
-    expect(api.saveProfilNote).not.toHaveBeenCalled();
-    useMoi().open("avis-soignants", null);
-    await flushPromises();
-    await w.get("[data-testid=add-part]").trigger("click");
-    await w.get("[data-field=who]").setValue("Dr C");
-    await w.get("[data-field=text]").setValue("Trois.");
-    saved("avis-soignants");
-    await w.get("[data-edit]").trigger("submit");
-    await flushPromises();
-    expect(api.saveProfilNote.mock.calls[0]![1]).toEqual({
-      version: "a1",
-      edit: { kind: "add", title: "2026-05-06 — Dr C", text: "Trois." },
-    });
-  });
-
-  test("rien du profil dans le navigateur", async () => {
-    await open("/studio/profil/contexte");
-    await w.findAll("[data-testid=modify]")[1]!.trigger("click");
-    await w.get("[data-edit] textarea").setValue("## Trajets\n\nEn bateau.");
-    await flushPromises();
-    expect(JSON.stringify({ ...localStorage })).not.toMatch(/bateau|vélo/);
-  });
+test("rien du profil dans le navigateur", async () => {
+  await open("/studio/objectifs/modifier");
+  await openRow(1);
+  await w.get("[data-field=texte]").setValue("Partir en bateau");
+  await flushPromises();
+  expect(JSON.stringify({ ...localStorage })).not.toMatch(/bateau|barre/);
 });
 
 test("tests : la liste à gauche, l'éditeur au centre, son aperçu à droite", async () => {
@@ -394,7 +264,7 @@ test("tests : la liste à gauche, l'éditeur au centre, son aperçu à droite", 
   await vi.waitFor(() => {
     if (!w.get("#studio-aside").element.childElementCount) throw new Error("pas d'aperçu");
   });
-  expect(w.get('nav[aria-label="Studio"] [aria-current=page]').text()).toBe("Profil");
+  expect(w.get('nav[aria-label="Studio"] [aria-current=page]').text()).toBe("Objectifs");
 });
 
 describe("saisi pendant l'enregistrement", () => {

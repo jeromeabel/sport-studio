@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import type { ProfilName } from "../../api";
-import { noteLabel, useMoi } from "../../moi";
+import { useMoi, type FormName } from "../../moi";
 import SaveButton from "../SaveButton.vue";
 
 /** En-tête d'une note : la ligne du bas, toujours réservée, porte conflit et erreur. */
 const props = defineProps<{
-  name: ProfilName;
+  name: FormName;
+  label: string;
   summary: string;
-  /** Bouton « Enregistrer » ; une note de texte enregistre dans la partie ouverte. */
+  /** Bouton « Enregistrer » ; faux quand la note ne se lit pas. */
   saves?: boolean;
   /** Ce qui empêche d'enregistrer, en mots. */
   blocked?: string | null;
@@ -27,7 +27,7 @@ const link = "min-h-9 shrink-0 font-semibold whitespace-nowrap underline underli
     data-testid="moi-head"
   >
     <div class="min-w-0 flex-1">
-      <h1 class="truncate text-2xl font-bold">{{ noteLabel(name) }}</h1>
+      <h1 class="truncate text-2xl font-bold">{{ label }}</h1>
       <p class="truncate text-muted-foreground" :title="summary">{{ summary }}</p>
       <div class="flex h-9 min-w-0 items-center gap-3 text-sm" data-testid="moi-line">
         <template v-if="moi.conflicts[name]">

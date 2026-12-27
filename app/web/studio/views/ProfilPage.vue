@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
-import { RouterLink, useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Check, ChevronDown, Copy, Pencil, Plus, Redo2, Undo2 } from "@lucide/vue";
+import { itemLabel, MATERIEL_PATH } from "../../../domain/materiel";
 import { ageAt, freeId, removeAvis, removeEndroit, type Avis } from "../../../domain/fiche";
 import { frieze, NO_FILTER, type HistoryFilter } from "../../../domain/fiche-history";
 import { isLive } from "../../../domain/journal";
 import AvisText from "../components/moi/AvisText.vue";
 import BodyMarks from "../components/moi/BodyMarks.vue";
 import HistorySection from "../components/moi/HistorySection.vue";
+import MaterielForm from "../components/moi/MaterielForm.vue";
 import ProfilForm from "../components/moi/ProfilForm.vue";
 import ProfilPaneShell from "../components/moi/ProfilPane.vue";
+import Unreadable from "../components/moi/Unreadable.vue";
 import WeightChart from "../components/moi/WeightChart.vue";
 import InfoBubble from "../components/plan/InfoBubble.vue";
+import { useMoi } from "../moi";
 import { paneId, type ProfilPane } from "../profil-pane";
 import { nearDate, num, tidy, weekday } from "../profil-text";
 import { capital } from "../programme";
@@ -27,6 +31,20 @@ const today = useStudioToday();
 const desk = useFiche();
 const { data: fiche, status } = desk;
 const journal = useJournal();
+/** Le matériel a sa propre note : c'est elle qui choisit les exercices montrés. */
+const moi = useMoi();
+const loadMateriel = () => moi.load("materiel");
+onMounted(loadMateriel);
+useEventListener(window, "focus", loadMateriel);
+const materiel = computed(() => {
+  const d = moi.materielNote?.data;
+  const names = (list: readonly Parameters<typeof itemLabel>[0][]) =>
+    capital(list.map(itemLabel).join(", "));
+  return [
+    { place: "Chez moi", items: names(d?.interieur ?? []) },
+    { place: "Dehors", items: names(d?.exterieur ?? []) },
+  ].filter((p) => p.items);
+});
 const {
   points: weights,
   lines: weightMarks,
@@ -82,6 +100,11 @@ function open(next: ProfilPane, add?: () => void): void {
 }
 function shut(focus: boolean): void {
   desk.drop();
+  if (pane.value?.kind === "materiel") {
+    // Changée ailleurs : le brouillon s'en va, la note se relit.
+    moi.cancel("materiel");
+    void loadMateriel();
+  }
   notice.value = null;
   pane.value = null;
   if (focus) void nextTick(() => opener?.isConnected && opener.focus({ preventScroll: true }));
@@ -90,14 +113,29 @@ function shut(focus: boolean): void {
 function close(focus = false): boolean {
   if (!pane.value) return true;
   form.value?.commit();
-  if (desk.changed() && JSON.stringify(fiche.value) !== added) {
+  const moved =
+    pane.value.kind === "materiel"
+      ? moi.isDirty("materiel")
+      : desk.changed() && JSON.stringify(fiche.value) !== added;
+  if (moved) {
     notice.value = "Pas encore enregistré : « Enregistrer » ou « Annuler » ?";
     return false;
   }
   shut(focus);
   return true;
 }
+async function saveMateriel(): Promise<void> {
+  notice.value = null;
+  if (!moi.isDirty("materiel") && moi.materielNote?.present) return shut(true);
+  if (await moi.save("materiel", "Matériel enregistré.")) {
+    // Coché pendant l'enregistrement : le volet reste ouvert sur ce qui n'est pas écrit.
+    if (pane.value?.kind === "materiel" && !moi.isDirty("materiel")) shut(true);
+  } else if (moi.conflicts.materiel)
+    notice.value = "La note a changé ailleurs. « Annuler » la relit, sans ta modification.";
+  else notice.value = moi.errors.materiel?.text ?? null;
+}
 function save(): void {
+  if (pane.value?.kind === "materiel") return void saveMateriel();
   form.value?.commit();
   const missing = desk.keep();
   if (missing) notice.value = `Il manque ${missing}.`;
@@ -133,6 +171,7 @@ const title = computed(() => {
   const p = pane.value;
   if (p?.kind === "toi") return "Toi";
   if (p?.kind === "poids") return "Pesées";
+  if (p?.kind === "materiel") return "Matériel";
   if (p?.kind === "rdv") return "Rendez-vous";
   if (p?.kind === "moment") return "Un moment";
   if (p?.kind === "endroit")
@@ -164,6 +203,16 @@ function begin(): void {
   desk.begin();
   open({ kind: "toi" });
 }
+
+// Venu d'une séance ou du catalogue pour régler le matériel (`?volet=materiel`).
+const route = useRoute();
+watch(
+  () => !!fiche.value && route.query.volet === "materiel",
+  (asked) => {
+    if (asked && !pane.value) open({ kind: "materiel" });
+  },
+  { immediate: true },
+);
 
 // ---- Toi, poids
 const facts = computed(() => {
@@ -386,7 +435,11 @@ function addMoment(): void {
       </p>
 
       <div class="top">
-        <div class="card" :class="{ on: pane?.kind === 'toi' }" data-testid="facts">
+        <div
+          class="card"
+          :class="{ on: pane?.kind === 'toi' || pane?.kind === 'materiel' }"
+          data-testid="facts"
+        >
           <button
             type="button"
             class="round quiet corner"
@@ -406,12 +459,32 @@ function addMoment(): void {
                 }}</span>
               </dd>
             </div>
-            <div class="wide">
-              <dt>Matériel</dt>
-              <dd v-for="(m, i) in fiche.materiel" :key="i">{{ tidy(m) }}</dd>
-              <dd v-if="!fiche.materiel.length" class="muted">Rien de noté.</dd>
-            </div>
           </dl>
+          <div class="kit" data-testid="materiel">
+            <dl>
+              <dt>Matériel</dt>
+              <dd v-if="moi.materielNote?.error" role="alert">La note ne se lit pas.</dd>
+              <dd v-else-if="moi.errors.materiel && !moi.materielNote" role="alert">
+                {{ moi.errors.materiel.text }}
+              </dd>
+              <template v-else-if="moi.materielNote">
+                <dd v-for="m in materiel" :key="m.place">
+                  <span class="muted">{{ m.place }} :</span> {{ m.items }}
+                </dd>
+                <dd v-if="!materiel.length" class="muted">Rien de noté.</dd>
+              </template>
+            </dl>
+            <button
+              type="button"
+              class="round quiet"
+              aria-label="Modifier : matériel"
+              title="Modifier"
+              data-testid="edit-materiel"
+              @click="open({ kind: 'materiel' })"
+            >
+              <Pencil aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div class="card weight" :class="{ on: pane?.kind === 'poids' }" data-testid="weights">
@@ -609,7 +682,9 @@ function addMoment(): void {
         v-if="pane && (pane.kind !== 'avis' || reading)"
         :id="paneId(pane)"
         :title="title"
-        :writes="writing"
+        :writes="
+          writing && (pane.kind !== 'materiel' || (!!moi.materiel && !moi.materielNote?.error))
+        "
         :notice="notice"
         :removes="removes"
         @close="close(true)"
@@ -667,6 +742,13 @@ function addMoment(): void {
             <ProfilForm :pane="pane" :fiche="fiche" :edit="edit" :today="today" :phone="phone" />
           </div>
         </template>
+        <template v-else-if="pane.kind === 'materiel'">
+          <Unreadable v-if="moi.materielNote?.error" :path="MATERIEL_PATH" />
+          <MaterielForm v-else-if="moi.materiel" />
+          <p v-else :role="moi.errors.materiel ? 'alert' : undefined">
+            {{ moi.errors.materiel?.text ?? "Chargement…" }}
+          </p>
+        </template>
         <ProfilForm
           v-else
           ref="form"
@@ -679,12 +761,5 @@ function addMoment(): void {
         />
       </ProfilPaneShell>
     </template>
-
-    <RouterLink
-      v-if="desk.loaded.value || desk.readError.value"
-      :to="{ name: 'studio-moi-notes' }"
-      class="link mt-8"
-      >Toutes tes notes ›</RouterLink
-    >
   </div>
 </template>

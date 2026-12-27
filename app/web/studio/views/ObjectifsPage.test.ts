@@ -45,7 +45,9 @@ async function open(n = 1) {
     history: createMemoryHistory(),
     routes: [
       { path: "/objectifs/:n?", name: "studio-objectifs", component },
-      { path: "/moi/:note", name: "studio-moi-note", component },
+      { path: "/modifier", name: "studio-objectifs-edit", component },
+      { path: "/tests", name: "studio-tests", component },
+      { path: "/tests/:slug", name: "studio-test", component },
       { path: "/exercices/:slug", name: "studio-exercise", component },
       { path: "/plan/:slug", name: "studio-plan", component },
     ],
@@ -87,10 +89,19 @@ describe("ObjectifsPage", () => {
     expect(w.findAll("[data-testid=path] li")).toHaveLength(3);
     expect(w.text()).toContain("Dos plat.");
     expect(w.text()).toContain("1. Doucement");
-    expect(w.findAll("article a").map((a) => a.attributes("href"))).toEqual([
-      "/exercices/pompe-essai",
-    ]);
+    expect(w.findAll("article a").map((a) => a.attributes("href"))).toEqual(
+      expect.arrayContaining(["/exercices/pompe-essai"]),
+    );
+    expect(w.html()).not.toContain("disparu");
     expect(w.findAll("nav img")).toHaveLength(1);
+  });
+
+  test("ses tests s'ouvrent d'ici, et la liste entière aussi", async () => {
+    const w = await open();
+    const links = w.findAll("[data-testid=goal-tests] a");
+    expect(links.map((a) => a.attributes("href"))).toContain("/tests/gainage");
+    expect(w.get("[data-testid=goal-tests]").text()).toContain("Gainage");
+    expect(w.get("[data-testid=all-tests]").attributes("href")).toBe("/tests");
   });
 
   test("les jours du plan ; le bouton ouvre le plan sur cet objectif, sans rien dans l'adresse", async () => {

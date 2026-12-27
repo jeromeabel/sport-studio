@@ -1,9 +1,4 @@
-import { NoteError } from "./note.ts";
-
-/**
- * Notes de texte du profil, lues et écrites par parties. Une partie = un titre et ce qui suit,
- * jusqu'au titre suivant. Tout ce qui est hors de la partie visée est gardé à l'octet près.
- */
+/** Notes de texte lues par parties. Une partie = un titre et ce qui suit, jusqu'au titre suivant. */
 export type Part = { title: string; level: number; start: number; end: number };
 
 const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?^---[ \t]*(?:\r?\n|$)/m;
@@ -16,11 +11,7 @@ const bodyStart = (text: string): number => {
   return text.startsWith("\uFEFF") ? 1 : 0;
 };
 
-const eolOf = (text: string): string => (/\r\n/.test(text) ? "\r\n" : "\n");
 const toLf = (text: string): string => text.replace(/\r\n?/g, "\n");
-const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
-/** Lignes vides de fin (et le dernier retour à la ligne). */
-const tail = (text: string): string => /\s*$/.exec(text)![0];
 
 /** Suit les blocs de code : `true` tant que la ligne est dedans (bornes comprises). */
 function fences(): (line: string) => boolean {
@@ -62,61 +53,6 @@ export function splitParts(text: string): Part[] {
   }
   close(text.length);
   return parts;
-}
-
-function partAt(text: string, index: number): Part {
-  const part = splitParts(text)[index];
-  if (!part) throw new NoteError("partie introuvable");
-  return part;
-}
-
-/** Texte d'une partie tel qu'on le modifie : fins de ligne simples, sans lignes vides de fin. */
-export function partText(text: string, index: number): string {
-  const p = partAt(text, index);
-  return toLf(text.slice(p.start, p.end)).trimEnd();
-}
-
-/** Remplace une partie ; un texte vide la retire. */
-export function replacePart(text: string, index: number, next: string): string {
-  const p = partAt(text, index);
-  const old = text.slice(p.start, p.end);
-  const clean = toLf(next).trimEnd();
-  const own = clean === "" ? "" : clean.replace(/\n/g, eolOf(text)) + tail(old);
-  const out = text.slice(0, p.start) + own + text.slice(p.end);
-  const after = splitParts(text).slice(index + 1);
-  const kept = splitParts(out).slice(after.length > 0 ? -after.length : Infinity);
-  if (after.some((a, i) => a.title !== kept[i]?.title || a.level !== kept[i]?.level)) {
-    throw new NoteError("un bloc de code n'est pas fermé : il avalerait la suite de la note");
-  }
-  return out;
-}
-
-/** Ajoute une partie de niveau 2 à la fin. */
-export function addPart(text: string, title: string, body: string): string {
-  const name = oneLine(title);
-  if (name === "") throw new NoteError("titre vide");
-  const eol = eolOf(text);
-  const content = toLf(body).trim();
-  const part = `## ${name}\n${content === "" ? "" : `\n${content}\n`}`.replace(/\n/g, eol);
-  if (text.slice(bodyStart(text)).trim() === "") return text + part;
-  const missing = Math.max(0, 2 - (tail(text).match(/\n/g)?.length ?? 0));
-  return text + eol.repeat(missing) + part;
-}
-
-/** `- AAAA-MM-JJ : texte` à la fin d'une partie. */
-export function addDatedLine(text: string, index: number, date: string, line: string): string {
-  const content = oneLine(line);
-  if (content === "") throw new NoteError("ligne vide");
-  const p = partAt(text, index);
-  const eol = eolOf(text);
-  const old = text.slice(p.start, p.end);
-  const end = tail(old);
-  const kept = old.slice(0, old.length - end.length);
-  const lines = kept.split(/\r?\n/);
-  const last = lines.findLastIndex((l) => !/^\s/.test(l));
-  const inList = /^[-*+] /.test(lines[last] ?? "");
-  const added = `${kept}${eol}${inList ? "" : eol}- ${date} : ${content}`;
-  return text.slice(0, p.start) + added + end + text.slice(p.end);
 }
 
 // --- Rendu : un arbre de texte, jamais de HTML ------------------------------------------------

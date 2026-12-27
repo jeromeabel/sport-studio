@@ -3,7 +3,6 @@ import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { useDesk } from "./desk";
 import { useIdeas } from "./idea-actions";
 import { groupIdeas } from "./ideas";
-import { MOI_NOTES } from "./moi";
 import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
 import { useProgrammeDrafts } from "./programme-drafts";
@@ -42,7 +41,7 @@ const seanceSides = {
   right: () => import("./components/desk/ExerciseShelf.vue"),
 };
 
-/** Colonnes de côté de « Moi » : les notes à gauche, à quoi elles servent à droite. */
+/** Colonnes de côté des objectifs, des tests et des consignes : leur liste, puis l'aperçu. */
 const moiSides = {
   left: () => import("./components/moi/MoiNav.vue"),
   right: () => import("./components/moi/MoiAside.vue"),
@@ -194,10 +193,16 @@ export const studioRoutes: RouteRecordRaw[] = [
         meta: { wide: true },
       },
       {
-        // Toutes les notes du profil, et leurs réglages.
-        path: "profil/notes",
-        name: "studio-moi-notes",
-        components: { default: () => import("./views/MoiHome.vue"), ...moiSides },
+        // Le matériel se règle dans un volet du profil.
+        path: "profil/materiel",
+        name: "studio-materiel",
+        redirect: { name: "studio-moi", query: { volet: "materiel" } },
+      },
+      { path: "profil/objectifs", redirect: { name: "studio-objectifs-edit" } },
+      {
+        path: "objectifs/modifier",
+        name: "studio-objectifs-edit",
+        components: { default: () => import("./views/ObjectifsDesk.vue"), ...moiSides },
       },
       {
         // Le numéro est le rang affiché : ni l'identifiant ni le texte d'un objectif dans l'adresse.
@@ -206,13 +211,6 @@ export const studioRoutes: RouteRecordRaw[] = [
         component: () => import("./views/ObjectifsPage.vue"),
         meta: { wide: true },
         props: (route) => ({ n: Number(route.params.n || 1) }),
-      },
-      {
-        // Le chemin porte la liste : une garde d'entrée ne joue pas quand seul le paramètre change.
-        path: `profil/:note(${MOI_NOTES.join("|")})`,
-        name: "studio-moi-note",
-        components: { default: () => import("./views/MoiDesk.vue"), ...moiSides },
-        props: { default: (route) => ({ note: String(route.params.note) }) },
       },
       { path: "profil/:autre(.*)*", redirect: "/studio/profil" },
       {

@@ -47,7 +47,7 @@ onMounted(() => {
   void loadImportedAt();
 });
 
-/** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances. Les idées du coach sont dans « … ». */
+/** Dans l'ordre du travail : qui je suis, ce que je vise, mon plan, mes séances. Les idées du coach et mes consignes sont dans « … ». */
 const links = [
   { to: "/studio/profil", label: "Profil" },
   { to: "/studio/objectifs", label: "Objectifs" },
@@ -57,8 +57,9 @@ const links = [
   { to: "/studio/exercices", label: "Exercices" },
 ];
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
-const inMoi = computed(() => ["/studio/profil", "/studio/tests", "/studio/conseils"].some(under));
-const inObjectifs = computed(() => ["/studio/objectifs", "/studio/profil/objectifs"].some(under));
+const inProfil = computed(() => under("/studio/profil"));
+const inObjectifs = computed(() => ["/studio/objectifs", "/studio/tests"].some(under));
+const inConsignes = computed(() => under("/studio/conseils"));
 const inPlan = computed(() => under("/studio/plan"));
 const inProgramme = computed(() => ["/studio/programme", "/studio/programmes"].some(under));
 const inCalendrier = computed(() => under("/studio/calendrier"));
@@ -69,7 +70,7 @@ const inExercices = computed(() => under("/studio/exercices"));
 const active = computed(() =>
   inObjectifs.value
     ? "/studio/objectifs"
-    : inMoi.value
+    : inProfil.value
       ? "/studio/profil"
       : inPlan.value || inProgramme.value
         ? "/studio/plan"
@@ -84,8 +85,11 @@ const active = computed(() =>
 const isActive = (to: string) => active.value === to;
 /** Liste de gauche, premier onglet de droite. */
 const labels = computed(() =>
-  inMoi.value
-    ? { left: "Moi", work: route.meta.aside ? "Aperçu" : "À savoir" }
+  inObjectifs.value || inConsignes.value
+    ? {
+        left: inConsignes.value ? "Consignes" : "Objectifs",
+        work: route.meta.aside ? "Aperçu" : "À savoir",
+      }
     : inProgramme.value
       ? { left: "Programmes", work: "Ajouter" }
       : inIdees.value
@@ -160,7 +164,9 @@ const centreKey = computed(() =>
       ? "objectifs"
       : route.name === "studio-seance-exercise" ||
           route.name === "studio-proposition-exercise" ||
-          inMoi.value ||
+          inProfil.value ||
+          inObjectifs.value ||
+          inConsignes.value ||
           inExercices.value
         ? route.fullPath
         : inPlan.value
@@ -193,14 +199,10 @@ const inText = (t: EventTarget | null): boolean =>
   (t.isContentEditable || !!t.closest("textarea, select, input:not([type=checkbox])"));
 useEventListener(window, "keydown", (e: KeyboardEvent) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-  if (route.name === "studio-moi-note" && e.key.toLowerCase() === "s") {
+  if (route.name === "studio-objectifs-edit" && e.key.toLowerCase() === "s") {
     // Le bouton de l'écran décide : il sait ce qui manque.
     e.preventDefault();
-    document
-      .querySelector<HTMLElement>(
-        "[data-column=centre] :is([data-testid=save-part], [data-testid=save])",
-      )
-      ?.click();
+    document.querySelector<HTMLElement>("[data-column=centre] [data-testid=save]")?.click();
     return;
   }
   const [notes, slug] = inSeance.value
@@ -278,6 +280,14 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
                     class="ml-1.5 text-muted-foreground tabular-nums"
                     >· {{ ideas.open.length }}</span
                   ></RouterLink
+                >
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
+                <RouterLink
+                  to="/studio/conseils"
+                  class="hover-tint flex min-h-11 items-center rounded-xl px-4 font-semibold"
+                  data-testid="consignes-link"
+                  >Mes consignes</RouterLink
                 >
               </DropdownMenuItem>
               <DropdownMenuItem as-child>

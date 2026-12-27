@@ -10,7 +10,6 @@ import {
   type ApiResult,
   type MaterielNote,
   type ObjectifsNote,
-  type ProfilEdit,
   type ProfilName,
   type ProfilNote,
   type SaveProfilRequest,
@@ -22,38 +21,23 @@ import { useStudioStore } from "./store";
 
 export type TextName = Exclude<ProfilName, "materiel" | "objectifs">;
 
-type MoiItem = { to: string; label: string; note?: ProfilName };
-/** Écrans « Moi », par sujet, dans l'ordre de la colonne de gauche. */
+/** Notes du profil qu'un formulaire modifie ; les autres se lisent, l'appli ne les écrit pas. */
+export type FormName = "materiel" | "objectifs";
+const FORMS: FormName[] = ["objectifs", "materiel"];
+const isForm = (name: ProfilName): name is FormName => FORMS.some((f) => f === name);
+
+type MoiItem = { to: string; label: string; note?: FormName };
+/** Pages à liste de gauche : ce que je vise, et mes consignes. */
 export const MOI_GROUPS: { title: string; items: MoiItem[] }[] = [
-  {
-    title: "Ma santé",
-    items: [
-      { to: "/studio/profil/contexte", label: "Contexte", note: "contexte" },
-      { to: "/studio/profil/points-faibles", label: "Points faibles", note: "points-faibles" },
-      { to: "/studio/profil/historique-medical", label: "Historique", note: "historique-medical" },
-      { to: "/studio/profil/avis-soignants", label: "Avis de soignants", note: "avis-soignants" },
-    ],
-  },
   {
     title: "Ce que je vise",
     items: [
-      { to: "/studio/profil/objectifs", label: "Objectifs", note: "objectifs" },
+      { to: "/studio/objectifs/modifier", label: "Objectifs", note: "objectifs" },
       { to: "/studio/tests", label: "Tests" },
     ],
   },
-  {
-    title: "Pour les séances",
-    items: [
-      { to: "/studio/profil/materiel", label: "Matériel", note: "materiel" },
-      { to: "/studio/conseils", label: "Mes consignes" },
-    ],
-  },
+  { title: "Pour les séances", items: [{ to: "/studio/conseils", label: "Mes consignes" }] },
 ];
-export const MOI_ITEMS = MOI_GROUPS.flatMap((g) => g.items);
-export const noteLabel = (name: ProfilName): string =>
-  MOI_ITEMS.find((i) => i.note === name)!.label;
-export const MOI_NOTES = MOI_ITEMS.flatMap((i) => i.note ?? []);
-export const isProfilName = (v: string): v is ProfilName => MOI_ITEMS.some((i) => i.note === v);
 
 export const ITEMS: { id: Item; label: string }[] = [...EQUIPMENT, ...NEEDS].map((id) => {
   const label = itemLabel(id);
@@ -72,13 +56,6 @@ export type ObjectifRow = {
   indicateur: string;
 };
 export type ObjectifsDraft = { rows: ObjectifRow[]; body: string };
-/** Ce qui est ouvert dans une note de texte : une seule chose à la fois. */
-export type OpenEdit =
-  | { kind: "part"; index: number; text: string; was: string }
-  | { kind: "line"; index: number; date: string; text: string }
-  | { kind: "add"; title: string; text: string }
-  | { kind: "avis"; date: string; who: string; text: string };
-
 let lastKey = 0;
 /** Nom d'un objectif là où la place manque. */
 export const shortName = (r: ObjectifRow): string => r.court ?? r.texte.trim();
@@ -156,22 +133,6 @@ export function moveInGroup(rows: readonly ObjectifRow[], key: number, by: -1 | 
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-function editDirty(e: OpenEdit | undefined): boolean {
-  if (!e) return false;
-  if (e.kind === "part") return e.text !== e.was;
-  if (e.kind === "add") return (e.title + e.text).trim() !== "";
-  if (e.kind === "avis") return (e.who + e.text).trim() !== "";
-  return e.text.trim() !== "";
-}
-
-/** Modification envoyée ; un avis est une partie « date — qui ». */
-export function toEdit(e: OpenEdit): ProfilEdit {
-  if (e.kind === "part") return { kind: "part", index: e.index, text: e.text };
-  if (e.kind === "line") return { kind: "line", index: e.index, date: e.date, text: e.text };
-  if (e.kind === "add") return { kind: "add", title: e.title, text: e.text };
-  return { kind: "add", title: `${e.date} — ${e.who.trim()}`, text: e.text };
-}
-
 export type MoiError = { text: string; propositions?: string[] };
 
 /** Notes du profil : relues à l'ouverture, brouillons en mémoire (jamais dans le navigateur). */
@@ -181,7 +142,6 @@ export const useMoi = defineStore("studio-moi", () => {
   const notes = shallowRef<Partial<Record<ProfilName, ProfilNote>>>({});
   const materiel = ref<MaterielDraft | null>(null);
   const objectifs = ref<ObjectifsDraft | null>(null);
-  const edits = ref<Partial<Record<TextName, OpenEdit>>>({});
   /** Objectif touché en dernier : la droite montre ses tests. */
   const touched = ref<number | null>(null);
   const errors = reactive<Partial<Record<ProfilName, MoiError>>>({});
@@ -205,22 +165,19 @@ export const useMoi = defineStore("studio-moi", () => {
   });
   const before = computed(() => objectifsNote.value?.data?.objectifs ?? []);
 
-  function isDirty(name: ProfilName): boolean {
+  function isDirty(name: FormName): boolean {
     if (name === "materiel") {
       const n = materielNote.value;
       return !!n && !!materiel.value && !same(sorted(materielOf(n)), sorted(materiel.value));
     }
-    if (name === "objectifs") {
-      const d = objectifs.value;
-      if (!d || !objectifsNote.value) return false;
-      return (
-        d.body !== objectifsNote.value.body ||
-        !same(objectifsOf(d.rows, before.value), objectifsOf(rowsOf(before.value), before.value))
-      );
-    }
-    return editDirty(edits.value[name]);
+    const d = objectifs.value;
+    if (!d || !objectifsNote.value) return false;
+    return (
+      d.body !== objectifsNote.value.body ||
+      !same(objectifsOf(d.rows, before.value), objectifsOf(rowsOf(before.value), before.value))
+    );
   }
-  const dirty = computed(() => MOI_ITEMS.flatMap((i) => (i.note && isDirty(i.note) ? i.note : [])));
+  const dirty = computed(() => FORMS.filter(isDirty));
 
   /** La note du disque remplace le brouillon. */
   function fill(note: ProfilNote): void {
@@ -233,7 +190,7 @@ export const useMoi = defineStore("studio-moi", () => {
       const n = note as ObjectifsNote;
       objectifs.value = { rows: rowsOf(n.data?.objectifs ?? []), body: n.body };
       touched.value = null;
-    } else delete edits.value[name];
+    }
   }
 
   async function load(name: ProfilName, force = false): Promise<void> {
@@ -243,12 +200,13 @@ export const useMoi = defineStore("studio-moi", () => {
       return;
     }
     const old = notes.value[name];
+    const changed = isForm(name) && isDirty(name);
     if (!force && old && old.version === res.data.version) {
       // Même note : ce qui est ouvert reste ouvert, une ancienne erreur de lecture s'efface.
-      if (!isDirty(name)) delete errors[name];
+      if (!changed) delete errors[name];
       return;
     }
-    if (!force && isDirty(name)) conflicts[name] = true;
+    if (!force && changed) conflicts[name] = true;
     else fill(res.data);
   }
 
@@ -256,30 +214,23 @@ export const useMoi = defineStore("studio-moi", () => {
   const followers = (id: string | null) =>
     id === null ? [] : (store.state?.studio.reperes ?? []).filter((r) => r.objectifs?.includes(id));
 
-  function request(name: ProfilName): SaveProfilRequest | null {
+  function request(name: FormName): SaveProfilRequest | null {
     const version = notes.value[name]?.version ?? null;
     if (name === "materiel") {
       if (!materiel.value) return null;
       const { body, ...data } = sorted(toRaw(materiel.value));
       return { version, data, body };
     }
-    if (name === "objectifs") {
-      if (!objectifs.value) return null;
-      const next = objectifsOf(objectifs.value.rows, before.value);
-      const gone = before.value.filter((o) => !next.some((n) => n.id === o.id));
-      const paths = gone.flatMap((o) => followers(o.id).map((r) => referencePath(r.slug)));
-      const bases = Object.fromEntries(paths.map((p) => [p, store.version(p) ?? ""]));
-      return { version, data: { objectifs: next }, body: objectifs.value.body, bases };
-    }
-    const edit = edits.value[name];
-    return edit ? { version, edit: toEdit(edit) } : null;
+    if (!objectifs.value) return null;
+    const next = objectifsOf(objectifs.value.rows, before.value);
+    const gone = before.value.filter((o) => !next.some((n) => n.id === o.id));
+    const paths = gone.flatMap((o) => followers(o.id).map((r) => referencePath(r.slug)));
+    const bases = Object.fromEntries(paths.map((p) => [p, store.version(p) ?? ""]));
+    return { version, data: { objectifs: next }, body: objectifs.value.body, bases };
   }
 
-  /** Brouillon des formulaires ; les notes de texte sont figées pendant l'enregistrement. */
-  const draftText = (name: ProfilName): string =>
-    JSON.stringify(
-      name === "materiel" ? materiel.value : name === "objectifs" ? objectifs.value : null,
-    );
+  const draftText = (name: FormName): string =>
+    JSON.stringify(name === "materiel" ? materiel.value : objectifs.value);
   /** Saisi pendant l'enregistrement : le brouillon reste, posé sur la note qui vient d'être écrite. */
   function follow(note: ProfilNote, sent: readonly number[]): void {
     notes.value = { ...notes.value, [note.name]: note };
@@ -288,7 +239,7 @@ export const useMoi = defineStore("studio-moi", () => {
     for (const row of objectifs.value.rows) row.id ??= written[sent.indexOf(row.key)]?.id ?? null;
   }
 
-  async function save(name: ProfilName, toast: string): Promise<boolean> {
+  async function save(name: FormName, toast: string): Promise<boolean> {
     const req = saving.value || conflicts[name] ? null : request(name);
     if (!req) return false;
     saving.value = true;
@@ -317,19 +268,12 @@ export const useMoi = defineStore("studio-moi", () => {
     return true;
   }
 
-  const open = (name: TextName, edit: OpenEdit | null): void => {
-    delete errors[name];
-    if (edit) edits.value[name] = edit;
-    else delete edits.value[name];
-  };
-
   return {
     notes,
     materiel,
     materielNote,
     objectifs,
     objectifsNote,
-    edits,
     touched,
     errors,
     conflicts,
@@ -340,8 +284,7 @@ export const useMoi = defineStore("studio-moi", () => {
     followers,
     load,
     save,
-    open,
-    cancel: (name: ProfilName) => {
+    cancel: (name: FormName) => {
       const note = notes.value[name];
       if (note) fill(note);
     },

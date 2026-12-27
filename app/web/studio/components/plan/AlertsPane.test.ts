@@ -174,7 +174,7 @@ describe("Médecin et kiné", () => {
     expect(block.text()).not.toContain("Dr Un");
     const all = block.get("a");
     expect(all.text()).toBe("Tous les avis ›");
-    expect(all.attributes("href")).toBe("/studio/profil/avis-soignants");
+    expect(all.attributes("href")).toBe("/studio/profil");
   });
 
   test("ce qui attend un avis se dit une fois par raison", async () => {

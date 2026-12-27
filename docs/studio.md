@@ -154,7 +154,7 @@ l'objectif, les règles et les tests clés) et « Supprimer ».
 
 ### Profil
 
-`/studio/profil` montre la fiche (`data/profil/fiche.md`) : âge, taille, quotidien, matériel, courbe du poids (fiche
+`/studio/profil` montre la fiche (`data/profil/fiche.md`) : âge, taille, quotidien, courbe du poids (fiche
 et journal), « Endroits surveillés » (silhouette numérotée, un seul endroit ouvert : tes notes à gauche, les avis
 de soignants à droite, cités et datés), prochain rendez-vous, historique en frise.
 
@@ -162,6 +162,9 @@ On lit d'abord ; un crayon ou « + Ajouter … » ouvre un volet, et rien ne s'�
 « Enregistrer » ; « Annuler » remet le bloc d'avant. Fermer un volet modifié ne perd rien : il demande de choisir.
 Une fois enregistré, annuler et rétablir sont en haut (Ctrl+Z, Ctrl+Maj+Z). « Supprimer » agit tout de suite. Si la fiche a changé ailleurs entre-temps, rien n'est écrasé.
 Le corps de la note n'est jamais touché ; les autres notes du profil restent la référence, la fiche suit.
+
+**Matériel** : le crayon ouvre la liste des objets, à cocher « Chez moi » ou « Dehors », et une remarque. Il s'écrit dans
+`data/profil/materiel.md`, au clic sur « Enregistrer » ; annuler et rétablir, en haut, ne le concernent pas.
 
 L'historique se filtre (activités, gênes, rendez-vous et examens, endroit, année), se copie et s'exporte en PDF tel
 qu'il est filtré. Une fiche invalide dit où corriger, jamais ce qui est écrit.
@@ -178,13 +181,14 @@ Champs facultatifs d'un objectif dans `data/profil/objectifs.md` : `titre`, `ima
 (`{texte, valeur?, date?}`, dit avant toute mesure), `exercices`, `activites`
 (du plan), `niveaux` (textes liés à un niveau du test : `{niveau, valeur?, suite?, avant?, quand?, note?}`), `methode` (`{texte, jusqua?}`), `attention`.
 
-### Notes du profil
+« Modifier les objectifs › » ouvre `/studio/objectifs/modifier` : texte, rang et ordre des objectifs. « Ses tests » mène à ceux qui
+suivent l'objectif, « Tous les tests › » à la liste (`/studio/tests`), où l'on en crée, modifie ou supprime.
 
-`/studio/profil/notes` garde les notes entières et leurs réglages. À gauche :
-matériel, objectifs, tests (`/studio/tests`), points faibles, contexte, historique, avis de
-soignants, et « Mes consignes » (`/studio/conseils`). À droite, « À quoi ça sert » dit qui lit la
-note. Ces textes restent dans `data/profil/` : jamais dans le bundle. Un avis de soignant se cite tel
-quel. Les fichiers de `data/profil/pieces/` ne sont ni montrés ni servis.
+### Notes entières du profil
+
+Contexte, historique, avis de soignants et points faibles restent des notes dans `data/profil/`, à écrire dans
+Obsidian ou avec le coach : jamais dans le bundle, un avis se cite tel quel. Le studio n'a plus d'écran pour elles.
+Les fichiers de `data/profil/pieces/` ne sont ni montrés ni servis.
 
 ### Références
 
@@ -350,7 +354,7 @@ un PNG resté sur le disque sans note qui le cite est écrasé.
 
 ## Consignes
 
-**Moi › Mes consignes** liste les conseils par ancre (exercices puis séances) : texte, source, date,
+**« … » › Mes consignes** liste les conseils par ancre (exercices puis séances) : texte, source, date,
 « inactif » le cas échéant, et une mise en garde quand un exercice dépasse 2 conseils actifs ou une
 séance 3 (le téléphone n'en affiche pas plus). On y modifie, crée ou désactive une consigne ; « Ma
 consigne », dans le menu d'une ligne de séance, en écrit une sans quitter la séance. Un exercice ou

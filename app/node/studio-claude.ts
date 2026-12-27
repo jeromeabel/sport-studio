@@ -141,7 +141,7 @@ export function studioIndex(
       cibles.sources.map((s) => `${s.id} : ${s.titre}`),
     ),
     profil
-      ? "La personne accepte que tu lises son profil : data/profil/{objectifs,points-faibles,contexte,historique-medical,avis-soignants,materiel}.md. Lis ce qui sert à la question."
+      ? "La personne accepte que tu lises son profil : data/profil/{fiche,objectifs,points-faibles,contexte,historique-medical,avis-soignants,materiel}.md. Lis ce qui sert à la question."
       : "La personne n'a pas partagé son profil. S'il te le faut, dis-lui de cocher « Avec mon profil et ma santé ».",
   ]
     .filter(Boolean)

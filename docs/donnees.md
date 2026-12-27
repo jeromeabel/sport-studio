@@ -242,7 +242,7 @@ blocks:
 liste les étapes dont la dose diffère de la semaine précédente.
 
 **Programme actif** (date du jour de l'ordinateur) : le programme en cours (le plus récent s'il y
-en a plusieurs), sinon le dernier commencé, sinon le plus proche à venir. Tous les programmes sont
+en a plusieurs), sinon le plus proche à venir, sinon le dernier commencé. Tous les programmes sont
 quand même résolus : une erreur dans n'importe lequel bloque la compilation.
 
 La compilation est refusée, sans rien écrire, si une note est invalide, si une étape vise un

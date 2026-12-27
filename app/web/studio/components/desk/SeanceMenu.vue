@@ -118,7 +118,7 @@ async function remove(): Promise<void> {
         <p v-else class="px-1 py-1.5 text-sm text-muted-foreground">
           « Se fait dehors » :
           <RouterLink
-            :to="{ name: 'studio-moi-note', params: { note: 'materiel' } }"
+            :to="{ name: 'studio-materiel' }"
             class="inline-flex min-h-9 items-center underline underline-offset-4"
             data-testid="to-materiel"
             >{{
