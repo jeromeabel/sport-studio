@@ -196,6 +196,11 @@ describe("pickActiveProgramme", () => {
     const b = mk("b", "2027-01-04", 2);
     expect(pickActiveProgramme([a, b], "2026-11-26")?.slug).toBe("b");
   });
+  it("entre deux programmes : celui qui vient, pas celui qui est fini", () => {
+    const a = mk("a", "2026-10-05", 2);
+    const b = mk("b", "2026-11-30", 2);
+    expect(pickActiveProgramme([a, b], "2026-11-26")?.slug).toBe("b");
+  });
   it("vide : null", () => {
     expect(pickActiveProgramme([], "2026-11-26")).toBeNull();
   });

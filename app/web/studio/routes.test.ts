@@ -42,17 +42,23 @@ describe("studioRoutes", () => {
   test("les anciennes adresses /studio/moi mènent au profil", async () => {
     await router.push("/studio/moi");
     expect(router.currentRoute.value.fullPath).toBe("/studio/profil");
-    await router.push("/studio/moi/contexte");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/profil/contexte");
+    await router.push("/studio/moi/materiel");
+    expect(router.currentRoute.value.fullPath).toBe("/studio/profil?volet=materiel");
   });
 
-  test("Profil s'ouvre sur sa vue d'ensemble ; une note inconnue aussi", async () => {
+  test("les anciennes pages de notes mènent à la page qui les remplace", async () => {
     await router.push("/studio/profil");
     expect(router.currentRoute.value.fullPath).toBe("/studio/profil");
-    await router.push("/studio/profil/contexte");
-    expect(router.currentRoute.value.params.note).toBe("contexte");
-    await router.push("/studio/profil/pieces");
-    expect(router.currentRoute.value.fullPath).toBe("/studio/profil");
+    for (const [old, now] of [
+      ["contexte", "/studio/profil"],
+      ["notes", "/studio/profil"],
+      ["pieces", "/studio/profil"],
+      ["materiel", "/studio/profil?volet=materiel"],
+      ["objectifs", "/studio/objectifs/modifier"],
+    ]) {
+      await router.push(`/studio/profil/${old}`);
+      expect(router.currentRoute.value.fullPath).toBe(now);
+    }
   });
 
   test("/studio ouvre une séance, /studio/seances la liste ; `?s=` choisit", async () => {

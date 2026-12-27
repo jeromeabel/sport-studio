@@ -80,7 +80,7 @@ Les autres champs (`titre`, `test`, `etapes`, `paliers`, `declare`, `niveaux`, `
 Objectifs du studio : voir `docs/studio.md`.
 
 `data/profil/fiche.md` résume le profil pour la page Profil du studio. Quand une note du profil change
-(avis, historique, rendez-vous, matériel), mettre la fiche à jour dans le même tour ; un avis reste cité tel quel.
+(avis, historique, rendez-vous, points faibles), mettre la fiche à jour dans le même tour ; un avis reste cité tel quel.
 L'utilisateur la modifie aussi dans le studio : la relire avant d'écrire, ne rien écraser.
 
 ## Garde-fous (toujours)

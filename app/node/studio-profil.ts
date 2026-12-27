@@ -4,7 +4,6 @@ import { isDeepStrictEqual } from "node:util";
 import { isMap, isSeq, type Document } from "yaml";
 import { Materiel, MATERIEL_PATH } from "../domain/materiel.ts";
 import { Fiche, FICHE_PATH, parseFiche } from "../domain/fiche.ts";
-import { addDatedLine, addPart, replacePart, splitParts } from "../domain/note-parts.ts";
 import { editFrontmatter, NoteError, parseNote, rawHeader } from "../domain/note.ts";
 import { OBJECTIFS_PATH, ObjectifsFrontmatter, type Objectif } from "../domain/profil.ts";
 import { checkStudio } from "../domain/studio.ts";
@@ -35,28 +34,13 @@ export const PROFIL_NOTES = [
 ] as const;
 export type ProfilName = (typeof PROFIL_NOTES)[number];
 
-/** Titre d'une note créée au premier enregistrement. */
-const TITLES: Record<ProfilName, string> = {
-  materiel: "Matériel",
-  objectifs: "Objectifs",
-  "points-faibles": "Points faibles",
-  contexte: "Contexte",
-  "historique-medical": "Historique médical",
-  "avis-soignants": "Avis de soignants",
-};
-
 type Head = { name: ProfilName; present: boolean; version: string | null };
-export type ProfilList = { notes: Head[] };
 /** `data: null` avec `error` : note illisible, à corriger dans Obsidian (jamais écrasée). */
 type WithData<T> = Head & { data: T | null; body: string; error?: string };
 export type MaterielNote = WithData<Materiel>;
 export type ObjectifsNote = WithData<{ objectifs: Objectif[] }>;
 export type TextNote = Head & { text: string };
 export type ProfilNote = MaterielNote | ObjectifsNote | TextNote;
-export type ProfilEdit =
-  | { kind: "part"; index: number; text: string }
-  | { kind: "add"; title: string; text: string }
-  | { kind: "line"; index: number; date: string; text: string };
 export type ProfilSaved<N extends ProfilNote = ProfilNote> = { note: N; state: StudioState };
 
 const MAX_NOTE = 1024 * 1024;
@@ -161,48 +145,12 @@ async function putFiche(root: string, bytes: Uint8Array): Promise<ApiResponse> {
   return json(ficheOf(text));
 }
 
-async function listNotes(root: string): Promise<ProfilList> {
-  const notes: Head[] = [];
-  for (const name of PROFIL_NOTES) {
-    const bytes = await readFile(join(root, pathOf(name))).catch(() => null);
-    const version = bytes && sha256(bytes.toString("utf8"));
-    notes.push({ name, present: bytes !== null, version });
-  }
-  return { notes };
-}
-
 const LONE_SURROGATE = /\p{Surrogate}/u;
 
 function textOf(v: unknown, field: string): string {
   if (typeof v !== "string") throw new HttpError(400, `${field} : texte attendu`);
   if (LONE_SURROGATE.test(v)) throw new HttpError(400, `${field} : caractère invalide`);
   return v;
-}
-
-function editOf(v: unknown): ProfilEdit {
-  if (!isRecord(v)) throw new HttpError(400, "edit : objet attendu");
-  const text = textOf(v.text, "text");
-  if (v.kind === "add") return { kind: "add", title: textOf(v.title, "title"), text };
-  const index = v.index;
-  if (typeof index !== "number" || !Number.isInteger(index) || index < 0) {
-    throw new HttpError(400, "index : numéro de partie attendu");
-  }
-  if (v.kind === "part") return { kind: "part", index, text };
-  if (v.kind !== "line") throw new HttpError(400, "edit : part, add ou line");
-  const date = textOf(v.date, "date");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "date : AAAA-MM-JJ attendu");
-  return { kind: "line", index, date, text };
-}
-
-function editText(name: ProfilName, raw: string | null, edit: ProfilEdit): string {
-  const text = raw ?? `# ${TITLES[name]}\n`;
-  if (edit.kind === "add") return addPart(text, edit.title, edit.text);
-  if (edit.kind === "line") return addDatedLine(text, edit.index, edit.date, edit.text);
-  const next = replacePart(text, edit.index, edit.text);
-  if (name === "avis-soignants" && splitParts(next).length < splitParts(text).length) {
-    throw new HttpError(422, "Un avis de soignant ne se retire pas ici.");
-  }
-  return next;
 }
 
 /** En-tête modifié en place, texte libre remplacé seulement s'il a changé. */
@@ -327,6 +275,9 @@ function bodyOf(bytes: Uint8Array): Json {
 }
 
 async function putProfil(root: string, name: ProfilName, bytes: Uint8Array) {
+  if (name !== "materiel" && name !== "objectifs") {
+    throw new HttpError(405, "Cette note s'écrit dans Obsidian ou avec le coach.");
+  }
   // Un caractère peut coûter six octets en JSON : la note elle-même est mesurée plus bas.
   const input = bodyOf(bytes);
   const raw = await readRaw(root, name);
@@ -335,19 +286,13 @@ async function putProfil(root: string, name: ProfilName, bytes: Uint8Array) {
   }
   if (input.version !== (raw === null ? null : sha256(raw))) throw new HttpError(409, STALE);
 
-  let ops: WriteOp[];
-  if (name === "materiel" || name === "objectifs") {
-    const data = isRecord(input.data) ? input.data : {};
-    const body = textOf(input.body, "body");
-    const bases = isRecord(input.bases) ? input.bases : {};
-    ops =
-      name === "materiel"
-        ? [saveMateriel(raw, data, body)]
-        : await saveObjectifs(root, raw, data, body, bases);
-  } else {
-    const text = editText(name, raw, editOf(input.edit));
-    ops = [{ path: pathOf(name), text, before: raw ?? undefined }];
-  }
+  const data = isRecord(input.data) ? input.data : {};
+  const body = textOf(input.body, "body");
+  const bases = isRecord(input.bases) ? input.bases : {};
+  const ops =
+    name === "materiel"
+      ? [saveMateriel(raw, data, body)]
+      : await saveObjectifs(root, raw, data, body, bases);
   const saved = ops.at(-1)!.text!;
   if (new TextEncoder().encode(saved).length > MAX_NOTE) {
     throw new HttpError(413, "note trop longue (1 Mo maximum)");
@@ -356,14 +301,14 @@ async function putProfil(root: string, name: ProfilName, bytes: Uint8Array) {
   return json({ note: noteOf(name, saved), state: await readState(root) } satisfies ProfilSaved);
 }
 
-/** `GET profil`, `GET profil/<note>`, `PUT profil/<note>` ; `null` = pas une route du profil. */
+/** `GET profil/<note>`, `PUT profil/<note>` (matériel, objectifs, fiche) ; `null` = pas une route du profil. */
 export async function profilRoute(
   root: string,
   method: string,
   name: string | undefined,
   body: Uint8Array,
 ): Promise<ApiResponse | null> {
-  if (name === undefined) return method === "GET" ? json(await listNotes(root)) : null;
+  if (name === undefined) return null;
   if (name === "fiche") {
     if (method === "GET") return json(await ficheNote(root));
     return method === "PUT" ? putFiche(root, body) : null;

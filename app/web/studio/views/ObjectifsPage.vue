@@ -26,6 +26,12 @@ const router = useRouter();
 const today = useStudioToday();
 const journal = useJournal();
 onMounted(() => void moi.load("objectifs"));
+/** Celui que l'objectif nomme d'abord, puis ceux qui le citent. */
+const tests = computed(() => {
+  const main = row.value?.view.test;
+  const rest = moi.followers(row.value?.o.id ?? null).filter((t) => t.slug !== main?.slug);
+  return main ? [main, ...rest] : rest;
+});
 
 const context = computed(() => {
   const c = listContext(store.state, today.value);
@@ -142,9 +148,7 @@ const empty = computed(() => !!note.value && !note.value.data?.objectifs.length)
     <div v-else-if="empty" data-testid="objectifs-empty">
       <h1 class="text-[2rem] leading-tight font-bold">Objectifs</h1>
       <p class="mt-2">Aucun objectif pour l'instant.</p>
-      <RouterLink
-        :to="{ name: 'studio-moi-note', params: { note: 'objectifs' } }"
-        class="link inline-flex items-center"
+      <RouterLink :to="{ name: 'studio-objectifs-edit' }" class="link inline-flex items-center"
         >Écrire un objectif ›</RouterLink
       >
     </div>
@@ -176,9 +180,15 @@ const empty = computed(() => !!note.value && !note.value.data?.objectifs.length)
           </ul>
         </template>
         <RouterLink
-          :to="{ name: 'studio-moi-note', params: { note: 'objectifs' } }"
+          :to="{ name: 'studio-objectifs-edit' }"
           class="mt-6 ml-2.5 inline-flex min-h-9 items-center text-sm text-muted-foreground hover:text-foreground"
           >Modifier les objectifs ›</RouterLink
+        >
+        <RouterLink
+          :to="{ name: 'studio-tests' }"
+          class="ml-2.5 flex min-h-9 w-fit items-center text-sm text-muted-foreground hover:text-foreground"
+          data-testid="all-tests"
+          >Tous les tests ›</RouterLink
         >
       </nav>
 
@@ -268,6 +278,23 @@ const empty = computed(() => !!note.value && !note.value.data?.objectifs.length)
               </RouterLink>
             </li>
           </ul>
+        </section>
+
+        <section class="mt-10" data-testid="goal-tests">
+          <h2 class="text-[1.25rem] font-bold">Ses tests</h2>
+          <ul v-if="tests.length" class="mt-2">
+            <li v-for="t in tests" :key="t.slug">
+              <RouterLink
+                :to="{ name: 'studio-test', params: { slug: t.slug } }"
+                class="link inline-flex items-center"
+                >{{ t.label }}</RouterLink><span
+                v-if="t.status === 'paused'"
+                class="ml-2 text-muted-foreground"
+                >en pause</span
+              >
+            </li>
+          </ul>
+          <p v-else class="mt-2 text-muted-foreground">Aucun test.</p>
         </section>
 
         <section class="mt-10">

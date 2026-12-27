@@ -69,23 +69,6 @@ const repere = (objectifs: string) =>
   `---\nlabel: Toucher le sol\nhow: [ Se pencher ]\nkind: nombre\npaliers: [ 1, 2 ]\nobjectifs: ${objectifs}\n---\nNote.\n`;
 
 describe("lecture", () => {
-  it("liste fermée, présence et version ; `pieces` et les autres fichiers n'y sont pas", async () => {
-    await put("contexte", TEXT);
-    const r = await call("GET", "profil");
-    expect(r.status).toBe(200);
-    expect(r.body.notes.map((n: { name: string }) => n.name)).toEqual([
-      "materiel",
-      "objectifs",
-      "points-faibles",
-      "contexte",
-      "historique-medical",
-      "avis-soignants",
-    ]);
-    expect(r.body.notes[3]).toEqual({ name: "contexte", present: true, version: sha256(TEXT) });
-    expect(r.body.notes[4]).toEqual({ name: "historique-medical", present: false, version: null });
-    expect(JSON.stringify(r.body)).not.toContain("Secret");
-  });
-
   it("nom hors liste ou chemin : 404", async () => {
     await put("notes", "Secret");
     for (const name of ["notes", "pieces", "..%2F..%2FCLAUDE", "materiel.md", "MATERIEL"]) {
@@ -180,80 +163,16 @@ describe("lecture", () => {
 });
 
 describe("notes de texte", () => {
-  const version = sha256(TEXT);
-  it("remplace une partie, à l'octet près autour", async () => {
+  it("se lisent, ne s'écrivent plus au studio", async () => {
     await put("contexte", TEXT);
-    const r = await call("PUT", "profil/contexte", {
-      version,
-      edit: { kind: "part", index: 1, text: "## Suite\n\n- b" },
-    });
-    expect(r.status).toBe(200);
-    expect(await read("contexte")).toBe(TEXT.replace("- a", "- b"));
-    expect(r.body.note.version).toBe(sha256(await read("contexte")));
-  });
-
-  it("ligne datée, partie ajoutée", async () => {
-    await put("contexte", TEXT);
-    const line = await call("PUT", "profil/contexte", {
-      version,
-      edit: { kind: "line", index: 1, date: "2026-12-22", text: "b" },
-    });
-    expect(await read("contexte")).toBe(`${TEXT}\r\n- 2026-12-22 : b`);
-    await call("PUT", "profil/contexte", {
-      version: line.body.note.version,
-      edit: { kind: "add", title: "Fin", text: "x" },
-    });
-    expect(await read("contexte")).toBe(`${TEXT}\r\n- 2026-12-22 : b\r\n\r\n## Fin\r\n\r\nx\r\n`);
-  });
-
-  it("absente : créée avec son titre au premier enregistrement", async () => {
-    const r = await call("PUT", "profil/points-faibles", {
-      version: null,
-      edit: { kind: "add", title: "Dos", text: "x" },
-    });
-    expect(r.status).toBe(200);
-    expect(await read("points-faibles")).toBe("# Points faibles\n\n## Dos\n\nx\n");
-  });
-
-  it("modifiée ailleurs : 409, rien d'écrit, rien de cité", async () => {
-    await put("contexte", TEXT);
-    for (const v of ["ancienne", null]) {
-      const r = await call("PUT", "profil/contexte", {
-        version: v,
-        edit: { kind: "part", index: 0, text: "x" },
-      });
-      expect(r.status).toBe(409);
-      expect(JSON.stringify(r.body)).not.toContain("Secret");
-    }
+    const before = (await call("GET", "profil/contexte")).body;
+    expect(before.text).toBe(TEXT);
+    const r = await call("PUT", "profil/contexte", { version: before.version, body: "x" });
+    expect(r.status).toBe(405);
+    expect(JSON.stringify(r.body)).not.toContain("Secret");
     expect(await read("contexte")).toBe(TEXT);
-  });
-
-  it("requêtes refusées : forme, date, taille, UTF-8", async () => {
-    await put("contexte", TEXT);
-    const bad = async (edit: unknown) =>
-      (await call("PUT", "profil/contexte", { version, edit })).status;
-    expect(await bad(undefined)).toBe(400);
-    expect(await bad({ kind: "part", index: "0", text: "x" })).toBe(400);
-    expect(await bad({ kind: "part", index: 7, text: "x" })).toBe(422);
-    expect(await bad({ kind: "line", index: 0, date: "hier", text: "x" })).toBe(400);
-    expect(await bad({ kind: "add", title: "\ud800", text: "x" })).toBe(400);
-    expect(await bad({ kind: "add", title: "x", text: "a".repeat(1024 * 1024) })).toBe(413);
-    const raw = new TextEncoder().encode(
-      JSON.stringify({ version, edit: { kind: "add", title: "é", text: "" } }),
-    );
-    const cut = raw.filter((b) => b !== 0xa9);
-    expect((await call("PUT", "profil/contexte", cut)).status).toBe(400);
-    expect(await read("contexte")).toBe(TEXT);
-  });
-
-  it("avis de soignant : jamais vidé ni retiré", async () => {
-    await put("avis-soignants", TEXT);
-    const r = await call("PUT", "profil/avis-soignants", {
-      version,
-      edit: { kind: "part", index: 1, text: " " },
-    });
-    expect(r.status).toBe(422);
-    expect(await read("avis-soignants")).toBe(TEXT);
+    expect((await call("PUT", "profil/points-faibles", { version: null })).status).toBe(405);
+    await expect(read("points-faibles")).rejects.toThrow();
   });
 });
 

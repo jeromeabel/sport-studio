@@ -190,7 +190,7 @@ describe("à côté de ce qu'on modifie", () => {
     await field.trigger("keydown", { key: "Enter", shiftKey: true });
     expect(api.askClaude).not.toHaveBeenCalled();
   });
-  test.each(["/studio/profil/notes", "/studio/profil/objectifs", "/studio/profil/contexte"])(
+  test.each(["/studio/objectifs/modifier", "/studio/seances/renfo/reglages"])(
     "%s : aucun texte du profil ne part ni ne reste dans le navigateur",
     async (path) => {
       await open(path);
@@ -201,13 +201,6 @@ describe("à côté de ce qu'on modifie", () => {
       expect(JSON.stringify({ ...localStorage })).not.toContain(SECRET);
     },
   );
-  test("la vue d'ensemble de Moi montre les objectifs et ouvre Claude", async () => {
-    await open("/studio/profil/notes");
-    expect(w.get("[data-testid=home-goals]").text()).toContain(SECRET);
-    await w.get("[data-testid=home-claude]").trigger("click");
-    expect(useColumns().tab).toBe("claude");
-    expect(w.find("[data-testid=claude-panel]").exists()).toBe(true);
-  });
   test("les flèches passent d'un onglet à l'autre", async () => {
     await open("/studio/seances/renfo/reglages");
     api.findReferences.mockResolvedValue({ ok: true, data: [] });

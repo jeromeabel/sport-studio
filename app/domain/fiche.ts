@@ -106,7 +106,6 @@ export const Fiche = z
       .optional(),
     /** Avis de soignants, cités tels quels, le plus récent en premier. */
     avis: z.array(Avis).refine(unique).default([]),
-    materiel: z.array(text).default([]),
     historique: z
       .object({
         lignes: z

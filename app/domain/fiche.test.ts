@@ -81,10 +81,9 @@ describe("fiche du profil", () => {
     expect(
       cleanFiche({
         quotidien: { valeur: " ", detail: "" },
-        materiel: ["Un mur ", " "],
         rendezvous: { titre: "", date: "", apporter: [], demander: [] },
       }),
-    ).toEqual({ materiel: ["Un mur"] });
+    ).toEqual({});
   });
 
   test("un endroit ou un avis supprimé n'est plus cité, le reste demeure", () => {

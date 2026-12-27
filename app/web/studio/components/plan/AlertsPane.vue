@@ -89,7 +89,7 @@ const fix = (f: Fix) => answer(() => answers.fix(f));
         </summary>
         <NoteBlocks :blocks="a.blocks" class="pb-4" />
       </details>
-      <RouterLink to="/studio/profil/avis-soignants" class="again inline-flex items-center"
+      <RouterLink to="/studio/profil" class="again inline-flex items-center"
         >Tous les avis ›</RouterLink
       >
     </section>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ProgrammeProposition } from "../../domain/proposition";
-import { avisDate, avisOf, longDate, programmePropositionLine, zonesOf } from "./home";
+import { avisDate, avisOf, longDate, programmePropositionLine } from "./home";
 
 const proposal = (over: object) =>
   ({ kind: "programme", date: "2026-12-02", ...over }) as ProgrammeProposition;
@@ -69,13 +69,5 @@ describe("Moi en lecture", () => {
   test("date d'un avis en toutes lettres, avec l'année", () => {
     expect(avisDate("2026-01-05")).toBe("5 janvier 2026");
     expect(avisDate("2025-03")).toBe("mars 2025");
-  });
-
-  test("zones : les titres des parties, tels quels", () => {
-    expect(zonesOf("# Points\n\n## Épaule\n\nx\n\n### Gauche\n\n## Dos (2025)\n")).toEqual([
-      "Épaule",
-      "Dos (2025)",
-    ]);
-    expect(zonesOf("")).toEqual([]);
   });
 });

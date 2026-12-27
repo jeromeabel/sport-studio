@@ -65,11 +65,10 @@ describe("StudioShell", () => {
 
   test.each([
     ["/studio/profil", "Profil"],
-    ["/studio/profil/contexte", "Profil"],
-    ["/studio/tests", "Profil"],
-    ["/studio/profil/notes", "Profil"],
+    ["/studio/profil/materiel", "Profil"],
+    ["/studio/tests", "Objectifs"],
+    ["/studio/objectifs/modifier", "Objectifs"],
     ["/studio/objectifs/2", "Objectifs"],
-    ["/studio/profil/objectifs", "Objectifs"],
     ["/studio/plan/plan-a", "Plan"],
     ["/studio/programmes/plan-a", "Plan"],
     ["/studio/seances/renfo-a", "Séances"],

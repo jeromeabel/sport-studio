@@ -65,7 +65,3 @@ export function avisOf(note: string): Avis[] {
 /** `AAAA-MM-JJ` ou `AAAA-MM` → « 4 mars 2026 », « mars 2026 ». */
 export const avisDate = (date: string): string =>
   `${date.length > 7 ? longDate(date) : MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
-
-/** Zones en jeu : les titres des parties des points faibles, tels qu'ils sont écrits. */
-export const zonesOf = (note: string): string[] =>
-  splitParts(note).flatMap((p) => (p.level === 2 && p.title ? [p.title] : []));

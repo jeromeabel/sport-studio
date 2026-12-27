@@ -6,7 +6,7 @@ import { MOI_GROUPS, useMoi } from "../../moi";
 import { repereGroups } from "../../repere";
 import { useStudioStore } from "../../store";
 
-/** Colonne de gauche de « Moi » ; la liste des tests s'ouvre sous « Tests » quand on en modifie un. */
+/** Colonne de gauche des objectifs, tests et consignes ; la liste des tests s'ouvre sous « Tests » quand on en modifie un. */
 const store = useStudioStore();
 const moi = useMoi();
 const route = useRoute();
@@ -19,18 +19,10 @@ const row =
 
 <template>
   <nav
-    aria-label="Moi"
+    aria-label="Objectifs, tests et consignes"
     class="min-h-0 flex-1 overflow-y-auto px-3 pt-13 pb-4 [scrollbar-gutter:stable]"
   >
-    <RouterLink
-      to="/studio/profil/notes"
-      :class="row"
-      class="min-h-11 font-semibold"
-      :aria-current="route.path === '/studio/profil/notes' ? 'page' : undefined"
-      data-moi="/studio/profil/notes"
-      >Toutes tes notes</RouterLink
-    >
-    <section v-for="s in MOI_GROUPS" :key="s.title" class="mt-5">
+    <section v-for="s in MOI_GROUPS" :key="s.title" class="mt-5 first:mt-0">
       <h2 class="mb-1 px-3 text-sm text-muted-foreground">{{ s.title }}</h2>
       <ul class="flex flex-col gap-1">
         <li v-for="i in s.items" :key="i.to">

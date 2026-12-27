@@ -85,6 +85,7 @@ const icon = "hover-tint grid size-9 place-items-center rounded-lg disabled:opac
   <div class="flex h-full flex-col">
     <MoiHead
       name="objectifs"
+      label="Objectifs"
       summary="Ce que tu vises, avec tes mots. Le coach part de là."
       :saves="!note?.error"
       :blocked

@@ -305,7 +305,10 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   « Annuler » (rien d'écrit avant), annuler / rétablir dans l'en-tête, `/studio/moi` y redirige ; résumé à tenir en phase avec les notes du profil. Courbe du poids aussi
   dans Objectifs. Objectifs (`/studio/objectifs/<n>`, `ObjectifsPage`, `app/domain/objectif-view.ts`) : où on en est,
   chemin, exercices, jours du plan. Le numéro est le rang affiché : jamais l'id dans l'adresse. Champs
-  facultatifs de `objectifs.md` dans `docs/studio.md`. Anciens écrans sous `/studio/profil/notes`.
+  facultatifs de `objectifs.md` dans `docs/studio.md`. Matériel : volet de Profil, écrit dans
+  `data/profil/materiel.md` (plus dans la fiche). Tests (`/studio/tests`) et édition des objectifs
+  (`/studio/objectifs/modifier`) sous la rubrique Objectifs ; « Mes consignes » dans « … ». `/studio/profil/notes`
+  n'existe plus : contexte, historique et avis entiers s'écrivent dans Obsidian ou avec le coach (lot 25e).
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

@@ -43,7 +43,6 @@ avis:
     endroits: [epaule]
     extraits: [petite amplitude au début]
     texte: petite amplitude au début
-materiel: ["À la maison : matelas, mur."]
 historique:
   lignes:
     - { id: marche, famille: activite, nom: Marche }

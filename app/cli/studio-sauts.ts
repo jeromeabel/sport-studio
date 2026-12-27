@@ -768,10 +768,13 @@ async function runDaysAndExercises(
       ["toi", "edit-toi"],
       ["pesées", "edit-poids"],
       ["rendez-vous", "edit-rdv"],
+      ["matériel", "edit-materiel"],
     ]) {
       await act(`profil : volet ${action}`, () =>
         page.locator(`[data-testid=${id}]`).dispatchEvent("click"),
       );
+      if (id === "edit-materiel")
+        await page.screenshot({ path: join(outDir, `${combo.name}-15-materiel.png`) });
       await act(`profil : fermer ${action}`, () =>
         page.locator("[data-testid=pane-close]").dispatchEvent("click"),
       );
@@ -802,6 +805,14 @@ async function runDaysAndExercises(
         await goals.nth(i).click();
         await page.locator(`[data-testid=goal-row][aria-current=page] >> nth=0`).waitFor();
       });
+    }
+    for (const [path, id, shot] of [
+      ["/studio/objectifs/modifier", "save", "17-objectifs-modifier"],
+      ["/studio/tests", "group", "18-tests"],
+    ]) {
+      await page.goto(hashUrl(baseUrl, path!));
+      await page.locator(`[data-testid=${id}]`).first().waitFor();
+      await page.screenshot({ path: join(outDir, `${combo.name}-${shot}.png`) });
     }
   } catch (e) {
     problems.push(`${name} · parcours arrêté : ${(e as Error).message.split("\n")[0]}`);

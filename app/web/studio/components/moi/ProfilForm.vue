@@ -218,12 +218,6 @@ function addOther(): void {
       :value="fiche.maintenant?.detail"
       @change="(v: string) => fact('maintenant', 'detail', v)"
     />
-    <Field
-      label="Matériel, une ligne chacun"
-      kind="list"
-      :value="fiche.materiel"
-      @change="(v: string[]) => edit((f) => (f.materiel = v))"
-    />
   </div>
 
   <div v-else-if="pane.kind === 'poids'" class="form">

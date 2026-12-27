@@ -274,7 +274,7 @@ function pick(id: ChipId): void {
         </div>
         <p v-if="!known" class="mt-1 flex h-9 items-center text-sm text-muted-foreground">
           <RouterLink
-            :to="{ name: 'studio-moi-note', params: { note: 'materiel' } }"
+            :to="{ name: 'studio-materiel' }"
             class="flex min-h-9 items-center underline underline-offset-4"
             data-testid="to-materiel"
             >{{

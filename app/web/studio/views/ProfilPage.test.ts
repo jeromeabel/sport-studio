@@ -11,7 +11,8 @@ const api = vi.hoisted(() => ({
   getFiche: vi.fn(),
   getJournal: vi.fn(),
   saveFiche: vi.fn(),
-  getProfil: vi.fn(),
+  getProfilNote: vi.fn(),
+  saveProfilNote: vi.fn(),
 }));
 vi.mock("../api", async (original) => ({ ...(await original<object>()), ...api }));
 
@@ -52,7 +53,6 @@ const fixture = () =>
         texte: "Il faut marcher.",
       },
     ],
-    materiel: ["Un mur"],
     historique: {
       lignes: [
         { id: "marche", famille: "activite", nom: "Marche" },
@@ -82,18 +82,22 @@ const good = (data: unknown) => ({ ok: true, data });
 const note = (data: Fiche | null, error: string | null = null) =>
   good({ present: !!data || !!error, version: "v1", data, error });
 const bad = (status = 500) => ({ ok: false, status, error: "panne" });
+const kit = (interieur: string[], version = "m1") => ({
+  name: "materiel",
+  present: true,
+  version,
+  data: { interieur, exterieur: ["barre"], dehors: [] },
+  body: "Une gourde.\n",
+});
 const today = studioClock.today;
 const writeText = vi.fn();
 let view: VueWrapper | null = null;
-async function open() {
+async function open(path = "/") {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [
-      { path: "/", component: { template: "<i/>" } },
-      { path: "/notes", name: "studio-moi-notes", component: { template: "<i/>" } },
-    ],
+    routes: [{ path: "/", component: { template: "<i/>" } }],
   });
-  await router.push("/");
+  await router.push(path);
   view = mount(ProfilPage, {
     attachTo: document.body,
     global: { plugins: [router, createPinia()] },
@@ -122,7 +126,8 @@ beforeEach(() => {
   studioClock.today = () => "2026-12-01";
   api.getFiche.mockReset().mockImplementation(async () => note(fixture()));
   api.getJournal.mockReset().mockResolvedValue(good({ entries: [] }));
-  api.getProfil.mockReset().mockResolvedValue(bad());
+  api.getProfilNote.mockReset().mockImplementation(async () => good(kit(["matelas"])));
+  api.saveProfilNote.mockReset().mockResolvedValue(bad());
   api.saveFiche.mockReset().mockImplementation(async (_v, data) => note(data as Fiche));
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   writeText.mockReset().mockResolvedValue(undefined);
@@ -385,5 +390,79 @@ describe("ProfilPage : modifier", () => {
       du: "2026-12",
     });
     expect(w.findAll(id("moment")).some((m) => m.text().includes("Vélo"))).toBe(true);
+  });
+});
+
+describe("ProfilPage : matériel", () => {
+  const box = (item: string) => view!.get<HTMLInputElement>(`[data-item="${item}"]`);
+
+  test("se lit sur la page ; cocher puis enregistrer écrit la note et ferme", async () => {
+    const w = await open();
+    expect(w.get(id("materiel")).text()).toContain("atelas");
+    await w.get(id("edit-materiel")).trigger("click");
+    await box("interieur:mur").setValue(true);
+    api.saveProfilNote.mockResolvedValue(
+      good({ note: kit(["matelas", "mur"], "m2"), state: { studio: {} } }),
+    );
+    api.getProfilNote.mockResolvedValue(good(kit(["matelas", "mur"], "m2")));
+    await w.get(id("pane-save")).trigger("click");
+    await flushPromises();
+    expect(api.saveProfilNote).toHaveBeenCalledWith("materiel", {
+      version: "m1",
+      data: { interieur: ["matelas", "mur"], exterieur: ["barre"] },
+      body: "Une gourde.\n",
+    });
+    expect(w.find(id("materiel-form")).exists()).toBe(false);
+    expect(w.get(id("materiel")).text()).toContain("Matelas, mur");
+    expect(api.saveFiche).not.toHaveBeenCalled();
+  });
+
+  test("« Annuler » n'écrit rien et rend les cases d'avant", async () => {
+    const w = await open();
+    await w.get(id("edit-materiel")).trigger("click");
+    await box("interieur:matelas").setValue(false);
+    await w.get(id("pane-cancel")).trigger("click");
+    await flushPromises();
+    expect(api.saveProfilNote).not.toHaveBeenCalled();
+    await w.get(id("edit-materiel")).trigger("click");
+    expect(box("interieur:matelas").element.checked).toBe(true);
+  });
+
+  test("fermer avec une modification en cours ne la perd pas", async () => {
+    const w = await open();
+    await w.get(id("edit-materiel")).trigger("click");
+    await box("interieur:mur").setValue(true);
+    await w.get(id("pane-close")).trigger("click");
+    await flushPromises();
+    expect(box("interieur:mur").element.checked).toBe(true);
+  });
+
+  test("changée ailleurs : dit, rien d'écrasé, la saisie reste", async () => {
+    const w = await open();
+    await w.get(id("edit-materiel")).trigger("click");
+    await box("interieur:mur").setValue(true);
+    api.getProfilNote.mockResolvedValue(good(kit(["chaise"], "m2")));
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    await w.get(id("pane-save")).trigger("click");
+    await flushPromises();
+    expect(api.saveProfilNote).not.toHaveBeenCalled();
+    expect(w.text()).toContain("La note a changé ailleurs");
+    expect(box("interieur:mur").element.checked).toBe(true);
+  });
+
+  test("note absente ou illisible : dit, sans la réécrire", async () => {
+    api.getProfilNote.mockResolvedValue(
+      good({ ...kit([]), version: "x", data: null, body: "", error: "non" }),
+    );
+    const w = await open();
+    expect(w.get(id("materiel")).text()).toContain("La note ne se lit pas.");
+    await w.get(id("edit-materiel")).trigger("click");
+    expect(w.find(id("materiel-form")).exists()).toBe(false);
+    expect(w.find(id("pane-save")).exists()).toBe(false);
+  });
+
+  test("`?volet=materiel` l'ouvre tout de suite", async () => {
+    expect((await open("/?volet=materiel")).find(id("materiel-form")).exists()).toBe(true);
   });
 });

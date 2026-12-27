@@ -1,14 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  addDatedLine,
-  addPart,
-  partText,
-  plainNote,
-  renderNote,
-  replacePart,
-  splitParts,
-  type Block,
-} from "./note-parts.ts";
+import { plainNote, renderNote, splitParts, type Block } from "./note-parts.ts";
 
 const NOTE = "# Titre\n\nIntro.\n\n## Un\n\n- a\n- b\n\n## Deux\n\nfin";
 
@@ -40,57 +31,6 @@ describe("splitParts", () => {
     expect(splitParts("")).toEqual([]);
     expect(splitParts("\uFEFF\r\n")).toEqual([]);
     expect(splitParts("#hashtag\n").map((p) => p.title)).toEqual([""]);
-  });
-});
-
-describe("écriture par partie, à l'octet près", () => {
-  test("remplacer : le reste ne bouge pas, les lignes vides de fin sont gardées", () => {
-    expect(replacePart(NOTE, 1, "## Un\n\n- c")).toBe(
-      "# Titre\n\nIntro.\n\n## Un\n\n- c\n\n## Deux\n\nfin",
-    );
-    expect(replacePart(NOTE, 2, "## Deux\n\nautre\n\n")).toBe(NOTE.replace("fin", "autre"));
-  });
-
-  test("remplacer par le même texte = le même fichier (BOM, CRLF, sans retour final)", () => {
-    for (const text of [
-      NOTE,
-      `\uFEFF${NOTE.replace(/\n/g, "\r\n")}`,
-      `---\nx: 1\n---\n${NOTE}\n\n`,
-    ]) {
-      splitParts(text).forEach((_, i) => {
-        expect(replacePart(text, i, partText(text, i))).toBe(text);
-      });
-    }
-  });
-
-  test("CRLF : le nouveau texte prend les fins de ligne du fichier", () => {
-    const text = "\uFEFF# A\r\n\r\nx\r\n\r\n# B\r\n";
-    expect(partText(text, 0)).toBe("# A\n\nx");
-    expect(replacePart(text, 0, "# A\n\ny\nz")).toBe("\uFEFF# A\r\n\r\ny\r\nz\r\n\r\n# B\r\n");
-  });
-
-  test("vider une partie la retire", () => {
-    expect(replacePart(NOTE, 1, " \n")).toBe("# Titre\n\nIntro.\n\n## Deux\n\nfin");
-  });
-
-  test("un bloc de code pas fermé avalerait la suite : refusé", () => {
-    expect(() => replacePart(NOTE, 1, "## Un\n```\nx")).toThrow("bloc de code");
-    expect(() => replacePart(NOTE, 9, "x")).toThrow("introuvable");
-  });
-
-  test("ajouter une partie à la fin", () => {
-    expect(addPart(NOTE, "Trois", "texte\n")).toBe(`${NOTE}\n\n## Trois\n\ntexte\n`);
-    expect(addPart("", "Un", "")).toBe("## Un\n");
-    expect(addPart("# A\r\n", "B\nC", "x\ny")).toBe("# A\r\n\r\n## B C\r\n\r\nx\r\ny\r\n");
-    expect(() => addPart(NOTE, "  ", "x")).toThrow("titre");
-  });
-
-  test("ligne datée : à la suite de la liste, sinon après une ligne vide", () => {
-    expect(addDatedLine(NOTE, 1, "2026-12-22", " c\nd ")).toBe(
-      NOTE.replace("- b\n", "- b\n- 2026-12-22 : c d\n"),
-    );
-    expect(addDatedLine(NOTE, 2, "2026-12-22", "c")).toBe(`${NOTE}\n\n- 2026-12-22 : c`);
-    expect(() => addDatedLine(NOTE, 1, "2026-12-22", " ")).toThrow("vide");
   });
 });
 
