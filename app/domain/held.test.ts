@@ -116,6 +116,14 @@ describe("isHeldDay", () => {
     expect(isHeldDay("2026-11-03", [seance("2026-11-03", "mixte")], later)).toBe(true);
   });
 
+  test("hors programme, un élément décalé là et pas fait ne cache pas la séance faite", () => {
+    const later: Bundle = { ...b, programme: { ...programmeFixture, start: "2026-11-09" } };
+    const moved = imprevu("2026-11-02", { choice: "moved", to: "2026-11-03" });
+    expect(isHeldDay("2026-11-03", [moved, seance("2026-11-03", "mixte")], later)).toBe(true);
+    expect(isHeldDay("2026-11-03", [moved, seance("2026-11-03")], later)).toBe(true);
+    expect(isHeldDay("2026-11-03", [moved], later)).toBe(false);
+  });
+
   test("après la fin du programme, un jour sans entrée n'est pas tenu et une activité le tient", () => {
     // Fini le 2026-11-29. Lundi 2026-12-07 : l'ancienne semaine répétée avait renfo pour clé.
     expect(isHeldDay("2026-12-07", [], b)).toBe(false);
