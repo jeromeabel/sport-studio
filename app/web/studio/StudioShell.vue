@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "reka-ui";
 import { appDeps } from "../stores/app";
+import HistoryButtons from "./components/HistoryButtons.vue";
 import ConsigneDialog from "./components/ConsigneDialog.vue";
 import NewSeance from "./components/NewSeance.vue";
 import NewProgramme from "./components/programme/NewProgramme.vue";
@@ -194,33 +195,40 @@ const ideaNotes = (slug: string) => {
       ? ([programmes, ideaKey(slug)] as const)
       : ([] as const);
 };
+/** Ce qui est ouvert et peut revenir en arrière. */
+const opened = computed(() =>
+  inSeance.value
+    ? ([drafts, desk.slug] as const)
+    : route.name === "studio-programme" || route.name === "studio-plan"
+      ? ([programmes, programmes.slug] as const)
+      : route.name === "studio-proposition"
+        ? ideaNotes(String(route.params.slug))
+        : route.name === "studio-exercise"
+          ? ([exercises, String(route.params.slug)] as const)
+          : ([] as const),
+);
 const inText = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement &&
   (t.isContentEditable || !!t.closest("textarea, select, input:not([type=checkbox])"));
 useEventListener(window, "keydown", (e: KeyboardEvent) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-  if (route.name === "studio-objectifs-edit" && e.key.toLowerCase() === "s") {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (e.shiftKey && key !== "z") return;
+  if (route.name === "studio-objectifs-edit" && key === "s") {
     // Le bouton de l'écran décide : il sait ce qui manque.
     e.preventDefault();
     document.querySelector<HTMLElement>("[data-column=centre] [data-testid=save]")?.click();
     return;
   }
-  const [notes, slug] = inSeance.value
-    ? [drafts, desk.slug]
-    : route.name === "studio-programme" || route.name === "studio-plan"
-      ? [programmes, programmes.slug]
-      : route.name === "studio-proposition"
-        ? ideaNotes(String(route.params.slug))
-        : route.name === "studio-exercise"
-          ? [exercises, String(route.params.slug)]
-          : [];
+  const [notes, slug] = opened.value;
   if (!notes || !slug) return;
-  const key = e.key.toLowerCase();
   if (key === "s") e.preventDefault();
   if (document.querySelector("[data-slot=dialog-content]")) return;
   if (key === "s") {
     void notes.save(slug);
-  } else if (key === "z" && !inText(e.target) && notes.undo(slug)) e.preventDefault();
+  } else if (key === "z" && !inText(e.target)) {
+    if (e.shiftKey ? notes.redo(slug) : notes.undo(slug)) e.preventDefault();
+  }
 });
 </script>
 
@@ -248,8 +256,16 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
         >
       </nav>
       <div class="ml-auto flex items-center gap-2">
-        <!-- Annuler, refaire et l'état d'une page qui s'enregistre seule (Profil). -->
-        <div id="studio-tools" class="mr-2"></div>
+        <!-- Annuler et refaire ce qui est ouvert ; Profil y pose les siens, avec son état. -->
+        <div id="studio-tools" class="mr-2">
+          <HistoryButtons
+            v-if="opened[0] && opened[1]"
+            :can-undo="opened[0].canUndo(opened[1])"
+            :can-redo="opened[0].canRedo(opened[1])"
+            @undo="opened[0].undo(opened[1])"
+            @redo="opened[0].redo(opened[1])"
+          />
+        </div>
         <SendButton />
         <DropdownMenuRoot :modal="false">
           <DropdownMenuTrigger

@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import type { Exercise } from "../../domain/schema";
 import { saveNote } from "./api";
 import { exercisePath } from "./catalogue";
+import { PAST_MAX, stepBack, stepForward, type Timeline } from "./history";
 import { LIVE_SAVE_MS, LIVE_TOAST_MS, useSeanceDrafts, type SaveStatus } from "./seance-drafts";
 import { useStudioStore } from "./store";
 import { COMMENTS_MESSAGE } from "./useNoteEditor";
@@ -11,6 +12,9 @@ import { COMMENTS_MESSAGE } from "./useNoteEditor";
 export type TextField = "name" | number;
 /** Seulement ce qui a été corrigé : le reste de la note est repris tel quel à l'écriture. */
 type TextPatch = { name?: string; cues?: string[] };
+type Text = { name: string; cues: string[] };
+const sameText = (a: Text, b: Text): boolean =>
+  a.name === b.name && a.cues.join("\n") === b.cues.join("\n");
 type ExerciseDraft = {
   patch: TextPatch;
   /** Version de la note à la première correction. */
@@ -27,6 +31,8 @@ export const useExerciseDrafts = defineStore("studio-exercise-drafts", () => {
   const store = useStudioStore();
   const messages = useSeanceDrafts();
   const entries = shallowRef<Record<string, ExerciseDraft>>({});
+  /** Gardé après l'écriture ; `draft` = le texte à l'écran au dernier pas. */
+  const histories = shallowRef<Record<string, Timeline<Text>>>({});
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const stopTimer = (slug: string): void => {
     clearTimeout(timers.get(slug));
@@ -55,21 +61,21 @@ export const useExerciseDrafts = defineStore("studio-exercise-drafts", () => {
   }
 
   /** L'exercice avec ses corrections en attente. */
-  function text(slug: string): { name: string; cues: string[] } | null {
+  function text(slug: string): Text | null {
     const e = written(slug);
     return e ? { name: e.name, cues: e.cues, ...get(slug)?.patch } : null;
   }
 
-  function set(slug: string, field: TextField, value: string): void {
+  function set(slug: string, next: Text): void {
     const e = written(slug);
     const now = text(slug);
     if (!e || !now) return;
     const old = get(slug);
+    // Seulement ce qui bouge : le reste suit la note, même changée ailleurs.
     const patch: TextPatch = {
       ...old?.patch,
-      ...(field === "name"
-        ? { name: value }
-        : { cues: now.cues.map((c, i) => (i === field ? value : c)) }),
+      ...(next.name !== now.name ? { name: next.name } : {}),
+      ...(next.cues.join("\n") !== now.cues.join("\n") ? { cues: next.cues } : {}),
     };
     if (!old?.saving && !old?.conflict && !pending(e, patch)) return forget(slug);
     put(slug, {
@@ -83,28 +89,53 @@ export const useExerciseDrafts = defineStore("studio-exercise-drafts", () => {
     schedule(slug);
   }
 
-  /** Texte d'avant la suite de frappes en cours, par champ : ce que rend « Annuler ». */
-  const before = new Map<string, string>();
+  const keep = (slug: string, t: Timeline<Text>): void => {
+    histories.value = { ...histories.value, [slug]: t };
+  };
+  /** Les pas en arrière et en avant ; rien si la note a changé ailleurs depuis. */
+  function history(slug: string): Timeline<Text> | null {
+    const h = histories.value[slug];
+    const now = text(slug);
+    return h && now && !get(slug)?.conflict && sameText(h.draft, now) ? h : null;
+  }
   function edit(slug: string, field: TextField, value: string): void {
     const now = text(slug);
     const was = field === "name" ? now?.name : now?.cues[field];
-    if (was === undefined || was === value) return;
+    if (!now || was === undefined || was === value) return;
+    const next: Text =
+      field === "name"
+        ? { ...now, name: value }
+        : { ...now, cues: now.cues.map((c, i) => (i === field ? value : c)) };
     const key = undoKey(slug, field);
-    if (messages.toast?.key !== key) before.set(key, was);
-    set(slug, field, value);
+    const past = history(slug)?.past ?? [];
+    // Une suite de frappes dans le même texte : un seul pas.
+    const merged = past.length > 0 && messages.toast?.key === key;
+    keep(slug, {
+      draft: next,
+      past: merged ? past : [...past, { draft: now }].slice(-PAST_MAX),
+      future: [],
+    });
+    set(slug, next);
     messages.notifyUndo(
       field === "name" ? "Nom corrigé." : "Consigne corrigée.",
       key,
-      () => set(slug, field, before.get(key)!),
+      () => undo(slug),
       LIVE_TOAST_MS,
     );
   }
-  /** Ctrl+Z hors d'un texte : la dernière correction, tant que son message est là. */
-  function undo(slug: string): boolean {
-    if (!messages.toast?.key?.startsWith(`exercice:${slug}:`)) return false;
-    messages.undoToast();
+  function move(slug: string, step: typeof stepBack<Text>): boolean {
+    const h = history(slug);
+    const next = h && step(h);
+    if (!next) return false;
+    if (messages.toast?.key?.startsWith(`exercice:${slug}:`)) messages.toast = null;
+    keep(slug, next);
+    set(slug, next.draft);
     return true;
   }
+  const undo = (slug: string): boolean => move(slug, stepBack);
+  const redo = (slug: string): boolean => move(slug, stepForward);
+  const canUndo = (slug: string): boolean => !!history(slug)?.past.length;
+  const canRedo = (slug: string): boolean => !!history(slug)?.future.length;
 
   function schedule(slug: string): void {
     stopTimer(slug);
@@ -155,6 +186,9 @@ export const useExerciseDrafts = defineStore("studio-exercise-drafts", () => {
     const rest = next && now.patch !== d.patch && pending(next, now.patch);
     if (!next || !rest) {
       forget(slug);
+      // Rendue un peu autrement par l'écriture, la note reste celle du dernier pas.
+      const h = histories.value[slug];
+      if (next && h) keep(slug, { ...h, draft: { name: next.name, cues: next.cues } });
       return true;
     }
     // Corrigé pendant l'écriture : part à son délai, ou tout de suite s'il est passé.
@@ -190,5 +224,19 @@ export const useExerciseDrafts = defineStore("studio-exercise-drafts", () => {
     }
   }
 
-  return { get, text, edit, undo, save, reload, keepMine, allDirty, status, flushQuietly };
+  return {
+    get,
+    text,
+    edit,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    save,
+    reload,
+    keepMine,
+    allDirty,
+    status,
+    flushQuietly,
+  };
 });

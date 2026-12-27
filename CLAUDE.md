@@ -309,6 +309,9 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   `data/profil/materiel.md` (plus dans la fiche). Tests (`/studio/tests`) et édition des objectifs
   (`/studio/objectifs/modifier`) sous la rubrique Objectifs ; « Mes consignes » dans « … ». `/studio/profil/notes`
   n'existe plus : contexte, historique et avis entiers s'écrivent dans Obsidian ou avec le coach (lot 25e).
+- **Lot 25f** : annuler / rétablir dans l'en-tête (`HistoryButtons`, `app/web/studio/history.ts`), Ctrl+Z et Ctrl+Maj+Z, sur
+  Plan, Séance, Exercice et Profil (matériel compris), même après l'enregistrement automatique ; rien n'est gardé après un
+  rechargement. Une étape remise retrouve ses doses du plan (`giveBack`, `seance-drafts.ts`), jamais par-dessus un plan changé depuis.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

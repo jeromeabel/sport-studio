@@ -2,8 +2,11 @@ import { computed, ref, shallowRef, toRaw, watch } from "vue";
 import { defineStore } from "pinia";
 import { MATERIEL_PATH } from "../../domain/materiel";
 import type { SeanceFrontmatter } from "../../domain/schema";
-import { saveSeance, saveSeanceDraft, type StudioState } from "./api";
+import { dropDoses, staleSteps } from "../../domain/programme-follow";
+import { saveNote, saveSeance, saveSeanceDraft, type StudioState } from "./api";
+import { PAST_MAX, stepBack, stepForward, type Past } from "./history";
 import { ideaSlug, isIdea, openIdea, propositionPath } from "./ideas";
+import { programmeForm, programmePath, programmePayload } from "./programme";
 import {
   sameSeanceForm,
   seanceForm,
@@ -26,14 +29,24 @@ export type EditOptions = {
   /** Même clé de suite (frappe dans un champ) : un seul pas d'annulation. */
   merge?: string;
 };
-type Past = { draft: SeanceDraft; merge?: string; at?: number };
+/** Doses du plan parties avec une étape : de quoi les rendre si l'étape revient. */
+type Loss = {
+  form: SeanceForm;
+  programme: StudioState["studio"]["programmes"][number];
+  /** Versions du programme avant et après : modifié depuis, il n'est pas touché. */
+  before: string;
+  after: string;
+};
 export type DeskEntry = {
   slug: string;
   /** Version de la note au moment de l'ouverture ; `null` = pas encore écrite. */
   base: string | null;
   saved: SeanceDraft | null;
   draft: SeanceDraft;
-  past: Past[];
+  past: Past<SeanceDraft>[];
+  /** Gestes annulés, à refaire ; un nouveau geste les oublie. */
+  future: SeanceDraft[];
+  losses?: Loss[];
   saving: boolean;
   conflict: boolean;
   error: string | null;
@@ -55,7 +68,6 @@ export const TOAST_MS = 6000;
 export const LIVE_SAVE_MS = 600;
 export const LIVE_TOAST_MS = 8000;
 export type SaveStatus = "saving" | "saved" | "error";
-const PAST_MAX = 200;
 
 /** Note derrière une clé : la séance, ou la proposition du coach qui la porte. */
 const pathOf = (key: string): string =>
@@ -147,6 +159,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     saved: draft,
     draft,
     past: [],
+    future: [],
     saving: false,
     conflict: false,
     error: null,
@@ -188,13 +201,13 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     const at = Date.now();
     // En direct, deux gestes éloignés sur le même réglage s'annulent chacun à leur tour.
     const late = isLive(slug) && at - (last?.at ?? 0) >= LIVE_TOAST_MS;
-    const merged = o.merge !== undefined && last?.merge === o.merge && !late;
+    const merged = o.merge !== undefined && last?.merge === o.merge && !late && !e.future.length;
     const past = merged
       ? [...e.past.slice(0, -1), { ...last!, at }]
       : [...e.past, { draft: e.draft, at, ...(o.merge ? { merge: o.merge } : {}) }].slice(
           -PAST_MAX,
         );
-    put({ ...e, draft, past, error: null, fields: null });
+    put({ ...e, draft, past, future: [], error: null, fields: null });
     if (o.toast)
       show({ text: o.toast, slug, undo: true }, isLive(slug) ? LIVE_TOAST_MS : undefined);
     // « Annuler » du message ne doit jamais défaire un geste plus récent que lui.
@@ -211,21 +224,25 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
       o,
     );
 
-  function undo(slug: string): boolean {
+  function move(slug: string, step: typeof stepBack<SeanceDraft>): boolean {
     const e = get(slug);
-    const last = e?.past.at(-1);
-    if (!e || !last) return false;
-    put({ ...e, draft: last.draft, past: e.past.slice(0, -1), error: null, fields: null });
+    const next = e && !e.conflict && step(e);
+    if (!next) return false;
+    put({ ...e, ...next, error: null, fields: null });
     if (toast.value?.slug === slug) toast.value = null;
     schedule(slug);
     return true;
   }
+  const undo = (slug: string): boolean => move(slug, stepBack);
+  const redo = (slug: string): boolean => move(slug, stepForward);
+  const canUndo = (slug: string): boolean => !get(slug)?.conflict && !!get(slug)?.past.length;
+  const canRedo = (slug: string): boolean => !get(slug)?.conflict && !!get(slug)?.future.length;
 
   /** Une idée du coach n'est pas une note du studio : elle ne s'écrit jamais toute seule. */
   const isLive = (slug: string): boolean => live.value && !isIdea(slug);
   /**
-   * Étape retirée ou remplacée : l'écriture efface aussi ses doses dans le programme, et
-   * « Annuler » ne les rendrait pas. On attend donc que le message soit passé.
+   * Étape retirée ou remplacée : l'écriture efface aussi ses doses dans le programme. On attend
+   * que le message soit passé ; annulé plus tard, `giveBack` les rend.
    */
   function losesStep(e: DeskEntry): boolean {
     const ids = new Set(e.draft.form.phases.flatMap((p) => p.steps.map((s) => s.id)));
@@ -292,6 +309,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
       ...e,
       draft: e.saved,
       past: e.past.slice(0, Math.max(at, 0)),
+      future: [],
       error: null,
       fields: null,
     });
@@ -334,6 +352,59 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     if (e?.conflict || e?.error) return "error";
     return e && (e.saving || isDirty(slug)) ? "saving" : "saved";
   };
+
+  /** Programmes dont cette écriture vient de retirer des doses ; un autre changement n'en est pas une. */
+  function lossesOf(
+    slug: string,
+    form: SeanceForm | undefined,
+    sent: SeanceForm,
+    was: StudioState,
+    now: StudioState,
+  ): Loss[] {
+    const stale = form ? staleSteps(form, sent) : [];
+    if (!form || stale.length === 0) return [];
+    return was.studio.programmes.flatMap((programme) => {
+      const path = programmePath(programme.slug);
+      const after = now.versions[path];
+      return after && dropDoses(programme, slug, stale)
+        ? [{ form, programme, before: was.versions[path] ?? "", after }]
+        : [];
+    });
+  }
+  /** Étapes revenues : leurs doses reviennent dans le plan, sauf s'il a changé depuis. */
+  async function giveBack(slug: string, form: SeanceForm): Promise<void> {
+    let text: string | null = null;
+    for (;;) {
+      const losses = get(slug)?.losses ?? [];
+      const i = losses.findLastIndex((l) => staleSteps(l.form, form).length === 0);
+      const loss = losses[i];
+      if (!loss) break;
+      const path = programmePath(loss.programme.slug);
+      const kept = store.version(path) === loss.after && !store.state?.comments[path];
+      const { data, body } = programmePayload(programmeForm(loss.programme, loss.programme.notes));
+      const res = kept
+        ? await saveNote({
+            kind: "programme",
+            slug: loss.programme.slug,
+            base: loss.after,
+            data,
+            body,
+          })
+        : null;
+      const version = res?.ok ? res.data.versions[path] : undefined;
+      patch(slug, {
+        losses: (get(slug)?.losses ?? [])
+          .filter((l) => l !== loss)
+          // Le plan est revenu au texte d'avant : la perte d'avant peut se rendre à son tour.
+          .map((l) => (version && l.after === loss.before ? { ...l, after: version } : l)),
+      });
+      if (res?.ok) store.apply(res.data);
+      text = res?.ok
+        ? (text ?? "Les doses du plan sont revenues aussi.")
+        : "Le plan a changé depuis : ses doses pour cette séance sont à revoir dans Plan.";
+    }
+    if (text) notify(text);
+  }
 
   /** `auto` : l'historique et « Annuler » survivent à l'écriture. `again` : second essai. */
   async function write(
@@ -379,12 +450,17 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
       if (elsewhere) await store.load();
       return retry ? write(slug, force, auto, true) : false;
     }
+    const lost = res.data.dropped.length
+      ? lossesOf(slug, e.saved?.form, sent.form, toRaw(store.state), res.data.state)
+      : [];
     // Saisi pendant l'enregistrement : reste en attente, avec son propre historique.
     put({
       ...now,
       base: res.data.state.versions[pathOf(slug)] ?? null,
       saved: sent,
       past: auto ? now.past : now.draft === sent ? [] : now.past.slice(steps),
+      future: auto ? now.future : [],
+      losses: auto ? [...(now.losses ?? []), ...lost] : [],
       saving: false,
       conflict: false,
       error: null,
@@ -394,6 +470,7 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     if (!auto && toast.value?.slug === slug) toast.value = null;
     const text = droppedText(res.data.dropped);
     if (text) notify(text);
+    if (auto) await giveBack(slug, sent.form);
     const after = get(slug);
     // Un geste fait pendant l'écriture : son délai est passé, il part maintenant.
     if (auto && after && entryDirty(after) && !timers.has(slug)) return write(slug, false, true);
@@ -459,6 +536,9 @@ export const useSeanceDrafts = defineStore("studio-seance-drafts", () => {
     edit,
     editForm,
     undo,
+    redo,
+    canUndo,
+    canRedo,
     save,
     saveAll,
     reload,

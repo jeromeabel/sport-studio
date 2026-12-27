@@ -417,6 +417,51 @@ describe("ProfilPage : matériel", () => {
     expect(api.saveFiche).not.toHaveBeenCalled();
   });
 
+  async function addMur() {
+    await view!.get(id("edit-materiel")).trigger("click");
+    await box("interieur:mur").setValue(true);
+    answer(["matelas", "mur"], "m2");
+    await view!.get(id("pane-save")).trigger("click");
+    await flushPromises();
+  }
+  function answer(interieur: string[], version: string) {
+    const note = kit(interieur, version);
+    api.saveProfilNote.mockImplementation(async () => {
+      api.getProfilNote.mockResolvedValue(good(note));
+      return good({ note, state: { studio: {} } });
+    });
+  }
+
+  test("annuler et refaire depuis l'en-tête écrit la note", async () => {
+    const w = await open();
+    await addMur();
+    answer(["matelas"], "m3");
+    tool("undo").click();
+    await flushPromises();
+    expect(api.saveProfilNote.mock.lastCall![1]).toMatchObject({
+      version: "m2",
+      data: { interieur: ["matelas"] },
+    });
+    expect(w.get(id("materiel")).text()).not.toContain("mur");
+    expect(tool("undo").disabled).toBe(true);
+    answer(["matelas", "mur"], "m4");
+    tool("redo").click();
+    await flushPromises();
+    expect(w.get(id("materiel")).text()).toContain("Matelas, mur");
+    expect(api.saveFiche).not.toHaveBeenCalled();
+  });
+
+  test("changée ailleurs depuis : annuler n'écrase rien", async () => {
+    await open();
+    await addMur();
+    api.saveProfilNote.mockClear();
+    api.getProfilNote.mockResolvedValue(good(kit(["chaise"], "m9")));
+    tool("undo").click();
+    await flushPromises();
+    expect(api.saveProfilNote).not.toHaveBeenCalled();
+    expect(view!.get(id("materiel")).text()).toContain("haise");
+  });
+
   test("« Annuler » n'écrit rien et rend les cases d'avant", async () => {
     const w = await open();
     await w.get(id("edit-materiel")).trigger("click");
