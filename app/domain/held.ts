@@ -7,13 +7,19 @@ import { dayOf, dayStatus, programmeWeek, weekDates } from "./week.ts";
  * Jour tenu : élément principal effectif fait (séance, séance légère `replaces`, activité cochée)
  * (`dayStatus` à `done`). Un imprévu, repos santé compris, n'est pas un jour tenu. Jour sans
  * élément principal (repos, avant le début du programme, pas de programme) : tenu si une activité
- * ou une séance hors accès rapide y est enregistrée.
+ * ou une séance hors accès rapide y est enregistrée, même si un élément décalé y attend encore
+ * hors programme.
  */
 export function isHeldDay(date: string, entries: JournalEntry[], bundle: Bundle | null): boolean {
   const p = bundle?.programme ?? null;
   const pw = p ? programmeWeek(p, date) : null;
-  const plan = pw?.phase === "during" ? pw.plan.days[dayOf(date)] : undefined;
-  return dayStatus({ date, today: date, start: null, plan, entries, bundle }) === "done";
+  const during = pw?.phase === "during";
+  const plan = during ? pw.plan.days[dayOf(date)] : undefined;
+  // Hors programme, un élément décalé vers ce jour n'en devient pas le principal.
+  const counted = during
+    ? entries
+    : entries.filter((e) => !(e.kind === "imprevu" && e.choice === "moved" && e.to === date));
+  return dayStatus({ date, today: date, start: null, plan, entries: counted, bundle }) === "done";
 }
 
 function shift(date: string, days: number): string {
