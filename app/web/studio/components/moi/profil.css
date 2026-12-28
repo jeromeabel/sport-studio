@@ -215,7 +215,7 @@
   .spot-head,
   .spot-row {
     display: grid;
-    grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1.35fr) 1.5rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1fr) 4.75rem;
     gap: 0 1.25rem;
     padding-inline: 1.25rem;
   }
@@ -232,6 +232,7 @@
     gap: 0.6rem;
   }
   .spot {
+    position: relative;
     border-radius: 1rem;
     background: var(--surface);
     scroll-margin: 1.5rem;
@@ -252,6 +253,16 @@
     font-weight: 650;
     line-height: 1.3;
   }
+  .spot-last {
+    display: block;
+    overflow: hidden;
+    font-size: 0.95rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spot-row > .chevron {
+    justify-self: end;
+  }
   .chevron {
     width: 1.2rem;
     height: 1.2rem;
@@ -262,24 +273,146 @@
     color: var(--foreground);
   }
   .detail {
-    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    gap: 0 1.25rem;
-    margin: 0 1.25rem 0 4.25rem;
-    border-top: 1px solid var(--border);
-    padding: 1.1rem 2.75rem 1.4rem 0;
+    gap: 1.5rem;
+    padding: 0.25rem 1.25rem 1.5rem 4.25rem;
   }
-  .detail h4 {
+  .spot-edit {
+    position: absolute;
+    top: 0.8rem;
+    right: 3.1rem;
+  }
+  .scale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0.15rem 0 0.6rem;
+    font-size: 0.95rem;
+  }
+  .scale span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .scale .week {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 3px;
+  }
+  .weeks,
+  .months {
+    display: grid;
+    grid-template-columns: repeat(53, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .week {
+    height: 1.9rem;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--foreground) 5%, var(--surface));
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 700;
+    text-align: center;
+  }
+  .week.noted {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--border-strong) 0 1.5px,
+      transparent 1.5px 6px
+    );
+  }
+  .week.band-0 {
+    background: color-mix(in srgb, var(--status-warning) 14%, var(--surface));
+  }
+  .week.band-1 {
+    background: color-mix(in srgb, var(--status-warning) 26%, var(--surface));
+  }
+  .week.band-2 {
+    background: color-mix(in srgb, var(--status-warning) 48%, var(--surface));
+  }
+  .week:is(.band-3, .band-4) {
+    background: color-mix(in srgb, var(--status-warning) 85%, var(--surface));
+    color: var(--background);
+  }
+  .week.band-4 {
+    background: color-mix(in srgb, var(--status-warning) 72%, var(--foreground));
+  }
+  .week[aria-pressed="true"] {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--foreground);
+  }
+  .months {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .months span {
+    grid-row: 1;
+    width: 0;
+    white-space: nowrap;
+  }
+  .fold-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     margin-bottom: 0.5rem;
   }
-  .detail p + p {
-    margin-top: 0.35rem;
+  .fold {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
   }
-  .detail-edit {
-    position: absolute;
-    top: 0.4rem;
-    right: -0.6rem;
+  /* Trois lignes gardées : passer d'une semaine à l'autre ne bouge rien dessous. */
+  .steady {
+    min-height: 10.5rem;
+  }
+  .note-row {
+    display: grid;
+    width: 100%;
+    min-height: 3.5rem;
+    grid-template-columns: 9.5rem minmax(0, 1fr) 11rem 4.75rem;
+    gap: 1rem;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-block: 0.4rem;
+    text-align: left;
+  }
+  .note-row .words {
+    white-space: pre-line;
+  }
+  .note-row b,
+  .note-row .muted {
+    font-size: 0.95rem;
+  }
+  .note-row > svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    justify-self: center;
+    opacity: 0;
+  }
+  button.note-row:is(:hover, :focus-visible, .on) {
+    background: var(--surface-2);
+    /* Le fond déborde un peu : la date ne touche pas le bord. */
+    box-shadow: -0.6rem 0 0 var(--surface-2);
+  }
+  button.note-row:is(:hover, :focus-visible, .on) > svg {
+    opacity: 1;
+  }
+  .more {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+    text-align: left;
+  }
+  .quote ~ .more {
+    margin-top: 0.75rem;
   }
   .quote {
     display: block;
@@ -625,6 +758,30 @@
     display: block;
     max-height: 24rem;
     field-sizing: content;
+  }
+  .before {
+    height: 3rem;
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+  }
+  .trends {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .trends button {
+    min-height: 2.9rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.75rem;
+    font-weight: 600;
+  }
+  .trends [aria-pressed="true"] {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .late {
+    min-height: 1.5rem;
   }
   .case {
     display: flex;

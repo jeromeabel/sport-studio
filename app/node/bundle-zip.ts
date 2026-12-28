@@ -1,8 +1,9 @@
-import { zipSync } from "fflate";
+import { strToU8, zipSync } from "fflate";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { buildBundle } from "../domain/bundle.ts";
+import { BUNDLE_FILES, buildBundle } from "../domain/bundle.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
+import { loadEndroits } from "./endroits.ts";
 import { loadStudioFiles } from "./load.ts";
 
 /** Résultat de compilation : le zip prêt à écrire, ou les erreurs (alors aucun zip). */
@@ -29,7 +30,11 @@ export async function compileBundleZip(
   const bundle = buildBundle(studio, today, nowIso);
   if (bundle.errors.length > 0) return { errors: bundle.errors };
 
-  const files: Record<string, Uint8Array> = { ...bundle.files };
+  const { endroits, warnings } = await loadEndroits(root);
+  const files: Record<string, Uint8Array> = {
+    ...bundle.files,
+    ...(endroits.length > 0 && { [BUNDLE_FILES.endroits]: strToU8(JSON.stringify(endroits)) }),
+  };
   for (const [target, source] of Object.entries(bundle.postures)) {
     try {
       files[target] = new Uint8Array(await readFile(join(root, source)));
@@ -44,6 +49,6 @@ export async function compileBundleZip(
     count: Object.keys(files).length,
     sources,
     errors: [],
-    warnings: bundle.warnings,
+    warnings: [...bundle.warnings, ...warnings],
   };
 }

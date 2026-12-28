@@ -402,7 +402,8 @@ function dayNotes(c: CalendarContext, on: JournalEntry[]): CalendarNote[] {
   return allNotes(c.bundle, on)
     .map((r): CalendarNote => {
       const answer = reponseTo(r, c.bundle.reponses ?? []);
-      const named = r.step !== undefined || kinds.get(r.entryId) === "releve";
+      const named =
+        r.step !== undefined || ["releve", "endroit"].includes(kinds.get(r.entryId) ?? "");
       return {
         key: r.step === undefined ? r.entryId : `${r.entryId}#${r.step}`,
         about: named && r.subject !== DAY_NOTE_SUBJECT ? r.subject : null,

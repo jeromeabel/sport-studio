@@ -148,7 +148,7 @@ Trois lieux de données, jamais mélangés :
   (`/studio/propositions/<note>`), « Je prends » bloqué tant qu'une séance citée n'est pas prise ; une
   répartition incomplète ne bloque pas au studio (erreur de `coach:check` seulement).
 - **Compilation** : notes → `bundle.zip` `{manifest.json, exos.json, seances.json, programme.json,
-  conseils.json, reponses.json, postures/}`. Le profil n'y entre jamais.
+  conseils.json, reponses.json, postures/}`. Le profil n'y entre jamais, sauf le nom des endroits surveillés et leur dernière intensité datée (`endroits.json`, lot 27), jamais les mots des notes ni un avis.
 - **Échange** : USB (`send` / `pull`) ou wifi (`share`). Sur le téléphone : bouton Importer ou
   *Partager → Sport Studio* (`share_target`) ; une PWA ne surveille pas de dossier et ne peut pas
   interroger l'ordinateur en HTTP. Téléphone absent → message « copie à la main : … ».
@@ -320,6 +320,11 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   avec leur tracé, ou une autre distance (`distanceKm`, `parcours` au journal) ; page `/studio/parcours`, une seule note
   `data/parcours/footing.md` (`app/domain/parcours.ts`), carte derrière en option, tracé toujours visible. Un vrai nom de
   lieu, un tracé ou une carte ne sort jamais de `data/` (sauf le bundle).
+- **Lot 27, l'emporte sur le lot 25d pour les endroits** : `endroits[].notes[]` de `fiche.md` = `{du, au, texte?, tendance?, intensite?}`
+  (`app/domain/endroit-notes.ts`). Profil : douze derniers mois en semaines (toucher une semaine montre ses notes),
+  notes et avis repliables, trois derniers puis « Toutes les notes ». Téléphone : la note du jour (Accueil, Notes) peut viser un
+  endroit (sens, intensité ; `kind: endroit` au journal), lue seule au studio. **Une seule échelle de douleur, 0 à 10**
+  (`app/domain/pain.ts`, `PainScale`) : mots de la HAS (aucune, faible, modérée, intense, insupportable).
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

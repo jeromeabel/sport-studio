@@ -4,6 +4,7 @@ import { variantsOf } from "./note.ts";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
 import { BundleReponse } from "./reponses.ts";
 import { WebRef, webRefs, type Ref } from "./refs.ts";
+import { BundleEndroit } from "./endroit-notes.ts";
 import { ParcoursList } from "./parcours.ts";
 import { Repere } from "./reperes.ts";
 import { pickActiveProgramme, resolveSchedule, type ResolvedWeek } from "./programme.ts";
@@ -39,6 +40,7 @@ export const BUNDLE_FILES = {
   reperes: "reperes.json",
   reponses: "reponses.json",
   parcours: "parcours.json",
+  endroits: "endroits.json",
 } as const;
 
 const ManifestSchema = z.object({
@@ -144,6 +146,8 @@ export const BundleSchema = z.object({
   reponses: z.array(BundleReponse).optional(),
   /** Parcours de footing (lot 26) ; facultatif. */
   parcours: ParcoursList.optional(),
+  /** Endroits du corps (lot 27) : noms et dernière intensité, rien d'autre du profil ; facultatif. */
+  endroits: z.array(BundleEndroit).optional(),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
 

@@ -30,9 +30,8 @@ const fixture = () =>
         id: "epaule",
         titre: "Épaule",
         points: [{ face: "face", x: 60, y: 90 }],
-        citation: "ça tire",
-        date: "2026-11-20",
         plan: "Petite amplitude",
+        notes: [{ du: "2026-11-20", texte: "ça tire", intensite: 5 }],
       },
       { id: "mollets", titre: "Mollets", points: [{ face: "dos", x: 81, y: 335 }] },
     ],
@@ -153,10 +152,11 @@ describe("ProfilPage : lire", () => {
   test("un endroit s'ouvre, un seul à la fois, et se referme", async () => {
     const w = await open();
     const rows = w.findAll(id("spot-row"));
-    expect(w.text()).not.toContain("ça tire");
+    expect(rows[0]!.text()).toMatch(/20 novembre\D*: Modérée, 5 sur 10 · ça tire/);
+    expect(w.find(id("spot-note")).exists()).toBe(false);
     await rows[0]!.trigger("click");
     await flushPromises();
-    expect(w.findAll(id("spot"))[0]!.text()).toContain("ça tire");
+    expect(w.get(id("spot-note")).text()).toContain("ça tire");
     expect(w.get(id("quote")).text()).toMatch(/«\s*marcher\s*»/);
     await w.findAll("[data-mark]")[1]!.trigger("click");
     await flushPromises();
@@ -164,6 +164,31 @@ describe("ProfilPage : lire", () => {
     await rows[1]!.trigger("click");
     await flushPromises();
     expect(rows[1]!.attributes("aria-expanded")).toBe("false");
+  });
+
+  test("les notes et les avis se replient, et le restent d'un endroit à l'autre", async () => {
+    const w = await open();
+    await w.findAll(id("spot-row"))[0]!.trigger("click");
+    await w.get(id("notes-fold")).trigger("click");
+    expect(w.find(id("spot-note")).exists()).toBe(false);
+    expect(w.get(id("notes-fold")).text()).toContain("Tes notes · 1");
+    await w.get(id("avis-fold")).trigger("click");
+    expect(w.find(id("quote")).exists()).toBe(false);
+    await w.findAll(id("spot-row"))[1]!.trigger("click");
+    expect(w.get(id("notes-fold")).attributes("aria-expanded")).toBe("false");
+  });
+
+  test("noter un endroit : rappel de la dernière fois, sens, intensité, enregistré", async () => {
+    const w = await open();
+    await w.findAll(id("spot-row"))[0]!.trigger("click");
+    await w.get(id("note-add")).trigger("click");
+    await flushPromises();
+    expect(w.get(id("note-before")).text()).toContain("ça tire");
+    await w.get(id("trend-mieux")).trigger("click");
+    await w.get(id("pain-3")).trigger("click");
+    await flushPromises();
+    expect(w.get(id("spot-last")).text()).toContain("Mieux · Faible, 3 sur 10");
+    expect(w.findAll(id("spot-note"))).toHaveLength(2);
   });
 
   test("copier la liste : le rendez-vous, rien d'autre ; un refus se dit", async () => {

@@ -5,6 +5,8 @@ import { pickActiveProgramme, resolveSchedule, type ResolvedWeek } from "../doma
 import type { Programme, Seance } from "../domain/schema.ts";
 import { checkStudio, type StudioFiles } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
+import { loadEndroits } from "./endroits.ts";
+import { FICHE_PATH } from "../domain/fiche.ts";
 import { loadStudioFiles } from "./load.ts";
 import { sha256 } from "./studio-state.ts";
 import { writeFileAtomic } from "./write.ts";
@@ -63,6 +65,9 @@ export async function sentState(root: string, now: Date, files?: StudioFiles): P
     );
     if (size !== null) hashes[path] = String(size);
   }
+  // De la fiche, seul ce qui part compte.
+  const { endroits } = await loadEndroits(root);
+  if (endroits.length > 0) hashes[FICHE_PATH] = sha256(JSON.stringify(endroits));
   if (active) hashes[`${PROGRAMMES}${active.slug}.md`] = planHash(active);
   return {
     at: now.toISOString(),
