@@ -32,7 +32,7 @@ const HOME = page(`<h1>Sport Studio — échange</h1>
 <a class="btn" href="bundle.zip" download="bundle.zip">Télécharger le bundle</a>
 <p>Puis dans Sport Studio : Données → Importer, choisir <code>bundle.zip</code> dans Téléchargements.</p>
 <h2>2. Journal vers l'ordinateur</h2>
-<p>Dans Sport Studio : Données → Exporter le journal, puis le déposer ici.</p>
+<p>Dans Sport Studio : Paramètres → Journal → Exporter, puis le déposer ici.</p>
 <form method="post" action="journal" enctype="multipart/form-data">
 <input type="file" name="journal" accept=".json,application/json" required>
 <button type="submit">Déposer le journal</button></form>`);

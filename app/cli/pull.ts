@@ -16,7 +16,7 @@ try {
   const results = await pullJournals(root, realGio, download);
   if (results.length === 0) {
     console.log(
-      "Aucun journal-*.json dans Download/ du téléphone (Données → Exporter le journal).",
+      "Aucun journal-*.json dans Download/ du téléphone (Paramètres → Journal → Exporter).",
     );
   }
   for (const r of results) {

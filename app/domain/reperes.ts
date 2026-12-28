@@ -177,6 +177,8 @@ export function releveEntry(a: {
   amount?: number;
   sides?: Sides;
   mode?: ReleveMode;
+  time?: string;
+  fasting?: true;
   note?: string;
   now: string;
 }): ReleveEntry {
@@ -194,10 +196,16 @@ export function releveEntry(a: {
     ...(a.amount !== undefined && { amount: a.amount }),
     ...(a.sides && { sides: { left: a.sides.left, right: a.sides.right } }),
     ...(a.mode && { mode: a.mode }),
+    ...(a.time && { time: a.time }),
+    ...(a.fasting && { fasting: a.fasting }),
     ...(note && { note }),
     updatedAt: a.now,
   };
 }
+
+/** Conditions d'une pesée, à la suite de sa date : « , 09:50, à jeun » ; vide si rien n'est dit. */
+export const conditionsText = (e: Pick<ReleveEntry, "time" | "fasting">): string =>
+  `${e.time ? `, ${e.time}` : ""}${e.fasting ? ", à jeun" : ""}`;
 
 /**
  * Écritures d'une saisie, à passer d'un coup à `saveEntries`. Date changée en correction :
@@ -210,6 +218,8 @@ export function releveChanges(a: {
   amount?: number;
   sides?: Sides;
   mode?: ReleveMode;
+  time?: string;
+  fasting?: true;
   note?: string;
   editing?: ReleveEntry;
   now: string;

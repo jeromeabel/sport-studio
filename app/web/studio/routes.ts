@@ -187,6 +187,12 @@ export const studioRoutes: RouteRecordRaw[] = [
         props: { default: (route) => ({ slug: String(route.params.slug) }) },
       },
       {
+        path: "parcours",
+        name: "studio-parcours",
+        component: () => import("./views/ParcoursPage.vue"),
+        meta: { wide: true },
+      },
+      {
         path: "profil",
         name: "studio-moi",
         component: () => import("./views/ProfilPage.vue"),

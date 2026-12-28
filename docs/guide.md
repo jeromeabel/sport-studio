@@ -41,7 +41,7 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 
 Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : Paramètres → Données,
-« Importer les séances », choisir `data/build/bundle.zip`. Les données vivent dans l'IndexedDB du
+« Importer », choisir `data/build/bundle.zip`. Les données vivent dans l'IndexedDB du
 navigateur (une par adresse : `5173` et `4173` sont deux appareils différents).
 
 ## 3. Sur le téléphone
@@ -81,9 +81,9 @@ y touche.
    Internet, ou *Ajouter à l'écran d'accueil*), et *Partager → Sport Studio* n'apparaît pas.
    Désinstaller le raccourci et réinstaller depuis Chrome.
 2. Copier `data/build/bundle.zip` sur le téléphone (câble USB et Fichiers, par exemple).
-3. Importer : Paramètres → « Synchroniser » (dossier choisi une fois) ou « Importer les séances », ou dans Fichiers, *Partager → Sport Studio*.
+3. Importer : Paramètres → Données → « Importer » (dossier choisi une fois), ou dans Fichiers, *Partager → Sport Studio*.
 4. Faire la séance : voir [telephone.md](telephone.md).
-5. De temps en temps : Paramètres → « Exporter le journal » (« Synchroniser » le fait aussi), et ramener le fichier sur l'ordinateur.
+5. De temps en temps : Paramètres → Journal → « Exporter » (l'ouverture de l'appli le fait aussi si l'accès au dossier est permis), et ramener le fichier sur l'ordinateur.
 
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
@@ -178,4 +178,4 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
 | Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
 | Étape chargée | Étape avec côté (« Côté gauche · puis droit »), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
-| Journal | Finir une séance, ouvrir le calendrier (date de l'accueil) → le jour, puis Paramètres → Données → « Exporter le journal » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |
+| Journal | Finir une séance, ouvrir le calendrier (date de l'accueil) → le jour, puis Paramètres → Journal → « Exporter » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

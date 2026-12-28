@@ -9,7 +9,9 @@ import {
   dayNoteOf,
   noteTarget,
   withNote,
+  type Effort,
 } from "../../domain/gestures";
+import { lastDuration } from "../../domain/other-choices";
 import {
   DAILY_LABEL,
   SECONDARY_LABEL,
@@ -181,7 +183,10 @@ const secondary = computed<Mini[]>(() => {
         const entry = mine.at(-1);
         // « Fait » défait d'abord la dernière entrée simple, même si une entrée avec note ou durée
         // est plus récente ; celle-ci ensuite (sa note passe à la note du jour).
-        const undoTarget = mine.findLast((e) => !e.note && e.durationMin === undefined) ?? entry;
+        const undoTarget =
+          mine.findLast(
+            (e) => !e.note && e.durationMin === undefined && e.distanceKm === undefined,
+          ) ?? entry;
         return {
           key: `${i}-${item.activity}`,
           ...(item === main && { main: true as const }),
@@ -410,18 +415,21 @@ function saveSeanceNote(n: { note: string; pain?: number }): void {
   );
 }
 
-function saveActivityNote(n: { durationMin?: number; note?: string }): void {
+/** Le footing se note aussi en kilomètres ; rien encore de noté = parcours par défaut. */
+const activityDistance = computed(() => {
+  const e = activityNote.value;
+  if (e?.activity !== "footing") return undefined;
+  return {
+    ...(bundle.value?.parcours && { list: bundle.value.parcours }),
+    ...(e.distanceKm !== undefined && { km: e.distanceKm }),
+    ...(e.parcours !== undefined && { route: e.parcours }),
+    fresh: e.durationMin === undefined && e.distanceKm === undefined,
+  };
+});
+function saveActivityNote({ note = "", ...effort }: Effort & { note?: string }): void {
   const e = activityNote.value && toRaw(activityNote.value);
   if (!e) return;
-  void once(() =>
-    store.addEntry(
-      withNote(
-        e,
-        { note: n.note ?? "", ...(n.durationMin !== undefined && { durationMin: n.durationMin }) },
-        now(),
-      ),
-    ),
-  );
+  void once(() => store.addEntry(withNote(e, { note, ...effort }, now())));
 }
 
 /** Bascule « Fait » d'une séance : déclare, ou défait la dernière déclaration, note gardée au jour (jamais une séance faite au lecteur). */
@@ -630,7 +638,11 @@ function onUndoDeclared(): void {
       editing
       :label="activityNote?.label ?? ''"
       :icon="activityIcon(activityNote?.activity)"
-      :minutes="activityNote?.durationMin"
+      :minutes="
+        activityNote?.durationMin ??
+        (activityNote ? lastDuration(store.journal, activityNote.label) : undefined)
+      "
+      :distance="activityDistance"
       :note="activityNote?.note"
       :day-note="otherDayNote"
       @save="saveActivityNote"

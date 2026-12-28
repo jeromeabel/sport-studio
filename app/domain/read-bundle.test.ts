@@ -226,3 +226,26 @@ describe("readBundle : images des tests", () => {
     expect(readBundle(zipOf({ ...validFiles, "reperes.json": json([old]) })).ok).toBe(true);
   });
 });
+
+describe("parcours de footing", () => {
+  const lac = {
+    id: "lac",
+    nom: "Lac",
+    km: 5,
+    passages: ["Gare", "Lac"],
+    trace: [
+      [0, 0],
+      [10, 5],
+    ],
+    carte: { image: "parcours/lac.png", largeur: 100, hauteur: 80 },
+  };
+  const files = { ...validFiles, "parcours.json": json({ parcours: [lac] }) };
+
+  test("lus avec leur carte ; carte absente ou fichier abîmé : refusés", () => {
+    const ok = readBundle(zipOf({ ...files, "parcours/lac.png": PNG }));
+    expect(ok.ok ? [] : ok.errors).toEqual([]);
+    expect(ok.ok && ok.bundle.parcours?.parcours[0]?.nom).toBe("Lac");
+    expect(readBundle(zipOf(files)).ok).toBe(false);
+    expect(readBundle(zipOf({ ...validFiles, "parcours.json": strToU8("{") })).ok).toBe(false);
+  });
+});

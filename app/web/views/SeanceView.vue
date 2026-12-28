@@ -77,17 +77,20 @@ const conseils = computed(() =>
 );
 const kit = computed(() => formatKit(planEquipment(plan.value), planPlace(plan.value)));
 const cover = computed(() => (seance.value ? seanceCover(seance.value) : null));
+/**
+ * Matériel dit une seule fois : la ligne « À prévoir » s'il y a plusieurs objets ou un lieu,
+ * sinon la tuile « Matériel ».
+ */
+const kitLine = computed(() =>
+  planEquipment(plan.value).length > 1 || planPlace(plan.value) !== undefined ? kit.value : "",
+);
 const facts = computed(() =>
   seanceFacts({
     minutes: seance.value?.minutes,
     steps: plan.value.filter((p) => !p.step.repere).length,
     tests: plan.value.filter((p) => p.step.repere).length,
-    equipment: planEquipment(plan.value),
+    equipment: kitLine.value ? [] : planEquipment(plan.value),
   }),
-);
-/** La ligne « À prévoir » ne reste que si elle en dit plus que la tuile « Matériel ». */
-const kitLine = computed(() =>
-  planEquipment(plan.value).length > 1 || planPlace(plan.value) !== undefined ? kit.value : "",
 );
 const printTo = computed(() => ({
   name: "print-seances",

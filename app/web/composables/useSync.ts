@@ -2,24 +2,35 @@ import { ref, shallowRef } from "vue";
 import {
   allowed,
   canSync,
+  importFromFolder,
   JournalNotWritten,
   pickFolder,
   syncFolder,
-  syncText,
+  type NothingNew,
   type SyncDir,
 } from "../sync";
+import type { ImportResult } from "../db";
 import { appDeps, useAppStore } from "../stores/app";
 import { useLastExport } from "./useLastExport";
 
+/** Réponse au dernier import, quel que soit son chemin (dossier, fichier choisi, partage). */
+export type ImportReply =
+  | ImportResult
+  | NothingNew
+  | "running"
+  | "denied"
+  | "unreadable"
+  | "nothing-received"
+  | "cancelled";
+
 /** État partagé : la vérification à l'ouverture et l'écran Paramètres parlent du même dossier. */
 const folder = shallowRef<SyncDir | null>(null);
-const message = ref<string | null>(null);
-const failed = ref(false);
+const reply = shallowRef<ImportReply | null>(null);
+/** Le journal écrit à l'ouverture a été relu vide ou tronqué. */
+const journalFailed = ref(false);
 const busy = ref(false);
-/** Les séances du téléphone ont été comparées à celles du dossier, et elles sont les mêmes. */
-const checked = ref(false);
 
-/** Synchroniser avec le dossier du téléphone (lot 15). */
+/** Dossier du téléphone (lots 15, 26) : importer d'un geste, tout synchroniser à l'ouverture. */
 export function useSync() {
   const store = useAppStore();
   const lastExportAt = useLastExport();
@@ -33,89 +44,72 @@ export function useSync() {
     }
   }
 
-  async function run(ask: boolean): Promise<void> {
-    const dir = folder.value;
-    if (!dir || busy.value) return;
+  const readOptions = () => ({
+    compiledAt: store.bundle?.manifest.compiledAt ?? null,
+    now: new Date().toISOString(),
+    importFile: store.importFile,
+  });
+
+  /** Bouton « Importer » : le premier appui choisit le dossier, les suivants le relisent. */
+  async function importNew(): Promise<void> {
+    if (busy.value) return;
     busy.value = true;
-    failed.value = false;
-    checked.value = false;
+    reply.value = null;
     try {
-      if (!(await allowed(dir, ask))) {
-        if (ask) message.value = "Accès au dossier refusé.";
-        return;
+      if (!folder.value) {
+        const dir = await pickFolder();
+        if (!dir) return;
+        folder.value = dir;
+        // Dossier impossible à retenir : il sert quand même cette fois.
+        await appDeps.db.folder.put({ id: "current", handle: dir }).catch(() => undefined);
       }
-      const now = new Date().toISOString();
-      const r = await syncFolder(dir, {
-        compiledAt: store.bundle?.manifest.compiledAt ?? null,
-        journal: await store.exportEntries(),
-        today: store.today,
-        now,
-        importFile: store.importFile,
-      });
-      message.value = syncText(r);
-      failed.value = r.imported?.ok === false;
-      checked.value = !failed.value;
-      if (r.exported > 0) lastExportAt.value = now;
-    } catch (e) {
-      if (e instanceof JournalNotWritten) {
-        // Le fichier du jour vient d'être abîmé : le dernier envoi ne vaut plus, même sans geste.
-        lastExportAt.value = null;
-        failed.value = true;
-        message.value = e.message;
-      } else if (ask) {
-        // Sans geste, les autres échecs se taisent : importer et exporter restent là.
-        failed.value = true;
-        message.value = "Synchronisation impossible. Importer et exporter marchent toujours.";
-      }
+      reply.value = "running";
+      reply.value = (await allowed(folder.value, true))
+        ? await importFromFolder(folder.value, readOptions())
+        : "denied";
+    } catch {
+      reply.value = "unreadable";
     } finally {
       busy.value = false;
     }
   }
 
-  /** Bouton : le premier appui choisit le dossier, les suivants synchronisent. */
-  async function sync(): Promise<void> {
-    message.value = null;
-    failed.value = false;
-    if (!folder.value) {
-      try {
-        const dir = await pickFolder();
-        if (!dir) return;
-        folder.value = dir;
-        await appDeps.db.folder.put({ id: "current", handle: dir });
-      } catch {
-        if (!folder.value) {
-          failed.value = true;
-          message.value = "Ce dossier ne peut pas être ouvert.";
-          return;
-        }
-      }
-    }
-    await run(true);
-  }
-
   async function forget(): Promise<void> {
     folder.value = null;
-    message.value = null;
-    checked.value = false;
+    reply.value = null;
+    journalFailed.value = false;
     await appDeps.db.folder.clear();
   }
 
-  /** À l'ouverture : seulement si l'accès est déjà donné et qu'aucune séance n'est en cours. */
+  /**
+   * À l'ouverture : seulement si l'accès est déjà donné et qu'aucune séance n'est en cours. Ne
+   * parle que s'il y a du nouveau, un refus, ou un journal mal écrit.
+   */
   async function auto(): Promise<void> {
     await restore();
-    if (folder.value && !store.session) await run(false);
+    const dir = folder.value;
+    if (!dir || store.session || busy.value) return;
+    busy.value = true;
+    try {
+      if (!(await allowed(dir, false))) return;
+      const o = readOptions();
+      const r = await syncFolder(dir, {
+        ...o,
+        journal: await store.exportEntries(),
+        today: store.today,
+      });
+      journalFailed.value = false;
+      if (r.exported > 0) lastExportAt.value = o.now;
+      if (typeof r.imported !== "string") reply.value = r.imported;
+    } catch (e) {
+      if (!(e instanceof JournalNotWritten)) return;
+      // Le fichier du jour vient d'être abîmé : le dernier export ne vaut plus.
+      lastExportAt.value = null;
+      journalFailed.value = true;
+    } finally {
+      busy.value = false;
+    }
   }
 
-  return {
-    supported: canSync(),
-    folder,
-    message,
-    failed,
-    busy,
-    checked,
-    sync,
-    forget,
-    auto,
-    restore,
-  };
+  return { supported: canSync(), folder, reply, journalFailed, busy, importNew, forget, auto };
 }

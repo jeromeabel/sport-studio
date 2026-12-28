@@ -300,6 +300,14 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
                 <RouterLink
+                  to="/studio/parcours"
+                  class="hover-tint flex min-h-11 items-center rounded-xl px-4 font-semibold"
+                  data-testid="parcours-link"
+                  >Parcours de footing</RouterLink
+                >
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
+                <RouterLink
                   to="/studio/conseils"
                   class="hover-tint flex min-h-11 items-center rounded-xl px-4 font-semibold"
                   data-testid="consignes-link"

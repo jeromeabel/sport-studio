@@ -33,6 +33,8 @@ export function useReleve() {
     value: number;
     date: string;
     sides?: Sides;
+    time?: string;
+    fasting?: true;
     note?: string;
   }): Promise<void> {
     const repere = view.value?.repere;

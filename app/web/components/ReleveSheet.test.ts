@@ -118,6 +118,67 @@ describe("feuille de saisie", () => {
     expect(w.emitted("save")).toBeUndefined();
   });
 
+  describe("pesée : heure et à jeun", () => {
+    const poids: Repere = {
+      ...base,
+      slug: "poids",
+      kind: "poids",
+      label: "Pesée",
+      paliers: [1],
+    };
+    const time = () => q<HTMLInputElement>('[data-testid="releve-time"]');
+    const fasting = () => q<HTMLInputElement>('[data-testid="releve-fasting"]');
+
+    test("l'heure est proposée, « À jeun » jamais coché ; une autre date vide l'heure", async () => {
+      await show(poids);
+      expect(time().value).toMatch(/^\d{2}:\d{2}$/);
+      expect(fasting().checked).toBe(false);
+      await set('[data-testid="releve-value"]', "70");
+      await set('[data-testid="releve-date"]', "2026-12-01");
+      expect(time().value).toBe("");
+      saveButton().click();
+      await flushPromises();
+      expect(w.emitted("save")).toEqual([[{ value: 70, date: "2026-12-01" }]]);
+    });
+
+    test("les deux partent avec la pesée", async () => {
+      await show(poids);
+      await set('[data-testid="releve-value"]', "70");
+      await set('[data-testid="releve-time"]', "07:30");
+      fasting().click();
+      await flushPromises();
+      saveButton().click();
+      await flushPromises();
+      expect(w.emitted("save")).toEqual([
+        [{ value: 70, date: TODAY, time: "07:30", fasting: true }],
+      ]);
+    });
+
+    test("la dernière fois et la correction les reprennent", async () => {
+      const e = releveEntry({
+        repere: poids,
+        date: "2026-11-12",
+        value: 70,
+        time: "07:30",
+        fasting: true,
+        now: "2026-11-12T08:00:00.000Z",
+      });
+      await show(poids, { entries: [e] });
+      expect(q('[data-testid="releve-last"]').textContent).toContain("12 nov., 07:30, à jeun");
+      expect(fasting().checked).toBe(false);
+      w.unmount();
+      await show(poids, { entries: [e], editing: 0 });
+      expect(time().value).toBe("07:30");
+      expect(fasting().checked).toBe(true);
+    });
+
+    test("un autre test ne demande que la date", async () => {
+      await show(pompes);
+      expect(time()).toBeNull();
+      expect(fasting()).toBeNull();
+    });
+  });
+
   test("« Ajouter une note » ouvre le champ", async () => {
     await show(pompes);
     expect(document.querySelector("textarea")).toBeNull();

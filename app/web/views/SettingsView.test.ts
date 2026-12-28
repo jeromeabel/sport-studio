@@ -35,7 +35,7 @@ describe("SettingsView", () => {
     ]);
     expect(w.findAll("h2").every((h) => h.classes().includes("section-label"))).toBe(true);
     expect(w.get("[data-testid=version]").text()).toMatch(/^Version \S+/);
-    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
+    expect(w.findAll("[data-slot=button][data-variant=default]")).toHaveLength(1);
     expect(w.text().indexOf("Version")).toBeLessThan(w.text().indexOf("Téléphone"));
     expect(w.find("input[type=checkbox]").exists()).toBe(false);
   });
@@ -44,8 +44,8 @@ describe("SettingsView", () => {
     const w = await mountView();
     const phone = w.get("[data-testid=group-phone]");
     expect(phone.findAll("a")).toHaveLength(0);
-    expect(phone.get("[data-testid=import]").text()).toBe("Importer les séances");
-    expect(phone.get("[data-testid=export]").text()).toContain("Exporter le journal");
+    expect(phone.get("[data-testid=import]").text()).toBe("Importer");
+    expect(phone.get("[data-testid=export]").text()).toBe("Exporter");
   });
 
   test("Impression : trois liens directs vers les vues d'impression", async () => {

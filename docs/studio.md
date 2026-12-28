@@ -187,6 +187,12 @@ Champs facultatifs d'un objectif dans `data/profil/objectifs.md` : `titre`, `ima
 « Modifier les objectifs › » ouvre `/studio/objectifs/modifier` : texte, rang et ordre des objectifs. « Ses tests » mène à ceux qui
 suivent l'objectif, « Tous les tests › » à la liste (`/studio/tests`), où l'on en crée, modifie ou supprime.
 
+### Footing
+
+`/studio/parcours` (menu « … ») : les parcours de footing, chacun avec son tracé, sa distance et ses passages. Au
+crayon, un volet règle le nom, la distance et les passages. Un fichier GPX donne le tracé. Une case montre ou
+cache la carte derrière le tracé, qui reste toujours visible. Tout s'écrit dans `data/parcours/footing.md`.
+
 ### Notes entières du profil
 
 Contexte, historique, avis de soignants et points faibles restent des notes dans `data/profil/`, à écrire dans
@@ -239,6 +245,7 @@ depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour �
 | Programmes | `programmes/<slug>`   | `programmes/_nouveau` |
 | Tests      | `tests/<slug>`        | `tests/_nouveau`      |
 | Consignes  | `conseils/<slug>`     | `conseils/_nouveau`   |
+| Footing    | `parcours`            |                       |
 | Idées du coach | `propositions/<note>` | le coach seul     |
 
 Les chemins de création commencent par `_`, qui n'entre jamais dans un slug. Les anciens liens

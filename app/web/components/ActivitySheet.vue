@@ -2,6 +2,9 @@
 import SheetActions from "@/components/SheetActions.vue";
 import SheetHandle from "@/components/SheetHandle.vue";
 import { ref, watch, type Component } from "vue";
+import type { Effort } from "../../domain/gestures";
+import type { ParcoursList } from "../../domain/parcours";
+import DistanceField from "./DistanceField.vue";
 import Stepper from "./Stepper.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -16,10 +19,13 @@ const props = defineProps<{
   dayNote?: string;
   /** Entrée déjà écrite : elle s'enregistre ; une nouvelle « est faite ». */
   editing?: boolean;
+  /** Footing : la distance se note aussi, avec ses parcours s'il y en a. */
+  distance?: { list?: ParcoursList; km?: number; route?: string; fresh?: boolean } | undefined;
 }>();
-const emit = defineEmits<{ save: [{ durationMin?: number; note?: string }] }>();
+const emit = defineEmits<{ save: [Effort & { note?: string }] }>();
 
 const DEFAULT_MINUTES = 30;
+const field = ref<InstanceType<typeof DistanceField> | null>(null);
 const minutes = ref(props.minutes ?? DEFAULT_MINUTES);
 const note = ref(props.note ?? "");
 watch(open, (o) => {
@@ -29,8 +35,10 @@ watch(open, (o) => {
 });
 
 function save(): void {
+  const km = field.value?.read();
+  if (km === null) return;
   const text = note.value.trim();
-  emit("save", { durationMin: minutes.value, ...(text && { note: text }) });
+  emit("save", { durationMin: minutes.value, ...km, ...(text && { note: text }) });
   open.value = false;
 }
 </script>
@@ -52,6 +60,14 @@ function save(): void {
         <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
       </div>
       <Stepper v-model="minutes" label="Durée" unit="min" :step="5" :min="5" />
+      <DistanceField
+        v-if="distance"
+        ref="field"
+        :list="distance.list"
+        :km="distance.km"
+        :route="distance.route"
+        :fresh="distance.fresh"
+      />
       <label class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>
         <textarea
