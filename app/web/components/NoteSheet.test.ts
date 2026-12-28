@@ -84,3 +84,59 @@ describe("NoteSheet, poignée", () => {
     );
   });
 });
+
+describe("NoteSheet, endroits du corps", () => {
+  const coude = { id: "coude", titre: "Coude", said: { text: "" } };
+  const genou = { id: "genou", titre: "Genou", said: { text: "raide" } };
+  const type = async (v: string) => {
+    const t = document.querySelector("textarea")!;
+    t.value = v;
+    t.dispatchEvent(new Event("input"));
+    await flushPromises();
+  };
+  const open = async (note: string) => {
+    const w = mount(NoteSheet, {
+      props: { open: true, note, hidePain: true, spots: [coude, genou] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    return w;
+  };
+
+  test("les mots tout juste écrits suivent l'endroit, avec sens et intensité", async () => {
+    const w = await open("");
+    await type("ça tire");
+    await click(byText("Coude"));
+    expect(document.querySelector("textarea")!.value).toBe("ça tire");
+    await click(document.querySelector('[data-testid="trend-mieux"]'));
+    await click(document.querySelector('[data-testid="pain-4"]'));
+    expect(document.body.textContent).toContain(HEALTH_LINE);
+    await click(byText("Enregistrer"));
+    expect(w.emitted("save")?.[0]).toEqual([
+      {
+        note: "",
+        spots: [{ endroit: coude, said: { text: "ça tire", trend: "mieux", intensity: 4 } }],
+      },
+    ]);
+  });
+
+  test("une note du jour gardée reste au jour ; l'endroit montre la sienne", async () => {
+    const w = await open("bonne journée");
+    await click(byText("Genou"));
+    expect(document.querySelector("textarea")!.value).toBe("raide");
+    await click(byText("Enregistrer"));
+    expect(w.emitted("save")?.[0]).toEqual([{ note: "bonne journée" }]);
+  });
+
+  test("endroits arrivés après l'ouverture : le détail s'ouvre quand même", async () => {
+    const w = mount(NoteSheet, {
+      props: { open: true, note: "", hidePain: true, spots: [] as (typeof coude)[] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await w.setProps({ spots: [coude, genou] });
+    await click(byText("Genou"));
+    expect(document.querySelector('[data-testid="pain-4"]')).not.toBeNull();
+    expect(document.querySelector("textarea")!.value).toBe("raide");
+  });
+});

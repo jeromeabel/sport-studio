@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
 import { Check, ChevronDown, Copy, Pencil, Plus } from "@lucide/vue";
 import { itemLabel, MATERIEL_PATH } from "../../../domain/materiel";
-import { ageAt, freeId, removeAvis, removeEndroit, type Avis } from "../../../domain/fiche";
+import { noteState, spotNotes, type SpotNote } from "../../../domain/endroit-notes";
+import { ageAt, freeId, removeAvis, removeEndroit } from "../../../domain/fiche";
 import { frieze, NO_FILTER, type HistoryFilter } from "../../../domain/fiche-history";
 import { isLive } from "../../../domain/journal";
 import HistoryButtons from "../components/HistoryButtons.vue";
@@ -14,12 +15,13 @@ import HistorySection from "../components/moi/HistorySection.vue";
 import MaterielForm from "../components/moi/MaterielForm.vue";
 import ProfilForm from "../components/moi/ProfilForm.vue";
 import ProfilPaneShell from "../components/moi/ProfilPane.vue";
+import SpotDetail from "../components/moi/SpotDetail.vue";
 import Unreadable from "../components/moi/Unreadable.vue";
 import WeightChart from "../components/moi/WeightChart.vue";
 import InfoBubble from "../components/plan/InfoBubble.vue";
 import { useMoi, type MaterielDraft } from "../moi";
 import { paneId, type ProfilPane } from "../profil-pane";
-import { nearDate, num, tidy, weekday } from "../profil-text";
+import { nearDate, num, spotWhen, tidy, weekday } from "../profil-text";
 import { capital } from "../programme";
 import { useSeanceDrafts } from "../seance-drafts";
 import { useFiche, type EditFiche, type FicheStatus } from "../useFiche";
@@ -178,6 +180,7 @@ function remove(): void {
   // Seule la suppression compte : le reste du brouillon s'en va avec ce qu'on supprime.
   edit((f) => {
     if (p.kind === "endroit") removeEndroit(f, p.id);
+    if (p.kind === "note") f.endroits.find((e) => e.id === p.endroit)?.notes.splice(p.index, 1);
     if (p.kind === "avis") removeAvis(f, p.id);
     if (p.kind === "moment") f.historique.moments.splice(p.index, 1);
     if (p.kind === "rdv") delete f.rendezvous;
@@ -189,6 +192,7 @@ const stopGuard = useRouter().beforeEach(() => close());
 onBeforeUnmount(stopGuard);
 const REMOVES: Partial<Record<ProfilPane["kind"], string>> = {
   endroit: "cet endroit",
+  note: "cette note",
   avis: "cet avis",
   moment: "ce moment",
   rdv: "ce rendez-vous",
@@ -207,6 +211,7 @@ const title = computed(() => {
   if (p?.kind === "moment") return "Un moment";
   if (p?.kind === "endroit")
     return fiche.value?.endroits.find((e) => e.id === p.id)?.titre || "Nouvel endroit";
+  if (p?.kind === "note") return added ? "Noter" : "Modifier la note";
   return "Avis";
 });
 /** Toucher la page referme le volet, et ce qui est touché agit ; sauf si une modification attend. */
@@ -283,9 +288,29 @@ const spots = computed(() =>
   (fiche.value?.endroits ?? []).map((e, i) => ({
     ...e,
     n: i + 1,
+    all: spotNotes(e, journal.entries.value ?? []),
     avis: fiche.value!.avis.filter((a) => a.endroits.includes(e.id)),
   })),
 );
+/** Replié ou non : le choix vaut pour tous les endroits. */
+const folds = reactive({ notes: true, avis: true });
+/** L'état d'un endroit, en une ligne. */
+const lastLine = (n: SpotNote | undefined): string =>
+  n
+    ? tidy(
+        [spotWhen(n, today.value), [noteState(n), n.texte].filter(Boolean).join(" · ")]
+          .filter(Boolean)
+          .join(" : "),
+      )
+    : "Rien de noté";
+/** La note d'avant celle du volet. */
+const previous = computed(() => {
+  const p = pane.value;
+  if (p?.kind !== "note") return undefined;
+  const all = spots.value.find((e) => e.id === p.endroit)?.all ?? [];
+  const own = all.find((n) => n.index === p.index);
+  return own && all.find((n) => n !== own && !!n.du && n.du <= (own.du || today.value));
+});
 const rowOf = (id: string) =>
   list.value?.querySelector<HTMLElement>(`[data-spot="${CSS.escape(id)}"]`) ?? null;
 /** La ligne touchée reste sous le doigt, même si une autre se replie au-dessus. */
@@ -300,8 +325,17 @@ async function toggleSpot(id: string, fromBody = false): Promise<void> {
 }
 function addSpot(): void {
   const id = freeId("endroit", fiche.value!.endroits);
-  open({ kind: "endroit", id }, () => edit((f) => f.endroits.push({ id, titre: "", points: [] })));
+  open({ kind: "endroit", id }, () =>
+    edit((f) => f.endroits.push({ id, titre: "", points: [], notes: [] })),
+  );
   spot.value = id;
+}
+
+function addNote(endroit: string): void {
+  const index = fiche.value!.endroits.find((e) => e.id === endroit)!.notes.length;
+  open({ kind: "note", endroit, index }, () =>
+    edit((f) => f.endroits.find((e) => e.id === endroit)?.notes.push({ du: today.value })),
+  );
 }
 
 // ---- Avis
@@ -317,7 +351,6 @@ function addAvis(endroit: string): void {
     ),
   );
 }
-const quote = (a: Avis) => tidy(a.extraits.map((x) => `« ${x} »`).join(" […] ") || a.titre);
 const reading = computed(() => {
   const p = pane.value;
   const all = fiche.value?.avis ?? [];
@@ -574,7 +607,12 @@ function addMoment(): void {
                     @click="toggleSpot(e.id)"
                   >
                     <span class="number">{{ e.n }}</span>
-                    <span class="spot-name">{{ e.titre || "Nouvel endroit" }}</span>
+                    <span class="min-w-0"
+                      ><span class="spot-name block">{{ e.titre || "Nouvel endroit" }}</span
+                      ><span class="spot-last muted" data-testid="spot-last">{{
+                        lastLine(e.all[0])
+                      }}</span></span
+                    >
                     <span
                       ><span v-for="(s, i) in sentences(e.plan ?? '')" :key="i" class="block">{{
                         tidy(s)
@@ -582,45 +620,10 @@ function addMoment(): void {
                     >
                     <ChevronDown class="chevron" aria-hidden="true" />
                   </button>
-                  <div v-if="spot === e.id" class="detail">
-                    <div>
-                      <h4>Tes notes</h4>
-                      <p v-if="e.precision">{{ tidy(e.precision) }}</p>
-                      <p v-if="e.citation">
-                        {{ tidy(`« ${e.citation} »`) }}
-                        <span v-if="e.date" class="muted">{{ nearDate(e.date, today) }}</span>
-                      </p>
-                      <p v-if="!e.precision && !e.citation" class="muted">Rien de noté.</p>
-                    </div>
-                    <div>
-                      <h4>Les soignants</h4>
-                      <p v-if="!e.avis.length" class="muted">Aucun avis noté.</p>
-                      <button
-                        v-for="a in e.avis"
-                        :key="a.id"
-                        type="button"
-                        class="quote"
-                        :class="{ on: reading?.avis.id === a.id }"
-                        data-testid="quote"
-                        @click="open({ kind: 'avis', id: a.id })"
-                      >
-                        {{ quote(a) }}
-                        <span class="muted block"
-                          >{{ a.qui }}, {{ a.date.toLowerCase() }} <u>Lire l'avis</u></span
-                        >
-                      </button>
-                      <button
-                        type="button"
-                        class="pill mt-4"
-                        data-testid="avis-add"
-                        @click="addAvis(e.id)"
-                      >
-                        <Plus aria-hidden="true" />Ajouter un avis
-                      </button>
-                    </div>
+                  <template v-if="spot === e.id">
                     <button
                       type="button"
-                      class="round quiet detail-edit"
+                      class="round quiet spot-edit"
                       :aria-label="`Modifier : ${e.titre}`"
                       title="Modifier"
                       data-testid="spot-edit"
@@ -628,7 +631,24 @@ function addMoment(): void {
                     >
                       <Pencil aria-hidden="true" />
                     </button>
-                  </div>
+                    <SpotDetail
+                      v-model:notes-open="folds.notes"
+                      v-model:avis-open="folds.avis"
+                      :precision="e.precision"
+                      :notes="e.all"
+                      :avis="e.avis"
+                      :today="today"
+                      :current="{
+                        note:
+                          pane?.kind === 'note' && pane.endroit === e.id ? pane.index : undefined,
+                        avis: reading?.avis.id,
+                      }"
+                      @note="open({ kind: 'note', endroit: e.id, index: $event })"
+                      @add-note="addNote(e.id)"
+                      @avis="open({ kind: 'avis', id: $event })"
+                      @add-avis="addAvis(e.id)"
+                    />
+                  </template>
                 </li>
               </ol>
             </template>
@@ -773,6 +793,7 @@ function addMoment(): void {
           :edit="edit"
           :today="today"
           :phone="phone"
+          :previous="previous"
         />
       </ProfilPaneShell>
     </template>

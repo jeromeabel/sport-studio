@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
 import { ChevronDown, Plus, Trash2 } from "@lucide/vue";
-import { addLine, type Fiche, lineOfEndroit, type MomentKind } from "../../../../domain/fiche";
+import {
+  addLine,
+  type EndroitNote,
+  type Fiche,
+  lineOfEndroit,
+  type MomentKind,
+} from "../../../../domain/fiche";
+import { noteState, type SpotNote } from "../../../../domain/endroit-notes";
 import { FAMILY_NAME, familyOf } from "../../../../domain/fiche-history";
 import type { ProfilPane } from "../../profil-pane";
-import { nearDate, num } from "../../profil-text";
+import { painWord } from "../../../../domain/pain";
+import { type Trend, TREND_TEXT, TRENDS } from "../../../../domain/trend";
+import PainScale from "../../../components/PainScale.vue";
+import { nearDate, num, spotWhen, tidy } from "../../profil-text";
 import type { EditFiche } from "../../useFiche";
 import BodyMarks from "./BodyMarks.vue";
 import Field from "./Field.vue";
@@ -17,6 +27,8 @@ const props = defineProps<{
   today: string;
   /** Pesées notées sur le téléphone : elles se corrigent là-bas. */
   phone: { date: string; kg: number }[];
+  /** La note d'avant, pour dire mieux ou moins bien. */
+  previous?: SpotNote;
 }>();
 
 type Fact = "quotidien" | "maintenant";
@@ -54,13 +66,34 @@ const endroit = computed(() => {
   const p = props.pane;
   return p.kind === "endroit" ? props.fiche.endroits.find((e) => e.id === p.id) : undefined;
 });
-function editSpot(field: "titre" | "plan" | "precision" | "citation" | "date", v: string): void {
+function editSpot(field: "titre" | "plan" | "precision", v: string): void {
   const id = endroit.value?.id;
   props.edit((f) => {
     const e = f.endroits.find((x) => x.id === id);
     if (e) e[field] = v;
   });
 }
+
+const spotNote = computed(() => {
+  const p = props.pane;
+  if (p.kind !== "note") return undefined;
+  const e = props.fiche.endroits.find((x) => x.id === p.endroit);
+  const note = e?.notes[p.index];
+  return note && { endroit: e.titre, note };
+});
+function editNote(change: Partial<EndroitNote>): void {
+  const p = props.pane;
+  if (p.kind !== "note") return;
+  props.edit((f) => {
+    const n = f.endroits.find((e) => e.id === p.endroit)?.notes[p.index];
+    if (n) Object.assign(n, change);
+  });
+}
+const several = ref(!!spotNote.value?.note.au);
+const intensity = computed(() => spotNote.value?.note.intensite);
+const pickTrend = (t: Trend) =>
+  editNote({ tendance: spotNote.value?.note.tendance === t ? undefined : t });
+
 const NEAR = 14;
 function point(p: { face: "face" | "dos"; x: number; y: number }): void {
   const id = endroit.value?.id;
@@ -283,27 +316,89 @@ function addOther(): void {
       @change="(v: string) => editSpot('plan', v)"
     />
     <Field
-      label="Tes notes"
+      label="En bref"
       kind="long"
       :value="endroit.precision"
       @change="(v: string) => editSpot('precision', v)"
-    />
-    <Field
-      label="Tes mots, tels quels"
-      kind="long"
-      :value="endroit.citation"
-      @change="(v: string) => editSpot('citation', v)"
-    />
-    <Field
-      label="Notés le"
-      kind="date"
-      :value="endroit.date"
-      @change="(v: string) => editSpot('date', v)"
     />
     <fieldset>
       <legend>Sur le corps : touche pour poser un point, touche un point pour l'ôter</legend>
       <BodyMarks :endroits="fiche.endroits" :pose="endroit.id" @point="point" />
     </fieldset>
+  </div>
+
+  <div v-else-if="spotNote" class="form">
+    <p>{{ spotNote.endroit }}</p>
+    <span data-first
+      ><Field
+        label="Tes mots"
+        kind="long"
+        :value="spotNote.note.texte"
+        @change="(v: string) => editNote({ texte: v })"
+    /></span>
+    <fieldset>
+      <legend>Par rapport à avant</legend>
+      <p class="before" data-testid="note-before">
+        <template v-if="previous"
+          >{{ spotWhen(previous, today) }} :
+          {{ tidy([noteState(previous), previous.texte].filter(Boolean).join(" · ")) }}</template
+        ><template v-else>Première note.</template>
+      </p>
+      <div class="trends">
+        <button
+          v-for="t in TRENDS"
+          :key="t"
+          type="button"
+          :aria-pressed="spotNote.note.tendance === t"
+          :data-testid="`trend-${t}`"
+          @click="pickTrend(t)"
+        >
+          {{ TREND_TEXT[t] }}
+        </button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Intensité de la douleur</legend>
+      <PainScale
+        :model-value="typeof intensity === 'number' ? intensity : null"
+        :word="typeof intensity === 'string' ? `${painWord(intensity)}, sans chiffre` : undefined"
+        @update:model-value="(v) => editNote({ intensite: v ?? undefined })"
+      />
+    </fieldset>
+    <div>
+      <div class="pair">
+        <Field
+          :label="several ? 'Du' : 'Le'"
+          kind="date"
+          required
+          :value="spotNote.note.du"
+          @change="(v: string) => editNote({ du: v })"
+        />
+        <Field
+          v-if="several"
+          label="Au"
+          kind="date"
+          :value="spotNote.note.au"
+          @change="(v?: string) => editNote({ au: v })"
+        />
+        <button
+          v-else
+          type="button"
+          class="link"
+          data-testid="note-several"
+          @click="several = true"
+        >
+          Sur plusieurs jours
+        </button>
+      </div>
+      <p class="need late" role="alert">
+        {{
+          spotNote.note.au && spotNote.note.au < spotNote.note.du
+            ? "La fin vient avant le début."
+            : ""
+        }}
+      </p>
+    </div>
   </div>
 
   <div v-else-if="pane.kind === 'rdv'" class="form">

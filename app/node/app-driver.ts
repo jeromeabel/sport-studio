@@ -72,7 +72,7 @@ export async function importInPage(
       await onReceived?.();
       await confirm.click();
     }
-    await page.getByTestId("current-bundle").waitFor({ timeout: 30000 });
+    await page.getByTestId("import-reply").locator("> *").first().waitFor({ timeout: 30000 });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

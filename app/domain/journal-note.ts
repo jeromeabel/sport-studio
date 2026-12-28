@@ -1,5 +1,6 @@
 import { effortText } from "./parcours.ts";
 import { formatDose } from "./dose-view.ts";
+import { entryState } from "./endroit-notes.ts";
 import { imprevuLine } from "./imprevu.ts";
 import { isLive, JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
 import { parseNote, serializeNote } from "./note.ts";
@@ -18,7 +19,9 @@ export function noteFileName(e: JournalEntry): string {
       ? safe(e.activity ?? e.label) || "activite"
       : e.kind === "releve"
         ? "releve"
-        : safe(e.seance);
+        : e.kind === "endroit"
+          ? "endroit"
+          : safe(e.seance);
   const id = safe(e.id) || "x";
   const rest = id.startsWith(`${what}-`) ? id.slice(what.length + 1) : id;
   return `${safe(e.date) || "sans-date"}-${what}-${rest}.md`;
@@ -75,7 +78,9 @@ export function entryToNote(e: JournalEntry): string {
           ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
           : e.kind === "releve"
             ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
-            : `# ${e.label} — ${e.date}\n\n${["Fait", effortText(e)].filter(Boolean).join(" · ")}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
+            : e.kind === "endroit"
+              ? `# ${e.label} — ${e.date}\n\n${[entryState(e), e.text?.trim()].filter(Boolean).join("\n\n")}\n`
+              : `# ${e.label} — ${e.date}\n\n${["Fait", effortText(e)].filter(Boolean).join(" · ")}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
   return serializeNote(e, `\n${body}`);
 }
 

@@ -33,6 +33,7 @@ import DayRow from "@/components/DayRow.vue";
 import ExtraFold from "@/components/ExtraFold.vue";
 import ModifySheet from "@/components/ModifySheet.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
+import { type NoteSaved, useSpots } from "@/composables/useSpots";
 import PauseLine from "@/components/PauseLine.vue";
 import UndoBanner from "@/components/UndoBanner.vue";
 import { activityIcon, dailyIcon, seanceIcon } from "../lib/seance-icons";
@@ -385,6 +386,7 @@ const cardNote = computed(() => targetNote.value || dayNote.value);
 /** Note du jour montrée en texte quand la feuille en écrit une autre. */
 const otherDayNote = computed(() => (target.value.kind === "day" ? undefined : dayNote.value));
 const dayNoteOpen = ref(false);
+const { spots, spotEntries } = useSpots(() => props.date);
 
 function onNote(): void {
   const t = target.value;
@@ -393,16 +395,19 @@ function onNote(): void {
 }
 
 /** Note d'un imprévu qui en porte déjà une, sinon note du jour ; jamais un nouvel imprévu. */
-function saveDayNote(n: { note: string }): void {
+function saveDayNote(n: NoteSaved): void {
   const t = target.value;
+  const said = spotEntries(n.spots);
   if (t.kind === "imprevu") {
     const known = toRaw(t.entry);
-    void once(() => store.addEntry(withImprevuNote(known, n.note, now())));
+    const next = withImprevuNote(known, n.note, now());
+    void once(() => store.saveEntries([next, ...said]));
     return;
   }
-  if (n.note === "" && dayNote.value === undefined) return;
+  const changed = n.note !== (dayNote.value ?? "");
+  if (!changed && said.length === 0) return;
   const entry = dayNoteEntry({ date: props.date, text: n.note, now: now() });
-  void once(() => store.saveEntries([entry]));
+  void once(() => store.saveEntries([...(changed ? [entry] : []), ...said]));
 }
 
 function saveSeanceNote(n: { note: string; pain?: number }): void {
@@ -630,6 +635,7 @@ function onUndoDeclared(): void {
       v-model:open="dayNoteOpen"
       :note="targetNote ?? ''"
       :day-note="otherDayNote"
+      :spots="spots"
       hide-pain
       @save="saveDayNote"
     />

@@ -121,7 +121,7 @@ export async function loadJournalIndex(root: string): Promise<JournalRef[]> {
       refs.push(
         e.kind === "note"
           ? { id: e.id, date: e.date, seance: null, label: "Note du jour" }
-          : e.kind === "activity" || e.kind === "releve"
+          : e.kind === "activity" || e.kind === "releve" || e.kind === "endroit"
             ? { id: e.id, date: e.date, seance: null, label: e.label }
             : { id: e.id, date: e.date, seance: e.seance, label: "" },
       );

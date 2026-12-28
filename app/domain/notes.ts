@@ -1,4 +1,5 @@
 import type { Bundle } from "./bundle.ts";
+import { entryState } from "./endroit-notes.ts";
 import { targetTitle } from "./kit.ts";
 import { isLive, type JournalEntry } from "./journal.ts";
 
@@ -69,6 +70,9 @@ export function allNotes(bundle: Bundle | null, entries: readonly JournalEntry[]
         break;
       case "releve":
         add(e, e.label, e.note);
+        break;
+      case "endroit":
+        add(e, e.label, [entryState(e), e.text].filter(Boolean).join(" · "));
         break;
     }
   }

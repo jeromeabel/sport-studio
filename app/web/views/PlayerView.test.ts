@@ -582,7 +582,7 @@ describe("PainScale", () => {
     expect(radios.every((r) => r.attributes("aria-checked") === "false")).toBe(true);
     expect(radios.every((r) => r.classes().includes("min-h-12"))).toBe(true);
     expect(p.text()).toContain("0 = aucune douleur");
-    expect(p.text()).toContain("10 = maximale");
+    expect(p.text()).toContain("10 = insupportable");
     await radios[7]!.trigger("click");
     expect(p.emitted("update:modelValue")).toEqual([[7]]);
     await p.setProps({ modelValue: 7 });

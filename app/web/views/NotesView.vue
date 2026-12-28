@@ -11,6 +11,8 @@ import { dayNoteEntry, dayNoteOf } from "../../domain/gestures";
 import { headDate } from "../../domain/home";
 import { allNotes, DAY_NOTE_SUBJECT, noteDays, notePreview } from "../../domain/notes";
 import { answeredNotes, reponseTo } from "../../domain/reponses";
+import type { JournalEntry } from "../../domain/journal";
+import { type NoteSaved, useSpots } from "../composables/useSpots";
 import { useReponses } from "../composables/useReponses";
 import { useAppStore } from "../stores/app";
 
@@ -55,11 +57,13 @@ onMounted(async () => {
 const todayNote = computed(() => dayNoteOf(store.journal, store.today)?.text ?? "");
 const sheet = ref(false);
 
-function saveToday(n: { note: string }): void {
-  if (n.note === "" && todayNote.value === "") return;
-  void store.saveEntries([
-    dayNoteEntry({ date: store.today, text: n.note, now: new Date().toISOString() }),
-  ]);
+const { spots, spotEntries } = useSpots(() => store.today);
+
+function saveToday(n: NoteSaved): void {
+  const entries: JournalEntry[] = spotEntries(n.spots);
+  if (n.note !== todayNote.value)
+    entries.push(dayNoteEntry({ date: store.today, text: n.note, now: new Date().toISOString() }));
+  if (entries.length > 0) void store.saveEntries(entries);
 }
 
 /** Aujourd'hui vit à l'accueil ; tout autre jour, sur sa page. */
@@ -165,6 +169,6 @@ const dayRoute = (date: string) =>
         </div>
       </li>
     </ul>
-    <NoteSheet v-model:open="sheet" :note="todayNote" hide-pain @save="saveToday" />
+    <NoteSheet v-model:open="sheet" :note="todayNote" :spots="spots" hide-pain @save="saveToday" />
   </section>
 </template>

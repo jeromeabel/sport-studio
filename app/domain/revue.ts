@@ -1,5 +1,6 @@
 import type { Bundle } from "./bundle.ts";
 import { gestureText, weekCoverage } from "./coverage.ts";
+import { entryState } from "./endroit-notes.ts";
 import { heldExtraText, heldMonth, heldMonthText, heldWeek, heldWeekText } from "./held.ts";
 import { imprevuLine } from "./imprevu.ts";
 import { liveEntries, type ImprevuEntry, type JournalEntry } from "./journal.ts";
@@ -122,6 +123,8 @@ export function buildReview(a: {
       note(e.date, e.seance, e.note);
     } else if (e.kind === "note") {
       note(e.date, "Note du jour", e.text);
+    } else if (e.kind === "endroit") {
+      note(e.date, e.label, [entryState(e), e.text].filter(Boolean).join(" · "));
     } else if (e.kind === "releve") {
       const repere = a.bundle?.reperes?.find((x) => x.slug === e.repere);
       const text = e.sides && repere ? `${e.text} (${sidesText(repere, e.sides)})` : e.text;

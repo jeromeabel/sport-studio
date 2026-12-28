@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { REPERE_KINDS } from "./repere-kind.ts";
 import { ACTIVITIES, Dose, type Range } from "./schema.ts";
+import { TRENDS } from "./trend.ts";
 
 export const SKIP_REASONS = ["pain", "time", "other"] as const;
 export const SkipReason = z.enum(SKIP_REASONS);
@@ -188,12 +189,31 @@ export const NoteEntry = z
   .strict();
 export type NoteEntry = z.infer<typeof NoteEntry>;
 
+/** Note d'un endroit surveillé (lot 27) : une par endroit et par jour, `id` = `endroit-<date>-<endroit>`. */
+export const EndroitEntry = z
+  .object({
+    kind: z.literal("endroit"),
+    id: z.string(),
+    date: z.string(),
+    endroit: z.string(),
+    /** Instantané du nom. */
+    label: z.string().trim().min(1),
+    text: z.string().optional(),
+    trend: z.enum(TRENDS).optional(),
+    intensity: Pain.optional(),
+    updatedAt: z.string(),
+    removed: z.literal(true).optional(),
+  })
+  .strict();
+export type EndroitEntry = z.infer<typeof EndroitEntry>;
+
 export const JournalEntry = z.discriminatedUnion("kind", [
   SeanceEntry,
   ActivityEntry,
   ImprevuEntry,
   ReleveEntry,
   NoteEntry,
+  EndroitEntry,
 ]);
 export type JournalEntry = z.infer<typeof JournalEntry>;
 

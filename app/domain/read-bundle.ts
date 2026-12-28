@@ -85,6 +85,16 @@ export function readBundle(zip: Uint8Array): ReadResult {
       errors.push(`${BUNDLE_FILES.parcours} : JSON invalide`);
     }
   }
+  const endroits = files[BUNDLE_FILES.endroits];
+  if (endroits) {
+    try {
+      const r = BundleSchema.shape.endroits.safeParse(JSON.parse(strFromU8(endroits)));
+      if (r.success) out.endroits = r.data;
+      else errors.push(...formatZodError(BUNDLE_FILES.endroits, r.error));
+    } catch {
+      errors.push(`${BUNDLE_FILES.endroits} : JSON invalide`);
+    }
+  }
   if (errors.length > 0) return { ok: false, errors };
   const bundle = out as Bundle;
 

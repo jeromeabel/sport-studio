@@ -24,9 +24,9 @@ endroits:
     titre: Poignet gauche
     points: [{ face: face, x: 60, y: 210 }]
     precision: Depuis l'été.
-    citation: ça tire un peu
-    date: 2026-12-03
     plan: Appuis sur les poings.
+    notes:
+      - { du: 2026-12-03, texte: ça tire un peu, tendance: mieux, intensite: 0 }
 rendezvous: { titre: Médecin, date: 2027-01-12, apporter: [Les notes], demander: [Quand reprendre ?] }
 avis:
   - id: medecin
@@ -77,6 +77,16 @@ describe("fiche du profil", () => {
     expect(parseFiche(NOTE.replace("au: 2026-06", "au: 2026-04")).fiche).toBeNull();
   });
 
+  test("une note d'endroit dit au moins une chose, et finit après son début", () => {
+    const with_ = (note: string) =>
+      parseFiche(NOTE.replace(/- \{ du: 2026-12-03.*\}/, `- { ${note} }`));
+    expect(parseFiche(NOTE).fiche?.endroits[0]?.notes[0]?.intensite).toBe(0);
+    expect(with_("du: 2026-12-03, intensite: moderee").fiche).not.toBeNull();
+    expect(with_("du: 2026-12-03").fiche).toBeNull();
+    expect(with_("du: 2026-12-03, intensite: 11").fiche).toBeNull();
+    expect(with_("du: 2026-12-03, au: 2026-12-01, texte: x").fiche).toBeNull();
+  });
+
   test("champs vidés : retirés, avec le bloc qu'ils laissent vide", () => {
     expect(
       cleanFiche({
@@ -101,7 +111,7 @@ describe("fiche du profil", () => {
   test("une ligne de la frise se range avec sa famille ; un endroit n'en a qu'une", () => {
     const f = parseFiche(NOTE).fiche!;
     expect(lineOfEndroit(f, "poignet")).toBe("poignet");
-    f.endroits.push({ id: "coude", titre: "Coude", points: [] });
+    f.endroits.push({ id: "coude", titre: "Coude", points: [], notes: [] });
     const id = lineOfEndroit(f, "coude");
     expect(lineOfEndroit(f, "coude")).toBe(id);
     addLine(f, "activite", "Marche");

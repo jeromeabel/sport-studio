@@ -20,7 +20,10 @@ const MISSING: Record<string, string> = {
   du: "le mois",
   au: "le mois",
   nom: "le nom",
+  note: "tes mots, ou un choix",
 };
+/** Une note d'endroit a des jours, pas des mois. */
+const MISSING_NOTE: Record<string, string> = { du: "la date", au: "une fin après le début" };
 
 /** La fiche du profil, modifiée dans un volet, écrite avec « Enregistrer ». Jamais son texte dans un message. */
 export function useFiche() {
@@ -103,7 +106,10 @@ export function useFiche() {
     if (!held) return null;
     const r = parse(data.value);
     if (!r.success) {
-      const field = r.error.issues[0]?.path.findLast((p) => typeof p === "string");
+      const path = r.error.issues[0]?.path ?? [];
+      const field = path.findLast((p) => typeof p === "string");
+      if (path.includes("notes") && MISSING_NOTE[String(field)])
+        return MISSING_NOTE[String(field)]!;
       return MISSING[String(field)] ?? "une information";
     }
     const moved = changed();

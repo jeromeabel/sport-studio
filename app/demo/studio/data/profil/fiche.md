@@ -13,9 +13,13 @@ endroits:
     titre: Épaule gauche
     points: [{ face: face, x: 137, y: 92 }]
     precision: Inventé pour la démo.
-    citation: ça tire quand je lève le bras
-    date: "2026-11-20"
     plan: Bras levés en petite amplitude.
+    notes:
+      - { du: "2026-06-02", au: "2026-06-12", texte: gêne en portant un sac }
+      - { du: "2026-09-14", texte: ça tire le soir, intensite: 5 }
+      - { du: "2026-10-05", tendance: mieux, intensite: 3 }
+      - { du: "2026-10-26", tendance: pareil, intensite: 3 }
+      - { du: "2026-11-20", texte: ça tire quand je lève le bras, tendance: mieux, intensite: 2 }
   - id: mollets
     titre: Mollets
     points: [{ face: dos, x: 81, y: 335 }, { face: dos, x: 119, y: 335 }]

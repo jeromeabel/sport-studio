@@ -158,12 +158,19 @@ l'objectif, les règles et les tests clés) et « Supprimer ».
 ### Profil
 
 `/studio/profil` montre la fiche (`data/profil/fiche.md`) : âge, taille, quotidien, courbe du poids (fiche
-et journal), « Endroits surveillés » (silhouette numérotée, un seul endroit ouvert : tes notes à gauche, les avis
-de soignants à droite, cités et datés), prochain rendez-vous, historique en frise.
+et journal), « Endroits surveillés » (silhouette numérotée, un seul endroit ouvert : ses douze
+derniers mois, tes notes, puis les avis de soignants, cités et datés), prochain rendez-vous, historique en frise.
 
 On lit d'abord ; un crayon ou « + Ajouter … » ouvre un volet, et rien ne s'écrit dans `fiche.md` avant
 « Enregistrer » ; « Annuler » remet le bloc d'avant. Fermer un volet modifié ne perd rien : il demande de choisir.
 Une fois enregistré, annuler et rétablir sont en haut (Ctrl+Z, Ctrl+Maj+Z). « Supprimer » agit tout de suite. Si la fiche a changé ailleurs entre-temps, rien n'est écrasé.
+
+**Un endroit dans le temps** : chaque case de la bande est une semaine, teintée par la plus forte intensité notée ; la
+toucher montre ses notes. « Noter » : tes mots, moins bien / pareil / mieux, une intensité de 0 à 10, un jour ou une
+période ; tout est facultatif sauf la date. Les notes et les avis se replient ; trois sont montrés, le reste sous « Toutes les
+notes ». Celles du téléphone portent « Téléphone » et se corrigent là-bas. Le téléphone ne reçoit que le nom des
+endroits et leur dernière intensité, avec sa date.
+
 Le corps de la note n'est jamais touché ; les autres notes du profil restent la référence, la fiche suit.
 
 **Matériel** : le crayon ouvre la liste des objets, à cocher « Chez moi » ou « Dehors », et une remarque. Il s'écrit dans

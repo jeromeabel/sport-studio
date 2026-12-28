@@ -15,3 +15,11 @@ export const weekday = (iso: string): string => WEEKDAYS[new Date(`${iso}T12:00:
 /** L'année n'est dite que si ce n'est pas celle en cours. */
 export const nearDate = (iso: string, today: string): string =>
   iso.slice(0, 4) === today.slice(0, 4) ? longDate(iso) : `${longDate(iso)} ${iso.slice(0, 4)}`;
+
+/** Le jour d'une note, ou sa période. */
+export const spotWhen = (n: { du: string; au: string }, today: string): string =>
+  !n.du
+    ? "Sans date"
+    : n.au === n.du
+      ? nearDate(n.du, today)
+      : `${nearDate(n.du, today)} au ${nearDate(n.au, today)}`;

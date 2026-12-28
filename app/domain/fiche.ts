@@ -1,8 +1,13 @@
 import { z } from "zod";
 import { isLive, type JournalEntry } from "./journal.ts";
 import { NoteError, parseNote } from "./note.ts";
+import { Intensity } from "./pain.ts";
+import { TRENDS } from "./trend.ts";
 
-/** Fiche du profil : ce que la page Profil du studio montre. Jamais dans le bundle. */
+/**
+ * Fiche du profil : ce que la page Profil du studio montre. Jamais dans le bundle, sauf le nom des
+ * endroits surveillés et leur dernière intensité (`bundleEndroits`).
+ */
 export const FICHE_PATH = "data/profil/fiche.md";
 
 const text = z.string().trim().min(1);
@@ -47,6 +52,21 @@ const Moment = z
   .refine((m) => m.du <= m.au, { path: ["au"] });
 export type Moment = z.infer<typeof Moment>;
 
+/** Un jour (ou une période) d'un endroit : des mots, un sens, une intensité ; un seul suffit. */
+const EndroitNote = z
+  .object({
+    du: day,
+    au: day.optional(),
+    /** Les mots de l'utilisateur, tels quels. */
+    texte: text.optional(),
+    tendance: z.enum(TRENDS).optional(),
+    intensite: Intensity.optional(),
+  })
+  .strict()
+  .refine((n) => !n.au || n.du <= n.au, { path: ["au"] })
+  .refine((n) => n.texte || n.tendance || n.intensite !== undefined, { path: ["note"] });
+export type EndroitNote = z.infer<typeof EndroitNote>;
+
 const Endroit = z
   .object({
     id,
@@ -55,11 +75,10 @@ const Endroit = z
     points: z
       .array(z.object({ face: z.enum(["face", "dos"]), x: z.number(), y: z.number() }).strict())
       .default([]),
+    /** Ce qui ne change pas d'une note à l'autre. */
     precision: text.optional(),
-    /** Les mots de l'utilisateur, tels quels. */
-    citation: text.optional(),
-    date: day.optional(),
     plan: text.optional(),
+    notes: z.array(EndroitNote).default([]),
   })
   .strict();
 export type Endroit = z.infer<typeof Endroit>;
