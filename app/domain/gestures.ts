@@ -91,6 +91,8 @@ export function activityEntry(a: {
   label: string;
   activity?: Activity;
   durationMin?: number;
+  distanceKm?: number;
+  parcours?: string;
   note?: string;
   replaces?: string;
   now: string;
@@ -103,13 +105,17 @@ export function activityEntry(a: {
     ...(a.activity !== undefined && { activity: a.activity }),
     label: a.label,
     ...(a.durationMin !== undefined && { durationMin: a.durationMin }),
+    ...(a.distanceKm !== undefined && { distanceKm: a.distanceKm }),
+    ...(a.parcours !== undefined && { parcours: a.parcours }),
     ...(a.note !== undefined && a.note !== "" && { note: a.note }),
     ...(a.replaces !== undefined && { replaces: a.replaces }),
     updatedAt: a.now,
   };
 }
 
-type NoteInput = { note: string; pain?: Pain; durationMin?: number };
+/** Ce que note la feuille d'une activité ; `distanceKm: null` = plus de distance. */
+export type Effort = { durationMin?: number; distanceKm?: number | null; parcours?: string };
+type NoteInput = { note: string; pain?: Pain } & Effort;
 
 /** Ajoute note après coup (douleur : séance seulement ; durée : activité seulement) ; ne mute pas. */
 export function withNote(e: SeanceEntry, n: NoteInput, now: string): SeanceEntry;
@@ -130,6 +136,14 @@ export function withNote(
     updatedAt: now,
   };
   delete next.note;
+  if (n.distanceKm !== undefined) {
+    delete next.distanceKm;
+    delete next.parcours;
+    if (n.distanceKm !== null) {
+      next.distanceKm = n.distanceKm;
+      if (n.parcours !== undefined) next.parcours = n.parcours;
+    }
+  }
   return n.note.trim() === "" ? next : { ...next, note: n.note };
 }
 

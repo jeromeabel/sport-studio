@@ -396,6 +396,13 @@ describe("SeanceView", () => {
       expect(full(w).map((b) => b.text())).toEqual(["Commencer"]);
     });
 
+    test("matériel dit une seule fois : la ligne complète, ou la tuile", async () => {
+      const w = await mountSeance("/seance/materiel");
+      const line = w.find("[data-testid=kit]").exists();
+      const tile = w.find("[data-testid=fact-materiel]").exists();
+      expect([line, tile]).toEqual([true, false]);
+    });
+
     test("sans type : tête simple, pas de couverture ; sans durée : pas de tuile durée", async () => {
       const w = await mountSeance("/seance/renfo");
       expect(w.find("[data-testid=seance-cover]").exists()).toBe(false);

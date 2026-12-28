@@ -1,3 +1,4 @@
+import { effortText } from "./parcours.ts";
 import { formatDose } from "./dose-view.ts";
 import { imprevuLine } from "./imprevu.ts";
 import { isLive, JournalEntry, type SeanceEntry, type SkipReason } from "./journal.ts";
@@ -74,7 +75,7 @@ export function entryToNote(e: JournalEntry): string {
           ? `# ${e.seance} — ${e.date}\n\n${imprevuLine(e, (slug) => slug)}${noteLine(e.note)}\n`
           : e.kind === "releve"
             ? `# ${e.label} — ${e.date}\n\n${e.text}${noteLine(e.note)}\n`
-            : `# ${e.label} — ${e.date}\n\nFait${e.durationMin !== undefined ? ` · ${e.durationMin} min` : ""}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
+            : `# ${e.label} — ${e.date}\n\n${["Fait", effortText(e)].filter(Boolean).join(" · ")}${e.replaces ? ` · à la place de ${e.replaces}` : ""}${noteLine(e.note)}\n`;
   return serializeNote(e, `\n${body}`);
 }
 

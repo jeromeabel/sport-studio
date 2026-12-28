@@ -2,7 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { expect, test, vi } from "vitest";
 import type { JournalEntry } from "../domain/journal";
 import { bundleFixture as b } from "../test/fixtures/bundle";
-import { allowed, pickFolder, syncDeps, syncFolder, syncText, type SyncDir } from "./sync";
+import { allowed, pickFolder, syncDeps, syncFolder, type SyncDir } from "./sync";
 
 const json = (v: unknown) => strToU8(JSON.stringify(v));
 const zip = (compiledAt: string) =>
@@ -64,15 +64,18 @@ test("fichier plus récent : importé ; le journal est écrit au nom que `pnpm p
   const { r, importFile } = await run(dir);
   expect(importFile).toHaveBeenCalledTimes(1);
   expect(JSON.parse(written["journal-2026-11-26.json"]!).entries).toHaveLength(1);
-  expect(syncText(r)).toBe("Nouvelles séances importées · journal écrit (1 entrée).");
+  expect(r).toMatchObject({ imported: { ok: true }, exported: 1 });
 });
 
-test("même fichier ou pas de fichier : rien d'importé", async () => {
-  const same: Record<string, Blob>[] = [{ "bundle.zip": zip("2026-11-01T00:00:00.000Z") }, {}];
-  for (const files of same) {
+test("même fichier ou pas de fichier : rien d'importé, et on dit lequel", async () => {
+  const cases: [Record<string, Blob>, string][] = [
+    [{ "bundle.zip": zip("2026-11-01T00:00:00.000Z") }, "same"],
+    [{}, "absent"],
+  ];
+  for (const [files, imported] of cases) {
     const { r, importFile } = await run(folder(files).dir, { journal: [] });
     expect(importFile).not.toHaveBeenCalled();
-    expect(syncText(r)).toBe("Séances déjà à jour · journal vide.");
+    expect(r).toEqual({ imported, exported: 0 });
   }
 });
 
@@ -96,7 +99,6 @@ test("fichier daté du futur : refusé, le journal est écrit quand même", asyn
   expect(importFile).not.toHaveBeenCalled();
   expect(r.imported).toMatchObject({ ok: false });
   expect(Object.keys(written)).toHaveLength(1);
-  expect(syncText(r)).toContain("Séances refusées");
   // Quelques heures d'écart d'horloge : accepté.
   const near = await run(folder({ "bundle.zip": zip("2026-11-26T12:00:00.000Z") }).dir);
   expect(near.importFile).toHaveBeenCalledTimes(1);

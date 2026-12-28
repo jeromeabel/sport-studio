@@ -1,3 +1,4 @@
+import { effortText } from "./parcours.ts";
 import { hasTests } from "./bilan-days.ts";
 import { toExercise, toProgramme, toSeance, type Bundle } from "./bundle.ts";
 import { addDays, plannedTestsOn } from "./calendar.ts";
@@ -219,7 +220,7 @@ function doneLines(
   const activities = richest(
     on.filter((e): e is ActivityEntry => e.kind === "activity"),
     (e) => e.activity ?? e.label,
-    (e) => (e.durationMin ?? 0) + (e.note?.trim() ? 0.5 : 0),
+    (e) => (e.durationMin ?? 0) + (e.distanceKm ?? 0) + (e.note?.trim() ? 0.5 : 0),
   ).map((e): DayLine => {
     const item = { ...(e.activity && { activity: e.activity }), label: e.label } as DayItem;
     const inPlan = due.find((i) => itemKey(i) === itemKey(item));
@@ -228,13 +229,13 @@ function doneLines(
       key: `fait-${e.id}`,
       item,
       name: e.label,
-      detail: e.durationMin
-        ? `en ${e.durationMin} min`
+      detail: effortText(e)
+        ? `${e.durationMin ? "en " : ""}${effortText(e)}`
         : inPlan
           ? plannedDetail(c, inPlan, date)
           : "",
       sorte: "souffle",
-      undo: e.durationMin === undefined && !e.note?.trim() ? e : null,
+      undo: !effortText(e) && !e.note?.trim() ? e : null,
     };
   });
   return [...seances, ...activities];

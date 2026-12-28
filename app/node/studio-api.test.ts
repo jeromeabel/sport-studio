@@ -2015,3 +2015,33 @@ describe("proposition de programme", () => {
     expect((await call(req("PUT", url("programme"), { base }), now)).status).toBe(422);
   });
 });
+
+describe("parcours de footing", () => {
+  const PATH = "data/parcours/footing.md";
+  const list = { parcours: [{ id: "lac", nom: "Lac", km: 5, passages: ["Gare", "Lac"] }] };
+  const put = (data: unknown, base: string | null) =>
+    call(req("PUT", "/api/studio/note", { kind: "parcours", slug: "footing", base, data }));
+
+  it("crée la note, puis garde son texte quand la liste change", async () => {
+    expect((await put(list, null)).status).toBe(200);
+    const s = await state();
+    expect(s.invalid).toEqual([]);
+    expect(s.studio.parcours).toEqual(list);
+    await writeFile(join(root, PATH), `${await read(PATH)}\nUn mot à moi.\n`);
+    const base = (await state()).versions[PATH]!;
+    expect((await put({ ...list, defaut: "lac" }, base)).status).toBe(200);
+    expect(await read(PATH)).toContain("Un mot à moi.");
+    expect((await state()).studio.parcours?.defaut).toBe("lac");
+  });
+
+  it("refuse une carte absente, sert une carte présente", async () => {
+    const carte = { image: "lac.png", largeur: 100, hauteur: 80 };
+    const bad = await put({ parcours: [{ ...list.parcours[0], carte }] }, null);
+    expect(bad.status).toBe(422);
+    expect(existsSync(join(root, PATH))).toBe(false);
+    await mkdir(join(root, "data/parcours"), { recursive: true });
+    await writeFile(join(root, "data/parcours/lac.png"), PNG);
+    expect((await call(req("GET", "/api/studio/image/parcours/lac.png"))).status).toBe(200);
+    expect((await call(req("GET", "/api/studio/image/profil/lac.png"))).status).toBe(400);
+  });
+});

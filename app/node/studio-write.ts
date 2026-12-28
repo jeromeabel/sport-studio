@@ -7,6 +7,7 @@ import { joinCues, parseNote, serializeNote } from "../domain/note.ts";
 import { RepereFrontmatter } from "../domain/reperes.ts";
 import { ExerciseFrontmatter, ProgrammeFrontmatter, SeanceFrontmatter } from "../domain/schema.ts";
 import type { StudioFiles } from "../domain/studio.ts";
+import { ParcoursList } from "../domain/parcours.ts";
 import { notePath, sha256, type FileOp, type Kind } from "./studio-state.ts";
 import { writeFileAtomic } from "./write.ts";
 
@@ -21,13 +22,21 @@ export const SLUG = /^[a-z0-9-]+$/;
 
 /** Les réponses du coach s'écrivent avec le coach : pas d'éditeur au studio. */
 export type EditKind = Exclude<Kind, "reponse">;
-export const KINDS: readonly EditKind[] = ["exercise", "seance", "programme", "conseil", "repere"];
+export const KINDS: readonly EditKind[] = [
+  "exercise",
+  "seance",
+  "programme",
+  "conseil",
+  "repere",
+  "parcours",
+];
 export const SCHEMAS = {
   exercise: ExerciseFrontmatter,
   seance: SeanceFrontmatter,
   programme: ProgrammeFrontmatter,
   conseil: ConseilFrontmatter,
   repere: RepereFrontmatter,
+  parcours: ParcoursList,
 } as const;
 
 export class HttpError extends Error {
@@ -65,7 +74,7 @@ export function slugOf(v: unknown): string {
 
 export function kindOf(v: unknown): EditKind {
   if (!KINDS.includes(v as EditKind))
-    throw new HttpError(400, "kind : exercise, seance, programme, conseil ou repere");
+    throw new HttpError(400, "kind : exercise, seance, programme, conseil, repere ou parcours");
   return v as EditKind;
 }
 

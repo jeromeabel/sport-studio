@@ -3,6 +3,7 @@ import { variantIssues } from "./variant.ts";
 import { bilanIssues, programmeKeyIssues, programmeTestIssues } from "./bilan.ts";
 import { BundleReponse, ReponseFrontmatter, reponseKey } from "./reponses.ts";
 import { renumberMap } from "./renumber.ts";
+import { PARCOURS_SLUG, ParcoursList } from "./parcours.ts";
 import { RepereFrontmatter, type Repere } from "./reperes.ts";
 import { NoteError, parseNote, splitCues } from "./note.ts";
 import {
@@ -24,6 +25,8 @@ export type Studio = {
   reperes?: Repere[];
   /** Réponses du coach (lot 17b) ; `slug` = nom du fichier, hors bundle. */
   reponses?: (BundleReponse & { slug: string })[];
+  /** Parcours de footing (lot 26) ; absent sans `data/parcours/footing.md`. */
+  parcours?: ParcoursList;
 };
 
 export const FOLDERS = [
@@ -34,6 +37,7 @@ export const FOLDERS = [
   "data/conseils",
   "data/reperes",
   "data/reponses",
+  "data/parcours",
 ] as const;
 type Folder = (typeof FOLDERS)[number];
 
@@ -195,6 +199,20 @@ export function checkStudio(files: StudioFiles): { studio: Studio; errors: strin
       const r = parseWith(path, text, RepereFrontmatter);
       if (!r.ok) errors.push(...r.errors);
       else (studio.reperes ??= []).push({ ...r.value.data, slug });
+    } else if (folder === "data/parcours") {
+      if (slug !== PARCOURS_SLUG) {
+        errors.push(`${path} : une seule note ici, ${PARCOURS_SLUG}.md`);
+        continue;
+      }
+      const r = parseWith(path, text, ParcoursList);
+      if (!r.ok) {
+        errors.push(...r.errors);
+        continue;
+      }
+      for (const [i, { carte }] of r.value.data.parcours.entries())
+        if (carte && !files.images.has(`${folder}/${carte.image}`))
+          errors.push(`${path} : parcours.${i}.carte : ${folder}/${carte.image} introuvable`);
+      studio.parcours = r.value.data;
     } else {
       const r = parseWith(path, text, ProgrammeFrontmatter);
       if (!r.ok) errors.push(...r.errors);

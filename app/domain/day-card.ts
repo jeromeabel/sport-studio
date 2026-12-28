@@ -4,6 +4,7 @@ import { DAY_NAMES } from "./home.ts";
 import type { ActivityEntry, ImprevuEntry, JournalEntry, SeanceEntry } from "./journal.ts";
 import { ACTIVITY_EQUIPMENT, formatKit } from "./kit.ts";
 import { buildPlan, exerciseAt, planEquipment, planPlace } from "./player.ts";
+import { effortText } from "./parcours.ts";
 import type { Activity, DayItem, SeanceType } from "./schema.ts";
 import {
   dayOf,
@@ -48,6 +49,8 @@ export type DayCard =
       subject: CardSubject;
       entryId: string;
       minutes?: number;
+      /** Activité : distance notée. */
+      km?: number;
       done?: number;
       of?: number;
       replaces?: Replaced;
@@ -149,6 +152,7 @@ export function dayCard(a: {
         },
         entryId: finished.id,
         ...(finished.durationMin !== undefined && { minutes: finished.durationMin }),
+        ...(finished.distanceKm !== undefined && { km: finished.distanceKm }),
         ...(replaces && { replaces }),
         declared: false,
       };
@@ -188,6 +192,7 @@ export function dayCard(a: {
         subject,
         entryId: e.id,
         ...(e.durationMin !== undefined && { minutes: e.durationMin }),
+        ...(e.distanceKm !== undefined && { km: e.distanceKm }),
         declared: false,
       };
     const by = entries.findLast(
@@ -340,6 +345,13 @@ export function cardReplaces(card: DayCard): string | null {
     : null;
 }
 
+/** « 40 min · 6,34 km » : ce qui est noté d'un élément fait. */
+const effort = (card: { minutes?: number; km?: number }): string =>
+  effortText({
+    ...(card.minutes !== undefined && { durationMin: card.minutes }),
+    ...(card.km !== undefined && { distanceKm: card.km }),
+  });
+
 const duration = (card: DayCard): string | false =>
   card.state !== "empty" &&
   card.subject.kind === "seance" &&
@@ -402,16 +414,14 @@ export function cardSummary(card: DayCard, mode: DayMode = "today", short = fals
       // Court : toujours une ligne, à la place de celle de la carte prévue.
       if (short) {
         if (card.subject.kind === "activity")
-          return card.minutes !== undefined
-            ? `${card.minutes} min`
-            : plannedLine(card.subject, mode);
+          return effort(card) || plannedLine(card.subject, mode);
         return card.done !== undefined && card.of !== undefined
           ? doneOf(card.done, card.of)
           : plannedLine(card.subject, mode);
       }
       return join([
         card.subject.kind === "activity" ? "Fait" : "Faite",
-        card.minutes !== undefined && `${card.minutes} min`,
+        effort(card),
         card.done !== undefined && card.of !== undefined && doneOf(card.done, card.of),
         card.replaces !== undefined && `remplace ${card.replaces.title}`,
       ]);

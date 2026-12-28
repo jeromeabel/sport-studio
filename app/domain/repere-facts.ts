@@ -1,7 +1,14 @@
 import { MOVEMENT_LABELS } from "./body.ts";
 import { departMissing, departReperes, levels } from "./depart.ts";
 import { isLive, type JournalEntry, type ReleveEntry } from "./journal.ts";
-import { GROUP_TITLES, repereViews, reperePart, type Repere, type RepereView } from "./reperes.ts";
+import {
+  conditionsText,
+  GROUP_TITLES,
+  repereViews,
+  reperePart,
+  type Repere,
+  type RepereView,
+} from "./reperes.ts";
 import { OBJECTIFS_PATH } from "./profil.ts";
 
 const MODE_SUFFIX = { declare: " (déclaré)", inconnu: " (à tester)", passe: " (passé, à revoir)" };
@@ -12,8 +19,8 @@ const withMode = (e: ReleveEntry): string => `${e.text}${e.mode ? MODE_SUFFIX[e.
 function repereLine({ repere, releves, last, next }: RepereView): string {
   const before = releves.at(-2);
   const parts = [
-    last ? `${withMode(last)} le ${last.date}` : "jamais mesuré",
-    ...(before ? [`avant : ${withMode(before)} le ${before.date}`] : []),
+    last ? `${withMode(last)} le ${last.date}${conditionsText(last)}` : "jamais mesuré",
+    ...(before ? [`avant : ${withMode(before)} le ${before.date}${conditionsText(before)}`] : []),
     next ? `prochain palier : ${next}` : "chemin fini",
     ...(repere.objectifs ? [`objectifs : ${repere.objectifs.join(", ")}`] : []),
     ...(repere.movements

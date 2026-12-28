@@ -236,6 +236,8 @@ blocks:
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
 | `reperes.json`   | repères : `slug` et les champs de la note (absent d'un bundle plus ancien : aucun) |
 | `reponses.json`  | réponses du coach : `date`, `entry`, `step?`, `note`, `text` (absent d'un bundle plus ancien ou sans réponse) |
+| `parcours.json`  | parcours de footing : `defaut?`, `fond?`, `parcours[]` (absent d'un bundle plus ancien ou sans note) |
+| `parcours/`      | les images de carte citées par les parcours                                |
 | `postures/`      | les PNG des exercices                                                      |
 
 `doses` donne, pour chaque semaine, la dose résolue par séance puis par `id` d'étape ; `changed`
@@ -362,6 +364,22 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `amount` | pour `palier` : `fois` ou `secondes`, la quantité demandée avec la version (facultatif) |
 | `debut` | pour `palier` : version proposée d'abord au départ (rang à partir de 1, facultatif) |
 
+## Parcours de footing (`data/parcours/footing.md`)
+
+Une seule note pour tous les parcours, écrite par la page Footing du studio. Un tracé dit où l'on habite :
+la note et ses images restent dans `data/` et n'en sortent que par le bundle, vers le téléphone. Frontmatter :
+
+| Champ | Rôle |
+| --- | --- |
+| `defaut` | `id` du parcours déjà choisi à l'ouverture de la feuille (facultatif) |
+| `fond` | `true` : la carte se montre derrière le tracé (facultatif) |
+| `parcours[]` | `id`, `nom`, `km` (100 au plus), `passages[]` (lieux traversés, dans l'ordre) |
+| `parcours[].trace` | points `[x, y]`, y vers le bas (facultatif) |
+| `parcours[].lieux` | noms posés sur le tracé : `{nom, point}`, `point` = rang dans `trace` (facultatif) |
+| `parcours[].carte` | `{image, largeur, hauteur}`, image rangée à côté de la note ; exige un `trace` (facultatif) |
+
+Jamais de carte en ligne.
+
 ## Réponse du coach (`data/reponses/<date>-<slug>.md`)
 
 Réponse à une note du journal (lot 17b), écrite par le skill `coach` après accord. Une réponse par
@@ -472,8 +490,8 @@ concerne: [planche, gainage]
 ## Journal (téléphone)
 
 Le journal vit dans le téléphone (IndexedDB) ; il n'en sort que par l'export, à la demande.
-Bouton « Exporter le journal » (écran Données) : écrit `journal-AAAA-MM-JJ.json` dans le dossier
-de synchronisation s'il est choisi ; sinon `journal-AAAA-MM-JJ-HHMMSS.json`, partagé (*Partager*)
+Bouton « Exporter » (Paramètres, ligne Journal) : écrit `journal-AAAA-MM-JJ.json` dans le dossier
+du téléphone s'il est choisi ; sinon `journal-AAAA-MM-JJ-HHMMSS.json`, partagé (*Partager*)
 si le navigateur le permet, sinon téléchargé.
 
 ```json
@@ -491,8 +509,9 @@ Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible t
   sans détail, ni étapes ni durée), `plannedSteps?`, `updatedAt?` (date-heure de la dernière
   modification) ;
 - `activity` : `id`, `date`, `activity?` (`karate` | `velo` | `marche` | `footing` ; absent =
-  activité libre), `label` (non vide), `durationMin?`, `note?`, `replaces?` (slug de la séance
-  prévue qu'elle remplace), `updatedAt?` ;
+  activité libre), `label` (non vide), `durationMin?`, `distanceKm?` et `parcours?` (`id` du
+  parcours ; absent = autre distance ; la distance notée ne change pas si le parcours change ensuite), `note?`,
+  `replaces?` (slug de la séance prévue qu'elle remplace), `updatedAt?` ;
 - `imprevu` : un imprévu sur la séance prévue d'un jour. `id` (`imprevu-<date>-<séance>` : un seul
   par séance et par jour, refaire un choix l'écrase), `date` (jour prévu), `seance` (slug),
   `programme?`, `week?`, `reason?` (`time` | `fatigue` | `health` | `other` ; `health` obligatoire
@@ -504,7 +523,7 @@ Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible t
   le rang de la marche, 0 = aucune), `text` (la valeur en clair), `unit?` (`kind` du test à la saisie : sert à
   reconnaître une ancienne mesure), `note?`, `updatedAt?`, `removed?` (effacé : même entrée, `removed: true` et
   un `updatedAt` neuf, que la fusion propage ; toute lecture l'ignore), `amount?` (combien, avec une version), `mode?` (`declare` : dit sans essayer,
-  jamais un palier atteint ; `inconnu` : « Je ne sais pas » ; `passe` : passé pendant l'essai). Il ne tient pas le jour. Corriger la
+  jamais un palier atteint ; `inconnu` : « Je ne sais pas » ; `passe` : passé pendant l'essai), `time?` (`HH:MM`) et `fasting?` (`true` : à jeun) pour une pesée. Il ne tient pas le jour. Corriger la
   date écrit le nouvel `id` et marque l'ancien `removed`.
 - `note` : la note d'un jour, sans séance : `id` (`note-<date>`, une par jour), `date`, `text`, `updatedAt`,
   `removed?`. Elle ne change ni l'état du jour, ni les jours tenus, ni la fête ; écrire une note ne crée
@@ -519,7 +538,7 @@ signalée), `note?`.
 séance absente ou de 3 ou moins. Une séance déclarée ne compte pas (elle n'a pas d'étapes) ; une
 séance arrêtée compte seulement pour les étapes faites avant l'arrêt.
 
-**Ligne vault** : « Copier pour le tableau » (Paramètres → Données) copie une ligne par séance (pas les
+**Ligne vault** : « Copier pour le tableau » (Paramètres → Autres actions) copie une ligne par séance (pas les
 activités) : `| AAAA-MM-JJ | titre | douleur | note |` ; `|` est échappé, les retours à la ligne
 sont aplatis. « Copier pour le tableau » ignore les imprévus (et les activités) ; ils apparaissent dans le calendrier (page du jour)
 et dans la note Markdown de `data/journal/`.

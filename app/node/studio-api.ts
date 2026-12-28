@@ -159,6 +159,11 @@ async function putNote(root: string, input: Json) {
   const files = await loadStudioFiles(root);
   const data = isRecord(input.data) ? input.data : {};
   checkBase(files, kind, slug, notePath(kind, slug, data.private === true), input.base);
+  // La page des parcours ne montre pas le texte de la note : il est gardé tel quel.
+  if (kind === "parcours" && input.body === undefined) {
+    const kept = textAt(files, notePath(kind, slug));
+    if (kept !== undefined) input = { ...input, body: parseNote(kept).body };
+  }
   const { path, text } = buildNote(kind, slug, input);
   // Postures retirées : leur PNG n'est plus cité par rien d'autre → supprimé avec l'enregistrement.
   const orphans: string[] = [];
@@ -725,10 +730,16 @@ async function serveBundle(root: string) {
 }
 
 async function serveImage(root: string, scope: string | undefined, name: string | undefined) {
-  if ((scope !== "public" && scope !== "private") || !name || !IMAGE.test(name)) {
-    throw new HttpError(400, "image : /image/{public|private}/<nom>.png");
+  const dir =
+    scope === "public"
+      ? CATALOGUES[0]
+      : scope === "private"
+        ? CATALOGUES[1]
+        : scope === "parcours" && "data/parcours";
+  if (!dir || !name || !IMAGE.test(name)) {
+    throw new HttpError(400, "image : /image/{public|private|parcours}/<nom>.png");
   }
-  const path = join(root, scope === "public" ? CATALOGUES[0] : CATALOGUES[1], name);
+  const path = join(root, dir, name);
   const data = await readFile(path).catch(() => null);
   if (!data) throw new HttpError(404, `${name} : image introuvable`);
   return { status: 200, type: "png" as const, body: new Uint8Array(data) };

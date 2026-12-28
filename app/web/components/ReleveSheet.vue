@@ -5,12 +5,14 @@ import { dayMonth } from "../../domain/home";
 import type { ReleveEntry, Sides } from "../../domain/journal";
 import { choiceMode } from "../../domain/bilan";
 import {
+  conditionsText,
   isOldMeasure,
   isSided,
   isValidValue,
   sidesValue,
   type RepereView,
 } from "../../domain/reperes";
+import ReleveWhen from "./ReleveWhen.vue";
 import RepereInput from "./RepereInput.vue";
 import SidesInput from "./SidesInput.vue";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,16 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{ view: RepereView; today: string; editing?: ReleveEntry }>();
 const emit = defineEmits<{
-  save: [{ value: number; date: string; sides?: Sides; note?: string }];
+  save: [
+    {
+      value: number;
+      date: string;
+      sides?: Sides;
+      time?: string;
+      fasting?: true;
+      note?: string;
+    },
+  ];
   remove: [];
 }>();
 
@@ -37,6 +48,12 @@ const sided = computed(
     isSided(repere.value) && (!props.editing || !!props.editing.sides || props.editing.value === 0),
 );
 const date = ref(props.today);
+/** Une pesée dépend de l'heure et du repas : elle seule les demande. */
+const weighing = computed(() => repere.value.kind === "poids");
+const time = ref("");
+const fasting = ref(false);
+const clock = (d: Date): string =>
+  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 const note = ref("");
 const noteOpen = ref(false);
 watch(
@@ -51,6 +68,9 @@ watch(
         : null;
     sides.value = from?.sides && !isOldMeasure(repere.value, from) ? { ...from.sides } : null;
     date.value = props.editing?.date ?? props.today;
+    time.value = props.editing ? (props.editing.time ?? "") : clock(new Date());
+    // Jamais coché d'avance : ce serait inventer une condition.
+    fasting.value = props.editing?.fasting === true;
     note.value = props.editing?.note ?? "";
     noteOpen.value = !!note.value;
   },
@@ -88,6 +108,8 @@ function save(): void {
     value: v,
     date: date.value,
     ...(both && { sides: both }),
+    ...(weighing.value && time.value && { time: time.value }),
+    ...(weighing.value && fasting.value && { fasting: true as const }),
     ...(n && { note: n }),
   });
   open.value = false;
@@ -147,23 +169,11 @@ function remove(): void {
               data-testid="releve-last"
               class="text-base text-muted-foreground"
             >
-              Dernière fois : {{ view.last.text }}, {{ dayMonth(view.last.date) }}
+              Dernière fois : {{ view.last.text }}, {{ dayMonth(view.last.date)
+              }}{{ conditionsText(view.last) }}
             </p>
           </div>
-          <div class="flex items-center justify-between gap-3">
-            <label for="releve-date" class="text-base">Date</label>
-            <input
-              id="releve-date"
-              v-model="date"
-              type="date"
-              :max="today"
-              data-testid="releve-date"
-              class="min-h-12 rounded-xl border border-border bg-background px-3 text-base"
-            />
-          </div>
-          <p v-if="replaced" data-testid="releve-replaces" class="text-sm text-muted-foreground">
-            Remplace le résultat du {{ dayMonth(replaced.date) }}.
-          </p>
+          <ReleveWhen v-if="!weighing" v-model:date="date" :today="today" :replaced="replaced" />
 
           <label v-if="noteOpen" class="flex flex-col gap-1">
             <span class="text-base">Note</span>
@@ -183,6 +193,15 @@ function remove(): void {
             />
             <RepereInput v-else v-model="value" :repere="repere" />
           </div>
+          <ReleveWhen
+            v-if="weighing"
+            v-model:date="date"
+            v-model:time="time"
+            v-model:fasting="fasting"
+            weighing
+            :today="today"
+            :replaced="replaced"
+          />
 
           <Button
             v-if="editing"

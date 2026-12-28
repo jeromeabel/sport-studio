@@ -5,6 +5,7 @@ import { Check } from "@lucide/vue";
 import { markRemoved } from "../../domain/gestures";
 import { dayMonth } from "../../domain/home";
 import {
+  conditionsText,
   imageOf,
   isOldMeasure,
   palierDates,
@@ -155,7 +156,7 @@ const sheetOpen = computed({
               ></span
             >
             <span class="text-sm whitespace-nowrap text-muted-foreground">{{
-              dayMonth(e.date)
+              dayMonth(e.date) + conditionsText(e)
             }}</span>
           </button>
         </template>

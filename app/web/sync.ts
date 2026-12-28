@@ -3,7 +3,7 @@ import { readBundle } from "../domain/read-bundle";
 import type { ImportResult } from "./db";
 
 /**
- * Synchroniser (lot 15) : un dossier du téléphone choisi une fois (`Download/SportStudio`, celui de
+ * Dossier du téléphone choisi une fois (lots 15, 26 : `Download/SportStudio`, celui de
  * `pnpm send` et `pnpm pull`). On y lit `bundle.zip` s'il est plus récent, on y écrit le journal.
  * Seule une partie des navigateurs sait le faire : sans elle, il reste importer et exporter.
  */
@@ -64,19 +64,21 @@ const fromFuture = (compiledAt: string | null, now: string): boolean =>
   compiledAt !== null && Date.parse(compiledAt) > Date.parse(now) + CLOCK_SLACK_MS;
 
 type Found = { file: Blob; compiledAt: string | null };
-async function readNewer(dir: SyncDir, than: string | null): Promise<Found | null> {
+/** Rien à importer : pas de `bundle.zip` dans le dossier, ou pas plus récent que celui du téléphone. */
+export type NothingNew = "absent" | "same";
+async function readNewer(dir: SyncDir, than: string | null): Promise<Found | NothingNew> {
   let file: Blob;
   try {
     file = await (await dir.getFileHandle(SYNC_BUNDLE)).getFile();
   } catch (e) {
-    if (e instanceof DOMException && e.name === "NotFoundError") return null;
+    if (e instanceof DOMException && e.name === "NotFoundError") return "absent";
     throw e;
   }
   const read = readBundle(new Uint8Array(await file.arrayBuffer()));
   // Illisible : on le passe à l'import, qui refuse et dit pourquoi.
   if (!read.ok) return { file, compiledAt: null };
   const { compiledAt } = read.bundle.manifest;
-  return than === null || compiledAt > than ? { file, compiledAt } : null;
+  return than === null || compiledAt > than ? { file, compiledAt } : "same";
 }
 
 /** Le fichier relu n'a pas la taille du texte écrit. */
@@ -104,39 +106,31 @@ export async function writeJournal(
   if (size !== new Blob([text]).size) throw new JournalNotWritten();
 }
 
-export type SyncResult = { imported: ImportResult | null; exported: number };
+type ReadOptions = {
+  compiledAt: string | null;
+  now: string;
+  importFile: (f: Blob) => Promise<ImportResult>;
+};
 
-export async function syncFolder(
+/** « Importer » : lit `bundle.zip` et l'importe s'il est plus récent. N'écrit rien dans le dossier. */
+export async function importFromFolder(
   dir: SyncDir,
-  o: {
-    compiledAt: string | null;
-    journal: JournalEntry[];
-    today: string;
-    now: string;
-    importFile: (f: Blob) => Promise<ImportResult>;
-  },
-): Promise<SyncResult> {
-  // Le journal d'abord : il n'existe que sur ce téléphone. Les comptes ne disent que les entrées vives.
-  const count = liveEntries(o.journal).length;
-  if (o.journal.length > 0) await writeJournal(dir, o);
+  o: ReadOptions,
+): Promise<ImportResult | NothingNew> {
   const found = await readNewer(dir, o.compiledAt);
-  if (found && fromFuture(found.compiledAt, o.now)) {
-    return { imported: { ok: false, errors: [FUTURE] }, exported: count };
-  }
-  return {
-    imported: found ? await o.importFile(found.file) : null,
-    exported: count,
-  };
+  if (typeof found === "string") return found;
+  if (fromFuture(found.compiledAt, o.now)) return { ok: false, errors: [FUTURE] };
+  return o.importFile(found.file);
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+export type SyncResult = { imported: ImportResult | NothingNew; exported: number };
 
-export function syncText(r: SyncResult): string {
-  const seances =
-    r.imported === null
-      ? "Séances déjà à jour"
-      : r.imported.ok
-        ? "Nouvelles séances importées"
-        : "Séances refusées, rien n'a été modifié";
-  return `${seances} · ${r.exported ? `journal écrit (${plural(r.exported, "entrée", "entrées")})` : "journal vide"}.`;
+/** À l'ouverture : le journal d'abord (il n'existe que sur ce téléphone), puis les données. */
+export async function syncFolder(
+  dir: SyncDir,
+  o: ReadOptions & { journal: JournalEntry[]; today: string },
+): Promise<SyncResult> {
+  if (o.journal.length > 0) await writeJournal(dir, o);
+  // Le compte ne dit que les entrées vives, le fichier garde les effacements.
+  return { imported: await importFromFolder(dir, o), exported: liveEntries(o.journal).length };
 }

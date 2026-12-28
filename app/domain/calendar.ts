@@ -1,3 +1,4 @@
+import { effortText } from "./parcours.ts";
 import type { Bundle } from "./bundle.ts";
 import type { Adjustment } from "./dose-view.ts";
 import { dayCard, type CardSubject, type DayCard } from "./day-card.ts";
@@ -65,7 +66,7 @@ export function dayDone(a: { date: string; entries: JournalEntry[]; bundle: Bund
         date: e.date,
         kind: "activity",
         title: e.label,
-        sub: `${e.durationMin !== undefined ? `${e.durationMin} min` : "Fait"}${suffix}`,
+        sub: `${effortText(e) || "Fait"}${suffix}`,
         subject: { kind: "activity", ...(e.activity !== undefined && { activity: e.activity }) },
         detail: false,
       });

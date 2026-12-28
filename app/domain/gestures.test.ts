@@ -339,3 +339,26 @@ describe("undeclare", () => {
     expect(undeclare(played, [], now)).toBeUndefined();
   });
 });
+
+describe("distance d'un footing", () => {
+  const base = activityEntry({
+    date: LUN,
+    label: "Footing",
+    now: NOW,
+    distanceKm: 5,
+    parcours: "lac",
+  });
+
+  test("gardée à l'écriture", () => {
+    expect(ActivityEntry.parse(base)).toMatchObject({ distanceKm: 5, parcours: "lac" });
+  });
+  test("autre distance : le parcours part ; vidée : plus de distance", () => {
+    const other = withNote(base, { note: "", distanceKm: 7.15 }, NOW);
+    expect(other).toMatchObject({ distanceKm: 7.15 });
+    expect(other).not.toHaveProperty("parcours");
+    expect(withNote(base, { note: "", distanceKm: null }, NOW)).not.toHaveProperty("distanceKm");
+  });
+  test("une note seule ne touche pas la distance", () => {
+    expect(withNote(base, { note: "bien" }, NOW)).toMatchObject({ distanceKm: 5, parcours: "lac" });
+  });
+});

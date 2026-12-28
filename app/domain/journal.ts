@@ -71,6 +71,10 @@ export const ActivityEntry = z
     activity: z.enum(ACTIVITIES).optional(),
     label: z.string().trim().min(1),
     durationMin: z.number().int().min(1).optional(),
+    /** Footing : distance du jour, gardée même si le parcours change ensuite. */
+    distanceKm: z.number().positive().optional(),
+    /** `id` du parcours choisi ; absent = autre distance. */
+    parcours: z.string().optional(),
     note: z.string().optional(),
     replaces: z.string().optional(),
     updatedAt: z.string().optional(),
@@ -156,6 +160,12 @@ export const ReleveEntry = z
       .optional(),
     /** Réponse de départ, jamais un test fait : ne compte pas comme palier atteint. */
     mode: z.enum(RELEVE_MODES).optional(),
+    /** Conditions d'une pesée (lot 26) : heure `HH:MM`, à jeun. Absents : non dits, jamais devinés. */
+    time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    fasting: z.literal(true).optional(),
     note: z.string().optional(),
     updatedAt: z.string().optional(),
     /** Effacé : l'entrée reste pour que l'effacement se propage à la fusion. */

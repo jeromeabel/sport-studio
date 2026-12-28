@@ -6,6 +6,7 @@ import { MATERIEL_PATH, type Materiel } from "../domain/materiel.ts";
 import type { Modele } from "../domain/modeles.ts";
 import { hasFrontmatterComments } from "../domain/note.ts";
 import { resolveSchedule } from "../domain/programme.ts";
+import { PARCOURS_SLUG } from "../domain/parcours.ts";
 import type { Regle } from "../domain/regles.ts";
 import { newErrors } from "../domain/studio-edit.ts";
 import { checkStudio, type Studio, type StudioFiles } from "../domain/studio.ts";
@@ -24,7 +25,8 @@ import {
 } from "./propositions.ts";
 import { countUnsent, readSent, sentState } from "./unsent.ts";
 
-export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere" | "reponse";
+export type Kind =
+  "exercise" | "seance" | "programme" | "conseil" | "repere" | "reponse" | "parcours";
 
 export type BundleState = {
   builtAt: string;
@@ -71,6 +73,7 @@ export function notePath(kind: Kind, slug: string, priv = false): string {
     conseil: "data/conseils",
     repere: "data/reperes",
     reponse: "data/reponses",
+    parcours: "data/parcours",
   }[kind];
   return `${dir}/${slug}.md`;
 }
@@ -96,7 +99,9 @@ const kindOfPath = (path: string): Kind =>
           ? "repere"
           : path.startsWith("data/reponses/")
             ? "reponse"
-            : "exercise";
+            : path.startsWith("data/parcours/")
+              ? "parcours"
+              : "exercise";
 
 const mtimeOf = (file: string) =>
   stat(file).then(
@@ -168,6 +173,7 @@ export async function readState(root: string, now = new Date()): Promise<StudioS
     ...studio.conseils.map((x) => notePath("conseil", x.slug)),
     ...(studio.reperes ?? []).map((x) => notePath("repere", x.slug)),
     ...(studio.reponses ?? []).map((x) => `data/reponses/${x.slug}.md`),
+    ...(studio.parcours ? [notePath("parcours", PARCOURS_SLUG)] : []),
   ]);
   for (const note of files.notes) {
     versions[note.path] = sha256(note.text);

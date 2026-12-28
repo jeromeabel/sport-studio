@@ -51,51 +51,42 @@ async function pick(w: Awaited<ReturnType<typeof mountView>>["w"], file: File, e
   await flushPromises();
 }
 
+type Panel = Awaited<ReturnType<typeof mountView>>["w"];
+const reply = (w: Panel, row: "import" | "export") => w.get(`[data-testid=${row}-reply]`);
+const filled = (w: Panel) => w.findAll("[data-slot=button][data-variant=default]");
+
 describe("DataPanel", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
   });
 
-  test("premier lancement : trois étapes pour obtenir des séances", async () => {
+  test("premier lancement : jamais importées, « Importer » est le seul bouton plein", async () => {
     const { w } = await mountView();
-    expect(w.get("[data-testid=empty]").findAll("li")).toHaveLength(3);
-    expect(w.text()).toContain("pnpm compile");
+    expect(w.get("[data-testid=import-date]").text()).toBe("Jamais importées");
+    expect(w.get("[data-testid=export-date]").text()).toBe("Jamais exporté");
+    expect(filled(w).map((x) => x.text())).toEqual(["Importer"]);
   });
 
-  test("statuts : import valide = carte success, refusé = carte error", async () => {
+  test("import valide : statut réussite, date d'import, plus de bouton plein", async () => {
     const { w } = await mountView();
-    await pick(w, fileOf(validZip()), "[role=status]");
-    expect(w.get("[data-kind=success]").text()).toContain("Séances importées.");
+    await pick(w, fileOf(validZip()), "[data-kind=success]");
+    expect(reply(w, "import").text()).toBe("Données à jour");
+    expect(w.get("[data-testid=import-date]").text()).toMatch(
+      /^Importées le \d\d\/\d\d, \d\d:\d\d$/,
+    );
+    expect(filled(w)).toHaveLength(0);
+  });
+
+  test("import refusé : statut erreur, la date reste, le détail est sous la carte", async () => {
+    const { w } = await mountView();
+    await pick(w, fileOf(validZip()), "[data-kind=success]");
+    const date = w.get("[data-testid=import-date]").text();
     await pick(w, fileOf(strToU8("x")), "[role=alert]");
-    expect(w.get("[data-kind=error]").text()).toContain("Import refusé");
-  });
-
-  test("pastilles d'état : « Pas encore » sans séances, la date seule une fois importées", async () => {
-    const { w } = await mountView();
-    expect(w.get("[data-testid=pill-bundle]").text()).toBe("Pas encore");
-    expect(w.find("[data-testid=pill-export]").exists()).toBe(false);
-    await pick(w, fileOf(validZip()), "[role=status]");
-    // Sans dossier, rien à comparer : la date d'import suffit.
-    expect(w.find("[data-testid=pill-bundle]").exists()).toBe(false);
-    expect(w.get("[data-testid=current-bundle]").text()).toContain("Importées le");
-  });
-
-  test("import valide : journal conservé, séances affichées", async () => {
-    const { w } = await mountView();
-    await pick(w, fileOf(validZip()), "[role=status]");
-    expect(w.get("[role=status]").text()).toContain("Journal conservé.");
-    expect(w.text()).not.toContain("Voir la semaine");
-    expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
-  });
-
-  test("import invalide : titre d'échec et fichier précédent toujours affiché", async () => {
-    const { w } = await mountView();
-    await pick(w, fileOf(validZip()), "[role=status]");
-    await pick(w, fileOf(strToU8("x")), "[role=alert]");
-    const alert = w.get("[role=alert]");
-    expect(alert.text()).toContain("Import refusé. Rien n'a été modifié.");
-    expect(alert.text()).toContain("ce n'est pas un zip");
-    expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
+    expect(reply(w, "import").text()).toBe("Refusé, rien changé");
+    expect(reply(w, "import").find("[data-kind=error]").exists()).toBe(true);
+    expect(w.get("[data-testid=import-date]").text()).toBe(date);
+    expect(w.get("[role=alert]").text()).toContain("ce n'est pas un zip");
+    expect(await appDeps.db.bundle.count()).toBe(1);
   });
 
   test("chargement : message de lecture, pas d'écran vide", async () => {
@@ -103,19 +94,17 @@ describe("DataPanel", () => {
     setActivePinia(createPinia());
     const w = mount(DataPanel, { global: { plugins: [makeRouter(createMemoryHistory())] } });
     expect(w.text()).toContain("Lecture des données");
-    expect(w.find("[data-testid=empty]").exists()).toBe(false);
+    expect(w.find("[data-testid=import]").exists()).toBe(false);
   });
 
   test("fichier choisi illisible (arrayBuffer rejeté) : message clair, rien d'écrasé", async () => {
     const { w } = await mountView();
-    await pick(w, fileOf(validZip()), "[role=status]");
+    await pick(w, fileOf(validZip()), "[data-kind=success]");
     const bad = fileOf(validZip());
     bad.arrayBuffer = () => Promise.reject(new Error("NotReadableError"));
     await pick(w, bad, "[role=alert]");
-    expect(w.get("[role=alert]").text()).toContain("Import refusé. Rien n'a été modifié.");
     expect(w.get("[role=alert]").text()).toContain("Le fichier n'a pas pu être lu.");
     expect(await appDeps.db.bundle.count()).toBe(1);
-    expect(w.get("[data-testid=current-bundle]").text()).toContain("Programme de base");
   });
 
   describe("réception d'un partage", () => {
@@ -145,10 +134,10 @@ describe("DataPanel", () => {
       expect(store.size).toBe(0);
       expect(router.currentRoute.value.query.shared).toBeUndefined();
       expect(await appDeps.db.bundle.count()).toBe(0);
-      expect(w.find("[data-testid=current-bundle]").exists()).toBe(false);
+      expect(w.get("[data-testid=import-date]").text()).toBe("Jamais importées");
 
       await w.get("[data-testid=confirm-import]").trigger("click");
-      await vi.waitFor(() => expect(w.text()).toContain("Séances importées."));
+      await vi.waitFor(() => expect(reply(w, "import").text()).toBe("Données à jour"));
       expect(await appDeps.db.bundle.count()).toBe(1);
       expect(w.find("[data-testid=received]").exists()).toBe(false);
     });
@@ -157,13 +146,10 @@ describe("DataPanel", () => {
       fakeCaches(new Blob([validZip() as BlobPart]));
       const { w } = await mountView("/parametres/donnees?shared=1");
       await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
-      const primaries = w.findAll("[data-size=primary-action]");
-      expect(primaries).toHaveLength(1);
-      expect(primaries[0]!.attributes("data-testid")).toBe("confirm-import");
-      expect(primaries[0]!.text()).toBe("Confirmer");
+      expect(filled(w).map((x) => x.text())).toEqual(["Confirmer"]);
       expect(w.get("section > section").attributes("data-testid")).toBe("received");
       await w.get("[data-testid=cancel-import]").trigger("click");
-      expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
+      expect(w.get("[data-testid=import]").text()).toBe("Importer");
     });
 
     test("shared=1 puis « Annuler » : rien d'écrit", async () => {
@@ -171,7 +157,7 @@ describe("DataPanel", () => {
       const { w } = await mountView("/parametres/donnees?shared=1");
       await vi.waitFor(() => expect(w.find("[data-testid=received]").exists()).toBe(true));
       await w.get("[data-testid=cancel-import]").trigger("click");
-      expect(w.get("[data-testid=notice]").text()).toBe("Import annulé.");
+      expect(reply(w, "import").text()).toBe("Import annulé");
       expect(w.find("[data-testid=received]").exists()).toBe(false);
       expect(await appDeps.db.bundle.count()).toBe(0);
     });
@@ -188,13 +174,13 @@ describe("DataPanel", () => {
     test("shared=1 sans entrée en cache : Aucun fichier reçu.", async () => {
       fakeCaches();
       const { w } = await mountView("/parametres/donnees?shared=1");
-      expect(w.get("[data-testid=notice]").text()).toBe("Aucun fichier reçu.");
+      expect(reply(w, "import").text()).toBe("Aucun fichier reçu");
     });
 
     test("shared=0 : Aucun fichier reçu.", async () => {
       fakeCaches(new Blob([validZip() as BlobPart]));
       const { w, router } = await mountView("/parametres/donnees?shared=0");
-      expect(w.get("[data-testid=notice]").text()).toBe("Aucun fichier reçu.");
+      expect(reply(w, "import").text()).toBe("Aucun fichier reçu");
       expect(router.currentRoute.value.query.shared).toBeUndefined();
     });
 
@@ -247,115 +233,141 @@ async function setup(entries: JournalEntry[]) {
   return w;
 }
 
-describe("Données : synchroniser", () => {
-  afterEach(() => {
-    syncDeps.picker = () => undefined;
-  });
-
-  test("navigateur sans accès aux dossiers : pas de bouton", async () => {
-    const { w } = await mountView();
-    expect(w.find("[data-testid=sync]").exists()).toBe(false);
-  });
-
-  test("journal relu vide : le dire, ne pas compter l'export", async () => {
-    syncDeps.picker = () => async () => ({
-      name: "SportStudio",
-      getFileHandle: async () => ({
-        getFile: async () => new Blob([]),
+/** Dossier du téléphone : `zip` absent = pas de bundle.zip ; `keep` faux = journal relu vide. */
+function phoneFolder(o: { zip?: () => Blob; permission?: PermissionState } = {}) {
+  const state = { keep: true, written: [] as string[] };
+  let journal = "";
+  const permission = o.permission ?? "granted";
+  const dir: SyncDir = {
+    name: "SportStudio",
+    queryPermission: async () => permission,
+    requestPermission: async () => permission,
+    getFileHandle: async (name) => {
+      if (name === "bundle.zip" && !o.zip) throw new DOMException("absent", "NotFoundError");
+      return {
+        getFile: async () =>
+          name === "bundle.zip" ? o.zip!() : new Blob([state.keep ? journal : ""]),
         createWritable: async () => ({
-          write: async () => undefined,
-          close: async () => undefined,
-        }),
-      }),
-    });
-    const { w, store } = await mountView();
-    await store.addEntry(activity);
-    await w.get("[data-testid=sync]").trigger("click");
-    await vi.waitFor(() => expect(w.text()).toContain("Journal non écrit, réessaie."));
-    expect(w.get("[data-testid=sync]").text()).not.toBe("Synchronisé");
-    expect(w.get("[data-testid=pill-export]").text()).not.toBe("À jour");
-    await w.get("[data-testid=forget-folder]").trigger("click");
-    await flushPromises();
-  });
-
-  test("à l'ouverture, journal relu vide : l'export du jour n'est plus « À jour »", async () => {
-    let full = true;
-    let text = "";
-    const dir: SyncDir = {
-      name: "SportStudio",
-      queryPermission: async () => "granted",
-      getFileHandle: async (name) => {
-        if (name === "bundle.zip") throw new DOMException("absent", "NotFoundError");
-        return {
-          getFile: async () => new Blob([full ? text : ""]),
-          createWritable: async () => ({
-            write: async (data: string) => {
-              text = data;
-            },
-            close: async () => undefined,
-          }),
-        };
-      },
-    };
-    syncDeps.picker = () => async () => dir;
-    const { w, store } = await mountView();
-    await store.addEntry(activity);
-    await w.get("[data-testid=sync]").trigger("click");
-    await vi.waitFor(() => expect(w.get("[data-testid=pill-export]").text()).toBe("À jour"));
-
-    full = false;
-    // Un faux dossier ne se range pas dans IndexedDB : il est rendu comme s'il y était.
-    vi.spyOn(appDeps.db.folder, "get").mockResolvedValue({ id: "current", handle: dir });
-    const opening = mount(defineComponent({ setup: () => useSync(), render: () => null }));
-    await opening.vm.auto();
-    await flushPromises();
-    expect(w.get("[data-testid=pill-export]").text()).not.toBe("À jour");
-    expect(w.text()).toContain("Journal non écrit, réessaie.");
-    await w.get("[data-testid=forget-folder]").trigger("click");
-    await flushPromises();
-  });
-
-  test("premier appui : choisir le dossier, importer et écrire le journal", async () => {
-    const written: string[] = [];
-    let journal: Blob | null = null;
-    const dir: SyncDir = {
-      name: "SportStudio",
-      getFileHandle: async (name) => ({
-        getFile: async () => (name !== "bundle.zip" && journal ? journal : fileOf(validZip())),
-        createWritable: async () => ({
-          write: async (text) => {
-            written.push(name);
-            journal = new Blob([text]);
+          write: async (data: string) => {
+            state.written.push(name);
+            journal = data;
           },
           close: async () => undefined,
         }),
-      }),
-    };
-    syncDeps.picker = () => async () => dir;
+      };
+    },
+  };
+  syncDeps.picker = () => async () => dir;
+  return { dir, state };
+}
+
+/** Ouverture de l'appli avec un dossier déjà choisi (un faux dossier ne va pas dans IndexedDB). */
+async function openWith(dir: SyncDir) {
+  const spy = vi.spyOn(appDeps.db.folder, "get").mockResolvedValue({ id: "current", handle: dir });
+  const opening = mount(defineComponent({ setup: () => useSync(), render: () => null }));
+  await opening.vm.auto();
+  await flushPromises();
+  spy.mockRestore();
+}
+
+describe("Données : dossier du téléphone", () => {
+  // État partagé du dossier : chaque test part sans dossier ni réponse.
+  const reset = () =>
+    mount(defineComponent({ setup: () => useSync(), render: () => null })).vm.forget();
+  beforeEach(async () => {
+    localStorage.clear();
+    await reset();
+  });
+  afterEach(async () => {
+    await reset();
+    syncDeps.picker = () => undefined;
+  });
+
+  const importer = async (w: Panel, expected: string) => {
+    await w.get("[data-testid=import]").trigger("click");
+    await vi.waitFor(() => expect(reply(w, "import").text()).toBe(expected));
+  };
+
+  test("navigateur sans accès aux dossiers : « Importer » ouvre le choix de fichier", async () => {
+    const { w } = await mountView();
+    const clicked = vi.spyOn(
+      w.get("[data-testid=file-input]").element as HTMLInputElement,
+      "click",
+    );
+    await w.get("[data-testid=import]").trigger("click");
+    expect(clicked).toHaveBeenCalledOnce();
+    expect(w.find("[data-testid=import-other]").exists()).toBe(false);
+    expect(reply(w, "import").text()).toBe("");
+  });
+
+  test("premier appui : choisir le dossier et importer, sans écrire le journal", async () => {
+    const { state } = phoneFolder({ zip: () => fileOf(validZip()) });
     const { w, store } = await mountView();
     await store.addEntry(activity);
-    expect(w.get("[data-testid=sync-folder]").text()).toContain("Choisir une fois le dossier");
-    await w.get("[data-testid=sync]").trigger("click");
-    await vi.waitFor(() => expect(w.find("[data-testid=sync-message]").exists()).toBe(true));
-    expect(w.get("[data-testid=sync-message]").text()).toContain("Nouvelles séances importées");
-    expect(written).toEqual(["journal-2026-11-10.json"]);
-    expect(w.get("[data-testid=sync-folder]").text()).toBe("Dossier SportStudio");
-    expect(w.get("[data-testid=sync]").text()).toBe("Synchronisé");
-    expect(w.get("[data-testid=pill-bundle]").text()).toBe("À jour");
-    expect(w.get("[data-testid=export-fact]").text()).toContain("Envoyé le");
-    expect(w.get("[data-testid=pill-export]").text()).toBe("À jour");
-    expect(w.get("[data-testid=data-more]").find("[data-testid=import]").exists()).toBe(true);
-    // Dossier connu : exporter y écrit aussi, sans téléchargement.
+    expect(reply(w, "import").text()).toBe("Dossier à choisir");
+    await importer(w, "Données à jour");
+    expect(state.written).toEqual([]);
+    expect(w.get("[data-testid=forget-folder]").text()).toBe("Oublier le dossier SportStudio");
+    // Même fichier : la réponse change, la date reste.
+    const date = w.get("[data-testid=import-date]").text();
+    await importer(w, "Rien de nouveau");
+    expect(w.get("[data-testid=import-date]").text()).toBe(date);
+  });
+
+  test("dossier connu : exporter y écrit, sans téléchargement", async () => {
+    const { state } = phoneFolder({ zip: () => fileOf(validZip()) });
+    const { w, store } = await mountView();
+    await store.addEntry(activity);
+    await importer(w, "Données à jour");
+    expect(filled(w).map((x) => x.text())).toEqual(["Exporter"]);
     const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click");
     await w.get("[data-testid=export]").trigger("click");
-    await vi.waitFor(() => expect(w.find("[data-testid=exported]").exists()).toBe(true));
-    expect(w.get("[data-testid=exported]").text()).toContain("dans le dossier SportStudio");
-    expect(written).toHaveLength(2);
+    await vi.waitFor(() => expect(reply(w, "export").text()).toBe("1 entrée exportée"));
+    expect(state.written).toEqual(["journal-2026-11-10.json"]);
     expect(clicked).not.toHaveBeenCalled();
     clicked.mockRestore();
+    expect(filled(w)).toHaveLength(0);
+  });
+
+  test("dossier sans bundle.zip, accès refusé : dits en statut", async () => {
+    phoneFolder();
+    const { w } = await mountView();
+    await importer(w, "Aucun fichier trouvé");
+    expect(reply(w, "import").find("[data-kind=error]").exists()).toBe(true);
     await w.get("[data-testid=forget-folder]").trigger("click");
-    await flushPromises();
-    expect(w.get("[data-testid=sync-folder]").text()).toContain("Choisir une fois");
+    phoneFolder({ permission: "denied" });
+    await importer(w, "Accès refusé");
+  });
+
+  test("à l'ouverture sans accès : rien n'a été comparé, aucun statut", async () => {
+    const { dir } = phoneFolder({ permission: "prompt" });
+    const { w } = await mountView();
+    await openWith(dir);
+    expect(reply(w, "import").text()).toBe("");
+    expect(reply(w, "export").text()).toBe("");
+  });
+
+  test("à l'ouverture avec accès : journal écrit, données lues, rien à signaler", async () => {
+    const { dir, state } = phoneFolder();
+    const { w, store } = await mountView();
+    await store.addEntry(activity);
+    expect(reply(w, "export").text()).toBe("1 entrée à exporter");
+    await openWith(dir);
+    expect(state.written).toHaveLength(1);
+    expect(reply(w, "import").text()).toBe("");
+    expect(reply(w, "export").text()).toBe("");
+    expect(w.get("[data-testid=export-date]").text()).toMatch(/^Exporté le/);
+  });
+
+  test("à l'ouverture, journal relu vide : le dire sur sa ligne, l'export ne compte plus", async () => {
+    const { dir, state } = phoneFolder();
+    state.keep = false;
+    const { w, store } = await mountView();
+    await store.addEntry(activity);
+    await openWith(dir);
+    expect(reply(w, "export").text()).toBe("Journal non écrit");
+    expect(w.get("[data-testid=export-date]").text()).toBe("Jamais exporté");
+    expect(filled(w).map((x) => x.text())).toContain("Importer");
   });
 });
 
@@ -393,9 +405,7 @@ describe("Données : journal", () => {
     expect(name).toMatch(/^journal-2026-11-26-\d{6}\.json$/);
     const parsed = JournalExport.parse(JSON.parse(await blob!.text()));
     expect(parsed.entries).toHaveLength(1);
-    expect(w.get("[data-testid=exported]").text()).toBe(
-      "Journal exporté (1 entrée) dans Téléchargements.",
-    );
+    expect(reply(w, "export").text()).toBe("Dans Téléchargements");
   });
 
   test("dernier export affiché après un export réussi", async () => {
@@ -403,22 +413,20 @@ describe("Données : journal", () => {
     URL.revokeObjectURL = () => undefined;
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const w = await setup([seance("s1", "2026-11-24")]);
-    expect(w.get("[data-testid=export-fact]").text()).toBe("Jamais envoyé");
-    expect(w.get("[data-testid=pill-export]").text()).toBe("1 à envoyer");
+    expect(w.get("[data-testid=export-date]").text()).toBe("Jamais exporté");
+    expect(reply(w, "export").text()).toBe("1 entrée à exporter");
+    expect(reply(w, "export").find("[data-kind=warning]").exists()).toBe(true);
     await w.get("[data-testid=export]").trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=export-fact]").text()).toMatch(/^Envoyé le \d\d\/\d\d à/);
-    expect(w.get("[data-testid=pill-export]").text()).toBe("À jour");
+    expect(w.get("[data-testid=export-date]").text()).toMatch(/^Exporté le \d\d\/\d\d, /);
+    expect(reply(w, "export").find("[data-kind=success]").exists()).toBe(true);
   });
 
-  test("un seul bouton plein dans chaque état (vide, fichier reçu, fichier présent → zéro)", async () => {
+  test("aucune entrée à exporter et données présentes : zéro bouton plein", async () => {
     const w = await setup([]);
-    expect(w.findAll("[data-size=primary-action]")).toHaveLength(1);
-    expect(w.get("[data-testid=import]").attributes("data-size")).toBe("primary-action");
-    expect(w.get("[data-testid=export]").attributes("data-size")).not.toBe("primary-action");
-    await pick(w, fileOf(validZip()), "[data-testid=current-bundle]");
-    expect(w.findAll("[data-size=primary-action]")).toHaveLength(0);
-    expect(w.get("[data-testid=import]").text()).toBe("Importer les séances");
+    expect(filled(w).map((x) => x.text())).toEqual(["Importer"]);
+    await pick(w, fileOf(validZip()), "[data-kind=success]");
+    expect(filled(w)).toHaveLength(0);
   });
 
   test("import invalide : aucun « bundle » hors de bundle.zip", async () => {
@@ -426,14 +434,14 @@ describe("Données : journal", () => {
     const bad = zipSync({ "manifest.json": json({ format: 3 }) });
     await pick(w, fileOf(bad), "[role=alert]");
     const text = w.get("[role=alert]").text();
-    expect(text).toContain("Import refusé");
+    expect(text).toContain("import est refusé");
     expect(text.replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);
   });
 
   test("le mot bundle n'apparaît que dans bundle.zip", async () => {
     const w = await setup([]);
     expect(w.text().replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);
-    await pick(w, fileOf(validZip()), "[data-testid=current-bundle]");
+    await pick(w, fileOf(validZip()), "[data-kind=success]");
     expect(w.text().replaceAll("bundle.zip", "")).not.toMatch(/bundle/i);
   });
 
@@ -456,7 +464,7 @@ describe("Données : journal", () => {
     await flushPromises();
     expect(name).toMatch(/^journal-2026-11-26-\d{6}\.json$/);
     expect(w.find("[role=alert]").exists()).toBe(false);
-    expect(w.find("[data-testid=exported]").exists()).toBe(true);
+    expect(reply(w, "export").text()).toBe("Dans Téléchargements");
     Reflect.deleteProperty(navigator, "canShare");
     Reflect.deleteProperty(navigator, "share");
   });

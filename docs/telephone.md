@@ -17,11 +17,11 @@ Sur l'ordinateur, `pnpm send` (câble USB, téléphone déverrouillé en « tran
 copie dans `Download/SportStudio/`. Sans câble, `pnpm share` affiche un QR : l'ouvrir sur le
 téléphone (même wifi), « Télécharger le bundle ». Puis :
 
-- Paramètres → « Synchroniser » (Chrome sur Android) : la première fois, choisir le dossier
-  `Download/SportStudio`. Ensuite, un tap prend le dernier fichier de séances et y dépose le journal ;
-  l'appli le fait aussi d'elle-même à l'ouverture si l'accès est encore permis. Un fichier plus ancien
-  ou invalide ne remplace jamais le bon ; ou
-- Paramètres → « Importer les séances », choisir le fichier ; ou
+- Paramètres → Données → « Importer » (Chrome sur Android) : la première fois, choisir le dossier
+  `Download/SportStudio`. Ensuite, un tap prend le dernier fichier. À l'ouverture, si l'accès est
+  encore permis, l'appli importe et dépose le journal d'elle-même. Un fichier plus ancien ou invalide
+  ne remplace jamais le bon. Sans accès aux dossiers, le même bouton fait choisir le fichier ; ou
+- Paramètres → « Autres actions » → « Importer un autre fichier » ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Confirmer » le valide.
 
@@ -247,10 +247,11 @@ modification ». Elles arrivent avec le bundle : publier l'appli, l'ouvrir une f
 
 ## Exporter le journal
 
-Paramètres → « Exporter le journal » : un fichier `journal-AAAA-MM-JJ.json` est partagé ou
-téléchargé. L'écran indique le nombre d'entrées et la date du dernier export. Le journal ne vit
+Paramètres → Journal → « Exporter » : le journal est écrit dans `Download/SportStudio` si ce dossier
+est choisi, sinon partagé ou téléchargé. La ligne dit la date du dernier export et le nombre
+d'entrées à exporter. Le journal ne vit
 que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier pour le tableau »,
-au même endroit, copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
+sous « Autres actions », copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
 les coller dans un carnet. Sur l'ordinateur,
 `pnpm pull` (USB) le ramène dans `data/journal/`, ou le déposer sur la page `pnpm share`. Format : voir
 [donnees.md](donnees.md#journal-téléphone).

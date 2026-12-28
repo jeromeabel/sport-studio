@@ -40,7 +40,7 @@ export type ApiResult<T> =
       propositions?: string[];
     };
 
-export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere";
+export type Kind = "exercise" | "seance" | "programme" | "conseil" | "repere" | "parcours";
 export type SaveRequest = {
   kind: Kind;
   slug: string;

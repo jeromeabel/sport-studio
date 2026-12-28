@@ -567,3 +567,28 @@ describe("étape qui vise un test", () => {
     expect(BundleSchema.safeParse({ ...bundleFixture, seances }).success).toBe(true);
   });
 });
+
+describe("parcours de footing", () => {
+  const trace: [number, number][] = [
+    [0, 0],
+    [10, 5],
+  ];
+  const carte = { image: "lac.png", largeur: 100, hauteur: 80 };
+  const lac = { id: "lac", nom: "Lac", km: 5, passages: ["Gare", "Lac"], trace, carte };
+
+  it("la carte part au téléphone seulement si elle est demandée", async () => {
+    const studio = await load();
+    const off = buildBundle({ ...studio, parcours: { parcours: [lac] } }, "2026-11-26", NOW);
+    expect(off.postures).not.toHaveProperty("parcours/lac.png");
+    expect(JSON.stringify(parse(off.files, "parcours.json"))).not.toContain("lac.png");
+    const on = buildBundle(
+      { ...studio, parcours: { fond: true, parcours: [lac] } },
+      "2026-11-26",
+      NOW,
+    );
+    expect(on.postures["parcours/lac.png"]).toBe("data/parcours/lac.png");
+    expect(parse(on.files, "parcours.json")).toMatchObject({
+      parcours: [{ id: "lac", carte: { image: "parcours/lac.png" } }],
+    });
+  });
+});

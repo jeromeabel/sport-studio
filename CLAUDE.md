@@ -87,6 +87,7 @@ sport-studio/                      dépôt public + coffre Obsidian + projet Cla
     catalogue/                     exercices `private: true` (+ PNG)
     seances/  programmes/  profil/  savoir/{sport,medical}/
     conseils/  propositions/  journal/  reponses/
+    parcours/                      parcours de footing (`footing.md` + cartes)
     sources/                       sources brutes, fiches, INDEX.md (`pnpm source:add`)
     travail/                       plans et états des chantiers de contenu en cours (reprise de session)
 ```
@@ -312,6 +313,13 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
 - **Lot 25f** : annuler / rétablir dans l'en-tête (`HistoryButtons`, `app/web/studio/history.ts`), Ctrl+Z et Ctrl+Maj+Z, sur
   Plan, Séance, Exercice et Profil (matériel compris), même après l'enregistrement automatique ; rien n'est gardé après un
   rechargement. Une étape remise retrouve ses doses du plan (`giveBack`, `seance-drafts.ts`), jamais par-dessus un plan changé depuis.
+- **Lot 26, l'emporte sur le lot 14d pour Paramètres › Téléphone** : une carte (`DataPanel`), une ligne « Données » (« Importer »,
+  qui lit seulement) et une ligne « Journal » (« Exporter », qui écrit seulement), chacune avec sa date et sa réponse en `StatusPill`
+  à une place réservée ; le reste sous « Autres actions ». L'ouverture de l'appli fait les deux seule (`syncFolder`).
+  Pesée : date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé). Footing : parcours connus en tuiles
+  avec leur tracé, ou une autre distance (`distanceKm`, `parcours` au journal) ; page `/studio/parcours`, une seule note
+  `data/parcours/footing.md` (`app/domain/parcours.ts`), carte derrière en option, tracé toujours visible. Un vrai nom de
+  lieu, un tracé ou une carte ne sort jamais de `data/` (sauf le bundle).
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

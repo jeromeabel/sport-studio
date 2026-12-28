@@ -8,12 +8,12 @@ import { useAppStore } from "../stores/app";
 import { useSync } from "./useSync";
 
 /**
- * « Exporter le journal » : dans le dossier de synchronisation s'il est choisi, sinon par la
+ * « Exporter le journal » : dans le dossier du téléphone s'il est choisi, sinon par la
  * feuille de partage ou en téléchargement. Paramètres et fin du bilan de départ (lot 18).
  */
 export function useJournalExport() {
   const store = useAppStore();
-  const { folder } = useSync();
+  const { folder, journalFailed } = useSync();
   const lastExportAt = useLastExport();
   const exported = ref<number | null>(null);
   /** Où est parti le fichier ; rien à dire quand c'est la feuille de partage qui l'a pris. */
@@ -49,6 +49,7 @@ export function useJournalExport() {
     if (await writeToFolder(now, all)) {
       exportedTo.value = `dans le dossier ${folder.value?.name}`;
       lastExportAt.value = now.toISOString();
+      journalFailed.value = false;
       exported.value = store.journal.length;
       return;
     }
@@ -68,6 +69,7 @@ export function useJournalExport() {
       return;
     }
     lastExportAt.value = now.toISOString();
+    journalFailed.value = false;
     exported.value = data.entries.length;
   }
 

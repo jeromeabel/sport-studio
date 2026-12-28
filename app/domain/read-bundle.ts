@@ -75,6 +75,16 @@ export function readBundle(zip: Uint8Array): ReadResult {
       errors.push(`${BUNDLE_FILES.reponses} : JSON invalide`);
     }
   }
+  const parcours = files[BUNDLE_FILES.parcours];
+  if (parcours) {
+    try {
+      const r = BundleSchema.shape.parcours.safeParse(JSON.parse(strFromU8(parcours)));
+      if (r.success) out.parcours = r.data;
+      else errors.push(...formatZodError(BUNDLE_FILES.parcours, r.error));
+    } catch {
+      errors.push(`${BUNDLE_FILES.parcours} : JSON invalide`);
+    }
+  }
   if (errors.length > 0) return { ok: false, errors };
   const bundle = out as Bundle;
 
@@ -82,6 +92,7 @@ export function readBundle(zip: Uint8Array): ReadResult {
   const images = [
     ...bundle.exos.flatMap((e) => e.postures.map((p) => p.image)),
     ...(bundle.reperes ?? []).flatMap((r) => r.images ?? []).filter((i): i is string => i !== null),
+    ...(bundle.parcours?.parcours ?? []).flatMap((p) => (p.carte ? [p.carte.image] : [])),
   ];
   for (const path of new Set(images)) {
     const bytes = files[path];

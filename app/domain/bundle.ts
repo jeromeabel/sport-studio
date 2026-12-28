@@ -4,6 +4,7 @@ import { variantsOf } from "./note.ts";
 import { CONSEIL_SOURCES, ConseilAnchor, ConseilText, isoDate, type Conseil } from "./conseil.ts";
 import { BundleReponse } from "./reponses.ts";
 import { WebRef, webRefs, type Ref } from "./refs.ts";
+import { ParcoursList } from "./parcours.ts";
 import { Repere } from "./reperes.ts";
 import { pickActiveProgramme, resolveSchedule, type ResolvedWeek } from "./programme.ts";
 import { estimateMinutes } from "./minutes.ts";
@@ -37,6 +38,7 @@ export const BUNDLE_FILES = {
   conseils: "conseils.json",
   reperes: "reperes.json",
   reponses: "reponses.json",
+  parcours: "parcours.json",
 } as const;
 
 const ManifestSchema = z.object({
@@ -140,9 +142,12 @@ export const BundleSchema = z.object({
   reperes: z.array(Repere).optional(),
   /** Réponses du coach (lot 17b) ; facultatif. */
   reponses: z.array(BundleReponse).optional(),
+  /** Parcours de footing (lot 26) ; facultatif. */
+  parcours: ParcoursList.optional(),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
 
+const carteFile = (image: string) => `parcours/${image}`;
 const postureFile = (image: string) => `postures/${image}`;
 
 /** Variantes d'un exercice, au format du bundle : pas de clé quand la note n'en a pas. */
@@ -267,6 +272,15 @@ export function buildBundle(
     }
   }
   if (errors.length > 0) return { files: {}, postures: {}, errors, warnings: [] };
+  // Les cartes ne partent que si on les montre.
+  const parcours = studio.parcours && {
+    ...studio.parcours,
+    parcours: studio.parcours.parcours.map(({ carte, ...p }) => {
+      if (!carte || !studio.parcours?.fond) return p;
+      postures[carteFile(carte.image)] = `data/parcours/${carte.image}`;
+      return { ...p, carte: { ...carte, image: carteFile(carte.image) } };
+    }),
+  };
   const warnings = studio.seances
     .filter((s) => s.type === undefined)
     .map((s) => `data/seances/${s.slug}.md : pas de « type » (icône absente)`);
@@ -283,6 +297,7 @@ export function buildBundle(
           .map((r) => ({ date: r.date, entry: r.entry, step: r.step, note: r.note, text: r.text })),
       ),
     }),
+    ...(parcours?.parcours.length && { [BUNDLE_FILES.parcours]: encode(parcours) }),
     ...(reperes.length > 0 && {
       [BUNDLE_FILES.reperes]: encode(
         reperes

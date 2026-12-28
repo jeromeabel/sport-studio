@@ -63,3 +63,57 @@ describe("ActivitySheet", () => {
     expect(w.emitted("update:open")?.[0]).toEqual([false]);
   });
 });
+
+describe("distance d'un footing", () => {
+  const list = {
+    defaut: "lac",
+    parcours: [
+      { id: "lac", nom: "Lac", km: 5, passages: ["Gare", "Lac"] },
+      { id: "pont", nom: "Pont", km: 8.5, passages: ["Gare", "Pont"] },
+    ],
+  };
+  const other = () => document.querySelector<HTMLInputElement>('[data-testid="other-km"]')!;
+  const type = async (v: string) => {
+    other().value = v;
+    other().dispatchEvent(new Event("input"));
+    await flushPromises();
+  };
+  const tile = (nom: string) =>
+    [...document.querySelectorAll('[role="group"] button')].find((b) =>
+      b.textContent?.includes(nom),
+    );
+
+  test("parcours par défaut, puis un autre", async () => {
+    const w = sheet({ distance: { list, fresh: true } });
+    await flushPromises();
+    await click(byText("Fait"));
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, distanceKm: 5, parcours: "lac" }]);
+    await w.setProps({ open: false });
+    await w.setProps({ open: true });
+    await flushPromises();
+    await click(tile("Pont"));
+    await click(byText("Fait"));
+    expect(w.emitted("save")?.[1]).toEqual([
+      { durationMin: 30, distanceKm: 8.5, parcours: "pont" },
+    ]);
+  });
+
+  test("distance tapée : remplace le parcours ; illisible : rien n'est noté", async () => {
+    const w = sheet({ distance: { list, fresh: true } });
+    await flushPromises();
+    await type("abc");
+    expect(document.querySelector('[role="alert"] [data-kind="error"]')).not.toBeNull();
+    await click(byText("Fait"));
+    expect(w.emitted("save")).toBeUndefined();
+    await type("7,15");
+    await click(byText("Fait"));
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, distanceKm: 7.15 }]);
+  });
+
+  test("footing déjà noté : sa distance reste, même si le parcours a été corrigé", async () => {
+    const w = sheet({ distance: { list, km: 4.8, route: "lac" }, editing: true });
+    await flushPromises();
+    await click(byText("Enregistrer"));
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, distanceKm: 4.8, parcours: "lac" }]);
+  });
+});

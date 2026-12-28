@@ -7,7 +7,7 @@ import { computed, ref, watch, type Component } from "vue";
 import { Plus } from "@lucide/vue";
 import { useRoute, useRouter } from "vue-router";
 import { cardSession, dayCard } from "../../domain/day-card";
-import { activityEntry } from "../../domain/gestures";
+import { activityEntry, type Effort } from "../../domain/gestures";
 import { dayHeading } from "../../domain/home";
 import { effectiveItems, dayOf, principalItem, programmeWeek, weekAt } from "../../domain/week";
 import type { Activity } from "../../domain/schema";
@@ -213,7 +213,7 @@ function startFree(): void {
   };
 }
 
-async function save(v: { durationMin?: number; note?: string }): Promise<void> {
+async function save({ distanceKm, ...v }: Effort & { note?: string }): Promise<void> {
   const s = sheet.value;
   if (!s) return;
   await store.addEntry(
@@ -222,6 +222,7 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
       label: s.label,
       ...(s.activity !== undefined && { activity: s.activity }),
       ...v,
+      ...(typeof distanceKm === "number" && { distanceKm }),
       ...(s.replaces !== undefined && { replaces: s.replaces }),
       now: new Date().toISOString(),
     }),
@@ -294,6 +295,11 @@ async function save(v: { durationMin?: number; note?: string }): Promise<void> {
       :label="sheet.label"
       :icon="sheet.icon"
       :minutes="sheet.minutes"
+      :distance="
+        sheet.activity === 'footing'
+          ? { ...(store.bundle?.parcours && { list: store.bundle.parcours }), fresh: true }
+          : undefined
+      "
       @save="save"
     />
   </section>
