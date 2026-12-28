@@ -23,6 +23,7 @@
     "postures:reprise": "tsx app/cli/postures-reprise.ts",
     "postures:encre": "tsx app/cli/postures-encre.ts",
     "covers:detour": "uv run -q tools/covers-detour.py",
+    "postures:reference": "uv run -q tools/reference-detour.py",
     "covers:lavis": "bash tools/covers-lavis.sh",
     "captures": "tsx app/cli/captures.ts",
     "figma:tokens": "tsx app/cli/figma-tokens.ts",

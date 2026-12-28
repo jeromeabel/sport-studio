@@ -246,6 +246,24 @@ demander rouge dans le prompt, ou la désigner après coup, sans regénérer :
 autour de la flèche ; `--efface` ôte un texte incrusté). Même remède quand le rouge déborde sur la
 figure : l'image est refaite depuis l'original en couleur.
 
+## Image de référence provisoire (`pnpm postures:reference`)
+
+Une position n'a pas d'image et la génération attend : poser une référence en attendant.
+
+1. **Dessin maison d'abord** : une posture du catalogue montre déjà la position. La **copier** sous
+   le nom du slug (`<slug>-<n>.png`), avec son original dans `data/archives/postures-couleur/` ; jamais
+   le même fichier cité par deux notes (supprimer un exercice efface ses images).
+2. Sinon une photo (`data/travail/postures-modeles/`, sources) :
+   `pnpm postures:reference <photo> <sortie.png> [--recadre x,y,l,h] [--efface "x,y x,y x,y"]` la
+   détoure en gris sur fond blanc (`--efface` blanchit un reste de tapis ou de décor), puis
+   `pnpm exo:image … --couleur` et `pnpm postures:encre <nom.png> --ecrire` (nom seul, sans dossier).
+3. Regarder chaque image sur fond crème. Elle contredit le texte : ne pas la poser.
+4. Le libellé dit ce que l'image montre. La case de génération reste ouverte dans
+   `data/travail/postures-a-generer.md`, les défauts vont dans `data/travail/postures-a-reprendre.md`.
+
+Photo d'un tiers : usage privé, note `private: true`, **jamais `pnpm exo:publish`**. Un filigrane ne
+s'efface pas : prendre une autre référence. Une image remplacée est gardée dans `data/archives/`.
+
 ## Refus de `pnpm exo:image`
 
 Un refus affiche le message puis « image refusée, rien d'écrit » (code de sortie 1). Le succès
