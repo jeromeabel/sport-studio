@@ -34,7 +34,7 @@ bureau, exercices de kiné), et les **exporter en PDF**.
 
 ## Commandes
 
-Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:check`, `exo:image`, `exo:generer`, `postures:reprise`, `postures:encre`, `covers:detour`, `covers:lavis`, `leak-guard`, `captures`, `figma:tokens`, `figma:diff`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `retours`, `test`, `typecheck`, `lint`,
+Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:check`, `exo:image`, `exo:generer`, `postures:reprise`, `postures:encre`, `postures:reference`, `covers:detour`, `covers:lavis`, `leak-guard`, `captures`, `figma:tokens`, `figma:diff`, `coach:check`, `coach:revue`, `source:add`, `source:index`, `send`, `pull`, `share`, `backup`, `pdf`, `retours`, `test`, `typecheck`, `lint`,
 `format`. Les autres sont **(prévu)**.
 
 | Commande                    | Rôle                                                                |
@@ -50,6 +50,7 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm exo:generer <liste\|envoyer\|suivre\|poser\|refaire\|depenses>` | Postures du suivi générées par l'API Gemini (lot ou direct, `--oui` pour payer), planche, pose |
 | `pnpm postures:reprise [--ecrire]` | Détoure toutes les postures existantes (mode couleur), à sec par défaut |
 | `pnpm postures:encre [image.png …] [--fleche x,y,l,h] [--efface x,y,l,h] [--ecrire]` | Postures en couleur → encre, flèches rouges ou orange en rouille (`--fleche` / `--efface` : corriger une image, refaite depuis l'original) ; à sec par défaut, originaux gardés dans `data/archives/postures-couleur/` |
+| `pnpm postures:reference <photo> <sortie.png> [--recadre x,y,l,h] [--efface "x,y …"]` | Photo de référence → figure détourée en gris sur fond blanc, image provisoire avant génération (usage privé, jamais publiée), via `uv` (`tools/reference-detour.py`) |
 | `pnpm covers:detour <dossier> [--gap 6]` | Couvertures en trait → PNG transparents (`transparent/` aplats gardés, `transparent-traits/` traits seuls), via `uv` (`tools/covers-detour.py`) |
 | `pnpm covers:lavis <dossier> [nom …]` | Couvertures au lavis → PNG transparents teintés `-creme` (fond sombre) et `-encre` (fond clair ou plaque papier) dans `<dossier>/teinte/` |
 | `pnpm leak-guard`           | Garde anti-fuite (aussi en pre-commit)                              |
