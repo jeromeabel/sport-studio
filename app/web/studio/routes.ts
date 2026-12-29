@@ -1,9 +1,7 @@
-import { toRaw } from "vue";
 import type { RouteLocationNormalized, RouteRecordRaw } from "vue-router";
 import { useDesk } from "./desk";
 import { useIdeas } from "./idea-actions";
 import { groupIdeas } from "./ideas";
-import { openingSeance } from "./nav";
 import { currentProgrammeSlug, studioClock } from "./programme";
 import { useProgrammeDrafts } from "./programme-drafts";
 import { useStudioStore } from "./store";
@@ -61,16 +59,6 @@ const ideesSides = {
   right: () => import("./components/idees/IdeesAside.vue"),
 };
 
-/** Pas de page d'accueil : la séance du jour s'ouvre, sinon la suivante, sinon la liste. */
-const toOpeningSeance = async () => {
-  const store = useStudioStore();
-  if (!store.state) await store.load();
-  const state = store.state ? toRaw(store.state) : null;
-  const slug = state ? openingSeance(state.studio, studioClock.today()) : null;
-  return slug
-    ? { name: "studio-seance", params: { slug }, replace: true }
-    : { name: "studio-seances", replace: true };
-};
 /** `?s=<slug>` : adresse d'avant le lot 22. */
 const toAskedSeance = (to: RouteLocationNormalized) => {
   const slug = queryString(to, "s");
@@ -96,11 +84,10 @@ export const studioRoutes: RouteRecordRaw[] = [
     component: () => import("./StudioShell.vue"),
     children: [
       {
+        // Pas de page d'accueil : le plan en cours, qui mène à chaque séance.
         path: "",
         name: "studio",
-        component: SeancesPage,
-        meta: { wide: true },
-        beforeEnter: toOpeningSeance,
+        redirect: { name: "studio-plan-current" },
       },
       {
         path: "seances",

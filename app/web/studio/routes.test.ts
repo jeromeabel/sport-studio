@@ -61,7 +61,7 @@ describe("studioRoutes", () => {
     }
   });
 
-  test("/studio ouvre une séance, /studio/seances la liste ; `?s=` choisit", async () => {
+  test("/studio ouvre le plan en cours, /studio/seances la liste ; `?s=` choisit", async () => {
     setActivePinia(createPinia());
     useStudioStore().state = {
       studio: {
@@ -76,7 +76,8 @@ describe("studioRoutes", () => {
       await router.push(path);
       return router.currentRoute.value.fullPath;
     };
-    expect(await go("/studio")).toMatch(/^\/studio\/seances\/[ab]$/);
+    slug.value = "plan-a";
+    expect(await go("/studio")).toBe("/studio/plan/plan-a");
     expect(await go("/studio/seances")).toBe("/studio/seances");
     expect(router.currentRoute.value.meta.wide).toBe(true);
     await go("/studio/profil");
@@ -87,7 +88,7 @@ describe("studioRoutes", () => {
     expect(router.currentRoute.value.name).toBe("studio-seance-settings");
     expect(router.currentRoute.value.meta.wide).toBeUndefined();
     // Plus d'accueil à part.
-    expect(await go("/studio/ancien")).toMatch(/^\/studio\/seances\/[ab]$/);
+    expect(await go("/studio/ancien")).toBe("/studio/plan/plan-a");
     expect(await go("/studio/exercices")).toBe("/studio/exercices");
     expect(router.currentRoute.value.meta.wide).toBe(true);
   });
@@ -109,11 +110,12 @@ describe("studioRoutes", () => {
     expect(useProgrammeDrafts().creating).toEqual({ from: "plan-a" });
   });
 
-  test("sans aucune séance, la liste s'affiche", async () => {
+  test("sans aucun programme, /studio ouvre leur liste", async () => {
+    slug.value = null;
     setActivePinia(createPinia());
     useStudioStore().state = { studio: { seances: [], programmes: [] } } as never;
     await router.push("/studio");
-    expect(router.currentRoute.value.name).toBe("studio-seances");
+    expect(router.currentRoute.value.name).toBe("studio-programmes");
   });
 
   test("exercices/nouveau ouvre l'exercice de slug « nouveau »", () => {

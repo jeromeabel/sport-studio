@@ -160,26 +160,3 @@ export function navGroups(
   old.sort(byTitle);
   return groups;
 }
-
-/**
- * Séance ouverte à l'arrivée : celle d'aujourd'hui, sinon la prochaine de la semaine, sinon la première
- * (une ancienne en dernier recours).
- */
-export function openingSeance(studio: Studio, today: string): string | null {
-  const bySlug = new Map(studio.seances.map((s) => [s.slug, s]));
-  const at = inProgramme(studio, today) ? DAYS.indexOf(dayOf(today)) : 0;
-  const week = [...plannedDays(studio, today)]
-    .filter(([slug]) => {
-      const s = bySlug.get(slug);
-      return s && !s.quick && !s.daily;
-    })
-    .flatMap(([slug, days]) => days.map((d) => ({ slug, at: DAYS.indexOf(d) })))
-    .sort((a, b) => a.at - b.at);
-  const next = week.find((w) => w.at >= at) ?? week[0];
-  if (next) return next.slug;
-  const past = (s: Seance): number => Number(seanceUse(s, studio.programmes, today) === "past");
-  return (
-    [...studio.seances].sort((a, b) => past(a) - past(b) || a.title.localeCompare(b.title, "fr"))[0]
-      ?.slug ?? null
-  );
-}

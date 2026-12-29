@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { StudioState } from "./api";
-import { dayOf, daysText, navGroups, openingSeance, seanceImages } from "./nav";
+import { dayOf, daysText, navGroups, seanceImages } from "./nav";
 
 const step = (slug: string) => ({ id: `${slug}1`, slug, label: slug });
 const seance = (slug: string, over: Record<string, unknown> = {}) => ({
@@ -85,19 +85,6 @@ describe("navGroups", () => {
       unreadable: true,
       line: "titre absent",
     });
-  });
-});
-
-describe("openingSeance", () => {
-  const at = (today: string) => openingSeance(state().studio, today);
-  test("aujourd'hui, sinon la prochaine de la semaine, sinon la première", () => {
-    expect(at("2026-12-03")).toBe("haut");
-    expect(at("2026-12-01")).toBe("haut"); // mardi → jeudi
-    expect(at("2026-12-05")).toBe("bas"); // samedi : plus rien, début de semaine
-    expect(at("2027-01-10")).toBe("autre");
-  });
-  test("aucune séance : rien", () => {
-    expect(openingSeance({ ...state().studio, seances: [] }, "2026-12-03")).toBeNull();
   });
 });
 
