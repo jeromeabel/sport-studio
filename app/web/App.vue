@@ -24,13 +24,15 @@ const store = useAppStore();
 const { auto: autoSync } = useSync();
 onMounted(async () => {
   await store.load();
-  if (store.status === "ready") await autoSync();
+  if (store.status === "ready") await autoSync(true);
 });
 
 // PWA laissée ouverte d'un jour à l'autre : « aujourd'hui » relu au retour et à minuit.
 const refresh = () => void store.refreshToday();
 useEventListener(document, "visibilitychange", () => {
-  if (document.visibilityState === "visible") refresh();
+  if (document.visibilityState !== "visible") return;
+  refresh();
+  void autoSync();
 });
 useEventListener(window, "focus", refresh);
 let midnight: ReturnType<typeof setTimeout> | undefined;

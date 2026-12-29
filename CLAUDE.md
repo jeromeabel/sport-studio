@@ -316,7 +316,8 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   rechargement. Une étape remise retrouve ses doses du plan (`giveBack`, `seance-drafts.ts`), jamais par-dessus un plan changé depuis.
 - **Lot 26, l'emporte sur le lot 14d pour Paramètres › Téléphone** : une carte (`DataPanel`), une ligne « Données » (« Importer »,
   qui lit seulement) et une ligne « Journal » (« Exporter », qui écrit seulement), chacune avec sa date et sa réponse en `StatusPill`
-  à une place réservée ; le reste sous « Autres actions ». L'ouverture de l'appli fait les deux seule (`syncFolder`).
+  à une place réservée ; le reste sous « Autres actions ». L'ouverture de l'appli, le retour au premier plan et l'arrivée sur Paramètres font les deux seuls (`useSync().auto`), si l'accès au dossier est déjà donné.
+  La place réservée n'est jamais vide quand un dossier peut être choisi : à jour, à importer, à exporter, ou « Pas encore vérifié » (accès non donné : rien n'a été comparé, ne jamais dire « à jour »).
   Pesée : date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé). Footing : parcours connus en tuiles
   avec leur tracé, ou une autre distance (`distanceKm`, `parcours` au journal) ; page `/studio/parcours`, une seule note
   `data/parcours/footing.md` (`app/domain/parcours.ts`), carte derrière en option, tracé toujours visible. Un vrai nom de

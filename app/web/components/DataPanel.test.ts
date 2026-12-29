@@ -339,12 +339,76 @@ describe("Données : dossier du téléphone", () => {
     await importer(w, "Accès refusé");
   });
 
-  test("à l'ouverture sans accès : rien n'a été comparé, aucun statut", async () => {
+  test("à l'ouverture sans accès : rien n'a été comparé, et on le dit", async () => {
     const { dir } = phoneFolder({ permission: "prompt" });
     const { w } = await mountView();
     await openWith(dir);
-    expect(reply(w, "import").text()).toBe("");
-    expect(reply(w, "export").text()).toBe("");
+    expect(reply(w, "import").text()).toBe("Pas encore vérifié");
+    expect(reply(w, "import").find("[data-kind=info]").exists()).toBe(true);
+    expect(reply(w, "export").text()).toBe("Rien à exporter");
+  });
+
+  test("à jour : le statut reste quand on quitte l'écran et qu'on y revient", async () => {
+    phoneFolder({ zip: () => fileOf(validZip()) });
+    const { w, router } = await mountView();
+    await importer(w, "Données à jour");
+    w.unmount();
+    const again = mount(DataPanel, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(reply(again, "import").text()).toBe("Données à jour");
+    expect(filled(again)).toHaveLength(0);
+  });
+
+  test("nouveau fichier pendant une séance : à importer, sans l'importer seul", async () => {
+    let zip = validZip();
+    const { dir } = phoneFolder({ zip: () => fileOf(zip) });
+    const { w, store } = await mountView();
+    await importer(w, "Données à jour");
+    zip = zipSync({
+      "manifest.json": json({ ...b.manifest, compiledAt: "2026-11-10T06:00:00.000Z" }),
+      "exos.json": json(b.exos),
+      "seances.json": json(b.seances),
+      "programme.json": json(b.programme),
+      "conseils.json": json(b.conseils),
+    });
+    const before = store.bundle!.manifest.compiledAt;
+    expect(before < "2026-11-10T06:00:00.000Z").toBe(true);
+    store.session = {} as never;
+    await store.addEntry(activity);
+    w.unmount();
+    const again = mount(DataPanel, { global: { plugins: [makeRouter(createMemoryHistory())] } });
+    await openWith(dir);
+    expect(reply(again, "import").text()).toBe("Nouvelles données");
+    expect(reply(again, "import").find("[data-kind=warning]").exists()).toBe(true);
+    // Un seul bouton plein, même avec un journal en attente.
+    expect(filled(again).map((x) => x.text())).toEqual(["Importer"]);
+    expect(store.bundle!.manifest.compiledAt).toBe(before);
+    store.session = null;
+    await importer(again, "Données à jour");
+    expect(filled(again).map((x) => x.text())).toEqual(["Exporter"]);
+  });
+
+  test("retour au premier plan : le journal en attente part, les données sont relues", async () => {
+    const { state } = phoneFolder({ zip: () => fileOf(validZip()) });
+    const { w, store } = await mountView();
+    await importer(w, "Données à jour");
+    await store.addEntry(activity);
+    expect(reply(w, "export").text()).toBe("1 entrée à exporter");
+    const app = mount(defineComponent({ setup: () => useSync(), render: () => null }));
+    await app.vm.auto();
+    expect(state.written).toHaveLength(1);
+    expect(reply(w, "export").text()).toBe("Journal à jour");
+    // Rien de neuf : pas de nouvelle écriture.
+    await app.vm.auto();
+    expect(state.written).toHaveLength(1);
+    // Une entrée déjà envoyée puis effacée est à envoyer.
+    await new Promise((r) => setTimeout(r, 5));
+    await store.removeEntry(activity.id);
+    await flushPromises();
+    expect(reply(w, "export").text()).toBe("1 entrée à exporter");
+    await app.vm.auto();
+    expect(state.written).toHaveLength(2);
+    expect(reply(w, "export").text()).toBe("Journal à jour");
   });
 
   test("à l'ouverture avec accès : journal écrit, données lues, rien à signaler", async () => {
@@ -354,8 +418,8 @@ describe("Données : dossier du téléphone", () => {
     expect(reply(w, "export").text()).toBe("1 entrée à exporter");
     await openWith(dir);
     expect(state.written).toHaveLength(1);
-    expect(reply(w, "import").text()).toBe("");
-    expect(reply(w, "export").text()).toBe("");
+    expect(reply(w, "import").text()).toBe("Aucun fichier trouvé");
+    expect(reply(w, "export").text()).toBe("Journal à jour");
     expect(w.get("[data-testid=export-date]").text()).toMatch(/^Exporté le/);
   });
 

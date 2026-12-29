@@ -21,7 +21,9 @@ export function useJournalExport() {
   const exportError = ref<string | null>(null);
 
   /** Entrées écrites depuis le dernier envoi (export ou synchronisation). */
-  const pending = computed(() => pendingExport(store.journal, lastExportAt.value));
+  const pending = computed(() =>
+    pendingExport([...store.journal, ...store.removedEntries], lastExportAt.value),
+  );
 
   /** Dossier déjà choisi : le journal y est écrit, sans passer par un téléchargement. */
   async function writeToFolder(now: Date, all: JournalEntry[]): Promise<boolean> {

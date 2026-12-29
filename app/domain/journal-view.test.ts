@@ -80,6 +80,14 @@ describe("pendingExport", () => {
   test("ancienne date seule : le jour même compte comme à envoyer", () => {
     expect(pendingExport([a, b], "2026-11-26")).toBe(1);
   });
+  test("un effacement compte s'il touche une entrée déjà envoyée", () => {
+    const gone = seance({ id: "d", removed: true, updatedAt: "2026-11-26T10:00:00.000Z" });
+    expect(pendingExport([gone], "2026-11-25T23:00:00.000Z")).toBe(1);
+    expect(pendingExport([gone], "2026-11-26T12:00:00.000Z")).toBe(0);
+    expect(pendingExport([gone], null)).toBe(0);
+    // Commencée puis effacée depuis l'envoi : l'ordinateur ne l'a jamais vue.
+    expect(pendingExport([gone], "2026-11-20T00:00:00.000Z")).toBe(0);
+  });
 });
 
 test("entryFacts : durée, faits sur prévus, douleur ; rien d'inventé", () => {

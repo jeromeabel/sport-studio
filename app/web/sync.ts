@@ -63,6 +63,12 @@ const FUTURE = "bundle.zip est daté du futur : vérifier la date de l'ordinateu
 const fromFuture = (compiledAt: string | null, now: string): boolean =>
   compiledAt !== null && Date.parse(compiledAt) > Date.parse(now) + CLOCK_SLACK_MS;
 
+/**
+ * Date de compilation du dernier fichier lu : le même fichier (taille, date) n'est pas rouvert à
+ * chaque retour au premier plan, il pèse des dizaines de mégaoctets.
+ */
+let lastRead: { size: number; lastModified: number; compiledAt: string } | null = null;
+
 type Found = { file: Blob; compiledAt: string | null };
 /** Rien à importer : pas de `bundle.zip` dans le dossier, ou pas plus récent que celui du téléphone. */
 export type NothingNew = "absent" | "same";
@@ -74,10 +80,19 @@ async function readNewer(dir: SyncDir, than: string | null): Promise<Found | Not
     if (e instanceof DOMException && e.name === "NotFoundError") return "absent";
     throw e;
   }
+  const lastModified = file instanceof File ? file.lastModified : null;
+  if (
+    than !== null &&
+    lastRead?.size === file.size &&
+    lastRead.lastModified === lastModified &&
+    lastRead.compiledAt <= than
+  )
+    return "same";
   const read = readBundle(new Uint8Array(await file.arrayBuffer()));
   // Illisible : on le passe à l'import, qui refuse et dit pourquoi.
   if (!read.ok) return { file, compiledAt: null };
   const { compiledAt } = read.bundle.manifest;
+  if (lastModified !== null) lastRead = { size: file.size, lastModified, compiledAt };
   return than === null || compiledAt > than ? { file, compiledAt } : "same";
 }
 
@@ -121,6 +136,15 @@ export async function importFromFolder(
   if (typeof found === "string") return found;
   if (fromFuture(found.compiledAt, o.now)) return { ok: false, errors: [FUTURE] };
   return o.importFile(found.file);
+}
+
+/** Compare sans rien importer. */
+export async function compareFolder(
+  dir: SyncDir,
+  compiledAt: string | null,
+): Promise<NothingNew | "newer"> {
+  const found = await readNewer(dir, compiledAt);
+  return typeof found === "string" ? found : "newer";
 }
 
 export type SyncResult = { imported: ImportResult | NothingNew; exported: number };
