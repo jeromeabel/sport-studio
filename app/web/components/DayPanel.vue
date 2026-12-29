@@ -410,13 +410,14 @@ function saveDayNote(n: NoteSaved): void {
   void once(() => store.saveEntries([...(changed ? [entry] : []), ...said]));
 }
 
-function saveSeanceNote(n: { note: string; pain?: number }): void {
+function saveSeanceNote(n: NoteSaved & { pain?: number }): void {
   const e = seanceNote.value && toRaw(seanceNote.value); // IndexedDB ne clone pas un proxy
   if (!e) return;
   void once(() =>
-    store.addEntry(
+    store.saveEntries([
       withNote(e, { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) }, now()),
-    ),
+      ...spotEntries(n.spots),
+    ]),
   );
 }
 
@@ -629,6 +630,7 @@ function onUndoDeclared(): void {
       :note="seanceNote?.note ?? ''"
       :pain="seanceNote?.pain"
       :day-note="otherDayNote"
+      :spots="spots"
       @save="saveSeanceNote"
     />
     <NoteSheet

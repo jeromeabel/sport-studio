@@ -9,6 +9,7 @@ import FactTiles from "@/components/FactTiles.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import ListLink from "@/components/ListLink.vue";
 import NoteSheet from "@/components/NoteSheet.vue";
+import { type NoteSaved, useSpots } from "../composables/useSpots";
 import { useAppStore } from "../stores/app";
 
 /** Détail d'une séance faite : récapitulatif en tuiles, note, puis les exercices
@@ -28,20 +29,22 @@ const title = computed(
 const facts = computed(() => (entry.value ? entryFacts(entry.value) : []));
 const phases = computed(() => (entry.value ? entryPhases(entry.value, store.bundle) : []));
 
+const { spots, spotEntries } = useSpots(() => date.value);
 const noteOpen = ref(false);
 let busy = false;
-async function saveNote(n: { note: string; pain?: number }): Promise<void> {
+async function saveNote(n: NoteSaved & { pain?: number }): Promise<void> {
   const e = entry.value && toRaw(entry.value); // IndexedDB ne clone pas un proxy
   if (!e || busy) return;
   busy = true;
   try {
-    await store.addEntry(
+    await store.saveEntries([
       withNote(
         e,
         { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) },
         new Date().toISOString(),
       ),
-    );
+      ...spotEntries(n.spots),
+    ]);
   } finally {
     busy = false;
   }
@@ -107,6 +110,7 @@ async function saveNote(n: { note: string; pain?: number }): Promise<void> {
         v-model:open="noteOpen"
         :note="entry.note ?? ''"
         :pain="entry.pain"
+        :spots="spots"
         @save="saveNote"
       />
     </template>

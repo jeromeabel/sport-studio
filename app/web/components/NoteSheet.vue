@@ -164,7 +164,8 @@ function save(): void {
           />
         </div>
       </template>
-      <template v-if="!hidePain">
+      <!-- Un endroit choisi a sa propre échelle : jamais deux à la fois. -->
+      <template v-if="!hidePain && !spot">
         <button
           v-if="!painOpen"
           type="button"

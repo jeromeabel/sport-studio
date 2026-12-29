@@ -44,13 +44,13 @@ const entry: JournalEntry = {
   ],
 } as JournalEntry;
 
-async function mountEntry(id: string, journal: JournalEntry[] = [entry]) {
+async function mountEntry(id: string, journal: JournalEntry[] = [entry], bundle = bundleFixture) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
   await db.bundle.put({
     id: "current",
-    bundle: bundleFixture,
+    bundle,
     importedAt: "2026-11-01T08:00:00.000Z",
   });
   if (journal.length) await db.journal.bulkPut(journal);
@@ -98,6 +98,34 @@ describe("EntryView", () => {
     expect(detail.text()).toBe("douleur 3/10 · lent");
     expect(detail.classes()).toContain("text-muted-foreground");
     expect(steps[0]!.find("[data-testid=step-detail]").exists()).toBe(false);
+  });
+
+  test("la note d'une séance faite peut viser un endroit, au jour de la séance", async () => {
+    const { w, store } = await mountEntry("s-1", [entry], {
+      ...bundleFixture,
+      endroits: [{ id: "coude", titre: "Coude" }],
+    });
+    await link(w, "Ajouter une note")!.trigger("click");
+    await flushPromises();
+    const click = async (sel: string) => {
+      (document.body.querySelector(sel) as HTMLElement).click();
+      await flushPromises();
+    };
+    await click("[data-testid=note-spot]");
+    // Une seule échelle : celle de l'endroit remplace la douleur de la séance.
+    expect(document.body.querySelectorAll('[data-testid="pain-4"]')).toHaveLength(1);
+    await click('[data-testid="pain-4"]');
+    [...document.body.querySelectorAll("button")]
+      .find((b) => b.textContent?.trim() === "Enregistrer")!
+      .click();
+    await vi.waitFor(() =>
+      expect(store.journal.find((x) => x.kind === "endroit")).toMatchObject({
+        date: DATE,
+        endroit: "coude",
+        intensity: 4,
+      }),
+    );
+    expect(store.journal.find((x) => x.id === "s-1")).toMatchObject({ pain: 2 });
   });
 
   test("Ajouter une note met à jour l'entrée", async () => {
