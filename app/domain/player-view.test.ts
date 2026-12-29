@@ -48,15 +48,15 @@ describe("vue du lecteur", () => {
     const segs = buildSegments({ sets: 2, hold: 30, side: true, rest: 30 });
     expect(segs.map((g) => segmentLabel(g, false))).toEqual([
       null,
-      "PRÊT",
-      "TENIR",
-      "CHANGER DE CÔTÉ",
-      "TENIR",
-      "REPOS",
-      "PRÊT",
-      "TENIR",
-      "CHANGER DE CÔTÉ",
-      "TENIR",
+      "Prêt",
+      "Tenir",
+      "Change de côté",
+      "Tenir",
+      "Repos",
+      "Prêt",
+      "Tenir",
+      "Change de côté",
+      "Tenir",
     ]);
     expect(segs.map(toneOf)).toEqual([
       "prep",
@@ -70,7 +70,7 @@ describe("vue du lecteur", () => {
       "prep",
       "work",
     ]);
-    expect(segmentLabel(segs[5], true)).toBe("EN PAUSE");
+    expect(segmentLabel(segs[5], true)).toBe("En pause");
     expect(segmentLabel(buildSegments({ reps: 10 })[0], false)).toBeNull();
   });
 
@@ -139,8 +139,8 @@ describe("vue du lecteur", () => {
     expect(segs.map((_, i) => sideAt(segs, i))).toEqual(["G", "G", "G", null, "D"]);
     expect(sideAt(buildSegments({ hold: 20 }), 1)).toBeNull();
     expect(sideAt(buildSegments({ sets: 2, reps: 5, side: true, rest: 30 }), 2)).toBeNull(); // repos
-    expect(sideText("G")).toEqual({ now: "Côté gauche", then: "puis droit" });
-    expect(sideText("D")).toEqual({ now: "Côté droit", then: null });
+    expect(sideText("G")).toBe("Côté gauche");
+    expect(sideText("D", "Appui")).toBe("Appui droit");
   });
 
   test("Ensuite : un côté seul prend la capitale", () => {
@@ -167,7 +167,7 @@ describe("vue du lecteur", () => {
   test("annonces aria-live", () => {
     const plan = planOf({ sets: 2, hold: 30, side: true, rest: 60 });
     const segs = plan[0]!.segments;
-    expect(announce(plan[0], segs[5])).toBe("Repos, 60 secondes");
+    expect(announce(plan[0], segs[5])).toBe("Repos, 50 secondes");
     expect(announce(plan[0], segs[4])).toBe("Côté droit, tenir 30 secondes");
     expect(announce(plan[0], segs[1])).toBe("Prêt, 5 secondes");
     expect(announce(undefined, undefined)).toBe("Séance terminée");
@@ -209,7 +209,8 @@ describe("setTrack : les séries et les côtés, un segment chacun", () => {
     expect(kinds({ reps: 6, side: true }, 0)).toBe("now todo");
     expect(kinds({ reps: 6, side: true }, 1)).toBe("done now");
   });
-  test("retour sur un exercice fait : tout est fait", () => {
-    expect(kinds({ sets: 2, reps: 10 }, 0, 2)).toBe("done done");
+  test("refaire : le passage refait se distingue, les autres restent faits", () => {
+    expect(kinds({ sets: 2, reps: 10 }, 0, 2)).toBe("redo done");
+    expect(kinds({ sets: 3, reps: 10 }, 0, 1)).toBe("redo todo todo");
   });
 });

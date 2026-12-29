@@ -213,7 +213,7 @@ chevron droit.
 - **Discret** : surface pressée, sans contour (Fermer, Annuler dans une feuille).
 - **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
 - **Champ −/+** (`Stepper`, saisie d'un test) : −, valeur et + sur **une seule ligne, centrés verticalement**, tous à 48 px de haut ; valeur à largeur fixe (les boutons ne bougent pas quand le chiffre change) ; l'unité dans la valeur ou dessous, jamais dans l'alignement.
-- **ⓘ** : l'icône seule, sans cercle ni contour autour (jamais un cercle dans un cercle) ; cible de 48 px transparente.
+- **ⓘ** : l'icône seule, sans cercle ni contour autour (jamais un cercle dans un cercle) ; cible de 48 px transparente ; au lecteur, à droite de •••.
 
 ### Règles votées (lot 19b, 2026-12-16)
 
@@ -318,23 +318,31 @@ Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes
   posture, minuteur ou répétitions) ; `pnpm captures --sauts --demo` exige 0 écart. Le repos est un
   autre écran, non suivi par cette mesure. Départ, saisie et test : seuls bouton et chiffre sont
   suivis, entre états d'un même type.
-- **Exercice, haut en papier** (`.plate.player-paper`, à fond perdu) : frise courte et « Phase · n / N » à
-  gauche, ⓘ à droite ; image centrée à hauteur fixe, toujours réservée (sans posture, l'icône du type),
-  les consignes ouvertes prennent sa place ; nom collé à l'image, vide
-  avant le panneau. Pas de dose sous le nom : elle est en tête des consignes (ⓘ).
-- **Panneau sombre** (`.player-panel`, accent citron) : l'**état en cours** en tête (« Côté gauche ·
-  Série 1 sur 2 », « Ensuite : … » entre deux tenus, « Fait » de retour sur un exercice fini) et, dessous,
-  un segment court par passage (`SetTrack`, série ou côté : coché = fait, contour = en cours, éteint = à faire), ••• à droite, libellé en capitales (« PRÊT »,
-  « TENIR », « RÉPÉTITIONS », « EN PAUSE »), chiffre centré (`.player-timer`), barre pleine largeur.
+- **Exercice, haut en papier** (`.plate.player-paper`, à fond perdu, lot 28) : frise courte et « Phase ·
+  n / N » à gauche, ••• puis ⓘ à droite, côte à côte ; l'image prend toute la place libre (sans posture,
+  l'icône du type) et se retourne selon le côté en cours (`side.shown`, `GuideImage`) ; nom collé à
+  l'image. Pas de dose sous le nom.
+- **Panneau sombre** (`.player-panel`, accent citron) : une pilule par passage en tête (`SetTrack` : faite,
+  en cours, à faire ; G / D dans la pilule pour un exercice par côté ; la pilule refaite est entourée ; dix
+  passages au plus), puis le côté en toutes lettres, le chiffre centré (`.player-timer`), sa légende
+  dessous en minuscules, la barre pleine largeur.
+- **Refaire** : le premier passage reste fait, le second est noté « en plus » au journal (`redone`).
+- **Se placer** : le temps pour se placer avant une tenue est pris sur la fin du repos, jamais ajouté.
+- **Fiche ⓘ** (`ExerciseGuide`, plein écran, met la séance en pause) : encadrés pastel numérotés « Place-toi »
+  et « Bouge » avec leurs images, puis « Vérifie ». Elle sert à comprendre le geste : pas de note dedans.
+- **Note** (`PlayerNote`, plein écran) : boutons en haut, champ dessous, jamais cachés par le clavier.
 - **Commandes** : « ‹ Préc. » · rond de 72 px · « Suiv. › », sans légende. Rond plein Play / Pause ; pour
   une série à compter, **coche en contour**. Le toucher la remplit un court instant (`checkMs`), puis
   la série compte et l'écran enchaîne (repos, ou
   exercice suivant après la dernière) ; « Suiv. » passe l'exercice, noté « passé » ; un exercice fini
-  le reste quand on y revient, « Refaire » seul l'efface.
+  le reste, même refait.
 - **Repos** (`.player-rest`) : tout l'écran citron, sans image ni barre ; « Repos », chiffre géant,
-  « Ensuite » et la suite en texte ; « −15 s », « +15 s » et « Passer » (le repos). Menu en haut à droite.
-- **Prudence** : bandeau en haut du panneau (une ligne au repos), toujours visible, jamais rogné.
+  « Ensuite » et la suite en texte ; « −15 s », « +15 s » et « Passer » (le repos). ••• et ⓘ à la même place.
+- **Prudence** : bandeau juste au-dessus du panneau, à la place de la 2e ligne du nom (une ligne au repos), toujours visible, jamais rogné.
   Bandeau « Passé » en surimpression, il ne pousse rien.
+- **Échelle de douleur** (`PainScale`, partout) : barre en cinq zones aux mots de la HAS, à toucher ou à
+  glisser ; le chiffre est dans le curseur, le mot en tête (« Douleur modérée 5 »), « Retirer » à droite.
+  Les cinq mots sous la barre sont à 13 px, seule exception aux 14 px.
 - **Bilan** (`BilanStep`) : même gabarit, plaque 18dvh (une icône : la place va à la réponse, qui tient à 360×640), zone de réponse à hauteur fixe, chrono dans la zone chiffre.
 - **Chrono d'un test** (lot 20, `ChronoMeasure`) : 5 s pour se mettre en place, le temps monte, toucher
   n'importe où l'arrête, puis − / + corrigent avant de valider. En pause sous une feuille ouverte.

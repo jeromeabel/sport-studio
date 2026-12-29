@@ -141,6 +141,7 @@ const bundleExo = (e: Exercise, withPostures: boolean): NonNullable<PlanStep["ex
   ...(e.dose !== undefined && { dose: e.dose }),
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
   ...(e.gaps?.length && { gaps: e.gaps }),
+  ...(e.side !== undefined && { side: e.side }),
   cues: e.cues,
   ...variantsField(e),
   ...refsField(e),

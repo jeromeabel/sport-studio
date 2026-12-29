@@ -21,6 +21,8 @@ export const StepLog = z
     state: z.enum(["done", "skipped"]),
     planned: Dose.optional(),
     done: Dose.optional(),
+    /** Séries refaites après coup (« Refaire »), en plus de `done`. */
+    redone: z.number().int().min(1).optional(),
     adjusted: z.literal(true).optional(),
     reason: SkipReason.optional(),
     pain: Pain.optional(),

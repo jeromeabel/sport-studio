@@ -27,7 +27,8 @@ Répondre court. Pas de diagnostic, pas d'hypothèse sur une cause, pas de conse
    seulement), `muscles`, `joints[]` (voir « Geste, muscles, articulations »), `equipment[]`, `needs[]?` (porte, barre, montant : tout ce que le geste exige du lieu, toujours déclaré), `place?`, `dose` par défaut **générique** (celle qu'on donnerait à n'importe qui), 4 à 7
    consignes (voir « Décrire un exercice : les neuf mots »), `gaps[]` pour un étirement ou une posture tenue (2 à 4 écarts de forme
    visibles, en deux ou trois mots : « Dos rond » ; ce qu'on voit, jamais une sensation ni une
-   douleur ; pas plus qu'utile), et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
+   douleur ; pas plus qu'utile), `side` pour un exercice par côté (`word` : la partie nommée avec le côté ; `shown` :
+   le côté que montre l'image ; laisser vide si on hésite), et les postures prévues (nombre, `label`, vue). L'utilisateur corrige.
    Pour un test à paliers (`data/reperes/`), `images` liste une posture par palier, dans l'ordre, ou
    `null` quand un palier n'en a pas ; la posture montre le résultat à reconnaître.
 2. Donner le prompt Gemini ci-dessous : une copie par posture, seule la dernière ligne change.

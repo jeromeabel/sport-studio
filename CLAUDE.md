@@ -326,6 +326,11 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
   notes et avis repliables, trois derniers puis « Toutes les notes ». Téléphone : la note du jour (Accueil, Notes) peut viser un
   endroit (sens, intensité ; `kind: endroit` au journal), lue seule au studio. **Une seule échelle de douleur, 0 à 10**
   (`app/domain/pain.ts`, `PainScale`) : mots de la HAS (aucune, faible, modérée, intense, insupportable).
+- **Lot 28, l'emporte sur les lots 19d et 20 pour le lecteur** : ••• puis ⓘ en haut à droite ; image dans toute la place
+  libre, retournée selon le côté (`side: {word?, shown?}` de l'exercice) ; pilules G / D par passage (`SetTrack`), côté en
+  toutes lettres ; fiche ⓘ en encadrés (`ExerciseGuide`, met en pause, sans note) ; note plein écran (`PlayerNote`) ;
+  douleur par curseur (`PainScale`) ; « Refaire » garde le premier passage et note le second en plus (`redone`) ; temps
+  pour se placer pris sur le repos (`splitRest`) ; `caution` en bandeau au-dessus du panneau.
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

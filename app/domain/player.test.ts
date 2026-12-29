@@ -75,16 +75,22 @@ describe("buildSegments", () => {
     });
     expect(segs[3]).toEqual({ kind: "switch", seconds: SWITCH_SECONDS });
     expect(segs[4]).toMatchObject({ side: "D", set: 1 });
-    expect(segs[5]).toEqual({ kind: "rest", seconds: 30 });
+    expect(segs[5]).toEqual({ kind: "rest", seconds: 20 });
   });
 
-  test("tenu avec repos : 10 s pour se replacer entre le repos et le tenu", () => {
+  test("tenu avec repos : les 10 dernières secondes servent à se placer", () => {
     const segs = buildSegments({ sets: 2, hold: 20, rest: 45 });
     expect(segs.slice(3)).toEqual([
-      { kind: "rest", seconds: 45 },
+      { kind: "rest", seconds: 35 },
       { kind: "prep", seconds: 10 },
       { kind: "work", mode: "timer", seconds: 20, set: 2, sets: 2 },
     ]);
+  });
+
+  test("repos court avant un tenu : tout pour se placer, jamais moins de 5 s", () => {
+    const between = (rest: number) => buildSegments({ sets: 2, hold: 20, rest }).slice(3, -1);
+    expect(between(8)).toEqual([{ kind: "prep", seconds: 8 }]);
+    expect(between(2)).toEqual([{ kind: "prep", seconds: 5 }]);
   });
 
   test("tenu sans repos : prep entre deux séries", () => {
@@ -292,7 +298,7 @@ describe("lecteur", () => {
 
   test("tick après une longue absence rattrape les segments minutés (tenu + repos)", () => {
     const plan = planOf({ sets: 2, hold: 30, rest: 30 });
-    const now = (5 + 30 + 30 + 10 + 10) * SEC; // prep, tenu, repos, prep, 10 s de tenu
+    const now = (5 + 30 + 20 + 10 + 10) * SEC; // prep, tenu, repos (20 + 10 pour se placer), 10 s de tenu
     let s = reducePlayer(plan, createPlayer(plan, 0), { type: "primary", now: 0 }); // Démarrer
     s = reducePlayer(plan, s, { type: "tick", now });
     expect(plan[0]!.segments[s.segmentIndex]!.kind).toBe("work");
@@ -729,8 +735,8 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
       expect(state).toMatchObject({ stepIndex: 0, segmentIndex: 0 });
     });
 
-    test("« Refaire » l'efface : c'est voulu", () => {
-      expect(run(plan, back(), [{ type: "restart", now: 6 }]).setsDone[0]).toBe(0);
+    test("« Refaire » le garde fait", () => {
+      expect(run(plan, back(), [{ type: "restart", now: 6 }]).setsDone[0]).toBe(2);
     });
   });
 
@@ -763,7 +769,7 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     expect(s.pausedMs).toBe(20 * SEC);
   });
 
-  test("restart : l'étape en cours repart de son début, les autres ne bougent pas, la note reste", () => {
+  test("restart : l'étape en cours repart de son début, les séries faites et la note restent", () => {
     const plan = planOf({ reps: 10 }, { sets: 3, reps: 10 }, { reps: 10 });
     let s = run(plan, createPlayer(plan, 0), [
       { type: "primary", now: 1 },
@@ -776,8 +782,47 @@ describe("lot 11c : passer, note, précédent, repos ±15 s, arrêt", () => {
     s = reducePlayer(plan, s, { type: "restart", now: 5 });
     expect(s.stepIndex).toBe(1);
     expect(s.segmentIndex).toBe(0);
-    expect(s.setsDone).toEqual([1, 0, 0]);
+    expect(s.setsDone).toEqual([1, 2, 0]);
     expect(s.notes?.[1]).toEqual({ note: "n" });
+  });
+
+  test("refaire : le premier passage reste, les séries refaites sont comptées en plus", () => {
+    const plan = planOf({ sets: 3, reps: 10 }, { reps: 10 });
+    const go = (s: PlayerState, n: number) =>
+      run(
+        plan,
+        s,
+        Array.from({ length: n }, (_, i) => ({ type: "primary" as const, now: 10 + i })),
+      );
+    const entry = (s: PlayerState) =>
+      toSeanceEntry(plan, s, { id: "e", seance: "x", date: "2026-12-29", now: 100 }).steps[0]!;
+    let s = go(createPlayer(plan, 0), 2);
+    s = reducePlayer(plan, s, { type: "restart", now: 5 });
+    s = go(s, 2);
+    expect(s.setsDone[0]).toBe(2);
+    expect(s.redone).toEqual([2, 0]);
+    // La troisième n'avait pas été faite : elle compte normalement.
+    s = go(s, 1);
+    expect(entry(s)).toMatchObject({ state: "done", done: { sets: 3, reps: 10 }, redone: 2 });
+    expect(entry(go(createPlayer(plan, 0), 3))).not.toHaveProperty("redone");
+  });
+
+  test("refaire un côté gauche seul : rien en plus tant que le droit n'est pas fait", () => {
+    const plan = planOf({ reps: 10, side: true }, { reps: 10 });
+    let s = run(plan, createPlayer(plan, 0), [
+      { type: "primary", now: 1 },
+      { type: "tick", now: 20 * SEC },
+      { type: "primary", now: 21 * SEC },
+      { type: "previous", now: 22 * SEC },
+      { type: "primary", now: 23 * SEC },
+    ]);
+    expect(s.setsDone[0]).toBe(1);
+    expect(s.redone ?? [0]).toEqual(expect.arrayContaining([0]));
+    s = run(plan, s, [
+      { type: "tick", now: 40 * SEC },
+      { type: "primary", now: 41 * SEC },
+    ]);
+    expect(s.redone?.[0]).toBe(1);
   });
 
   test("restart sur un tenu : retour à « Démarrer », minuteur éteint ; en pause : la pause est close", () => {

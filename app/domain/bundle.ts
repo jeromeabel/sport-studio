@@ -7,6 +7,7 @@ import { WebRef, webRefs, type Ref } from "./refs.ts";
 import { BundleEndroit } from "./endroit-notes.ts";
 import { ParcoursList } from "./parcours.ts";
 import { Repere } from "./reperes.ts";
+import { ExerciseSide } from "./side.ts";
 import { pickActiveProgramme, resolveSchedule, type ResolvedWeek } from "./programme.ts";
 import { estimateMinutes } from "./minutes.ts";
 import {
@@ -71,6 +72,8 @@ const BundleExercise = z.object({
   doseNote: z.string().optional(),
   /** Écarts de forme ; facultatif : un bundle plus ancien se lit. */
   gaps: z.array(z.string()).optional(),
+  /** Mot du côté et côté montré ; facultatif : un bundle plus ancien se lit. */
+  side: ExerciseSide.optional(),
   cues: z.array(z.string()),
   /** « Variantes et repères » de la note ; facultatif : un bundle plus ancien se lit. */
   variants: z.array(z.string()).optional(),
@@ -177,6 +180,7 @@ export const toExercise = (e: Exercise): Bundle["exos"][number] => ({
   ...(e.dose !== undefined && { dose: e.dose }),
   ...(e.doseNote !== undefined && { doseNote: e.doseNote }),
   ...(e.gaps?.length && { gaps: e.gaps }),
+  ...(e.side !== undefined && { side: e.side }),
   cues: e.cues,
   ...variantsField(e),
   ...refsField(e),

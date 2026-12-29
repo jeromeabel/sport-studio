@@ -19,24 +19,17 @@ async function open(props: Record<string, unknown> = {}) {
   await flushPromises();
   return w;
 }
-async function write(text: string) {
-  const area = $<HTMLTextAreaElement>("menu-note")!;
-  area.value = text;
-  area.dispatchEvent(new Event("input"));
-  await flushPromises();
-}
-
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
 describe("PlayerMenu", () => {
-  test("nom de l'exercice, sa note, puis les gestes en rangées", async () => {
+  test("nom de l'exercice, puis les gestes en rangées", async () => {
     await open({ note: "Coude" });
     const menu = $("player-menu")!;
     expect(menu.querySelector("h2")!.textContent).toBe("Planche");
-    expect($<HTMLTextAreaElement>("menu-note")!.value).toBe("Coude");
     expect([...menu.querySelectorAll("li")].map((l) => l.textContent!.trim())).toEqual([
+      "Modifier la note",
       "Refaire l'exercice",
       "Toute la séance",
       "Arrêter la séance",
@@ -53,25 +46,13 @@ describe("PlayerMenu", () => {
     expect(w.props("open")).toBe(false);
   });
 
-  test("la note part à la fermeture, une seule fois, et seulement si elle a changé", async () => {
-    const w = await open({ note: "Coude" });
-    await write(" Coude bas ");
-    $("menu-close")!.click();
+  test("la note s'écrit ailleurs : le menu se ferme et le demande", async () => {
+    const w = await open();
+    expect($("menu-note")!.textContent!.trim()).toBe("Écrire une note");
+    $("menu-note")!.click();
     await flushPromises();
-    expect(w.emitted("note")).toEqual([["Coude bas"]]);
-    const same = await open({ note: "Coude" });
-    $("menu-close")!.click();
-    await flushPromises();
-    expect(same.emitted("note")).toBeUndefined();
-  });
-
-  test("un choix : la note part avant lui", async () => {
-    const order: string[] = [];
-    await open({ onNote: () => order.push("note"), onStop: () => order.push("stop") });
-    await write("Dur");
-    $("menu-stop")!.click();
-    await flushPromises();
-    expect(order).toEqual(["note", "stop"]);
+    expect(w.emitted("note")).toHaveLength(1);
+    expect(w.props("open")).toBe(false);
   });
 
   test("poignée tirée vers le bas : la feuille se ferme ; un simple tap, non", async () => {

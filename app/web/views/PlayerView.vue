@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useTimeoutFn, useWakeLock } from "@vueuse/core";
-import { Ellipsis, Info, Menu, TriangleAlert, X } from "@lucide/vue";
+import { Ellipsis, Info, Menu, TriangleAlert } from "@lucide/vue";
 import { bilanWhere, testPosition } from "../../domain/bilan";
 import { levels } from "../../domain/depart";
 import { conseilLines } from "../../domain/conseil-lines";
@@ -33,7 +33,6 @@ import {
   ringFraction,
   segmentLabel,
   setTrack,
-  setText,
   sideAt,
   sideText,
   startClock,
@@ -41,7 +40,9 @@ import {
   toneOf,
   upcoming,
   upcomingDose,
+  type SetState,
 } from "../../domain/player-view";
+import { isMirrored } from "../../domain/side";
 import { leftText, roundView, roundsLeft } from "../../domain/rounds";
 import { spokenLine } from "../../domain/voice";
 import { seanceIcon } from "../lib/seance-icons";
@@ -50,10 +51,8 @@ import AdjustDialog from "@/components/AdjustDialog.vue";
 import BilanEnd from "@/components/BilanEnd.vue";
 import type { Sides } from "../../domain/journal";
 import BilanStep from "@/components/BilanStep.vue";
-import ConseilList from "@/components/ConseilList.vue";
-import CueText from "@/components/CueText.vue";
-import DoseText from "@/components/DoseText.vue";
-import NoteSheet from "@/components/NoteSheet.vue";
+import ExerciseGuide from "@/components/ExerciseGuide.vue";
+import PlayerNote from "@/components/PlayerNote.vue";
 import PlayerNav from "@/components/PlayerNav.vue";
 import PlayerMenu from "@/components/PlayerMenu.vue";
 import PlayerNotes from "@/components/PlayerNotes.vue";
@@ -100,7 +99,7 @@ const ready = ref(false);
 const menuOpen = ref(false);
 const adjustOpen = ref(false);
 const notesOpen = ref(false);
-/** Note ouverte : sur l'exercice en cours (ⓘ) ou sur l'étape passée. */
+/** Note ouverte : sur l'exercice en cours ou sur l'étape passée. */
 const noteFor = ref<{ step: number } | null>(null);
 const noteOpen = computed({
   get: () => noteFor.value !== null,
@@ -145,9 +144,9 @@ const roundLabel = computed(() => {
     case "prep":
       return "Prêt";
     case "switch":
-      return "Changer de côté";
+      return "Change de côté";
     default:
-      return side.value?.now ?? "";
+      return side.value ?? "";
   }
 });
 
@@ -179,25 +178,19 @@ const alreadyDone = computed(() => {
     !item.value?.segments.slice(0, s.segmentIndex).some((g) => g.kind === "work")
   );
 });
-/** « Série 1 sur 2 » ; rien pour une seule série ni entre deux (« Ensuite » le dit). */
-const setLine = computed(() => {
+/** Les pilules : séries et côtés de l'exercice, ou tours d'une phase à tours. */
+const sets = computed<SetState[]>(() => {
   const s = state.value;
-  const sets = item.value?.segments.find((g) => g.kind === "work")?.sets ?? 1;
-  if (!s || resting.value) return null;
-  return setText(
-    seg.value?.kind === "work" ? seg.value.set : (s.setsDone[s.stepIndex] ?? 0) + 1,
-    sets,
-  );
+  const p = item.value;
+  if (!s || !p) return [];
+  if (p.round) return p.round.of > 1 ? stepTrack(p.round.of, p.round.n - 1) : [];
+  return setTrack(p.segments, s.segmentIndex, s.setsDone[s.stepIndex]);
 });
-const sets = computed(() => {
-  const s = state.value;
-  if (!s || !item.value) return [];
-  return setTrack(
-    item.value.segments,
-    s.segmentIndex,
-    alreadyDone.value ? s.setsDone[s.stepIndex] : 0,
-  );
-});
+const paired = computed(
+  () => !item.value?.round && !!item.value?.segments.some((g) => g.kind === "work" && g.side),
+);
+/** Passage déjà fait et refait. */
+const redoing = computed(() => alreadyDone.value || sets.value.some((x) => x === "redo"));
 const next = computed(() => (state.value ? upcoming(plan.value, state.value) : null));
 /** Ce que la série suivante demande : l'exercice en cours, ou l'étape suivante. */
 const nextStep = computed(() =>
@@ -213,12 +206,19 @@ const nextDose = computed(() => {
       base: p.step.dose,
       adjusted: p.adjusted,
     });
-  return upcomingDose(next.value);
+  // La série suivante du même exercice : son côté est déjà dans la ligne « Ensuite ».
+  return next.value?.kind === "step" ? upcomingDose(next.value) : "";
 });
 /** Grande image d'un tour : l'exercice d'après, annoncé pendant l'effort. */
 const nextInRound = computed(() => {
   const p = state.value && item.value?.round ? plan.value[state.value.stepIndex + 1] : undefined;
   return p ? stepName(p) : null;
+});
+/** Au repos : « Ensuite : série 2 sur 2, appui gauche » ; un autre exercice, « Ensuite ». */
+const nextLine = computed(() => {
+  const n = next.value;
+  if (n?.kind !== "set" || !n.text) return "Ensuite";
+  return `Ensuite : ${n.text.charAt(0).toLowerCase()}${n.text.slice(1).replace(" · ", ", ")}`;
 });
 /** L'exercice montré : au repos, celui qui vient (même place, même taille que pendant l'effort). */
 const shown = computed(() => (resting.value && nextStep.value ? nextStep.value : item.value));
@@ -236,7 +236,7 @@ const conseils = computed(() => {
     max: 2,
   });
 });
-/** Consignes et conseils repliés : un bouton les ouvre ; un autre exercice montré les referme. */
+/** Fiche ⓘ : elle met en pause ; un autre exercice montré la referme. */
 const showHints = ref(false);
 watch([() => state.value?.stepIndex, resting], () => (showHints.value = false));
 const kitOf = (p: typeof item.value) => (p?.exo ? formatKit(p.exo.equipment, p.exo.place) : "");
@@ -270,16 +270,30 @@ const ring = computed(() => ringFraction(seg.value, player.remaining.value));
 const ringKey = computed(() =>
   state.value ? `${state.value.stepIndex}-${state.value.segmentIndex}` : "",
 );
-/**
- * Côté en toutes lettres : en travail, et dès « Démarrer » et la préparation (par quel côté
- * commencer). Entre deux séries, la ligne « Ensuite » le dit déjà.
- */
-const side = computed(() => {
+/** Côté qui travaille, ou qui vient : dès « Démarrer », et pendant le changement de côté. */
+const sideNow = computed(() => {
   const s = state.value;
-  if (!item.value || !s) return null;
-  if (seg.value?.kind !== "work" && next.value) return null;
-  const at = sideAt(item.value.segments, s.segmentIndex);
-  return at ? sideText(at) : null;
+  if (!item.value || !s || resting.value) return null;
+  const { segments } = item.value;
+  const at = seg.value?.kind === "switch" ? s.segmentIndex + 1 : s.segmentIndex;
+  return sideAt(segments, at);
+});
+const side = computed(() =>
+  sideNow.value ? sideText(sideNow.value, item.value?.exo?.side?.word) : null,
+);
+/** Au-dessus du chiffre : refait, côté, tour ; rien pour une série simple (les pilules le disent). */
+const passage = computed(() => {
+  if (redoing.value) return side.value ? `Refait · ${side.value.toLowerCase()}` : "Refait";
+  if (side.value) return side.value;
+  const r = item.value?.round;
+  return r && r.of > 1 ? `Tour ${r.n}` : "";
+});
+/** Sous le chiffre : ce qu'il compte. */
+const legend = computed(() => {
+  if (timed.value) return label.value ?? "";
+  if (paused.value) return "En pause";
+  if (!reps.value) return "";
+  return reps.value.range ? `répétitions, ${reps.value.range}` : "répétitions";
 });
 /** Avant « Démarrer » : la durée du tenu en chiffres atténués, même ossature que les autres états. */
 const startDigits = computed(() =>
@@ -299,6 +313,8 @@ const live = computed(() => (ready.value ? announce(item.value, seg.value) : "")
 
 const posture = computed(() => shown.value?.exo?.postures[0]);
 const postureUrl = usePostureUrl(appDeps.db, () => posture.value?.image);
+/** L'image ne montre qu'un côté : retournée pour l'autre. */
+const mirrored = computed(() => isMirrored(sideNow.value, item.value?.exo?.side?.shown));
 /** La plaque est toujours réservée (lot 19d) : sans posture, l'icône du type tient la place. */
 const plateIcon = computed(() => seanceIcon(shown.value?.exo?.type));
 /** « Précédent » éteint à la première étape. */
@@ -371,7 +387,7 @@ async function release(): Promise<void> {
 }
 /** Une feuille ouverte tient la pause ; on relance quand la dernière se ferme. */
 const holding = computed(
-  () => menuOpen.value || adjustOpen.value || notesOpen.value || noteOpen.value,
+  () => menuOpen.value || adjustOpen.value || notesOpen.value || noteOpen.value || showHints.value,
 );
 watch(holding, (h) => {
   if (!h) void release();
@@ -410,18 +426,6 @@ function onNoteSave(n: StepNote): void {
   const step = noteFor.value?.step;
   if (step === undefined) return;
   void player.send({ type: "note", step, note: n });
-}
-
-/** Note écrite dans le menu : celle de l'exercice en cours ; une douleur déjà notée reste. */
-function onMenuNote(note: string): void {
-  const s = state.value;
-  if (!s) return;
-  const pain = s.notes?.[s.stepIndex]?.pain;
-  void player.send({
-    type: "note",
-    step: s.stepIndex,
-    note: { note, ...(pain != null && { pain }) },
-  });
 }
 
 const adjustTarget = computed(() => {
@@ -802,7 +806,7 @@ onMounted(async () => {
         </ol>
       </div>
 
-      <!-- Exercice et repos : frise courte et position à gauche, ⓘ (ou le menu au repos) à droite. -->
+      <!-- Exercice et repos : frise courte et position à gauche, « ••• » puis ⓘ à droite, au même endroit au repos. -->
       <div
         v-else
         class="flex shrink-0 items-center gap-4 px-4 pt-[max(0.25rem,env(safe-area-inset-top))]"
@@ -825,28 +829,27 @@ onMounted(async () => {
             {{ where }}
           </p>
         </div>
-        <Button
-          v-if="resting"
-          variant="ghost"
-          class="-mr-2 size-12 shrink-0 p-0 hover:bg-transparent"
-          aria-label="Menu de la séance"
-          aria-haspopup="dialog"
-          @click="holdFor(() => (menuOpen = true))"
-        >
-          <Ellipsis class="size-6" aria-hidden="true" />
-        </Button>
-        <Button
-          v-else
-          variant="ghost"
-          class="-mr-2 size-12 shrink-0 p-0 hover:bg-transparent"
-          data-testid="hints-toggle"
-          aria-label="Consignes et conseils"
-          :aria-expanded="showHints"
-          :aria-controls="showHints ? 'player-hints' : undefined"
-          @click="showHints = !showHints"
-        >
-          <component :is="showHints ? X : Info" class="size-7" aria-hidden="true" />
-        </Button>
+        <div class="-mr-2 flex shrink-0">
+          <Button
+            variant="ghost"
+            class="size-12 p-0 hover:bg-transparent"
+            aria-label="Menu de la séance"
+            aria-haspopup="dialog"
+            @click="holdFor(() => (menuOpen = true))"
+          >
+            <Ellipsis class="size-6" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            class="size-12 p-0 hover:bg-transparent"
+            data-testid="hints-toggle"
+            aria-label="Consignes et conseils"
+            aria-haspopup="dialog"
+            @click="holdFor(() => (showHints = true))"
+          >
+            <Info class="size-7" aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
       <p
@@ -883,7 +886,7 @@ onMounted(async () => {
           :key="`t${ringKey}`"
           class="player-pulse flex min-h-0 flex-1 flex-col items-center justify-center text-center"
         >
-          <p class="text-xl font-semibold" data-testid="label">
+          <p class="text-2xl font-semibold" data-testid="label">
             {{ paused ? "En pause" : "Repos" }}
           </p>
           <p
@@ -895,7 +898,7 @@ onMounted(async () => {
             {{ clock }}
           </p>
           <div class="mt-8 flex w-full flex-col items-center gap-1" data-testid="upcoming">
-            <p class="text-base">Ensuite</p>
+            <p class="text-base" data-testid="next-line">{{ nextLine }}</p>
             <h1 class="line-clamp-2 text-2xl leading-tight font-bold" data-testid="name">
               {{ shown ? stepName(shown) : "" }}
             </h1>
@@ -949,75 +952,38 @@ onMounted(async () => {
 
       <template v-else>
         <main
-          class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-3"
+          class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1"
+          :class="shown?.caution ? 'pb-2.5' : 'pb-3'"
           data-testid="stage"
         >
-          <!-- Image à hauteur fixe, à même le papier ; les consignes (ⓘ) prennent sa place. -->
-          <div class="player-plate-box" data-stable="image" data-testid="posture">
-            <div
-              v-if="showHints"
-              id="player-hints"
-              class="flex size-full flex-col gap-2 overflow-y-auto rounded-lg bg-surface-2 p-3"
-              data-testid="hints"
-            >
-              <p
-                class="text-lg font-semibold first-letter:uppercase empty:hidden"
-                data-testid="dose"
-              >
-                <DoseText
-                  :detail="item?.step.detail"
-                  :dose="item?.dose"
-                  :base="item?.step.dose"
-                  :adjusted="item?.adjusted ?? false"
-                />
-              </p>
-              <ul
-                v-if="cues.length"
-                class="flex list-disc flex-col gap-0.5 pl-5 text-lg"
-                data-testid="cues"
-              >
-                <li v-for="c in cues" :key="c"><CueText :cue="c" /></li>
-              </ul>
-              <div v-if="variants.length" data-testid="variants">
-                <h2 class="section-label">Variantes</h2>
-                <ul class="flex list-disc flex-col gap-0.5 pl-5 text-lg">
-                  <li v-for="(v, i) in variants" :key="i"><CueText :cue="v" /></li>
-                </ul>
-              </div>
-              <ConseilList :lines="conseils" clamp />
-              <Button
-                variant="outline"
-                size="xl"
-                class="mt-auto shrink-0"
-                data-testid="hint-note"
-                @click="state && openNote(state.stepIndex)"
-              >
-                {{
-                  state?.notes?.[state.stepIndex]?.note ? "Modifier la note" : "Ajouter une note"
-                }}
-              </Button>
-            </div>
-            <div v-else class="flex size-full items-center justify-center">
-              <img
-                v-if="postureUrl"
-                :src="postureUrl"
-                :alt="posture?.label ?? ''"
-                class="size-full object-contain object-bottom"
-              />
-              <component
-                :is="plateIcon"
-                v-else
-                class="size-16 text-muted-foreground"
-                aria-hidden="true"
-                data-testid="plate-icon"
-              />
-            </div>
+          <!-- L'image, à même le papier, prend toute la place libre ; retournée pour l'autre côté. -->
+          <div
+            class="player-stage-image flex items-center justify-center"
+            data-stable="image"
+            data-testid="posture"
+          >
+            <img
+              v-if="postureUrl"
+              :src="postureUrl"
+              :alt="posture?.label ?? ''"
+              class="size-full object-contain object-bottom"
+              :class="{ '-scale-x-100': mirrored }"
+              :data-mirrored="mirrored || undefined"
+            />
+            <component
+              :is="plateIcon"
+              v-else
+              class="size-16 text-muted-foreground"
+              aria-hidden="true"
+              data-testid="plate-icon"
+            />
           </div>
 
           <!-- Le nom, collé à son image ; la dose est dans les infos (ⓘ), l'état en cours dans le panneau. -->
           <div class="flex shrink-0 flex-col items-center gap-1 text-center" data-stable="info">
             <h1
-              class="line-clamp-2 h-15 w-full text-2xl leading-tight font-bold text-balance"
+              class="line-clamp-2 w-full text-2xl leading-tight font-bold text-balance"
+              :class="shown?.caution ? 'min-h-7.5' : 'h-15'"
               data-stable="nom"
               data-testid="name"
             >
@@ -1036,80 +1002,43 @@ onMounted(async () => {
               @note="openNote(player.lastSkip.value.step)"
             />
           </div>
+          <!-- Prudence : un bandeau glissé derrière le haut du panneau, à la place de la 2e ligne du nom :
+               rien ne bouge ; seul un nom sur deux lignes le prend sur l'image. -->
+          <p
+            v-if="shown?.caution"
+            class="player-caution -mb-6 flex h-14 items-start justify-center gap-2 rounded-t-3xl px-4 pt-1.5 text-[0.9375rem] leading-5 font-semibold"
+            data-testid="caution"
+          >
+            <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
+            <span>Passer à la moindre douleur</span>
+          </p>
           <footer
-            class="player-panel flex w-full flex-col overflow-hidden rounded-t-3xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            class="player-panel relative flex w-full flex-col overflow-hidden rounded-t-3xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             data-testid="panel"
           >
-            <!-- Avertissement de prudence : bandeau en haut du panneau, jamais rogné ni défilé. -->
-            <p
-              v-if="shown?.caution"
-              class="player-caution flex w-full shrink-0 items-center justify-center gap-2 px-6 py-2 text-base font-semibold"
-              data-testid="caution"
-            >
-              <TriangleAlert class="size-5 shrink-0 text-state-caution" aria-hidden="true" />
-              <span>Passer à la moindre douleur</span>
-            </p>
-
             <div class="flex flex-col px-4 pt-1">
-              <!-- L'état en cours : série et côté, ou la suite entre deux tenus. -->
+              <!-- Où on en est : les pilules, puis le côté ; places gardées même vides. -->
               <div
-                class="relative flex h-12 flex-col items-center justify-center gap-1 px-11"
+                class="flex h-17 flex-col items-center gap-1.5 pt-2 text-center"
                 data-stable="pastilles"
               >
+                <div class="h-5.5">
+                  <SetTrack v-if="sets.length" :states="sets" :paired="paired" />
+                </div>
                 <p
-                  v-if="next"
-                  class="max-w-full truncate text-lg leading-6 font-semibold"
-                  data-testid="upcoming"
+                  class="h-7 max-w-full truncate text-lg leading-7 font-bold"
+                  data-testid="passage"
                 >
-                  Ensuite :
-                  <template v-if="next.kind === 'set'">{{ next.text }}</template>
-                  <template v-else>{{ next.step.step.label }}</template>
+                  {{ passage }}
                 </p>
-                <p
-                  v-else-if="alreadyDone || side || setLine || nextInRound"
-                  class="max-w-full truncate text-lg leading-6 font-semibold tabular-nums"
-                >
-                  <span v-if="alreadyDone" data-testid="already-done">Fait</span>
-                  <template v-else-if="side || setLine">
-                    <span v-if="side" data-testid="side">{{ side.now }}</span>
-                    <template v-if="side && setLine"> · </template>
-                    <span v-if="setLine" data-testid="set-tag">{{ setLine }}</span>
-                  </template>
-                  <span
-                    v-else
-                    class="font-normal text-player-panel-muted-foreground"
-                    data-testid="next-in-round"
-                    >Ensuite : {{ nextInRound }}</span
-                  >
-                </p>
-                <SetTrack v-if="sets.length" :states="sets" />
-                <Button
-                  variant="ghost"
-                  class="absolute top-0 -right-2 size-12 p-0 hover:bg-player-panel-foreground/15 hover:text-player-panel-foreground"
-                  aria-label="Menu de la séance"
-                  aria-haspopup="dialog"
-                  @click="holdFor(() => (menuOpen = true))"
-                >
-                  <Ellipsis class="size-6" aria-hidden="true" />
-                </Button>
               </div>
 
-              <!-- Zone chiffre : un seul gabarit (libellé, chiffres à police unique, barre réservée). -->
+              <!-- Zone chiffre : un seul gabarit (chiffres à police unique, légende dessous, barre réservée). -->
               <div
                 :key="`t${ringKey}`"
                 class="player-pulse flex flex-col items-center text-center"
                 data-stable="chiffre-zone"
               >
-                <p
-                  class="flex h-6 items-center gap-2 text-base font-semibold tracking-widest text-player-panel-muted-foreground"
-                >
-                  <span v-if="timed" data-testid="label">{{ label }}</span>
-                  <span v-else-if="reps">RÉPÉTITIONS</span>
-                  <span v-else-if="paused" data-testid="paused">EN PAUSE</span>
-                  <span v-if="reps?.range" class="font-normal tracking-normal">{{
-                    reps.range
-                  }}</span>
-                </p>
                 <p
                   v-if="timed"
                   role="timer"
@@ -1150,6 +1079,19 @@ onMounted(async () => {
                 >
                   0
                 </p>
+                <p
+                  class="h-6 max-w-full truncate text-base leading-6 text-player-panel-muted-foreground"
+                  data-stable="legende"
+                >
+                  <span
+                    :class="{
+                      'font-bold text-player-panel-foreground': seg?.kind === 'switch' && !paused,
+                    }"
+                    data-testid="label"
+                    >{{ legend }}</span><span v-if="nextInRound" data-testid="next-in-round"
+                    >{{ legend ? " · " : "" }}ensuite {{ nextInRound }}</span
+                  >
+                </p>
                 <div class="my-3 h-2.5 w-full" data-stable="barre">
                   <TimerBar
                     v-if="timed && ring !== null"
@@ -1188,7 +1130,7 @@ onMounted(async () => {
       @round="onAddRound"
       @adjust="adjustOpen = true"
       @notes="notesOpen = true"
-      @note="onMenuNote"
+      @note="state && (noteFor = { step: state.stepIndex })"
     />
     <AdjustDialog
       v-if="adjustTarget"
@@ -1201,12 +1143,25 @@ onMounted(async () => {
       @validate="onAdjust"
     />
     <PlayerNotes v-model:open="notesOpen" :items="noteItems" @edit="noteFor = { step: $event }" />
-    <NoteSheet
+    <ExerciseGuide
+      v-model:open="showHints"
+      :name="shown ? stepName(shown) : ''"
+      :cues="cues"
+      :variants="variants"
+      :postures="shown?.exo?.postures ?? []"
+      :conseils="conseils"
+      :dose="shown?.dose"
+      :detail="shown?.step.detail"
+      :adjusted="shown?.adjusted"
+    />
+    <PlayerNote
       v-model:open="noteOpen"
+      :name="(noteFor && plan[noteFor.step]?.step.label) || ''"
       :note="(noteFor && state?.notes?.[noteFor.step]?.note) || ''"
-      :pain="(noteFor && state?.notes?.[noteFor.step]?.pain) ?? undefined"
-      hide-pain
+      :pain="(noteFor && state?.notes?.[noteFor.step]?.pain) ?? null"
+      :skippable="!!noteFor && !item?.repere && !resting && noteFor.step === state?.stepIndex"
       @save="onNoteSave"
+      @skip="onSkip"
     />
   </div>
 </template>
