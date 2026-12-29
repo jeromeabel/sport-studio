@@ -126,6 +126,10 @@ export function shiftRows(samples: ShiftSample[]): ShiftRow[] {
 
 const moved = (r: ShiftRow): boolean => r.dx + r.dy + r.dw + r.dh > 0 || r.fonts.length > 1;
 
+/** Nom posé au même endroit, seule la place vide gardée dessous change (bandeau de prudence, lot 28). */
+const onlyReserve = (r: ShiftRow): boolean =>
+  (r.element === "nom" || r.element === "info") && r.dx + r.dy + r.dw === 0;
+
 /** Parcours dont le gabarit est fixe : toutes les zones suivies comptent (décision du 2026-12-16). */
 const FIXED_PARCOURS = ["lecteur"];
 /** Ailleurs (départ, saisie, test), les écrans changent de type : seuls bouton et chiffre comptent. */
@@ -150,7 +154,7 @@ export function shiftViolations(samples: ShiftSample[]): ShiftRow[] {
       : { ...s, parcours: `${s.parcours} (${screenType(s.state)})` },
   );
   return shiftRows(split).filter((r) => {
-    if (!moved(r)) return false;
+    if (!moved(r) || onlyReserve(r)) return false;
     const fixed = FIXED_PARCOURS.includes(r.parcours);
     return fixed
       ? (ZONES as readonly string[]).includes(r.element)

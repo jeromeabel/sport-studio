@@ -13,6 +13,7 @@ import {
   type Need,
   type Place,
 } from "../../domain/schema";
+import type { ExerciseSide } from "../../domain/side";
 import { sameRefs, type Ref } from "../../domain/refs";
 import { exercisePath, TYPE_LABELS } from "./catalogue";
 import { doseChanges } from "./seance";
@@ -40,6 +41,8 @@ export type ExerciseForm = {
   postures: PostureRow[];
   cues: string[];
   gaps: string[];
+  /** Écrit dans la note seulement : gardé tel quel. */
+  side?: ExerciseSide;
   refs: Ref[];
   notes: string;
   private: boolean;

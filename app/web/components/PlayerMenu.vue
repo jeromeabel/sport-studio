@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { ref, watch, type Component } from "vue";
-import { ClipboardList, Plus, RotateCcw, SlidersHorizontal, Square, X } from "@lucide/vue";
+import type { Component } from "vue";
+import {
+  ClipboardList,
+  PencilLine,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  Square,
+  X,
+} from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import SheetHandle from "./SheetHandle.vue";
 
 /**
- * Menu du lecteur (lot 20) : la note de l'exercice en cours s'écrit ici, sans autre feuille ni
- * bouton « Enregistrer » ; elle part dès qu'on quitte le champ ou le menu.
+ * Menu du lecteur (lots 20, 28) : une liste d'actions ; la note s'écrit sur son propre écran, que le
+ * clavier ne cache pas.
  */
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{
@@ -21,46 +29,29 @@ const props = defineProps<{
   /** Phase en tours : « Ajouter un tour ». */
   rounds?: boolean;
 }>();
-type Choice = "round" | "redo" | "adjust" | "notes" | "stop";
+type Choice = "note" | "round" | "redo" | "adjust" | "notes" | "stop";
 const emit = defineEmits<{
   stop: [];
   adjust: [];
   redo: [];
   round: [];
   notes: [];
-  note: [text: string];
+  note: [];
 }>();
 
-const text = ref(props.note);
-let saved = props.note.trim();
-function keep(): void {
-  const now = text.value.trim();
-  if (now === saved) return;
-  saved = now;
-  emit("note", now);
-}
-watch(
-  open,
-  (o) => {
-    if (!o) return keep();
-    text.value = props.note;
-    saved = props.note.trim();
-  },
-  { flush: "sync" },
-);
-
-/** Un choix quitte le menu : la note d'abord, la feuille se ferme, l'écran parent agit ensuite. */
+/** Un choix quitte le menu : la feuille se ferme, l'écran parent agit ensuite. */
 function pick(e: Choice): void {
   open.value = false;
-  keep();
   if (e === "stop") emit("stop");
   else if (e === "adjust") emit("adjust");
   else if (e === "redo") emit("redo");
   else if (e === "round") emit("round");
+  else if (e === "note") emit("note");
   else emit("notes");
 }
 
 const ROWS: { id: Choice; label: string; icon: Component; fill?: boolean }[] = [
+  { id: "note", label: "Écrire une note", icon: PencilLine },
   { id: "round", label: "Ajouter un tour", icon: Plus },
   { id: "redo", label: "Refaire l'exercice", icon: RotateCcw },
   { id: "adjust", label: "Ajuster la dose", icon: SlidersHorizontal },
@@ -97,17 +88,6 @@ const shown = (id: Choice) => {
       <DialogDescription class="sr-only">
         Écrire une note sur l'exercice, le refaire, ou arrêter la séance.
       </DialogDescription>
-      <label>
-        <span class="sr-only">Note sur l'exercice</span>
-        <textarea
-          v-model="text"
-          rows="1"
-          placeholder="Écrire une note…"
-          data-testid="menu-note"
-          class="field-sizing-content max-h-40 min-h-12 w-full resize-none rounded-xl border border-border-strong bg-background px-3 py-2.5 text-base placeholder:text-muted-foreground"
-          @change="keep"
-        />
-      </label>
       <ul class="flex flex-col divide-y divide-border border-t border-border">
         <template v-for="r in ROWS" :key="r.id">
           <li v-if="shown(r.id)">
@@ -123,7 +103,7 @@ const shown = (id: Choice) => {
                 :class="r.fill ? 'fill-current' : ''"
                 aria-hidden="true"
               />
-              {{ r.label }}
+              {{ r.id === "note" && note ? "Modifier la note" : r.label }}
             </button>
           </li>
         </template>

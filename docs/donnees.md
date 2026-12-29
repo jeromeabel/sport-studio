@@ -23,7 +23,7 @@ vit dans `data/`, qui est gitignoré, dépôt git local sans remote.
 
 ## Exercice (`<slug>.md` + `<slug>.png`)
 
-Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `movement`, `muscles` et `joints` (facultatifs, voir plus bas), `equipment[]` (facultatif, défaut vide), `needs[]` (facultatif, voir « Matériel et lieu »), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `postures[]` (`{image, label}`,
+Frontmatter (clés strictes) : `name`, `type` (`renfo` | `mobilite` | `souplesse` | `cardio` | `equilibre`), `zones[]`, `movement`, `muscles` et `joints` (facultatifs, voir plus bas), `equipment[]` (facultatif, défaut vide), `needs[]` (facultatif, voir « Matériel et lieu »), `place` (facultatif), `dose` (facultative), `doseNote` (facultative), `gaps[]` (facultatif : écarts de forme courants, en deux ou trois mots, six au plus ; proposés en un tap dans la note d'exercice du téléphone), `side` (facultatif, `{word?, shown?}` : `word`, la partie du corps nommée avec le côté ; `shown`, le côté que montre l'image, pour la retourner au lecteur), `postures[]` (`{image, label}`,
 vide ou absent tant que l'image est à faire : l'exercice s'affiche alors sans posture), `private`. Le corps commence par la liste des consignes, puis des notes.
 
 **Consignes.** Une ligne par mot, dans cet ordre, seulement les mots utiles : Départ, Pieds, Jambes, Hanches, Dos, Bras, Regard, Geste, Souffle. Forme : `- Dos : plat, immobile` ; l'appli met le mot en gras. Une consigne sans ces mots reste valide et s'affiche telle quelle.
@@ -230,7 +230,7 @@ blocks:
 | Fichier          | Contenu                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
 | `manifest.json`  | `{format, compiledAt}`                                                     |
-| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `movement?`, `muscles?`, `joints?`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `cues`, `postures`, `refs?` (liens web seulement) |
+| `exos.json`      | exercices : `slug`, `name`, `type`, `zones`, `movement?`, `muscles?`, `joints?`, `equipment`, `place?`, `dose?`, `doseNote?`, `gaps?`, `side?`, `cues`, `postures`, `refs?` (liens web seulement) |
 | `seances.json`   | séances : `slug`, `title`, `quick?`, `daily?`, `light?`, `type?`, `variantOf?`, `minutes` (durée estimée, entier ≥ 1 ; facultatif dans un bundle plus ancien), `phases`, `refs?` (liens web seulement) |
 | `programme.json` | programme actif résolu (`schedule[]` : `week`, `block`, `days`, `doses`, `changed`), ou `null` |
 | `conseils.json`  | conseils actifs : `id` (nom de la note), `source`, `date`, `anchor`, `text` (ni `ref`, ni corps, ni notes inactives) |
@@ -530,7 +530,7 @@ Le format 2 est un sur-ensemble du format 1 : un export format 1 reste lisible t
   jamais d'imprévu. Notes Markdown du journal : `<date>-note.md` (`(effacé)` si effacée).
 
 Une étape : `id` (stable), `slug?`, `label` (libellé au moment de la séance), `state` (`done` |
-`skipped`), `planned?` et `done?` (doses), `adjusted?` (`true` si ajustée sur le téléphone),
+`skipped`), `planned?` et `done?` (doses), `redone?` (séries refaites, en plus du prévu), `adjusted?` (`true` si ajustée sur le téléphone),
 `reason?` (`pain` | `time` | `other`, facultative pour une étape passée), `pain?` (douleur
 signalée), `note?`.
 

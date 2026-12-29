@@ -127,7 +127,7 @@ describe("séance en tours, grande image", () => {
     await mountPlayer();
     expect(w.find("[data-testid=round-list]").exists()).toBe(false);
     expect(text("where")).toBe("Tour 1 sur 2 · 1 / 2");
-    expect(text("next-in-round")).toBe("Ensuite : Garde");
+    expect(text("next-in-round")).toContain("ensuite Garde");
     expect(w.findAll("[data-testid=track] li")).toHaveLength(2);
   });
 

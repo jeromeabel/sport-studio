@@ -1,7 +1,8 @@
 import { doseText } from "./dose-view.ts";
 import { low } from "./journal.ts";
-import type { PlanStep, PlayerState, Segment, Side } from "./player.ts";
+import type { PlanStep, PlayerState, Segment } from "./player.ts";
 import type { Range } from "./schema.ts";
+import { sideLabel, type Side, type SideWord } from "./side.ts";
 
 /** Fond d'écran du lecteur : on sait à 2 m si l'on se prépare, travaille ou récupère. */
 export type StateTone = "prep" | "work" | "rest";
@@ -13,19 +14,19 @@ export function toneOf(seg: Segment | undefined): StateTone | null {
   return "prep"; // start, prep, switch
 }
 
-/** Libellé en capitales au-dessus de l'élément géant ; `null` sur un segment manuel. */
+/** Légende sous le chiffre ; `null` sur un segment manuel. */
 export function segmentLabel(seg: Segment | undefined, paused: boolean): string | null {
   if (!seg) return null;
-  if (paused && seg.kind !== "start") return "EN PAUSE";
+  if (paused && seg.kind !== "start") return "En pause";
   switch (seg.kind) {
     case "prep":
-      return "PRÊT";
+      return "Prêt";
     case "switch":
-      return "CHANGER DE CÔTÉ";
+      return "Change de côté";
     case "rest":
-      return "REPOS";
+      return "Repos";
     case "work":
-      return seg.mode === "timer" ? "TENIR" : null;
+      return seg.mode === "timer" ? "Tenir" : null;
     case "start":
       return null;
   }
@@ -58,8 +59,6 @@ export function formatClock(sec: number): string {
   return `${m}:${String(sec % 60).padStart(2, "0")}`;
 }
 
-export const sideLabel = (side: Side): string => (side === "G" ? "côté gauche" : "côté droit");
-
 /**
  * Côté à montrer : celui du travail en cours, ou du travail qui suit pendant « Démarrer » et la
  * préparation (on sait par quel côté commencer). Rien au repos ni au changement de côté.
@@ -72,11 +71,10 @@ export function sideAt(segments: Segment[], index: number): Side | null {
   return nextWork(segments, index + 1)?.side ?? null;
 }
 
-/** Côté en toutes lettres, lu à 2 m : « Côté gauche », et « puis droit » tant qu'il reste. */
-export function sideText(side: Side): { now: string; then: string | null } {
-  return side === "G"
-    ? { now: "Côté gauche", then: "puis droit" }
-    : { now: "Côté droit", then: null };
+/** Côté en toutes lettres, lu à 2 m : « Côté gauche », « Appui droit ». */
+export function sideText(side: Side, word?: SideWord): string {
+  const text = sideLabel(side, word);
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
@@ -103,8 +101,8 @@ export function setText(set: number, sets: number): string | null {
   return sets < 2 ? null : `Série ${Math.min(set, sets)} sur ${sets}`;
 }
 
-/** Passage (une série, ou un côté d'une série) : fait, en cours ou à faire. */
-export type SetState = "done" | "now" | "todo";
+/** Passage (une série, ou un côté d'une série) : fait, en cours, à faire, ou déjà fait et refait. */
+export type SetState = "done" | "now" | "todo" | "redo";
 
 /**
  * Les passages de l'étape, un segment chacun. `setsDone` : séries déjà finies (retour sur un
@@ -115,7 +113,13 @@ export function setTrack(segments: Segment[], index: number, setsDone = 0): SetS
   if (works.length < 2) return [];
   const current = works.find((w) => w.i >= index)?.i;
   return works.map((w) =>
-    w.i < index || w.set <= setsDone ? "done" : w.i === current ? "now" : "todo",
+    w.i === current
+      ? w.set <= setsDone
+        ? "redo"
+        : "now"
+      : w.i < index || w.set <= setsDone
+        ? "done"
+        : "todo",
   );
 }
 
@@ -154,13 +158,13 @@ export function upcoming(plan: PlanStep[], s: PlayerState): Upcoming {
   if (work) {
     const parts = [
       ...(work.sets > 1 ? [setText(work.set, work.sets)!] : []),
-      ...(work.side ? [sideLabel(work.side)] : []),
+      ...(work.side ? [sideLabel(work.side, p.exo?.side?.word)] : []),
     ];
     const text = parts.join(" · ");
     return {
       kind: "set",
       text: text.charAt(0).toUpperCase() + text.slice(1),
-      ...(work.side && { side: sideLabel(work.side) }),
+      ...(work.side && { side: sideLabel(work.side, p.exo?.side?.word) }),
     };
   }
   const next = plan[s.stepIndex + 1];
@@ -197,8 +201,7 @@ export function announce(step: PlanStep | undefined, seg: Segment | undefined): 
     case "rest":
       return `Repos, ${secs(seg.seconds)}`;
     case "work": {
-      const side = seg.side ? sideLabel(seg.side) : null;
-      const head = side ? side.charAt(0).toUpperCase() + side.slice(1) : step.step.label;
+      const head = seg.side ? sideText(seg.side, step.exo?.side?.word) : step.step.label;
       return seg.mode === "timer" ? `${head}, tenir ${secs(seg.seconds)}` : head;
     }
   }

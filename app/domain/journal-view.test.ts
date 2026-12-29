@@ -29,6 +29,12 @@ describe("journal-view", () => {
     expect(stepText(step("done", { done: { sets: 3, reps: 10 }, adjusted: true }))).toBe(
       "3 × 10 rép. · ajusté",
     );
+    expect(stepText(step("done", { done: { sets: 3, reps: 10 }, redone: 1 }))).toContain(
+      "1 série en plus",
+    );
+    expect(stepText(step("done", { done: { sets: 3, reps: 10 }, redone: 2 }))).toContain(
+      "2 séries en plus",
+    );
     expect(stepText(step("skipped", { reason: "time" }))).toBe("passée : pas le temps");
     expect(stepText(step("skipped", { reason: "other" }))).toBe("passée : autre");
   });

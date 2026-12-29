@@ -14,8 +14,8 @@ describe("estimateMinutes", () => {
   it("tenue des deux côtés", () => {
     expect(estimateMinutes(one({ sets: 2, hold: 30, side: true }))).toBe(3); // 120 + 15 = 135 s
   });
-  it("tenue avec repos : les 10 s pour se replacer comptent", () => {
-    expect(estimateMinutes(one({ sets: 4, hold: 30, rest: 30 }))).toBe(5); // 120 + 120 + 15 = 255 s
+  it("tenue avec repos : le temps de se replacer est pris dessus", () => {
+    expect(estimateMinutes(one({ sets: 4, hold: 30, rest: 30 }))).toBe(4); // 120 + 90 + 15 = 225 s
     expect(estimateMinutes(one({ sets: 4, reps: 10, rest: 30 }))).toBe(4); // 120 + 90 + 15 = 225 s
   });
   it("intervalle : borne basse", () => {

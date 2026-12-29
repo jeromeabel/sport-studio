@@ -234,6 +234,10 @@ describe("lecteur sans séance en cours", () => {
   });
 });
 
+/** États des pilules, dans l'ordre. */
+const pills = () =>
+  w.findAll("[data-testid=set-track] [data-state]").map((x) => x.attributes("data-state"));
+
 describe("écran du lecteur", () => {
   test("marque les zones stables d'une étape à répétitions", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
@@ -245,15 +249,15 @@ describe("écran du lecteur", () => {
     );
   });
 
-  test("en-tête « Phase · n / N », nom de l'exercice en titre ; « Série n sur N » si plusieurs", async () => {
+  test("en-tête « Phase · n / N », nom de l'exercice en titre ; une pilule par série", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     expect(w.get("[data-testid=where]").text()).toBe("Corps · 1 / 3");
     expect(w.get("h1[data-testid=name]").text()).toBe("Pompes");
     expect(where()).toBe("Corps · 1 / 3 · Pompes");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 3");
+    expect(pills()).toEqual(["now", "todo", "todo"]);
     await skip();
     expect(where()).toBe("Corps · 2 / 3 · Squats");
-    expect(w.find("[data-testid=set-tag]").exists()).toBe(false);
+    expect(pills()).toEqual([]);
   });
 
   test("ni « Imprévu », ni écran de fin, ni « Terminer » ; ⓘ et ☰ nommés", async () => {
@@ -431,7 +435,7 @@ describe("arrêter", () => {
 
 describe("passer, note, ajuster", () => {
   const banner = () => w.find("[data-testid=skip-banner]");
-  const sheet = () => document.querySelector("[data-testid=note-sheet]");
+  const sheet = () => document.querySelector("[data-testid=player-note]");
   async function writeNote(text: string) {
     await vi.waitFor(() => expect(sheet()).not.toBeNull());
     const area = sheet()!.querySelector("textarea")!;
@@ -481,18 +485,36 @@ describe("passer, note, ajuster", () => {
     });
   });
 
-  test("ⓘ « Ajouter une note » : juste un champ texte (lot 20)", async () => {
+  test("••• « Écrire une note » : plein écran, texte et douleur ensemble", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
-    await tap("[aria-label='Consignes et conseils']");
-    await tap("[data-testid=hint-note]");
+    await menu("Écrire une note");
     await writeNote("Coude");
-    expect(sheet()!.querySelector("[data-testid=pain-open]")).toBeNull();
-    expect(sheet()!.querySelector("[data-testid=note-gap]")).toBeNull();
+    expect(document.querySelector("[data-testid=note-skip]")).toBeNull();
+    await click(document.querySelector("[data-testid=pain-3]"));
+    expect(document.querySelector("[data-testid=note-skip]")).toBeNull();
+    expect(sheet()!.querySelector("textarea")!.value).toBe("Coude"); // le texte reste
     await click(byText("Enregistrer"));
     await vi.waitFor(async () =>
-      expect((await db.session.get("current"))!.state.notes?.[0]).toEqual({ note: "Coude" }),
+      expect((await db.session.get("current"))!.state.notes?.[0]).toEqual({
+        note: "Coude",
+        pain: 3,
+      }),
     );
     expect(where()).toBe("Corps · 1 / 3 · Pompes");
+  });
+
+  test("douleur au-delà de 3 : « Passer cet exercice » garde la note et passe", async () => {
+    await mountAt("/seance/s/go", "[data-testid=where]");
+    await menu("Écrire une note");
+    await writeNote("Coude");
+    await click(document.querySelector("[data-testid=pain-5]"));
+    await click(document.querySelector("[data-testid=note-skip]"));
+    await vi.waitFor(() => expect(where()).toBe("Corps · 2 / 3 · Squats"));
+    await vi.waitFor(async () => {
+      const s = (await db.session.get("current"))!.state;
+      expect(s.notes?.[0]).toEqual({ note: "Coude", pain: 5 });
+      expect(s.skipped[0]).not.toBeNull();
+    });
   });
 
   test("☰ « Ajuster la dose », « Cette fois » : 2 séries maintenant, rien en base", async () => {
@@ -506,7 +528,7 @@ describe("passer, note, ajuster", () => {
     expect(once.checked).toBe(true);
     await click(document.querySelector("[aria-label='Diminuer : Séries']"));
     await click(document.querySelector("[data-testid=adjust-validate]"));
-    await vi.waitFor(() => expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2"));
+    await vi.waitFor(() => expect(pills()).toEqual(["now", "todo"]));
     expect((await db.session.get("current"))!.plan[0]!.dose).toMatchObject({ sets: 2 });
     expect(await db.adjustments.count()).toBe(0);
   });
@@ -525,7 +547,7 @@ describe("passer, note, ajuster", () => {
     expect(await db.adjustments.toArray()).toMatchObject([
       { seance: "s", step: "pompes", basedOn: { sets: 3, reps: 10, rest: 60 }, dose: { sets: 2 } },
     ]);
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
+    expect(pills()).toEqual(["now", "todo"]);
   });
 
   test("☰ « Les prochaines fois aussi » efface le « Cette fois » du jour (comme l'aperçu)", async () => {
@@ -574,19 +596,33 @@ describe("passer, note, ajuster", () => {
 });
 
 describe("PainScale", () => {
-  test("rien de présélectionné, radiogroup, 11 choix de 48 px, un seul sélectionné", async () => {
+  test("rien de présélectionné, radiogroup, 11 choix, un seul sélectionné, le mot avec le chiffre", async () => {
     const p = mount(PainScale, { props: { modelValue: null } });
     expect(p.find("[role=radiogroup]").exists()).toBe(true);
     const radios = p.findAll("[role=radio]");
     expect(radios).toHaveLength(11);
     expect(radios.every((r) => r.attributes("aria-checked") === "false")).toBe(true);
-    expect(radios.every((r) => r.classes().includes("min-h-12"))).toBe(true);
-    expect(p.text()).toContain("0 = aucune douleur");
-    expect(p.text()).toContain("10 = insupportable");
+    expect(p.get("[role=radiogroup]").classes()).toContain("h-14");
+    expect(p.get("[data-testid=pain-word]").text()).toBe("Douleur");
+    for (const x of ["Aucune", "Faible", "Modérée", "Intense", "Insupportable"])
+      expect(p.text()).toContain(x);
     await radios[7]!.trigger("click");
     expect(p.emitted("update:modelValue")).toEqual([[7]]);
     await p.setProps({ modelValue: 7 });
     expect(p.findAll("[aria-checked=true]")).toHaveLength(1);
+    expect(p.get("[data-testid=pain-word]").text().replace(/\s+/g, " ")).toBe("Douleur intense 7");
+    await p.get("[data-testid=pain-clear]").trigger("click");
+    expect(p.emitted("update:modelValue")!.at(-1)).toEqual([null]);
+  });
+
+  test("clavier : flèches, sans sortir de 0 à 10", async () => {
+    const p = mount(PainScale, { props: { modelValue: 9 } });
+    const press = (key: string) => p.get("[role=radiogroup]").trigger("keydown", { key });
+    await press("ArrowRight");
+    await p.setProps({ modelValue: 10 });
+    await press("ArrowRight");
+    await press("ArrowLeft");
+    expect(p.emitted("update:modelValue")).toEqual([[10], [9]]);
   });
 });
 
@@ -654,7 +690,10 @@ describe("ajustement par étape", () => {
 });
 
 describe("conseils au lecteur", () => {
-  const lines = () => w.findAll("[data-testid=conseil]").map((l) => l.text());
+  const lines = () =>
+    [...document.querySelectorAll("[data-testid=conseil]")].map((l) =>
+      l.textContent!.trim().replace(/\s+/g, " "),
+    );
   const cuesToggle = () => w.find("[aria-label='Consignes et conseils']");
   /** Consignes et conseils sont repliés : on ouvre s'il y a de quoi. */
   async function openCues() {
@@ -677,7 +716,7 @@ describe("conseils au lecteur", () => {
     await w.get("[data-testid=primary]").trigger("click"); // série faite : repos
     await flushPromises();
     expect(w.find("[data-testid=upcoming]").exists()).toBe(true);
-    expect(w.find("[data-testid=hints]").exists()).toBe(false);
+    expect(!!document.querySelector("[data-testid=hints]")).toBe(false);
     expect(lines()).toEqual([]);
   });
 
@@ -709,18 +748,15 @@ describe("conseils au lecteur", () => {
     expect(w.find("[data-testid=caution]").exists()).toBe(true);
   });
 
-  test("structure : lignes bornées à 2 lignes, dans un bloc défilant ; minuteur hors du bloc", async () => {
+  test("structure : dans la fiche plein écran, hors du panneau", async () => {
     await mountAt("/seance/s/go", "[data-testid=where]");
     await openCues();
-    const hints = w.get("[data-testid=hints]");
-    expect(hints.classes()).toContain("overflow-y-auto");
-    expect(hints.classes()).toContain("size-full");
-    for (const l of w.findAll("[data-testid=conseil]")) {
-      expect(l.find(".line-clamp-2").exists()).toBe(true);
-      expect(hints.element.contains(l.element)).toBe(true);
-    }
+    const hints = document.querySelector("[data-testid=hints]")!;
+    expect(hints.className).toContain("overflow-y-auto");
+    const all = [...document.querySelectorAll("[data-testid=conseil]")];
+    expect(all.length).toBeGreaterThan(0);
+    for (const l of all) expect(hints.contains(l)).toBe(true);
     const timer = w.get("[data-testid=timer], [data-testid=reps]");
-    expect(hints.element.contains(timer.element)).toBe(false);
     expect(w.get("[data-testid=panel]").element.contains(timer.element)).toBe(true);
   });
 });

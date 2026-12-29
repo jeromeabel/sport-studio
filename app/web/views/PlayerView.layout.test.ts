@@ -114,6 +114,18 @@ const primary = () => w.get("[data-testid=primary]");
 const byLabel = (t: string) => w.findAll("button").find((b) => b.text() === t)!;
 const info = () => w.get("[aria-label='Consignes et conseils']");
 const menuButton = () => w.get("[aria-label='Menu de la séance']");
+/** La fiche ⓘ est plein écran, hors de l'arbre du lecteur. */
+const inGuide = (sel: string) => [
+  ...document.querySelectorAll<HTMLElement>(`[data-testid=hints] ${sel}`),
+];
+const texts = (sel: string) => inGuide(sel).map((x) => x.textContent!.trim());
+async function closeCues() {
+  inGuide("[data-testid=hints-close]")[0]!.click();
+  await flushPromises();
+}
+/** États des pilules, dans l'ordre. */
+const pills = () =>
+  w.findAll("[data-testid=set-track] [data-state]").map((x) => x.attributes("data-state"));
 async function openCues() {
   await info().trigger("click");
   await flushPromises();
@@ -155,36 +167,33 @@ describe("PlayerView : disposition", () => {
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
     await openCues();
-    expect(w.findAll("[data-testid=cues] li")).toHaveLength(4);
-    expect(w.findAll("[data-testid=cues] strong").map((x) => x.text())).toEqual(["Dos"]);
-    expect(w.get("[data-testid=hints] [data-testid=variants]").text()).toContain("Variantes");
-    expect(w.findAll("[data-testid=variants] li").map((x) => x.text())).toEqual([
-      "Plus facile : sur les genoux",
-    ]);
+    expect(inGuide("[data-testid=cue]")).toHaveLength(3); // sans mot : « Comment faire »
+    expect(texts("dt")).toEqual(["Dos"]);
+    expect(texts("[data-testid=variants] p")).toEqual(["Plus facile : sur les genoux"]);
+    await closeCues();
+    expect(inGuide("")).toHaveLength(0);
     checkLayout();
-    await openCues(); // refermées
 
     await primary().trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).toBe("PRÊT");
+    expect(w.get("[data-testid=label]").text()).toBe("Prêt");
     expect(primary().text()).toBe("Pause");
     checkLayout();
 
     await advance(5 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("TENIR");
+    expect(w.get("[data-testid=label]").text()).toBe("Tenir");
     expect(w.get("[data-testid=timer]").text()).toBe("20");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
-    expect(
-      w.findAll("[data-testid=set-track] [data-state]").map((x) => x.attributes("data-state")),
-    ).toEqual(["now", "todo"]);
+    expect(pills()).toEqual(["now", "todo"]);
+    expect(w.get("[data-testid=passage]").text()).toBe(""); // les pilules le disent déjà
     checkLayout();
 
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("Repos");
-    expect(w.get("[data-testid=timer]").text()).toBe("30");
+    expect(w.get("[data-testid=timer]").text()).toBe("20"); // 30 s, dont 10 pour se placer
     expect(w.get("[data-testid=upcoming]").text()).toContain("Ensuite");
     expect(w.get("[data-testid=upcoming]").text()).toContain("Gainage");
-    expect(w.find("[data-testid=set-tag]").exists()).toBe(false); // la carte le dit déjà
+    expect(w.get("[data-testid=next-line]").text()).toBe("Ensuite : série 2 sur 2");
+    expect(pills()).toEqual([]);
     expect(primary().text()).toBe("Passer");
     expect(primary().attributes("aria-label")).toBe("Passer le repos");
     // Même exercice : on sait déjà quoi faire, ni série ni dose (lot 20).
@@ -200,11 +209,11 @@ describe("PlayerView : disposition", () => {
     await advance(5 * SEC);
     await advance(20 * SEC);
     expect(w.get("[data-testid=label]").text()).toBe("Repos");
-    expect(w.get("[data-testid=timer]").text()).toBe("30");
+    expect(w.get("[data-testid=timer]").text()).toBe("20"); // 30 s, dont 10 pour se placer
     await byLabel("+15 s").trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=timer]").text()).toBe("45");
-    await advance(35 * SEC);
+    expect(w.get("[data-testid=timer]").text()).toBe("35");
+    await advance(25 * SEC);
     expect(w.get("[data-testid=timer]").text()).toBe("10");
     await byLabel("+15 s").trigger("click");
     await byLabel("−15 s").trigger("click");
@@ -212,7 +221,7 @@ describe("PlayerView : disposition", () => {
     expect(w.get("[data-testid=timer]").text()).toBe("10");
     await primary().trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=label]").text()).toBe("PRÊT");
+    expect(w.get("[data-testid=label]").text()).toBe("Prêt");
     expect(w.get("[data-testid=timer]").text()).toBe("10"); // le temps de se replacer
     expect(primary().text()).toBe("Pause");
   });
@@ -249,7 +258,7 @@ describe("PlayerView : disposition", () => {
     expect(where()).toBe("Corps · 2 / 2 · Squats");
     expect(w.get("[data-testid=caution]").text()).toContain("Passer à la moindre douleur");
     expect(w.get("[data-testid=reps]").text()).toBe("8");
-    expect(w.text()).toContain("RÉPÉTITIONS");
+    expect(w.text()).toContain("répétitions");
     expect(w.text()).toContain("8–12");
     expect(primary().text()).toBe("Série faite");
     checkLayout();
@@ -300,7 +309,7 @@ describe("PlayerView : disposition", () => {
     await advance(20 * SEC); // série 1 tenue : repos
     await primary().trigger("click"); // Fin du repos : mise en place
     await advance(10 * SEC); // série 2
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 2 sur 2");
+    expect(pills()).toEqual(["done", "now"]);
     await menuButton().trigger("click");
     await flushPromises();
     await vi.waitFor(() =>
@@ -310,7 +319,8 @@ describe("PlayerView : disposition", () => {
     await flushPromises();
     expect(where()).toBe("Corps · 1 / 2 · Gainage");
     expect(primary().text()).toBe("Démarrer");
-    expect(w.get("[data-testid=set-tag]").text()).toBe("Série 1 sur 2");
+    expect(pills()).toEqual(["redo", "todo"]); // la série faite reste cochée
+    expect(w.get("[data-testid=passage]").text()).toBe("Refait");
     expect((await db.session.get("current"))!.state.skipped.every((x) => x === null)).toBe(true);
   });
 
@@ -327,11 +337,10 @@ describe("PlayerView : disposition", () => {
     await mountPlayer();
     expect(w.find("[data-testid=dose]").exists()).toBe(false);
     await openCues();
-    expect(w.get("[data-testid=hints] [data-testid=dose]").text()).not.toBe("");
-    expect(w.get("[data-testid=dose]").classes()).not.toContain("truncate");
+    expect(texts("[data-testid=dose] li")).toEqual(["2 séries", "20 s", "30 s de repos"]);
   });
 
-  test("retour sur un exercice fait : « Fait », et « Suiv. » ne le dit pas passé", async () => {
+  test("retour sur un exercice fait : « Refait », et « Suiv. » ne le dit pas passé", async () => {
     await mountPlayer();
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
@@ -343,7 +352,8 @@ describe("PlayerView : disposition", () => {
     expect(where()).toBe("Corps · 2 / 2 · Squats");
     await w.get("[data-testid=action-back]").trigger("click");
     await flushPromises();
-    expect(w.get("[data-testid=already-done]").text()).toBe("Fait");
+    expect(w.get("[data-testid=passage]").text()).toBe("Refait");
+    expect(pills()).toEqual(["redo", "done"]);
     await w.get("[data-testid=action-skip]").trigger("click");
     await flushPromises();
     expect(where()).toBe("Corps · 2 / 2 · Squats");
@@ -469,7 +479,7 @@ describe("PlayerView : disposition", () => {
 
     await primary().trigger("click"); // Démarrer
     await advance(5 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("TENIR");
+    expect(w.get("[data-testid=label]").text()).toBe("Tenir");
     await menuButton().trigger("click");
     await flushPromises();
     expect(await pausedAt()).not.toBeNull();
@@ -500,7 +510,7 @@ describe("PlayerView : disposition", () => {
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(false); // avant Démarrer
     await primary().trigger("click");
     await advance(5 * SEC);
-    expect(w.get("[data-testid=label]").text()).toBe("TENIR");
+    expect(w.get("[data-testid=label]").text()).toBe("Tenir");
     expect(w.get("[data-testid=timer]").classes()).toContain("player-timer");
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(true);
     await advance(2 * SEC);
@@ -522,10 +532,10 @@ describe("PlayerView : disposition", () => {
     expect(w.find("[data-testid=timer-bar]").exists()).toBe(false); // répétitions : pas de barre
   });
 
-  test("posture : à même le papier, à hauteur fixe", async () => {
+  test("posture : à même le papier, toute la place libre", async () => {
     await mountWithPosture();
     const box = w.get("[data-testid=posture]");
-    expect(box.classes()).toContain("player-plate-box");
+    expect(box.classes()).toContain("player-stage-image");
     expect(box.classes().some((c) => c.startsWith("min-h-"))).toBe(false);
     expect(w.get(".player-surface").classes()).toContain("plate");
     expect(box.find("img").exists()).toBe(true);
@@ -537,7 +547,7 @@ describe("PlayerView : disposition", () => {
   test("sans posture : la plaque reste réservée, l'icône du type la remplit", async () => {
     await mountPlayer();
     const box = w.get("[data-testid=posture]");
-    expect(box.classes()).toContain("player-plate-box");
+    expect(box.classes()).toContain("player-stage-image");
     expect(box.find("img").exists()).toBe(false);
     expect(box.find("[data-testid=plate-icon]").exists()).toBe(true);
     expect(w.get("[data-testid=name]").text()).toBe("Gainage");
@@ -590,13 +600,12 @@ describe("PlayerView : disposition", () => {
     expect(after.pausedAt).toBeNull();
   });
 
-  test("consignes repliées ; caution visible sans ouvrir", async () => {
+  test("fiche ⓘ fermée au départ ; caution visible sans ouvrir", async () => {
     await mountPlayer();
-    expect(w.find("[data-testid=cues]").exists()).toBe(false);
-    expect(info().attributes("aria-expanded")).toBe("false");
+    expect(inGuide("[data-testid=cue]")).toHaveLength(0);
     await openCues();
-    expect(w.find("[data-testid=cues]").exists()).toBe(true);
-    expect(info().attributes("aria-expanded")).toBe("true");
+    expect(inGuide("[data-testid=cue]").length).toBeGreaterThan(0);
+    await closeCues();
 
     await skipFirst();
     expect(w.text()).toContain("Squats");
@@ -617,7 +626,7 @@ describe("PlayerView : disposition", () => {
     await primary().trigger("click");
     expect(w.find("[data-testid=start-clock]").exists()).toBe(false);
     await advance(5 * SEC);
-    expect(w.find("[data-testid=side]").exists()).toBe(false); // gainage : pas de côté
+    expect(w.get("[data-testid=passage]").text()).toBe(""); // gainage : pas de côté
 
     w.unmount();
     const step = bundle.seances[0]!.phases[0]!.steps[0]!;
@@ -631,15 +640,15 @@ describe("PlayerView : disposition", () => {
         },
       ],
     });
-    const side = () => w.get("[data-testid=side]").text().replace(/\s+/g, " ");
+    const side = () => w.get("[data-testid=passage]").text().replace(/\s+/g, " ");
     expect(side()).toBe("Côté gauche"); // avant « Démarrer »
     await primary().trigger("click");
     expect(side()).toBe("Côté gauche"); // PRÊT
     await advance(5 * SEC);
     expect(side()).toBe("Côté gauche"); // TENIR
     await advance(20 * SEC);
-    expect(w.find("[data-testid=side]").exists()).toBe(false); // changement : « Ensuite » le dit
-    expect(w.get("[data-testid=upcoming]").text()).toContain("Côté droit");
+    expect(w.get("[data-testid=label]").text()).toBe("Change de côté");
+    expect(side()).toBe("Côté droit"); // celui qui vient
     await advance(5 * SEC);
     expect(side()).toBe("Côté droit");
   });

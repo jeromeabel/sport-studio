@@ -1,5 +1,6 @@
 import { stepName, type PlanStep, type PlayerState, type Segment } from "./player.ts";
-import { sideAt, sideLabel, upcoming } from "./player-view.ts";
+import { sideAt, upcoming } from "./player-view.ts";
+import { sideLabel } from "./side.ts";
 import type { Dose, Range } from "./schema.ts";
 
 /** Ce que dit la voix du lecteur (lot 24) : des phrases courtes, sans abréviation. */
@@ -66,6 +67,7 @@ export function spokenLine(plan: PlanStep[], s: PlayerState): string {
   const p = plan[s.stepIndex];
   const seg = p?.segments[s.segmentIndex];
   if (!p || !seg || s.finished) return "";
+  const word = p.exo?.side?.word;
 
   if (seg.kind === "rest") {
     const rest = `Repos, ${spokenTime(seg.seconds)}`;
@@ -81,15 +83,17 @@ export function spokenLine(plan: PlanStep[], s: PlayerState): string {
 
   if (isOpening(p.segments, s.segmentIndex)) {
     const side = sideAt(p.segments, s.segmentIndex);
-    return sentences([stepName(p), p.repere ? "" : doseOf(p), side ? sideLabel(side) : ""]);
+    return sentences([stepName(p), p.repere ? "" : doseOf(p), side ? sideLabel(side, word) : ""]);
   }
   if (seg.kind === "switch") {
     const next = p.segments.slice(s.segmentIndex).find((g) => g.kind === "work");
-    return sentences(["Changer de côté", next?.side ? sideLabel(next.side) : ""]);
+    return sentences(["Changer de côté", next?.side ? sideLabel(next.side, word) : ""]);
   }
   // Répétitions côté par côté : pas de temps pour changer, la voix le dit.
   if (seg.kind === "work" && seg.mode === "manual" && seg.side) {
-    return p.segments[s.segmentIndex - 1]?.kind === "work" ? sentences([sideLabel(seg.side)]) : "";
+    return p.segments[s.segmentIndex - 1]?.kind === "work"
+      ? sentences([sideLabel(seg.side, word)])
+      : "";
   }
   return "";
 }

@@ -125,6 +125,12 @@ test("shiftViolations : liste les zones qui bougent", () => {
   expect(v.map((r) => r.element)).toEqual(["chiffre", "bouton"]);
 });
 
+test("shiftViolations : la place vide sous le nom ne compte pas, le nom qui bouge oui", () => {
+  const nom = (y: number, h: number): Record<string, Box> => ({ nom: { x: 16, y, w: 328, h } });
+  expect(shiftViolations([sample("a", nom(290, 60)), sample("b", nom(290, 30))])).toEqual([]);
+  expect(shiftViolations([sample("a", nom(290, 60)), sample("b", nom(260, 60))]).length).toBe(1);
+});
+
 test("shiftViolations : hors lecteur, seuls bouton et chiffre comptent", () => {
   const other = (state: string, boxes: Record<string, Box>): ShiftSample => ({
     ...sample(state, boxes),

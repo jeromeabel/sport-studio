@@ -18,7 +18,9 @@ export function stepText(step: StepLog): string {
     return why ? `passée : ${why}` : "passée";
   }
   const dose = step.done ? formatDose(step.done) : "";
-  return [dose, step.adjusted ? "ajusté" : ""].filter(Boolean).join(" · ");
+  const n = step.redone;
+  const redone = n === undefined ? "" : `${n} série${n > 1 ? "s" : ""} en plus`;
+  return [dose, step.adjusted ? "ajusté" : "", redone].filter(Boolean).join(" · ");
 }
 
 /** Sous la ligne d'étape : « douleur N/10 » (nombre seul) et la note telle quelle. */

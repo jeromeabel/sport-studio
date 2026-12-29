@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Refs } from "./refs.ts";
+import { ExerciseSide } from "./side.ts";
 
 z.config(z.locales.fr());
 
@@ -175,6 +176,8 @@ export const ExerciseFrontmatter = z
     doseNote: z.string().optional(),
     /** Écarts de forme courants (« Dos rond ») : proposés en un tap dans la note d'exercice. */
     gaps: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
+    /** Mot du côté (« appui gauche ») et côté montré par l'image. */
+    side: ExerciseSide.optional(),
     /** Liens choisis : page web, source, savoir, exercice ou séance du studio. */
     refs: Refs.optional(),
     postures: z.array(z.object({ image: z.string(), label: z.string() })).default([]),

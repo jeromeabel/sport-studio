@@ -404,7 +404,19 @@ input[type="checkbox"] {
   color: var(--player-panel-foreground);
 }
 .player-caution {
+  --state-caution: oklch(0.82 0.14 75);
   background: color-mix(in oklab, var(--state-caution) 16%, var(--player-panel));
+  color: var(--player-panel-foreground);
+}
+/* Fiche ⓘ : un encadré beige par moment, à même le papier. */
+.guide-box {
+  background: oklch(0.9 0.02 85);
+}
+/* Image du lecteur (lot 28) : toute la place libre entre l'en-tête et le nom. */
+.player-stage-image {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 0;
 }
 .player-rest {
   --foreground: var(--plate-foreground);

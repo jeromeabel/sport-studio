@@ -436,6 +436,12 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           await page.getByTestId("action-skip").click();
           await page.getByTestId("skip-banner").waitFor({ timeout: 5000 });
           await shot("lecteur-passe", false);
+          // Fiche ⓘ : comment faire le mouvement, puis retour à l'exercice.
+          await page.getByTestId("hints-toggle").click();
+          await page.getByTestId("hints").waitFor({ timeout: 5000 });
+          await shot("lecteur-fiche", false);
+          await page.getByTestId("hints-close").click();
+          await settle();
         } else if (!menuShown && skipShown) {
           menuShown = true;
           await openMenu();
@@ -445,7 +451,7 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
           if (await notes.isVisible()) {
             await notes.click();
             await page.getByTestId("note-row").last().click();
-            await page.getByTestId("note-sheet").waitFor({ timeout: 5000 });
+            await page.getByTestId("player-note").waitFor({ timeout: 5000 });
             await shot("lecteur-note", false);
             await page.keyboard.press("Escape");
             await settle();
@@ -862,8 +868,8 @@ async function runSauts({ scheme, width, height, dir: combo, mobile }: CaptureCo
         if (r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none") vignettes++;
       }
       const chiffre = document.querySelector<HTMLElement>("[data-stable=chiffre]");
-      const side = document.querySelector<HTMLElement>("[data-testid=side]");
-      const sideText = side?.firstChild?.textContent ?? "";
+      const side = document.querySelector<HTMLElement>("[data-testid=passage]");
+      const sideText = side?.textContent ?? "";
       return {
         boxes,
         posture:

@@ -227,14 +227,14 @@ describe("useSessionPlayer", () => {
     const a = player();
     await a.start(startArgs(planOf({ sets: 2, hold: 30, rest: 30 }, { reps: 10 })));
     await a.send({ type: "primary" });
-    clock = 85 * SEC; // prep 5, tenu 30, repos 30, prep 10 → série 2 à 75 s, 20 s restantes
+    clock = 85 * SEC; // prep 5, tenu 30, repos 30 (se placer compris) → série 2 à 65 s, 10 s restantes
     reload();
     const b = player();
     expect(await b.resume()).toBe(true);
     const s = b.session.value!.state;
     expect(s.pausedAt).toBeNull();
     expect(s.setsDone[0]).toBe(1);
-    expect(b.remaining.value).toBe(20);
+    expect(b.remaining.value).toBe(10);
   });
 
   test("quitter l'écran sur un segment manuel : pause, la durée active ne compte pas l'absence", async () => {

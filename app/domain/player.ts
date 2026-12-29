@@ -16,6 +16,7 @@ import {
   type Sides,
 } from "./journal.ts";
 import type { Repere } from "./reperes.ts";
+import type { Side } from "./side.ts";
 import {
   EQUIPMENT,
   type Day,
@@ -28,12 +29,12 @@ import {
 
 /** Temps de mise en place avant un tenu, et entre deux tenus sans repos. */
 export const PREP_SECONDS = 5;
-/** Après un repos entre deux tenus : le temps de se relever et de se replacer. */
+/** Fin du repos entre deux tenus : le temps de se replacer, pris sur le repos. */
 export const RESUME_SECONDS = 10;
 /** Temps pour changer de côté. */
 export const SWITCH_SECONDS = 5;
 
-export type Side = "G" | "D";
+export type { Side };
 
 export type Segment =
   | { kind: "start" }
@@ -53,6 +54,12 @@ export type Segment =
 const sidesOf = (dose: Dose): (Side | undefined)[] => (dose.side ? ["G", "D"] : [undefined]);
 const withSide = <T extends object>(seg: T, side: Side | undefined): T =>
   side === undefined ? seg : { ...seg, side };
+
+/** Repos avant un tenu : ses dernières secondes servent à se placer, jamais moins de `PREP_SECONDS`. */
+export function splitRest(seconds: number): { rest: number; place: number } {
+  const place = Math.min(RESUME_SECONDS, Math.max(PREP_SECONDS, seconds));
+  return { rest: Math.max(0, seconds - place), place };
+}
 
 /** Segments du minuteur d'une étape (borne basse des intervalles). */
 export function buildSegments(dose: Dose | undefined): Segment[] {
@@ -88,7 +95,9 @@ export function buildSegments(dose: Dose | undefined): Segment[] {
     });
     if (set < sets) {
       if (dose.rest !== undefined) {
-        out.push({ kind: "rest", seconds: dose.rest }, { kind: "prep", seconds: RESUME_SECONDS });
+        const { rest, place } = splitRest(dose.rest);
+        if (rest > 0) out.push({ kind: "rest", seconds: rest });
+        out.push({ kind: "prep", seconds: place });
       } else out.push({ kind: "prep", seconds: PREP_SECONDS });
     }
   }
@@ -274,6 +283,8 @@ export type PlayerState = {
   segmentIndex: number;
   timer: Timer | null;
   setsDone: number[];
+  /** Séries refaites par étape, en plus des faites ; absent sur un état d'avant le lot 28. */
+  redone?: number[];
   /** `{}` : passée (lot 11c, sans raison) ; `reason` / `pain` : états d'avant 11c. */
   skipped: ({ reason?: SkipReason; pain?: number } | null)[];
   /** Absent sur un état enregistré avant le lot 11c. */
@@ -297,7 +308,7 @@ export type PlayerEvent =
         | "skipRest"
         | "finish"
         | "previous"
-        /** « Refaire » : l'étape en cours repart de son début (lot 14c). */
+        /** « Refaire » : l'étape repart de son début, les séries faites restent (lot 28). */
         | "restart";
       now: number;
     }
@@ -345,15 +356,21 @@ export function isComplete(plan: PlanStep[], s: PlayerState, i: number): boolean
 function advance(plan: PlanStep[], s: PlayerState, at: number): PlayerState {
   const segments = plan[s.stepIndex]!.segments;
   const seg = segments[s.segmentIndex]!;
+  // Une série finie sur les deux côtés ; déjà faite, elle compte en plus.
+  const closed = seg.kind === "work" && seg.side !== "G" ? seg.set : null;
+  const again = closed !== null && closed <= (s.setsDone[s.stepIndex] ?? 0);
   const setsDone =
-    seg.kind === "work" && seg.side !== "G"
-      ? s.setsDone.map((n, i) => (i === s.stepIndex ? Math.max(n, seg.set) : n))
+    closed !== null && !again
+      ? s.setsDone.map((n, i) => (i === s.stepIndex ? closed : n))
       : s.setsDone;
+  const redone = again
+    ? plan.map((_, i) => (s.redone?.[i] ?? 0) + (i === s.stepIndex ? 1 : 0))
+    : s.redone;
   const last = s.segmentIndex + 1 >= segments.length;
   const next = last
     ? { stepIndex: s.stepIndex + 1, segmentIndex: 0 }
     : { stepIndex: s.stepIndex, segmentIndex: s.segmentIndex + 1 };
-  return enter(plan, { ...s, ...next, setsDone }, at);
+  return enter(plan, { ...s, ...next, setsDone, ...(redone && { redone }) }, at);
 }
 
 /**
@@ -430,6 +447,12 @@ export function addRound(
         s.skipped,
         extra.map(() => null),
       ),
+      ...(s.redone && {
+        redone: insert(
+          s.redone,
+          extra.map(() => 0),
+        ),
+      }),
       // Même exercice à chaque tour : sa note vaut aussi pour le tour ajouté.
       ...(s.notes && { notes: insert(s.notes, s.notes.slice(end - size, end)) }),
     },
@@ -561,7 +584,6 @@ export function reducePlayer(plan: PlanStep[], s: PlayerState, e: PlayerEvent): 
         {
           ...s,
           segmentIndex: 0,
-          setsDone: s.setsDone.map((n, k) => (k === i ? 0 : n)),
           skipped: s.skipped.map((x, k) => (k === i ? null : x)),
         },
         e.now,
@@ -708,7 +730,11 @@ export function toSeanceEntry(
     if (!isStepDone(s, i)) return withNote(base, i);
     // Un test fait n'a pas de dose faite : son résultat est un relevé.
     const dose = p.step.repere === undefined ? doneDose(p, s.setsDone[i] ?? 0) : undefined;
-    return withNote({ ...base, state: "done", ...(dose ? { done: dose } : {}) }, i);
+    const redone = s.redone?.[i] ?? 0;
+    return withNote(
+      { ...base, state: "done", ...(dose ? { done: dose } : {}), ...(redone > 0 && { redone }) },
+      i,
+    );
   });
   // Phase en tours : un seul journal par exercice, les tours faits comptés comme des séries ; un
   // tour ajouté sur le moment compte dans le fait, jamais dans le prévu.
@@ -717,9 +743,11 @@ export function toSeanceEntry(
     const p = plan[at[0]!]!;
     if (!p.round) return passes[at[0]!]!;
     const rounds = at.filter((i) => passes[i]!.state === "done");
-    const log = passes[rounds[0] ?? at[0]!]!;
+    const { redone: _, ...log } = passes[rounds[0] ?? at[0]!]!;
+    const redone = rounds.reduce((n, i) => n + (passes[i]!.redone ?? 0), 0);
     return {
       ...log,
+      ...(redone > 0 && { redone }),
       ...(p.dose && { planned: { ...p.dose, sets: p.rounds?.count ?? p.round.of } }),
       ...(p.dose && rounds.length > 0 && { done: { ...p.dose, sets: rounds.length } }),
     };

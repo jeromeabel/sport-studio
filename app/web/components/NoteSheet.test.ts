@@ -35,7 +35,7 @@ describe("NoteSheet", () => {
       attachTo: document.body,
     });
     await flushPromises();
-    await click(byText("Effacer la douleur"));
+    await click(document.querySelector("[data-testid=pain-clear]"));
     await click(byText("Enregistrer"));
     expect(w.emitted("save")?.[0]).toEqual([{ note: "ok" }]);
   });

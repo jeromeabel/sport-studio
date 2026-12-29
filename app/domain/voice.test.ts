@@ -50,7 +50,7 @@ describe("spokenLine", () => {
     );
     expect(lines.find(([k]) => k === "switch")![1]).toBe("Changer de côté. Côté droit.");
     expect(lines.find(([k]) => k === "rest")![1]).toBe(
-      "Repos, 1 minute. Ensuite, série 2 sur 2, côté gauche.",
+      "Repos, 50 secondes. Ensuite, série 2 sur 2, côté gauche.",
     );
   });
   test("répétitions par côté : le côté se dit à chaque passage, une seule fois", () => {

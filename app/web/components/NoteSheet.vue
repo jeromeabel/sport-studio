@@ -80,10 +80,6 @@ const same = (a: SpotSaid, b: SpotSaid) =>
 
 /** L'échelle prend de la place pour un geste rare : repliée tant qu'aucune douleur n'est notée. */
 const painOpen = ref(props.pain !== undefined);
-function clearPain(): void {
-  pain.value = null;
-  painOpen.value = false;
-}
 
 function save(): void {
   const spots = (props.spots ?? []).flatMap((endroit): Said[] => {
@@ -178,12 +174,7 @@ function save(): void {
         >
           Signaler une douleur
         </button>
-        <div v-else class="flex flex-col gap-2">
-          <PainScale v-model="pain" />
-          <Button type="button" variant="outline" size="xl" @click="clearPain"
-            >Effacer la douleur</Button
-          >
-        </div>
+        <PainScale v-else v-model="pain" />
       </template>
       <p v-if="alarming" ref="health" class="scroll-mb-24 text-muted-foreground">
         {{ HEALTH_LINE }}
