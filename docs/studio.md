@@ -13,7 +13,14 @@ pnpm dev     # appli + studio sur 127.0.0.1
 ```
 
 Le studio n'existe qu'en dev : le build publié (GitHub Pages) ne contient ni ses écrans ni son
-API. Il est à l'adresse `/studio`.
+API. Il est à l'adresse `/#/studio`.
+
+Depuis le bureau (Ubuntu) : `tools/studio.sh` ouvre le studio dans le navigateur, et le démarre
+s'il ne tourne pas déjà ; fermer la fenêtre de terminal l'arrête. Pour l'avoir dans le Dock, un
+fichier `~/.local/share/applications/sport-studio.desktop` (hors du dépôt) l'appelle dans sa ligne
+`Exec`, avec `Terminal=true` et `tools/studio.svg` en icône ; si le dossier du projet change de
+place, corriger ses chemins. Les applis maison du Dock partagent la même forme d'icône : fond plein
+à la couleur de l'appli, filet noir à l'intérieur, un signe noir.
 
 ## Écrans
 
