@@ -4,6 +4,7 @@ import { BundleSchema, type Bundle } from "../../domain/bundle";
 import { pruneAdjustments, type Adjustment } from "../../domain/dose-view";
 import { markRemoved, undeclare } from "../../domain/gestures";
 import {
+  isLive,
   liveEntries,
   type ActivityEntry,
   type JournalEntry,
@@ -48,6 +49,8 @@ export const useAppStore = defineStore("app", () => {
   const bundle = shallowRef<Bundle | null>(null);
   const importedAt = ref<string | null>(null);
   const journal = ref<JournalEntry[]>([]);
+  /** Entrées effacées : seulement pour savoir si un effacement reste à exporter. */
+  const removedEntries = ref<JournalEntry[]>([]);
   const adjustments = ref<Adjustment[]>([]);
   const session = ref<SessionRow | null>(null);
   const status = ref<"loading" | "ready" | "error">("loading");
@@ -130,7 +133,9 @@ export const useAppStore = defineStore("app", () => {
 
   /** Seul point de filtre des entrées effacées. */
   async function readJournal(db: SportDb = appDeps.db): Promise<JournalEntry[]> {
-    return liveEntries(await db.journal.orderBy("date").toArray());
+    const all = await db.journal.orderBy("date").toArray();
+    removedEntries.value = all.filter((e) => !isLive(e));
+    return liveEntries(all);
   }
 
   async function load(): Promise<void> {
@@ -194,7 +199,7 @@ export const useAppStore = defineStore("app", () => {
   async function removeEntry(id: string): Promise<void> {
     const e = await appDeps.db.journal.get(id);
     if (e) await appDeps.db.journal.put(markRemoved(e, new Date().toISOString()));
-    journal.value = journal.value.filter((x) => x.id !== id);
+    journal.value = await readJournal();
   }
 
   /** Défait un « Fait » : la note d'abord (gardée au jour), puis l'entrée s'efface. */
@@ -242,6 +247,7 @@ export const useAppStore = defineStore("app", () => {
     saveEntries,
     refreshJournal,
     exportEntries,
+    removedEntries,
     saveSessionEntry,
     removeEntry,
     undoDone,

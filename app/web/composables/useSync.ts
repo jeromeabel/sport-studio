@@ -1,7 +1,8 @@
-import { ref, shallowRef } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import {
   allowed,
   canSync,
+  compareFolder,
   importFromFolder,
   JournalNotWritten,
   pickFolder,
@@ -9,6 +10,7 @@ import {
   type NothingNew,
   type SyncDir,
 } from "../sync";
+import { pendingExport } from "../../domain/journal-view";
 import type { ImportResult } from "../db";
 import { appDeps, useAppStore } from "../stores/app";
 import { useLastExport } from "./useLastExport";
@@ -23,6 +25,10 @@ export type ImportReply =
   | "nothing-received"
   | "cancelled";
 
+/** Dernière comparaison avec le dossier ; ne vaut que pour les données `compiledAt` du téléphone. */
+export type FolderState = NothingNew | "newer" | "unreadable";
+const compared = shallowRef<{ state: FolderState; compiledAt: string | null } | null>(null);
+
 /** État partagé : la vérification à l'ouverture et l'écran Paramètres parlent du même dossier. */
 const folder = shallowRef<SyncDir | null>(null);
 const reply = shallowRef<ImportReply | null>(null);
@@ -35,8 +41,22 @@ export function useSync() {
   const store = useAppStore();
   const lastExportAt = useLastExport();
 
+  const compiledAt = () => store.bundle?.manifest.compiledAt ?? null;
+  /** Où en sont les données face au dossier ; `null` : pas comparé (accès non donné). */
+  const folderState = computed(() =>
+    compared.value?.compiledAt === compiledAt() ? compared.value.state : null,
+  );
+  const setCompared = (state: FolderState) => {
+    compared.value = { state, compiledAt: compiledAt() };
+  };
+  const noteImport = (r: ImportResult | NothingNew) => {
+    if (typeof r === "string") setCompared(r);
+    else if (r.ok) setCompared("same");
+    else compared.value = null;
+  };
+
   async function restore(): Promise<void> {
-    if (!canSync()) return;
+    if (!canSync() || folder.value) return;
     try {
       folder.value = (await appDeps.db.folder.get("current"))?.handle ?? null;
     } catch {
@@ -45,7 +65,7 @@ export function useSync() {
   }
 
   const readOptions = () => ({
-    compiledAt: store.bundle?.manifest.compiledAt ?? null,
+    compiledAt: compiledAt(),
     now: new Date().toISOString(),
     importFile: store.importFile,
   });
@@ -64,9 +84,13 @@ export function useSync() {
         await appDeps.db.folder.put({ id: "current", handle: dir }).catch(() => undefined);
       }
       reply.value = "running";
-      reply.value = (await allowed(folder.value, true))
-        ? await importFromFolder(folder.value, readOptions())
-        : "denied";
+      if (!(await allowed(folder.value, true))) {
+        reply.value = "denied";
+        return;
+      }
+      const r = await importFromFolder(folder.value, readOptions());
+      noteImport(r);
+      reply.value = r;
     } catch {
       reply.value = "unreadable";
     } finally {
@@ -77,32 +101,46 @@ export function useSync() {
   async function forget(): Promise<void> {
     folder.value = null;
     reply.value = null;
+    compared.value = null;
     journalFailed.value = false;
     await appDeps.db.folder.clear();
   }
 
   /**
-   * À l'ouverture : seulement si l'accès est déjà donné et qu'aucune séance n'est en cours. Ne
-   * parle que s'il y a du nouveau, un refus, ou un journal mal écrit.
+   * À l'ouverture, au retour au premier plan et en arrivant sur Paramètres, seulement si l'accès
+   * est déjà donné. Séance en cours : on compare, sans rien importer ni écrire. Le journal
+   * n'est réécrit que s'il a changé, sauf à l'ouverture (`opening`).
    */
-  async function auto(): Promise<void> {
+  async function auto(opening = false): Promise<void> {
+    if (store.status !== "ready") return;
     await restore();
     const dir = folder.value;
-    if (!dir || store.session || busy.value) return;
+    if (!dir || busy.value) return;
     busy.value = true;
     try {
-      if (!(await allowed(dir, false))) return;
+      if (!(await allowed(dir, false))) {
+        compared.value = null;
+        return;
+      }
+      if (store.session) {
+        setCompared(await compareFolder(dir, compiledAt()));
+        return;
+      }
       const o = readOptions();
-      const r = await syncFolder(dir, {
-        ...o,
-        journal: await store.exportEntries(),
-        today: store.today,
-      });
-      journalFailed.value = false;
-      if (r.exported > 0) lastExportAt.value = o.now;
+      const all = await store.exportEntries();
+      const journal = opening || pendingExport(all, lastExportAt.value) > 0 ? all : [];
+      const r = await syncFolder(dir, { ...o, journal, today: store.today });
+      if (journal.length > 0) {
+        journalFailed.value = false;
+        lastExportAt.value = o.now;
+      }
+      noteImport(r.imported);
       if (typeof r.imported !== "string") reply.value = r.imported;
     } catch (e) {
-      if (!(e instanceof JournalNotWritten)) return;
+      if (!(e instanceof JournalNotWritten)) {
+        setCompared("unreadable");
+        return;
+      }
       // Le fichier du jour vient d'être abîmé : le dernier export ne vaut plus.
       lastExportAt.value = null;
       journalFailed.value = true;
@@ -111,5 +149,15 @@ export function useSync() {
     }
   }
 
-  return { supported: canSync(), folder, reply, journalFailed, busy, importNew, forget, auto };
+  return {
+    supported: canSync(),
+    folder,
+    folderState,
+    reply,
+    journalFailed,
+    busy,
+    importNew,
+    forget,
+    auto,
+  };
 }

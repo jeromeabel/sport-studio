@@ -10,15 +10,16 @@ import { shareDeps, takeSharedBundle } from "../share-target";
 import { useAppStore } from "../stores/app";
 import { ddmm } from "../../domain/home";
 import { toVaultLine, type SeanceEntry } from "../../domain/journal";
-import { useSync, type ImportReply } from "../composables/useSync";
+import { useSync, type FolderState, type ImportReply } from "../composables/useSync";
 import { useJournalExport } from "../composables/useJournalExport";
 
 /**
  * Groupe « Téléphone » des Paramètres (lots 15, 20, 26) : deux rangées, Données [Importer] et
- * Journal [Exporter]. Chacune porte sa date, puis la réponse au dernier geste à une place réservée :
- * rien ne bouge d'un état à l'autre. Ce qui sert rarement est replié sous « Autres actions ».
+ * Journal [Exporter]. Chacune porte sa date, puis, à une place réservée, la réponse au dernier geste
+ * ou son état (à jour, ou à faire) : rien ne bouge d'un état à l'autre. Ce qui sert rarement est replié sous « Autres actions ».
  */
-const { supported, folder, reply, journalFailed, busy, importNew, forget } = useSync();
+const { supported, folder, folderState, reply, journalFailed, busy, importNew, forget, auto } =
+  useSync();
 
 const store = useAppStore();
 const router = useRouter();
@@ -71,7 +72,11 @@ async function receiveShared() {
     reply.value = { ok: false, errors: ["Le fichier reçu n'a pas pu être lu."] };
   }
 }
-onMounted(receiveShared);
+onMounted(async () => {
+  await receiveShared();
+  // Fichier reçu à confirmer : aucun autre import ne passe devant.
+  if (!received.value) await auto();
+});
 
 async function confirmImport() {
   const r = received.value;
@@ -97,10 +102,23 @@ const IMPORT_STATUS: Record<Extract<ImportReply, string>, Status> = {
   "nothing-received": { kind: "error", text: "Aucun fichier reçu" },
   cancelled: { kind: "info", text: "Import annulé" },
 };
+const FOLDER_STATUS: Record<FolderState, Status> = {
+  same: { kind: "success", text: "Données à jour" },
+  newer: { kind: "warning", text: "Nouvelles données" },
+  absent: IMPORT_STATUS.absent,
+  unreadable: IMPORT_STATUS.unreadable,
+};
+/** Sans geste récent. Accès au dossier non donné : rien n'a été comparé, on ne dit pas « à jour ». */
+const restStatus = computed((): Status | null => {
+  if (!supported) return null;
+  if (!folder.value) return { kind: "info", text: "Dossier à choisir" };
+  return folderState.value
+    ? FOLDER_STATUS[folderState.value]
+    : { kind: "info", text: "Pas encore vérifié" };
+});
 const importStatus = computed((): Status | null => {
   const r = reply.value;
-  if (r === null)
-    return supported && !folder.value ? { kind: "info", text: "Dossier à choisir" } : null;
+  if (r === null) return restStatus.value;
   if (typeof r === "string") return IMPORT_STATUS[r];
   return r.ok
     ? { kind: "success", text: "Données à jour" }
@@ -132,11 +150,14 @@ async function onExport() {
   else if (count === 0) justExported.value = "Journal exporté";
   else justExported.value = `${entries(count)} ${count > 1 ? "exportées" : "exportée"}`;
 }
-const exportStatus = computed((): Status | null => {
+const exportStatus = computed((): Status => {
   if (exportError.value) return { kind: "error", text: "Export impossible" };
   if (journalFailed.value) return { kind: "error", text: "Journal non écrit" };
   if (pending.value > 0) return { kind: "warning", text: `${entries(pending.value)} à exporter` };
-  return justExported.value ? { kind: "success", text: justExported.value } : null;
+  if (justExported.value) return { kind: "success", text: justExported.value };
+  return lastExportAt.value
+    ? { kind: "success", text: "Journal à jour" }
+    : { kind: "info", text: "Rien à exporter" };
 });
 /** Date seule avant le lot 20 : pas d'heure inventée. */
 const exportDate = computed(() => {
@@ -148,9 +169,11 @@ const importDate = computed(() =>
   store.bundle && store.importedAt ? `Importées le ${fmt(store.importedAt)}` : "Jamais importées",
 );
 
-/** Un seul bouton plein : le fichier reçu, sinon le premier import, sinon le journal en attente. */
-const importFirst = computed(() => !store.bundle && !received.value);
-const exportFirst = computed(() => !!store.bundle && !received.value && pending.value > 0);
+/** Un seul bouton plein : le fichier reçu, sinon des données à importer, sinon le journal en attente. */
+const importFirst = computed(
+  () => !received.value && (!store.bundle || folderState.value === "newer"),
+);
+const exportFirst = computed(() => !received.value && !importFirst.value && pending.value > 0);
 const importing = computed(() => busy.value || store.importing);
 
 /** Sans accès aux dossiers, « Importer » ouvre le choix de fichier. */
@@ -248,9 +271,7 @@ async function onPick(e: Event) {
               {{ exportDate }}
             </p>
             <p role="status" class="mt-1 flex h-7 items-center" data-testid="export-reply">
-              <StatusPill v-if="exportStatus" :kind="exportStatus.kind">{{
-                exportStatus.text
-              }}</StatusPill>
+              <StatusPill :kind="exportStatus.kind">{{ exportStatus.text }}</StatusPill>
             </p>
           </div>
           <Button

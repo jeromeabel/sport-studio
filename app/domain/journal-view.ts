@@ -1,4 +1,10 @@
-import type { JournalEntry, SeanceEntry, SkipReason, StepLog } from "./journal.ts";
+import {
+  isLive,
+  type JournalEntry,
+  type SeanceEntry,
+  type SkipReason,
+  type StepLog,
+} from "./journal.ts";
 import type { Bundle } from "./bundle.ts";
 import type { SeanceType } from "./schema.ts";
 import type { SeanceFact } from "./seance-facts.ts";
@@ -33,13 +39,15 @@ export function stepDetail(step: StepLog): string {
 
 /**
  * Entrées écrites depuis le dernier envoi (`last` : horodatage ISO, ou date seule des versions
- * d'avant ; le jour même compte alors comme à envoyer).
+ * d'avant ; le jour même compte alors comme à envoyer). Un effacement compte aussi, sauf si
+ * l'ordinateur n'a jamais pu voir l'entrée.
  */
 export function pendingExport(entries: JournalEntry[], last: string | null): number {
-  if (last === null) return entries.length;
+  if (last === null) return entries.filter(isLive).length;
   const stamp = (e: JournalEntry) =>
     e.updatedAt ?? ("startedAt" in e ? e.startedAt : undefined) ?? e.date;
-  return entries.filter((e) => stamp(e) > last).length;
+  const neverSent = (e: JournalEntry) => !isLive(e) && "startedAt" in e && e.startedAt > last;
+  return entries.filter((e) => stamp(e) > last && !neverSent(e)).length;
 }
 
 /** Récapitulatif d'une séance faite, en tuiles : durée, exercices faits, douleur. */

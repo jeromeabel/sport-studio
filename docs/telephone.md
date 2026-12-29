@@ -20,7 +20,11 @@ téléphone (même wifi), « Télécharger le bundle ». Puis :
 - Paramètres → Données → « Importer » (Chrome sur Android) : la première fois, choisir le dossier
   `Download/SportStudio`. Ensuite, un tap prend le dernier fichier. À l'ouverture, si l'accès est
   encore permis, l'appli importe et dépose le journal d'elle-même. Un fichier plus ancien ou invalide
-  ne remplace jamais le bon. Sans accès aux dossiers, le même bouton fait choisir le fichier ; ou
+  ne remplace jamais le bon. Sans accès aux dossiers, le même bouton fait choisir le fichier.
+  Sous la date, la ligne dit où on en est : « Données à jour », « Nouvelles données » (« Importer »
+  devient le bouton plein), « Aucun fichier trouvé », ou « Pas encore vérifié » quand le téléphone
+  redemande l'accès au dossier : un appui sur « Importer » vérifie. L'état est revu à l'ouverture, au
+  retour dans l'appli et en arrivant sur Paramètres ; ou
 - Paramètres → « Autres actions » → « Importer un autre fichier » ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Confirmer » le valide.
@@ -248,8 +252,9 @@ modification ». Elles arrivent avec le bundle : publier l'appli, l'ouvrir une f
 ## Exporter le journal
 
 Paramètres → Journal → « Exporter » : le journal est écrit dans `Download/SportStudio` si ce dossier
-est choisi, sinon partagé ou téléchargé. La ligne dit la date du dernier export et le nombre
-d'entrées à exporter. Le journal ne vit
+est choisi, sinon partagé ou téléchargé. La ligne dit la date du dernier export, puis
+« Journal à jour » ou le nombre d'entrées à exporter (une entrée effacée après un export compte aussi).
+Le journal ne vit
 que sur ce téléphone : l'exporter de temps en temps en garde une copie. « Copier pour le tableau »,
 sous « Autres actions », copie les séances faites une par ligne (`| date | séance | douleur | note |`) pour
 les coller dans un carnet. Sur l'ordinateur,
