@@ -127,7 +127,7 @@ existent.
 - **Erreur** (`--destructive`, #f8a49d / #972527) : messages d'erreur, action destructive.
 - **Statuts de système** (`--status-error / -warning / -success / -info`, deux thèmes ; sur la plaque,
   `--plate-status-*`) : erreur rouge, avertissement orange, réussite verte, information bleue. Pour
-  `StatusCard`, `StatusPill` et le bouton d'état de la carte du jour, rien d'autre.
+  `StatusCard` et `StatusPill`, rien d'autre.
 - **Voile** (`--scrim`, noir à 60 % / 50 %) : derrière dialogues et feuilles.
 
 ### Contrastes (test `app/web/style.contrast.test.ts`)
@@ -146,7 +146,7 @@ texte, contenu couleur fond. Pas de jeton `state-done`.
 
 **La règle des couleurs muettes.** Jamais de vert de réussite ni de rouge d'échec. Une séance
 manquée n'existe pas ; l'erreur ne sert qu'aux erreurs de l'appli. Seules exceptions : les messages de
-système (`StatusCard`, `StatusPill`) et le bouton d'état de la carte du jour.
+système (`StatusCard`, `StatusPill`) et le halo « Fait » de la carte du jour.
 
 ## Typography
 
@@ -229,7 +229,7 @@ jamais d'accent ni de vert). Déplier : `ChevronDown`, jamais le chevron droit.
 
 **Carte du jour** (`DayCard`)
 - Même squelette dans tous les états : hauteur (`min-h-54`), plaque papier (`.plate`, identique en sombre et en clair), surtitre « Séance du jour » ou « Activité du jour », titre sur deux lignes au plus, durée, couverture à la même place, une rangée de contrôles en bas. Toute la carte, image comprise, ouvre la fiche.
-- **État** : écrit sur le bouton principal, à la même place que l'action (`cardStatus`). Reste à faire : l'action (« Ouvrir », « Fait », « Reprendre »), pleine ; arrêtée ou en cours, des tirets et « Exercice n sur m » disent où l'on en est. Réglé : « Fait » / « Faite » à l'encre sur vert tendre (`--plate-done`, contour `--plate-done-border`), « Pas aujourd'hui » (rond en pointillé, comme dans la bande de la semaine), « À mardi » en contour neutre ; le toucher ouvre « Modifier » (la fiche s'il n'y a rien à modifier). Prévue à venir : pas de bouton principal.
+- **État** : écrit à la place du bouton principal (`cardStatus`). Reste à faire : l'action (« Ouvrir », « Fait », « Reprendre »), pleine ; arrêtée ou en cours, des tirets et « Exercice n sur m » disent où l'on en est. Réglé : icône et mot à l'encre sur un halo flou, sans bord (`.state-halo`), vert tendre pour « Fait » / « Faite » (`--plate-done`), gris pour « Pas aujourd'hui » (rond en pointillé, comme dans la bande de la semaine) et « À mardi ». Ce n'est pas un bouton : le toucher ouvre la fiche comme le reste de la carte, seul le crayon modifie. Prévue à venir : pas de bouton principal.
 - **Contrôles** de 40 px : une pilule icône + mot (« Ouvrir », « Reprendre », « Fait » ; pleine), à gauche ; le crayon rond (« Modifier ») et le carnet rond (note, puce si un mot est écrit), à la suite. Chacun à sa largeur : crayon et carnet suivent celle du mot (choix de l'utilisateur, seule exception à « rien ne bouge »).
 - **Puce** (`--dot`, `--select-dot` sur une tuile inversée, `--plate-dot` sur le papier ; ≥ 3) : un seul sens, « il y a quelque chose ici » (mot écrit, données à importer, test prévu), une seule couleur, cernée du fond. Jamais pour dire « aujourd'hui » (contour).
 - **Arrêtée** : un tiret par exercice, plein pour ceux qui sont faits. **Faite** : confettis d'aquarelle au bord (`CardConfetti`). **Pas faite**, retirée ou décalée : plaque à 60 % (`--card-off`, `.plate-off`), couverture intacte. **Remplacée** : « Remplace » puis le titre barré et atténué.
@@ -427,7 +427,7 @@ de la tête) et le retour d'Android. `DayHead` est identique sur l'accueil et su
 
 ### Don't:
 - **Don't** utiliser du vert pour la réussite ni du rouge pour l'échec ou le manqué (exceptions :
-  messages de système, bouton d'état de la carte du jour).
+  messages de système, halo « Fait » de la carte du jour).
 - **Don't** ajouter une ombre, un dégradé ou une deuxième famille de police.
 - **Don't** réintroduire la palette Tailwind (`red-500`, `black/60`…).
 - **Don't** afficher de popup pendant un minuteur.

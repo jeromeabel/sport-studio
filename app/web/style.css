@@ -83,8 +83,7 @@
   --plate-status-warning: oklch(0.47 0.11 75);
   --plate-status-info: oklch(0.45 0.12 250);
   --plate-dot: oklch(0.52 0.15 40);
-  --plate-done: oklch(0.88 0.09 140); /* bouton « Fait » : vert tendre, texte à l'encre */
-  --plate-done-border: oklch(0.6 0.12 145);
+  --plate-done: oklch(0.9 0.08 140); /* halo de « Fait » : vert tendre, texte à l'encre */
   --plate-dim: oklch(0.74 0.012 75); /* #b0aaa2 : papier éteint, séance pas faite */
   --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
   --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
@@ -238,7 +237,6 @@
   --color-scrim: var(--scrim);
   --color-plate: var(--plate);
   --color-plate-done: var(--plate-done);
-  --color-plate-done-border: var(--plate-done-border);
   --color-plate-foreground: var(--plate-foreground);
   --color-dot: var(--dot);
   --color-select-dot: var(--select-dot);
@@ -336,6 +334,30 @@ body {
  * Texte posé sur une couverture : contour net de la couleur du papier (1 à 3 px), puis un halo large
  * et flou qui fait reculer le trait sans découper la lettre au couteau.
  */
+/*
+ * État de la carte du jour (« Fait », « À vendredi ») : une tache douce derrière le mot, sans bord net,
+ * pour ne pas passer pour un bouton. Hors de la plaque, le vert se mêle au fond : le texte y est clair.
+ */
+.state-halo {
+  position: relative;
+  isolation: isolate;
+  --halo: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.state-halo[data-tone="done"] {
+  --halo: color-mix(in oklab, var(--plate-done) 25%, transparent);
+}
+.plate .state-halo[data-tone="done"] {
+  --halo: var(--plate-done);
+}
+.state-halo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px 2px;
+  border-radius: 9999px;
+  background: var(--halo);
+  filter: blur(7px);
+}
 .plate-halo {
   text-shadow:
     0 0 1px var(--plate),

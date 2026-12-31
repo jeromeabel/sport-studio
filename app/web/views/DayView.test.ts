@@ -112,7 +112,9 @@ const modify = async (w: VueWrapper, label: string) => {
   await w.get("[data-testid=card-modify]").trigger("click");
   await flushPromises();
   const b = [
-    ...(document.querySelector("[data-testid=modify-sheet]")?.querySelectorAll("button") ?? []),
+    ...document.querySelectorAll<HTMLButtonElement>(
+      "[data-testid=modify-sheet] button, [data-testid=activity-sheet] button",
+    ),
   ].find((x) => x.textContent?.trim() === label) as HTMLButtonElement | undefined;
   if (!b) throw new Error(`choix absent : ${label}`);
   b.click();

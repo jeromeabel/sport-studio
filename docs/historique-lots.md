@@ -215,3 +215,6 @@ dans `CLAUDE.md` § Design.
   « Remettre » direct) ; crayon et carnet à la suite, à leur largeur ; « Fait » sur vert tendre. Activité faite : durée et distance se corrigent par « Modifier »
   (`effort`), le carnet garde le mot seul, `ActivitySheet` n'a plus de champ de note. Puces : un sens et une couleur
   (`--dot`) ; aujourd'hui en contour dans la bande de la semaine.
+- **État de la carte du jour (2026-12-31)** : l'état n'est plus un bouton (il faisait la même chose que le crayon), mais un mot
+  sur un halo flou ; carnet sans crayon dans son icône ; le crayon d'une activité faite ouvre directement durée et distance,
+  avec « Pas fait » en bas.

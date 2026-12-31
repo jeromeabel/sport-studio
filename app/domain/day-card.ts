@@ -305,12 +305,12 @@ export const DROP_LABEL: Record<DayMode, string> = {
 };
 
 /**
- * État du jour, à droite du surtitre de la carte : toujours à la même place, en toutes lettres.
+ * État du jour, à la place du bouton principal de la carte, en toutes lettres.
  * Rien pour une séance encore à faire (aujourd'hui ou à venir).
  */
 /**
- * Ton de la pastille d'état de la carte du jour : faite, arrêtée et en cours ont chacune leur
- * couleur de statut (en contour) ; `open` (pas notée, retirée, décalée) reste neutre.
+ * Ton de l'état de la carte du jour : faite sur un halo vert, les autres sur un halo neutre ;
+ * `open` = pas notée, retirée ou décalée.
  */
 export type StatusTone = "done" | "stopped" | "running" | "open";
 

@@ -25,10 +25,10 @@ const show = (
 ) => mount(DayCard, { props: { card, date: "2026-12-01", mode, ...extra } });
 const labels = (w: ReturnType<typeof show>) =>
   w.findAll("button").map((b) => b.text().replace(/\s+/g, " ").trim());
-/** Bouton d'état (rien à faire) : libellé visible et ton. */
+/** État (rien à faire) : libellé visible et ton. */
 const status = (w: ReturnType<typeof show>) => {
   const s = w.get('[data-testid="card-state"]');
-  return [s.text().split(",")[0], s.attributes("data-tone")];
+  return [s.text(), s.attributes("data-tone")];
 };
 const full = (w: ReturnType<typeof show>) => w.findAll('[data-variant="default"]');
 
@@ -144,7 +144,7 @@ describe("DayCard", () => {
     const w = show(done, "today", { note: "bonnes jambes" });
     expect(w.text()).not.toContain("bonnes jambes");
     expect(w.find('[data-testid="card-note-dot"]').exists()).toBe(true);
-    expect(labels(w)).toEqual(["Renfo A", "Faite, voir la séance", "Modifier la note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Modifier la note"]);
     expect(show(done).find('[data-testid="card-note-dot"]').exists()).toBe(false);
   });
 
@@ -240,22 +240,21 @@ describe("DayCard", () => {
     expect(full(w)).toHaveLength(0);
   });
 
-  test("faite : plaque papier, bouton « ✓ Faite » à l'encre sur vert tendre, confettis, note en bas", () => {
+  test("faite : plaque papier, « ✓ Faite » sur un halo, sans être un bouton, confettis, note en bas", () => {
     const w = show(CARDS[4]!);
     expect(w.classes()).toContain("plate");
     expect(status(w)).toEqual(["Faite", "done"]);
     const pill = w.get('[data-testid="card-state"]');
-    expect(pill.classes()).toEqual(
-      expect.arrayContaining(["border", "bg-plate-done", "text-plate-foreground"]),
-    );
-    expect(pill.classes()).not.toContain("bg-plate-paper");
+    expect(pill.element.tagName).toBe("P");
+    expect(pill.classes()).toContain("state-halo");
+    expect(pill.classes()).not.toContain("border");
     expect(pill.find("svg.lucide-check").exists()).toBe(true);
     expect(w.get('[data-testid="card-overline"]').text()).toBe("Séance du jour");
     expect(w.get('[data-testid="card-confetti"]').attributes("aria-hidden")).toBe("true");
     for (const c of CARDS.filter((x) => x.state !== "done"))
       expect(show(c).find('[data-testid="card-confetti"]').exists()).toBe(false);
     expect(w.find('[data-testid="card-minutes"]').text()).toBe("30 min");
-    expect(labels(w)).toEqual(["Renfo A", "Faite, voir la séance", "Ajouter une note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
     expect(w.get('[data-testid="card-note"]').classes()).not.toContain("absolute");
     expect(full(w)).toHaveLength(0);
   });
@@ -375,30 +374,29 @@ describe("DayCard", () => {
     }
   });
 
-  test("retirée ou décalée : l'état en contour à la place de « Ouvrir », ouvre « Modifier »", async () => {
+  test("retirée ou décalée : l'état à la place de « Ouvrir », seul le crayon ouvre « Modifier »", async () => {
     for (const c of [CARDS[6]!, CARDS[7]!]) {
       const w = show(c);
       const state = c.state === "moved" ? "À mercredi" : "Pas aujourd'hui";
-      expect(labels(w)).toEqual(["Renfo A", `${state}, modifier`, "Modifier", "Ajouter une note"]);
+      expect(labels(w)).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
       expect(full(w)).toHaveLength(0);
-      expect(w.get('[data-testid="card-state"]').classes()).toContain("border-border-strong");
+      expect(status(w)).toEqual([state, "open"]);
       await w.get('[data-testid="card-state"]').trigger("click");
-      expect(w.emitted("modify")).toHaveLength(1);
+      expect(w.emitted("modify")).toBeUndefined();
       await w.get('[data-testid="card-modify"]').trigger("click");
-      expect(w.emitted("modify")).toHaveLength(2);
+      expect(w.emitted("modify")).toHaveLength(1);
     }
   });
 
   test("activité retirée : l'état à la place de « Fait », même ligne de matériel", async () => {
     const planned = show({ state: "planned", subject: activity });
     const w = show({ state: "dropped", subject: activity, imprevuId: "i1" });
-    expect(labels(w)).toEqual(["Pas aujourd'hui, modifier", "Modifier", "Ajouter une note"]);
+    expect(labels(w)).toEqual(["Modifier", "Ajouter une note"]);
     expect(full(w)).toHaveLength(0);
     expect(w.find('[data-testid="card-summary"]').exists()).toBe(
       planned.find('[data-testid="card-summary"]').exists(),
     );
-    await w.get('[data-testid="card-state"]').trigger("click");
-    expect(w.emitted("modify")).toHaveLength(1);
+    expect(status(w)).toEqual(["Pas aujourd'hui", "open"]);
   });
 
   test("activité principale : Fait plein, « Modifier » comme une séance", () => {
@@ -446,16 +444,15 @@ describe("DayCard", () => {
 
   test("faite avec un choix restant : « Modifier » en bas, note en haut à droite", async () => {
     const w = show({ ...done, declared: true } as Card, "past", { modifiable: true });
-    expect(labels(w)).toEqual(["Renfo A", "Faite, modifier", "Modifier", "Ajouter une note"]);
+    expect(labels(w)).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
     await w.get('[data-testid="card-modify"]').trigger("click");
     expect(w.emitted("modify")).toHaveLength(1);
   });
 
-  test("past done sans choix restant : l'état ouvre la fiche", async () => {
+  test("past done sans choix restant : l'état et la note, pas de crayon", () => {
     const w = show(done, "past");
-    expect(labels(w)).toEqual(["Renfo A", "Faite, voir la séance", "Ajouter une note"]);
-    await w.get('[data-testid="card-state"]').trigger("click");
-    expect(w.emitted("view")).toHaveLength(1);
+    expect(labels(w)).toEqual(["Renfo A", "Ajouter une note"]);
+    expect(status(w)).toEqual(["Faite", "done"]);
   });
 
   test("past stopped : Fait plein, le titre émet view", async () => {
@@ -510,17 +507,8 @@ describe("DayCard", () => {
   });
 
   test("dropped : état, Modifier et note en past ; état et Modifier en future", () => {
-    expect(labels(show(CARDS[6]!, "past"))).toEqual([
-      "Renfo A",
-      "Pas faite, modifier",
-      "Modifier",
-      "Ajouter une note",
-    ]);
-    expect(labels(show(CARDS[6]!, "future"))).toEqual([
-      "Renfo A",
-      "Pas ce jour-là, modifier",
-      "Modifier",
-    ]);
+    expect(labels(show(CARDS[6]!, "past"))).toEqual(["Renfo A", "Modifier", "Ajouter une note"]);
+    expect(labels(show(CARDS[6]!, "future"))).toEqual(["Renfo A", "Modifier"]);
   });
 
   test("empty : note et « + » en past, rien en future", () => {

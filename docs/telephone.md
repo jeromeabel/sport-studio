@@ -54,13 +54,13 @@ la semaine (une icône de type par jour, le jour choisi en évidence) : un tap s
 la **page de ce jour**. Paramètres → Affichage → « Montrer la semaine » la masque à l'accueil.
 
 Puis **une carte** : l'élément principal du jour (illustration, nom, durée). Elle garde la même forme et
-la même hauteur dans tous les états. L'état se lit sur le bouton du bas. Un tap
+la même hauteur dans tous les états. L'état se lit en bas, à la place du bouton. Un tap
 sur la carte, image comprise, ouvre la fiche de la séance. Les gestes tiennent sur une rangée en bas :
 un bouton nommé, le **crayon** (« Modifier ») et le **carnet** (la note ; une puce dit qu'un mot est
-déjà écrit). Tant qu'il reste à faire, le bouton dit l'action ; ensuite il dit l'état, et le toucher ouvre
-« Modifier ».
+déjà écrit). Tant qu'il reste à faire, le bouton dit l'action ; ensuite un simple mot dit l'état, et seul le
+crayon permet de changer.
 
-| État de la carte | Bouton | À côté |
+| État de la carte | Bouton ou état | À côté |
 | --- | --- | --- |
 | Séance prévue | « Ouvrir » : la fiche, d'où on la commence | crayon, carnet |
 | Activité prévue | « Fait » | crayon, carnet |
@@ -73,8 +73,9 @@ déjà écrit). Tant qu'il reste à faire, le bouton dit l'action ; ensuite il d
 **Modifier** (le crayon) est le seul bouton pour changer d'avis. Il ouvre une feuille :
 
 - « Remettre aujourd'hui », en premier, si la séance est retirée ou reportée.
-- « Durée et distance » (footing) ou « Durée » (autre activité), en premier, si l'activité est faite : la
-  même feuille que « Fait », déjà remplie.
+- Activité faite : directement la feuille de « Fait », déjà remplie (durée, et distance pour un footing), avec
+  « Pas fait » tout en bas. Si elle a pris la place d'une séance qui peut encore se reporter, la liste paraît
+  d'abord.
 - « Reporter à demain », même si demain porte déjà une séance ; ou « Reporter à <jour> », le premier
   jour libre de la semaine. Absent si rien ne convient.
 - « Autre séance ou activité » : voir « Changer de séance ».

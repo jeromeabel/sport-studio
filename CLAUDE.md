@@ -212,8 +212,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   `--primary` à l'encre sur clair et sur papier), un seul bouton plein par écran. « Fait » = inversion ; jamais de série,
   de badge ni de « manqué ». Cadre produit : `PRODUCT.md`. Jetons dans `app/web/style.css`, contrastes
   vérifiés par `app/web/style.contrast.test.ts`.
-- **Statuts** : `--status-*` réservés aux messages de système (`StatusCard`, `StatusPill` sur une ligne) ; seule
-  exception, le bouton d'état de la carte du jour. Signe du coach : `CoachBadge` partout.
+- **Statuts** : `--status-*` réservés aux messages de système (`StatusCard`, `StatusPill` sur une ligne). Signe du coach : `CoachBadge` partout.
 - **Puce** (`--dot`) : un seul sens, « il y a quelque chose ici » (mot écrit, données à importer, test prévu), une seule
   couleur, cernée du fond ; aujourd'hui = contour, jamais une puce.
 - **Rien ne bouge** d'un état à l'autre, la place est réservée : `pnpm captures --sauts --demo` (0 écart), avec
@@ -235,11 +234,11 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   sa carte remplace celle du jour, la séance prévue passe en rangée (`DayPanel`). « Fait » déclaré : bandeau « Annuler » 6 s.
 - **Carte du jour** (`DayCard`) : même squelette dans tous les états, couverture au lavis sur plaque papier
   (`app/web/lib/covers.ts`), toute la carte → fiche. Le bouton principal dit l'action tant qu'il reste à faire
-  (« Ouvrir », « Fait », « Reprendre »), puis l'état (« Fait », « À vendredi », « Pas aujourd'hui » ; « Fait » sur vert tendre, les autres en contour) : le toucher
-  ouvre alors « Modifier ». Arrêtée ou en cours : un tiret par exercice. Pas
-  faite : papier à 60 % (`--card-off`). Faite : confettis au bord. En bas, une seule rangée : ce bouton (40 px) à
+  (« Ouvrir », « Fait », « Reprendre »), puis l'état prend sa place (« Fait », « À vendredi », « Pas aujourd'hui ») : un mot
+  sur un halo flou (`.state-halo`, vert pour « Fait », gris sinon), pas un bouton ; seul le crayon modifie. Arrêtée ou en cours : un tiret par exercice. Pas
+  faite : papier à 60 % (`--card-off`). Faite : confettis au bord. En bas, une seule rangée : bouton ou état (40 px) à
   gauche, crayon rond et carnet rond (le mot seul, puce s'il est écrit) à la suite, chacun à sa largeur : ils suivent celle du mot (voulu).
-- **Modifier** (crayon ou bouton d'état → `ModifySheet`) : en premier « Remettre aujourd'hui » (retirée, reportée) ou « Durée et distance » / « Durée » (activité faite) ; puis « Reporter à demain » (même si demain porte déjà une séance ; même semaine,
+- **Modifier** (crayon → `ModifySheet`) : activité faite → directement sa feuille durée + distance, « Pas fait » en texte tout en bas (la liste seulement si la séance qu'elle remplace peut encore se reporter). Sinon, en premier « Remettre aujourd'hui » (retirée, reportée) ; puis « Reporter à demain » (même si demain porte déjà une séance ; même semaine,
   48 h jambes gardées ; sinon premier jour libre), « Autre séance ou activité » (→ `/autre`, une seule liste), « Pas
   aujourd'hui » sans question. Aucun choix plein.
 - **Page d'un jour** (`/jour/:date`) : même tête et même bande que l'accueil (toucher un jour remplace la page,

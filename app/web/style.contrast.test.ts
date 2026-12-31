@@ -268,9 +268,8 @@ describe("plaque papier (couvertures)", () => {
     for (const k of ["--plate-status-success", "--plate-status-warning", "--plate-status-info"])
       expect(ratio(t[k]!, t["--plate"]!), k).toBeGreaterThanOrEqual(4.5);
   });
-  it("bouton « Fait » : encre ≥ 7:1 sur le vert tendre, contour ≥ 3:1 sur la plaque", () => {
+  it("halo de « Fait » : encre ≥ 7:1 sur le vert tendre", () => {
     expect(ratio(t["--plate-foreground"]!, t["--plate-done"]!)).toBeGreaterThanOrEqual(7);
-    expect(ratio(t["--plate-done-border"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
   });
   it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
     expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);

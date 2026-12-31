@@ -28,6 +28,19 @@ afterEach(() => {
 });
 
 describe("ActivitySheet", () => {
+  test("« Pas fait » : seulement si on peut défaire, sans rien enregistrer", async () => {
+    sheet({ minutes: 40, editing: true });
+    await flushPromises();
+    expect(byText("Pas fait")).toBeUndefined();
+    document.body.innerHTML = "";
+    const w = sheet({ minutes: 40, editing: true, undoable: true });
+    await flushPromises();
+    await click(byText("Pas fait"));
+    expect(w.emitted("undo")).toHaveLength(1);
+    expect(w.emitted("save")).toBeUndefined();
+    expect(w.emitted("update:open")?.at(-1)).toEqual([false]);
+  });
+
   test("affiche les minutes données", async () => {
     sheet({ minutes: 40 });
     await flushPromises();

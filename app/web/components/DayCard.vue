@@ -7,7 +7,7 @@ import {
   Circle,
   CircleDashed,
   Minus,
-  NotebookPen,
+  NotebookText,
   Pause,
   Pencil,
   Play,
@@ -75,7 +75,7 @@ const undone = computed(
   () => isPast.value && (props.card.state === "planned" || props.card.state === "dropped"),
 );
 const overline = computed(() => (isActivity.value ? "Activité du jour" : "Séance du jour"));
-/** Fait, pas aujourd'hui, à vendredi… : écrit sur le bouton principal quand rien n'est à faire. */
+/** Fait, pas aujourd'hui, à vendredi… : écrit à la place du bouton principal quand rien n'est à faire. */
 const status = computed(() => cardStatus(props.card, props.mode));
 const summary = computed(() => cardSummary(props.card, props.mode, true));
 const minutes = computed(() => cardMinutes(props.card));
@@ -98,17 +98,7 @@ const dashes = computed(() => {
     i < full ? "full" : i + 1 === at ? "half" : "empty",
   );
 });
-/**
- * Bouton d'état : faite à l'encre sur fond vert tendre ; arrêtée et en cours en contour de couleur de
- * statut ; pas notée, retirée et décalée en contour neutre.
- */
 const STATUS_ICON = { done: Check, stopped: Pause, running: Play, open: Minus } as const;
-const STATUS_CLASS = {
-  done: "border-plate-done-border bg-plate-done text-plate-foreground",
-  stopped: "border-status-warning text-status-warning",
-  running: "border-status-info text-status-info",
-  open: "border-border-strong",
-} as const;
 const inverted = computed(() => props.card.state === "done");
 /** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
 const muted = computed(() => props.card.state === "dropped" || props.card.state === "moved");
@@ -126,17 +116,15 @@ const resumeLabel = computed(() =>
 /** Toute la carte, image comprise, ouvre la fiche de la séance. */
 const tappable = computed(() => subject.value?.kind === "seance");
 /**
- * Le bouton principal, une pilule compacte à mot, toujours à la même place. Reste à faire : l'action,
- * pleine, sauf si une autre séance tourne déjà (`secondary`). Réglé : l'état (`tone`), en contour, dont le
- * toucher ouvre « Modifier », ou la fiche s'il n'y a rien à modifier. `rest` complète le mot pour les
+ * Le bouton principal, une pilule compacte à mot, pleine sauf si une autre séance tourne déjà
+ * (`secondary`) : seulement tant qu'il reste quelque chose à faire. `rest` complète le mot pour les
  * lecteurs d'écran (« Ouvrir la séance »).
  */
 type Main = {
   label: string;
   rest?: string;
-  event: "start" | "resume" | "declare" | "doneActivity" | "modify" | "view";
+  event: "start" | "resume" | "declare" | "doneActivity";
   plain?: boolean;
-  tone?: StatusTone;
   icon: Component;
 };
 const main = computed<Main | null>(() => {
@@ -154,29 +142,31 @@ const main = computed<Main | null>(() => {
   // Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue.
   if (state === "stopped" && !isFuture.value)
     return { label: "Fait", event: "declare", icon: Circle };
+  return null;
+});
+/**
+ * Rien à faire : l'état prend la place du bouton, sans en être un (un toucher passe à la carte, qui
+ * ouvre la fiche). Seul le crayon ouvre « Modifier ».
+ */
+const badge = computed<{ label: string; tone: StatusTone; icon: Component } | null>(() => {
   const s = status.value;
-  if (!s) return null;
+  if (main.value || !s) return null;
+  const { state } = props.card;
   const icon =
     state === "moved"
       ? CalendarArrowDown
       : state === "dropped"
         ? CircleDashed
         : STATUS_ICON[s.tone];
-  return canModify.value
-    ? { label: s.label, rest: ", modifier", event: "modify", icon, tone: s.tone }
-    : { label: s.label, rest: ", voir la séance", event: "view", icon, tone: s.tone };
+  return { ...s, icon };
 });
-const outlined = computed(
-  () => !!main.value && (main.value.tone !== undefined || (props.secondary && !main.value.plain)),
-);
+const outlined = computed(() => !!main.value && !!props.secondary && !main.value.plain);
 function onMain(): void {
   const m = main.value;
   if (!m) return;
   if (m.event === "start") emit("start");
   else if (m.event === "resume") emit("resume");
   else if (m.event === "declare") emit("declare");
-  else if (m.event === "modify") emit("modify");
-  else if (m.event === "view") emit("view");
   else emit("doneActivity");
 }
 /** Après le bouton principal : le crayon (« Modifier »), puis la note, ronds, toujours dans cet ordre. */
@@ -319,7 +309,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
          crayon et note à la suite (choix de l'utilisateur : ils suivent la largeur du mot). -->
     <div
       data-testid="card-actions"
-      class="pointer-events-none relative z-10 mt-auto flex min-h-12 items-center gap-2 *:pointer-events-auto"
+      class="pointer-events-none relative z-10 mt-auto flex min-h-12 items-center gap-2 [&>button]:pointer-events-auto"
     >
       <button
         v-if="card.state === 'empty' && !isFuture"
@@ -335,17 +325,12 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
       <button
         v-if="main"
         type="button"
-        :data-testid="main.tone ? 'card-state' : main.event === 'start' ? 'card-open' : 'card-main'"
-        :data-tone="main.tone"
+        :data-testid="main.event === 'start' ? 'card-open' : 'card-main'"
         :data-variant="outlined ? 'outline' : 'default'"
         class="flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold"
         :class="
           outlined
-            ? [
-                'border',
-                STATUS_CLASS[main.tone ?? 'open'],
-                main.tone === 'done' ? '' : cover ? 'bg-plate-paper' : 'bg-surface-2',
-              ]
+            ? ['border border-border-strong', cover ? 'bg-plate-paper' : 'bg-surface-2']
             : 'bg-primary text-primary-foreground'
         "
         @click="onMain"
@@ -353,6 +338,15 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         <component :is="main.icon" class="size-4" aria-hidden="true" />
         <span>{{ main.label }}</span><span v-if="main.rest" class="sr-only">{{ main.rest }}</span>
       </button>
+      <p
+        v-else-if="badge"
+        data-testid="card-state"
+        :data-tone="badge.tone"
+        class="state-halo flex h-10 shrink-0 items-center gap-1.5 px-4 text-sm font-semibold"
+      >
+        <component :is="badge.icon" class="size-4" aria-hidden="true" />
+        <span>{{ badge.label }}</span>
+      </p>
       <button
         v-if="canModify"
         type="button"
@@ -373,7 +367,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         :class="cover ? 'bg-plate-paper' : 'bg-surface-2'"
         @click="emit('note')"
       >
-        <NotebookPen class="size-4" aria-hidden="true" />
+        <NotebookText class="size-4" aria-hidden="true" />
         <span
           v-if="note"
           data-testid="card-note-dot"

@@ -268,8 +268,7 @@
       "--dot": "puce commune (2026-12-31) : pas encore en variable Figma",
       "--select-dot": "puce commune (2026-12-31) : pas encore en variable Figma",
       "--plate-dot": "puce commune (2026-12-31) : pas encore en variable Figma",
-      "--plate-done": "bouton « Fait » (2026-12-31) : pas encore en variable Figma",
-      "--plate-done-border": "bouton « Fait » (2026-12-31) : pas encore en variable Figma"
+      "--plate-done": "halo de « Fait » (2026-12-31) : pas encore en variable Figma"
     },
     "figma": {
       "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code",

@@ -128,7 +128,7 @@ const sheetButton = (id: string, label: string) =>
 const modify = async (w: VueWrapper, label: string) => {
   await w.get("[data-testid=card-modify]").trigger("click");
   await flushPromises();
-  const b = sheetButton("modify-sheet", label);
+  const b = sheetButton("modify-sheet", label) ?? sheetButton("activity-sheet", label);
   if (!b) throw new Error(`choix absent : ${label}`);
   b.click();
   await flushPromises();
@@ -347,7 +347,7 @@ describe("HomeView", () => {
       await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/autre"));
     });
 
-    test("karaté remplacé par une activité aujourd'hui : « Modifier » ne propose que « Durée » et « Pas fait »", async () => {
+    test("karaté remplacé par une activité aujourd'hui : le crayon ouvre la durée, avec « Pas fait »", async () => {
       const marche: JournalEntry = {
         kind: "activity",
         id: "a-k",
@@ -369,11 +369,9 @@ describe("HomeView", () => {
       expect(card(w).text()).toContain("Remplace Karaté");
       await card(w).get("[data-testid=card-modify]").trigger("click");
       await flushPromises();
-      expect(
-        [...document.querySelectorAll("[data-testid=modify-sheet] button")].map((b) =>
-          b.textContent!.trim(),
-        ),
-      ).toEqual(["Durée", "Pas fait", "Annuler"]);
+      expect(sheet("modify-sheet")).toBeNull();
+      expect(sheetButton("activity-sheet", "Enregistrer")).toBeDefined();
+      expect(sheetButton("activity-sheet", "Pas fait")).toBeDefined();
     });
 
     test("sans jour libre : « Reporter à demain » quand même", async () => {
@@ -421,7 +419,7 @@ describe("HomeView", () => {
       await w.get("[data-testid=card-modify]").trigger("click");
       await flushPromises();
       expect(document.querySelector("[data-testid=modify-move]")).toBeNull();
-      expect(document.querySelector("[data-testid=modify-undeclare]")).not.toBeNull();
+      expect(sheetButton("activity-sheet", "Pas fait")).toBeDefined();
     });
   });
 
@@ -641,7 +639,7 @@ describe("HomeView", () => {
         ],
       });
       expect(card(w).attributes("data-state")).toBe("done");
-      await modify(w, "Durée et distance");
+      await w.get("[data-testid=card-modify]").trigger("click");
       await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
       sheet("activity-sheet")!
         .querySelector<HTMLElement>('[aria-label="Diminuer : Durée"]')!

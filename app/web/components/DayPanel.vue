@@ -355,6 +355,12 @@ function onDoneActivity(): void {
   });
 }
 
+/** « Pas fait », aussi en bas de la feuille d'une activité faite. */
+const undeclareChoice = computed(() => choices.value.find((c) => c.id === "undeclare"));
+function onUndeclare(): void {
+  if (undeclareChoice.value) void onPick(undeclareChoice.value);
+}
+
 /** Activité faite dont on corrige la durée (et la distance), depuis « Modifier ». */
 const effortEntry = ref<ActivityEntry | null>(null);
 const activityOpen = computed({
@@ -692,7 +698,9 @@ function onUndoDeclared(): void {
         (sheetActivity ? lastDuration(store.journal, sheetActivity.label) : undefined)
       "
       :distance="activityDistance"
+      :undoable="pendingActivity === null && undeclareChoice !== undefined"
       @save="saveEffort"
+      @undo="onUndeclare"
     />
     <ModifySheet
       v-model:open="modifyOpen"

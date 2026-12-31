@@ -17,10 +17,12 @@ const props = defineProps<{
   minutes?: number;
   /** Entrée déjà écrite : elle s'enregistre ; une nouvelle « est faite ». */
   editing?: boolean;
+  /** « Pas fait » possible : en texte seul, tout en bas, loin d'« Enregistrer ». */
+  undoable?: boolean;
   /** Footing : la distance se note aussi, avec ses parcours s'il y en a. */
   distance?: { list?: ParcoursList; km?: number; route?: string; fresh?: boolean } | undefined;
 }>();
-const emit = defineEmits<{ save: [Effort] }>();
+const emit = defineEmits<{ save: [Effort]; undo: [] }>();
 
 const DEFAULT_MINUTES = 30;
 const field = ref<InstanceType<typeof DistanceField> | null>(null);
@@ -49,6 +51,10 @@ function save(): void {
   if (km === null) return;
   emit("save", { durationMin: minutes.value, ...km });
   open.value = false;
+}
+function undo(): void {
+  open.value = false;
+  emit("undo");
 }
 </script>
 
@@ -88,6 +94,15 @@ function save(): void {
           {{ editing ? "Enregistrer" : "Fait" }}
         </Button>
       </SheetActions>
+      <button
+        v-if="undoable"
+        type="button"
+        data-testid="activity-undo"
+        class="mt-2 min-h-12 self-center justify-self-center px-4 text-base underline underline-offset-4"
+        @click="undo"
+      >
+        Pas fait
+      </button>
     </DialogContent>
   </Dialog>
 </template>

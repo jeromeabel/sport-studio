@@ -78,9 +78,14 @@ export function useDayModify(
     });
   });
 
-  /** Seul « Changer » reste : pas de feuille, la page des choix directement. */
+  /**
+   * Un seul choix : pas de feuille à une ligne. « Changer » mène à la page des choix ; une activité
+   * faite ouvre sa durée (et sa distance), qui porte aussi « Pas fait ».
+   */
   function modify(): void {
-    if (choices.value.length === 1 && choices.value[0]?.id === "change") opts.onOther();
+    const [only, ...others] = choices.value;
+    const alone = others.every((c) => only?.id === "effort" && c.id === "undeclare");
+    if (alone && (only?.id === "change" || only?.id === "effort")) void pick(only);
     else open.value = true;
   }
 
