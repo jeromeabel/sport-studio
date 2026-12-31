@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from "@vue/test-utils";
 import { Bike } from "@lucide/vue";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import ActivitySheet from "./ActivitySheet.vue";
 
 const byText = (t: string) =>
@@ -40,6 +40,29 @@ describe("ActivitySheet", () => {
     await typeMinutes("37");
     await click(byText("Fait"));
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 37 }]);
+  });
+
+  test("clavier ouvert : le champ touché revient sous les yeux", async () => {
+    let shrink = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          shrink = cb;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    sheet({ minutes: 40 });
+    await flushPromises();
+    const scroll = vi.fn();
+    minutes().scrollIntoView = scroll;
+    minutes().focus();
+    shrink();
+    expect(scroll).toHaveBeenCalledWith({ block: "center" });
+    vi.unstubAllGlobals();
   });
 
   test("champ vidé ou à zéro : la dernière durée valable revient", async () => {

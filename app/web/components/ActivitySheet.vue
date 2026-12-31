@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import SheetActions from "@/components/SheetActions.vue";
 import SheetHandle from "@/components/SheetHandle.vue";
-import { ref, watch, type Component } from "vue";
+import { computed, ref, watch, type Component } from "vue";
+import { useResizeObserver } from "@vueuse/core";
 import type { Effort } from "../../domain/gestures";
 import type { ParcoursList } from "../../domain/parcours";
 import DistanceField from "./DistanceField.vue";
@@ -34,6 +35,20 @@ watch(open, (o) => {
   note.value = props.note ?? "";
 });
 
+/**
+ * Le clavier du téléphone réduit la feuille : le champ touché reste sous les yeux. On observe la
+ * feuille et non la fenêtre, dont l'évènement arrive avant la nouvelle hauteur en `dvh`.
+ */
+const wordField = ref<HTMLElement | null>(null);
+const sheetEl = computed(
+  () => wordField.value?.closest<HTMLElement>("[data-testid=activity-sheet]") ?? null,
+);
+useResizeObserver(sheetEl, () => {
+  const el = document.activeElement;
+  if (el?.matches("input, textarea") && sheetEl.value?.contains(el))
+    el.scrollIntoView({ block: "center" });
+});
+
 function save(): void {
   const km = field.value?.read();
   if (km === null) return;
@@ -47,7 +62,7 @@ function save(): void {
   <Dialog v-model:open="open">
     <DialogContent
       data-testid="activity-sheet"
-      class="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-4 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
+      class="top-auto bottom-0 left-0 max-h-[90dvh] max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none"
     >
       <SheetHandle />
       <DialogTitle class="flex items-center gap-2">
@@ -68,7 +83,7 @@ function save(): void {
         :route="distance.route"
         :fresh="distance.fresh"
       />
-      <label class="flex flex-col gap-1">
+      <label ref="wordField" class="flex flex-col gap-1">
         <span class="text-base">Un mot (facultatif)</span>
         <textarea
           v-model="note"
