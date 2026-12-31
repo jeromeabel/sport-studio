@@ -39,6 +39,30 @@ export function guideOf(cues: string[]): Guide {
   return guide;
 }
 
+export type Gesture = { label: string; text: string; images: string[] };
+
+const NUMBERED = /^\d+\.\s+(.+?)\s:\s(.+)$/;
+
+/**
+ * Exercice fait de plusieurs gestes (« 1. Balancier : … » dans les variantes) : chaque geste avec
+ * les images qui portent son nom, dans l'ordre (départ, puis arrivée). Sans image à ce nom, la
+ * ligne reste une variante.
+ */
+export function gesturesOf(
+  variants: string[],
+  postures: { image: string; label?: string }[],
+): { gestures: Gesture[]; variants: string[] } {
+  const gestures: Gesture[] = [];
+  const others: string[] = [];
+  for (const line of variants) {
+    const [, label, text] = NUMBERED.exec(line) ?? [];
+    const images = postures.filter((p) => p.label === label).map((p) => p.image);
+    if (label && text && images.length) gestures.push({ label, text: capital(text), images });
+    else others.push(line);
+  }
+  return { gestures, variants: others };
+}
+
 export type DosePart = { kind: "sets" | "reps" | "time" | "rest" | "side"; text: string };
 
 const range = (r: Range, unit: (n: number) => string): string =>
@@ -66,14 +90,20 @@ export function doseParts(dose: Dose | undefined): DosePart[] {
 
 /**
  * Le détail de l'étape sans la dose, déjà en icônes : « genou au sol · 30 s / côté » → « genou au
- * sol ». Sans dose structurée, le détail entier est la seule consigne de dose : il reste.
+ * sol » ; « 1 min, sans sauter » → « sans sauter ». Sans dose structurée, le détail entier est la seule consigne de dose : il reste.
  */
 export function extraDetail(detail: string | undefined, dose: Dose | undefined): string {
   if (!detail) return "";
   if (!doseParts(dose).length) return capital(detail);
   const kept = detail
     .split(" · ")
-    .filter((p) => !/\d/.test(p))
+    .map((p) =>
+      p
+        .split(", ")
+        .filter((part) => !/\d/.test(part))
+        .join(", "),
+    )
+    .filter(Boolean)
     .join(" · ");
   return capital(kept);
 }

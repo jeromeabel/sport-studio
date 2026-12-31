@@ -26,7 +26,7 @@ export function segmentLabel(seg: Segment | undefined, paused: boolean): string 
     case "rest":
       return "Repos";
     case "work":
-      return seg.mode === "timer" ? "Tenir" : null;
+      return seg.mode === "timer" && !seg.moving ? "Tenir" : null;
     case "start":
       return null;
   }

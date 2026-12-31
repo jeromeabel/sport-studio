@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import ViewHeader from "@/components/ViewHeader.vue";
-import { returnTo } from "../composables/useBack";
+import { previous, returnTo } from "../composables/useBack";
 import { computed, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter, type RouteLocationRaw } from "vue-router";
 import { Backpack, Circle, ListChecks, Play, Printer, Star } from "@lucide/vue";
 import { declaredSeanceEntry, planReplacementEntry } from "../../domain/gestures";
 import { adjustFields, isNoChange } from "../../domain/adjust";
@@ -17,6 +17,7 @@ import {
   planEquipment,
   planPlace,
   repereImage,
+  stepName,
   type PlanStep,
 } from "../../domain/player";
 import { isActivityId, type Day, type Dose } from "../../domain/schema";
@@ -27,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import ConseilList from "@/components/ConseilList.vue";
 import AdjustDialog from "@/components/AdjustDialog.vue";
 import ReplaceSessionDialog from "@/components/ReplaceSessionDialog.vue";
+import ExerciseGuide from "@/components/ExerciseGuide.vue";
 import FactTiles from "@/components/FactTiles.vue";
 import ListLink from "@/components/ListLink.vue";
 import RefLinks from "@/components/RefLinks.vue";
@@ -158,6 +160,35 @@ const { isFavorite, toggle } = useFavorites();
 const reserveImage = computed(() =>
   plan.value.some((p) => p.exo?.postures[0] !== undefined || repereImage(p.repere) !== undefined),
 );
+
+/**
+ * Fiche d'un exercice avant de commencer (`?exercice=<étape>`) : dans l'adresse, pour que le retour
+ * du téléphone la ferme. Un test a déjà sa page : il n'est pas dans le défilement.
+ */
+const guided = computed(() => plan.value.filter((p) => !p.repere));
+const guideAt = computed(() => guided.value.findIndex((p) => p.step.id === route.query.exercice));
+const guideItem = computed(() => guided.value[guideAt.value]);
+const guideTo = (id: string): RouteLocationRaw => ({ query: { ...route.query, exercice: id } });
+const guideConseils = computed(() => {
+  const item = guideItem.value;
+  if (!store.bundle || !item?.step.slug) return [];
+  return conseilLines(store.bundle.conseils, { exercice: item.step.slug }, conseilPrefs.value, {
+    caution: item.caution,
+    max: 2,
+  });
+});
+/** « Préc. » / « Suiv. » remplacent la fiche : un seul retour ramène à la liste. */
+function moveGuide(by: number): void {
+  const target = guided.value[guideAt.value + by];
+  if (target) void router.replace(guideTo(target.step.id));
+}
+function closeGuide(): void {
+  const prev = previous(router);
+  const from = prev === null ? null : router.resolve(prev);
+  if (from?.path === route.path && from.query.exercice === undefined) return router.back();
+  const { exercice: _, ...query } = route.query;
+  void router.replace({ query });
+}
 
 const gestureCtx = () => ({
   date: date.value,
@@ -394,6 +425,7 @@ async function resetAdjust(): Promise<void> {
             :item="p"
             :adjustable="canAdjust(p)"
             :reserve-image="reserveImage"
+            :to="p.repere ? undefined : guideTo(p.step.id)"
             @adjust="adjusting = p"
           />
         </ul>
@@ -481,6 +513,23 @@ async function resetAdjust(): Promise<void> {
         À commencer le jour même.
       </p>
     </template>
+
+    <ExerciseGuide
+      v-if="guideItem"
+      :open="true"
+      :name="stepName(guideItem)"
+      :cues="guideItem.exo?.cues ?? []"
+      :variants="guideItem.exo?.variants ?? []"
+      :postures="guideItem.exo?.postures ?? []"
+      :conseils="guideConseils"
+      :dose="guideItem.dose"
+      :detail="guideItem.step.detail"
+      :adjusted="guideItem.adjusted"
+      :position="{ index: guideAt, total: guided.length }"
+      @update:open="closeGuide"
+      @previous="moveGuide(-1)"
+      @next="moveGuide(1)"
+    />
 
     <AdjustDialog
       v-if="adjusting && adjustPlanned"

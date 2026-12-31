@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
-import { ArrowUpDown, Hourglass, Layers, Repeat2, Timer, X } from "@lucide/vue";
+import { computed, nextTick, ref, watch, type Component } from "vue";
+import { ArrowUpDown, ChevronRight, Hourglass, Layers, Repeat2, Timer, X } from "@lucide/vue";
 import type { ConseilLine } from "../../domain/conseil-lines";
-import { doseParts, extraDetail, guideOf, type DosePart } from "../../domain/guide";
+import { doseParts, extraDetail, gesturesOf, guideOf, type DosePart } from "../../domain/guide";
 import type { Dose } from "../../domain/schema";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import ConseilList from "./ConseilList.vue";
 import CueText from "./CueText.vue";
 import GuideImage from "./GuideImage.vue";
+import PrevButton from "./PrevButton.vue";
 
 /**
- * Fiche ⓘ du lecteur (lot 28), plein écran : comment faire le mouvement. Un encadré par moment
- * (Place-toi, Bouge, Vérifie), puis ce que cette séance demande, en contour.
+ * Fiche d'un exercice, plein écran : comment faire le mouvement. Un encadré par moment (Place-toi,
+ * Bouge, Vérifie), puis ce que cette séance demande, en contour. Ouverte par ⓘ dans le lecteur, ou
+ * depuis la page de la séance : `position` ajoute alors « Préc. » et « Suiv. ».
  */
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{
@@ -24,12 +26,21 @@ const props = defineProps<{
   dose?: Dose;
   detail?: string;
   adjusted?: boolean;
+  position?: { index: number; total: number };
 }>();
+defineEmits<{ previous: []; next: [] }>();
 
 const guide = computed(() => guideOf(props.cues));
-const first = computed(() => props.postures[0]);
+/** Plusieurs gestes : chaque image va avec le sien, plus aucune dans « Place-toi » ni « Bouge ». */
+const split = computed(() => gesturesOf(props.variants, props.postures));
+const gestures = computed(() => split.value.gestures);
+const free = computed(() => {
+  const used = new Set(gestures.value.flatMap((g) => g.images));
+  return props.postures.filter((p) => !used.has(p.image));
+});
+const first = computed(() => free.value[0]);
 /** Les images d'après la première montrent le mouvement. */
-const rest = computed(() => props.postures.slice(1));
+const rest = computed(() => free.value.slice(1));
 
 const steps = computed(() => {
   const { place, move, other } = guide.value;
@@ -54,6 +65,13 @@ const ICONS: Record<DosePart["kind"], Component> = {
 };
 const doses = computed(() => doseParts(props.dose));
 const extra = computed(() => extraDetail(props.detail, props.dose));
+
+/** Un autre exercice se lit depuis le haut. */
+const body = ref<HTMLElement | null>(null);
+watch(
+  () => props.position?.index,
+  () => void nextTick(() => body.value?.parentElement?.scrollTo?.(0, 0)),
+);
 </script>
 
 <template>
@@ -63,6 +81,7 @@ const extra = computed(() => extraDetail(props.detail, props.dose));
       class="plate top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none p-0 ring-0 sm:max-w-none"
     >
       <div
+        ref="body"
         class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <div class="plate sticky top-0 z-10 flex min-h-14 items-center gap-3">
@@ -116,7 +135,23 @@ const extra = computed(() => extraDetail(props.detail, props.dose));
         </section>
 
         <section
-          v-if="guide.check.length || variants.length"
+          v-for="(g, i) in gestures"
+          :key="g.label"
+          class="guide-box flex flex-col gap-2 rounded-2xl p-3.5"
+          data-testid="guide-gesture"
+        >
+          <h2 class="text-lg leading-6 font-bold">{{ i + 1 }}. {{ g.label }}</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <div v-for="image in g.images" :key="image" class="h-38">
+              <GuideImage :image="image" label="" />
+            </div>
+            <p v-if="g.images.length === 1" class="text-base leading-5.5">{{ g.text }}</p>
+          </div>
+          <p v-if="g.images.length > 1" class="text-base leading-5.5">{{ g.text }}</p>
+        </section>
+
+        <section
+          v-if="guide.check.length || split.variants.length"
           class="guide-box flex flex-col gap-2 rounded-2xl p-3.5"
           data-testid="guide-check"
         >
@@ -132,8 +167,8 @@ const extra = computed(() => extraDetail(props.detail, props.dose));
               <dd>{{ c.text }}</dd>
             </template>
           </dl>
-          <div v-if="variants.length" class="flex flex-col gap-1" data-testid="variants">
-            <p v-for="(v, i) in variants" :key="i" class="text-base leading-5.5">
+          <div v-if="split.variants.length" class="flex flex-col gap-1" data-testid="variants">
+            <p v-for="(v, i) in split.variants" :key="i" class="text-base leading-5.5">
               <CueText :cue="v" />
             </p>
           </div>
@@ -158,6 +193,36 @@ const extra = computed(() => extraDetail(props.detail, props.dose));
           <ConseilList :lines="conseils" />
         </section>
       </div>
+      <nav
+        v-if="position"
+        aria-label="Exercices de la séance"
+        class="plate sticky bottom-0 z-10 mt-auto w-full border-t border-border pb-[env(safe-area-inset-bottom)]"
+        data-testid="guide-nav"
+      >
+        <div class="mx-auto grid h-16 max-w-xl grid-cols-[1fr_auto_1fr] items-center px-2">
+          <PrevButton
+            short
+            class="justify-self-start"
+            label="Exercice précédent"
+            :disabled="position.index === 0"
+            @click="$emit('previous')"
+          />
+          <span class="text-base tabular-nums" data-testid="guide-position"
+            >{{ position.index + 1 }} / {{ position.total }}</span
+          >
+          <Button
+            variant="ghost"
+            size="xl"
+            class="justify-self-end px-2 text-base"
+            aria-label="Exercice suivant"
+            :disabled="position.index === position.total - 1"
+            data-testid="guide-next"
+            @click="$emit('next')"
+          >
+            Suiv.<ChevronRight class="size-5" aria-hidden="true" />
+          </Button>
+        </div>
+      </nav>
     </DialogContent>
   </Dialog>
 </template>

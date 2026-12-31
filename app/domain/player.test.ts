@@ -107,7 +107,7 @@ describe("buildSegments", () => {
     expect(buildSegments({ duration: 600 })).toEqual([
       { kind: "start" },
       { kind: "prep", seconds: PREP_SECONDS },
-      { kind: "work", mode: "timer", seconds: 600, set: 1, sets: 1 },
+      { kind: "work", mode: "timer", seconds: 600, set: 1, sets: 1, moving: true },
     ]);
   });
 

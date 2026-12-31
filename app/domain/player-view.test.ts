@@ -44,6 +44,12 @@ describe("vue du lecteur", () => {
     expect(formatClock(605)).toBe("10:05");
   });
 
+  test("une durée en mouvement ne dit pas « Tenir »", () => {
+    const segs = buildSegments({ duration: 60 });
+    expect(segs.map((g) => segmentLabel(g, false))).toEqual([null, "Prêt", null]);
+    expect(segmentLabel(segs[2], true)).toBe("En pause");
+  });
+
   test("libellés et fond par segment ; EN PAUSE prime", () => {
     const segs = buildSegments({ sets: 2, hold: 30, side: true, rest: 30 });
     expect(segs.map((g) => segmentLabel(g, false))).toEqual([
