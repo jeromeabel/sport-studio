@@ -40,8 +40,8 @@ pnpm exec playwright install chromium   # navigateur des captures (si absent)
 | Document de vote | `pnpm retours [dossier]` | ouvre `data/retours/<date>-<sujet>/` dans le navigateur ; les réponses s'écrivent dans `reponses.json` (`creer` : refait la page, `lire` : résume les réponses) |
 | Tests, types, style | `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format` | |
 
-Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : Paramètres → Données,
-« Importer », choisir `data/build/bundle.zip`. Les données vivent dans l'IndexedDB du
+Dans le navigateur de l'ordinateur, l'appli s'utilise comme sur le téléphone : Paramètres →
+« Importer » (ligne « Données »), choisir `data/build/bundle.zip`. Les données vivent dans l'IndexedDB du
 navigateur (une par adresse : `5173` et `4173` sont deux appareils différents).
 
 ## 3. Sur le téléphone
@@ -65,11 +65,8 @@ Limite : l'installation depuis `localhost` peut donner un simple raccourci, sans
 
 ### B. Par une adresse HTTPS publique (usage normal)
 
-Cible prévue : GitHub Pages, `https://<compte>.github.io/sport-studio/` (d'où la base
-`/sport-studio/` du build). Pré-requis, pas encore en place :
-
-1. un dépôt GitHub `sport-studio` (le dépôt local n'a pas encore de remote) ;
-2. un déploiement Pages du dossier `dist/` (workflow GitHub Actions `pnpm build`).
+L'appli est en ligne sur GitHub Pages : <https://jeromeabel.github.io/sport-studio/> (d'où la base
+`/sport-studio/` du build). Chaque publication passe par GitHub Actions (`.github/workflows/pages.yml`).
 
 Seul le code part sur GitHub : `data/` est gitignoré et la garde anti-fuite refuse tout commit qui
 y touche.
@@ -81,25 +78,23 @@ y touche.
    Internet, ou *Ajouter à l'écran d'accueil*), et *Partager → Sport Studio* n'apparaît pas.
    Désinstaller le raccourci et réinstaller depuis Chrome.
 2. Copier `data/build/bundle.zip` sur le téléphone (câble USB et Fichiers, par exemple).
-3. Importer : Paramètres → Données → « Importer » (dossier choisi une fois), ou dans Fichiers, *Partager → Sport Studio*.
+3. Importer : Paramètres → « Importer » (dossier choisi une fois), ou dans Fichiers, *Partager → Sport Studio*.
 4. Faire la séance : voir [telephone.md](telephone.md).
-5. De temps en temps : Paramètres → Journal → « Exporter » (l'ouverture de l'appli le fait aussi si l'accès au dossier est permis), et ramener le fichier sur l'ordinateur.
+5. De temps en temps : Paramètres → « Exporter » (l'ouverture de l'appli le fait aussi si l'accès au dossier est permis), et ramener le fichier sur l'ordinateur.
 
 À chaque changement de notes : `pnpm compile`, recopier, réimporter. Le journal est conservé.
 Une mise à jour de l'appli arrive seule à la réouverture suivante (service worker).
 
 ## Progrès et page d'un jour
 
-Le bilan est une séance de tests (un écran par test) ; « Mes tests » annonce le prochain. Le bilan
-de départ (une fois, au début) se lance depuis l'accueil. Sous une
-note, une « Réponse du coach » peut apparaître. Pour la recevoir : publier l'appli, l'ouvrir une fois,
-puis envoyer le bundle.
+L'onglet Progrès tient en une page : le test de la semaine, les tests clés du programme, tous les tests,
+puis la rangée Notes. Le bilan est une séance de tests (un écran par test) ; celui de départ (une fois, au
+début) se lance depuis l'accueil. Le mois se lit dans le Calendrier.
 
-L'onglet Progrès tient en une page : deux tuiles (Programme, Tests), le mois (‹ › pour changer de
-mois, « n jours tenus »), la grille des jours, puis la rangée Notes. La page d'un jour porte en tête
-la bande de la semaine : le jour affiché a un contour épais, aujourd'hui un contour franc. Toucher
-un autre jour remplace la page (un seul « retour » ramène d'où l'on vient) ; toucher aujourd'hui
-ramène à l'accueil.
+La page d'un jour a la même tête que l'accueil, avec la bande de la semaine. Toucher un autre jour
+remplace la page (un seul retour ramène d'où l'on vient) ; toucher aujourd'hui ramène à l'accueil. Sous une
+note, le coach peut avoir répondu. Pour recevoir ses réponses : publier l'appli, l'ouvrir une fois, puis
+envoyer le bundle.
 
 ## Imprimer
 
@@ -112,7 +107,7 @@ mois** (A4 paysage, une case par jour). Chaque page porte en pied les consignes 
 Dans l'appli : `#/imprimer/jour/lun?semaine=N` (« Fiche du jour » dans
 Paramètres → Impression, ou le bouton « Imprimer » de la page d'un jour si le réglage « Bouton
 « Imprimer » sur chaque jour » est coché), `#/imprimer/seances?semaine=N` et `#/imprimer/mois/AAAA-MM`
-(bouton Imprimer, ou `Ctrl+P`). Une seule séance : « Imprimer » en haut de sa fiche ouvre `#/imprimer/seances?seance=<séance>` ; sans étape à imprimer, la vue dit « Rien à imprimer pour cette séance. ». Les étapes en pause ne sont jamais imprimées ; seuls les
+(bouton Imprimer, ou `Ctrl+P`). Une seule séance : « Imprimer » en bas de sa fiche ouvre `#/imprimer/seances?seance=<séance>` ; sans étape à imprimer, la vue dit « Rien à imprimer pour cette séance. ». Les étapes en pause ne sont jamais imprimées ; seuls les
 ajustements « Les prochaines fois aussi » comptent sur papier, pas « Cette fois ». Mise en
 page : une page par jour, postures de même taille, accent olive
 seulement sur le filet d'en-tête.
@@ -141,11 +136,11 @@ pnpm captures --date 2026-12-03T09:00            # simuler un autre jour
 pnpm captures --url http://localhost:4173/sport-studio/   # viser le build (pnpm preview)
 ```
 
-Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque format (et chaque thème avec `--clair`), dans un navigateur vierge : accueil vide, Paramètres → Données (vide, fichier invalide, import), accueil, chaque
+Le script lance l'appli (serveur Vite) sauf si `--url` est donné, puis, pour chaque format (et chaque thème avec `--clair`), dans un navigateur vierge : accueil vide, Paramètres (vide, fichier invalide, import), accueil, chaque
 séance, le lecteur de la séance du jour pas à pas (minuteur avancé par une horloge simulée,
-« Passer », menu, une vue avec le réglage « Anneau » ; le rapport dit si le minuteur, le bouton
+« Passer », ⓘ, menu, note ; le rapport dit si le minuteur, le bouton
 principal ou l'avertissement sortent de l'écran), l'accueil une fois la séance faite, la page d'un jour
-passé et d'un jour à venir, l'impression d'une séance, le détail d'une entrée, le calendrier (le mois courant, la suite de « À venir » et le mois précédent s'ils existent), Paramètres (l'écran en groupes et la page Données).
+passé et d'un jour à venir, l'impression d'une séance, le détail d'une entrée, le calendrier (le mois, la feuille d'un jour, le programme déplié), Progrès, les tests et leurs saisies, les notes, Paramètres.
 
 Il écrit dans `data/captures/<horodatage>/` (gitignoré : les captures montrent tes séances) :
 
@@ -169,13 +164,13 @@ Ce que l'émulation ne montre pas. Noter chaque défaut avec l'écran, le mode e
 | Point | Comment le tester | Attendu |
 | --- | --- | --- |
 | Installation | Menu Chrome → *Installer l'application* | Icône sur l'écran d'accueil, ouverture sans barre d'adresse |
-| Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Paramètres → Données s'ouvre, fichier reçu affiché, « Confirmer » le valide |
+| Partage | Fichiers → appui long sur `bundle.zip` → *Partager* → *Sport Studio* | Paramètres s'ouvre, fichier reçu affiché, « Confirmer » le valide |
 | Hors ligne | Ouvrir une fois, mode avion, fermer l'appli (balayer), rouvrir | Accueil, séance et minuteur fonctionnent |
 | Wake Lock | Mise en veille réglée à 15–30 s, lancer une étape plus longue | L'écran reste allumé pendant la séance, s'éteint à nouveau ensuite |
 | Vibration | Laisser finir une tenue ou un repos ; puis la couper dans Paramètres | Vibre en fin de segment ; plus rien une fois coupée (pas de vibration web sur iPhone) |
 | Son | Volume **média** monté ; essayer en mode silencieux et avec un casque | Bip en fin de segment |
-| Lisibilité à 2 m | Téléphone posé au sol, debout ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Paramètres) | Minuteur, nom de l'étape et action principale lisibles sans se pencher |
+| Lisibilité | Téléphone posé au sol, pendant l'effort ; en plein jour et pièce sombre, en Sombre et en Clair (forcés dans Paramètres) | Minuteur, nom de l'étape et action principale lisibles |
 | Interruption | Verrouiller l'écran, recevoir un appel, changer d'appli pendant un minuteur, revenir | Temps et étape justes, rien de perdu |
 | Conseils | Séance avec conseils ; lancer l'étape, puis couper une source dans Paramètres | Lignes à leur ancre, minuteur et action principale jamais cachés ; plus rien de la source coupée, avertissement `caution` toujours là |
-| Étape chargée | Étape avec côté (« Côté gauche · puis droit »), avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
-| Journal | Finir une séance, ouvrir le calendrier (date de l'accueil) → le jour, puis Paramètres → Journal → « Exporter » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |
+| Étape chargée | Étape avec côté, avertissement `caution` et « Ensuite » pendant le repos | L'avertissement `caution` reste visible, avec « Ensuite » |
+| Journal | Finir une séance, ouvrir le Calendrier (bouton rond de l'accueil) → le jour, puis Paramètres → « Exporter » | Jour marqué fait, détail de la séance ; fichier `journal-AAAA-MM-JJ.json` partagé ou téléchargé |

@@ -39,7 +39,16 @@ export type { Side };
 export type Segment =
   | { kind: "start" }
   | { kind: "prep"; seconds: number }
-  | { kind: "work"; mode: "timer"; seconds: number; set: number; sets: number; side?: Side }
+  | {
+      kind: "work";
+      mode: "timer";
+      seconds: number;
+      set: number;
+      sets: number;
+      side?: Side;
+      /** Dose en `duration` : on bouge pendant ce temps, on ne tient pas une position. */
+      moving?: true;
+    }
   | {
       kind: "work";
       mode: "manual";
@@ -87,11 +96,14 @@ export function buildSegments(dose: Dose | undefined): Segment[] {
     return out;
   }
   const seconds = low((dose.hold ?? dose.duration)!);
+  const moving = dose.hold === undefined ? { moving: true as const } : {};
   out.push({ kind: "start" }, { kind: "prep", seconds: PREP_SECONDS });
   for (let set = 1; set <= sets; set++) {
     sides.forEach((side, i) => {
       if (i > 0) out.push({ kind: "switch", seconds: SWITCH_SECONDS });
-      out.push(withSide({ kind: "work", mode: "timer", seconds, set, sets } as const, side));
+      out.push(
+        withSide({ kind: "work", mode: "timer", seconds, set, sets, ...moving } as const, side),
+      );
     });
     if (set < sets) {
       if (dose.rest !== undefined) {

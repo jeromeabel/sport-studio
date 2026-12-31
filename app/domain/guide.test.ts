@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doseParts, extraDetail, guideOf } from "./guide.ts";
+import { doseParts, extraDetail, gesturesOf, guideOf } from "./guide.ts";
 
 describe("guideOf", () => {
   it("range les consignes par moment", () => {
@@ -61,5 +61,30 @@ describe("extraDetail", () => {
   });
   it("sans dose structurée, garde tout", () => {
     expect(extraDetail("5 min tranquille", undefined)).toBe("5 min tranquille");
+  });
+});
+
+describe("extraDetail, dose suivie d'une virgule", () => {
+  it("garde la consigne, sans la dose", () => {
+    expect(extraDetail("1 min, un pied après l'autre, sans sauter", { duration: 60 })).toBe(
+      "Un pied après l'autre, sans sauter",
+    );
+  });
+});
+
+describe("gesturesOf", () => {
+  const postures = [
+    { image: "a.png", label: "Balancier" },
+    { image: "b.png", label: "Balancier" },
+    { image: "c.png", label: "Plus facile" },
+  ];
+  it("un geste numéroté prend les images à son nom, dans l'ordre", () => {
+    expect(gesturesOf(["1. Balancier : bras derrière, puis devant"], postures).gestures).toEqual([
+      { label: "Balancier", text: "Bras derrière, puis devant", images: ["a.png", "b.png"] },
+    ]);
+  });
+  it("ligne sans numéro ou sans image : reste une variante", () => {
+    const lines = ["Plus facile : assis", "2. Tirage : bras devant"];
+    expect(gesturesOf(lines, postures)).toEqual({ gestures: [], variants: lines });
   });
 });

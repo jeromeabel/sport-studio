@@ -8,7 +8,7 @@ const files = import.meta.glob<string>(["./**/*.vue", "!./studio/**", "!./print/
 });
 
 /** Défilement (suivant, mois suivant) : une flèche de défilement, pas une page. */
-const PAGERS = ["PlayerNav.vue", "ChronoMeasure.vue", "MonthGrid.vue"];
+const PAGERS = ["PlayerNav.vue", "ChronoMeasure.vue", "MonthGrid.vue", "ExerciseGuide.vue"];
 
 type Open = { tag: string; attrs: string };
 type Hit = { sign: string; line: number; parent: Open | undefined };

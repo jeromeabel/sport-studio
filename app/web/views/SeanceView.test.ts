@@ -116,6 +116,39 @@ describe("SeanceView", () => {
     expect(await text("2026-11-16")).toContain("3 tours");
   });
 
+  test("toucher un exercice ouvre sa fiche ; Suiv. parcourt la séance, fermer revient à la liste", async () => {
+    const w = await mountSeance("/seance/renfo?date=2026-11-23");
+    const page = document.body;
+    const at = (id: string) => page.querySelector<HTMLElement>(`[data-testid=${id}]`);
+    const router = w.vm.$router;
+    const rows = w.findAll("[data-testid=step-open]");
+    expect(rows.length).toBeGreaterThan(1);
+    expect(at("hints")).toBeNull();
+
+    await rows[0]!.trigger("click");
+    await vi.waitFor(() => expect(at("guide-position")?.textContent).toBe(`1 / ${rows.length}`));
+    expect(at("action-back")!.hasAttribute("disabled")).toBe(true);
+    at("guide-next")!.click();
+    await vi.waitFor(() => expect(at("guide-position")?.textContent).toBe(`2 / ${rows.length}`));
+
+    at("hints-close")!.click();
+    await vi.waitFor(() => expect(at("hints")).toBeNull());
+    expect(router.currentRoute.value.fullPath).toBe("/seance/renfo?date=2026-11-23");
+    w.unmount();
+  });
+
+  test("fiche ouverte à froid : fermer enlève seulement l'exercice de l'adresse", async () => {
+    const w = await mountSeance("/seance/renfo");
+    const id = (w.findAll("[data-testid=step-open]")[0]!.attributes("href") ?? "").split("=")[1];
+    w.unmount();
+    const cold = await mountSeance(`/seance/renfo?lire=1&exercice=${id}`);
+    document.querySelector<HTMLElement>("[data-testid=hints-close]")!.click();
+    await vi.waitFor(() =>
+      expect(cold.vm.$router.currentRoute.value.fullPath).toBe("/seance/renfo?lire=1"),
+    );
+    cold.unmount();
+  });
+
   test("ouverte du programme (`lire=1`) : fiche à relire, pas de Commencer", async () => {
     const w = await mountSeance("/seance/renfo?lire=1");
     expect(startButtons(w)).toHaveLength(0);

@@ -49,15 +49,13 @@ pnpm compile        # valide les notes, écrit data/build/bundle.zip
 - [Formats de données](docs/donnees.md) : exercice, dose, séance, programme, bundle, journal, commandes.
 - [Utiliser l'appli sur le téléphone](docs/telephone.md) : installer, importer, faire une séance, exporter.
 - [Sources d'exercices](docs/sources.md) : ajouter vidéos, pages, PDF et images, index, de la source au catalogue.
-- [Le studio](docs/studio.md) : séances, programme et profil en trois colonnes (dev seulement).
+- [Le studio](docs/studio.md) : profil, objectifs, plan, calendrier, séances et exercices (dev seulement).
 
 ## État
 
-Lot 17b : bilan (tests enchaînés), tests du programme, réponses du coach sur les notes. Ordre de mise
-en ligne : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.
+En ligne : <https://jeromeabel.github.io/sport-studio/>. Lots 1 à 28 livrés : appli téléphone, studio, PDF,
+échange USB / wifi, skills du coach. Histoire lot par lot : [docs/historique-lots.md](docs/historique-lots.md).
 
-Lots 1 à 3 faits : formats de données, compilation en bundle, migration, garde anti-fuite, PWA
-téléphone (import, minuteur, journal, export), studio d'édition (dev). À venir : échange USB / wifi, PDF,
-skills du coach.
+Ordre de mise en ligne : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.
 
 Stack : TypeScript strict, Vue 3, Vite, Tailwind, Pinia, Dexie, zod, Vitest.
