@@ -1153,6 +1153,7 @@ onMounted(async () => {
       :dose="shown?.dose"
       :detail="shown?.step.detail"
       :adjusted="shown?.adjusted"
+      :exo="shown?.exo"
     />
     <PlayerNote
       v-model:open="noteOpen"

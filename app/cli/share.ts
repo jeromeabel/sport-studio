@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { compileToDisk } from "../node/compile-disk.ts";
 import { loadConfig } from "../node/config.ts";
 import { importJournal, importSummary } from "../node/journal-import.ts";
+import { publishVersion } from "../node/publish-version.ts";
 import { createShareServer } from "../node/share.ts";
 
 const IDLE_MS = 15 * 60 * 1000;
@@ -20,7 +21,8 @@ function lanAddress(): string | null {
 const root = process.cwd();
 try {
   const config = await loadConfig(root);
-  const compiled = await compileToDisk(root, new Date());
+  const now = new Date();
+  const compiled = await compileToDisk(root, now);
   if (!compiled.ok) {
     for (const e of compiled.errors) console.error(e);
     console.error("compilation refusée : rien partagé");
@@ -33,7 +35,21 @@ try {
   }
   const token = randomBytes(16).toString("hex");
   const port = config.sharePort ?? 8765;
+  /** Une fois suffit : le même bundle est servi jusqu'à l'arrêt. */
+  let publishing = false;
+  const publish = async () => {
+    if (publishing) return;
+    publishing = true;
+    const online = await publishVersion(root, now.toISOString());
+    publishing = online;
+    console.log(
+      online
+        ? "date des données en ligne"
+        : "date des données pas mise en ligne : le téléphone ne préviendra pas cette fois",
+    );
+  };
   const server = createShareServer({
+    onBundle: () => void publish(),
     token,
     bundle: await readFile(join(root, compiled.path)),
     onJournal: async (text) => {

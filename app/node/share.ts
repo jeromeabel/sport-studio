@@ -8,6 +8,8 @@ export type ShareOptions = {
   bundle: Uint8Array;
   /** Fusionne un export de journal ; renvoie un compte rendu, lève si invalide. */
   onJournal: (text: string) => Promise<string>;
+  /** Le bundle est parti vers le téléphone. */
+  onBundle?: () => void;
 };
 
 const ENTITIES: Record<string, string> = {
@@ -110,6 +112,7 @@ export function createShareServer(o: ShareOptions): Server {
     const html = "text/html; charset=utf-8";
     if (req.method === "GET" && path === prefix) return send(res, 200, html, HOME);
     if (req.method === "GET" && path === `${prefix}bundle.zip`) {
+      if (o.onBundle) res.once("finish", o.onBundle);
       return send(res, 200, "application/zip", o.bundle, {
         "content-disposition": 'attachment; filename="bundle.zip"',
       });

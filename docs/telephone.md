@@ -21,15 +21,31 @@ téléphone (même wifi), « Télécharger le bundle ». Puis :
   `Download/SportStudio`. Ensuite, un tap prend le dernier fichier. À l'ouverture, si l'accès est
   encore permis, l'appli importe et dépose le journal d'elle-même. Un fichier plus ancien ou invalide
   ne remplace jamais le bon. Sans accès aux dossiers, le même bouton fait choisir le fichier.
-  Sous la date, la ligne dit où on en est : « Données à jour », « Nouvelles données » (« Importer »
-  devient le bouton plein), « Aucun fichier trouvé », ou « Pas encore vérifié » quand le téléphone
-  redemande l'accès au dossier : un appui sur « Importer » vérifie. L'état est revu à l'ouverture, au
-  retour dans l'appli et en arrivant sur Paramètres ; ou
+  « Version du … » est la date des données du téléphone, pas celle de l'import. Dessous, la ligne dit
+  où on en est (voir « Faut-il importer ? ») ; ou
 - Paramètres → « Autres actions » → « Importer un autre fichier » ; ou
 - dans Fichiers, ouvrir le zip : *Partager* puis *Sport Studio*. Le fichier reçu s'affiche, un tap
   sur « Confirmer » le valide.
 
 Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journal est conservé.
+
+### Faut-il importer ?
+
+Un **point sur l'onglet Paramètres** : des données plus récentes attendent. Pas de point : rien à faire.
+
+Chaque envoi (`pnpm send`, « Envoyer au téléphone », téléchargement depuis `pnpm share`) publie la date
+et l'heure des données, rien d'autre, dans la branche `version` du dépôt public. Le téléphone la lit à
+l'ouverture, au retour dans l'appli et en arrivant sur Paramètres (quelques minutes de décalage
+possibles), même sans accès au dossier. La ligne « Données » dit alors :
+
+- « Nouvelles données » : « Importer » devient le bouton plein ; reste affiché sans réseau ;
+- « À jour » : rien à importer ;
+- « Pas de réseau » : la date n'a pas pu être lue, on ne sait pas ;
+- « Fichier pas reçu » : une version plus récente existe, mais le dossier contient encore l'ancienne ;
+  refaire l'envoi.
+
+Ordinateur sans réseau pendant l'envoi : le fichier part quand même, la date n'est pas publiée, et
+l'ordinateur le dit.
 
 ## L'accueil : une carte pour le jour
 
@@ -102,8 +118,8 @@ viennent toujours d'abord, marquées d'une étoile. On voit les séances du prog
 pauses ; le reste est sous « Autres séances · n ».
 
 Dessous, le **Catalogue** d'exercices, replié par type ; le bouton **Filtrer** choisit une partie du corps.
-Un tap ouvre la fiche de l'exercice (images, comment faire, variantes, muscles avec leur silhouette,
-articulations), en lecture seule.
+Un tap ouvre la fiche de l'exercice, la même que dans une séance : se placer, bouger, vérifier, puis la
+dose « Pour commencer ». Muscles, articulations, matériel et références sont repliés en bas.
 
 La fiche d'une séance montre sa couverture, ses faits en tuiles, les étapes par phase, « Imprimer » en
 bas, et « Commencer » toujours visible au pied (« Fait » à côté pour une séance qu'on peut déclarer).

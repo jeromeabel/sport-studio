@@ -525,6 +525,7 @@ async function resetAdjust(): Promise<void> {
       :dose="guideItem.dose"
       :detail="guideItem.step.detail"
       :adjusted="guideItem.adjusted"
+      :exo="guideItem.exo"
       :position="{ index: guideAt, total: guided.length }"
       @update:open="closeGuide"
       @previous="moveGuide(-1)"

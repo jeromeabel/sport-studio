@@ -4,6 +4,9 @@ import { createPinia } from "pinia";
 import { describe, expect, test } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import { makeRouter } from "../router";
+import { bundleFixture } from "../../test/fixtures/bundle";
+import { publishedDeps, usePublished } from "../composables/usePublished";
+import { useAppStore } from "../stores/app";
 import BottomNav from "./BottomNav.vue";
 
 async function show(path: string) {
@@ -50,5 +53,27 @@ describe("BottomNav", () => {
   test("aucun bouton plein", async () => {
     const { w } = await show("/");
     expect(w.findAll('[data-variant="default"]')).toHaveLength(0);
+  });
+
+  test("données à importer : un point sur Paramètres, qui part une fois importées", async () => {
+    const real = publishedDeps.read;
+    const { w } = await show("/");
+    publishedDeps.read = async () => "2026-11-09T07:30:00.000Z";
+    await usePublished().check();
+    expect(w.find("[data-testid=import-dot]").exists()).toBe(false);
+    const store = useAppStore();
+    store.bundle = bundleFixture;
+    await flushPromises();
+    const dot = w.get("[data-testid=tab-settings] [data-testid=import-dot]");
+    expect(dot.text()).toBe("Nouvelles données à importer.");
+    expect(dot.classes()).toContain("absolute");
+    store.bundle = {
+      ...bundleFixture,
+      manifest: { ...bundleFixture.manifest, compiledAt: "2026-11-09T07:30:00.000Z" },
+    };
+    await flushPromises();
+    expect(w.find("[data-testid=import-dot]").exists()).toBe(false);
+    usePublished().reset();
+    publishedDeps.read = real;
   });
 });

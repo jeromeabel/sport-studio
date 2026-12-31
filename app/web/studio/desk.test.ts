@@ -407,7 +407,7 @@ describe("envoyer au téléphone", () => {
     await w.get("[data-testid=send]").trigger("click");
     await w.get("[data-testid=send]").trigger("click");
     expect(api.sendToPhone).toHaveBeenCalledTimes(1);
-    done({ ok: true, data: { code: "sent" } });
+    done({ ok: true, data: { code: "sent", published: true } });
     await flushPromises();
     expect(w.get("[data-testid=toast]").text()).toContain("Envoyé");
   });

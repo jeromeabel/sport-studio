@@ -13,6 +13,7 @@ import { makeRouter } from "../router";
 import { SHARE_CACHE, SHARED_KEY, shareDeps } from "../share-target";
 import { appDeps, useAppStore } from "../stores/app";
 import { syncDeps, type SyncDir } from "../sync";
+import { publishedDeps, usePublished } from "../composables/usePublished";
 import { useSync } from "../composables/useSync";
 import DataPanel from "./DataPanel.vue";
 
@@ -67,13 +68,11 @@ describe("DataPanel", () => {
     expect(filled(w).map((x) => x.text())).toEqual(["Importer"]);
   });
 
-  test("import valide : statut réussite, date d'import, plus de bouton plein", async () => {
+  test("import valide : statut réussite, date des données, plus de bouton plein", async () => {
     const { w } = await mountView();
     await pick(w, fileOf(validZip()), "[data-kind=success]");
-    expect(reply(w, "import").text()).toBe("Données à jour");
-    expect(w.get("[data-testid=import-date]").text()).toMatch(
-      /^Importées le \d\d\/\d\d, \d\d:\d\d$/,
-    );
+    expect(reply(w, "import").text()).toBe("À jour");
+    expect(w.get("[data-testid=import-date]").text()).toMatch(/^Version du 01\/11, \d\d:\d\d$/);
     expect(filled(w)).toHaveLength(0);
   });
 
@@ -137,7 +136,7 @@ describe("DataPanel", () => {
       expect(w.get("[data-testid=import-date]").text()).toBe("Jamais importées");
 
       await w.get("[data-testid=confirm-import]").trigger("click");
-      await vi.waitFor(() => expect(reply(w, "import").text()).toBe("Données à jour"));
+      await vi.waitFor(() => expect(reply(w, "import").text()).toBe("À jour"));
       expect(await appDeps.db.bundle.count()).toBe(1);
       expect(w.find("[data-testid=received]").exists()).toBe(false);
     });
@@ -305,7 +304,7 @@ describe("Données : dossier du téléphone", () => {
     const { w, store } = await mountView();
     await store.addEntry(activity);
     expect(reply(w, "import").text()).toBe("Dossier à choisir");
-    await importer(w, "Données à jour");
+    await importer(w, "À jour");
     expect(state.written).toEqual([]);
     expect(w.get("[data-testid=forget-folder]").text()).toBe("Oublier le dossier SportStudio");
     // Même fichier : la réponse change, la date reste.
@@ -318,7 +317,7 @@ describe("Données : dossier du téléphone", () => {
     const { state } = phoneFolder({ zip: () => fileOf(validZip()) });
     const { w, store } = await mountView();
     await store.addEntry(activity);
-    await importer(w, "Données à jour");
+    await importer(w, "À jour");
     expect(filled(w).map((x) => x.text())).toEqual(["Exporter"]);
     const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click");
     await w.get("[data-testid=export]").trigger("click");
@@ -351,11 +350,11 @@ describe("Données : dossier du téléphone", () => {
   test("à jour : le statut reste quand on quitte l'écran et qu'on y revient", async () => {
     phoneFolder({ zip: () => fileOf(validZip()) });
     const { w, router } = await mountView();
-    await importer(w, "Données à jour");
+    await importer(w, "À jour");
     w.unmount();
     const again = mount(DataPanel, { global: { plugins: [router] } });
     await flushPromises();
-    expect(reply(again, "import").text()).toBe("Données à jour");
+    expect(reply(again, "import").text()).toBe("À jour");
     expect(filled(again)).toHaveLength(0);
   });
 
@@ -363,7 +362,7 @@ describe("Données : dossier du téléphone", () => {
     let zip = validZip();
     const { dir } = phoneFolder({ zip: () => fileOf(zip) });
     const { w, store } = await mountView();
-    await importer(w, "Données à jour");
+    await importer(w, "À jour");
     zip = zipSync({
       "manifest.json": json({ ...b.manifest, compiledAt: "2026-11-10T06:00:00.000Z" }),
       "exos.json": json(b.exos),
@@ -384,14 +383,14 @@ describe("Données : dossier du téléphone", () => {
     expect(filled(again).map((x) => x.text())).toEqual(["Importer"]);
     expect(store.bundle!.manifest.compiledAt).toBe(before);
     store.session = null;
-    await importer(again, "Données à jour");
+    await importer(again, "À jour");
     expect(filled(again).map((x) => x.text())).toEqual(["Exporter"]);
   });
 
   test("retour au premier plan : le journal en attente part, les données sont relues", async () => {
     const { state } = phoneFolder({ zip: () => fileOf(validZip()) });
     const { w, store } = await mountView();
-    await importer(w, "Données à jour");
+    await importer(w, "À jour");
     await store.addEntry(activity);
     expect(reply(w, "export").text()).toBe("1 entrée à exporter");
     const app = mount(defineComponent({ setup: () => useSync(), render: () => null }));
@@ -532,4 +531,83 @@ describe("Données : journal", () => {
     Reflect.deleteProperty(navigator, "canShare");
     Reflect.deleteProperty(navigator, "share");
   });
+});
+
+describe("Données : date en ligne", () => {
+  const LATER = "2026-11-09T07:30:00.000Z";
+  const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+  const real = publishedDeps.read;
+  const reset = async () => {
+    await mount(defineComponent({ setup: () => useSync(), render: () => null })).vm.forget();
+    usePublished().reset();
+  };
+  beforeEach(async () => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+    await reset();
+  });
+  afterEach(async () => {
+    publishedDeps.read = real;
+    syncDeps.picker = () => undefined;
+    await reset();
+  });
+
+  /** Données déjà sur le téléphone (compilées le 01/11), puis l'écran rouvert. */
+  async function reopened(read: () => Promise<string | null>) {
+    const { w, router } = await mountView();
+    await pick(w, fileOf(validZip()), "[data-kind=success]");
+    w.unmount();
+    publishedDeps.read = read;
+    const again = mount(DataPanel, { global: { plugins: [router] } });
+    await flushPromises();
+    return again;
+  }
+
+  test("plus récente : « Nouvelles données », « Importer » plein, sans accès au dossier", async () => {
+    const w = await reopened(async () => LATER);
+    expect(reply(w, "import").text()).toBe("Nouvelles données");
+    expect(reply(w, "import").find("[data-kind=warning]").exists()).toBe(true);
+    expect(filled(w).map((x) => x.text())).toEqual(["Importer"]);
+  });
+
+  test("la même : « À jour », aucun bouton plein", async () => {
+    const w = await reopened(async () => b.manifest.compiledAt);
+    expect(reply(w, "import").text()).toBe("À jour");
+    expect(filled(w)).toHaveLength(0);
+  });
+
+  test("sans réseau : on le dit ; des données déjà annoncées restent à importer", async () => {
+    const w = await reopened(offline);
+    expect(reply(w, "import").text()).toBe("Pas de réseau");
+    w.unmount();
+    await usePublishedOnce(async () => LATER);
+    publishedDeps.read = offline;
+    const again = mount(DataPanel, { global: { plugins: [makeRouter(createMemoryHistory())] } });
+    await flushPromises();
+    expect(reply(again, "import").text()).toBe("Nouvelles données");
+  });
+
+  test("rien de publié : aucune affirmation", async () => {
+    const w = await reopened(async () => null);
+    expect(reply(w, "import").text()).toBe("");
+  });
+
+  test("jamais importées : la date en ligne ne dit rien de plus", async () => {
+    publishedDeps.read = async () => LATER;
+    const { w } = await mountView();
+    expect(reply(w, "import").text()).toBe("");
+  });
+
+  test("dossier sans le nouveau fichier : « Fichier pas reçu »", async () => {
+    phoneFolder({ zip: () => fileOf(validZip()) });
+    const w = await reopened(async () => LATER);
+    await w.get("[data-testid=import]").trigger("click");
+    await vi.waitFor(() => expect(reply(w, "import").text()).toBe("Fichier pas reçu"));
+    expect(reply(w, "import").find("[data-kind=warning]").exists()).toBe(true);
+  });
+
+  const usePublishedOnce = async (read: () => Promise<string | null>) => {
+    publishedDeps.read = read;
+    await usePublished().check();
+  };
 });

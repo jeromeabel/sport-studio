@@ -7,11 +7,13 @@ import { loadConfig } from "./config.ts";
 import { loadStudioFiles } from "./load.ts";
 import { loadMateriel } from "./materiel.ts";
 import { BUNDLE_NAME, findPhoneDownload, sendToPhone, type Gio } from "./phone.ts";
+import type { PublishVersion } from "./publish-version.ts";
 import { sentState, writeSent } from "./unsent.ts";
 
 export type SendError = { path: string | null; message: string; step?: string };
 export type SendResult =
-  | { code: "sent" }
+  /** `published` : la date est en ligne, le téléphone saura qu'il faut importer. */
+  | { code: "sent"; published: boolean }
   | { code: "no-phone" }
   | { code: "busy" }
   | { code: "errors"; errors: SendError[] }
@@ -53,6 +55,7 @@ export async function sendBundle(
   now: Date,
   gio: Gio,
   force: boolean,
+  publish: PublishVersion,
 ): Promise<SendResult> {
   if (sending.has(root)) return { code: "busy" };
   sending.add(root);
@@ -84,7 +87,7 @@ export async function sendBundle(
     if (!copied) return { code: "no-phone" };
     // Le téléphone a reçu le fichier : un compteur pas écrit ne fait pas échouer l'envoi.
     await writeSent(root, state).catch(() => {});
-    return { code: "sent" };
+    return { code: "sent", published: await publish(root, now.toISOString()) };
   } finally {
     sending.delete(root);
   }

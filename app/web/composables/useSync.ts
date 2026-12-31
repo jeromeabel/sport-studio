@@ -14,6 +14,7 @@ import { pendingExport } from "../../domain/journal-view";
 import type { ImportResult } from "../db";
 import { appDeps, useAppStore } from "../stores/app";
 import { useLastExport } from "./useLastExport";
+import { usePublished } from "./usePublished";
 
 /** Réponse au dernier import, quel que soit son chemin (dossier, fichier choisi, partage). */
 export type ImportReply =
@@ -45,6 +46,11 @@ export function useSync() {
   /** Où en sont les données face au dossier ; `null` : pas comparé (accès non donné). */
   const folderState = computed(() =>
     compared.value?.compiledAt === compiledAt() ? compared.value.state : null,
+  );
+  const { published, check } = usePublished();
+  /** Des données attendent, vues dans le dossier ou annoncées en ligne. */
+  const newer = computed(
+    () => !!store.bundle && (folderState.value === "newer" || published.value === "newer"),
   );
   const setCompared = (state: FolderState) => {
     compared.value = { state, compiledAt: compiledAt() };
@@ -108,11 +114,12 @@ export function useSync() {
 
   /**
    * À l'ouverture, au retour au premier plan et en arrivant sur Paramètres, seulement si l'accès
-   * est déjà donné. Séance en cours : on compare, sans rien importer ni écrire. Le journal
+   * est déjà donné ; la date en ligne se lit dans tous les cas, sans attendre. Séance en cours : on compare, sans rien importer ni écrire. Le journal
    * n'est réécrit que s'il a changé, sauf à l'ouverture (`opening`).
    */
   async function auto(opening = false): Promise<void> {
     if (store.status !== "ready") return;
+    void check();
     await restore();
     const dir = folder.value;
     if (!dir || busy.value) return;
@@ -153,6 +160,8 @@ export function useSync() {
     supported: canSync(),
     folder,
     folderState,
+    published,
+    newer,
     reply,
     journalFailed,
     busy,

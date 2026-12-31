@@ -60,9 +60,9 @@ Existent : `dev`, `build`, `preview`, `compile`, `migrate`, `exo:publish`, `exo:
 | `pnpm coach:revue [semaine\|mois] [date]` | Faits de la période (jours tenus, séances, activités, imprévus, douleurs, séries prévues par geste, notes, état des repères) pour la revue du coach |
 | `pnpm source:add <url\|fichier\|dossier> [--titre "…"] [--groupe]` | Ajoute une source (vidéo, page, PDF, image) brute dans `data/sources/` ; `déjà là` si connue |
 | `pnpm source:index`         | Écrit `data/sources/INDEX.md` (sources, états, exercices repérés) |
-| `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`)   |
+| `pnpm send`                 | Copie `bundle.zip` vers le téléphone (USB, MTP via `gio`), puis publie la date des données (branche `version`, rien d'autre ; `app/node/publish-version.ts`) |
 | `pnpm pull`                 | Ramène les exports de journal du téléphone (USB)            |
-| `pnpm share`                | Page wifi local + QR : télécharger le bundle, déposer le journal |
+| `pnpm share`                | Page wifi local + QR : télécharger le bundle (publie la date, comme `send`), déposer le journal |
 | `pnpm backup`               | Archive datée de `data/` (sans `build/`, `captures/`, `pdf/`) vers `backupDir` (`studio.config.json`), sinon `~/Sauvegardes/sport-studio` |
 | `pnpm pdf [--demo]`         | Fiches du jour (A4 portrait), fiches séance et calendrier par mois (A4 paysage) → `data/pdf/` |
 | `pnpm retours [creer\|lire] [dossier]` | Document de vote (`data/retours/<date>-<sujet>/questions.json` → page HTML) ; réponses dans `reponses.json` |
@@ -225,7 +225,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
 #### Téléphone
 
 - **Navigation du bas** (`BottomNav`) : Accueil / Séances (`/exercices`) / Progrès (`/suivi`) / Paramètres, sur ces
-  pages et sur une page de jour ; jamais sur un écran immersif.
+  pages et sur une page de jour ; jamais sur un écran immersif. Point sur Paramètres = données plus récentes à importer.
 - **Accueil** : tête `DayHead` (« Aujourd'hui », date, icône ronde Calendrier), bande de la semaine figée (réglage
   « Montrer la semaine », `useShowWeek`, accueil seulement), carte du jour, rangées `daily` (`DayRow`), puis repli fermé
   « En plus, si tu veux · n » (`app/domain/hub-split.ts`, aujourd'hui seulement ; une séance en cours n'y est
@@ -261,7 +261,8 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   coupée par défaut, voix française locale seulement (`useVoice`).
 - **Séances** (`/exercices`) : grille illustrée (`SeanceTile`), favorites, tri retenu (`useSeanceOrder`), « Autres
   séances · n » ; catalogue filtré par partie du corps (`BodySheet`) → fiche d'exercice en lecture seule
-  (`/exercice/:slug` : images ensemble, silhouette, puis une liste).
+  (`/exercice/:slug` : la même `ExerciseGuide` que dans une séance, dose « Pour commencer » ; muscles, articulations,
+  matériel et références dans le repli `ExerciseMore`).
 - **Progrès** (`/suivi`) : test de la semaine (`WeekTestRow`), « Tests clés » (`KeyTestTile` + `MiniCurve`, choisis par
   `cles` du programme, `app/domain/key-tests.ts` ; pas de section sans `cles`), « Tous les tests » (en pause repliés),
   Notes. Fiche `/suivi/tests/:slug` : image du résultat, paliers en lignes (`LevelRow`), « Ce que ça change »,
@@ -278,8 +279,9 @@ jamais ajouter de paragraphe « l'emporte sur… ».
 - **Paramètres** (`/parametres`) : un seul écran, Téléphone, Séance, Affichage, Impression. Téléphone (`DataPanel`) :
   « Données » (« Importer », qui lit seulement) et « Journal » (« Exporter », qui écrit seulement), chacune avec sa date et sa
   `StatusPill` ; le reste sous « Autres actions ». L'ouverture, le retour au premier plan et l'arrivée sur Paramètres
-  font les deux seuls (`useSync().auto`) si l'accès au dossier est donné ; sinon « Pas encore vérifié », ne jamais dire
-  « à jour ». Rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
+  font les deux seuls (`useSync().auto`) si l'accès au dossier est donné. Même sans accès, la date publiée en ligne
+  (`usePublished`, branche `version`) dit « Nouvelles données », « À jour » ou « Pas de réseau » ; date jamais lue :
+  ne jamais dire « à jour ». Rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
 
 #### Studio (ordinateur, dev seulement)
 
