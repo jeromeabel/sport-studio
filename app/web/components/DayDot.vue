@@ -17,13 +17,13 @@ import type { Component } from "vue";
  * Pastille d'un jour : icône de type dans un rond. Fait = plein (inversion), prévu = contour,
  * pas ce jour-là = contour tireté, libre = rien de visible. Décorative : le texte est ailleurs.
  */
-/** `inverted` : posée sur une tuile inversée (jour choisi de la bande), les encres s'échangent. */
+/** `on` : posée sur une tuile pleine de la bande (`select` = jour choisi, `accent` = aujourd'hui choisi), les encres s'échangent. */
 defineProps<{
   mark: Mark;
   icon: Component | null;
   small?: boolean;
   large?: boolean;
-  inverted?: boolean;
+  on?: "select" | "accent";
 }>();
 </script>
 
@@ -35,14 +35,20 @@ defineProps<{
       'size-6': !small && !large,
       'size-8': large,
       'size-3.5': small,
-      'bg-foreground text-background': mark === 'done' && !inverted,
-      'border-2 border-foreground text-foreground': mark === 'planned' && !inverted,
+      'bg-foreground text-background': mark === 'done' && !on,
+      'border-2 border-foreground text-foreground': mark === 'planned' && !on,
       'border-2 border-dashed border-muted-foreground text-muted-foreground':
-        mark === 'dropped' && !inverted,
-      'bg-select-foreground text-select': mark === 'done' && inverted,
-      'border-2 border-select-foreground text-select-foreground': mark === 'planned' && inverted,
+        mark === 'dropped' && !on,
+      'bg-select-foreground text-select': mark === 'done' && on === 'select',
+      'border-2 border-select-foreground text-select-foreground':
+        mark === 'planned' && on === 'select',
       'border-2 border-dashed border-select-foreground text-select-foreground':
-        mark === 'dropped' && inverted,
+        mark === 'dropped' && on === 'select',
+      'bg-accent-foreground text-accent': mark === 'done' && on === 'accent',
+      'border-2 border-accent-foreground text-accent-foreground':
+        mark === 'planned' && on === 'accent',
+      'border-2 border-dashed border-accent-foreground text-accent-foreground':
+        mark === 'dropped' && on === 'accent',
     }"
     aria-hidden="true"
   >

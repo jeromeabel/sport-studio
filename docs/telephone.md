@@ -50,7 +50,7 @@ l'ordinateur le dit.
 ## L'accueil : une carte pour le jour
 
 En haut, « Aujourd'hui » et la date, avec le bouton rond **Calendrier** à droite. Dessous, la bande de
-la semaine (une icône de type par jour, le jour choisi en évidence) : un tap sur un autre jour ouvre
+la semaine (une icône de type par jour ; aujourd'hui en couleur, un autre jour choisi en tuile inversée) : un tap sur un autre jour ouvre
 la **page de ce jour**. Paramètres → Affichage → « Montrer la semaine » la masque à l'accueil.
 
 Puis **une carte** : l'élément principal du jour (illustration, nom, durée). Elle garde la même forme et

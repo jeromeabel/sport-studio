@@ -214,7 +214,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   vérifiés par `app/web/style.contrast.test.ts`.
 - **Statuts** : `--status-*` réservés aux messages de système (`StatusCard`, `StatusPill` sur une ligne). Signe du coach : `CoachBadge` partout.
 - **Puce** (`--dot`) : un seul sens, « il y a quelque chose ici » (mot écrit, données à importer, test prévu), une seule
-  couleur, cernée du fond ; aujourd'hui = contour, jamais une puce.
+  couleur, cernée du fond ; aujourd'hui = contour (bande de la semaine : accent, tuile pleine s'il est affiché), jamais une puce.
 - **Rien ne bouge** d'un état à l'autre, la place est réservée : `pnpm captures --sauts --demo` (0 écart), avec
   `--studio` pour le studio.
 - **Signes** : › nouvelle page, ˅/˄ dépliage sur place, aucun signe = feuille, ‹ rond 48 px = retour (jamais sur une

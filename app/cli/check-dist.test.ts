@@ -41,7 +41,7 @@ describe("missingPrecache", () => {
   });
 
   test("signale tout ce qui manque (précache réduit aux icônes)", () => {
-    const urls = ["pwa-192x192.png", "pwa-512x512.png", "manifest.webmanifest"];
+    const urls = ["icone-citron-192.png", "icone-citron-512.png", "manifest.webmanifest"];
     expect(missingPrecache(sw(urls))).toEqual([
       "index.html",
       "assets/*.js",

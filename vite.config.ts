@@ -51,11 +51,12 @@ export default defineConfig(({ command }) => ({
         scope: "./",
         background_color: "#120f0c",
         theme_color: "#120f0c",
+        // Image changée = nom changé : Chrome garde l'ancienne icône installée si l'adresse est la même.
         icons: [
-          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
-          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
+          { src: "icone-citron-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icone-citron-512.png", sizes: "512x512", type: "image/png" },
           {
-            src: "pwa-maskable-512x512.png",
+            src: "icone-citron-maskable-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",

@@ -218,3 +218,6 @@ dans `CLAUDE.md` § Design.
 - **État de la carte du jour (2026-12-31)** : l'état n'est plus un bouton (il faisait la même chose que le crayon), mais un mot
   sur un halo flou ; carnet sans crayon dans son icône ; le crayon d'une activité faite ouvre directement durée et distance,
   avec « Pas fait » en bas.
+- **Aujourd'hui dans la bande, icône de l'appli (2026-12-31)** : aujourd'hui affiché = tuile pleine à l'accent, sinon contour à
+  l'accent (l'accent contre la tuile inversée ne se voyait pas). Icônes de la PWA renommées `icone-citron-*` : l'image avait
+  changé sans changer de nom, Chrome peut alors garder l'ancienne sur le téléphone.

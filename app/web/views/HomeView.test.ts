@@ -1020,7 +1020,7 @@ describe("HomeView", () => {
       expect(cur).toHaveLength(1);
       expect(cur[0]!.attributes("aria-current")).toBe("page");
       expect(cur[0]!.attributes("data-testid")).toBe("day-mer");
-      expect(cur[0]!.classes()).toContain("bg-select"); // lot 14a : tuile inversée, plus de contour épais
+      expect(cur[0]!.classes()).toContain("bg-accent"); // aujourd'hui affiché : tuile pleine à l'accent
     });
 
     test("plus de sélection : aucun jour pressé", async () => {

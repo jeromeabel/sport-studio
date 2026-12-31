@@ -22,8 +22,9 @@ const textOf = (d: StripDay): string =>
 <template>
   <!--
     Tuiles (lot 14a) : numéro, jour en trois lettres, marque d'état. Jour choisi = tuile inversée ;
-    aujourd'hui = jour en gras et contour, comme au Calendrier (une puce dit toujours « il y a quelque
-    chose ici ») ; les textes gardent leur encre.
+    aujourd'hui = jour en gras, tuile pleine à l'accent s'il est choisi, sinon contour à l'accent
+    (jamais l'accent contre la tuile inversée : trop peu de contraste). Une puce dit toujours « il y a
+    quelque chose ici ».
     Même largeur que la carte du jour (retour du 2026-12-14) : à 360 px une tuile fait 45 px de large
     sur 80 px de haut ((328 − 6 × 2) / 7), 48 px dès 380 px d'écran.
   -->
@@ -35,15 +36,12 @@ const textOf = (d: StripDay): string =>
         :aria-current="d.date === selected ? 'page' : d.isToday ? 'date' : undefined"
         class="relative flex min-h-20 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-0 py-1 transition-colors duration-(--duration-state)"
         :class="[
-          d.date === selected
-            ? 'bg-select text-select-foreground'
-            : 'hover-tint bg-surface text-foreground',
-          d.isToday && 'font-semibold',
-          !d.isToday
-            ? 'border-transparent'
-            : d.date === selected
-              ? 'border-accent'
-              : 'border-foreground',
+          d.date !== selected
+            ? 'hover-tint bg-surface text-foreground'
+            : d.isToday
+              ? 'bg-accent text-accent-foreground'
+              : 'bg-select text-select-foreground',
+          d.isToday ? 'border-accent font-semibold' : 'border-transparent',
         ]"
         @click="emit('select', d.date)"
       >
@@ -57,7 +55,12 @@ const textOf = (d: StripDay): string =>
           ]"
           >{{ d.key }}</span
         >
-        <DayDot class="mt-1" :mark="d.mark" :icon="d.icon" :inverted="d.date === selected" />
+        <DayDot
+          class="mt-1"
+          :mark="d.mark"
+          :icon="d.icon"
+          :on="d.date !== selected ? undefined : d.isToday ? 'accent' : 'select'"
+        />
         <span class="sr-only">{{ textOf(d) }}</span>
       </button>
     </li>

@@ -41,7 +41,7 @@ describe("WeekStrip", () => {
     expect(w.find('[data-mark="planned"]').classes()).not.toContain("bg-foreground");
   });
 
-  // Lot 14a : plus de bordures. Jour choisi = tuile inversée, aujourd'hui = point orange.
+  // Jour choisi = tuile inversée, aujourd'hui non choisi = contour à l'accent.
   test("jour choisi, aujourd'hui non choisi, autre : tuile inversée, contour et aria-current", () => {
     const days = [day("done", 0), { ...day("planned", 1), isToday: true }, day("none", 2)];
     const v = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
@@ -54,7 +54,7 @@ describe("WeekStrip", () => {
     // Sur la tuile inversée, la marque échange ses encres.
     expect(chosen!.find('[data-mark="done"]').classes()).toContain("bg-select-foreground");
     expect(today!.classes()).toEqual(expect.arrayContaining(["bg-surface", "font-semibold"]));
-    expect(today!.classes()).toEqual(expect.arrayContaining(["border-2", "border-foreground"]));
+    expect(today!.classes()).toEqual(expect.arrayContaining(["border-2", "border-accent"]));
     expect(today!.attributes("aria-current")).toBe("date");
     expect(other!.classes()).toContain("bg-surface");
     expect(other!.classes()).not.toContain("font-semibold");
@@ -86,18 +86,38 @@ describe("WeekStrip", () => {
     expect(v.findAll("[data-mark]")).toHaveLength(2);
   });
 
-  test("aujourd'hui : jour en gras sans couleur, contour, choisi ou non", () => {
+  test("aujourd'hui : jour en gras, contour à l'accent, tuile pleine à l'accent s'il est choisi", () => {
     const days = [{ ...day("done", 0), isToday: true }, day("none", 1)];
     const v = mount(WeekStrip, { props: { days, selected: "" } });
     const key = v.findAll('[data-testid="day-key"]')[0]!;
     expect(key.classes()).toContain("font-bold");
     expect(key.classes()).not.toContain("text-accent");
     expect(key.classes()).not.toContain("text-muted-foreground");
-    expect(v.get("button[aria-current]").classes()).toContain("border-foreground");
+    expect(v.get("button[aria-current]").classes()).toEqual(
+      expect.arrayContaining(["bg-surface", "border-accent"]),
+    );
     const s = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
     expect(s.findAll('[data-testid="day-key"]')[0]!.classes()).not.toContain("text-accent");
-    expect(s.get("button[aria-current]").classes()).toContain("border-accent");
+    const tile = s.get("button[aria-current]").classes();
+    expect(tile).toEqual(
+      expect.arrayContaining(["bg-accent", "text-accent-foreground", "border-accent"]),
+    );
+    // Jamais l'accent contre la tuile inversée : contraste trop faible.
+    expect(tile).not.toContain("bg-select");
   });
+
+  test.each([
+    ["done", ["bg-accent-foreground", "text-accent"]],
+    ["planned", ["border-accent-foreground", "text-accent-foreground"]],
+    ["dropped", ["border-dashed", "border-accent-foreground", "text-accent-foreground"]],
+  ] as const)(
+    "aujourd'hui choisi : la marque « %s » prend les encres de l'accent",
+    (mark, inks) => {
+      const days = [{ ...day(mark, 0), isToday: true }];
+      const v = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
+      expect(v.get("[data-mark]").classes()).toEqual(expect.arrayContaining([...inks]));
+    },
+  );
 
   test("aujourd'hui reste en gras quand il est le jour choisi", () => {
     const days = [{ ...day("done", 0), isToday: true }, day("none", 1)];
