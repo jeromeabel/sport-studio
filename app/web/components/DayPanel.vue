@@ -24,6 +24,7 @@ import { minutesText } from "../../domain/dose-view";
 import { exerciseAt } from "../../domain/player";
 import { dateOfMs, isSessionActive, startedLabel } from "../../domain/home";
 import type { ActivityEntry, SeanceEntry } from "../../domain/journal";
+import type { Activity } from "../../domain/schema";
 import { isItemDone, sameActivity } from "../../domain/week";
 import { Button } from "@/components/ui/button";
 import AddExtraButton from "@/components/AddExtraButton.vue";
@@ -328,10 +329,20 @@ function onDeclare(): void {
   });
 }
 
+/** « Fait » d'un footing : la feuille demande d'abord la durée et la distance. */
+const asksEffort = (activity: Activity | undefined): activity is "footing" =>
+  activity === "footing";
+/** Activité pas encore écrite, sa feuille ouverte ; `card` : celle de la carte du jour. */
+const pendingActivity = ref<{ activity: Activity; label: string; card: boolean } | null>(null);
+
 function onDoneActivity(): void {
   const c = card.value;
   if (c.state !== "planned" || c.subject.kind !== "activity") return;
   const { activity, label } = c.subject;
+  if (asksEffort(activity)) {
+    pendingActivity.value = { activity, label, card: true };
+    return;
+  }
   const entry = activityEntry({
     date: props.date,
     label,
@@ -355,7 +366,14 @@ const sheetOpen = (kind: "seance" | "activity") =>
     },
   });
 const noteOpen = sheetOpen("seance");
-const activityOpen = sheetOpen("activity");
+const activityOpen = computed({
+  get: () => pendingActivity.value !== null || noteEntry.value?.kind === "activity",
+  set: (o: boolean) => {
+    if (o) return;
+    noteEntry.value = null;
+    pendingActivity.value = null;
+  },
+});
 const seanceNote = computed(() => (noteEntry.value?.kind === "seance" ? noteEntry.value : null));
 const activityNote = computed(() =>
   noteEntry.value?.kind === "activity" ? noteEntry.value : null,
@@ -421,8 +439,14 @@ function saveSeanceNote(n: NoteSaved & { pain?: number }): void {
   );
 }
 
+/** Ce que montre la feuille : l'activité à noter, ou celle déjà écrite. */
+const sheetActivity = computed<{ label: string; activity?: Activity | undefined } | null>(
+  () => pendingActivity.value ?? activityNote.value,
+);
 /** Le footing se note aussi en kilomètres ; rien encore de noté = parcours par défaut. */
 const activityDistance = computed(() => {
+  if (pendingActivity.value)
+    return { ...(bundle.value?.parcours && { list: bundle.value.parcours }), fresh: true };
   const e = activityNote.value;
   if (e?.activity !== "footing") return undefined;
   return {
@@ -433,6 +457,26 @@ const activityDistance = computed(() => {
   };
 });
 function saveActivityNote({ note = "", ...effort }: Effort & { note?: string }): void {
+  const p = pendingActivity.value;
+  if (p) {
+    const { distanceKm, ...rest } = effort;
+    const entry = activityEntry({
+      date: props.date,
+      activity: p.activity,
+      label: p.label,
+      ...rest,
+      ...(typeof distanceKm === "number" && { distanceKm }),
+      note,
+      now: now(),
+    });
+    signals.unlock();
+    if (!p.card) signals.touch();
+    void once(async () => {
+      await store.addEntry(entry);
+      if (p.card) celebrate(entry.id);
+    });
+    return;
+  }
   const e = activityNote.value && toRaw(activityNote.value);
   if (!e) return;
   void once(() => store.addEntry(withNote(e, { note, ...effort }, now())));
@@ -466,6 +510,10 @@ function onMiniDone(m: Mini): void {
   if (!done) {
     // Faite autrement (une activité à la place) : rien à défaire ici.
     if (m.done) return;
+    if (asksEffort(a.activity)) {
+      pendingActivity.value = { activity: a.activity, label: a.label, card: false };
+      return;
+    }
     signals.unlock();
     signals.touch();
   }
@@ -643,12 +691,12 @@ function onUndoDeclared(): void {
     />
     <ActivitySheet
       v-model:open="activityOpen"
-      editing
-      :label="activityNote?.label ?? ''"
-      :icon="activityIcon(activityNote?.activity)"
+      :editing="pendingActivity === null"
+      :label="sheetActivity?.label ?? ''"
+      :icon="activityIcon(sheetActivity?.activity)"
       :minutes="
         activityNote?.durationMin ??
-        (activityNote ? lastDuration(store.journal, activityNote.label) : undefined)
+        (sheetActivity ? lastDuration(store.journal, sheetActivity.label) : undefined)
       "
       :distance="activityDistance"
       :note="activityNote?.note"

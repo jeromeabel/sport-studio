@@ -594,6 +594,64 @@ describe("HomeView", () => {
     });
   });
 
+  describe("footing : « Fait » demande la durée et les kilomètres", () => {
+    const parcours = {
+      defaut: "tour",
+      parcours: [{ id: "tour", nom: "Tour", km: 5, passages: ["A", "B"] }],
+    };
+    const footing = { activity: "footing" as const, label: "Footing" };
+    const withRoutes = (days: Days) => ({ ...bundleWith(days), parcours });
+
+    test("carte du jour : rien d'écrit avant la feuille, puis durée et parcours", async () => {
+      const { w, store } = await mountHome({
+        today: "2026-11-23",
+        bundle: withRoutes({ lun: { items: [{ ...footing, main: true }] } }),
+      });
+      await tap(w, "Fait");
+      await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
+      expect(store.journal).toHaveLength(0);
+      sheetButton("activity-sheet", "Fait")!.click();
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect(store.journal[0]).toMatchObject({
+        kind: "activity",
+        date: "2026-11-23",
+        activity: "footing",
+        durationMin: 30,
+        distanceKm: 5,
+        parcours: "tour",
+      });
+      await flushPromises();
+      expect(card(w).attributes("data-state")).toBe("done");
+    });
+
+    test("rangée secondaire : la même feuille", async () => {
+      const { w, store } = await mountHome({
+        today: "2026-11-23",
+        bundle: withRoutes({ lun: { items: [{ seance: "renfo", main: true }, footing] } }),
+      });
+      const row = w.get("[data-testid=secondary]").findAll("button");
+      await row.find((b) => b.text() === "Fait")!.trigger("click");
+      await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
+      expect(store.journal).toHaveLength(0);
+      sheetButton("activity-sheet", "Fait")!.click();
+      await vi.waitFor(() => expect(store.journal).toHaveLength(1));
+      expect(store.journal[0]).toMatchObject({ durationMin: 30, distanceKm: 5 });
+    });
+
+    test("« Annuler » : le footing reste à faire", async () => {
+      const { w, store } = await mountHome({
+        today: "2026-11-23",
+        bundle: withRoutes({ lun: { items: [{ ...footing, main: true }] } }),
+      });
+      await tap(w, "Fait");
+      await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
+      sheetButton("activity-sheet", "Annuler")!.click();
+      await flushPromises();
+      expect(store.journal).toHaveLength(0);
+      expect(card(w).attributes("data-state")).toBe("planned");
+    });
+  });
+
   test("activité faite et note du jour : la feuille de l'activité la montre", async () => {
     const act = {
       kind: "activity",

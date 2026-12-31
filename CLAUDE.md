@@ -269,7 +269,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   courbe dès deux résultats (`releveCurve`, avec `lignes`), liste corrigeable, « Noter ».
 - **Saisie d'un test** : chrono = 5 s pour se placer, puis le temps monte (`ChronoMeasure`) ; par côté (`SidesInput`) ;
   pesée = date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé).
-- **Footing** : parcours connus en tuiles avec leur tracé (carte derrière en option), ou une autre distance
+- **Footing** : « Fait » (carte ou rangée) ouvre la feuille durée + distance, rien n'est écrit avant ; parcours connus en tuiles avec leur tracé (carte derrière en option), ou une autre distance
   (`distanceKm`, `parcours` au journal). Un vrai nom de lieu, un tracé ou une carte ne sort jamais de `data/` (sauf le bundle).
 - **Notes** (`/suivi/notes`) : une carte par jour, repliée sauf la plus récente (`?jour=` en ouvre une autre), puces
   « Toutes » / « Réponses du coach », « + » en haut. La note du jour peut viser un endroit (sens, intensité ;
