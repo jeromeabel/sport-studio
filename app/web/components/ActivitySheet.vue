@@ -59,7 +59,7 @@ function save(): void {
         <p class="section-label">Note du jour</p>
         <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
       </div>
-      <Stepper v-model="minutes" label="Durée" unit="min" :step="5" :min="5" />
+      <Stepper v-model="minutes" label="Durée" unit="min" :step="5" editable />
       <DistanceField
         v-if="distance"
         ref="field"

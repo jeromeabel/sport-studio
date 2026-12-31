@@ -106,7 +106,7 @@ séances et activités mêlées. Pour un jour à venir, seulement des séances.
 
 - Une séance choisie ouvre sa fiche ; on la commence de là. À la place de la séance prévue, elle
   s'inscrit « Remplace <titre> » ; par « Ajouter », elle vient en plus.
-- Une activité ouvre une feuille : durée (la dernière valeur est reprise), un mot facultatif, « Fait ».
+- Une activité ouvre une feuille : durée (la dernière valeur est reprise ; − et + par 5, ou touche le chiffre pour taper les minutes exactes), un mot facultatif, « Fait ».
   Pour le footing : un parcours connu à toucher, avec son tracé, ou une autre distance en km. Le
   « Fait » d'un footing prévu ouvre la même feuille ; rien n'est noté avant d'y toucher « Fait ».
 - « Ajouter une activité » : son nom, puis la même feuille.

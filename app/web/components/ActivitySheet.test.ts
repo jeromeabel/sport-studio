@@ -16,6 +16,13 @@ const sheet = (props: Record<string, unknown> = {}) =>
     attachTo: document.body,
   });
 
+const minutes = () => document.querySelector<HTMLInputElement>('input[aria-label^="Durée"]')!;
+const typeMinutes = async (v: string) => {
+  minutes().value = v;
+  minutes().dispatchEvent(new Event("input"));
+  await flushPromises();
+};
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -24,7 +31,28 @@ describe("ActivitySheet", () => {
   test("affiche les minutes données", async () => {
     sheet({ minutes: 40 });
     await flushPromises();
-    expect(document.body.textContent).toContain("40 min");
+    expect(minutes().value).toBe("40");
+  });
+
+  test("nombre exact de minutes, tapé", async () => {
+    const w = sheet({ minutes: 40 });
+    await flushPromises();
+    await typeMinutes("37");
+    await click(byText("Fait"));
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 37 }]);
+  });
+
+  test("champ vidé ou à zéro : la dernière durée valable revient", async () => {
+    const w = sheet({ minutes: 40 });
+    await flushPromises();
+    for (const v of ["", "0"]) {
+      await typeMinutes(v);
+      minutes().dispatchEvent(new Event("blur"));
+      await flushPromises();
+      expect(minutes().value).toBe("40");
+    }
+    await click(byText("Fait"));
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 40 }]);
   });
 
   test("moins 5 puis enregistrer", async () => {
@@ -45,7 +73,7 @@ describe("ActivitySheet", () => {
   test("défaut 30 min, note saisie", async () => {
     const w = sheet();
     await flushPromises();
-    expect(document.body.textContent).toContain("30 min");
+    expect(minutes().value).toBe("30");
     const ta = document.querySelector("textarea") as HTMLTextAreaElement;
     ta.value = " bien ";
     ta.dispatchEvent(new Event("input"));

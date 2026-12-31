@@ -215,7 +215,7 @@ jamais d'accent ni de vert). Déplier : `ChevronDown`, jamais le chevron droit.
 - **Rond à icône** : 48 px, 40 px sur la carte du jour ; toujours un nom accessible.
 - Ces quatre formes seulement. Bouton plein : 48 px dans une carte, 64 px en pleine largeur avec un texte de 20 px réservé à lui.
 - **Pressé** : `--surface-2` ; focus : anneau `--ring` (accent).
-- **Champ −/+** (`Stepper`, saisie d'un test) : −, valeur et + sur **une seule ligne, centrés verticalement**, tous à 48 px de haut ; valeur à largeur fixe (les boutons ne bougent pas quand le chiffre change) ; l'unité dans la valeur ou dessous, jamais dans l'alignement.
+- **Champ −/+** (`Stepper`, saisie d'un test) : −, valeur et + sur **une seule ligne, centrés verticalement**, tous à 48 px de haut ; valeur à largeur fixe (les boutons ne bougent pas quand le chiffre change) ; l'unité dans la valeur ou dessous, jamais dans l'alignement. `editable` : la valeur se tape aussi, dans un cadre de même taille (durée d'une activité).
 - **ⓘ** : l'icône seule, sans cercle ni contour autour (jamais un cercle dans un cercle) ; cible de 48 px transparente ; au lecteur, à droite de •••.
 
 ### Statuts, saisie et mots
