@@ -140,7 +140,7 @@ d'entrée dans le bundle (`programme.schedule[].doses`) : l'appli affiche « Fai
 
 ## Séance (`data/seances/<slug>.md`)
 
-Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : section « Petits plus », montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
+Frontmatter : `title`, `quick` (facultatif), `daily` (facultatif : rangée sous la carte du jour, montrée chaque jour ; exclusive avec `quick`), `light` (facultatif : séance légère, proposée en
 remplacement en cas d'imprévu), `type?` (`renfo` | `mobilite` | `souplesse` | `bureau` | `cardio` | `equilibre`),
 `variantOf?` (slug de la séance de base dont celle-ci est la variante légère ; vérifié à la
 compilation : la base existe, n'est pas la séance elle-même, ni elle-même une variante), `phases[]` avec `title`, `subtitle?` et `steps[]`. `refs[]` comme
@@ -190,7 +190,7 @@ facultatif partout, premier bloc compris). Un bloc : `weeks` (répétitions de l
 plus un `main` par jour. Un changement `{seance, step, dose}` remplace la dose entière de l'étape
 visée (par `id`). Les blocs sont des surcouches cumulatives sur la note de séance.
 `tests?` (lot 17b) : `[{ week, day, repere }]`, un test prévu un jour de la semaine `week` (au plus 2 par
-semaine, 1 par jour, test existant et non en pause) ; l'écran « Mes tests » dit « Prochain bilan ».
+semaine, 1 par jour, test existant et non en pause).
 
 Ajouts du lot 25a, tous facultatifs :
 
@@ -357,7 +357,7 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `decides` | ce que le résultat change, en une phrase (facultatif) ; montrée au téléphone le jour du relevé |
 | `movements` | gestes de renfo mesurés (facultatif), mêmes valeurs que `movement` du catalogue |
 | `objectifs` | `id` d'objectifs du profil servis (facultatif) ; vérifiés par `coach:check`, jamais dans le bundle |
-| `part` | rangement dans Mes tests : `force`, `geste`, `souplesse` ou `mesure` (facultatif ; absent : `mesure`) |
+| `part` | rangement des tests : `force`, `geste`, `souplesse` ou `mesure` (facultatif ; absent : `mesure`) |
 | `images` | une par palier, même nombre que `paliers` (facultatif) : nom d'un PNG du catalogue (public ou privé), ou `null` pour un palier sans image ; une image introuvable ou un nombre faux arrête la compilation, et un exercice dont une image sert un test ne peut pas être supprimé |
 | `question` | titre de l'écran du bilan (facultatif ; absent : `label`) |
 | `depart` | `true` : fait partie du bilan de départ (exige `images`) ; force et gestes sont déclarés, les autres essayés après l'échauffement |

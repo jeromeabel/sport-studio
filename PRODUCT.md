@@ -9,7 +9,7 @@ web
 ## Users
 
 Une personne qui fait seule ses séances au poids du corps (renfo, mobilité, souplesse, pauses
-bureau, exercices de kiné), au sol, le téléphone posé à environ 2 m. Elle prépare et ajuste sa
+bureau, exercices de kiné), au sol, le téléphone posé à côté. Elle prépare et ajuste sa
 semaine à l'ordinateur, dans le studio. Une seule utilisatrice ou un seul utilisateur, pas de
 compte, pas d'équipe.
 
@@ -33,7 +33,7 @@ automatique.
 
 ## Operating Context
 
-- **Téléphone (PWA)** : pendant l'effort, posé au sol, lu à 2 m, mains occupées. Hors ligne
+- **Téléphone (PWA)** : pendant l'effort, posé au sol, mains occupées. Hors ligne
   d'abord ; la séance ne dépend jamais du réseau. Mode sombre et clair.
 - **Studio (ordinateur)** : préparer la semaine, éditer catalogue, séances, programme ; trancher
   les propositions du coach.
@@ -44,7 +44,7 @@ automatique.
 ## Capabilities and Constraints
 
 - Parcours téléphone : accueil (la semaine, la séance du jour, un seul bouton plein), écran de
-  séance avec minuteur, Suivi (calendrier passé et avenir, notes, tests), notes d'écart.
+  séance avec minuteur, Calendrier (passé et à venir), Progrès (tests, notes).
 - Vocabulaire : séance, phase, exercice (« étape » dans le code et les notes), série, répétition,
   tenu, repos, côté, palier, bloc, programme. UI en français.
 - Ordre d'une séance : échauffement en mouvement → corps → retour au calme ; jamais réordonné.
@@ -72,7 +72,8 @@ Ni l'appli ni le coach ne sont des soignants.
 - Refus explicites :
   - demander une raison, une douleur ou une note avant de laisser passer, arrêter ou retirer ;
   - écrire « manqué » ou « raté » ;
-  - afficher une série (streak), un badge, un vert de réussite ou un rouge d'échec ;
+  - afficher une série (streak), un badge, un vert de réussite ou un rouge d'échec (les statuts
+    de l'appli et la pilule d'état de la carte du jour ont leurs couleurs) ;
   - fêter autre chose (bouton, réglage, semaine pleine), ou fêter avec score ou comparaison ;
   - dire qu'un repère est en retard, ou qu'on a reculé : un palier atteint le reste ;
   - deux boutons pleins sur un même écran.
@@ -95,7 +96,7 @@ Ni l'appli ni le coach ne sont des soignants.
 
 ## Accessibility & Inclusion
 
-- Écran de séance lisible à 2 m : gros minuteur, contraste fort, cibles tactiles ≥ 48 px.
+- Écran de séance lisible téléphone posé au sol : gros minuteur, contraste fort, cibles tactiles ≥ 48 px.
 - Signaux redondants pendant l'effort : vibration et bip en plus de l'affichage ; écran maintenu
   allumé (Wake Lock).
 - Aucun sens porté par la couleur seule (impression N&B, pas de vert/rouge de jugement).

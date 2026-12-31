@@ -2,8 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 23 livrés** (lot 23 : studio, parcours, références, Claude ; reste dans `.specs/01_active/pwa/suivi-lot23.md`), ainsi que les dettes 2 et 3 et l'apprentissage des sources.
-> **Lot 24** (studio au calme, accueil allégé, voix, rappel) : fusionné dans `main` le 2026-12-23, essais sur le téléphone à faire (`.specs/01_active/pwa/suivi-lot24.md`).
+> **État : lots 1 à 28 livrés.** Restes et essais à faire : `.specs/01_active/pwa/suivi-*.md`.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -110,7 +109,7 @@ Trois lieux de données, jamais mélangés :
   `private: true` → note et PNG sous `data/catalogue/`. Supprimer un exercice utilisé : refusé.
 - **Séance** (`data/seances/<slug>.md`) : `phases[] → steps[]`. Phase à tours (lot 20) : `rounds: {count, between?, rest?}` (tours, secondes entre deux exercices, entre deux tours), déroulée par `app/domain/rounds.ts`. Étape = `id` **stable**, `slug` ou
   texte seul, `label`, `detail`, `dose` `{sets?, reps?, hold?, rest?, side?, duration?}`, `days?`,
-  `status?` (`paused` | `caution`) ; `repere: <slug>` à la place de `slug` = étape de test (séance « bilan », lot 17b) ; `quick: true` sur une séance = accès rapide (ex. Bureau) ; `depart: true` = échauffement du bilan de départ (une seule, ni `quick` ni `daily`, sans étape `repere:`, jamais citée par un programme) ; `daily: true` = section « Petits plus » (montrée
+  `status?` (`paused` | `caution`) ; `repere: <slug>` à la place de `slug` = étape de test (séance « bilan », lot 17b) ; `quick: true` sur une séance = accès rapide (ex. Bureau) ; `depart: true` = échauffement du bilan de départ (une seule, ni `quick` ni `daily`, sans étape `repere:`, jamais citée par un programme) ; `daily: true` = rangée sous la carte du jour (montrée
   chaque jour à l'accueil et à la page du jour, sauf si elle est l'élément principal ; exclusive avec
   `quick`, la compilation refuse les deux ; `type` conseillé) ; `refs[]?` comme un exercice. Modèles de départ dans `data/modeles/` (même format, hors bundle).
   **`detail` = texte affiché ; `dose` ne sert qu'au minuteur.**
@@ -125,7 +124,7 @@ Trois lieux de données, jamais mélangés :
   du 1) : `douleur` de séance facultative, `status?` (`stopped` + `plannedSteps` | `declared`, sans
   étapes), `note?`, activités libres (`label`, `durationMin?`, `replaces?`). « Passer » ne demande
   plus de raison. **Étape propre** = faite à la dose prévue, sans douleur signalée, douleur de fin
-  absente ou ≤ 3; une séance déclarée ne compte pas, une arrêtée seulement pour ses étapes et ne tient pas le jour (on peut la déclarer « Je l'ai faite »).
+  absente ou ≤ 3; une séance déclarée ne compte pas, une arrêtée seulement pour ses étapes et ne tient pas le jour (on peut ensuite la marquer « Fait »).
   Convertible en ligne `| AAAA-MM-JJ | séance | 0-10 | note |`. **Imprévu** (lot 10b) : entrée
   `kind: imprevu` `{id, date, seance, reason?, note?, choice, to?, replacement?, progress?, pain?}`, un par
   séance et par jour (refaire écrase, « Annuler » efface) ; `replaces?` sur la séance légère faite à
@@ -203,135 +202,121 @@ Les skills décrivent une méthode ; ils ne contiennent jamais un fait du profil
 
 ### Design (mobile + impression)
 
-- **Direction** (lot 11a) : A « Terre », tons de terre chauds, un accent (citron en sombre, olive en clair ; bouton plein `--primary` à l'encre sur clair et sur papier),
-  « fait » par inversion, jamais de vert de réussite ni de rouge d'échec, un seul bouton plein
-  par écran. Cadre produit : `PRODUCT.md` ; système visuel (jetons, typo, icônes, postures,
-  mouvement) : `DESIGN.md`. Jetons dans `app/web/style.css`, contrastes vérifiés par
-  `app/web/style.contrast.test.ts`.
-- **Statuts et états** (lot 19e) : `--status-*` et `StatusCard` pour les messages de système (import, saisie, avertissement) ; « fait » reste une inversion, jamais de série ni de badge. Carte du jour arrêtée : un tiret par exercice (lot 20), fin de séance sans bouton « Note », Autre chose en grille de 3, Programme en carte à segments par semaine (lot 21), fiche d'exercice avec silhouette puis une liste.
-- **Écran de séance** (lots 19d, 20) : gabarit fixe à l'exercice (`pnpm captures --sauts --demo` : 0 écart). Haut en papier à fond perdu : frise et « Phase · n / N », ⓘ, image toujours réservée (icône du type sans posture), nom collé à l'image (dose en tête de ⓘ). Panneau sombre (`--player-panel`) : état en cours (série, côté), •••, chiffre centré à police unique, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, coche en contour pour compter une série, pleine un instant avant la suite) · « Suiv. › » (passe l'exercice), sans légende ; menu (« Ajouter un tour » dans une phase à tours : en plus, jamais compté dans le prévu ; « Refaire », « Ajuster la dose » avec le réglage). Repos = autre écran, tout citron, sans image : « −15 s », « +15 s » et « Passer ». `caution` : bandeau en haut du panneau, jamais rogné, visible aussi au repos. Wake Lock, vibration + bip.
-- **Fiche séance** (lot 14b) : couverture sur plaque papier avec contrôles ronds de 48 px (retour,
-  « Imprimer » cette seule séance, « Favori »), titre, tuiles durée / exercices / matériel, bouton
-  plein « Commencer » collant (la séance part d'ici) ; « Fait » en contour pour une pause ou
-  une séance secondaire / « Petits plus » d'aujourd'hui (bandeau « Annuler » 6 s à l'accueil) ;
-  sans couverture, en-tête simple à boutons en contour ; ouverte d'un autre jour (`?jour=` ou
-  `?date=`), pas de « Commencer » ;
-  une rangée par étape, « Ajuster » (seulement si le réglage « Ajuster les doses sur le
-  téléphone » est coché, décoché par défaut) compact aligné sur le nom, vignettes alignées (la place d'une
-  posture est gardée si une étape de la séance en a une).
-- **Progrès** (`/suivi`, lots 17a, 21c ; ex-Suivi) : ligne « Cette semaine » des tests prévus (`WeekTestRow`, « Noter »), « Tests clés » (`KeyTestTile` + `MiniCurve`, choisis par `cles` du programme, écart « depuis le départ » par `keyTiles` / `gapText` dans `app/domain/key-tests.ts`), « Tous les tests » (en pause repliés), Mes notes. Sans `cles` (bundle d'avant), pas de section « Tests clés ». Plus de mois, de carte « Prochain bilan » ni de « n jours tenus » (jamais de série ni de badge). `/suivi/tests` y redirige ; fiche `/suivi/tests/:slug` (image du résultat, paliers, « Ce que ça change », courbe dès deux résultats avec `lignes`, `releveCurve`, liste corrigeable, « Noter »). **Mes notes** (`/suivi/notes`) : toutes les notes, « Noter pour aujourd'hui ».
-- **Calendrier** (lot 21b, `/calendrier`, `?mois=AAAA-MM`) : mois ‹ › en tuiles (`MonthGrid`, aujourd'hui en contour, jours tenus inversés, point de test), `ProgrammeCard` (carte à segments par semaine), feuille d'un jour (`CalendarDaySheet` : prévu, « Modifier », « Voir le jour › »). `/programme` et `/suivi?mois` y redirigent. Icône ronde Calendrier (`to-calendar`) dans `DayHead` de l'accueil et des pages de jour (qui n'ont plus de ‹).
-- **Navigation** (lot 21a) : signes › nouvelle page, ˅/˄ dépliage sur place, aucun signe = feuille, ‹ rond 48 px = retour ; barre de détail h-14, ‹ puis titre `text-lg` ; garde `app/web/signs.test.ts` ; règles dans `DESIGN.md` § « Règles de navigation ». Domaine `dayAgenda`, composables `useDayState` / `useDayModify`.
-- **Page d'un jour** : bande de la semaine en tête (jour affiché en contour épais, aujourd'hui en
-  contour franc ; toucher un jour remplace la page, aujourd'hui ramène à l'accueil). Lot 14b : en
-  lecture (ni « Commencer » ni ▶), libellé « Jour passé » / « Jour à venir », « Modifier » en feuille. « Imprimer » seulement si le réglage est coché (lot 14f).
-- **Accueil** (lot 14a) : en-tête « Aujourd'hui » + date au palier Headline (sans soulignement, sur
-  une ligne : mois abrégé si elle est longue, `headDate`) ; bande de la
-  semaine en tuiles (numéro, jour, marque d'état ; jour tapable → page du jour) ; carte du jour
-  illustrée (surtitre « Séance du jour » + étiquette d'état, toute la carte → fiche de la séance, « durée · matériel », couverture au
-  lavis à droite sur plaque papier, agrandie et coupée par le bord, `app/web/lib/covers.ts`), un seul bouton plein (« Commencer »,
-  « C'est fait », « Reprendre »), bouton ⇄ « Modifier » → feuille `ModifySheet` (« Reporter à demain », « Changer
-  de séance » → `/autre`, « Pas aujourd'hui » sans question ; aucun choix plein), « Commencer » ouvre
-  la fiche de la séance, carte faite, arrêtée ou retirée sur la même plaque et à la même place (lot 14e), texte au-dessus de la couverture, carte retirée ou décalée : « Remettre » en contour à la place du bouton qu'elle avait, crayon et ligne de matériel au même endroit (rien ne bouge), « Modifier » → « Remettre aujourd'hui » aussi (lot 14f) ; « Reporter à demain » proposé même si demain porte déjà une séance (même semaine, 48 h jambes gardées), puis le premier jour libre, note par le carnet rond en haut à droite. Sous la carte : « Aussi au
-  programme » et « Petits plus » en rangées à contour (`DayRow`, icône, titre sur deux lignes au
-  plus, ligne « durée » ; séance avec étapes : ▶ → sa fiche, puis « Fait » une fois faite, retap pour
-  défaire ; activité ou séance sans étape : bascule « Fait »), pause en rangée (`PauseLine`, titre de
-  la séance `quick`, « durée · compte », ▶ → sa fiche avec « Fait »).
-- **Carte du jour (2026-12-21) l'emporte sur les lignes Accueil, lot 20 et lot 21 pour la carte** : état en pilule à côté du surtitre (icône + mot ; Faite / Arrêtée / En cours en contour de couleur de statut, seule exception aux `--status-*` hors messages ; les autres neutres ; prévue sans pilule) ; carte pas faite = papier à 60 % (`--card-off`), boutons sur papier plein ; en bas une seule rangée : pilule de 40 px (« Ouvrir », « Reprendre », « Fait », « Remettre »), crayon rond, carnet rond (la note n'est plus en haut à droite). Détail : `DESIGN.md` § Cartes et jours.
-- **Lot 21 l'emporte sur le lot 20 et les lignes Suivi / Programme / calendrier ci-dessus** (voir Progrès, Calendrier, Navigation) ; l'accueil porte l'icône ronde Calendrier en tête.
-- **Lot 20, l'emporte sur les lignes ci-dessus** : la carte du jour s'ouvre par une flèche (pas de
-  bouton plein pour une séance prévue) ; « Ajouter » (`/autre?ajout=1`) sous les rangées ; bande de la
-  bande de la semaine figée (lot 21 : plus de glissement, réglage « Montrer la semaine » dans Paramètres › Affichage, `useShowWeek`, clé `accueil-semaine`, accueil seulement) ; bilan de départ non fini = sa carte remplace celle du jour, la
-  séance prévue passe en rangée (`DayPanel`, `replaceCard`) ; « Imprimer » en bas de la fiche ; menu
-  du lecteur sans Son ni Vibration, avec le champ de note dedans, un segment par passage sous « Série 1 sur 2 » (`SetTrack`), exercice fini gardé quand on y revient ; `StatusCard` pastel ;
-  niveaux d'un test en lignes (`LevelRow`), barre de niveaux sur les cartes de Mes tests ; images
-  d'un exercice ensemble ; fin « Bravo » sans compte des jours tenus ;
-  carte faite avec confettis au bord ; Progrès = deux tuiles (Programme, Tests) puis le mois, sans cap
-  de la semaine ni légende ; Programme montre toutes les semaines ; chrono d'un test : 5 s pour se
-  placer, puis le temps monte (`ChronoMeasure`) ; test noté par côté (`SidesInput`) ; séance à tours :
-  liste du tour ou image, au choix dans Paramètres (`useRoundsView`) ; Notes = une carte par jour repliée
-  sauf la plus récente (`?jour=` en ouvre une autre), puces « Toutes » / « Réponses du coach », « + » en
-  haut ; signe du coach (`CoachBadge`) partout ; page d'un jour : une ligne « Le coach a répondu » vers
-  Notes ; Séances : tri au choix retenu (`useSeanceOrder`), catalogue filtré par partie du corps
-  (`BodySheet`).
-- **Navigation du bas** (lots 14a, 17a, 20, `BottomNav`) : Accueil / Séances / Progrès (`/suivi`) / Paramètres, sur les seules
-  pages de premier niveau (`/`, `/exercices`, `/suivi`, `/parametres`), jamais sur un écran immersif.
-  « Séances » (`/exercices`, lots 14b, 15, 17a) = grille illustrée des séances (`SeanceTile`, puces de
-  type, favorites d'abord avec une étoile) et catalogue du bundle replié par type → fiche d'exercice
-  en lecture seule (`/exercice/:slug`) ; `/seances` y redirige.
-  `/parametres` (lot 14d) : un seul écran en groupes — Téléphone (importer, exporter → Données), Séance (son, vibration, minuteur, ajuster, conseils), Affichage (thème, « Montrer la semaine »), Impression (fiches séance, calendrier du mois, fiche du jour, bouton « Imprimer » sur chaque jour en option). Pas d'en-tête d'appli ; la version se lit dans
-  Paramètres.
-- **Studio** (lot 22, `StudioShell`) : rubriques Séances · Programme · Moi, trois colonnes réglables
-  (liste, ce qu'on modifie, ce qu'on ajoute). Séance en lignes, réglages dans la ligne, le reste dans
-  « … » ; « Ajouter un exercice » à droite ; brouillons gardés d'une note à l'autre, rien d'écrit avant
-  « Enregistrer ». Programme = semaine type × durée, plus « Ajouts et modifications » (les `blocks[]` et
-  `changes[]` de la note ne changent pas). Moi = `data/profil/`, tests, consignes ; jamais de texte du
-  profil dans une URL, `localStorage`, un message d'erreur ou la console ; `data/profil/pieces/` jamais
-  servi. Idées du coach dans l'éditeur (`IdeesDesk`) : « Je prends », « Garder pour plus tard »,
-  « Non merci ». « Envoyer au téléphone » compile et envoie. Détail : `docs/studio.md`. Lot 19g :
-  entrée « Tests » (`/studio/tests`) — liste des repères par partie puis « En pause », éditeur
-  (libellé, question, partie, type figé après création, comment faire, ce que ça change, gestes,
-  rythme, ordre, bilan de départ, pause, paliers avec image du catalogue), aperçu du test,
-  « Dupliquer » et « Supprimer » (refusé si une séance ou un programme cite le repère). Sur un
-  repère existant, les paliers d'origine ne se retirent ni ne se réordonnent (ajout à la fin et
-  retouche de texte seulement : garde de renumérotation) ; `objectifs` en lecture seule.
-- **Lot 23, l'emporte sur le lot 22** : rubriques Moi · Programme · Séances · Idées ; `/studio/profil` = vue
-  d'ensemble (`MoiHome`) ; colonne de droite en onglets (`RightColumn` : travail, Références, Claude) ;
-  « Cette séance travaille » (`SeanceBalance`, `app/domain/coverage.ts`) ; objectif en tête du programme
-  avec ceux de Moi (`GoalsLine`). Chat (`app/node/studio-claude.ts`, `POST /api/studio/claude`) : lecture
-  seule, n'écrit jamais ; profil et santé lus seulement si « Avec mon profil et ma santé » est coché ;
-  `data/profil/pieces/` jamais.
-- **Lot 24, l'emporte sur les lots 14 à 23** : studio, on lit d'abord et on règle au toucher (dose en
-  texte → − / + à la même place, une rangée choisie, « Remplacer » / « Retirer » dans « … ») ; séances en
-  « Dans le programme / Autres / Anciennes » (`app/domain/seance-use.ts`) ; programme = semaine type,
-  puis « Évolution » (une ligne par semaine), le reste replié avec son résumé (`blocks[]` et `changes[]`
-  inchangés). Téléphone : carte du jour, rangées `daily`, puis repli fermé « En plus, si tu veux · n »
-  (`app/domain/hub-split.ts`, aujourd'hui seulement ; une séance en cours jamais cachée) ; « Autres
-  séances · n » ; réglage « Voix » coupé par défaut, voix française locale seulement (`useVoice`) ;
-  rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
-- **Lot 25a, l'emporte sur les lots 22 à 24 pour le programme** : rubriques Profil · Objectifs · Plan ·
-  Séances (« Idées du coach » dans le menu « … ») ; page Plan (`/studio/plan/<slug>`, `PlanPage`) : une ligne par jour, une colonne par
-  semaine (`app/domain/plan-grid.ts`, écriture par `week-type.ts` et `plan-choices.ts`), volet à droite,
-  enregistrement seul (600 ms, « Annuler » 8 s). « À regarder » (`plan-alerts.ts`) : règles de
-  `data/profil/regles.md` et règles du projet, avec leur origine ; prévient, ne bloque ni ne corrige
-  jamais seul ; « C'est voulu » = `voulu` dans la note. `objectifs` du plan (`cibles`) et `voulu` jamais
-  dans le bundle. Rien ne bouge d'un état à l'autre : `pnpm captures --sauts --demo --studio`. L'ancien
-  éditeur de programme reste derrière « Tous les réglages › ».
-- **Lot 25b, l'emporte sur les lots 22 à 25a pour ces pages** : rubriques Profil · Objectifs · Plan · Calendrier ·
-  Séances · Exercices ; pages entières (`SeancesPage`, `SeancePage`, `ExercisesPage`, `ExercisePage`, `CalendarPage`),
-  lecture d'abord, un volet au toucher, enregistrement seul ; anciens éditeurs sous `/reglages`. La dose d'une
-  séance du plan se change dans Plan. Calendrier = dates réelles, fait et décalé, jamais la construction du plan ;
-  ses gestes vont dans `data/journal/` (`app/node/studio-journal.ts`), pas sur le téléphone.
-- **Lot 25d, l'emporte sur les lots 22 à 25b pour ces pages** : Profil (`/studio/profil`, `ProfilPage`) lit et
-  écrit `data/profil/fiche.md` (`app/domain/fiche.ts`, `useFiche`) : lecture d'abord, volet au crayon avec « Enregistrer » /
-  « Annuler » (rien d'écrit avant), annuler / rétablir dans l'en-tête, `/studio/moi` y redirige ; résumé à tenir en phase avec les notes du profil. Courbe du poids aussi
-  dans Objectifs. Objectifs (`/studio/objectifs/<n>`, `ObjectifsPage`, `app/domain/objectif-view.ts`) : où on en est,
-  chemin, exercices, jours du plan. Le numéro est le rang affiché : jamais l'id dans l'adresse. Champs
-  facultatifs de `objectifs.md` dans `docs/studio.md`. Matériel : volet de Profil, écrit dans
-  `data/profil/materiel.md` (plus dans la fiche). Tests (`/studio/tests`) et édition des objectifs
-  (`/studio/objectifs/modifier`) sous la rubrique Objectifs ; « Mes consignes » dans « … ». `/studio/profil/notes`
-  n'existe plus : contexte, historique et avis entiers s'écrivent dans Obsidian ou avec le coach (lot 25e).
-- **Lot 25f** : annuler / rétablir dans l'en-tête (`HistoryButtons`, `app/web/studio/history.ts`), Ctrl+Z et Ctrl+Maj+Z, sur
-  Plan, Séance, Exercice et Profil (matériel compris), même après l'enregistrement automatique ; rien n'est gardé après un
-  rechargement. Une étape remise retrouve ses doses du plan (`giveBack`, `seance-drafts.ts`), jamais par-dessus un plan changé depuis.
-- **Lot 26, l'emporte sur le lot 14d pour Paramètres › Téléphone** : une carte (`DataPanel`), une ligne « Données » (« Importer »,
-  qui lit seulement) et une ligne « Journal » (« Exporter », qui écrit seulement), chacune avec sa date et sa réponse en `StatusPill`
-  à une place réservée ; le reste sous « Autres actions ». L'ouverture de l'appli, le retour au premier plan et l'arrivée sur Paramètres font les deux seuls (`useSync().auto`), si l'accès au dossier est déjà donné.
-  La place réservée n'est jamais vide quand un dossier peut être choisi : à jour, à importer, à exporter, ou « Pas encore vérifié » (accès non donné : rien n'a été comparé, ne jamais dire « à jour »).
-  Pesée : date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé). Footing : parcours connus en tuiles
-  avec leur tracé, ou une autre distance (`distanceKm`, `parcours` au journal) ; page `/studio/parcours`, une seule note
-  `data/parcours/footing.md` (`app/domain/parcours.ts`), carte derrière en option, tracé toujours visible. Un vrai nom de
-  lieu, un tracé ou une carte ne sort jamais de `data/` (sauf le bundle).
-- **Lot 27, l'emporte sur le lot 25d pour les endroits** : `endroits[].notes[]` de `fiche.md` = `{du, au, texte?, tendance?, intensite?}`
-  (`app/domain/endroit-notes.ts`). Profil : douze derniers mois en semaines (toucher une semaine montre ses notes),
-  notes et avis repliables, trois derniers puis « Toutes les notes ». Téléphone : la note du jour (Accueil, Notes) peut viser un
-  endroit (sens, intensité ; `kind: endroit` au journal), lue seule au studio. **Une seule échelle de douleur, 0 à 10**
-  (`app/domain/pain.ts`, `PainScale`) : mots de la HAS (aucune, faible, modérée, intense, insupportable).
-- **Lot 28, l'emporte sur les lots 19d et 20 pour le lecteur** : ••• puis ⓘ en haut à droite ; image dans toute la place
-  libre, retournée selon le côté (`side: {word?, shown?}` de l'exercice) ; pilules G / D par passage (`SetTrack`), côté en
-  toutes lettres ; fiche ⓘ en encadrés (`ExerciseGuide`, met en pause, sans note) ; note plein écran (`PlayerNote`) ;
-  douleur par curseur (`PainScale`) ; « Refaire » garde le premier passage et note le second en plus (`redone`) ; temps
-  pour se placer pris sur le repos (`splitRest`) ; `caution` en bandeau au-dessus du panneau.
+Comportement actuel, par écran. Détail visuel : `DESIGN.md` ; usage : `docs/telephone.md`, `docs/studio.md` ;
+anciennes règles lot par lot : `docs/historique-lots.md`. **Quand un écran change, réécrire sa ligne ici**, ne
+jamais ajouter de paragraphe « l'emporte sur… ».
+
+#### Règles communes
+
+- **Direction** A « Terre » : tons de terre chauds, un accent (citron en sombre, olive en clair ; bouton plein
+  `--primary` à l'encre sur clair et sur papier), un seul bouton plein par écran. « Fait » = inversion ; jamais de série,
+  de badge ni de « manqué ». Cadre produit : `PRODUCT.md`. Jetons dans `app/web/style.css`, contrastes
+  vérifiés par `app/web/style.contrast.test.ts`.
+- **Statuts** : `--status-*` réservés aux messages de système (`StatusCard`, `StatusPill` sur une ligne) ; seule
+  exception, la pilule d'état de la carte du jour. Signe du coach : `CoachBadge` partout.
+- **Rien ne bouge** d'un état à l'autre, la place est réservée : `pnpm captures --sauts --demo` (0 écart), avec
+  `--studio` pour le studio.
+- **Signes** : › nouvelle page, ˅/˄ dépliage sur place, aucun signe = feuille, ‹ rond 48 px = retour (jamais sur une
+  page de jour). Garde `app/web/signs.test.ts`, règles dans `DESIGN.md` § « Règles de navigation ». Barre de
+  détail h-14, ‹ puis titre `text-lg`.
+- **Douleur** : une seule échelle, 0 à 10 (`app/domain/pain.ts`, `PainScale` à curseur), mots de la HAS (aucune, faible,
+  modérée, intense, insupportable).
+
+#### Téléphone
+
+- **Navigation du bas** (`BottomNav`) : Accueil / Séances (`/exercices`) / Progrès (`/suivi`) / Paramètres, sur ces
+  pages et sur une page de jour ; jamais sur un écran immersif.
+- **Accueil** : tête `DayHead` (« Aujourd'hui », date, icône ronde Calendrier), bande de la semaine figée (réglage
+  « Montrer la semaine », `useShowWeek`, accueil seulement), carte du jour, rangées `daily` (`DayRow`), puis repli fermé
+  « En plus, si tu veux · n » (`app/domain/hub-split.ts`, aujourd'hui seulement ; une séance en cours n'y est
+  jamais cachée) : éléments secondaires, pause (`PauseLine`), test, « Ajouter » (`/autre?ajout=1`). Bilan de départ non fini =
+  sa carte remplace celle du jour, la séance prévue passe en rangée (`DayPanel`). « Fait » déclaré : bandeau « Annuler » 6 s.
+- **Carte du jour** (`DayCard`) : même squelette dans tous les états, couverture au lavis sur plaque papier
+  (`app/web/lib/covers.ts`), toute la carte → fiche. État en pilule à côté du surtitre (icône + mot ; Faite, Arrêtée et En
+  cours en contour de couleur de statut, les autres neutres, prévue sans pilule). Arrêtée : un tiret par exercice. Pas
+  faite : papier à 60 % (`--card-off`). Faite : confettis au bord. En bas, une seule rangée : pilule de 40 px
+  (« Ouvrir », « Reprendre », « Fait », « Remettre »), crayon rond, carnet rond (note).
+- **Modifier** (crayon → `ModifySheet`) : « Reporter à demain » (même si demain porte déjà une séance ; même semaine,
+  48 h jambes gardées ; sinon premier jour libre), « Autre séance ou activité » (→ `/autre`, une seule liste), « Pas
+  aujourd'hui » sans question, ou « Remettre aujourd'hui ». Aucun choix plein.
+- **Page d'un jour** (`/jour/:date`) : même tête et même bande que l'accueil (toucher un jour remplace la page,
+  aujourd'hui ramène à l'accueil) ; ni « Commencer » ni ▶ ; « Modifier » ; une ligne « Le coach a répondu » vers
+  Notes ; « Imprimer » seulement si le réglage est coché. Domaine `dayAgenda`, composables `useDayState` / `useDayModify`.
+- **Fiche séance** : couverture sur plaque papier (‹ et « Favori » ronds de 48 px ; en-tête simple sans couverture),
+  titre, tuiles de faits, une rangée par étape (vignettes alignées), « Imprimer » en bas. Toucher une rangée (›) explique
+  l'exercice avant de commencer (`?exercice=<id>`, `ExerciseGuide` avec « ‹ Préc. · n / N · Suiv. › » ; pas pour un test). Pied
+  collant : « Commencer » plein (la séance part d'ici), « Fait » en contour pour une séance qu'on peut déclarer. Un autre jour
+  (`?jour=` ou `?date=`), pas de « Commencer ». « Ajuster » seulement si « Ajuster les doses sur le
+  téléphone » est coché (décoché par défaut).
+- **Lecteur** : gabarit fixe. Haut en papier : frise, « Phase · n / N », ••• puis ⓘ à droite ; image dans toute la
+  place libre, retournée selon le côté (`side: {word?, shown?}` de l'exercice), icône du type sans posture ; nom collé à
+  l'image. `caution` : bandeau au-dessus du panneau, jamais rogné, visible aussi au repos. Panneau sombre
+  (`--player-panel`) : côté en toutes lettres, un segment ou une pilule G / D par passage (`SetTrack`), chiffre
+  centré, barre ; « ‹ Préc. » · rond 72 px (Play / Pause, ou coche pour compter une série) · « Suiv. › » (passe l'exercice).
+  Repos = autre écran, tout citron, sans image : « −15 s », « +15 s », « Passer » ; le temps pour se placer est pris
+  dessus (`splitRest`). ⓘ (`ExerciseGuide`, encadrés, dose en tête, un encadré par geste si les variantes sont numérotées) met en pause. Note plein écran (`PlayerNote`).
+  Menu : « Ajouter un tour » (en plus, jamais compté dans le prévu), « Refaire » (garde le premier passage, note le
+  second en plus, `redone`), « Ajuster la dose » avec le réglage. Tours : liste ou image au choix
+  (`useRoundsView`). Fin « Bravo », sans compte de jours ni bouton « Note ». Wake Lock, vibration + bip ; « Voix »
+  coupée par défaut, voix française locale seulement (`useVoice`).
+- **Séances** (`/exercices`) : grille illustrée (`SeanceTile`), favorites, tri retenu (`useSeanceOrder`), « Autres
+  séances · n » ; catalogue filtré par partie du corps (`BodySheet`) → fiche d'exercice en lecture seule
+  (`/exercice/:slug` : images ensemble, silhouette, puis une liste).
+- **Progrès** (`/suivi`) : test de la semaine (`WeekTestRow`), « Tests clés » (`KeyTestTile` + `MiniCurve`, choisis par
+  `cles` du programme, `app/domain/key-tests.ts` ; pas de section sans `cles`), « Tous les tests » (en pause repliés),
+  Notes. Fiche `/suivi/tests/:slug` : image du résultat, paliers en lignes (`LevelRow`), « Ce que ça change »,
+  courbe dès deux résultats (`releveCurve`, avec `lignes`), liste corrigeable, « Noter ».
+- **Saisie d'un test** : chrono = 5 s pour se placer, puis le temps monte (`ChronoMeasure`) ; par côté (`SidesInput`) ;
+  pesée = date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé).
+- **Footing** : parcours connus en tuiles avec leur tracé (carte derrière en option), ou une autre distance
+  (`distanceKm`, `parcours` au journal). Un vrai nom de lieu, un tracé ou une carte ne sort jamais de `data/` (sauf le bundle).
+- **Notes** (`/suivi/notes`) : une carte par jour, repliée sauf la plus récente (`?jour=` en ouvre une autre), puces
+  « Toutes » / « Réponses du coach », « + » en haut. La note du jour peut viser un endroit (sens, intensité ;
+  `kind: endroit` au journal).
+- **Calendrier** (`/calendrier`, `?mois=AAAA-MM`) : mois en tuiles (`MonthGrid`), toutes les semaines du programme
+  (`ProgrammeCard`), feuille d'un jour (`CalendarDaySheet`). `/programme` et `/suivi?mois` y redirigent.
+- **Paramètres** (`/parametres`) : un seul écran, Téléphone, Séance, Affichage, Impression. Téléphone (`DataPanel`) :
+  « Données » (« Importer », qui lit seulement) et « Journal » (« Exporter », qui écrit seulement), chacune avec sa date et sa
+  `StatusPill` ; le reste sous « Autres actions ». L'ouverture, le retour au premier plan et l'arrivée sur Paramètres
+  font les deux seuls (`useSync().auto`) si l'accès au dossier est donné ; sinon « Pas encore vérifié », ne jamais dire
+  « à jour ». Rappel par fichier `.ics` (pas de notification programmée possible sans serveur).
+
+#### Studio (ordinateur, dev seulement)
+
+- **Rubriques** (`StudioShell`) : Profil · Objectifs · Plan · Calendrier · Séances · Exercices ; « Idées du coach »,
+  Footing et « Mes consignes » dans « … ». `/studio` ouvre le plan en cours. « Envoyer au téléphone » compile et envoie.
+- **Pages entières** : on lit d'abord, on touche pour modifier, un volet à droite, enregistrement seul (600 ms, « Annuler »
+  8 s) ; Profil seulement : « Enregistrer » / « Annuler », rien d'écrit avant. Annuler / rétablir dans l'en-tête
+  (`HistoryButtons`, Ctrl+Z, Ctrl+Maj+Z) sur Plan, Séance, Exercice et Profil, perdu après un rechargement. Une étape
+  remise retrouve ses doses du plan (`giveBack`), jamais par-dessus un plan changé depuis.
+- **Anciens éditeurs** : `/reglages` d'une séance ou d'un exercice, « Tous les réglages › » du plan. Trois colonnes,
+  brouillons gardés, rien d'écrit avant « Enregistrer » ; colonne de droite en onglets (`RightColumn` : travail,
+  Références, Claude) ; « Cette séance travaille » (`SeanceBalance`, `app/domain/coverage.ts`).
+- **Plan** (`/studio/plan/<slug>`, `PlanPage`) : une ligne par jour, une colonne par semaine
+  (`app/domain/plan-grid.ts`, écriture par `week-type.ts` et `plan-choices.ts` ; `blocks[]` et `changes[]` gardent leur format).
+  La dose d'une séance du plan se change ici. « À regarder » (`plan-alerts.ts`) : règles de `data/profil/regles.md` et du
+  projet, avec leur origine ; prévient, ne bloque ni ne corrige jamais seul ; « C'est voulu » = `voulu` dans la
+  note. `cibles` et `voulu` jamais dans le bundle.
+- **Calendrier** : dates réelles, fait et décalé, jamais la construction du plan ; ses gestes vont dans
+  `data/journal/` (`app/node/studio-journal.ts`), pas sur le téléphone.
+- **Séances** : « Dans le programme / Autres / Anciennes » (`app/domain/seance-use.ts`).
+- **Profil** (`/studio/profil`) : lit et écrit `data/profil/fiche.md` (`app/domain/fiche.ts`, `useFiche`), résumé à tenir
+  en phase avec les notes du profil. Matériel : volet écrit dans `data/profil/materiel.md`. Endroits :
+  `endroits[].notes[]` = `{du, au, texte?, tendance?, intensite?}` (`app/domain/endroit-notes.ts`), douze derniers mois en
+  semaines. Contexte, historique et avis entiers s'écrivent dans Obsidian ou avec le coach.
+- **Objectifs** (`/studio/objectifs/<n>`, `app/domain/objectif-view.ts`) : où on en est, chemin, exercices, jours du plan. Le
+  numéro est le rang affiché : jamais l'id dans l'adresse. Édition : `/studio/objectifs/modifier`.
+- **Tests** (`/studio/tests`, sous Objectifs) : sur un repère existant, le type est figé et les paliers d'origine ne se
+  retirent ni ne se réordonnent (garde de renumérotation) ; « Supprimer » refusé si une séance ou un programme le cite.
+- **Footing** (`/studio/parcours`) : une seule note, `data/parcours/footing.md` (`app/domain/parcours.ts`).
+- **Idées du coach** (`IdeesDesk`) : « Je prends », « Garder pour plus tard », « Non merci ».
+- **Claude** (`app/node/studio-claude.ts`, `POST /api/studio/claude`) : lecture seule, n'écrit jamais ; profil et santé
+  lus seulement si « Avec mon profil et ma santé » est coché.
+- **Confidentialité** : jamais de texte du profil dans une URL, `localStorage`, un message d'erreur ou la console ;
+  `data/profil/pieces/` jamais lu ni servi.
+
+#### Impression et outils
+
 - **PDF professionnel** : grille typographique, hiérarchie claire (séance → phase → exercice),
   `@page` A4, `break-inside: avoid` par exercice, pas d'en-têtes navigateur, lisible imprimé en
   N&B. Référence : semainier (A4 paysage), une page par séance. **Fiche du jour** : A4 portrait,

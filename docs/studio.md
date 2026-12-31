@@ -250,8 +250,8 @@ depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour �
 
 | Écran      | Adresse               | Création              |
 | ---------- | --------------------- | --------------------- |
-| Profil     | `moi`, notes : `moi/notes` |                 |
-| Objectifs  | `objectifs/<n>`       |                       |
+| Profil     | `profil`              |                       |
+| Objectifs  | `objectifs/<n>`, réglages : `objectifs/modifier` |  |
 | Plan       | `plan/<slug>`         | `programmes/_nouveau` |
 | Calendrier | `calendrier`          |                       |
 | Séances    | `seances/<slug>`, réglages : `seances/<slug>/reglages` | `seances/_nouvelle` |
@@ -263,7 +263,7 @@ depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour �
 | Idées du coach | `propositions/<note>` | le coach seul     |
 
 Les chemins de création commencent par `_`, qui n'entre jamais dans un slug. Les anciens liens
-(`catalogue/…`, `propositions/<note>/seance` ou `/programme`) mènent au bon écran.
+(`moi`, `catalogue/…`, `propositions/<note>/seance` ou `/programme`) mènent au bon écran.
 
 ## Règle d'écriture
 
