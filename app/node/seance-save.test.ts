@@ -41,6 +41,14 @@ let root: string;
 const read = (p: string) => readFile(join(root, p), "utf8");
 const write = (p: string, t: string) => writeFile(join(root, p), t);
 
+/** Jamais la vraie publication : les dates reçues sont gardées ici. */
+let published: string[];
+let online: boolean;
+const publish = async (_root: string, compiledAt: string) => {
+  published.push(compiledAt);
+  return online;
+};
+
 const post = async (path: string, body: unknown, gio?: Gio, day = "2026-12-02") => {
   const r = await handleStudio(
     root,
@@ -54,6 +62,7 @@ const post = async (path: string, body: unknown, gio?: Gio, day = "2026-12-02") 
     },
     () => new Date(`${day}T12:00:00`),
     gio,
+    publish,
   );
   return { status: r.status, body: r.body as Record<string, unknown> };
 };
@@ -84,6 +93,8 @@ const without = (id: string) => (d: Data) => {
 };
 
 beforeEach(async () => {
+  published = [];
+  online = true;
   root = await mkdtemp(join(tmpdir(), "studio-seance-"));
   await cp("app/test/fixtures/studio", root, { recursive: true });
   await write("data/programmes/automne.md", PROG("Automne", "2026-11-30"));
@@ -236,7 +247,10 @@ describe("send", () => {
     await mkdir(join(root, "data/modeles"), { recursive: true });
     await write("data/modeles/a.md", (await read(SEANCE)).replace("Séance simple.", "zyxmodele"));
     const log: string[][] = [];
-    expect((await post("send", {}, phone({}, log))).body).toEqual({ code: "sent" });
+    expect((await post("send", {}, phone({}, log))).body).toEqual({
+      code: "sent",
+      published: true,
+    });
     expect(log.some((a) => a[0] === "copy")).toBe(true);
     const { unzipSync, strFromU8 } = await import("fflate");
     const zip = unzipSync(await readFile(join(root, "data/build/bundle.zip")));
@@ -247,10 +261,25 @@ describe("send", () => {
     expect(all).not.toMatch(/zyxprofil|zyxmodele/);
   });
 
+  it("publie la date des données envoyées, et rien si rien n'est parti", async () => {
+    await post("send", {}, phone({ copy: false }));
+    expect(published).toEqual([]);
+    await post("send", {}, phone());
+    const { unzipSync, strFromU8 } = await import("fflate");
+    const zip = unzipSync(await readFile(join(root, "data/build/bundle.zip")));
+    const manifest = JSON.parse(strFromU8(zip["manifest.json"]!)) as { compiledAt: string };
+    expect(published).toEqual([manifest.compiledAt]);
+  });
+
+  it("date non publiée (pas d'internet) : l'envoi reste réussi, et on le dit", async () => {
+    online = false;
+    expect((await post("send", {}, phone())).body).toEqual({ code: "sent", published: false });
+  });
+
   it("dit le téléphone absent, ou débranché pendant la copie", async () => {
     expect((await post("send", {}, phone({ mount: false }))).body).toEqual({ code: "no-phone" });
     expect((await post("send", {}, phone({ copy: false }))).body).toEqual({ code: "no-phone" });
-    expect((await post("send", {}, phone())).body).toEqual({ code: "sent" });
+    expect((await post("send", {}, phone())).body).toEqual({ code: "sent", published: true });
   });
 
   it("refuse un second envoi pendant le premier", async () => {
@@ -267,7 +296,7 @@ describe("send", () => {
     await running;
     expect((await post("send", {}, phone())).body).toEqual({ code: "busy" });
     go();
-    expect((await first).body).toEqual({ code: "sent" });
+    expect((await first).body).toEqual({ code: "sent", published: true });
   });
 
   it("nomme la note en erreur, rien ne part", async () => {
@@ -290,8 +319,14 @@ describe("send", () => {
       code: "infeasible",
       seances: [{ slug: "renfo-base", step: "planche-1", missing: ["porte"] }],
     });
-    expect((await post("send", { force: true }, phone())).body).toEqual({ code: "sent" });
+    expect((await post("send", { force: true }, phone())).body).toEqual({
+      code: "sent",
+      published: true,
+    });
     await rm(join(root, "data/programmes/hiver.md"));
-    expect((await post("send", {}, phone(), "2027-06-01")).body).toEqual({ code: "sent" });
+    expect((await post("send", {}, phone(), "2027-06-01")).body).toEqual({
+      code: "sent",
+      published: true,
+    });
   });
 });

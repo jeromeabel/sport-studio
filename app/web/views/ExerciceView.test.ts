@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { flushPromises, mount } from "@vue/test-utils";
+import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import { bundleFixture } from "../../test/fixtures/bundle";
@@ -40,114 +40,84 @@ async function mountAt(slug: string, postures: string[] = []) {
   const router = makeRouter(createMemoryHistory());
   await router.push(`/exercice/${slug}`);
   await router.isReady();
-  const w = mount(ExerciceView, { global: { plugins: [router] } });
+  const w = mount(ExerciceView, { global: { plugins: [router] }, attachTo: document.body });
   await flushPromises();
-  return w;
+  open = w;
+  return { w, router, page: new DOMWrapper(document.body) };
 }
 
+let open: { unmount: () => void } | null = null;
+afterEach(() => {
+  open?.unmount();
+  open = null;
+});
+const texts = (list: { text: () => string }[]) => list.map((x) => x.text());
+
 describe("ExerciceView", () => {
-  test("nom, type et zones, repères, dose de départ ; retour vers « Séances »", async () => {
-    const w = await mountAt("pompe");
-    expect(w.get("h1").text()).toBe("Pompe");
-    expect(w.findAll("[data-testid=exo-chips] li").map((c) => c.text())).toEqual([
-      "Renfo",
-      "haut du corps",
-    ]);
-    expect(w.get("[data-testid=cues] h2").text()).toBe("Comment faire");
-    expect(w.get("[data-testid=exo-dose]").text()).toContain("Pour commencer");
-    expect(w.get("[data-testid=cues]").text()).toContain("Corps gainé");
-    expect(w.get("[data-testid=exo-dose]").text()).toContain("2 × 5 rép.");
-    expect(w.get("[data-testid=back]").text()).toBe("Séances");
-    expect(w.get("[data-testid=back]").attributes("href")).toBe("/exercices");
+  test("la même fiche que dans une séance, avec la dose de départ", async () => {
+    const { page } = await mountAt("pompe");
+    expect(page.get("[data-testid=hints] h2").text()).toBe("Pompe");
+    expect(page.get("[data-testid=hints]").text()).toContain("Corps gainé");
+    expect(page.get("[data-testid=exo-dose]").text()).toBe("Pour commencer2 × 5 rép.");
+    expect(page.find("[data-testid=guide-session]").exists()).toBe(false);
+    expect(page.find("[data-testid=guide-nav]").exists()).toBe(false);
   });
 
-  test("références web, hors de l'appli ; sans référence, pas de titre", async () => {
-    const a = (await mountAt("pompe")).get("[data-testid=refs] a");
-    expect(a.text()).toBe("La pompe expliquée");
-    expect(a.attributes()).toMatchObject({
-      href: "https://exemple.org/pompe",
-      target: "_blank",
-      rel: "noopener noreferrer",
-    });
-    expect((await mountAt("etirement")).find("[data-testid=refs]").exists()).toBe(false);
+  test("« Fermer » ramène à Séances", async () => {
+    const { page, router } = await mountAt("pompe");
+    await page.get("[data-testid=hints-close]").trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("seances"));
   });
 
-  test("variantes après les consignes ; sans variantes, pas de titre", async () => {
-    const w = await mountAt("pompe");
-    expect(w.get("[data-testid=variants] h2").text()).toBe("Variantes");
-    expect(w.findAll("[data-testid=variants] li").map((x) => x.text())).toEqual([
+  test("la note de dose l'emporte sur la dose", async () => {
+    const { page } = await mountAt("etirement");
+    expect(page.get("[data-testid=exo-dose]").text()).toContain("30 s par côté");
+  });
+
+  test("variantes dans « Vérifie » ou à part ; sans variantes, rien", async () => {
+    const { page } = await mountAt("pompe");
+    expect(texts(page.findAll("[data-testid=variants] p"))).toEqual([
       "Plus facile : au mur",
       "Plus dur : lent",
     ]);
-    expect(w.html().indexOf('data-testid="cues"')).toBeLessThan(
-      w.html().indexOf('data-testid="variants"'),
-    );
+    open?.unmount();
     const none = await mountAt("etirement");
-    expect(none.find("[data-testid=variants]").exists()).toBe(false);
+    expect(none.page.find("[data-testid=variants]").exists()).toBe(false);
   });
 
-  test("lecture seule : aucun bouton, aucun champ", async () => {
-    const w = await mountAt("pompe");
-    expect(w.findAll("button, input, textarea, select").length).toBe(0);
-  });
-
-  test("la note de dose l'emporte ; sans repère, pas de section ; matériel et lieu", async () => {
-    const w = await mountAt("etirement");
-    expect(w.get("[data-testid=exo-dose]").text()).toContain("30 s par côté");
-    expect(w.find("[data-testid=cues]").exists()).toBe(false);
-    const mur = await mountAt("chaise-murale");
-    expect(mur.get("[data-testid=exo-kit]").text()).toContain("mur");
-  });
-
-  test("silhouette des muscles avant la liste ; articulations en pastilles, sans texte en double", async () => {
-    const w = await mountAt("pompe");
-    expect(w.findAll("[data-label]").map((l) => [l.text(), l.attributes("data-role")])).toEqual([
+  test("muscles, articulations et références repliés, après la dose", async () => {
+    const { page } = await mountAt("pompe");
+    const more = page.get("[data-testid=guide-more]");
+    expect(more.attributes("open")).toBeUndefined();
+    expect(more.findAll("[data-label]").map((l) => [l.text(), l.attributes("data-role")])).toEqual([
       ["épaules", "aide"],
       ["poitrine", "principal"],
       ["bras", "aide"],
     ]);
-    expect(w.get("[data-testid=exo-muscles]").text()).not.toContain("En aide");
-    expect(w.findAll("[data-joint]").map((j) => j.text())).toEqual(["épaules", "coudes"]);
-    const html = w.html();
-    expect(html.indexOf("exo-dose")).toBeLessThan(html.indexOf("exo-muscles"));
-    const sans = await mountAt("etirement");
-    expect(sans.find("[data-testid=exo-muscles]").exists()).toBe(false);
-    expect(sans.find("[data-testid=exo-joints]").exists()).toBe(false);
+    expect(more.get("[data-testid=exo-joints] p").text()).toBe("épaules, coudes");
+    expect(more.get("[data-testid=refs] a").text()).toBe("La pompe expliquée");
+    expect(more.get("[data-testid=refs] a").attributes()).toMatchObject({
+      href: "https://exemple.org/pompe",
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    const html = page.html();
+    expect(html.indexOf("exo-dose")).toBeLessThan(html.indexOf("guide-more"));
   });
 
-  test("images ensemble : la première en grand, les autres à côté", async () => {
-    vi.stubGlobal(
-      "URL",
-      Object.assign(URL, { createObjectURL: () => "blob:posture", revokeObjectURL: () => {} }),
-    );
-    const pompe = bundle.exos.find((e) => e.slug === "pompe")!;
-    const images = ["postures/a.png", "postures/b.png", "postures/c.png"];
-    pompe.postures = images.map((image, i) => ({ image, label: `Position ${i + 1}` }));
-    const w = await mountAt("pompe", images);
-    await vi.waitFor(() => expect(w.findAll("[data-testid=posture]")).toHaveLength(3));
-    const figs = w.findAll("[data-testid=posture]");
-    expect(figs[0]!.classes()).toContain("row-span-2");
-    expect(figs[1]!.classes()).not.toContain("row-span-2");
-    pompe.postures = [];
+  test("le repli dit ce qu'il contient ; vide, il n'est pas là", async () => {
+    const mur = await mountAt("chaise-murale");
+    expect(mur.page.get("[data-testid=guide-more] summary").text()).toContain("atériel");
+    expect(mur.page.get("[data-testid=exo-kit]").text()).toContain("mur");
+    open?.unmount();
+    const none = await mountAt("etirement");
+    expect(none.page.find("[data-testid=exo-muscles]").exists()).toBe(false);
+    expect(none.page.find("[data-testid=refs]").exists()).toBe(false);
   });
 
   test("slug inconnu : message, pas de fiche", async () => {
-    const w = await mountAt("inconnu");
+    const { w, page } = await mountAt("inconnu");
     expect(w.get("h1").text()).toBe("Exercice introuvable.");
-    expect(w.find("[data-testid=exo-dose]").exists()).toBe(false);
-  });
-
-  test("posture sur la plaque papier : lisible en sombre comme en clair", async () => {
-    vi.stubGlobal(
-      "URL",
-      Object.assign(URL, { createObjectURL: () => "blob:posture", revokeObjectURL: () => {} }),
-    );
-    const image = "postures/pompe.png";
-    const pompe = bundle.exos.find((e) => e.slug === "pompe")!;
-    pompe.postures = [{ image, label: "Position basse" }];
-    const w = await mountAt("pompe", [image]);
-    await vi.waitFor(() => expect(w.find("[data-testid=posture] img").exists()).toBe(true));
-    expect(w.get("[data-testid=posture] img").element.parentElement?.classList).toContain("plate");
-    pompe.postures = [];
+    expect(page.find("[data-testid=hints]").exists()).toBe(false);
   });
 });

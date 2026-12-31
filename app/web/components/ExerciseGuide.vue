@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, type Component } from "vue";
 import { ArrowUpDown, ChevronRight, Hourglass, Layers, Repeat2, Timer, X } from "@lucide/vue";
+import type { BundleExercise } from "../../domain/bundle";
 import type { ConseilLine } from "../../domain/conseil-lines";
+import { formatDose } from "../../domain/dose-view";
 import { doseParts, extraDetail, gesturesOf, guideOf, type DosePart } from "../../domain/guide";
 import type { Dose } from "../../domain/schema";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import ConseilList from "./ConseilList.vue";
 import CueText from "./CueText.vue";
+import ExerciseMore from "./ExerciseMore.vue";
 import GuideImage from "./GuideImage.vue";
 import PrevButton from "./PrevButton.vue";
 
 /**
  * Fiche d'un exercice, plein écran : comment faire le mouvement. Un encadré par moment (Place-toi,
- * Bouge, Vérifie), puis ce que cette séance demande, en contour. Ouverte par ⓘ dans le lecteur, ou
- * depuis la page de la séance : `position` ajoute alors « Préc. » et « Suiv. ».
+ * Bouge, Vérifie), puis la dose, en contour, et le reste replié. La même partout : par ⓘ dans le
+ * lecteur, depuis la page de la séance (`position` ajoute « Préc. » et « Suiv. »), et depuis la liste
+ * des exercices (`alone` : la dose de départ de l'exercice à la place de celle de la séance).
  */
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{
@@ -27,6 +31,8 @@ const props = defineProps<{
   detail?: string;
   adjusted?: boolean;
   position?: { index: number; total: number };
+  exo?: BundleExercise;
+  alone?: boolean;
 }>();
 defineEmits<{ previous: []; next: [] }>();
 
@@ -65,6 +71,11 @@ const ICONS: Record<DosePart["kind"], Component> = {
 };
 const doses = computed(() => doseParts(props.dose));
 const extra = computed(() => extraDetail(props.detail, props.dose));
+
+const start = computed(() => {
+  const e = props.alone ? props.exo : undefined;
+  return e?.doseNote ?? (e?.dose ? formatDose(e.dose) : "");
+});
 
 /** Un autre exercice se lit depuis le haut. */
 const body = ref<HTMLElement | null>(null);
@@ -192,6 +203,16 @@ watch(
           <p v-if="extra" class="text-base leading-5.5" data-testid="detail">{{ extra }}</p>
           <ConseilList :lines="conseils" />
         </section>
+        <section
+          v-if="start"
+          class="flex flex-col gap-2 rounded-2xl border border-border-strong p-3.5"
+          data-testid="exo-dose"
+        >
+          <h2 class="text-sm font-bold">Pour commencer</h2>
+          <p class="text-base first-letter:uppercase">{{ start }}</p>
+        </section>
+
+        <ExerciseMore v-if="exo" :key="exo.slug" :exo="exo" />
       </div>
       <nav
         v-if="position"

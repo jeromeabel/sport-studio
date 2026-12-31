@@ -49,7 +49,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.resetAllMocks();
   api.getState.mockResolvedValue({ ok: true, data: state(0) });
-  api.sendToPhone.mockResolvedValue({ ok: true, data: { code: "sent" } });
+  api.sendToPhone.mockResolvedValue({ ok: true, data: { code: "sent", published: true } });
 });
 
 describe("texte du bouton", () => {

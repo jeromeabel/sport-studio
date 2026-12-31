@@ -125,7 +125,11 @@ async function send(force: boolean): Promise<void> {
   }
   const r = res.data;
   if (r.code === "sent") {
-    drafts.notify("Envoyé. Ouvre l'appli et touche Importer.");
+    drafts.notify(
+      r.published
+        ? "Envoyé. Ouvre l'appli et touche Importer."
+        : "Envoyé. Ouvre l'appli et touche Importer : sans internet, elle ne préviendra pas.",
+    );
     void store.load();
   } else if (r.code === "busy") drafts.notify("Un envoi est déjà en cours.");
   else if (r.code === "no-phone") {

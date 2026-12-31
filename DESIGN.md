@@ -220,7 +220,7 @@ jamais d'accent ni de vert). Déplier : `ChevronDown`, jamais le chevron droit.
 
 ### Statuts, saisie et mots
 - **Statuts** : `StatusCard` (fond pastel de la couleur du statut, icône + titre + texte, `role` alert / status) et `StatusPill` (une ligne, place réservée). Un même état garde le même ton au repos et après un geste. « Fait » reste une inversion ; ni série, ni badge, ni score.
-- **Données** (Paramètres → Téléphone, `DataPanel`) : deux rangées, Données [Importer] et Journal [Exporter], date toujours visible, état en `StatusPill` : réussite = à jour ; avertissement = à importer ou à exporter ; information = pas encore vérifié, rien à exporter, en cours ; erreur = fichier absent, dossier illisible, refus. Bouton plein seulement si le geste est utile ; détail d'un refus en `StatusCard` dessous.
+- **Données** (Paramètres → Téléphone, `DataPanel`) : deux rangées, Données [Importer] et Journal [Exporter], date toujours visible (Données : « Version du … », la date des données), état en `StatusPill` : réussite = à jour ; avertissement = à importer ou à exporter ; information = pas de réseau, pas encore vérifié, rien à exporter, en cours ; erreur = fichier absent, dossier illisible, refus. Bouton plein seulement si le geste est utile ; détail d'un refus en `StatusCard` dessous.
 - **Étape précédente** : ‹ + « Précédent » au bilan et au départ, « ‹ Préc. » au lecteur. Le retour de page reste le rond de 48 px.
 - **Choix d'un niveau** : sélection par contour épais. Le « comment faire » vit sur la fiche du test, pas dans la saisie.
 - **Mots** : « Fait » (déclarer), « Pas fait » (défaire), « Passer » / « Passé », « Enregistrer » pour une écriture durable, « Valider » pour un résultat de test, « Autre séance ou activité ». `app/vocabulaire.test.ts` garde les mots écartés.
@@ -241,12 +241,12 @@ jamais d'accent ni de vert). Déplier : `ChevronDown`, jamais le chevron droit.
 - Repli « En plus, si tu veux · n » : ˅, fermé, son compte sur la ligne.
 - Bilan de départ (`DepartCard`) : tant qu'il n'est pas fini, à la place de la carte du jour ; la séance prévue passe en rangée.
 - Bandeau « Annuler » (`UndoBanner`, 6 s) : `--surface-2`, contour `--border-strong`, opaque, collé au-dessus de la navigation du bas.
-- Navigation du bas (`BottomNav`) : Accueil / Séances / Progrès / Paramètres ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`.
+- Navigation du bas (`BottomNav`) : Accueil / Séances / Progrès / Paramètres ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. Point `--status-warning` cerné de `--surface-2` sur l'icône Paramètres quand des données attendent, avec un texte pour lecteur d'écran ; rien ne bouge.
 
 **Pages**
 - Fiche séance (`SeanceCover`, `FactTiles`) : couverture pleine largeur sur plaque papier, coins bas arrondis, ‹ et « Favori » ronds de 48 px posés dessus ; titre au palier Headline ; tuiles de faits, seulement ceux qui sont connus ; « Imprimer » en bas ; pied collant, « Commencer » plein et « Fait » en contour. Sans couverture : en-tête simple.
 - Séances (`/exercices`) : puces de type sur une ligne (choisie : inversée), « Trier » (`OrderMenu`), grille de deux colonnes (`SeanceTile` : couverture, titre, « durée · exos », étoile pour une favorite). Catalogue en groupes repliés par type, « Filtrer » (`BodySheet`), inversé quand un filtre est choisi.
-- Fiche d'exercice (`/exercice/:slug`) : images, silhouette des muscles puis une seule liste, articulations en pastilles `--joint`.
+- Fiche d'exercice (`/exercice/:slug`) : la fiche ⓘ (`ExerciseGuide`), la même que dans une séance.
 - Autre séance (`/autre`) : une seule liste de rangées, icône, titre, durée.
 - Calendrier : programme en tête (`ProgrammeCard`, un segment par semaine, celle en cours marquée, jamais de retard), puis le mois (`MonthGrid`, tuiles `--surface`, ‹ › discrets de 48 px) : tenu = inversé, aujourd'hui = contour, pas ce jour-là = contour tireté, point = test prévu. Un jour ouvre `CalendarDaySheet`.
 - Progrès (`/suivi`) : test de la semaine (`WeekTestRow`), « Tests clés » (`KeyTestTile`, `MiniCurve`), « Tous les tests » en rangées avec une barre d'un segment par niveau, ceux en pause repliés avec leur raison, rangée Notes.
@@ -323,6 +323,9 @@ Deux écrans (lot 20, vote du 2026-12-19), mêmes couleurs dans les deux thèmes
 - **Fiche ⓘ** (`ExerciseGuide`, plein écran, met la séance en pause) : encadrés pastel numérotés « Place-toi »
   et « Bouge » avec leurs images, puis « Vérifie ». Elle sert à comprendre le geste : pas de note dedans.
   Exercice en plusieurs gestes : un encadré par geste, avec ses images côte à côte (départ, arrivée).
+  La même partout. Puis un encadré en contour : « Pour cette séance », ou « Pour commencer » (dose de départ)
+  depuis Séances ; et un repli « Muscles et matériel » (`ExerciseMore` : silhouette, articulations, matériel,
+  références), dont le titre ne nomme que ce qu'il contient.
   Ouverte depuis la fiche séance : barre collante « ‹ Préc. · n / N · Suiv. › », à la même place d'un exercice à l'autre.
 - **Note** (`PlayerNote`, plein écran) : boutons en haut, champ dessous, jamais cachés par le clavier.
 - **Commandes** : « ‹ Préc. » · rond de 72 px · « Suiv. › », sans légende. Rond plein Play / Pause ; pour

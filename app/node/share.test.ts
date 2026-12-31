@@ -7,9 +7,11 @@ const TOKEN = "t0k3n";
 let server: Server;
 let base: string;
 let received: string[];
+let downloads: number;
 
 beforeEach(async () => {
   received = [];
+  downloads = 0;
   server = createShareServer({
     token: TOKEN,
     bundle: new Uint8Array([1, 2, 3]),
@@ -18,6 +20,7 @@ beforeEach(async () => {
       received.push(text);
       return "1 nouvelle";
     },
+    onBundle: () => void downloads++,
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -45,6 +48,13 @@ describe("createShareServer", () => {
     const res = await fetch(`${base}/${TOKEN}/bundle.zip`);
     expect(res.headers.get("content-disposition")).toContain("bundle.zip");
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("prévient quand les données sont téléchargées, pas à l'ouverture de la page", async () => {
+    await (await fetch(`${base}/${TOKEN}/`)).text();
+    expect(downloads).toBe(0);
+    await (await fetch(`${base}/${TOKEN}/bundle.zip`)).arrayBuffer();
+    await expect.poll(() => downloads).toBe(1);
   });
 
   it("sans jeton ou chemin inconnu → 404", async () => {

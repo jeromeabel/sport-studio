@@ -246,6 +246,9 @@ bundle et le copie sur le téléphone branché en USB. Si des notes sont à corr
 et rien ne part ; une séance qui demande un matériel absent peut partir « quand même ». Le bouton compte ce qui a changé
 depuis le dernier envoi (« · 3 changements ») et dit « Téléphone à jour » sinon. En wifi : `pnpm share`.
 
+Après la copie, la date et l'heure des données (rien d'autre) sont publiées en ligne : c'est ce qui dit
+au téléphone qu'il faut importer. Sans réseau, le message d'envoi le signale.
+
 ### Adresses
 
 | Écran      | Adresse               | Création              |

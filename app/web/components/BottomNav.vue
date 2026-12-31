@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { previous } from "@/composables/useBack";
+import { useSync } from "@/composables/useSync";
 import { Dumbbell, House, Settings, TrendingUp } from "@lucide/vue";
 
 /**
@@ -15,6 +16,7 @@ const TABS = [
   { name: "settings", label: "Paramètres", icon: Settings },
 ] as const;
 
+const { newer } = useSync();
 const route = useRoute();
 const router = useRouter();
 /** Un jour passé ou à venir se lit comme l'accueil, sauf s'il est ouvert depuis Progrès. */
@@ -43,7 +45,17 @@ const current = computed(() => {
               : 'text-muted-foreground'
           "
         >
-          <component :is="t.icon" class="size-6" aria-hidden="true" />
+          <span class="relative">
+            <component :is="t.icon" class="size-6" aria-hidden="true" />
+            <!-- Des données à importer : posé par-dessus, rien ne bouge. -->
+            <span
+              v-if="t.name === 'settings' && newer"
+              class="absolute -top-1 -right-1.5 size-3.5 rounded-full border-2 border-surface-2 bg-status-warning"
+              data-testid="import-dot"
+            >
+              <span class="sr-only">Nouvelles données à importer.</span>
+            </span>
+          </span>
           {{ t.label }}
         </RouterLink>
       </li>

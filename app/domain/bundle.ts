@@ -153,6 +153,7 @@ export const BundleSchema = z.object({
   endroits: z.array(BundleEndroit).optional(),
 });
 export type Bundle = z.infer<typeof BundleSchema>;
+export type BundleExercise = Bundle["exos"][number];
 
 const carteFile = (image: string) => `parcours/${image}`;
 const postureFile = (image: string) => `postures/${image}`;

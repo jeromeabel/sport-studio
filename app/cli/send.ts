@@ -8,11 +8,13 @@ import {
   realGio,
   sendToPhone,
 } from "../node/phone.ts";
+import { publishVersion } from "../node/publish-version.ts";
 
 const root = process.cwd();
 try {
   const config = await loadConfig(root);
-  const compiled = await compileToDisk(root, new Date());
+  const now = new Date();
+  const compiled = await compileToDisk(root, now);
   if (!compiled.ok) {
     for (const e of compiled.errors) console.error(e);
     console.error("compilation refusée : rien envoyé");
@@ -28,6 +30,11 @@ try {
   }
   const dest = await sendToPhone(realGio, download, join(root, "data", "build", BUNDLE_NAME));
   console.log(`envoyé : ${decodeURI(dest)}`);
+  if (await publishVersion(root, now.toISOString())) {
+    console.log("date des données en ligne : le téléphone saura qu'il faut importer");
+  } else {
+    console.error("date des données pas mise en ligne : le téléphone ne préviendra pas cette fois");
+  }
   console.log("Sur le téléphone : Sport Studio → Paramètres → Données → Importer.");
 } catch (e) {
   console.error(e instanceof Error ? e.message : String(e));

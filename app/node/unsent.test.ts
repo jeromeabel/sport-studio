@@ -121,6 +121,8 @@ describe("countUnsent", () => {
 });
 
 describe("envoi", () => {
+  /** Jamais de vraie publication depuis un test. */
+  const offline = async () => false;
   const phone =
     (mount = true): Gio =>
     async (args) => {
@@ -138,14 +140,14 @@ describe("envoi", () => {
 
   it("l'état n'est gardé qu'après un envoi réussi", async () => {
     expect((await readState(root)).unsent).toBeNull();
-    expect((await sendBundle(root, NOW, phone(false), false)).code).toBe("no-phone");
+    expect((await sendBundle(root, NOW, phone(false), false, offline)).code).toBe("no-phone");
     expect(await exists()).toBe(false);
     const good = await read(SEANCE);
     await write(SEANCE, good.replace("slug: planche,", "slug: inconnu,"));
-    expect((await sendBundle(root, NOW, phone(), false)).code).toBe("errors");
+    expect((await sendBundle(root, NOW, phone(), false, offline)).code).toBe("errors");
     expect(await exists()).toBe(false);
     await write(SEANCE, good);
-    expect((await sendBundle(root, NOW, phone(), false)).code).toBe("sent");
+    expect((await sendBundle(root, NOW, phone(), false, offline)).code).toBe("sent");
     expect((await readState(root, NOW)).unsent).toBe(0);
   });
 
@@ -154,7 +156,7 @@ describe("envoi", () => {
       if (args[0] === "copy") await write(PROGRAMME, plan({ name: "Autre" }));
       return phone()(args);
     };
-    expect((await sendBundle(root, NOW, slow, false)).code).toBe("sent");
+    expect((await sendBundle(root, NOW, slow, false, offline)).code).toBe("sent");
     expect((await readState(root, NOW)).unsent).toBe(1);
   });
 

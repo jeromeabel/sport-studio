@@ -39,6 +39,7 @@ import { PublishError, publishExercise } from "./publish.ts";
 import { saveSeance } from "./seance-save.ts";
 import { getJournal, postJournal } from "./studio-journal.ts";
 import { profilRoute } from "./studio-profil.ts";
+import { publishVersion, type PublishVersion } from "./publish-version.ts";
 import { sendBundle } from "./studio-send.ts";
 import { checkFuture, notePath, readState, sha256 } from "./studio-state.ts";
 import {
@@ -745,7 +746,14 @@ async function serveImage(root: string, scope: string | undefined, name: string 
   return { status: 200, type: "png" as const, body: new Uint8Array(data) };
 }
 
-async function route(root: string, req: ApiRequest, parts: string[], now: () => Date, gio: Gio) {
+async function route(
+  root: string,
+  req: ApiRequest,
+  parts: string[],
+  now: () => Date,
+  gio: Gio,
+  publishDate: PublishVersion,
+) {
   const [head, a, b, ...rest] = parts;
   const m = req.method;
   if (rest.length > 0) throw new HttpError(404, "route inconnue");
@@ -774,7 +782,9 @@ async function route(root: string, req: ApiRequest, parts: string[], now: () => 
     if (m === "POST" && head === "journal") return postJournal(root, parseBody(req.body), now());
     if (m === "POST" && head === "compile") return compile(root, now());
     if (m === "POST" && head === "send") {
-      return json(await sendBundle(root, now(), gio, parseBody(req.body).force === true));
+      return json(
+        await sendBundle(root, now(), gio, parseBody(req.body).force === true, publishDate),
+      );
     }
   }
   if (head === "proposition" && a !== undefined && b !== undefined) {
@@ -818,6 +828,7 @@ export async function handleStudio(
   req: ApiRequest,
   now: () => Date,
   gio: Gio = realGio,
+  publishDate: PublishVersion = publishVersion,
 ): Promise<ApiResponse> {
   const pathname = new URL(req.url, "http://studio.invalid").pathname;
   if (pathname !== PREFIX && !pathname.startsWith(`${PREFIX}/`)) return fail(404, "route inconnue");
@@ -826,7 +837,7 @@ export async function handleStudio(
   if (refused) return fail(403, refused);
   if (req.body.length > MAX_BODY) return fail(413, "corps trop volumineux (10 Mo maximum)");
   try {
-    return await route(root, req, parts, now, gio);
+    return await route(root, req, parts, now, gio, publishDate);
   } catch (e) {
     if (e instanceof HttpError) return fail(e.status, e.message, e.extra);
     if (e instanceof NoteError) return fail(422, e.message);

@@ -18,8 +18,19 @@ import { useJournalExport } from "../composables/useJournalExport";
  * Journal [Exporter]. Chacune porte sa date, puis, à une place réservée, la réponse au dernier geste
  * ou son état (à jour, ou à faire) : rien ne bouge d'un état à l'autre. Ce qui sert rarement est replié sous « Autres actions ».
  */
-const { supported, folder, folderState, reply, journalFailed, busy, importNew, forget, auto } =
-  useSync();
+const {
+  supported,
+  folder,
+  folderState,
+  published,
+  newer,
+  reply,
+  journalFailed,
+  busy,
+  importNew,
+  forget,
+  auto,
+} = useSync();
 
 const store = useAppStore();
 const router = useRouter();
@@ -102,27 +113,34 @@ const IMPORT_STATUS: Record<Extract<ImportReply, string>, Status> = {
   "nothing-received": { kind: "error", text: "Aucun fichier reçu" },
   cancelled: { kind: "info", text: "Import annulé" },
 };
+const NEWER: Status = { kind: "warning", text: "Nouvelles données" };
+const UP_TO_DATE: Status = { kind: "success", text: "À jour" };
 const FOLDER_STATUS: Record<FolderState, Status> = {
-  same: { kind: "success", text: "Données à jour" },
-  newer: { kind: "warning", text: "Nouvelles données" },
+  same: UP_TO_DATE,
+  newer: NEWER,
   absent: IMPORT_STATUS.absent,
   unreadable: IMPORT_STATUS.unreadable,
 };
-/** Sans geste récent. Accès au dossier non donné : rien n'a été comparé, on ne dit pas « à jour ». */
+/**
+ * Sans geste récent. Des données en attente passent avant tout, puis un dossier illisible ; ensuite
+ * la date en ligne suffit, même sans accès au dossier. Rien n'a répondu : on ne dit pas « à jour ».
+ */
 const restStatus = computed((): Status | null => {
+  if (newer.value) return NEWER;
+  if (folderState.value === "unreadable") return IMPORT_STATUS.unreadable;
+  if (published.value === "same") return UP_TO_DATE;
+  if (folderState.value) return FOLDER_STATUS[folderState.value];
+  if (published.value === "offline") return { kind: "info", text: "Pas de réseau" };
   if (!supported) return null;
-  if (!folder.value) return { kind: "info", text: "Dossier à choisir" };
-  return folderState.value
-    ? FOLDER_STATUS[folderState.value]
-    : { kind: "info", text: "Pas encore vérifié" };
+  return { kind: "info", text: folder.value ? "Pas encore vérifié" : "Dossier à choisir" };
 });
 const importStatus = computed((): Status | null => {
   const r = reply.value;
   if (r === null) return restStatus.value;
+  // Dossier relu sans rien de neuf, alors qu'un envoi est annoncé : le fichier n'est pas arrivé.
+  if (r === "same" && newer.value) return { kind: "warning", text: "Fichier pas reçu" };
   if (typeof r === "string") return IMPORT_STATUS[r];
-  return r.ok
-    ? { kind: "success", text: "Données à jour" }
-    : { kind: "error", text: "Refusé, rien changé" };
+  return r.ok ? UP_TO_DATE : { kind: "error", text: "Refusé, rien changé" };
 });
 const refused = computed(() => {
   const r = reply.value;
@@ -165,14 +183,13 @@ const exportDate = computed(() => {
   if (!at) return "Jamais exporté";
   return `Exporté le ${at.length > 10 ? fmt(at) : ddmm(at)}`;
 });
+/** La date des données elles-mêmes : celle que l'ordinateur publie à l'envoi. */
 const importDate = computed(() =>
-  store.bundle && store.importedAt ? `Importées le ${fmt(store.importedAt)}` : "Jamais importées",
+  store.bundle ? `Version du ${fmt(store.bundle.manifest.compiledAt)}` : "Jamais importées",
 );
 
 /** Un seul bouton plein : le fichier reçu, sinon des données à importer, sinon le journal en attente. */
-const importFirst = computed(
-  () => !received.value && (!store.bundle || folderState.value === "newer"),
-);
+const importFirst = computed(() => !received.value && (!store.bundle || newer.value));
 const exportFirst = computed(() => !received.value && !importFirst.value && pending.value > 0);
 const importing = computed(() => busy.value || store.importing);
 
