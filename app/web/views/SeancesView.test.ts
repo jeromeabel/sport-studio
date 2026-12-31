@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test } from "vitest";
-import { createMemoryHistory } from "vue-router";
+import { createMemoryHistory, RouterView } from "vue-router";
 import type { Bundle } from "../../domain/bundle";
 import type { JournalEntry } from "../../domain/journal";
 import { bundleFixture } from "../../test/fixtures/bundle";
@@ -250,5 +250,46 @@ describe("ordre et filtre (lot 20)", () => {
     await flushPromises();
     await tap("[data-testid=body-tout]");
     expect(links()).toHaveLength(all);
+  });
+});
+
+describe("retour d'une fiche", () => {
+  const isOpen = (w: ReturnType<typeof mount>, sel: string) =>
+    (w.get(sel).element as HTMLDetailsElement).open;
+  const GROUP = "[data-testid=exo-group]";
+
+  async function openGroup() {
+    (await mountView()).unmount();
+    const router = makeRouter(createMemoryHistory());
+    await router.push("/exercices");
+    const w = mount(RouterView, { global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    expect(isOpen(w, GROUP)).toBe(false);
+    const el = w.get(GROUP).element as HTMLDetailsElement;
+    el.open = true;
+    // `toggle` part dans une tâche à part, comme dans un navigateur.
+    await new Promise((done) => setTimeout(done, 20));
+    return { w, router, slug: w.get("[data-testid=exo-link]").attributes("href")! };
+  }
+
+  test("le groupe ouvert du catalogue le reste au retour d'un exercice", async () => {
+    const { w, router, slug } = await openGroup();
+    await router.push(slug);
+    await flushPromises();
+    await router.push("/exercices");
+    await flushPromises();
+    expect(isOpen(w, GROUP)).toBe(true);
+    w.unmount();
+  });
+
+  test("passer par une autre page remet la page à zéro", async () => {
+    const { w, router, slug } = await openGroup();
+    await router.push(slug);
+    await router.push("/parametres");
+    await flushPromises();
+    await router.push("/exercices");
+    await flushPromises();
+    expect(isOpen(w, GROUP)).toBe(false);
+    w.unmount();
   });
 });

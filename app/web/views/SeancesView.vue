@@ -6,7 +6,7 @@ import OrderMenu from "@/components/OrderMenu.vue";
 import SeanceTile from "@/components/SeanceTile.vue";
 import ViewHeader from "@/components/ViewHeader.vue";
 import { ChevronDown, ListFilter } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, ref, toRefs } from "vue";
 import { shortDate } from "../../domain/home";
 import {
   BODY_ZONES,
@@ -18,7 +18,6 @@ import {
   lastDone,
   seanceCardSub,
   sortSeances,
-  type BodyZone,
   type HubFilter,
 } from "../../domain/hub";
 import { programmeSeances, splitSeances } from "../../domain/hub-split";
@@ -26,13 +25,15 @@ import { OTHER_GROUP_LABEL, SEANCE_TYPE_LABEL, iconOfSeance } from "../lib/seanc
 import { seanceCover } from "../lib/covers";
 import { useFavorites } from "../composables/useFavorites";
 import { useSeanceOrder } from "../composables/useSeanceOrder";
+import { useSeancesPlace } from "../composables/useSeancesPlace";
 import { useAppStore } from "../stores/app";
 
 /** Page « Séances » (lots 14b, 17a) : les séances en grille illustrée, puis le catalogue. */
 const store = useAppStore();
 const { favorites } = useFavorites();
 const order = useSeanceOrder();
-const filter = ref<HubFilter>("toutes");
+const { place, isOpen, onToggle } = useSeancesPlace();
+const { filter, zone } = toRefs(place);
 const seances = computed(() => gridSeances(store.bundle?.seances ?? []));
 
 const filterLabel = (f: HubFilter): string =>
@@ -71,7 +72,6 @@ const split = computed(() => {
 });
 
 const exos = computed(() => store.bundle?.exos ?? []);
-const zone = ref<BodyZone | null>(null);
 const zoneSheet = ref(false);
 const zoneLabel = computed(() => BODY_ZONES.find((z) => z.id === zone.value)?.label);
 /** Sans muscle au bundle, le filtre viderait le catalogue : pas de bouton. */
@@ -110,7 +110,9 @@ const groups = computed(() => exoGroups(bodyFilter(exos.value, zone.value)));
       <details
         v-if="split.others.length"
         data-testid="other-seances"
+        :open="isOpen('autres-seances')"
         class="group rounded-2xl bg-surface"
+        @toggle="onToggle('autres-seances', $event)"
       >
         <summary
           class="hover-tint flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden"
@@ -156,7 +158,9 @@ const groups = computed(() => exoGroups(bodyFilter(exos.value, zone.value)));
         v-for="g in groups"
         :key="g.type"
         data-testid="exo-group"
+        :open="isOpen(g.type)"
         class="group rounded-2xl bg-surface"
+        @toggle="onToggle(g.type, $event)"
       >
         <summary
           class="hover-tint flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden"

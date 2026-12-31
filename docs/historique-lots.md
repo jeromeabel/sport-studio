@@ -209,3 +209,5 @@ dans `CLAUDE.md` § Design.
 - **Voir les exercices avant de commencer (2026-12-31)** : fiche séance, toucher une rangée ouvre `ExerciseGuide`
   (`?exercice=<id>`), avec « ‹ Préc. · n / N · Suiv. › ». Un exercice en plusieurs gestes (variantes « 1. Nom : … ») a un
   encadré par geste, avec les postures qui portent ce nom (`gesturesOf`). Une dose en `duration` ne dit plus « Tenir ».
+- **Retour sur « Séances » (2026-12-31)** : filtres et replis ouverts gardés le temps d'une fiche (`useSeancesPlace`), la
+  position de défilement revient ; toute autre page remet à zéro.

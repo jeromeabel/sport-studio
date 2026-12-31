@@ -260,7 +260,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   (`useRoundsView`). Fin « Bravo », sans compte de jours ni bouton « Note ». Wake Lock, vibration + bip ; « Voix »
   coupée par défaut, voix française locale seulement (`useVoice`).
 - **Séances** (`/exercices`) : grille illustrée (`SeanceTile`), favorites, tri retenu (`useSeanceOrder`), « Autres
-  séances · n » ; catalogue filtré par partie du corps (`BodySheet`) → fiche d'exercice en lecture seule
+  séances · n » ; filtres et replis gardés au retour d'une fiche (`useSeancesPlace`) ; catalogue filtré par partie du corps (`BodySheet`) → fiche d'exercice en lecture seule
   (`/exercice/:slug` : la même `ExerciseGuide` que dans une séance, dose « Pour commencer » ; muscles, articulations,
   matériel et références dans le repli `ExerciseMore`).
 - **Progrès** (`/suivi`) : test de la semaine (`WeekTestRow`), « Tests clés » (`KeyTestTile` + `MiniCurve`, choisis par
