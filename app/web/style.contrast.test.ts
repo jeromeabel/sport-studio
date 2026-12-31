@@ -181,6 +181,12 @@ describe.each(["dark", "light"] as const)("%s", (mode) => {
       expect(ratio(sorte, t["--surface"]!), `${k} sur surface`).toBeGreaterThanOrEqual(4.5);
     }
   });
+  it(`${label} : puce ≥ 3:1 partout où elle se pose`, () => {
+    for (const bg of surfaces)
+      expect(ratio(t["--dot"]!, t[bg]!), `puce sur ${bg}`).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--select-dot"]!, t["--select"]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t["--plate-dot"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
+  });
   it(`${label} : articulations (--joint) ≥ 4,5:1 et teinte distincte de l'accent des muscles`, () => {
     for (const bg of surfaces)
       expect(ratio(t["--joint"]!, t[bg]!), `joint sur ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -261,6 +267,10 @@ describe("plaque papier (couvertures)", () => {
   it("pastille de statut sur la plaque ≥ 4,5:1", () => {
     for (const k of ["--plate-status-success", "--plate-status-warning", "--plate-status-info"])
       expect(ratio(t[k]!, t["--plate"]!), k).toBeGreaterThanOrEqual(4.5);
+  });
+  it("bouton « Fait » : encre ≥ 7:1 sur le vert tendre, contour ≥ 3:1 sur la plaque", () => {
+    expect(ratio(t["--plate-foreground"]!, t["--plate-done"]!)).toBeGreaterThanOrEqual(7);
+    expect(ratio(t["--plate-done-border"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);
   });
   it("contour fort et anneau ≥ 3:1 sur la plaque", () => {
     expect(ratio(t["--plate-border-strong"]!, t["--plate"]!)).toBeGreaterThanOrEqual(3);

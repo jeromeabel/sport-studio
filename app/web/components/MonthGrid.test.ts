@@ -30,24 +30,24 @@ const dotOf = (date: string, days: CalMonthDay[]) =>
   );
 
 describe("MonthGrid : point de test", () => {
-  test("sur une tuile inversée (tenue), le point prend l'encre de la tuile", () => {
+  test("sur une tuile inversée (tenue), la puce prend sa teinte inversée", () => {
     const days = [day("2026-11-09", { mark: "done", test: true, past: true })];
     const dot = dotOf("2026-11-09", days);
-    expect(dot.classes()).toContain("bg-select-foreground");
-    expect(dot.classes()).not.toContain("bg-accent");
+    expect(dot.classes()).toContain("bg-select-dot");
+    expect(dot.classes()).not.toContain("bg-dot");
   });
 
-  test("tenue et aujourd'hui : même encre de tuile", () => {
+  test("tenue et aujourd'hui : même teinte", () => {
     const days = [day("2026-11-09", { mark: "done", test: true, isToday: true })];
-    expect(dotOf("2026-11-09", days).classes()).toContain("bg-select-foreground");
+    expect(dotOf("2026-11-09", days).classes()).toContain("bg-select-dot");
   });
 
-  test("sur une tuile non inversée, le point reste à l'accent", () => {
+  test("sur une tuile non inversée, la puce commune", () => {
     const days = [
       day("2026-11-09", { mark: "planned", test: true }),
       day("2026-11-10", { mark: "none", test: true, isToday: true }),
     ];
-    expect(dotOf("2026-11-09", days).classes()).toContain("bg-accent");
-    expect(dotOf("2026-11-10", days).classes()).toContain("bg-accent");
+    expect(dotOf("2026-11-09", days).classes()).toContain("bg-dot");
+    expect(dotOf("2026-11-10", days).classes()).toContain("bg-dot");
   });
 });

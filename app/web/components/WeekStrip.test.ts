@@ -42,7 +42,7 @@ describe("WeekStrip", () => {
   });
 
   // Lot 14a : plus de bordures. Jour choisi = tuile inversée, aujourd'hui = point orange.
-  test("jour choisi, aujourd'hui non choisi, autre : tuile inversée, point et aria-current", () => {
+  test("jour choisi, aujourd'hui non choisi, autre : tuile inversée, contour et aria-current", () => {
     const days = [day("done", 0), { ...day("planned", 1), isToday: true }, day("none", 2)];
     const v = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
     const [chosen, today, other] = v.findAll("[data-testid=week-strip] button");
@@ -50,15 +50,15 @@ describe("WeekStrip", () => {
       expect.arrayContaining(["bg-select", "text-select-foreground"]),
     );
     expect(chosen!.attributes("aria-current")).toBe("page");
-    expect(chosen!.find('[data-testid="today-dot"]').exists()).toBe(false);
+    expect(chosen!.classes()).toEqual(expect.arrayContaining(["border-2", "border-transparent"]));
     // Sur la tuile inversée, la marque échange ses encres.
     expect(chosen!.find('[data-mark="done"]').classes()).toContain("bg-select-foreground");
     expect(today!.classes()).toEqual(expect.arrayContaining(["bg-surface", "font-semibold"]));
-    expect(today!.find('[data-testid="today-dot"]').classes()).toContain("bg-current");
+    expect(today!.classes()).toEqual(expect.arrayContaining(["border-2", "border-foreground"]));
     expect(today!.attributes("aria-current")).toBe("date");
     expect(other!.classes()).toContain("bg-surface");
     expect(other!.classes()).not.toContain("font-semibold");
-    expect(other!.find('[data-testid="today-dot"]').exists()).toBe(false);
+    expect(other!.classes()).toEqual(expect.arrayContaining(["border-2", "border-transparent"]));
     expect(other!.attributes("aria-current")).toBeUndefined();
   });
 
@@ -86,17 +86,17 @@ describe("WeekStrip", () => {
     expect(v.findAll("[data-mark]")).toHaveLength(2);
   });
 
-  test("aujourd'hui : jour en gras sans couleur, même point orange, choisi ou non", () => {
+  test("aujourd'hui : jour en gras sans couleur, contour, choisi ou non", () => {
     const days = [{ ...day("done", 0), isToday: true }, day("none", 1)];
     const v = mount(WeekStrip, { props: { days, selected: "" } });
     const key = v.findAll('[data-testid="day-key"]')[0]!;
     expect(key.classes()).toContain("font-bold");
     expect(key.classes()).not.toContain("text-accent");
     expect(key.classes()).not.toContain("text-muted-foreground");
-    expect(v.get('[data-testid="today-dot"]').classes()).toContain("bg-current");
+    expect(v.get("button[aria-current]").classes()).toContain("border-foreground");
     const s = mount(WeekStrip, { props: { days, selected: days[0]!.date } });
     expect(s.findAll('[data-testid="day-key"]')[0]!.classes()).not.toContain("text-accent");
-    expect(s.get('[data-testid="today-dot"]').classes()).toContain("bg-current");
+    expect(s.get("button[aria-current]").classes()).toContain("border-accent");
   });
 
   test("aujourd'hui reste en gras quand il est le jour choisi", () => {

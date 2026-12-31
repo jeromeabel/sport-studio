@@ -118,8 +118,8 @@ function show(m: string | null): void {
             <span
               v-if="d.test"
               data-test-dot
-              class="absolute top-1.5 right-1.5 size-1.5 rounded-full"
-              :class="d.mark === 'done' ? 'bg-select-foreground' : 'bg-accent'"
+              class="absolute top-1 right-1 size-2 rounded-full"
+              :class="d.mark === 'done' ? 'bg-select-dot' : 'bg-dot'"
               aria-hidden="true"
             />
           </button>

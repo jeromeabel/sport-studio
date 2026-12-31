@@ -127,7 +127,7 @@ existent.
 - **Erreur** (`--destructive`, #f8a49d / #972527) : messages d'erreur, action destructive.
 - **Statuts de système** (`--status-error / -warning / -success / -info`, deux thèmes ; sur la plaque,
   `--plate-status-*`) : erreur rouge, avertissement orange, réussite verte, information bleue. Pour
-  `StatusCard`, `StatusPill` et la pilule d'état de la carte du jour, rien d'autre.
+  `StatusCard`, `StatusPill` et le bouton d'état de la carte du jour, rien d'autre.
 - **Voile** (`--scrim`, noir à 60 % / 50 %) : derrière dialogues et feuilles.
 
 ### Contrastes (test `app/web/style.contrast.test.ts`)
@@ -146,7 +146,7 @@ texte, contenu couleur fond. Pas de jeton `state-done`.
 
 **La règle des couleurs muettes.** Jamais de vert de réussite ni de rouge d'échec. Une séance
 manquée n'existe pas ; l'erreur ne sert qu'aux erreurs de l'appli. Seules exceptions : les messages de
-système (`StatusCard`, `StatusPill`) et la pilule d'état de la carte du jour.
+système (`StatusCard`, `StatusPill`) et le bouton d'état de la carte du jour.
 
 ## Typography
 
@@ -229,26 +229,27 @@ jamais d'accent ni de vert). Déplier : `ChevronDown`, jamais le chevron droit.
 
 **Carte du jour** (`DayCard`)
 - Même squelette dans tous les états : hauteur (`min-h-54`), plaque papier (`.plate`, identique en sombre et en clair), surtitre « Séance du jour » ou « Activité du jour », titre sur deux lignes au plus, durée, couverture à la même place, une rangée de contrôles en bas. Toute la carte, image comprise, ouvre la fiche.
-- **État** : pilule à côté du surtitre, 24 px, contour 1 px (`cardStatus`). Faite (`--status-success`), Arrêtée (`--status-warning`) et En cours (`--status-info`) : icône + mot, contour et texte dans la couleur (jetons `--plate-status-*`, ≥ 4,5) ; Pas notée, Pas aujourd'hui, À mardi : contour neutre sans icône ; prévue et à venir : pas de pilule.
-- **Contrôles** de 40 px : une pilule icône + mot (« Ouvrir », « Reprendre », « Fait », « Remettre » ; seule « Reprendre » est pleine), le crayon rond (« Modifier »), le carnet rond (note, point d'accent s'il y en a une).
+- **État** : écrit sur le bouton principal, à la même place que l'action (`cardStatus`). Reste à faire : l'action (« Ouvrir », « Fait », « Reprendre »), pleine ; arrêtée ou en cours, des tirets et « Exercice n sur m » disent où l'on en est. Réglé : « Fait » / « Faite » à l'encre sur vert tendre (`--plate-done`, contour `--plate-done-border`), « Pas aujourd'hui » (rond en pointillé, comme dans la bande de la semaine), « À mardi » en contour neutre ; le toucher ouvre « Modifier » (la fiche s'il n'y a rien à modifier). Prévue à venir : pas de bouton principal.
+- **Contrôles** de 40 px : une pilule icône + mot (« Ouvrir », « Reprendre », « Fait » ; pleine), à gauche ; le crayon rond (« Modifier ») et le carnet rond (note, puce si un mot est écrit), à la suite. Chacun à sa largeur : crayon et carnet suivent celle du mot (choix de l'utilisateur, seule exception à « rien ne bouge »).
+- **Puce** (`--dot`, `--select-dot` sur une tuile inversée, `--plate-dot` sur le papier ; ≥ 3) : un seul sens, « il y a quelque chose ici » (mot écrit, données à importer, test prévu), une seule couleur, cernée du fond. Jamais pour dire « aujourd'hui » (contour).
 - **Arrêtée** : un tiret par exercice, plein pour ceux qui sont faits. **Faite** : confettis d'aquarelle au bord (`CardConfetti`). **Pas faite**, retirée ou décalée : plaque à 60 % (`--card-off`, `.plate-off`), couverture intacte. **Remplacée** : « Remplace » puis le titre barré et atténué.
 - **Couverture** : lavis de la famille de la séance (`app/web/lib/covers.ts`, `app/web/assets/covers/`), à l'encre, agrandie et coupée exprès par le bord, ancrée en bas à droite (`cardFrame`). Le texte garde toute la largeur et passe dessus, avec un halo papier. Sans couverture : carte `--surface` avec l'icône de type. Sur la plaque, un bouton plein est à l'encre, texte clair (`--plate-action`) : le citron ne se détache pas du papier.
 
 **Autour de la carte**
 - Tête (`DayHead`) : « Aujourd'hui » en petit, date au palier Headline sur une ligne (le mois s'abrège au-delà de 17 caractères), icône ronde Calendrier.
-- Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : à la largeur de la carte du jour, tuiles `--surface` de 80 px de haut (écart 2 px), rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : jour en gras et point de 6 px dans l'arrondi. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
+- Bande de la semaine (`WeekStrip`, accueil et page d'un jour) : à la largeur de la carte du jour, tuiles `--surface` de 80 px de haut (écart 2 px), rayon 16 px, numéro sur deux chiffres, jour en trois lettres, marque d'état (`DayDot`). Jour affiché : tuile inversée (`--select`). Aujourd'hui : jour en gras et contour de 2 px. Un jour touché remplace la page ; aujourd'hui ramène à l'accueil.
 - Rangée (`DayRow`, `PauseLine`) : contour `--border`, rayon 16 px, icône 32 px, titre, détail atténué. Séance à étapes : › ouvre la fiche ; faite, bascule « Fait ». Activité non guidée : bascule « Fait » (`DoneToggle`).
 - Repli « En plus, si tu veux · n » : ˅, fermé, son compte sur la ligne.
 - Bilan de départ (`DepartCard`) : tant qu'il n'est pas fini, à la place de la carte du jour ; la séance prévue passe en rangée.
 - Bandeau « Annuler » (`UndoBanner`, 6 s) : `--surface-2`, contour `--border-strong`, opaque, collé au-dessus de la navigation du bas.
-- Navigation du bas (`BottomNav`) : Accueil / Séances / Progrès / Paramètres ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. Point `--status-warning` cerné de `--surface-2` sur l'icône Paramètres quand des données attendent, avec un texte pour lecteur d'écran ; rien ne bouge.
+- Navigation du bas (`BottomNav`) : Accueil / Séances / Progrès / Paramètres ; plaque `--surface-2` de rayon 24 px, onglet actif en `--accent`. Puce `--dot` cernée de `--surface-2` sur l'icône Paramètres quand des données attendent, avec un texte pour lecteur d'écran ; rien ne bouge.
 
 **Pages**
 - Fiche séance (`SeanceCover`, `FactTiles`) : couverture pleine largeur sur plaque papier, coins bas arrondis, ‹ et « Favori » ronds de 48 px posés dessus ; titre au palier Headline ; tuiles de faits, seulement ceux qui sont connus ; « Imprimer » en bas ; pied collant, « Commencer » plein et « Fait » en contour. Sans couverture : en-tête simple.
 - Séances (`/exercices`) : puces de type sur une ligne (choisie : inversée), « Trier » (`OrderMenu`), grille de deux colonnes (`SeanceTile` : couverture, titre, « durée · exos », étoile pour une favorite). Catalogue en groupes repliés par type, « Filtrer » (`BodySheet`), inversé quand un filtre est choisi.
 - Fiche d'exercice (`/exercice/:slug`) : la fiche ⓘ (`ExerciseGuide`), la même que dans une séance.
 - Autre séance (`/autre`) : une seule liste de rangées, icône, titre, durée.
-- Calendrier : programme en tête (`ProgrammeCard`, un segment par semaine, celle en cours marquée, jamais de retard), puis le mois (`MonthGrid`, tuiles `--surface`, ‹ › discrets de 48 px) : tenu = inversé, aujourd'hui = contour, pas ce jour-là = contour tireté, point = test prévu. Un jour ouvre `CalendarDaySheet`.
+- Calendrier : programme en tête (`ProgrammeCard`, un segment par semaine, celle en cours marquée, jamais de retard), puis le mois (`MonthGrid`, tuiles `--surface`, ‹ › discrets de 48 px) : tenu = inversé, aujourd'hui = contour, pas ce jour-là = contour tireté, puce = test prévu. Un jour ouvre `CalendarDaySheet`.
 - Progrès (`/suivi`) : test de la semaine (`WeekTestRow`), « Tests clés » (`KeyTestTile`, `MiniCurve`), « Tous les tests » en rangées avec une barre d'un segment par niveau, ceux en pause repliés avec leur raison, rangée Notes.
 - Fiche d'un test (`TestView`) : résultat actuel en image, paliers (`LevelRow`), « Ce que ça change », historique (dès deux résultats, `ReleveCurve` des cinq derniers : trait `--border-strong`, dernier point en `--foreground` ; la liste dessous se corrige au toucher), un seul bouton plein « Noter ». Ni accent, ni retard, ni série.
 - Bilan (`BilanStep`) : un test par écran, un seul bouton plein (« Valider »), « Passer » en texte ; `caution` toujours visible ; tient à 360×640 sans défiler.
@@ -426,7 +427,7 @@ de la tête) et le retour d'Android. `DayHead` est identique sur l'accueil et su
 
 ### Don't:
 - **Don't** utiliser du vert pour la réussite ni du rouge pour l'échec ou le manqué (exceptions :
-  messages de système, pilule d'état de la carte du jour).
+  messages de système, bouton d'état de la carte du jour).
 - **Don't** ajouter une ombre, un dégradé ou une deuxième famille de police.
 - **Don't** réintroduire la palette Tailwind (`red-500`, `black/60`…).
 - **Don't** afficher de popup pendant un minuteur.

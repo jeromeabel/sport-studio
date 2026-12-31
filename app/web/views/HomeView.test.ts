@@ -244,7 +244,7 @@ describe("HomeView", () => {
     );
     await flushPromises();
     expect(card(w).attributes("data-state")).toBe("moved");
-    expect(card(w).get("[data-testid=card-status]").text()).toBe("À mardi");
+    expect(card(w).get("[data-testid=card-state]").text()).toContain("À mardi");
     // La ligne d'info reste celle de la carte prévue : rien ne bouge.
     expect(card(w).find("[data-testid=card-summary]").exists()).toBe(false);
   });
@@ -331,7 +331,7 @@ describe("HomeView", () => {
       expect(store.journal[0]!.id).toBe(imprevuId("2026-11-23", "renfo"));
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("moved");
-      expect(card(w).get("[data-testid=card-status]").text()).toBe("À mardi");
+      expect(card(w).get("[data-testid=card-state]").text()).toContain("À mardi");
       expect(card(w).find("[data-testid=card-summary]").exists()).toBe(false);
       // Décalée : le même bouton la remet au jour.
       await modify(w, "Remettre aujourd'hui");
@@ -347,7 +347,7 @@ describe("HomeView", () => {
       await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/autre"));
     });
 
-    test("karaté remplacé par une activité aujourd'hui : « Modifier » ne propose que « Pas fait »", async () => {
+    test("karaté remplacé par une activité aujourd'hui : « Modifier » ne propose que « Durée » et « Pas fait »", async () => {
       const marche: JournalEntry = {
         kind: "activity",
         id: "a-k",
@@ -373,7 +373,7 @@ describe("HomeView", () => {
         [...document.querySelectorAll("[data-testid=modify-sheet] button")].map((b) =>
           b.textContent!.trim(),
         ),
-      ).toEqual(["Pas fait", "Annuler"]);
+      ).toEqual(["Durée", "Pas fait", "Annuler"]);
     });
 
     test("sans jour libre : « Reporter à demain » quand même", async () => {
@@ -513,7 +513,7 @@ describe("HomeView", () => {
       journal: [seanceEntry("2026-11-23")],
     });
     expect(card(w).attributes("data-state")).toBe("done");
-    expect(card(w).get("[data-testid=card-status]").text()).toBe("Faite");
+    expect(card(w).get("[data-testid=card-state]").text()).toContain("Faite");
     expect(card(w).get("[data-testid=card-minutes]").text()).toBe("10 min");
     expect(full(w)).toHaveLength(0);
     await tap(w, "Ajouter une note");
@@ -566,7 +566,7 @@ describe("HomeView", () => {
 
   describe("activité principale", () => {
     // Mercredi 04 : marche.
-    test("« Fait » écrit l'activité ; « Ajouter une note » → durée et note", async () => {
+    test("« Fait » écrit l'activité ; « Ajouter une note » → le mot seul", async () => {
       const { w, store } = await mountHome({ today: "2026-11-04" });
       expect(full(w)).toHaveLength(1);
       await tap(w, "Fait");
@@ -580,15 +580,13 @@ describe("HomeView", () => {
       await flushPromises();
       expect(card(w).attributes("data-state")).toBe("done");
       await tap(w, "Ajouter une note");
-      await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
-      const area = sheet("activity-sheet")!.querySelector("textarea")!;
+      await vi.waitFor(() => expect(sheet("note-sheet")).not.toBeNull());
+      const area = sheet("note-sheet")!.querySelector("textarea")!;
       area.value = "Au parc";
       area.dispatchEvent(new Event("input"));
       await flushPromises();
-      sheetButton("activity-sheet", "Enregistrer")!.click();
-      await vi.waitFor(() =>
-        expect(store.journal[0]).toMatchObject({ note: "Au parc", durationMin: 30 }),
-      );
+      sheetButton("note-sheet", "Enregistrer")!.click();
+      await vi.waitFor(() => expect(store.journal[0]).toMatchObject({ note: "Au parc" }));
       expect(store.journal).toHaveLength(1);
       expect(store.journal[0]).toHaveProperty("updatedAt");
     });
@@ -624,6 +622,42 @@ describe("HomeView", () => {
       expect(card(w).attributes("data-state")).toBe("done");
     });
 
+    test("déjà fait : « Modifier » corrige la distance et garde le mot", async () => {
+      const { w, store } = await mountHome({
+        today: "2026-11-23",
+        bundle: withRoutes({ lun: { items: [{ ...footing, main: true }] } }),
+        journal: [
+          {
+            kind: "activity",
+            id: "a-2026-11-23-footing",
+            date: "2026-11-23",
+            ...footing,
+            durationMin: 42,
+            distanceKm: 5,
+            parcours: "tour",
+            note: "au frais",
+            updatedAt: "2026-11-23T10:00:00.000Z",
+          } as JournalEntry,
+        ],
+      });
+      expect(card(w).attributes("data-state")).toBe("done");
+      await modify(w, "Durée et distance");
+      await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
+      sheet("activity-sheet")!
+        .querySelector<HTMLElement>('[aria-label="Diminuer : Durée"]')!
+        .click();
+      await flushPromises();
+      sheetButton("activity-sheet", "Enregistrer")!.click();
+      await vi.waitFor(() => expect(store.journal[0]).toMatchObject({ durationMin: 37 }));
+      expect(store.journal).toHaveLength(1);
+      expect(store.journal[0]).toMatchObject({
+        id: "a-2026-11-23-footing",
+        distanceKm: 5,
+        parcours: "tour",
+        note: "au frais",
+      });
+    });
+
     test("rangée secondaire : la même feuille", async () => {
       const { w, store } = await mountHome({
         today: "2026-11-23",
@@ -652,7 +686,7 @@ describe("HomeView", () => {
     });
   });
 
-  test("activité faite et note du jour : la feuille de l'activité la montre", async () => {
+  test("activité faite et note du jour : le carnet la montre", async () => {
     const act = {
       kind: "activity",
       id: "a-2026-11-04-marche",
@@ -670,8 +704,8 @@ describe("HomeView", () => {
     } as JournalEntry;
     const { w } = await mountHome({ today: "2026-11-04", journal: [act, note] });
     await w.get("[data-testid=card-note]").trigger("click");
-    await vi.waitFor(() => expect(sheet("activity-sheet")).not.toBeNull());
-    expect(sheet("activity-sheet")!.querySelector("[data-testid=note-day]")?.textContent).toContain(
+    await vi.waitFor(() => expect(sheet("note-sheet")).not.toBeNull());
+    expect(sheet("note-sheet")!.querySelector("[data-testid=note-day]")?.textContent).toContain(
       "jambes lourdes",
     );
   });

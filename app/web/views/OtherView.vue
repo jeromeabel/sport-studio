@@ -213,7 +213,7 @@ function startFree(): void {
   };
 }
 
-async function save({ distanceKm, ...v }: Effort & { note?: string }): Promise<void> {
+async function save({ distanceKm, ...v }: Effort): Promise<void> {
   const s = sheet.value;
   if (!s) return;
   await store.addEntry(

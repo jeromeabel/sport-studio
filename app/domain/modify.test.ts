@@ -63,17 +63,27 @@ describe("modifyChoices", () => {
 
   const labels = (a: Parameters<typeof modifyChoices>[0]) => modifyChoices(a).map((c) => c.label);
 
-  test("retirée : reporter, changer, remettre", () => {
+  test("retirée : remettre d'abord, puis reporter, changer", () => {
     const base = { state: "dropped", today, target: true, moveTo: "2026-12-01" } as const;
     expect(labels({ ...base, mode: "today" })).toEqual([
+      "Remettre aujourd'hui",
       "Reporter à demain",
       "Autre séance ou activité",
-      "Remettre aujourd'hui",
     ]);
     expect(labels({ ...base, mode: "past" })).toEqual([
-      "Autre séance ou activité",
       "Remettre ce jour-là",
+      "Autre séance ou activité",
     ]);
+  });
+
+  test("activité faite : sa durée (et sa distance) d'abord, puis « Pas fait »", () => {
+    const base = { state: "done", mode: "today", today, target: false, undoable: true } as const;
+    expect(labels({ ...base, effort: "distance" })).toEqual(["Durée et distance", "Pas fait"]);
+    expect(labels({ ...base, effort: "duration" })).toEqual(["Durée", "Pas fait"]);
+    // Rien de noté : rien à corriger.
+    expect(labels({ ...base, state: "planned", effort: "distance" })).not.toContain(
+      "Durée et distance",
+    );
   });
 
   test("arrêtée : les mêmes choix qu'une séance prévue", () => {

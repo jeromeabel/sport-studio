@@ -31,7 +31,7 @@ Un fichier invalide est refusé avec un message ; rien n'est écrasé. Le journa
 
 ### Faut-il importer ?
 
-Un **point sur l'onglet Paramètres** : des données plus récentes attendent. Pas de point : rien à faire.
+Une **puce sur l'onglet Paramètres** : des données plus récentes attendent. Pas de puce : rien à faire.
 
 Chaque envoi (`pnpm send`, « Envoyer au téléphone », téléchargement depuis `pnpm share`) publie la date
 et l'heure des données, rien d'autre, dans la branche `version` du dépôt public. Le téléphone la lit à
@@ -54,27 +54,31 @@ la semaine (une icône de type par jour, le jour choisi en évidence) : un tap s
 la **page de ce jour**. Paramètres → Affichage → « Montrer la semaine » la masque à l'accueil.
 
 Puis **une carte** : l'élément principal du jour (illustration, nom, durée). Elle garde la même forme et
-la même hauteur dans tous les états. L'état se lit dans une pilule à côté de « Séance du jour ». Un tap
+la même hauteur dans tous les états. L'état se lit sur le bouton du bas. Un tap
 sur la carte, image comprise, ouvre la fiche de la séance. Les gestes tiennent sur une rangée en bas :
-un bouton nommé, le **crayon** (« Modifier ») et le **carnet** (la note ; un point dit qu'il y en a déjà
-une).
+un bouton nommé, le **crayon** (« Modifier ») et le **carnet** (la note ; une puce dit qu'un mot est
+déjà écrit). Tant qu'il reste à faire, le bouton dit l'action ; ensuite il dit l'état, et le toucher ouvre
+« Modifier ».
 
 | État de la carte | Bouton | À côté |
 | --- | --- | --- |
 | Séance prévue | « Ouvrir » : la fiche, d'où on la commence | crayon, carnet |
 | Activité prévue | « Fait » | crayon, carnet |
-| En cours | « Reprendre » | |
-| Faite (« Faite », ou « Fait » pour une activité ; « Remplace ~~Renfo~~ » s'il y a lieu) | | carnet ; crayon s'il reste un choix |
+| En cours : un tiret par exercice | « Reprendre » | carnet |
+| Faite (« Faite », ou « Fait » pour une activité ; « Remplace ~~Renfo~~ » s'il y a lieu) | « ✓ Faite » ou « ✓ Fait » | carnet ; crayon s'il reste un choix |
 | Arrêtée : un tiret par exercice, plein pour ceux qui sont faits | « Reprendre » le jour même, sinon « Fait » | crayon, carnet |
-| Pas aujourd'hui, ou reportée (carte éteinte) | « Remettre » | crayon, carnet |
+| Pas aujourd'hui, ou reportée (carte éteinte) | « Pas aujourd'hui », ou « À <jour> » | crayon, carnet |
 | Rien de prévu | « + » : ajouter une séance ou une activité | carnet |
 
 **Modifier** (le crayon) est le seul bouton pour changer d'avis. Il ouvre une feuille :
 
+- « Remettre aujourd'hui », en premier, si la séance est retirée ou reportée.
+- « Durée et distance » (footing) ou « Durée » (autre activité), en premier, si l'activité est faite : la
+  même feuille que « Fait », déjà remplie.
 - « Reporter à demain », même si demain porte déjà une séance ; ou « Reporter à <jour> », le premier
   jour libre de la semaine. Absent si rien ne convient.
 - « Autre séance ou activité » : voir « Changer de séance ».
-- « Pas aujourd'hui » : aucune question. La carte reste, éteinte ; « Remettre » efface le geste. Le
+- « Pas aujourd'hui » : aucune question. La carte reste, éteinte ; « Remettre aujourd'hui » efface le geste. Le
   jour n'est jamais « manqué ».
 - « Pas fait » : défait un « Fait » déclaré.
 
@@ -106,7 +110,7 @@ séances et activités mêlées. Pour un jour à venir, seulement des séances.
 
 - Une séance choisie ouvre sa fiche ; on la commence de là. À la place de la séance prévue, elle
   s'inscrit « Remplace <titre> » ; par « Ajouter », elle vient en plus.
-- Une activité ouvre une feuille : durée (la dernière valeur est reprise ; − et + par 5, ou touche le chiffre pour taper les minutes exactes), un mot facultatif, « Fait ».
+- Une activité ouvre une feuille : durée (la dernière valeur est reprise ; − et + par 5, ou touche le chiffre pour taper les minutes exactes), « Fait ». Le mot s'écrit ensuite, par le carnet.
   Pour le footing : un parcours connu à toucher, avec son tracé, ou une autre distance en km. Le
   « Fait » d'un footing prévu ouvre la même feuille ; rien n'est noté avant d'y toucher « Fait ».
 - « Ajouter une activité » : son nom, puis la même feuille.
@@ -150,7 +154,7 @@ remplace la page ; aujourd'hui ramène à l'accueil.
 | Passé, pas noté | « Fait » (déclaré à cette date) ; crayon : « Autre séance ou activité », « Pas faite » ; une note reste possible |
 | À venir, prévu | crayon : « Reporter… », « Autre séance ou activité », « Autre jour » (« Ne change que ce jour. ») ; pas de « Commencer » |
 | Fait | carnet ; la carte ouvre la fiche, dont la première rangée (« voir le détail ») mène à ce qui a été fait ; « Pas fait » si c'était déclaré |
-| Retiré (« Pas ce jour-là ») | crayon : « Autre séance ou activité », « Remettre ce jour-là » |
+| Retiré (« Pas ce jour-là ») | crayon : « Remettre ce jour-là », « Autre séance ou activité » |
 
 Si le coach a répondu à une note de ce jour, une ligne « Le coach a répondu » ouvre Notes. Le bouton
 « Imprimer » est une option : Paramètres → Impression → « Bouton « Imprimer » sur chaque jour »

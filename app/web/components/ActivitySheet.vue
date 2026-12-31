@@ -15,33 +15,28 @@ const props = defineProps<{
   label: string;
   icon: Component;
   minutes?: number;
-  note?: string;
-  /** Note du jour, en texte, quand la feuille écrit la note de l'activité. */
-  dayNote?: string;
   /** Entrée déjà écrite : elle s'enregistre ; une nouvelle « est faite ». */
   editing?: boolean;
   /** Footing : la distance se note aussi, avec ses parcours s'il y en a. */
   distance?: { list?: ParcoursList; km?: number; route?: string; fresh?: boolean } | undefined;
 }>();
-const emit = defineEmits<{ save: [Effort & { note?: string }] }>();
+const emit = defineEmits<{ save: [Effort] }>();
 
 const DEFAULT_MINUTES = 30;
 const field = ref<InstanceType<typeof DistanceField> | null>(null);
 const minutes = ref(props.minutes ?? DEFAULT_MINUTES);
-const note = ref(props.note ?? "");
 watch(open, (o) => {
   if (!o) return;
   minutes.value = props.minutes ?? DEFAULT_MINUTES;
-  note.value = props.note ?? "";
 });
 
 /**
  * Le clavier du téléphone réduit la feuille : le champ touché reste sous les yeux. On observe la
  * feuille et non la fenêtre, dont l'évènement arrive avant la nouvelle hauteur en `dvh`.
  */
-const wordField = ref<HTMLElement | null>(null);
+const body = ref<HTMLElement | null>(null);
 const sheetEl = computed(
-  () => wordField.value?.closest<HTMLElement>("[data-testid=activity-sheet]") ?? null,
+  () => body.value?.closest<HTMLElement>("[data-testid=activity-sheet]") ?? null,
 );
 useResizeObserver(sheetEl, () => {
   const el = document.activeElement;
@@ -52,8 +47,7 @@ useResizeObserver(sheetEl, () => {
 function save(): void {
   const km = field.value?.read();
   if (km === null) return;
-  const text = note.value.trim();
-  emit("save", { durationMin: minutes.value, ...km, ...(text && { note: text }) });
+  emit("save", { durationMin: minutes.value, ...km });
   open.value = false;
 }
 </script>
@@ -69,28 +63,20 @@ function save(): void {
         <component :is="icon" class="size-6" aria-hidden="true" />
         {{ label }}
       </DialogTitle>
-      <DialogDescription class="sr-only">Durée et un mot, puis Fait.</DialogDescription>
-      <div v-if="dayNote" data-testid="note-day" class="flex flex-col gap-1">
-        <p class="section-label">Note du jour</p>
-        <p class="text-base whitespace-pre-line">{{ dayNote }}</p>
-      </div>
-      <Stepper v-model="minutes" label="Durée" unit="min" :step="5" editable />
-      <DistanceField
-        v-if="distance"
-        ref="field"
-        :list="distance.list"
-        :km="distance.km"
-        :route="distance.route"
-        :fresh="distance.fresh"
-      />
-      <label ref="wordField" class="flex flex-col gap-1">
-        <span class="text-base">Un mot (facultatif)</span>
-        <textarea
-          v-model="note"
-          rows="2"
-          class="rounded-lg border border-border bg-background p-2 text-base"
+      <DialogDescription class="sr-only">{{
+        distance ? "Durée et distance." : "Durée."
+      }}</DialogDescription>
+      <div ref="body" class="flex flex-col gap-4">
+        <Stepper v-model="minutes" label="Durée" unit="min" :step="5" editable />
+        <DistanceField
+          v-if="distance"
+          ref="field"
+          :list="distance.list"
+          :km="distance.km"
+          :route="distance.route"
+          :fresh="distance.fresh"
         />
-      </label>
+      </div>
       <SheetActions @cancel="open = false">
         <Button
           type="button"

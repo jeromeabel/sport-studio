@@ -53,6 +53,8 @@
   --status-warning: oklch(0.82 0.14 80);
   --status-success: oklch(0.8 0.13 150);
   --status-info: oklch(0.8 0.1 245);
+  --dot: oklch(0.75 0.14 40); /* puce : « il y a quelque chose ici », et rien d'autre */
+  --select-dot: oklch(0.52 0.15 40); /* la même sur une tuile inversée */
   --joint: oklch(0.8 0.1 245); /* articulations, pas l'accent des muscles */
   /* Page Plan (lot 25) : ce que travaille un jour, écrit en toutes lettres à côté. */
   --sorte-force: oklch(0.738 0.093 53);
@@ -80,6 +82,9 @@
   --plate-status-success: oklch(0.42 0.1 150);
   --plate-status-warning: oklch(0.47 0.11 75);
   --plate-status-info: oklch(0.45 0.12 250);
+  --plate-dot: oklch(0.52 0.15 40);
+  --plate-done: oklch(0.88 0.09 140); /* bouton « Fait » : vert tendre, texte à l'encre */
+  --plate-done-border: oklch(0.6 0.12 145);
   --plate-dim: oklch(0.74 0.012 75); /* #b0aaa2 : papier éteint, séance pas faite */
   --plate-foreground: oklch(0.2 0.01 70); /* #191511 */
   --plate-muted-foreground: oklch(0.4 0.014 70); /* #4d4740 */
@@ -120,6 +125,8 @@
     --status-success: oklch(0.42 0.1 150);
     --status-info: oklch(0.45 0.12 250);
     --card-off: oklch(0.74 0.012 75); /* = plate-dim */
+    --dot: oklch(0.52 0.15 40); /* puce : « il y a quelque chose ici », et rien d'autre */
+    --select-dot: oklch(0.75 0.14 40); /* la même sur une tuile inversée */
     --joint: oklch(0.45 0.12 250); /* articulations, pas l'accent des muscles */
     --sorte-force: oklch(0.479 0.102 50);
     --sorte-souffle: oklch(0.458 0.057 182);
@@ -159,6 +166,8 @@
   --status-success: oklch(0.42 0.1 150);
   --status-info: oklch(0.45 0.12 250);
   --card-off: oklch(0.74 0.012 75); /* = plate-dim */
+  --dot: oklch(0.52 0.15 40); /* puce : « il y a quelque chose ici », et rien d'autre */
+  --select-dot: oklch(0.75 0.14 40); /* la même sur une tuile inversée */
   --joint: oklch(0.45 0.12 250); /* articulations, pas l'accent des muscles */
   --sorte-force: oklch(0.479 0.102 50);
   --sorte-souffle: oklch(0.458 0.057 182);
@@ -228,6 +237,11 @@
   --color-player-panel-muted-foreground: var(--player-panel-muted-foreground);
   --color-scrim: var(--scrim);
   --color-plate: var(--plate);
+  --color-plate-done: var(--plate-done);
+  --color-plate-done-border: var(--plate-done-border);
+  --color-plate-foreground: var(--plate-foreground);
+  --color-dot: var(--dot);
+  --color-select-dot: var(--select-dot);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --font-sans:
@@ -297,6 +311,7 @@ body {
   --status-success: var(--plate-status-success);
   --status-warning: var(--plate-status-warning);
   --status-info: var(--plate-status-info);
+  --dot: var(--plate-dot);
   background: var(--plate);
   color: var(--plate-foreground);
 }

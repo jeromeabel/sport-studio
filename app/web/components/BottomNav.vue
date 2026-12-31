@@ -50,7 +50,7 @@ const current = computed(() => {
             <!-- Des données à importer : posé par-dessus, rien ne bouge. -->
             <span
               v-if="t.name === 'settings' && newer"
-              class="absolute -top-1 -right-1.5 size-3.5 rounded-full border-2 border-surface-2 bg-status-warning"
+              class="absolute -top-1 -right-1.5 size-3.5 rounded-full border-2 border-surface-2 bg-dot"
               data-testid="import-dot"
             >
               <span class="sr-only">Nouvelles données à importer.</span>

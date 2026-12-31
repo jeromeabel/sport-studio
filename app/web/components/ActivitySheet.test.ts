@@ -93,15 +93,13 @@ describe("ActivitySheet", () => {
     expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 40 }]);
   });
 
-  test("défaut 30 min, note saisie", async () => {
+  test("défaut 30 min, sans champ de note", async () => {
     const w = sheet();
     await flushPromises();
     expect(minutes().value).toBe("30");
-    const ta = document.querySelector("textarea") as HTMLTextAreaElement;
-    ta.value = " bien ";
-    ta.dispatchEvent(new Event("input"));
+    expect(document.querySelector("textarea")).toBeNull();
     await click(byText("Fait"));
-    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30, note: "bien" }]);
+    expect(w.emitted("save")?.[0]).toEqual([{ durationMin: 30 }]);
   });
 
   test("poignée et « Annuler » : ferme sans rien enregistrer, un seul bouton plein", async () => {

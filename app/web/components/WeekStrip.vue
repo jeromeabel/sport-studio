@@ -22,9 +22,8 @@ const textOf = (d: StripDay): string =>
 <template>
   <!--
     Tuiles (lot 14a) : numéro, jour en trois lettres, marque d'état. Jour choisi = tuile inversée ;
-    aujourd'hui = jour en gras et point orange posé dans l'arrondi en haut à droite,
-    la couleur du texte de la tuile, inversée ou non ; les
-    textes gardent leur encre.
+    aujourd'hui = jour en gras et contour, comme au Calendrier (une puce dit toujours « il y a quelque
+    chose ici ») ; les textes gardent leur encre.
     Même largeur que la carte du jour (retour du 2026-12-14) : à 360 px une tuile fait 45 px de large
     sur 80 px de haut ((328 − 6 × 2) / 7), 48 px dès 380 px d'écran.
   -->
@@ -34,21 +33,20 @@ const textOf = (d: StripDay): string =>
         type="button"
         :data-testid="`day-${d.key}`"
         :aria-current="d.date === selected ? 'page' : d.isToday ? 'date' : undefined"
-        class="relative flex min-h-20 w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-0 py-1.5 transition-colors duration-(--duration-state)"
+        class="relative flex min-h-20 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-0 py-1 transition-colors duration-(--duration-state)"
         :class="[
           d.date === selected
             ? 'bg-select text-select-foreground'
             : 'hover-tint bg-surface text-foreground',
           d.isToday && 'font-semibold',
+          !d.isToday
+            ? 'border-transparent'
+            : d.date === selected
+              ? 'border-accent'
+              : 'border-foreground',
         ]"
         @click="emit('select', d.date)"
       >
-        <span
-          v-if="d.isToday"
-          data-testid="today-dot"
-          class="absolute top-1 right-2.5 size-1.5 rounded-full bg-current"
-          aria-hidden="true"
-        />
         <span class="text-base leading-6 font-semibold">{{ String(d.num).padStart(2, "0") }}</span>
         <span
           data-testid="day-key"

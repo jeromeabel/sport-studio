@@ -211,3 +211,7 @@ dans `CLAUDE.md` § Design.
   encadré par geste, avec les postures qui portent ce nom (`gesturesOf`). Une dose en `duration` ne dit plus « Tenir ».
 - **Retour sur « Séances » (2026-12-31)** : filtres et replis ouverts gardés le temps d'une fiche (`useSeancesPlace`), la
   position de défilement revient ; toute autre page remet à zéro.
+- **Carte du jour et puces (2026-12-31)** : le bouton principal dit l'action puis l'état (plus de pilule en haut, plus de
+  « Remettre » direct) ; crayon et carnet à la suite, à leur largeur ; « Fait » sur vert tendre. Activité faite : durée et distance se corrigent par « Modifier »
+  (`effort`), le carnet garde le mot seul, `ActivitySheet` n'a plus de champ de note. Puces : un sens et une couleur
+  (`--dot`) ; aujourd'hui en contour dans la bande de la semaine.

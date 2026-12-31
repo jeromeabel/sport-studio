@@ -302,13 +302,12 @@ const {
   choices,
   modify: onModify,
   pick: onPick,
-} = useDayModify(day, { onOther: () => onOther() });
-
-/** « Remettre » de la carte : le même geste que dans la feuille « Modifier ». */
-function onRestore(): void {
-  const c = choices.value.find((x) => x.id === "restore");
-  if (c) void onPick(c);
-}
+} = useDayModify(day, {
+  onOther: () => onOther(),
+  onEffort: (e) => {
+    effortEntry.value = e;
+  },
+});
 
 /** « Fait » : séance déclarée, datée du jour vu (prévue, ou arrêtée sans reprise). */
 function onDeclare(): void {
@@ -356,28 +355,25 @@ function onDoneActivity(): void {
   });
 }
 
-/** Feuilles de note : entrée visée (séance ou activité). */
-const noteEntry = ref<SeanceEntry | ActivityEntry | null>(null);
-const sheetOpen = (kind: "seance" | "activity") =>
-  computed({
-    get: () => noteEntry.value?.kind === kind,
-    set: (o: boolean) => {
-      if (!o) noteEntry.value = null;
-    },
-  });
-const noteOpen = sheetOpen("seance");
+/** Activité faite dont on corrige la durée (et la distance), depuis « Modifier ». */
+const effortEntry = ref<ActivityEntry | null>(null);
 const activityOpen = computed({
-  get: () => pendingActivity.value !== null || noteEntry.value?.kind === "activity",
+  get: () => pendingActivity.value !== null || effortEntry.value !== null,
   set: (o: boolean) => {
     if (o) return;
-    noteEntry.value = null;
+    effortEntry.value = null;
     pendingActivity.value = null;
   },
 });
-const seanceNote = computed(() => (noteEntry.value?.kind === "seance" ? noteEntry.value : null));
-const activityNote = computed(() =>
-  noteEntry.value?.kind === "activity" ? noteEntry.value : null,
-);
+
+/** Carnet : le mot de l'entrée visée (séance ou activité), jamais sa durée. */
+const noteEntry = ref<SeanceEntry | ActivityEntry | null>(null);
+const noteOpen = computed({
+  get: () => noteEntry.value !== null,
+  set: (o: boolean) => {
+    if (!o) noteEntry.value = null;
+  },
+});
 
 /** Imprévu que montre la carte (séance laissée ou décalée). */
 const cardImprevu = computed(() => {
@@ -428,26 +424,25 @@ function saveDayNote(n: NoteSaved): void {
   void once(() => store.saveEntries([...(changed ? [entry] : []), ...said]));
 }
 
-function saveSeanceNote(n: NoteSaved & { pain?: number }): void {
-  const e = seanceNote.value && toRaw(seanceNote.value); // IndexedDB ne clone pas un proxy
+function saveEntryNote(n: NoteSaved & { pain?: number }): void {
+  const e = noteEntry.value && toRaw(noteEntry.value); // IndexedDB ne clone pas un proxy
   if (!e) return;
-  void once(() =>
-    store.saveEntries([
-      withNote(e, { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) }, now()),
-      ...spotEntries(n.spots),
-    ]),
-  );
+  const next =
+    e.kind === "activity"
+      ? withNote(e, { note: n.note }, now())
+      : withNote(e, { note: n.note, ...(n.pain !== undefined && { pain: n.pain }) }, now());
+  void once(() => store.saveEntries([next, ...spotEntries(n.spots)]));
 }
 
-/** Ce que montre la feuille : l'activité à noter, ou celle déjà écrite. */
+/** Ce que montre la feuille : l'activité à noter, ou celle qu'on corrige. */
 const sheetActivity = computed<{ label: string; activity?: Activity | undefined } | null>(
-  () => pendingActivity.value ?? activityNote.value,
+  () => pendingActivity.value ?? effortEntry.value,
 );
 /** Le footing se note aussi en kilomètres ; rien encore de noté = parcours par défaut. */
 const activityDistance = computed(() => {
   if (pendingActivity.value)
     return { ...(bundle.value?.parcours && { list: bundle.value.parcours }), fresh: true };
-  const e = activityNote.value;
+  const e = effortEntry.value;
   if (e?.activity !== "footing") return undefined;
   return {
     ...(bundle.value?.parcours && { list: bundle.value.parcours }),
@@ -456,7 +451,7 @@ const activityDistance = computed(() => {
     fresh: e.durationMin === undefined && e.distanceKm === undefined,
   };
 });
-function saveActivityNote({ note = "", ...effort }: Effort & { note?: string }): void {
+function saveEffort(effort: Effort): void {
   const p = pendingActivity.value;
   if (p) {
     const { distanceKm, ...rest } = effort;
@@ -466,7 +461,6 @@ function saveActivityNote({ note = "", ...effort }: Effort & { note?: string }):
       label: p.label,
       ...rest,
       ...(typeof distanceKm === "number" && { distanceKm }),
-      note,
       now: now(),
     });
     signals.unlock();
@@ -477,9 +471,9 @@ function saveActivityNote({ note = "", ...effort }: Effort & { note?: string }):
     });
     return;
   }
-  const e = activityNote.value && toRaw(activityNote.value);
+  const e = effortEntry.value && toRaw(effortEntry.value);
   if (!e) return;
-  void once(() => store.addEntry(withNote(e, { note, ...effort }, now())));
+  void once(() => store.addEntry(withNote(e, { note: e.note ?? "", ...effort }, now())));
 }
 
 /** Bascule « Fait » d'une séance : déclare, ou défait la dernière déclaration, note gardée au jour (jamais une séance faite au lecteur). */
@@ -583,7 +577,6 @@ function onUndoDeclared(): void {
       @note="onNote"
       @done-activity="onDoneActivity"
       @declare="onDeclare"
-      @restore="onRestore"
     />
 
     <p v-if="isToday && card.state === 'done'" data-testid="day-held" class="text-base">
@@ -675,11 +668,11 @@ function onUndoDeclared(): void {
 
     <NoteSheet
       v-model:open="noteOpen"
-      :note="seanceNote?.note ?? ''"
-      :pain="seanceNote?.pain"
+      :note="noteEntry?.note ?? ''"
+      v-bind="noteEntry?.kind === 'seance' ? { pain: noteEntry.pain } : { hidePain: true }"
       :day-note="otherDayNote"
       :spots="spots"
-      @save="saveSeanceNote"
+      @save="saveEntryNote"
     />
     <NoteSheet
       v-model:open="dayNoteOpen"
@@ -695,13 +688,11 @@ function onUndoDeclared(): void {
       :label="sheetActivity?.label ?? ''"
       :icon="activityIcon(sheetActivity?.activity)"
       :minutes="
-        activityNote?.durationMin ??
+        effortEntry?.durationMin ??
         (sheetActivity ? lastDuration(store.journal, sheetActivity.label) : undefined)
       "
       :distance="activityDistance"
-      :note="activityNote?.note"
-      :day-note="otherDayNote"
-      @save="saveActivityNote"
+      @save="saveEffort"
     />
     <ModifySheet
       v-model:open="modifyOpen"

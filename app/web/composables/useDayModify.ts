@@ -1,14 +1,19 @@
 import { computed, ref } from "vue";
 import { dropEntry, firstFreeDay, moveEntry, tomorrowTarget } from "../../domain/gestures";
+import type { ActivityEntry } from "../../domain/journal";
 import { modifyChoices, type ModifyChoice } from "../../domain/modify";
 import { useAppStore } from "../stores/app";
 import type { DayState } from "./useDayState";
 
 /**
  * « Modifier » d'un jour (n'importe lequel) : les choix de la feuille et leur geste, sur l'élément
- * principal du jour. `onOther` ouvre la page des choix (« Changer »).
+ * principal du jour. `onOther` ouvre la page des choix (« Changer ») ; `onEffort` la feuille d'une
+ * activité faite (durée, distance) : sans lui, ce choix n'est pas proposé.
  */
-export function useDayModify(state: DayState, opts: { onOther: () => void }) {
+export function useDayModify(
+  state: DayState,
+  opts: { onOther: () => void; onEffort?: (entry: ActivityEntry) => void },
+) {
   const store = useAppStore();
   const open = ref(false);
   const busy = ref(false);
@@ -58,6 +63,8 @@ export function useDayModify(state: DayState, opts: { onOther: () => void }) {
         : undefined;
     const to = at && firstFreeDay(at);
     // Demain se dit d'aujourd'hui seulement : un jour à venir ne recule pas.
+    const e = state.cardEntry.value;
+    const done = opts.onEffort && e?.kind === "activity" ? e : undefined;
     const tomorrow = at && state.mode.value === "today" ? tomorrowTarget(at) : undefined;
     return modifyChoices({
       state: cardState,
@@ -67,6 +74,7 @@ export function useDayModify(state: DayState, opts: { onOther: () => void }) {
       ...(to !== undefined && { moveTo: to }),
       ...(tomorrow !== undefined && { tomorrow }),
       undoable: state.undoable.value,
+      ...(done && { effort: done.activity === "footing" ? "distance" : "duration" }),
     });
   });
 
@@ -82,6 +90,11 @@ export function useDayModify(state: DayState, opts: { onOther: () => void }) {
     switch (choice.id) {
       case "change":
         return opts.onOther();
+      case "effort": {
+        const e = state.cardEntry.value;
+        if (e?.kind === "activity") opts.onEffort?.(e);
+        return;
+      }
       case "restore":
         if (c.state === "dropped" || c.state === "moved")
           return once(() => store.removeEntry(c.imprevuId));

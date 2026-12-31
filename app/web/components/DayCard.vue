@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, type Component } from "vue";
 import {
+  CalendarArrowDown,
   ChevronRight,
   Check,
   Circle,
+  CircleDashed,
+  Minus,
   NotebookPen,
   Pause,
   Pencil,
   Play,
   Plus,
-  Undo2,
 } from "@lucide/vue";
 import {
   cardMinutes,
@@ -19,6 +21,7 @@ import {
   type DayCard,
   freeTitle,
   type DayMode,
+  type StatusTone,
 } from "../../domain/day-card";
 import { activityCover, activityFrame, cardFrame, FREE_DAY, seanceCover } from "../lib/covers";
 import { activityIcon, iconOfSeance } from "../lib/seance-icons";
@@ -45,8 +48,6 @@ const emit = defineEmits<{
   note: [];
   doneActivity: [];
   declare: [];
-  /** Retirée ou décalée : « Remettre », à la place du bouton qu'elle avait. */
-  restore: [];
 }>();
 
 const subject = computed(() => (props.card.state === "empty" ? null : props.card.subject));
@@ -74,18 +75,22 @@ const undone = computed(
   () => isPast.value && (props.card.state === "planned" || props.card.state === "dropped"),
 );
 const overline = computed(() => (isActivity.value ? "Activité du jour" : "Séance du jour"));
-/** Fait, pas fait, arrêtée… : à côté du surtitre, jamais dans le résumé. */
+/** Fait, pas aujourd'hui, à vendredi… : écrit sur le bouton principal quand rien n'est à faire. */
 const status = computed(() => cardStatus(props.card, props.mode));
 const summary = computed(() => cardSummary(props.card, props.mode, true));
 const minutes = computed(() => cardMinutes(props.card));
 /** Titre de l'élément remplacé, sur sa propre ligne sous le résumé. */
 const replaced = computed(() => cardReplaces(props.card));
 /**
- * Séance arrêtée (lot 20) : un trait par exercice. Plein = passé, moitié = celui de la reprise ;
+ * Séance arrêtée ou en cours : un trait par exercice. Plein = passé, moitié = celui de la reprise ;
  * sans reprise possible, seulement ce qui a été fait.
  */
 const dashes = computed(() => {
   const c = props.card;
+  if (c.state === "running")
+    return Array.from({ length: c.of }, (_, i) =>
+      i + 1 < c.at ? "full" : i + 1 === c.at ? "half" : "empty",
+    );
   if (c.state !== "stopped") return [];
   const at = isToday.value ? c.resumeAt : undefined;
   const full = at === undefined ? c.done : at - 1;
@@ -94,17 +99,16 @@ const dashes = computed(() => {
   );
 });
 /**
- * Pastille d'état, à côté du surtitre : faite, arrêtée et en cours en contour de couleur de statut,
- * avec leur icône ; pas notée, retirée et décalée en contour neutre.
+ * Bouton d'état : faite à l'encre sur fond vert tendre ; arrêtée et en cours en contour de couleur de
+ * statut ; pas notée, retirée et décalée en contour neutre.
  */
-const STATUS_ICON = { done: Check, stopped: Pause, running: Play, open: null } as const;
+const STATUS_ICON = { done: Check, stopped: Pause, running: Play, open: Minus } as const;
 const STATUS_CLASS = {
-  done: "border-status-success text-status-success",
+  done: "border-plate-done-border bg-plate-done text-plate-foreground",
   stopped: "border-status-warning text-status-warning",
   running: "border-status-info text-status-info",
   open: "border-border-strong",
 } as const;
-const statusIcon = computed(() => (status.value ? STATUS_ICON[status.value.tone] : null));
 const inverted = computed(() => props.card.state === "done");
 /** Retirée ou décalée : le titre s'efface, sans barre (le résumé dit déjà pourquoi). */
 const muted = computed(() => props.card.state === "dropped" || props.card.state === "moved");
@@ -122,16 +126,17 @@ const resumeLabel = computed(() =>
 /** Toute la carte, image comprise, ouvre la fiche de la séance. */
 const tappable = computed(() => subject.value?.kind === "seance");
 /**
- * Le bouton principal, une pilule compacte à mot : pleine, sauf si une autre séance tourne déjà
- * (`secondary`). `rest` complète le mot pour les lecteurs d'écran (« Ouvrir la séance »).
+ * Le bouton principal, une pilule compacte à mot, toujours à la même place. Reste à faire : l'action,
+ * pleine, sauf si une autre séance tourne déjà (`secondary`). Réglé : l'état (`tone`), en contour, dont le
+ * toucher ouvre « Modifier », ou la fiche s'il n'y a rien à modifier. `rest` complète le mot pour les
+ * lecteurs d'écran (« Ouvrir la séance »).
  */
 type Main = {
   label: string;
   rest?: string;
-  event: "start" | "resume" | "declare" | "doneActivity" | "restore";
+  event: "start" | "resume" | "declare" | "doneActivity" | "modify" | "view";
   plain?: boolean;
-  /** En contour, même sans autre séance en cours. */
-  outline?: boolean;
+  tone?: StatusTone;
   icon: Component;
 };
 const main = computed<Main | null>(() => {
@@ -149,13 +154,20 @@ const main = computed<Main | null>(() => {
   // Arrêtée sans reprise possible : elle se déclare faite, comme une séance prévue.
   if (state === "stopped" && !isFuture.value)
     return { label: "Fait", event: "declare", icon: Circle };
-  // Retirée ou décalée : « Remettre » à la place du bouton qu'elle avait, en contour.
-  if ((state === "dropped" || state === "moved") && !isFuture.value)
-    return { label: "Remettre", event: "restore", icon: Undo2, outline: true };
-  return null;
+  const s = status.value;
+  if (!s) return null;
+  const icon =
+    state === "moved"
+      ? CalendarArrowDown
+      : state === "dropped"
+        ? CircleDashed
+        : STATUS_ICON[s.tone];
+  return canModify.value
+    ? { label: s.label, rest: ", modifier", event: "modify", icon, tone: s.tone }
+    : { label: s.label, rest: ", voir la séance", event: "view", icon, tone: s.tone };
 });
 const outlined = computed(
-  () => !!main.value && (main.value.outline === true || (props.secondary && !main.value.plain)),
+  () => !!main.value && (main.value.tone !== undefined || (props.secondary && !main.value.plain)),
 );
 function onMain(): void {
   const m = main.value;
@@ -163,7 +175,8 @@ function onMain(): void {
   if (m.event === "start") emit("start");
   else if (m.event === "resume") emit("resume");
   else if (m.event === "declare") emit("declare");
-  else if (m.event === "restore") emit("restore");
+  else if (m.event === "modify") emit("modify");
+  else if (m.event === "view") emit("view");
   else emit("doneActivity");
 }
 /** Après le bouton principal : le crayon (« Modifier »), puis la note, ronds, toujours dans cet ordre. */
@@ -174,11 +187,11 @@ const canModify = computed(() => {
 });
 /**
  * Note : à la même place dans tous les états (prévue, retirée, reportée, faite…), pour que la carte
- * ne change pas d'allure quand on la modifie ; ni en cours, ni à venir, sauf si elle existe déjà.
+ * ne change pas d'allure quand on la modifie ; pas à venir, sauf si elle existe déjà.
  */
 const showNote = computed(() => {
   if (props.note) return true;
-  return props.card.state !== "running" && !isFuture.value;
+  return !isFuture.value;
 });
 const noteLabel = computed(() => (props.note ? "Modifier la note" : "Ajouter une note"));
 /** Encre pleine pour les petites lignes : faite, ou posées sur la couverture (le gris s'y perd). */
@@ -214,23 +227,9 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
       </div>
     </template>
     <template v-else>
-      <!-- Surtitre et pastille d'état sur une même ligne, au même endroit dans tous les états. -->
-      <div
-        class="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1"
-        :class="cover ? 'plate-halo' : ''"
-      >
+      <div class="flex min-h-6 items-center" :class="cover ? 'plate-halo' : ''">
         <p data-testid="card-overline" class="text-sm font-semibold text-muted-foreground">
           {{ overline }}
-        </p>
-        <p
-          v-if="status"
-          data-testid="card-status"
-          :data-tone="status.tone"
-          class="flex h-6 items-center gap-1 rounded-full border px-2 text-sm font-semibold text-shadow-none"
-          :class="[STATUS_CLASS[status.tone], cover ? 'bg-plate' : '']"
-        >
-          <component :is="statusIcon" v-if="statusIcon" class="size-3.5" aria-hidden="true" />
-          {{ status.label }}
         </p>
       </div>
       <div class="-mt-2 flex items-start gap-3">
@@ -316,7 +315,8 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
       </div>
     </template>
 
-    <!-- Rangée toujours réservée, même vide : la carte garde sa hauteur. Pilule à mot, crayon, note. -->
+    <!-- Rangée toujours réservée, même vide : la carte garde sa hauteur. Pilule à mot, à sa largeur, puis
+         crayon et note à la suite (choix de l'utilisateur : ils suivent la largeur du mot). -->
     <div
       data-testid="card-actions"
       class="pointer-events-none relative z-10 mt-auto flex min-h-12 items-center gap-2 *:pointer-events-auto"
@@ -335,18 +335,17 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
       <button
         v-if="main"
         type="button"
-        :data-testid="
-          main.event === 'start'
-            ? 'card-open'
-            : main.event === 'restore'
-              ? 'card-restore'
-              : 'card-main'
-        "
+        :data-testid="main.tone ? 'card-state' : main.event === 'start' ? 'card-open' : 'card-main'"
+        :data-tone="main.tone"
         :data-variant="outlined ? 'outline' : 'default'"
         class="flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold"
         :class="
           outlined
-            ? ['border border-border-strong', cover ? 'bg-plate-paper' : 'bg-surface-2']
+            ? [
+                'border',
+                STATUS_CLASS[main.tone ?? 'open'],
+                main.tone === 'done' ? '' : cover ? 'bg-plate-paper' : 'bg-surface-2',
+              ]
             : 'bg-primary text-primary-foreground'
         "
         @click="onMain"
@@ -365,7 +364,7 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         <Pencil class="size-4" aria-hidden="true" />
         <span class="sr-only">Modifier</span>
       </button>
-      <!-- Le point dit qu'il y a déjà une note. -->
+      <!-- La puce dit qu'un mot est déjà écrit. -->
       <button
         v-if="showNote"
         type="button"
@@ -378,7 +377,8 @@ const fullInk = computed(() => inverted.value || (!!cover.value && !muted.value)
         <span
           v-if="note"
           data-testid="card-note-dot"
-          class="absolute top-1 right-1 size-2.5 rounded-full bg-foreground"
+          class="absolute top-0 right-0 size-3.5 rounded-full border-2 bg-dot"
+          :class="cover ? 'border-plate-paper' : 'border-surface'"
           aria-hidden="true"
         />
         <span class="sr-only">{{ noteLabel }}</span>

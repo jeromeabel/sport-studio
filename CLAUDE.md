@@ -213,7 +213,9 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   de badge ni de « manqué ». Cadre produit : `PRODUCT.md`. Jetons dans `app/web/style.css`, contrastes
   vérifiés par `app/web/style.contrast.test.ts`.
 - **Statuts** : `--status-*` réservés aux messages de système (`StatusCard`, `StatusPill` sur une ligne) ; seule
-  exception, la pilule d'état de la carte du jour. Signe du coach : `CoachBadge` partout.
+  exception, le bouton d'état de la carte du jour. Signe du coach : `CoachBadge` partout.
+- **Puce** (`--dot`) : un seul sens, « il y a quelque chose ici » (mot écrit, données à importer, test prévu), une seule
+  couleur, cernée du fond ; aujourd'hui = contour, jamais une puce.
 - **Rien ne bouge** d'un état à l'autre, la place est réservée : `pnpm captures --sauts --demo` (0 écart), avec
   `--studio` pour le studio.
 - **Signes** : › nouvelle page, ˅/˄ dépliage sur place, aucun signe = feuille, ‹ rond 48 px = retour (jamais sur une
@@ -225,20 +227,21 @@ jamais ajouter de paragraphe « l'emporte sur… ».
 #### Téléphone
 
 - **Navigation du bas** (`BottomNav`) : Accueil / Séances (`/exercices`) / Progrès (`/suivi`) / Paramètres, sur ces
-  pages et sur une page de jour ; jamais sur un écran immersif. Point sur Paramètres = données plus récentes à importer.
+  pages et sur une page de jour ; jamais sur un écran immersif. Puce sur Paramètres = données plus récentes à importer.
 - **Accueil** : tête `DayHead` (« Aujourd'hui », date, icône ronde Calendrier), bande de la semaine figée (réglage
   « Montrer la semaine », `useShowWeek`, accueil seulement), carte du jour, rangées `daily` (`DayRow`), puis repli fermé
   « En plus, si tu veux · n » (`app/domain/hub-split.ts`, aujourd'hui seulement ; une séance en cours n'y est
   jamais cachée) : éléments secondaires, pause (`PauseLine`), test, « Ajouter » (`/autre?ajout=1`). Bilan de départ non fini =
   sa carte remplace celle du jour, la séance prévue passe en rangée (`DayPanel`). « Fait » déclaré : bandeau « Annuler » 6 s.
 - **Carte du jour** (`DayCard`) : même squelette dans tous les états, couverture au lavis sur plaque papier
-  (`app/web/lib/covers.ts`), toute la carte → fiche. État en pilule à côté du surtitre (icône + mot ; Faite, Arrêtée et En
-  cours en contour de couleur de statut, les autres neutres, prévue sans pilule). Arrêtée : un tiret par exercice. Pas
-  faite : papier à 60 % (`--card-off`). Faite : confettis au bord. En bas, une seule rangée : pilule de 40 px
-  (« Ouvrir », « Reprendre », « Fait », « Remettre »), crayon rond, carnet rond (note).
-- **Modifier** (crayon → `ModifySheet`) : « Reporter à demain » (même si demain porte déjà une séance ; même semaine,
+  (`app/web/lib/covers.ts`), toute la carte → fiche. Le bouton principal dit l'action tant qu'il reste à faire
+  (« Ouvrir », « Fait », « Reprendre »), puis l'état (« Fait », « À vendredi », « Pas aujourd'hui » ; « Fait » sur vert tendre, les autres en contour) : le toucher
+  ouvre alors « Modifier ». Arrêtée ou en cours : un tiret par exercice. Pas
+  faite : papier à 60 % (`--card-off`). Faite : confettis au bord. En bas, une seule rangée : ce bouton (40 px) à
+  gauche, crayon rond et carnet rond (le mot seul, puce s'il est écrit) à la suite, chacun à sa largeur : ils suivent celle du mot (voulu).
+- **Modifier** (crayon ou bouton d'état → `ModifySheet`) : en premier « Remettre aujourd'hui » (retirée, reportée) ou « Durée et distance » / « Durée » (activité faite) ; puis « Reporter à demain » (même si demain porte déjà une séance ; même semaine,
   48 h jambes gardées ; sinon premier jour libre), « Autre séance ou activité » (→ `/autre`, une seule liste), « Pas
-  aujourd'hui » sans question, ou « Remettre aujourd'hui ». Aucun choix plein.
+  aujourd'hui » sans question. Aucun choix plein.
 - **Page d'un jour** (`/jour/:date`) : même tête et même bande que l'accueil (toucher un jour remplace la page,
   aujourd'hui ramène à l'accueil) ; ni « Commencer » ni ▶ ; « Modifier » ; une ligne « Le coach a répondu » vers
   Notes ; « Imprimer » seulement si le réglage est coché. Domaine `dayAgenda`, composables `useDayState` / `useDayModify`.
@@ -269,7 +272,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
   courbe dès deux résultats (`releveCurve`, avec `lignes`), liste corrigeable, « Noter ».
 - **Saisie d'un test** : chrono = 5 s pour se placer, puis le temps monte (`ChronoMeasure`) ; par côté (`SidesInput`) ;
   pesée = date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé).
-- **Footing** : « Fait » (carte ou rangée) ouvre la feuille durée + distance, rien n'est écrit avant ; parcours connus en tuiles avec leur tracé (carte derrière en option), ou une autre distance
+- **Footing** : « Fait » (carte ou rangée) ouvre la feuille durée + distance (sans mot), rien n'est écrit avant ; parcours connus en tuiles avec leur tracé (carte derrière en option), ou une autre distance
   (`distanceKm`, `parcours` au journal). Un vrai nom de lieu, un tracé ou une carte ne sort jamais de `data/` (sauf le bundle).
 - **Notes** (`/suivi/notes`) : une carte par jour, repliée sauf la plus récente (`?jour=` en ouvre une autre), puces
   « Toutes » / « Réponses du coach », « + » en haut. La note du jour peut viser un endroit (sens, intensité ;
