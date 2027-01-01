@@ -95,11 +95,14 @@ describe("question", () => {
           { note: "sport/repos", titre: "repos" },
           { note: "medical/exemple", titre: "exemple" },
           { note: "nutrition/eau", titre: "eau" },
+          { note: "autre/inconnu", titre: "inconnu" },
         ],
       },
     } as unknown as Parameters<typeof studioIndex>[0];
     expect(studioIndex(state, null, "/r", false)).not.toMatch(/medical\/|alimentation/);
+    expect(studioIndex(state, null, "/r", false)).toContain("sport/repos.md");
     expect(studioIndex(state, null, "/r", false)).toContain("nutrition/eau.md");
+    expect(studioIndex(state, null, "/r", false)).not.toContain("autre/inconnu");
     expect(studioIndex(state, null, "/r", true)).toContain("alimentation");
     expect(studioIndex(state, null, "/r", true)).toContain("medical/exemple.md");
   });

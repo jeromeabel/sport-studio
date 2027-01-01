@@ -110,7 +110,9 @@ function checkAbstracts(
     [...entries].map(([n, text]) => [n, extractUrls(text).map(whitelistKindOf)]),
   );
   const isAbstract = (n: string) => kinds.get(n)?.includes("etude") ?? false;
-  const isOrganisme = (n: string) => kinds.get(n)?.some((k) => ORGANISME.includes(k)) ?? false;
+  // Une entrée à deux adresses, organisme et PubMed, compte comme un résumé.
+  const isOrganisme = (n: string) =>
+    !isAbstract(n) && (kinds.get(n)?.some((k) => ORGANISME.includes(k)) ?? false);
   for (const [n, text] of entries) {
     if (isAbstract(n) && !/résumé seulement/i.test(text)) {
       errors.push(`## Sources : entrée ${n} PubMed sans « résumé seulement »`);

@@ -206,6 +206,11 @@ describe("checkSavoirNote — résumés PubMed", () => {
   it("medical : organisme sur la même ligne → []", () => {
     expect(errs(MED, fm(NHS, "haute"), body("- R. [1][2]"))).toEqual([]);
   });
+  it("medical : une entrée à deux adresses (organisme et PubMed) reste un résumé", () => {
+    const double = `${NHS} — ${PM} — résumé seulement`;
+    expect(errs(MED, fm(NHS, "haute"), body("- R. [2]", double))).toEqual([SEUL]);
+    expect(errs(MED, fm(NHS, "haute"), body("- R. [1][2]", double))).toEqual([]);
+  });
   it("nutrition : un résumé seul est permis", () => {
     expect(errs(NUT, fm(NHS, "haute"), body("- R. [2]"))).toEqual([]);
   });

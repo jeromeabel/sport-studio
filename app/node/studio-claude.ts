@@ -134,7 +134,7 @@ export function studioIndex(
     list(
       "Savoir (data/savoir/)",
       cibles.savoir
-        .filter((n) => profil || !n.note.startsWith("medical/"))
+        .filter((n) => profil || /^(sport|nutrition)\//.test(n.note))
         .map((n) => `${n.note}.md : ${n.titre}`),
     ),
     list(
