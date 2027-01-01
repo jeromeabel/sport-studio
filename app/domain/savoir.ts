@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { NoteError, parseNote } from "./note.ts";
-import { isWhitelistedUrl, whitelistKindOf } from "./savoir-sources.ts";
+import { isWhitelistedUrl, whitelistKindOf, type WhitelistKind } from "./savoir-sources.ts";
 import { formatZodError } from "./schema.ts";
 
 export { SAVOIR_PARTS, type SavoirPart } from "./savoir-sources.ts";
@@ -87,6 +87,50 @@ function sourceEntries(section: string): Map<string, string> {
   return entries;
 }
 
+const isMedical = (path: string) => /(^|\/)medical\//.test(path);
+
+/** Numéros des renvois `[n]` (pas les liens `[n](url)`). */
+const refsIn = (text: string): string[] => [...text.matchAll(/\[(\d+)\](?!\()/g)].map((m) => m[1]);
+
+const ORGANISME: readonly (WhitelistKind | null)[] = [
+  "sante-publique",
+  "societe-savante",
+  "synthese",
+];
+
+/** Résumés PubMed : dits comme tels, jamais `haute`, jamais seuls derrière une règle médicale. */
+function checkAbstracts(
+  fm: SavoirFrontmatter,
+  rest: string,
+  entries: Map<string, string>,
+  path: string,
+): string[] {
+  const errors: string[] = [];
+  const kinds = new Map(
+    [...entries].map(([n, text]) => [n, extractUrls(text).map(whitelistKindOf)]),
+  );
+  const isAbstract = (n: string) => kinds.get(n)?.includes("etude") ?? false;
+  const isOrganisme = (n: string) => kinds.get(n)?.some((k) => ORGANISME.includes(k)) ?? false;
+  for (const [n, text] of entries) {
+    if (isAbstract(n) && !/résumé seulement/i.test(text)) {
+      errors.push(`## Sources : entrée ${n} PubMed sans « résumé seulement »`);
+    }
+  }
+  if (whitelistKindOf(fm.source) === "etude" && fm.confiance === "haute") {
+    errors.push("source PubMed : confiance « moyenne » ou « basse » attendue");
+  }
+  if (isMedical(path)) {
+    for (const line of rest.split("\n")) {
+      const refs = refsIn(line);
+      if (refs.some(isOrganisme)) continue;
+      for (const n of new Set(refs.filter(isAbstract))) {
+        errors.push(`savoir médical : règle appuyée sur un résumé seul (renvoi [${n}])`);
+      }
+    }
+  }
+  return errors;
+}
+
 /** Contrôles propres aux notes `origine: web` (liste blanche, sources, renvois). */
 function checkWebNote(fm: SavoirFrontmatter, body: string, path: string): string[] {
   const errors: string[] = [];
@@ -114,7 +158,7 @@ function checkWebNote(fm: SavoirFrontmatter, body: string, path: string): string
   if (communaute.length > 0 && fm.confiance !== "basse") {
     errors.push(`source communautaire : confiance « basse » attendue (${communaute.join(", ")})`);
   }
-  if (/(^|\/)medical\//.test(path)) {
+  if (isMedical(path)) {
     for (const url of cited) {
       if (whitelistKindOf(url) === "communaute") {
         errors.push(`savoir médical : source communautaire refusée (${url})`);
@@ -127,10 +171,10 @@ function checkWebNote(fm: SavoirFrontmatter, body: string, path: string): string
       if (extractUrls(text).length === 0) errors.push(`## Sources : entrée ${n} sans URL`);
     }
   }
-  const refs = new Set([...rest.matchAll(/\[(\d+)\](?!\()/g)].map((m) => m[1]));
-  for (const n of refs) {
+  for (const n of new Set(refsIn(rest))) {
     if (!entries.has(n)) errors.push(`renvoi [${n}] sans entrée dans ## Sources`);
   }
+  errors.push(...checkAbstracts(fm, rest, entries, path));
   return errors;
 }
 
