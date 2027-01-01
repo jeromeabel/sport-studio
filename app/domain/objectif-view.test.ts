@@ -302,3 +302,23 @@ describe("dose montrée", () => {
     expect(v.days[2]!.items[0]!.dose).toBe("20 à 30 min");
   });
 });
+
+describe("longueur : sans paliers", () => {
+  const taille = {
+    ...gainage,
+    slug: "taille",
+    kind: "longueur",
+    label: "Taille",
+    paliers: [],
+  } as Repere;
+  const cm = releve("2026-12-01", 90.5, { repere: "taille", unit: "longueur" });
+
+  test("le résultat en centimètres, ni chemin au bout ni suite inventée", () => {
+    const v = objectifView(but, ctx({ reperes: [taille], entries: [cm] }));
+    expect(v.tile).toBe("cm");
+    expect(v.now.value).toBe("90,5 cm");
+    expect(v.done).toBe(false);
+    expect(v.next).toBeNull();
+    expect(v.steps).toEqual([{ text: "90,5 cm", image: null, state: "here" }]);
+  });
+});

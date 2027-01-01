@@ -90,3 +90,18 @@ describe("releveCurve", () => {
     expect(c.points.map((x) => x.height)).toEqual([0, 1]);
   });
 });
+
+test("longueur : en centimètres, avec ses lignes de repère", () => {
+  const taille: Repere = {
+    ...common,
+    slug: "taille",
+    kind: "longueur",
+    label: "Taille",
+    paliers: [],
+    lignes: [{ valeur: 100, libelle: "repère 100" }],
+  };
+  const c = releveCurve(taille, [at(taille, 1, 91), at(taille, 2, 90.5)])!;
+  expect(c.caption).toBe("En centimètres.");
+  expect(c.lines).toEqual([{ height: 1, label: "repère 100" }]);
+  expect(c.points.map((p) => p.text)).toEqual(["91", "90,5"]);
+});

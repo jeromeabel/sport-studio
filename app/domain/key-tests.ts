@@ -37,7 +37,7 @@ export function gapText(r: Repere, releves: readonly ReleveEntry[], start: strin
   if (diff === 0) return "Comme au départ";
   const abs = Math.abs(diff) / 10;
   const body =
-    r.kind === "poids" || r.kind === "distance"
+    r.kind === "poids" || r.kind === "distance" || r.kind === "longueur"
       ? abs.toFixed(1).replace(".", ",")
       : String(Math.round(abs));
   return `${diff < 0 ? "\u2212" : "+"}${body}${NBSP}depuis le départ`;

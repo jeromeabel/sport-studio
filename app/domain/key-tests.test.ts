@@ -120,3 +120,15 @@ describe("gapText", () => {
     expect(gapText(poids, pair(poids, 60, 62), START)).toBe("+2,0\u00a0depuis le départ");
   });
 });
+
+test("longueur : écart au dixième, sans mot qui juge", () => {
+  const taille: Repere = {
+    ...common,
+    slug: "taille",
+    kind: "longueur",
+    label: "Taille",
+    paliers: [],
+  };
+  const releves = [at(taille, 11, 91), at(taille, 12, 90.5)] as Parameters<typeof gapText>[1];
+  expect(gapText(taille, releves, START)).toBe("\u22120,5\u00a0depuis le départ");
+});

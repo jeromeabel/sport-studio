@@ -642,3 +642,67 @@ describe("test de la semaine et départ manquant (lot 18)", () => {
     ).toBe("pompes");
   });
 });
+
+describe("longueur : centimètres, sans paliers", () => {
+  const taille = make("taille", {
+    kind: "longueur",
+    every: 4,
+    lignes: [{ valeur: 100, libelle: "repère 100" }],
+  });
+
+  test("sans paliers, lignes permises", () => {
+    const base = { label: "x", kind: "longueur" };
+    expect(taille.paliers).toEqual([]);
+    expect(RepereFrontmatter.safeParse(base).success).toBe(true);
+    expect(RepereFrontmatter.safeParse({ ...base, paliers: [90] }).success).toBe(false);
+    expect(RepereFrontmatter.safeParse({ ...base, lignes: [] }).success).toBe(false);
+  });
+
+  test("texte et valeurs acceptées", () => {
+    expect(valueText(taille, 90.5)).toBe("90,5 cm");
+    expect(isValidValue(taille, 90.5)).toBe(true);
+    expect(isValidValue(taille, 0)).toBe(false);
+  });
+
+  test("jamais de palier atteint ni suivant", () => {
+    const j = [at(taille, "2026-11-02", 91), at(taille, "2026-11-30", 90)];
+    const v = repereView(taille, j, "2026-12-01");
+    expect(v.reached).toBe(0);
+    expect(v.next).toBeUndefined();
+    expect(v.due).toBe(false);
+    expect(newPalier(taille, j, j[1]!.id)).toBeNull();
+  });
+
+  test("semaine : test, puis pesée, puis tour de taille", () => {
+    const day = "2026-11-02";
+    const pick = (j: JournalEntry[]) =>
+      weekTest({
+        bundle: { ...bundleFixture, reperes: [taille, pompes, pesee] },
+        entries: j,
+        today: day,
+      })?.repere.slug ?? null;
+    const p = at(pompes, day, 6);
+    const w = at(pesee, day, 60);
+    expect(pick([])).toBe("pompes");
+    expect(pick([at(taille, day, 91)])).toBe("pompes"); // ne compte pas comme le test de la semaine
+    expect(pick([p])).toBe("pesee");
+    expect(pick([p, w])).toBe("taille");
+    expect(pick([p, w, at(taille, day, 91)])).toBeNull();
+  });
+
+  test("avec les tests du programme : après la pesée", () => {
+    const day = "2026-11-03";
+    const pick = (j: JournalEntry[]) =>
+      weekTest({
+        bundle: {
+          ...bundleFixture,
+          reperes: [taille, pompes, pesee],
+          programme: { ...bundleFixture.programme!, tests: [] },
+        },
+        entries: j,
+        today: day,
+      })?.repere.slug ?? null;
+    expect(pick([])).toBe("pesee");
+    expect(pick([at(pesee, day, 60)])).toBe("taille");
+  });
+});

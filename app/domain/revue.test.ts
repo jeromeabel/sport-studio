@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { bundleFixture as b } from "../test/fixtures/bundle.ts";
 import { imprevuId, type JournalEntry, type StepLog } from "./journal.ts";
 import { buildReview, isIsoDate, reviewPeriod, reviewText } from "./revue.ts";
+import { releveEntry, RepereFrontmatter } from "./reperes.ts";
 
 // Programme de la fixture : du lundi 2026-11-02, 4 semaines ; lun = renfo (clé), mer = marche.
 let n = 0;
@@ -227,4 +228,23 @@ describe("reviewText", () => {
     expect(text).toContain("Imprévus : 0");
     expect(text).not.toContain("- ");
   });
+});
+
+test("repères relevés : un tour de taille, en centimètres", () => {
+  const r = RepereFrontmatter.parse({ label: "Tour de taille", kind: "longueur" });
+  const releve = releveEntry({
+    repere: { ...r, slug: "taille" },
+    date: "2026-11-02",
+    value: 90.5,
+    now: "2026-11-02T10:00:00.000Z",
+  });
+  const text = reviewText(
+    buildReview({
+      bundle: b,
+      entries: [releve],
+      period: reviewPeriod("semaine", "2026-11-02", "2026-11-08"),
+    }),
+    titleOf,
+  );
+  expect(text).toContain("- 2026-11-02 Tour de taille : 90,5 cm");
 });

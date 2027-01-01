@@ -17,6 +17,7 @@ const STEP: Record<Repere["kind"], number> = {
   temps: 5,
   distance: 0.5,
   poids: 0.1,
+  longueur: 0.5,
   palier: 1,
 };
 const UNIT: Record<Repere["kind"], string> = {
@@ -24,6 +25,7 @@ const UNIT: Record<Repere["kind"], string> = {
   temps: "secondes",
   distance: "km",
   poids: "kg",
+  longueur: "cm",
   palier: "",
 };
 

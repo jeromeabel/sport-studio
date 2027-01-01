@@ -50,6 +50,13 @@ const common = {
 
 const ascending = (p: number[]) => p.every((x, i) => i === 0 || x > p[i - 1]!);
 
+/** Lignes de repère neutres, tracées en tirets sur la courbe ; libellés écrits par l'utilisateur. */
+const Lines = z
+  .array(z.object({ valeur: z.number().positive(), libelle: z.string().trim().min(1) }).strict())
+  .min(1)
+  .max(3)
+  .optional();
+
 /**
  * Nombre (répétitions), temps (secondes), distance (km) ; poids : kilos en moins depuis le premier
  * relevé, jamais un poids visé dans le fichier ; palier : des marches en toutes lettres.
@@ -61,14 +68,16 @@ const Valued = z
     kind: z.enum(["nombre", "temps", "distance", "poids"]),
     ...common,
     paliers: z.array(z.number().positive()).min(1).refine(ascending, "paliers croissants attendus"),
-    /** Lignes de repère neutres, tracées en tirets sur la courbe ; libellés écrits par l'utilisateur. */
-    lignes: z
-      .array(
-        z.object({ valeur: z.number().positive(), libelle: z.string().trim().min(1) }).strict(),
-      )
-      .min(1)
-      .max(3)
-      .optional(),
+    lignes: Lines,
+  })
+  .strict();
+/** Longueur (centimètres) : une mesure sans paliers, donc jamais de palier atteint ni suivant. */
+const Length = z
+  .object({
+    kind: z.literal("longueur"),
+    ...common,
+    paliers: z.array(z.number()).max(0).default([]),
+    lignes: Lines,
   })
   .strict();
 const Steps = z
@@ -101,12 +110,16 @@ const Steps = z
   .strict();
 
 /** Note de `data/reperes/`. */
-export const RepereFrontmatter = z.discriminatedUnion("kind", [Valued, Steps]);
+export const RepereFrontmatter = z.discriminatedUnion("kind", [Valued, Length, Steps]);
 export type RepereFrontmatter = z.infer<typeof RepereFrontmatter>;
 
 /** Repère du bundle : la note et son slug. */
 const slug = { slug: z.string().min(1) };
-export const Repere = z.discriminatedUnion("kind", [Valued.extend(slug), Steps.extend(slug)]);
+export const Repere = z.discriminatedUnion("kind", [
+  Valued.extend(slug),
+  Length.extend(slug),
+  Steps.extend(slug),
+]);
 export type Repere = z.infer<typeof Repere>;
 
 const num = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -140,6 +153,8 @@ export function valueText(r: Repere, value: number, amount?: number): string {
       return `${num(value)} km`;
     case "poids":
       return `${num(value)} kg`;
+    case "longueur":
+      return `${num(value)} cm`;
     case "palier": {
       if (value <= 0) return "Pas encore";
       const name = r.paliers[value - 1] ?? r.paliers.at(-1)!;
@@ -273,11 +288,11 @@ export function isOldMeasure(r: Repere, e: ReleveEntry): boolean {
   return r.kind === "palier" && !r.paliers.includes(e.text);
 }
 
-/** Valeur qu'un relevé peut porter : une marche existante pour un palier (0 avec un mode), un poids non nul. */
+/** Valeur qu'un relevé peut porter : une marche existante pour un palier (0 avec un mode), un poids ou une longueur non nuls. */
 export function isValidValue(r: Repere, value: number, mode?: ReleveMode): boolean {
   if (r.kind === "palier")
     return Number.isInteger(value) && value >= (mode ? 0 : 1) && value <= r.paliers.length;
-  return r.kind === "poids" ? value > 0 : value >= 0;
+  return r.kind === "poids" || r.kind === "longueur" ? value > 0 : value >= 0;
 }
 
 /** Rang (à partir de 1, 0 = aucun) du palier atteint par une valeur. */
@@ -405,7 +420,7 @@ function plannedTest(
  * Ce que l'accueil propose : une chose au plus. Programme avec `tests` : celui du jour, tant qu'il
  * n'est pas noté cette semaine ; sinon un seul par semaine (celui qui attend depuis le plus
  * longtemps), sans les tests d'une séance de bilan. La pesée reste à part ; elle passe devant le
- * jour de la semaine de la dernière.
+ * jour de la semaine de la dernière. Une longueur vient en dernier, et ne compte pas comme un test.
  */
 function weeklyTest(
   views: readonly RepereView[],
@@ -415,8 +430,11 @@ function weeklyTest(
 ): RepereView | null {
   const weight = views.find((v) => v.repere.kind === "poids" && v.due);
   if (weight?.last && weekday(weight.last.date) === weekday(today)) return weight;
-  if (plan) return plannedTest(views, plan.tests, today, plan.week) ?? weight ?? null;
-  const tests = views.filter((v) => v.repere.kind !== "poids" && !cited.has(v.repere.slug));
+  const measure = weight ?? views.find((v) => v.repere.kind === "longueur" && v.due) ?? null;
+  if (plan) return plannedTest(views, plan.tests, today, plan.week) ?? measure;
+  const tests = views.filter(
+    (v) => v.repere.kind !== "poids" && v.repere.kind !== "longueur" && !cited.has(v.repere.slug),
+  );
   const monday = mondayOf(today);
   const doneThisWeek = tests.some((v) =>
     v.releves.some((e) => !isOldMeasure(v.repere, e) && mondayOf(e.date) === monday),
@@ -424,7 +442,7 @@ function weeklyTest(
   const due = doneThisWeek ? [] : tests.filter((v) => v.due);
   // Tri stable : à attente égale, l'ordre des notes ; jamais fait d'abord.
   const test = [...due].sort((a, b) => (dueMonday(a) ?? "").localeCompare(dueMonday(b) ?? ""))[0];
-  return test ?? weight ?? null;
+  return test ?? measure;
 }
 
 /** Le test que l'accueil et Suivi proposent : la seule porte vers `weeklyTest`. */

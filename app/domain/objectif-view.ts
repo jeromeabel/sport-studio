@@ -147,15 +147,23 @@ function pathOf(o: Objectif, test: Repere | null, entries: readonly JournalEntry
     };
   if (rank === 0 && test.kind !== "palier")
     steps.unshift({ text: from.value!, image: null, state: "here" });
-  const done = rank === count;
+  // Sans paliers (une longueur), il n'y a ni bout du chemin ni suite à inventer.
+  const done = count > 0 && rank === count;
   return {
     now: from,
     steps,
     done,
-    next: at.suite ?? (done ? "Tenir ce résultat" : text(rank)),
+    next: at.suite ?? (done ? "Tenir ce résultat" : text(rank) || null),
     ...at.extra,
   };
 }
+
+/** Unité montrée sans image ; les autres types n'en ont pas. */
+const TILES: Partial<Record<Repere["kind"], string>> = {
+  poids: "kg",
+  distance: "km",
+  longueur: "cm",
+};
 
 const stepsOf = (s: Seance): Step[] => s.phases.flatMap((ph) => ph.steps);
 
@@ -283,7 +291,7 @@ export function objectifView(o: Objectif, c: ObjectifContext): ObjectifView {
   return {
     title: goalTitle(o),
     test,
-    tile: test?.kind === "poids" ? "kg" : test?.kind === "distance" ? "km" : "—",
+    tile: (test && TILES[test.kind]) ?? "—",
     ...pathOf(o, test, c.entries),
     nextTest: test && nextTest(test, c, weeks),
     ...inPlan(o, c, weeks),

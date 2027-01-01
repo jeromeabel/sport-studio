@@ -23,6 +23,7 @@ const UNITS = {
   temps: "En secondes.",
   distance: "En kilomètres.",
   poids: "En kilos.",
+  longueur: "En centimètres.",
 } as const;
 
 /**
