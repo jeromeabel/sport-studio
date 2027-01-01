@@ -265,6 +265,7 @@ Pour noter un résultat :
 - Le poids se note en kilos, avec la date, l'heure et une case « À jeun » ; le chemin compte ce qui est parti depuis le premier relevé.
 - Le tour de taille se note en centimètres, à la virgule près. Il n'a pas de paliers : sa fiche montre le dernier
   résultat, puis la courbe. Les lignes en pointillé sont des repères choisis à l'ordinateur ; aucun mot ne juge une hausse ou une baisse.
+  Si une pesée est aussi à faire, elle est proposée d'abord ; le tour de taille vient ensuite, et se note à tout moment depuis Progrès.
 - Un test en pause est montré avec sa raison et n'est jamais proposé.
 
 ## Exporter le journal
