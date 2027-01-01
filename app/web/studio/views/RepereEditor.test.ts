@@ -45,7 +45,7 @@ const state = (): StudioState =>
 const Stub = { template: "<div />" };
 enableAutoUnmount(afterEach);
 
-async function mountEditor(slug: string | null, query = "") {
+async function mountEditor(slug: string | null, query = "", data = state()) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -56,7 +56,7 @@ async function mountEditor(slug: string | null, query = "") {
   });
   await router.push((slug ? `/studio/tests/${slug}` : "/studio/tests/_nouveau") + query);
   await router.isReady();
-  useStudioStore().state = state();
+  useStudioStore().state = data;
   const w = mount(RepereEditor, { props: { slug }, global: { plugins: [router] } });
   await flushPromises();
   return { w, router };
@@ -128,6 +128,50 @@ describe("RepereEditor", () => {
     expect((w.find("[data-field=slug]").element as HTMLInputElement).value).toBe(
       "equilibre-sur-un-pied",
     );
+  });
+
+  test("longueur : ni paliers ni bilan de départ, même passés d'un autre type", async () => {
+    vi.mocked(api.saveNote).mockResolvedValue({ ok: true, data: state() });
+    const { w } = await mountEditor(null);
+    await w.find("[data-field=label]").setValue("Tour de taille");
+    expect(w.findComponent({ name: "PalierList" }).exists()).toBe(true);
+    await w.find("[data-field=depart]").setValue(true);
+    await w.find("[data-field=kind]").setValue("longueur");
+    expect(w.find("[data-field=kind] option:checked").text()).toBe("Longueur (cm)");
+    expect(w.findComponent({ name: "PalierList" }).exists()).toBe(false);
+    expect(w.find("[data-field=depart]").exists()).toBe(false);
+    expect(w.find("[data-testid=paliers-error]").exists()).toBe(false);
+    expect(w.find("[data-testid=preview-number]").text()).toBe("Une mesure à saisir (cm).");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.saveNote).toHaveBeenCalledWith({
+      kind: "repere",
+      slug: "tour-de-taille",
+      base: null,
+      data: { kind: "longueur", label: "Tour de taille" },
+    });
+  });
+
+  test("longueur existante : type figé sans parler de paliers, pas de gestes, lignes en lecture", async () => {
+    const s = state();
+    s.studio.reperes = [
+      {
+        slug: "tour",
+        kind: "longueur",
+        label: "Tour",
+        how: [],
+        paliers: [],
+        every: 4,
+        order: 9,
+        lignes: [{ valeur: 80.5, libelle: "ligne basse" }],
+      },
+    ] as unknown as NonNullable<typeof s.studio.reperes>;
+    const { w } = await mountEditor("tour", "", s);
+    expect(w.find("label[for=re-kind]").text()).toBe(
+      "Type (figé : il change le sens des résultats)",
+    );
+    expect(w.find("[data-movement]").exists()).toBe(false);
+    expect(w.find("[data-testid=lignes]").text()).toContain("ligne basse (80,5)");
   });
 
   test("création : slug déjà pris refusé", async () => {

@@ -15,6 +15,7 @@ import SaveBar from "../components/SaveBar.vue";
 import StudioPage from "../components/StudioPage.vue";
 import {
   emptyRepereForm,
+  hasPaliers,
   isValued,
   paliersChange,
   referencePath,
@@ -46,6 +47,7 @@ const KINDS = [
   { value: "temps", label: "Temps (secondes)" },
   { value: "distance", label: "Distance (km)" },
   { value: "poids", label: "Poids (kilos)" },
+  { value: "longueur", label: "Longueur (cm)" },
   { value: "palier", label: "Palier (marches en mots)" },
 ] as const;
 
@@ -187,6 +189,7 @@ const UNITS: Partial<Record<string, string>> = {
   temps: "secondes",
   distance: "km",
   poids: "kg",
+  longueur: "cm",
 };
 const renumbering = computed(
   () => !creating.value && paliersChange(snapshot.value.paliers, form.paliers) === "renumerote",
@@ -264,6 +267,8 @@ const toggleMovement = (m: (typeof MOVEMENTS)[number]) => {
     ? form.movements.filter((x) => x !== m)
     : [...form.movements, m];
 };
+const ligneText = (l: RepereForm["lignes"][number]) =>
+  `${l.libelle} (${String(l.valeur).replace(".", ",")})`;
 const input = "rounded-md border border-border bg-background px-2 py-1";
 </script>
 
@@ -318,7 +323,11 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
           </div>
           <div class="flex flex-col gap-1">
             <label for="re-kind" class="text-sm text-muted-foreground">
-              Type{{ creating ? "" : " (figé : il change le sens des paliers)" }}
+              Type{{
+                creating
+                  ? ""
+                  : ` (figé : il change le sens des ${hasPaliers(form.kind) ? "paliers" : "résultats"})`
+              }}
             </label>
             <select
               id="re-kind"
@@ -366,7 +375,11 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
           <input id="re-decides" v-model="form.decides" data-field="decides" :class="input" />
         </div>
 
-        <fieldset class="flex flex-wrap gap-x-4 gap-y-1">
+        <!-- Sans paliers, aucun geste à cocher ; un choix déjà fait reste visible, donc jamais gardé en silence. -->
+        <fieldset
+          v-if="hasPaliers(form.kind) || form.movements.length"
+          class="flex flex-wrap gap-x-4 gap-y-1"
+        >
           <legend class="mb-1 text-sm text-muted-foreground">Gestes mesurés</legend>
           <label v-for="m in MOVEMENTS" :key="m" class="flex items-center gap-2 text-sm">
             <input
@@ -413,7 +426,7 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
             <input v-model="form.sides" type="checkbox" data-field="sides" />
             Un côté puis l'autre
           </label>
-          <label class="flex items-center gap-2 pb-1 text-sm">
+          <label v-if="hasPaliers(form.kind)" class="flex items-center gap-2 pb-1 text-sm">
             <input v-model="form.depart" type="checkbox" data-field="depart" />
             Bilan de départ
           </label>
@@ -431,7 +444,13 @@ const input = "rounded-md border border-border bg-background px-2 py-1";
           Objectifs servis (lecture seule, pour le coach) : {{ form.objectifs.join(", ") }}
         </div>
 
+        <div v-if="form.lignes.length" data-testid="lignes" class="text-sm text-muted-foreground">
+          Lignes sur la courbe (lecture seule, à changer dans la note) :
+          {{ form.lignes.map(ligneText).join(", ") }}
+        </div>
+
         <PalierList
+          v-if="hasPaliers(form.kind)"
           v-model:paliers="form.paliers"
           v-model:images="form.images"
           :exercises="store.state?.studio.exercises ?? []"

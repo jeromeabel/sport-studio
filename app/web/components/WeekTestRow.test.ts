@@ -25,6 +25,19 @@ describe("WeekTestRow", () => {
     expect(w.text()).toContain("Une minute, sans forcer");
   });
 
+  test("longueur : la dernière mesure, jamais « sans forcer »", () => {
+    const tour = (last?: string) =>
+      ({
+        repere: { slug: "tour", label: "Tour", kind: "longueur" },
+        ...(last ? { last: { text: last } } : {}),
+      }) as unknown as RepereView;
+    const done = mount(WeekTestRow, { props: { view: tour("90,5 cm") } }).text();
+    expect(done).toContain("Dernière fois : 90,5\u00a0cm");
+    const never = mount(WeekTestRow, { props: { view: tour() } }).text();
+    expect(never).toContain("Pas encore fait");
+    expect(done + never).not.toContain("sans forcer");
+  });
+
   test("toucher la rangée émet open", async () => {
     const w = mount(WeekTestRow, { props: { view: view() } });
     await w.get("[data-testid=weekly-test]").trigger("click");

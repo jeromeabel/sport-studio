@@ -14,8 +14,8 @@ export type CurvePoint = {
   /** Hauteur, de 0 (bas) à 1 (haut). */
   height: number;
 };
-/** Ligne de repère : même formule de hauteur que les points ; `label` = libellé de l'utilisateur. */
-export type CurveLine = { height: number; label: string };
+/** Ligne de repère : même formule de hauteur que les points ; `label` = libellé de l'utilisateur, `text` = valeur courte. */
+export type CurveLine = { height: number; label: string; text: string };
 export type Curve = { points: CurvePoint[]; caption: string; lines: CurveLine[] };
 
 const UNITS = {
@@ -25,6 +25,8 @@ const UNITS = {
   poids: "En kilos.",
   longueur: "En centimètres.",
 } as const;
+
+const short = (v: number) => String(Math.round(v * 10) / 10).replace(".", ",");
 
 /**
  * Courbe des derniers résultats d'un test (`releves` du plus ancien au plus récent) ; `null` avec
@@ -51,11 +53,15 @@ export function releveCurve(r: Repere, releves: readonly ReleveEntry[]): Curve |
     points: shown.map((e, i) => ({
       id: e.id,
       date: e.date,
-      text: String(Math.round(e.value * 10) / 10).replace(".", ","),
+      text: short(e.value),
       x: i / (shown.length - 1),
       height: heightOf(e.value),
     })),
-    lines: marks.map((l) => ({ height: heightOf(l.valeur), label: l.libelle })),
+    lines: marks.map((l) => ({
+      height: heightOf(l.valeur),
+      label: l.libelle,
+      text: short(l.valeur),
+    })),
     caption: steps ? `Hauteur = niveau, de ${low} à ${high}.` : UNITS[r.kind],
   };
 }

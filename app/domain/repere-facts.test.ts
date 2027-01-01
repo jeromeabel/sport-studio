@@ -51,6 +51,15 @@ describe("état des repères pour le coach", () => {
     expect(repereLines({ ...a, reperes: [], date: "2026-11-02" })).toEqual([]);
   });
 
+  test("longueur, sans paliers : ni prochain palier ni chemin fini", () => {
+    const taille = make("taille", { kind: "longueur" });
+    const a = { reperes: [taille], objectifs: [], date: "2026-11-20" };
+    expect(repereLines({ ...a, entries: [] })[1]).toBe("- taille : jamais mesuré");
+    expect(repereLines({ ...a, entries: [at(taille, "2026-11-02", 90.5)] })[1]).toBe(
+      "- taille : 90,5 cm le 2026-11-02",
+    );
+  });
+
   test("objectif inconnu : nomme la note", () => {
     expect(unknownObjectifs([pompes, lacets], [])).toEqual([
       "data/reperes/pompes.md : objectif « force » absent de data/profil/objectifs.md",

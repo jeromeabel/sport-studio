@@ -79,14 +79,14 @@ describe("releveCurve", () => {
     const p: Repere = { ...marche, slug: "poids-demo", kind: "poids", paliers: [1] };
     const withLines = { ...p, lignes: [{ valeur: 58, libelle: "Repère bas" }] } as Repere;
     const c = releveCurve(withLines, [at(p, 1, 60), at(p, 2, 62)])!;
-    expect(c.lines).toEqual([{ height: 0, label: "Repère bas" }]);
+    expect(c.lines).toEqual([{ height: 0, label: "Repère bas", text: "58" }]);
     expect(c.points.map((x) => x.height)).toEqual([0.5, 1]);
   });
 
   test("ligne dans l'échelle : même formule de hauteur", () => {
     const p = { ...marche, lignes: [{ valeur: 6, libelle: "Milieu" }] } as Repere;
     const c = releveCurve(p, [at(marche, 1, 5), at(marche, 2, 7)])!;
-    expect(c.lines).toEqual([{ height: 0.5, label: "Milieu" }]);
+    expect(c.lines).toEqual([{ height: 0.5, label: "Milieu", text: "6" }]);
     expect(c.points.map((x) => x.height)).toEqual([0, 1]);
   });
 });
@@ -102,6 +102,6 @@ test("longueur : en centimètres, avec ses lignes de repère", () => {
   };
   const c = releveCurve(taille, [at(taille, 1, 91), at(taille, 2, 90.5)])!;
   expect(c.caption).toBe("En centimètres.");
-  expect(c.lines).toEqual([{ height: 1, label: "repère 100" }]);
+  expect(c.lines).toEqual([{ height: 1, label: "repère 100", text: "100" }]);
   expect(c.points.map((p) => p.text)).toEqual(["91", "90,5"]);
 });

@@ -662,6 +662,32 @@ async function runCombo({ scheme, width, height, dir: combo, mobile }: CaptureCo
         const party = page.getByTestId("celebration-close");
         if (await party.isVisible()) await party.click();
       }
+      // Repère en centimètres, sans paliers (lot N2) : fiche vide, saisie, puis courbe et sa ligne.
+      await go("/suivi/tests/tour-de-taille-demo");
+      await shot("test-longueur");
+      for (const [value, back] of [
+        ["91", 2],
+        ["90.5", 0],
+      ] as const) {
+        await go("/suivi/tests/tour-de-taille-demo");
+        await page.getByTestId("test-note").click();
+        await page.getByTestId("releve-value").fill(value);
+        if (back) {
+          const day = page.getByTestId("releve-date");
+          const d = new Date(`${await day.inputValue()}T12:00:00Z`);
+          d.setUTCDate(d.getUTCDate() - back);
+          await day.fill(d.toISOString().slice(0, 10));
+        } else {
+          await shot("test-longueur-saisie", false);
+        }
+        await page
+          .getByTestId("releve-sheet")
+          .getByRole("button", { name: "Enregistrer", exact: true })
+          .click();
+        await page.getByTestId("releve-sheet").waitFor({ state: "detached", timeout: 5000 });
+      }
+      await page.getByTestId("history-curve").waitFor({ timeout: 5000 });
+      await shot("test-longueur-courbe");
       await go("/suivi");
       await page.getByTestId("key-tests").waitFor({ timeout: 5000 });
       await shot("suivi-tests-cles");

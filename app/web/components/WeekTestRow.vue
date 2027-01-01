@@ -13,8 +13,12 @@ defineEmits<{ open: [] }>();
 const icon = computed(() => partIcon(reperePart(props.view.repere)));
 
 /** Espace insécable entre le nombre et son unité : « 20 s » ne se coupe pas. */
+const glue = (text: string | undefined) => text?.replace(/(\d) /g, "$1\u00a0");
 const line = computed(() => {
-  const next = props.view.next?.replace(/(\d) /g, "$1\u00a0");
+  const { repere, last } = props.view;
+  if (repere.kind === "longueur")
+    return last ? `Dernière fois : ${glue(last.text)}` : "Pas encore fait";
+  const next = glue(props.view.next);
   return next ? `Prochain palier : ${next}` : "Une minute, sans forcer";
 });
 </script>

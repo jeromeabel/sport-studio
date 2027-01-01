@@ -21,7 +21,7 @@ function repereLine({ repere, releves, last, next }: RepereView): string {
   const parts = [
     last ? `${withMode(last)} le ${last.date}${conditionsText(last)}` : "jamais mesuré",
     ...(before ? [`avant : ${withMode(before)} le ${before.date}${conditionsText(before)}`] : []),
-    next ? `prochain palier : ${next}` : "chemin fini",
+    ...(repere.paliers.length > 0 ? [next ? `prochain palier : ${next}` : "chemin fini"] : []),
     ...(repere.objectifs ? [`objectifs : ${repere.objectifs.join(", ")}`] : []),
     ...(repere.movements
       ? [`gestes : ${repere.movements.map((m) => MOVEMENT_LABELS[m]).join(", ")}`]

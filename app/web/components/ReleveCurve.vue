@@ -27,7 +27,11 @@ const points = computed(() =>
 const marks = computed(() =>
   [...props.curve.lines]
     .sort((a, b) => b.height - a.height)
-    .map((l) => ({ label: l.label, y: BOTTOM - l.height * (BOTTOM - TOP) })),
+    .map((l) => ({
+      // La valeur est dite une fois : rien à ajouter si le libellé la porte déjà.
+      label: l.label.includes(l.text) ? l.label : `${l.label} (${l.text})`,
+      y: BOTTOM - l.height * (BOTTOM - TOP),
+    })),
 );
 const marksText = computed(() => {
   const labels = marks.value.map((m) => m.label);

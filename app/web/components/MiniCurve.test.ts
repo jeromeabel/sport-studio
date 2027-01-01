@@ -11,7 +11,7 @@ const curve: Curve = {
     { id: "b", date: "2026-12-01", text: "59,4", x: 0.5, height: 0.25 },
     { id: "c", date: "2026-12-02", text: "59,8", x: 1, height: 0.5 },
   ],
-  lines: [{ height: 0, label: "ligne démo" }],
+  lines: [{ height: 0, label: "ligne démo", text: "10" }],
 };
 
 describe("MiniCurve", () => {

@@ -266,18 +266,32 @@ describe("longueur, sans paliers", () => {
     expect(w.get('[data-testid="history-row"]').text()).toContain("90,5 cm");
   });
 
-  test("plusieurs lignes : nommées de haut en bas", async () => {
+  test("plusieurs lignes : nommées de haut en bas, avec leur valeur si le nom ne la dit pas", async () => {
     const two = {
       ...tour,
       lignes: [
-        { valeur: 80, libelle: "repère 80" },
+        { valeur: 80, libelle: "ligne basse" },
         { valeur: 100, libelle: "repère 100" },
       ],
     } as Repere;
     await open(TestView, PATH, [releve(two, "2026-11-04", 91), releve(two, TODAY, 90.5)], [two]);
     expect(w.get('[data-testid="history-curve"]').text()).toContain(
-      "Pointillés, de haut en bas : repère 100, repère 80.",
+      "Pointillés, de haut en bas : repère 100, ligne basse (80).",
     );
+  });
+
+  test("où j'en suis en tête : « Pas encore fait », puis le dernier résultat et sa date", async () => {
+    await open(TestView, PATH, [], [tour]);
+    expect(w.get('[data-testid="test-latest"]').text()).toBe("Pas encore fait");
+    w.unmount();
+    setActivePinia(createPinia());
+    await open(
+      TestView,
+      PATH,
+      [releve(tour, "2026-11-04", 91), releve(tour, "2026-12-03", 90.5)],
+      [tour],
+    );
+    expect(w.get('[data-testid="test-latest"]').text()).toBe("90,5 cm · 3 déc.");
   });
 
   test("« 90,5 » noté : la valeur et l'unité vont au journal", async () => {

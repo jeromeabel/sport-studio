@@ -193,3 +193,44 @@ describe("revue 19g", () => {
     expect(f.paliers).toEqual(["Sol.", "10.5 cm"]);
   });
 });
+
+describe("longueur, sans paliers", () => {
+  const tour: Repere = {
+    slug: "tour",
+    kind: "longueur",
+    label: "Tour",
+    how: [],
+    every: 4,
+    order: 100,
+    paliers: [],
+    lignes: [{ valeur: 100, libelle: "repère 100" }],
+  };
+
+  test("longueur : rien des paliers n'est écrit ni exigé", () => {
+    const f = {
+      ...emptyRepereForm("longueur"),
+      label: "Tour",
+      paliers: ["5", "abc"],
+      images: ["a.png", null],
+      depart: true,
+      lignes: [{ valeur: 100, libelle: "repère 100" }],
+    };
+    const out = repereFrontmatter(f);
+    for (const k of ["paliers", "images", "depart"]) expect(out).not.toHaveProperty(k);
+    expect(out.lignes).toEqual([{ valeur: 100, libelle: "repère 100" }]);
+    expect(RepereFrontmatter.safeParse(out).success).toBe(true);
+    expect(repereErrors(f)).toEqual([]);
+  });
+
+  test("aller-retour : les lignes restent, aucun palier ajouté", () => {
+    const out = repereFrontmatter(repereForm(tour));
+    expect(out).not.toHaveProperty("paliers");
+    expect(out.lignes).toEqual(tour.lignes);
+    const [a, b] = roundTrip(tour);
+    expect(a).toEqual(b);
+  });
+
+  test("la liste ne parle pas de paliers", () => {
+    expect(repereMeta(tour)).toEqual(["Tous les 4 semaines"]);
+  });
+});

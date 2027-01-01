@@ -44,6 +44,15 @@ const steps = computed(() => {
   }));
 });
 
+/** Sans paliers, la liste ne dit pas où j'en suis : le dernier résultat le dit en tête. */
+const latest = computed(() => {
+  const v = view.value;
+  if (!v || v.repere.paliers.length) return undefined;
+  return v.last && !isOldMeasure(v.repere, v.last)
+    ? `${v.last.text} · ${dayMonth(v.last.date)}`
+    : "Pas encore fait";
+});
+
 /** Image du résultat actuel, sinon la première du test. */
 const image = computed(() => {
   const v = view.value;
@@ -83,6 +92,8 @@ const sheetOpen = computed({
       <p v-if="view.paused" data-testid="test-paused" class="text-base">
         {{ repere?.statusNote ?? "En pause." }}
       </p>
+
+      <p v-if="latest" data-testid="test-latest" class="text-2xl font-semibold">{{ latest }}</p>
 
       <ul v-if="steps.length" data-testid="test-paliers" class="flex flex-col">
         <li v-for="(s, i) in steps" :key="i" class="flex min-h-10 items-center gap-3">

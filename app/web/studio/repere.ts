@@ -53,8 +53,10 @@ export type PaliersChange = "identique" | "texte" | "ajout" | "renumerote";
 
 export type RepereError = { field: string; message: string };
 
-const VALUED: RepereKind[] = ["nombre", "temps", "distance", "poids"];
+const VALUED: RepereKind[] = ["nombre", "temps", "distance", "poids", "longueur"];
 export const isValued = (k: RepereKind): boolean => VALUED.includes(k);
+/** Une longueur se note sans paliers : ni liste, ni images, ni bilan de départ. */
+export const hasPaliers = (k: RepereKind): boolean => k !== "longueur";
 
 export const emptyRepereForm = (kind: RepereKind = "nombre"): RepereForm => ({
   label: "",
@@ -118,11 +120,9 @@ const toNumber = (s: string): number => Number(s.trim().replace(",", "."));
 /** Frontmatter prêt pour `RepereFrontmatter` : rien de vide, valeurs par défaut omises. */
 export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   const how = f.how.map((s) => s.trim()).filter(Boolean);
-  const out: Record<string, unknown> = {
-    kind: f.kind,
-    label: f.label.trim(),
-    paliers: isValued(f.kind) ? f.paliers.map(toNumber) : f.paliers.map((s) => s.trim()),
-  };
+  const out: Record<string, unknown> = { kind: f.kind, label: f.label.trim() };
+  if (hasPaliers(f.kind))
+    out.paliers = isValued(f.kind) ? f.paliers.map(toNumber) : f.paliers.map((s) => s.trim());
   if (how.length) out.how = how;
   if (f.every !== 1) out.every = f.every;
   if (f.order !== 100) out.order = f.order;
@@ -135,8 +135,10 @@ export function repereFrontmatter(f: RepereForm): Record<string, unknown> {
   if (f.part) out.part = f.part;
   if (f.question.trim()) out.question = f.question.trim();
   if (f.court.trim()) out.court = f.court.trim();
-  if (f.images.some((i) => i !== null)) out.images = f.images.map((i) => i || null);
-  if (f.depart) out.depart = true;
+  if (hasPaliers(f.kind)) {
+    if (f.images.some((i) => i !== null)) out.images = f.images.map((i) => i || null);
+    if (f.depart) out.depart = true;
+  }
   if (f.kind === "palier") {
     if (f.amount) out.amount = f.amount;
     if (f.debut > 0) out.debut = f.debut;
@@ -155,6 +157,14 @@ export function repereErrors(f: RepereForm): RepereError[] {
   const errors: RepereError[] = [];
   const add = (field: string, message: string) => errors.push({ field, message });
   if (!f.label.trim()) add("label", "Le libellé est obligatoire.");
+  if (hasPaliers(f.kind)) errors.push(...palierErrors(f));
+  if (!Number.isInteger(f.every) || f.every < 1) add("every", "Au moins une semaine.");
+  return errors;
+}
+
+function palierErrors(f: RepereForm): RepereError[] {
+  const errors: RepereError[] = [];
+  const add = (field: string, message: string) => errors.push({ field, message });
   if (f.paliers.length === 0) add("paliers", "Au moins un palier.");
   if (f.paliers.some((p) => !p.trim())) add("paliers", "Chaque palier a un texte.");
   else if (isValued(f.kind)) {
@@ -172,7 +182,6 @@ export function repereErrors(f: RepereForm): RepereError[] {
   if (f.kind === "palier" && f.debut > f.paliers.length) {
     add("debut", "La première marche doit être l'un des paliers.");
   }
-  if (!Number.isInteger(f.every) || f.every < 1) add("every", "Au moins une semaine.");
   return errors;
 }
 
@@ -227,7 +236,7 @@ export function repereGroups(reperes: readonly Repere[]): { title: string; items
 export function repereMeta(r: Repere): string[] {
   const n = r.paliers.length;
   return [
-    `${n} ${n > 1 ? "paliers" : "palier"}`,
+    ...(hasPaliers(r.kind) ? [`${n} ${n > 1 ? "paliers" : "palier"}`] : []),
     ...(r.depart ? ["Bilan de départ"] : []),
     ...(r.every > 1 ? [`Tous les ${r.every} semaines`] : []),
   ];
