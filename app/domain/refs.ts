@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { SAVOIR_PARTS } from "./savoir-sources.ts";
 
 /** Liens de référence d'un exercice ou d'une séance (lot 22d) : trois au plus, choisis. */
 export const REFS_MAX = 3;
 
-const TARGET =
-  /^(?:(?:exercice|seance):[a-z0-9]+(?:-[a-z0-9]+)*|source:[a-z0-9][a-z0-9-]*|savoir:(?:sport|medical)\/[a-z0-9][a-z0-9-]*)$/;
+const TARGET = new RegExp(
+  `^(?:(?:exercice|seance):[a-z0-9]+(?:-[a-z0-9]+)*|source:[a-z0-9][a-z0-9-]*|savoir:(?:${SAVOIR_PARTS.join("|")})/[a-z0-9][a-z0-9-]*)$`,
+);
 
 /** Adresse http(s) lisible, sans identifiant de connexion dedans. */
 export function isWebUrl(text: string): boolean {

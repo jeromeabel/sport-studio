@@ -46,6 +46,19 @@ describe("références", () => {
     expect(searchReferences(all, "natation")).toEqual([]);
     expect(searchReferences(all, "planche")[0]).not.toHaveProperty("body");
   });
+  it("lit le savoir nutrition, après le sport et avant les sources", async () => {
+    await mkdir(join(root, "data/savoir/nutrition"), { recursive: true });
+    await writeFile(
+      join(root, "data/savoir/nutrition/eau.md"),
+      "---\norigine: vault\nsource: inventée\ndate: 2026-12-01\nconfiance: basse\n---\nBoire.\n",
+    );
+    expect((await loadReferences(root)).map((r) => `${r.kind}/${r.id}`)).toEqual([
+      "sport/exemple",
+      "nutrition/eau",
+      "source/planche-dos",
+    ]);
+    expect(await readReference(root, "nutrition", "eau")).toMatchObject({ titre: "Eau" });
+  });
   it("coupe un long passage autour du mot", () => {
     const text = `${"avant ".repeat(30)}hanche ${"après ".repeat(40)}`;
     const cut = excerpt(text, ["hanche"])!;

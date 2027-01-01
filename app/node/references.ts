@@ -2,12 +2,12 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseNote } from "../domain/note.ts";
 import { savoirTitle } from "../domain/refs.ts";
-import { SavoirFrontmatter } from "../domain/savoir.ts";
+import { SAVOIR_PARTS, SavoirFrontmatter, type SavoirPart } from "../domain/savoir.ts";
 import { parseFiche } from "../domain/source-fiche.ts";
 import { parseSourceMd } from "../domain/source.ts";
 
 /** Savoir et sources, cherchés et lus dans la colonne « Références » du studio (lot 23). */
-export type ReferenceKind = "sport" | "medical" | "source";
+export type ReferenceKind = SavoirPart | "source";
 export type Reference = {
   kind: ReferenceKind;
   id: string;
@@ -32,7 +32,7 @@ const ID = /^[a-z0-9][a-z0-9-]*$/;
 const GENRES = { video: "Vidéo", page: "Page web", pdf: "PDF", image: "Image" } as const;
 const ORIGINES = { soignant: "Soignant", vault: "Mes notes", web: "Web" } as const;
 
-async function loadSavoir(root: string, kind: "sport" | "medical", id: string): Promise<Loaded> {
+async function loadSavoir(root: string, kind: SavoirPart, id: string): Promise<Loaded> {
   const text = await readFile(join(root, "data/savoir", kind, `${id}.md`), "utf8");
   const { data, body } = parseNote(text);
   const fm = SavoirFrontmatter.safeParse(data);
@@ -99,8 +99,8 @@ export async function readReference(
   if (!ID.test(id)) return null;
   try {
     if (kind === "source") return await loadSource(root, id);
-    if (kind === "sport" || kind === "medical") return await loadSavoir(root, kind, id);
-    return null;
+    const part = SAVOIR_PARTS.find((p) => p === kind);
+    return part ? await loadSavoir(root, part, id) : null;
   } catch {
     return null;
   }
@@ -154,7 +154,7 @@ export function searchReferences(all: readonly ReferenceText[], query: string): 
 
 /** Le savoir d'abord (relu, sourcé), puis les sources ; dossiers absents = rien. */
 export async function loadReferences(root: string): Promise<ReferenceText[]> {
-  const notes = async (kind: "sport" | "medical") =>
+  const notes = async (kind: SavoirPart) =>
     (await readdir(join(root, "data/savoir", kind)).catch(none))
       .filter((n) => n.endsWith(".md"))
       .sort()
@@ -162,10 +162,7 @@ export async function loadReferences(root: string): Promise<ReferenceText[]> {
   const sources = (await readdir(join(root, "data/sources")).catch(none))
     .sort()
     .map((id) => readReference(root, "source", id));
-  const all = await Promise.all([
-    ...(await notes("sport")),
-    ...(await notes("medical")),
-    ...sources,
-  ]);
+  const savoir = await Promise.all(SAVOIR_PARTS.map(notes));
+  const all = await Promise.all([...savoir.flat(), ...sources]);
   return all.filter((r) => r !== null);
 }

@@ -10,8 +10,10 @@ import {
   askClaude,
   claudeArgs,
   claudeMessage,
+  CONSIGNE,
   prepareClaude,
   Question,
+  readable,
   readLine,
   studioIndex,
   type ClaudeLine,
@@ -56,6 +58,19 @@ describe("claudeArgs", () => {
   });
 });
 
+describe("alimentation", () => {
+  it("lit le savoir nutrition sans accord, jamais le médical ni le profil", () => {
+    expect(readable(false)).toContain("data/savoir/nutrition/*.md");
+    expect(readable(false).join(" ")).not.toMatch(/medical|profil/);
+  });
+  it("la consigne écarte le jeûne et renvoie au soignant", () => {
+    expect(CONSIGNE).toContain("jeûne");
+    expect(CONSIGNE).toContain(
+      "Brûlures ou remontées qui durent ou reviennent : dis seulement de consulter.",
+    );
+  });
+});
+
 describe("question", () => {
   it("refuse une question vide, une conversation inconnue, un champ de trop", () => {
     expect(Question.safeParse({ question: "  " }).success).toBe(false);
@@ -79,10 +94,13 @@ describe("question", () => {
         savoir: [
           { note: "sport/repos", titre: "repos" },
           { note: "medical/exemple", titre: "exemple" },
+          { note: "nutrition/eau", titre: "eau" },
         ],
       },
     } as unknown as Parameters<typeof studioIndex>[0];
-    expect(studioIndex(state, null, "/r", false)).not.toContain("medical/");
+    expect(studioIndex(state, null, "/r", false)).not.toMatch(/medical\/|alimentation/);
+    expect(studioIndex(state, null, "/r", false)).toContain("nutrition/eau.md");
+    expect(studioIndex(state, null, "/r", true)).toContain("alimentation");
     expect(studioIndex(state, null, "/r", true)).toContain("medical/exemple.md");
   });
   it("ne laisse joindre aucun fichier par un @chemin, d'où qu'il vienne", () => {

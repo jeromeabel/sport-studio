@@ -18,13 +18,16 @@ describe("Refs", () => {
     expect(isWebUrl(url)).toBe(false);
     expect(Refs.safeParse([{ titre: "x", url }]).success).toBe(false);
   });
-  it.each([["source:../profil/douleurs"], ["savoir:profil/x"], ["profil:x"], ["exercice:"]])(
-    "refuse la cible %s",
-    (vers) => {
-      expect(parseTarget(vers)).toBeNull();
-      expect(Refs.safeParse([{ titre: "x", vers }]).success).toBe(false);
-    },
-  );
+  it.each([
+    ["source:../profil/douleurs"],
+    ["savoir:profil/x"],
+    ["savoir:autre/x"],
+    ["profil:x"],
+    ["exercice:"],
+  ])("refuse la cible %s", (vers) => {
+    expect(parseTarget(vers)).toBeNull();
+    expect(Refs.safeParse([{ titre: "x", vers }]).success).toBe(false);
+  });
   it("refuse un titre vide, un doublon, une quatrième référence, les deux cibles à la fois", () => {
     expect(Refs.safeParse([{ ...web, titre: " " }]).success).toBe(false);
     expect(Refs.safeParse([web, { ...web, titre: "Autre" }]).success).toBe(false);
@@ -36,6 +39,10 @@ describe("Refs", () => {
 
 it("lit la cible d'un lien interne", () => {
   expect(parseTarget("savoir:sport/roue")).toEqual({ kind: "savoir", id: "sport/roue" });
+  expect(parseTarget("savoir:nutrition/reperes-alimentaires")).toEqual({
+    kind: "savoir",
+    id: "nutrition/reperes-alimentaires",
+  });
 });
 it("ne garde que les liens web", () => {
   expect(webRefs([inner, web])).toEqual([web]);

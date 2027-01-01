@@ -3,6 +3,8 @@ import { NoteError, parseNote } from "./note.ts";
 import { isWhitelistedUrl, whitelistKindOf } from "./savoir-sources.ts";
 import { formatZodError } from "./schema.ts";
 
+export { SAVOIR_PARTS, type SavoirPart } from "./savoir-sources.ts";
+
 export const SavoirFrontmatter = z
   .object({
     origine: z.enum(["soignant", "vault", "web"]),

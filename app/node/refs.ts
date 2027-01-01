@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { savoirTitle, type RefSource, type RefTargets } from "../domain/refs.ts";
+import { SAVOIR_PARTS } from "../domain/savoir.ts";
 import { parseFiche } from "../domain/source-fiche.ts";
 import { parseSourceMd } from "../domain/source.ts";
 
@@ -40,7 +41,7 @@ export async function loadRefTargets(root: string): Promise<RefTargets> {
   const ids = (await readdir(dir).catch(orNone([] as string[]))).filter((n) => !n.startsWith("."));
   const sources = await Promise.all(ids.sort().map((id) => loadSource(dir, id)));
   const savoir = await Promise.all(
-    (["sport", "medical"] as const).map(async (part) =>
+    SAVOIR_PARTS.map(async (part) =>
       (await readdir(join(root, "data/savoir", part)).catch(orNone([] as string[])))
         .filter((n) => n.endsWith(".md"))
         .sort()

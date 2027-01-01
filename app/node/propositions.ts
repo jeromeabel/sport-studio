@@ -10,7 +10,7 @@ import { parsePropositionNote, type PropositionNote } from "../domain/propositio
 import { OBJECTIFS_PATH, parseObjectifs, type Objectif } from "../domain/profil.ts";
 import { parseRegles, REGLES_PATH, unknownCibles, type Regle } from "../domain/regles.ts";
 import { unknownObjectifs } from "../domain/repere-facts.ts";
-import { checkSavoirNote } from "../domain/savoir.ts";
+import { checkSavoirNote, SAVOIR_PARTS } from "../domain/savoir.ts";
 import { checkStudio, type Studio } from "../domain/studio.ts";
 import { localDate } from "./compile-disk.ts";
 import { JOURNAL_DIR, loadEntries } from "./journal-import.ts";
@@ -18,7 +18,7 @@ import { loadStudioFiles } from "./load.ts";
 import { loadMateriel } from "./materiel.ts";
 
 export const PROPOSITIONS_DIR = "data/propositions";
-export const SAVOIR_DIRS = ["data/savoir/sport", "data/savoir/medical"] as const;
+export const SAVOIR_DIRS = SAVOIR_PARTS.map((part) => `data/savoir/${part}`);
 
 export type JournalRef = { id: string; date: string; seance: string | null; label: string };
 

@@ -116,6 +116,15 @@ describe("loadSavoirErrors", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(/^data\/savoir\/sport\/x\.md : source : /);
   });
+
+  it("lit aussi data/savoir/nutrition/, sans erreur s'il manque", async () => {
+    const dir = join(root, "data/savoir/nutrition");
+    await rm(dir, { recursive: true, force: true });
+    expect(await loadSavoirErrors(root)).toEqual([]);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "x.md"), "---\norigine: web\n---\ntexte\n");
+    expect((await loadSavoirErrors(root)).join()).toMatch(/^data\/savoir\/nutrition\/x\.md : /);
+  });
 });
 
 describe("coachCheckLines : réponses", () => {

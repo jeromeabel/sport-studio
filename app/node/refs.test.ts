@@ -42,6 +42,7 @@ exercices:
   );
   await put("data/sources/cassee/source.md", "rien");
   await put("data/savoir/sport/roue.md", "---\n---\n");
+  await put("data/savoir/nutrition/eau.md", "---\n---\n");
   expect(await loadRefTargets(root)).toEqual({
     sources: [
       {
@@ -51,6 +52,9 @@ exercices:
         exercices: ["planche"],
       },
     ],
-    savoir: [{ note: "sport/roue", titre: "Roue" }],
+    savoir: [
+      { note: "sport/roue", titre: "Roue" },
+      { note: "nutrition/eau", titre: "Eau" },
+    ],
   });
 });

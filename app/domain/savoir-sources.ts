@@ -1,3 +1,7 @@
+/** Dossiers de `data/savoir/` : seule liste, tout le reste en dérive. */
+export const SAVOIR_PARTS = ["sport", "medical", "nutrition"] as const;
+export type SavoirPart = (typeof SAVOIR_PARTS)[number];
+
 /**
  * Liste blanche des sources de savoir (`origine: web`). La liste fait foi : le skill `savoir` la
  * lit, `coach:check` la vérifie.
