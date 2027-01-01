@@ -38,7 +38,7 @@ refs:
 ```
 
 `titre` (80 caractères au plus) et soit `url` (http ou https), soit `vers` : `exercice:<slug>`,
-`seance:<slug>`, `source:<id>`, `savoir:sport/<note>` ou `savoir:medical/<note>`. Une note publique
+`seance:<slug>`, `source:<id>`, `savoir:sport/<note>`, `savoir:medical/<note>` ou `savoir:nutrition/<note>`. Une note publique
 n'accepte que des liens web, et seuls ceux-là entrent au bundle. Une cible interne disparue se
 signale sans bloquer.
 
@@ -349,8 +349,9 @@ Un petit test choisi par l'utilisateur, avec son chemin de paliers. Frontmatter 
 | `label` | nom affiché |
 | `court` | nom de 24 signes au plus pour la page Plan du studio (facultatif, hors du bundle) |
 | `how` | consignes, une ligne chacune (facultatif) |
-| `kind` | `nombre` (fois), `temps` (secondes), `distance` (km), `poids` (kg), `palier` (marches en texte) |
-| `paliers` | nombres croissants, ou textes pour `palier` ; pour `poids`, les kilos en moins depuis le premier relevé (jamais un poids visé) |
+| `kind` | `nombre` (fois), `temps` (secondes), `distance` (km), `poids` (kg), `longueur` (cm, une mesure au mètre ruban, sans paliers), `palier` (marches en texte) |
+| `paliers` | nombres croissants, ou textes pour `palier` ; pour `poids`, les kilos en moins depuis le premier relevé (jamais un poids visé) ; aucun pour `longueur` |
+| `lignes` | trois au plus, `{valeur, libelle}` : lignes en pointillé sur la courbe, jamais un but ni un jugement (facultatif ; pas pour `palier`) |
 | `every` | toutes les n semaines (1 par défaut) |
 | `order` | ordre de passage (100 par défaut) |
 | `status`, `statusNote` | `paused` et sa raison : montré, jamais proposé |
@@ -453,7 +454,7 @@ sources:
 ---
 ```
 
-## Savoir (`data/savoir/{sport,medical}/<slug>.md`)
+## Savoir (`data/savoir/{sport,medical,nutrition}/<slug>.md`)
 
 Une note par sujet, lue par le coach, jamais compilée dans le bundle. Frontmatter :
 

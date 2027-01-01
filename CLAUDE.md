@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 28 livrés, plus le lot N1 (nutrition : savoir et coach, aucun écran).** Restes et essais à faire : `.specs/01_active/pwa/suivi-*.md`.
+> **État : lots 1 à 28 livrés, plus les lots N1 (nutrition : savoir et coach) et N2 (tour de taille).** Restes et essais à faire : `.specs/01_active/pwa/suivi-*.md` et `.specs/01_active/nutrition/suivi-*.md`.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -130,8 +130,8 @@ Trois lieux de données, jamais mélangés :
   séance et par jour (refaire écrase, « Annuler » efface) ; `replaces?` sur la séance légère faite à
   sa place ; jamais « manqué » ; le programme et le bundle ne changent pas.
 - **Réponse du coach** (`data/reponses/`, lot 17b) : réponse à une note du journal, écrite par le skill `coach` (mode réponses), dans le bundle (`reponses.json`), montrée sous la note ; « Avant ta modification » si le texte de la note a changé depuis.
-- **Repère** (`data/reperes/`, lot 15) : `label`, `how[]`, `kind` (`nombre | temps | distance | poids | palier`),
-  `paliers`, `every`, `status?: paused`, `lignes?` (lignes repères tracées sur la courbe, jamais le profil, lot 21c), `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `sides?: true` (`palier` noté par côté, lot 20 : le relevé garde G et D, le niveau retenu est le moins haut), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
+- **Repère** (`data/reperes/`, lot 15) : `label`, `how[]`, `kind` (`nombre | temps | distance | poids | longueur | palier`),
+  `paliers` (aucun pour `longueur`, en cm), `every`, `status?: paused`, `lignes?` (lignes repères tracées sur la courbe, jamais le profil, lot 21c), `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `sides?: true` (`palier` noté par côté, lot 20 : le relevé garde G et D, le niveau retenu est le moins haut), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
   semaine, un palier atteint le reste, jamais de retard ni de série. **Renumérotation** (lot 19f) : réordonner les paliers d'un test `palier` passe par `renumbers: [{id, avant: [anciens libellés]}]` (permutation des paliers actuels, ids uniques, vérifiée à la compilation, passée dans `reperes.json`) ; à l'import, le téléphone remappe une seule fois par révision les relevés dont le `text` colle à l'ancien libellé (`app/domain/renumber.ts`, table Dexie `renumbered`), jamais de renumérotation silencieuse ni devinée.
 - **Savoir** (`data/savoir/{sport,medical,nutrition}/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
   `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
@@ -268,7 +268,7 @@ jamais ajouter de paragraphe « l'emporte sur… ».
 - **Progrès** (`/suivi`) : test de la semaine (`WeekTestRow`), « Tests clés » (`KeyTestTile` + `MiniCurve`, choisis par
   `cles` du programme, `app/domain/key-tests.ts` ; pas de section sans `cles`), « Tous les tests » (en pause repliés),
   Notes. Fiche `/suivi/tests/:slug` : image du résultat, paliers en lignes (`LevelRow`), « Ce que ça change »,
-  courbe dès deux résultats (`releveCurve`, avec `lignes`), liste corrigeable, « Noter ».
+  dernier résultat en tête pour un test sans paliers, courbe dès deux résultats (`releveCurve`, `lignes` en pointillé, nommées dessous), liste corrigeable, « Noter ».
 - **Saisie d'un test** : chrono = 5 s pour se placer, puis le temps monte (`ChronoMeasure`) ; par côté (`SidesInput`) ;
   pesée = date et heure sur une ligne, case « À jeun » (`time`, `fasting` au relevé).
 - **Footing** : « Fait » (carte ou rangée) ouvre la feuille durée + distance (sans mot), rien n'est écrit avant ; parcours connus en tuiles avec leur tracé (carte derrière en option), ou une autre distance

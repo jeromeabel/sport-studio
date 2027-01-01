@@ -17,7 +17,8 @@ jamais commité, jamais envoyé à un service tiers).
    ou contenu clairement sportif). Pour chacune, proposer une destination :
    - `data/profil/objectifs.md`, `data/profil/historique-medical.md`,
      `data/profil/avis-soignants.md`, `data/profil/points-faibles.md` (Markdown libre) ;
-   - `data/savoir/sport/<sujet>.md` ou `data/savoir/medical/<sujet>.md` (une note par sujet).
+   - `data/savoir/sport/<sujet>.md`, `data/savoir/medical/<sujet>.md` ou
+     `data/savoir/nutrition/<sujet>.md` (une note par sujet).
    Une note qui mélange plusieurs destinations : proposer de la scinder, section par section.
 3. **Accord.** Montrer le tableau « note du vault → destination » et **attendre l'accord**, ligne
    par ligne si besoin. Rien n'est écrit avant.

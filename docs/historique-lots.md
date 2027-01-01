@@ -230,3 +230,9 @@ dans `CLAUDE.md` § Design.
   (`SAVOIR_PARTS`), lu aussi par le studio ; `coach:check` contrôle les résumés PubMed (« résumé seulement », jamais
   `confiance: haute` à eux seuls, jamais seuls pour une règle médicale). Skill `coach` : garde-fou « Alimentation » (ni jeûne, ni
   cure, ni complément, ni menu, ni cause) et un paragraphe de 3 lignes au plus à la revue. Bundle, journal et téléphone inchangés.
+- **Lot N2, tour de taille** (2027-01-01) : type de repère `longueur` (centimètres), sans paliers ni bilan de départ, `lignes`
+  permises. Saisie, fiche (dernier résultat en tête, « Pas encore fait » sinon), courbe, rangée du test de la semaine
+  (« Dernière fois : … ») et éditeur du studio. La courbe d'un test trace et nomme enfin ses `lignes`, pesée comprise, avec leur
+  valeur si le nom ne la dit pas. Skill `coach` : tour de taille à la revue du mois, en chiffres seulement. Petits points de N1 : index
+  du studio par liste autorisée, source à deux adresses comptée comme résumé. Formats inchangés (bundle 2, journal 2), mais une appli
+  d'avant ce lot refuse le bundle : publier l'appli, l'ouvrir une fois, puis envoyer.

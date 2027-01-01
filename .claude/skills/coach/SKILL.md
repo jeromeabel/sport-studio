@@ -103,12 +103,16 @@ L'utilisateur la modifie aussi dans le studio : la relire avant d'écrire, ne ri
   - jamais de cause : un repas et un symptôme (gorge, crampe) peuvent être cités comme deux faits
     datés, jamais reliés par « parce que » ;
   - brûlures ou remontées : si le journal, la demande ou une ligne récente (un mois) de l'historique
-    du profil porte un critère de la note `medical/brulures-quand-consulter` (presque tous les
+    du profil porte un critère de la note `medical/brulures-quand-consulter` (par exemple : presque tous les
     jours, ça dure, ça revient à l'arrêt du médicament, toux, voix enrouée, difficulté à avaler,
     sang, amaigrissement rapide) → « voir avec le soignant », avec les signes de la note qui font
     consulter **le jour même**, cités tels quels ; rien d'autre sur ce sujet (ni cause, ni habitude
-    à essayer). Pareil pour les crampes avec la note `medical/crampes` et ses signes qui font
-    consulter vite ;
+    à essayer) ;
+  - crampes : même règle et même fenêtre d'un mois, avec les critères de la note `medical/crampes`
+    (par exemple : elles se répètent souvent, empêchent de dormir, cèdent de plus en plus
+    difficilement, viennent avec un engourdissement ou un gonflement des jambes, une maladie
+    chronique ou un traitement quotidien qui les favorise) → « voir avec le soignant », avec les
+    signes de la note qui font consulter **vite**, cités tels quels ; rien d'autre ;
   - une méthode lue ailleurs (livre, vidéo) ou déjà essayée : dire ce que les notes de savoir en disent, ou
     qu'elles n'en disent rien ; ne pas la juger, ne pas la proposer.
 
@@ -327,11 +331,14 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
    Puis, à part, un paragraphe **Alimentation** de **3 lignes au plus** :
    - seulement des faits déjà dans `pnpm coach:revue` : la pesée et sa date, l'endroit « gorge » et
      son intensité datée, les mots des notes tels quels ;
+   - à la revue du **mois** : à côté de la pesée, le dernier tour de taille et sa date, et l'écart
+     avec le précédent s'il existe, en chiffres seulement, sans mot qui juge. Un écart ne déclenche
+     jamais seul une proposition. Aucun relevé : ne rien dire, ne pas en réclamer ;
    - puis **au plus une** proposition, tirée d'une note `savoir/nutrition` ou `savoir/medical` citée
      par son nom, dite comme un essai (« tu peux essayer »), jamais comme un manque ;
    - rien de net, ou le garde-fou « soignant » déclenché : pas de proposition. Déclenché par
      l'historique du profil : dire « voir avec le soignant », sans citer la ligne de l'historique ;
-   - ni pesée, ni note sur le sujet dans la période : pas de paragraphe, **sauf** garde-fou
+   - ni pesée, ni tour de taille (revue du mois), ni note sur le sujet dans la période : pas de paragraphe, **sauf** garde-fou
      « soignant » déclenché : le dire toujours, avec les signes qui font consulter le jour même ;
      ces signes ne comptent pas dans les 3 lignes.
    Cette proposition compte dans les trois suites ci-dessous.

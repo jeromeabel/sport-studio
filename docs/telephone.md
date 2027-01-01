@@ -230,7 +230,7 @@ que celles-là. Si tu as modifié la note depuis, la réponse porte « Avant ta 
 avec le bundle : publier l'appli, l'ouvrir une fois, puis envoyer le bundle.
 
 **Tests.** De petits tests choisis à l'ordinateur (`data/reperes/`), un proposé par semaine, chacun avec
-son chemin de paliers. Un tap sur un test ouvre sa fiche : le résultat actuel en image, les paliers, ce que
+son chemin de paliers (sauf une mesure au mètre ruban). Un tap sur un test ouvre sa fiche : le résultat actuel en image, les paliers, ce que
 le résultat change, comment faire, l'historique (dès deux résultats, une courbe des cinq derniers, puis la
 liste complète). Ceux en pause sont repliés, avec leur raison.
 
@@ -263,6 +263,8 @@ Pour noter un résultat :
 - Le jour du relevé, la carte dit ce que le résultat décide (« Ce que ça change : … »). Rien ne change
   tout seul : la décision se prend avec le coach, dans le studio.
 - Le poids se note en kilos, avec la date, l'heure et une case « À jeun » ; le chemin compte ce qui est parti depuis le premier relevé.
+- Le tour de taille se note en centimètres, à la virgule près. Il n'a pas de paliers : sa fiche montre le dernier
+  résultat, puis la courbe. Les lignes en pointillé sont des repères choisis à l'ordinateur ; aucun mot ne juge une hausse ou une baisse.
 - Un test en pause est montré avec sa raison et n'est jamais proposé.
 
 ## Exporter le journal
