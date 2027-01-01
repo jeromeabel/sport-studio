@@ -102,12 +102,14 @@ L'utilisateur la modifie aussi dans le studio : la relire avant d'écrire, ne ri
     menu imposé, de calories, de grammes, d'aliment « bon » ou « mauvais » ;
   - jamais de cause : un repas et un symptôme (gorge, crampe) peuvent être cités comme deux faits
     datés, jamais reliés par « parce que » ;
-  - brûlures ou remontées : si le journal, la demande ou une ligne récente de l'historique du
-    profil porte un critère de la note `medical/brulures-quand-consulter` (presque tous les jours, ça dure, ça revient à l'arrêt du
-    médicament, toux, voix enrouée, difficulté à avaler, sang, amaigrissement rapide) → « voir avec
-    le soignant », rien d'autre sur ce sujet ; pareil pour les crampes avec la note
-    `medical/crampes` ;
-  - une méthode lue ailleurs (livre, vidéo) : dire ce que les notes de savoir en disent, ou
+  - brûlures ou remontées : si le journal, la demande ou une ligne récente (un mois) de l'historique
+    du profil porte un critère de la note `medical/brulures-quand-consulter` (presque tous les
+    jours, ça dure, ça revient à l'arrêt du médicament, toux, voix enrouée, difficulté à avaler,
+    sang, amaigrissement rapide) → « voir avec le soignant », avec les signes de la note qui font
+    consulter **le jour même**, cités tels quels ; rien d'autre sur ce sujet (ni cause, ni habitude
+    à essayer). Pareil pour les crampes avec la note `medical/crampes` et ses signes qui font
+    consulter vite ;
+  - une méthode lue ailleurs (livre, vidéo) ou déjà essayée : dire ce que les notes de savoir en disent, ou
     qu'elles n'en disent rien ; ne pas la juger, ne pas la proposer.
 
 ## Grille de qualité (avant chaque proposition de séance ou de programme)
@@ -327,7 +329,8 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
      son intensité datée, les mots des notes tels quels ;
    - puis **au plus une** proposition, tirée d'une note `savoir/nutrition` ou `savoir/medical` citée
      par son nom, dite comme un essai (« tu peux essayer »), jamais comme un manque ;
-   - rien de net, ou le garde-fou « soignant » déclenché : pas de proposition ;
+   - rien de net, ou le garde-fou « soignant » déclenché : pas de proposition. Déclenché par
+     l'historique du profil : dire « voir avec le soignant », sans citer la ligne de l'historique ;
    - ni pesée, ni note sur le sujet dans la période : pas de paragraphe.
    Cette proposition compte dans les trois suites ci-dessous.
 4. Puis **au plus trois suites**, chacune existante, à écrire seulement après un oui :
