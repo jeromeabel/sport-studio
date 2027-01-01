@@ -179,6 +179,37 @@ describe("feuille de saisie", () => {
     });
   });
 
+  describe("longueur, en centimètres", () => {
+    const tour: Repere = {
+      ...base,
+      slug: "tour",
+      kind: "longueur",
+      label: "Tour de taille",
+      paliers: [],
+    };
+
+    test("l'unité est « cm », ni heure ni « À jeun »", async () => {
+      await show(tour);
+      const input = q('[data-testid="releve-value"]');
+      expect(input.getAttribute("aria-label")).toBe("Tour de taille, en cm");
+      expect(q('[data-testid="releve-sheet"]').textContent).toContain("cm");
+      expect(q('[data-testid="releve-time"]')).toBeNull();
+      expect(q('[data-testid="releve-fasting"]')).toBeNull();
+    });
+
+    test("« 90,5 » passe ; vide et « 0 » laissent « Enregistrer » inactif", async () => {
+      await show(tour);
+      expect(saveButton().disabled).toBe(true);
+      await set('[data-testid="releve-value"]', "0");
+      expect(saveButton().disabled).toBe(true);
+      await set('[data-testid="releve-value"]', "90,5");
+      expect(saveButton().disabled).toBe(false);
+      saveButton().click();
+      await flushPromises();
+      expect(w.emitted("save")).toEqual([[{ value: 90.5, date: TODAY }]]);
+    });
+  });
+
   test("« Ajouter une note » ouvre le champ", async () => {
     await show(pompes);
     expect(document.querySelector("textarea")).toBeNull();

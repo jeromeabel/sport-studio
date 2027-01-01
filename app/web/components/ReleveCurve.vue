@@ -23,12 +23,35 @@ const points = computed(() =>
     last: i === all.length - 1,
   })),
 );
+/** Lignes de repère du test (`lignes`), de haut en bas ; leurs libellés sont écrits sous le dessin. */
+const marks = computed(() =>
+  [...props.curve.lines]
+    .sort((a, b) => b.height - a.height)
+    .map((l) => ({ label: l.label, y: BOTTOM - l.height * (BOTTOM - TOP) })),
+);
+const marksText = computed(() => {
+  const labels = marks.value.map((m) => m.label);
+  if (!labels.length) return "";
+  return `${labels.length > 1 ? "Pointillés, de haut en bas" : "Pointillé"} : ${labels.join(", ")}.`;
+});
 const line = computed(() => points.value.map((p) => `${p.cx},${p.cy}`).join(" "));
 </script>
 
 <template>
   <figure data-testid="history-curve" class="flex flex-col gap-1">
     <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" class="w-full" aria-hidden="true">
+      <line
+        v-for="(m, i) in marks"
+        :key="i"
+        data-testid="curve-line"
+        x1="0"
+        :x2="WIDTH"
+        :y1="m.y"
+        :y2="m.y"
+        stroke-width="1"
+        stroke-dasharray="4 4"
+        class="stroke-border-strong"
+      />
       <polyline
         :points="line"
         fill="none"
@@ -63,6 +86,8 @@ const line = computed(() => points.value.map((p) => `${p.cx},${p.cy}`).join(" ")
         </text>
       </g>
     </svg>
-    <figcaption class="text-sm text-muted-foreground">{{ curve.caption }}</figcaption>
+    <figcaption class="text-sm text-muted-foreground">
+      {{ curve.caption }} <span v-if="marksText" class="block">{{ marksText }}</span>
+    </figcaption>
   </figure>
 </template>

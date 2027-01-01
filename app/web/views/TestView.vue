@@ -84,7 +84,7 @@ const sheetOpen = computed({
         {{ repere?.statusNote ?? "En pause." }}
       </p>
 
-      <ul data-testid="test-paliers" class="flex flex-col">
+      <ul v-if="steps.length" data-testid="test-paliers" class="flex flex-col">
         <li v-for="(s, i) in steps" :key="i" class="flex min-h-10 items-center gap-3">
           <span
             class="flex size-6 shrink-0 items-center justify-center rounded-full border-2"

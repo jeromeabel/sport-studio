@@ -47,6 +47,18 @@ const enPause: Repere = {
   statusNote: "Avec le soignant.",
 };
 const bundle: Bundle = { ...bundleFixture, reperes: [pompes, lacets, enPause] };
+/** Sans paliers : hors du bundle commun, pour ne pas devenir la proposition de la semaine. */
+const tour: Repere = {
+  slug: "tour",
+  kind: "longueur",
+  label: "Tour de taille",
+  how: ["Debout."],
+  paliers: [],
+  lignes: [{ valeur: 100, libelle: "repère 100" }],
+  every: 4,
+  order: 9,
+  part: "mesure",
+};
 const releve = (repere: Repere, date: string, value: number): JournalEntry =>
   releveEntry({ repere, date, value, now: `${date}T08:00:00.000Z` });
 
@@ -55,11 +67,16 @@ async function open(
   component: typeof TestView | typeof HomeView,
   path: string,
   journal: JournalEntry[] = [],
+  reperes: Repere[] = bundle.reperes!,
 ) {
   const db = makeDb(crypto.randomUUID());
   appDeps.db = db;
   appDeps.today = () => TODAY;
-  await db.bundle.put({ id: "current", bundle, importedAt: "2026-11-01T08:00:00.000Z" });
+  await db.bundle.put({
+    id: "current",
+    bundle: { ...bundle, reperes },
+    importedAt: "2026-11-01T08:00:00.000Z",
+  });
   if (journal.length) await db.journal.bulkPut(journal);
   await useAppStore().load();
   const router = makeRouter(createMemoryHistory());
@@ -220,6 +237,57 @@ describe("fiche d'un test", () => {
   test("slug inconnu : message", async () => {
     await open(TestView, "/suivi/tests/nope");
     expect(w.find('[data-testid="test-unknown"]').exists()).toBe(true);
+  });
+});
+
+describe("longueur, sans paliers", () => {
+  const PATH = "/suivi/tests/tour";
+
+  test("sans relevé, puis avec un seul : ni liste de paliers ni courbe", async () => {
+    await open(TestView, PATH, [], [tour]);
+    expect(w.get("h1").text()).toBe("Tour de taille");
+    expect(w.find('[data-testid="test-paliers"]').exists()).toBe(false);
+    expect(w.find('[data-testid="history-curve"]').exists()).toBe(false);
+    w.unmount();
+    setActivePinia(createPinia());
+    await open(TestView, PATH, [releve(tour, "2026-11-04", 91)], [tour]);
+    expect(w.find('[data-testid="test-paliers"]').exists()).toBe(false);
+    expect(w.find('[data-testid="history-curve"]').exists()).toBe(false);
+    expect(w.get('[data-testid="history-row"]').text()).toContain("91 cm");
+  });
+
+  test("deux relevés : courbe avec sa ligne, valeurs en centimètres", async () => {
+    const journal = [releve(tour, "2026-11-04", 91), releve(tour, TODAY, 90.5)];
+    await open(TestView, PATH, journal, [tour]);
+    const curve = w.get('[data-testid="history-curve"]').text();
+    expect(curve).toContain("En centimètres.");
+    expect(curve).toContain("Pointillé : repère 100.");
+    expect(w.findAll('[data-testid="curve-line"]')).toHaveLength(1);
+    expect(w.get('[data-testid="history-row"]').text()).toContain("90,5 cm");
+  });
+
+  test("plusieurs lignes : nommées de haut en bas", async () => {
+    const two = {
+      ...tour,
+      lignes: [
+        { valeur: 80, libelle: "repère 80" },
+        { valeur: 100, libelle: "repère 100" },
+      ],
+    } as Repere;
+    await open(TestView, PATH, [releve(two, "2026-11-04", 91), releve(two, TODAY, 90.5)], [two]);
+    expect(w.get('[data-testid="history-curve"]').text()).toContain(
+      "Pointillés, de haut en bas : repère 100, repère 80.",
+    );
+  });
+
+  test("« 90,5 » noté : la valeur et l'unité vont au journal", async () => {
+    await open(TestView, PATH, [], [tour]);
+    await click("Noter");
+    await type("90,5");
+    await save();
+    await vi.waitFor(() =>
+      expect(useAppStore().journal).toMatchObject([{ value: 90.5, unit: "longueur" }]),
+    );
   });
 });
 
