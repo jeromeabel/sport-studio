@@ -4,9 +4,11 @@ import {
   checkItem,
   estimate,
   parsePending,
+  pickPostures,
   postureNumber,
   promptParts,
   syncWithSuivi,
+  type PostureItem,
 } from "./posture-gen.ts";
 import { parseNote } from "./note.ts";
 
@@ -159,4 +161,32 @@ test("lot resynchronisé sur le suivi : texte, label et modèle à jour ; retir�
     },
   ]);
   expect(retired.map((i) => i.key)).toEqual(["equilibre-demi-lune-1", "equilibre-demi-lune-2"]);
+});
+
+const posture = (key: string, done = false): PostureItem => ({
+  key,
+  line: 1,
+  slug: key.replace(/-\d+$/, ""),
+  n: 1,
+  label: key,
+  model: null,
+  posture: "Debout.",
+  done,
+});
+
+test("pickPostures : clés demandées, dans l'ordre donné, sans doublon", () => {
+  const pending = [posture("a-1"), posture("b-1"), posture("c-1")];
+  const keys = pickPostures(pending, ["c-1", "a-1", "c-1"], new Set()).map((p) => p.key);
+  expect(keys).toEqual(["c-1", "a-1"]);
+});
+
+test("pickPostures : une clé cochée puis rouverte reste prenable", () => {
+  expect(pickPostures([posture("a-1", true), posture("a-1")], ["a-1"], new Set())).toHaveLength(1);
+});
+
+test("pickPostures : inconnue, cochée ou en attente → toutes les erreurs d'un coup", () => {
+  const pending = [posture("a-1"), posture("b-1", true)];
+  expect(() => pickPostures(pending, ["a-1", "b-1", "z-1"], new Set(["a-1"]))).toThrow(
+    "a-1 : en attente dans un lot envoyé (suivre d'abord)\nb-1 : déjà cochée\nz-1 : absente du suivi",
+  );
 });

@@ -224,13 +224,16 @@ ci-dessus (règles + 1re image de style + 2e image modèle s'il y en a une + lig
    coût ; lancer avec `--oui` seulement quand l'utilisateur l'a accepté. Par défaut modèle
    `lite` en mode lot (le moins cher, moitié prix, rendu en quelques minutes à 24 h) ;
    `--direct` pour tout de suite au plein tarif.
+   Choisir les postures : `--seulement <slug-n>,<slug-n>` à la place de `--max`, dans cet ordre, même
+   déjà passées dans un ancien lot ; refusé si l'une attend encore dans un lot envoyé.
 2. `pnpm exo:generer suivre` : une fois terminé, images et planches numérotées
    `data/travail/generees/<lot>/planche-<n>.png` (12 postures par planche, image modèle ou case
    « sans modèle » à gauche, image générée à droite ; `planche <lot>` les refait sans appel).
    Relire contre la ligne « Posture » du suivi, qui l'emporte sur l'image modèle (vue, côté).
 3. `pnpm exo:generer poser <lot> --sauf 2,5` : les numéros rejetés par l'utilisateur restent à
    refaire ; les autres passent par `exo:image --couleur`, entrent dans `postures[]` de la note
-   et sont cochés au suivi. Puis `pnpm postures:encre --ecrire`.
+   et sont cochés au suivi. Une image remplacée est d'abord copiée, avec son original en couleur, dans
+   `data/archives/postures-remplacees/` ; le libellé déjà dans la note ne change pas. Puis `pnpm postures:encre --ecrire`.
 4. `pnpm exo:generer refaire <lot>` : les rejetées, refusées ou en erreur, en direct avec le
    modèle `flash` (meilleur sur les postures complexes, deux fois plus cher) ; `--oui` encore.
 5. `pnpm exo:generer depenses` : total estimé (le vrai montant est dans la console Google

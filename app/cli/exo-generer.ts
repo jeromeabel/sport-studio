@@ -16,6 +16,7 @@ import {
   estimate,
   MODELS,
   parsePending,
+  pickPostures,
   promptParts,
   syncWithSuivi,
   type ModelChoice,
@@ -23,6 +24,7 @@ import {
 } from "../domain/posture-gen.ts";
 import { ImageError } from "../domain/posture-bg.ts";
 import { exoImage } from "../node/exo-image.ts";
+import { archiveReplaced } from "../node/posture-archive.ts";
 import {
   apiKey,
   buildRequest,
@@ -49,8 +51,9 @@ type Lot = { id: string; modele: ModelChoice; style: string; batch?: string; ite
 
 const USAGE = `usage : pnpm exo:generer <commande>
   liste [--max N]                         postures à faire (hors lots en cours)
-  envoyer [--max N] [--modele lite|flash] [--direct] [--style png] [--oui]
-                                          sans --oui : liste et coût seulement
+  envoyer [--max N | --seulement clé,clé] [--modele lite|flash] [--direct] [--style png] [--oui]
+                                          sans --oui : liste et coût seulement ;
+                                          --seulement : ces postures (slug-n), même d'un ancien lot
   suivre [lot]                            état d'un lot ; terminé → images + planche
   poser <lot> [--sauf 2,5]                pose les images gardées (exo:image, note, case cochée)
   refaire <lot> [2,5] [--modele flash] [--oui]
@@ -93,6 +96,20 @@ function todo(): PostureItem[] {
   const taken = new Set(lots().flatMap((l) => l.items.map((i) => i.key)));
   return parsePending(readFileSync(SUIVI, "utf8")).filter((i) => !i.done && !taken.has(i.key));
 }
+
+/** Clés d'un lot envoyé dont le résultat n'est pas encore relevé : les renvoyer les paierait deux fois. */
+const waiting = () =>
+  new Set(
+    lots()
+      .filter((l) => l.batch)
+      .flatMap((l) => l.items.filter((i) => i.etat === "attente").map((i) => i.key)),
+  );
+
+/** Note de l'exercice (chemin absolu), ou `undefined`. */
+const notePath = (slug: string): string | undefined =>
+  [join(ROOT, "data/catalogue", `${slug}.md`), join(ROOT, "catalogue", `${slug}.md`)].find(
+    existsSync,
+  );
 
 function depense(lot: string, modele: ModelChoice, n: number, batch: boolean) {
   mkdirSync(LOTS, { recursive: true });
@@ -197,6 +214,11 @@ async function main() {
   }
 
   if (cmd === "envoyer") {
+    const only = args.includes("--seulement") ? (flag(args, "--seulement") ?? "") : undefined;
+    const keys = only?.split(",").filter(Boolean);
+    if (keys && (!keys.length || only!.startsWith("--")))
+      throw new Error("--seulement : donner des clés (slug-n,slug-n)");
+    if (keys && args.includes("--max")) throw new Error("--seulement ou --max, pas les deux");
     const max = Number(flag(args, "--max") ?? 20);
     const modele = (flag(args, "--modele") ?? "lite") as ModelChoice;
     const style = flag(args, "--style") ?? STYLE;
@@ -205,9 +227,17 @@ async function main() {
     if (!MODELS[modele]) throw new Error(`modèle inconnu : ${modele} (lite ou flash)`);
     if (!(max > 0 && max <= MAX)) throw new Error(`--max entre 1 et ${MAX}`);
     if (!existsSync(join(ROOT, style))) throw new Error(`style introuvable : ${style}`);
-    const items = todo().slice(0, max);
+    const items = keys
+      ? pickPostures(parsePending(readFileSync(SUIVI, "utf8")), keys, waiting())
+      : todo().slice(0, max);
+    if (items.length > MAX) throw new Error(`${MAX} postures au plus par envoi`);
     if (!items.length) return console.log("rien à faire");
     for (const i of items) console.log(`  l.${i.line}  ${i.key}  ${i.label}`);
+    const lost = items.filter((i) => i.model && !existsSync(join(ROOT, i.model)));
+    if (lost.length)
+      throw new Error(lost.map((i) => `${i.key} : modèle introuvable ${i.model}`).join("\n"));
+    for (const slug of new Set(items.map((i) => i.slug)))
+      if (!notePath(slug)) console.log(`note à créer avant de poser : ${slug}`);
     const cost = estimate(modele, items.length, !isDirect);
     console.log(
       `${items.length} images · ${MODELS[modele].id} · ${isDirect ? "direct" : "lot (moitié prix, rendu ≤ 24 h)"} · ~${usd(cost)} (hors essais refaits)`,
@@ -282,7 +312,18 @@ async function main() {
         item.etat = "rejetee";
         continue;
       }
+      const note = notePath(item.slug);
+      if (!note) {
+        console.log(
+          `${idx + 1} ${item.key} : note introuvable, pas posée (la créer, puis relancer)`,
+        );
+        continue;
+      }
       try {
+        const image = item.n > 1 ? `${item.slug}-${item.n}.png` : `${item.slug}.png`;
+        const day = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+        for (const path of archiveReplaced(ROOT, image, day))
+          console.log(`  ancienne image gardée : ${path}`);
         const r = await exoImage(
           ROOT,
           join(lotDir(lot.id), `${item.key}.png`),
@@ -292,11 +333,6 @@ async function main() {
             couleur: true,
           },
         );
-        const note = [
-          join(ROOT, "data/catalogue", `${item.slug}.md`),
-          join(ROOT, "catalogue", `${item.slug}.md`),
-        ].find(existsSync);
-        if (!note) throw new Error(`note introuvable : ${item.slug}`);
         writeFileSync(
           note,
           addPosture(readFileSync(note, "utf8"), item.slug, basename(r.path), item.label),

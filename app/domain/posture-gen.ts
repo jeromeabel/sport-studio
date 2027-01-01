@@ -72,6 +72,30 @@ export function syncWithSuivi<T extends PostureItem>(
   return { keep, retired };
 }
 
+/**
+ * Postures demandées par clé, dans l'ordre donné, même déjà passées dans un ancien lot.
+ * Clé inconnue, déjà cochée ou en attente dans un lot envoyé (`waiting`, déjà payée) → erreur, rien de gardé.
+ */
+export function pickPostures(
+  pending: PostureItem[],
+  keys: string[],
+  waiting: Set<string>,
+): PostureItem[] {
+  const open = new Map(pending.filter((p) => !p.done).map((p) => [p.key, p]));
+  const done = new Set(pending.filter((p) => p.done).map((p) => p.key));
+  const errors: string[] = [];
+  const out: PostureItem[] = [];
+  for (const key of new Set(keys)) {
+    const item = open.get(key);
+    if (!item) errors.push(`${key} : ${done.has(key) ? "déjà cochée" : "absente du suivi"}`);
+    else if (waiting.has(key))
+      errors.push(`${key} : en attente dans un lot envoyé (suivre d'abord)`);
+    else out.push(item);
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
+  return out;
+}
+
 /** Coche la case de la ligne `line` ; refuse si ce n'est pas une case non cochée. */
 export function checkItem(md: string, line: number): string {
   const lines = md.split("\n");
