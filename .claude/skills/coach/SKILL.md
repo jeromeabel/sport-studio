@@ -331,7 +331,9 @@ Déclencheur : « revue de la semaine », « revue du mois », « comment s'est 
      par son nom, dite comme un essai (« tu peux essayer »), jamais comme un manque ;
    - rien de net, ou le garde-fou « soignant » déclenché : pas de proposition. Déclenché par
      l'historique du profil : dire « voir avec le soignant », sans citer la ligne de l'historique ;
-   - ni pesée, ni note sur le sujet dans la période : pas de paragraphe.
+   - ni pesée, ni note sur le sujet dans la période : pas de paragraphe, **sauf** garde-fou
+     « soignant » déclenché : le dire toujours, avec les signes qui font consulter le jour même ;
+     ces signes ne comptent pas dans les 3 lignes.
    Cette proposition compte dans les trois suites ci-dessous.
 4. Puis **au plus trois suites**, chacune existante, à écrire seulement après un oui :
    - même séance sautée deux fois ou plus (imprévus), sans douleur en cause, et pas de séance
