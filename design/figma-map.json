@@ -12,429 +12,462 @@
       "route": "/",
       "capture": "accueil-avant",
       "figma": {
-        "sombre": "229:3269",
-        "clair": "231:4347"
+        "sombre": "247:3896",
+        "clair": "257:10666"
       },
       "status": "livré",
-      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). Icône ronde Calendrier dans l'en-tête. Ancien cadre gardé : sombre 146:740, clair 162:4974."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 229:3269, clair 231:4347."
     },
     {
       "name": "Accueil — faite",
       "route": "/",
       "capture": "accueil-faite",
       "figma": {
-        "sombre": "146:957",
-        "clair": "162:4999"
+        "sombre": "247:4106",
+        "clair": "257:10673"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:743 (sombre), 118:1458 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:957, clair 162:4999."
     },
     {
       "name": "Accueil — arrêtée",
       "route": "/",
       "capture": "accueil-arretee",
       "figma": {
-        "sombre": "199:2858",
-        "clair": "199:6786"
+        "sombre": "247:4298",
+        "clair": "257:10680"
       },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:1147, clair 162:5024. Dessin simplifié (emplacements pour image et silhouette)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 199:2858, clair 199:6786."
     },
     {
       "name": "Accueil — pas aujourd'hui",
       "route": "/",
       "capture": "accueil-pas-aujourdhui",
       "figma": {
-        "sombre": "146:1320",
-        "clair": "162:5049"
+        "sombre": "247:4497",
+        "clair": "257:10687"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 132:2155 (sombre), 132:2161 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:1320, clair 162:5049."
     },
     {
       "name": "Feuille Modifier",
       "route": "/",
       "capture": "accueil-modifier",
       "figma": {
-        "sombre": "146:1485",
-        "clair": "162:5074"
+        "sombre": "247:4848",
+        "clair": "257:10701"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:749 (sombre), 118:1464 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:1485, clair 162:5074."
     },
     {
       "name": "Fiche séance",
       "route": "/seance/:slug",
       "capture": "seance-renfo-demo",
       "figma": {
-        "sombre": "146:1662",
-        "clair": "162:5111"
+        "sombre": "251:5207",
+        "clair": "257:10755"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:752 (sombre), 118:1467 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:1662, clair 162:5111."
     },
     {
       "name": "Séance rapide",
       "route": "/seance/:slug",
       "capture": "seance-pause-bureau",
       "figma": {
-        "sombre": "146:1758",
-        "clair": "162:5134"
+        "sombre": "270:6425",
+        "clair": "277:7244"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:755 (sombre), 118:1470 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:1758, clair 162:5134."
     },
     {
       "name": "Exercices",
       "route": "/exercices",
       "capture": "exercices",
       "figma": {
-        "sombre": "146:1800",
-        "clair": "162:5151"
+        "sombre": "252:5459",
+        "clair": "257:10955"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:758 (sombre), 118:1473 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:1800, clair 162:5151."
     },
     {
       "name": "Exercice",
       "route": "/exercice/:slug",
       "capture": "exercice",
       "figma": {
-        "sombre": "199:2937",
-        "clair": "199:6865"
+        "sombre": "270:6491",
+        "clair": "277:7268"
       },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:1956, clair 162:5191. Dessin simplifié (emplacements pour image et silhouette)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 199:2937, clair 199:6865."
     },
     {
       "name": "Jour — passé",
       "route": "/jour/:date",
       "capture": "jour-passe",
       "figma": {
-        "sombre": "146:1979",
-        "clair": "162:5212"
+        "sombre": "268:6812",
+        "clair": "277:7210"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:764 (sombre), 118:1479 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:1979, clair 162:5212."
     },
     {
       "name": "Jour — à venir",
       "route": "/jour/:date",
       "capture": "jour-futur",
       "figma": {
-        "sombre": "146:2109",
-        "clair": "162:5234"
+        "sombre": "268:7038",
+        "clair": "277:7219"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:767 (sombre), 118:1482 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:2109, clair 162:5234."
     },
     {
       "name": "Progrès",
       "route": "/suivi",
-      "capture": "suivi-tests-cles",
+      "capture": "suivi",
       "figma": {
-        "sombre": "229:2809",
-        "clair": "231:4185"
+        "sombre": "252:5546",
+        "clair": "257:10972"
       },
       "status": "livré",
-      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). « Cette semaine », tests clés avec leur courbe, tous les tests. Ancien cadre gardé : sombre 146:2228, clair 162:5256. Ancien « Mes tests » gardé : sombre 162:2316, clair 162:5783."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 229:2809, clair 231:4185."
     },
     {
       "name": "Paramètres",
       "route": "/parametres",
       "capture": "parametres",
       "figma": {
-        "sombre": "146:2559",
-        "clair": "162:5426"
+        "sombre": "252:5633",
+        "clair": "257:10981"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:773 (sombre), 118:1488 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:2559, clair 162:5426."
     },
     {
       "name": "Autre chose",
       "route": "/autre",
       "capture": "autre-chose",
       "figma": {
-        "sombre": "199:2869",
-        "clair": "199:6797"
+        "sombre": "251:5167",
+        "clair": "257:10737"
       },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 146:2705, clair 162:5504. Dessin simplifié (emplacements pour image et silhouette)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 199:2869, clair 199:6797."
     },
     {
       "name": "Calendrier",
       "route": "/calendrier",
       "capture": "calendrier",
       "figma": {
-        "sombre": "229:2888",
-        "clair": "231:4207"
+        "sombre": "268:6137",
+        "clair": "277:7064"
       },
       "status": "livré",
-      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). Grille du mois (Case du mois) et carte Programme à segments. Ancien cadre gardé : sombre 199:2897, clair 199:6825."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 229:2888, clair 231:4207."
     },
     {
       "name": "Lecteur — prêt",
       "route": "/seance/:slug/go",
-      "capture": "lecteur-debut",
+      "capture": "lecteur-1",
       "figma": {
-        "sombre": "197:2736",
-        "clair": "197:6665"
+        "sombre": "251:5264",
+        "clair": "257:10774"
       },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 146:2921, clair 162:5598."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 197:2736, clair 197:6665."
     },
     {
       "name": "Lecteur — tenir",
       "route": "/seance/:slug/go",
       "capture": "lecteur-6",
       "figma": {
-        "sombre": "232:3232",
-        "clair": "234:7614"
+        "sombre": "251:5322",
+        "clair": "257:10779"
       },
       "status": "livré",
-      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Ancien cadre gardé : sombre 197:2766, clair 197:6695."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 232:3232, clair 234:7614."
     },
     {
       "name": "Lecteur — séries",
       "route": "/seance/:slug/go",
       "capture": "lecteur-7",
       "figma": {
-        "sombre": "232:3283",
-        "clair": "234:7650"
+        "sombre": "270:6492",
+        "clair": "277:7280"
       },
       "status": "livré",
-      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Suivi des séries sous l'état. Ancien cadre gardé : sombre 197:2799, clair 197:6728."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 232:3283, clair 234:7650."
     },
     {
       "name": "Lecteur — repos",
       "route": "/seance/:slug/go",
       "capture": "lecteur-3",
       "figma": {
-        "sombre": "233:3274",
-        "clair": "234:7725"
+        "sombre": "251:5379",
+        "clair": "257:10784"
       },
       "status": "livré",
-      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Écran tout citron, « +15 s » et « Passer ». Ancien cadre gardé : sombre 197:2831, clair 197:6760."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 233:3274, clair 234:7725."
     },
     {
       "name": "Lecteur — ajouter une note",
       "route": "/seance/:slug/go",
       "capture": "lecteur-note",
       "figma": {
-        "sombre": "197:6797",
-        "clair": "197:6811"
+        "sombre": "251:5543",
+        "clair": "257:10810"
       },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 au gabarit fixe (section « Écrans en calques (lot 19) »), créé la nuit du 2026-12-16, à relire à l'écran. Ancien écran 412 px gardé : sombre 184:3566, clair 184:3748."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 197:6797, clair 197:6811."
     },
     {
       "name": "Détail d'une entrée",
       "route": "/jour/:date/entree/:id",
       "capture": "entree",
       "figma": {
-        "sombre": "146:3199",
-        "clair": "162:5755"
+        "sombre": "268:7154",
+        "clair": "277:7225"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Capture de référence à gauche (lot 14f, plus ancienne que l'écran) : 118:797 (sombre), 118:1512 (clair)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 146:3199, clair 162:5755."
     },
     {
       "name": "Accueil — activité prévue",
       "route": "/",
       "capture": "accueil-activite-prevue",
       "figma": {
-        "sombre": "162:4797",
-        "clair": "162:5865"
+        "sombre": "247:4683",
+        "clair": "257:10694"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 162:4797, clair 162:5865."
     },
     {
       "name": "Fin de séance",
       "route": "/seance/:slug/go",
       "capture": "fin-de-seance",
       "figma": {
-        "sombre": "199:2849",
-        "clair": "199:6777"
+        "sombre": "252:5381",
+        "clair": "257:10841"
       },
       "status": "livré",
-      "note": "Lot 19h : cadre 360×640 en calques (section « Écrans en calques (lot 19) »), liés aux variables et styles ; ancien nœud 412 px gardé : sombre 162:2525, clair 162:5838. Dessin simplifié (emplacements pour image et silhouette)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 199:2849, clair 199:6777."
     },
     {
       "name": "Mes tests — après",
       "route": "/suivi/tests/planche",
       "capture": "tests-apres",
       "figma": {
-        "sombre": "184:3485",
-        "clair": "184:3671"
+        "sombre": "271:6575",
+        "clair": "277:7315"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 184:3485, clair 184:3671."
     },
     {
       "name": "Saisie de test — chiffre",
       "route": "/suivi/tests/:slug",
       "capture": "test-noter",
       "figma": {
-        "sombre": "237:3943",
-        "clair": "237:8563"
+        "sombre": "271:6642",
+        "clair": "277:7339"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test ». Ancien « Noter un test » gardé : sombre 162:2429, clair 162:5800."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 237:3943, clair 237:8563."
     },
     {
       "name": "Nouveau palier",
       "route": "/suivi/tests/:slug",
       "capture": "test-palier-atteint",
       "figma": {
-        "sombre": "162:2585",
-        "clair": "162:5852"
+        "sombre": "271:6814",
+        "clair": "277:7389"
       },
       "status": "livré",
-      "note": "Écran en calques à 412 px (section « Écrans en calques (lot 16) »). Pas de capture de référence dans Figma."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 162:2585, clair 162:5852."
     },
     {
       "name": "Données",
-      "route": "/parametres/donnees",
+      "route": "/parametres",
       "capture": "parametres-donnees-importe",
       "figma": {
-        "sombre": "199:2951",
-        "clair": "199:6879"
+        "sombre": "275:6646",
+        "clair": "277:7436"
       },
       "status": "livré",
-      "note": "Lot 19h : statuts, pastilles, « Synchroniser » (cadre 360×640 en calques, dessin simplifié)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 199:2951, clair 199:6879."
     },
     {
       "name": "Calendrier — feuille d'un jour",
       "route": "/calendrier",
       "capture": "calendrier-feuille",
       "figma": {
-        "sombre": "229:3078",
-        "clair": "231:4274"
+        "sombre": "268:6591",
+        "clair": "277:7133"
       },
       "status": "livré",
-      "note": "Lot 21 : cadre 360×640 en calques (section lot 21), nav du bas à 4 onglets (Accueil, Séances, Progrès, Paramètres). Feuille CalendarDaySheet : prévu, « Modifier », « Voir le jour ›»."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 229:3078, clair 231:4274."
     },
     {
       "name": "Lecteur — prudence",
       "route": "/seance/:slug/go",
       "capture": "lecteur-test-chiffre-caution",
       "figma": {
-        "sombre": "232:3333",
-        "clair": "234:7686"
+        "sombre": "270:6557",
+        "clair": "277:7285"
       },
       "status": "livré",
-      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Bandeau caution en haut du panneau, teinte à 16 % ; en Clair, le bandeau garde la valeur sombre de --state-caution comme le code. Aucune capture de démo ne montre une étape caution d'une séance : la plus proche est celle d'un test."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 232:3333, clair 234:7686."
     },
     {
       "name": "Lecteur — menu",
       "route": "/seance/:slug/go",
       "capture": "lecteur-menu",
       "figma": {
-        "sombre": "233:3300",
-        "clair": "234:7748"
+        "sombre": "251:5419",
+        "clair": "257:10794"
       },
       "status": "livré",
-      "note": "Lot 20 : lecteur au gabarit fixe (section « Lecteur (lot 20) »), panneau --player-panel, palette citron. Feuille du menu : note, Ajouter un tour, Refaire, Ajuster la dose."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 233:3300, clair 234:7748."
     },
     {
       "name": "Bilan — fiche de la séance",
       "route": "/seance/:slug",
       "capture": "seance-bilan-demo",
       "figma": {
-        "sombre": "235:3315",
-        "clair": "237:8402"
+        "sombre": "275:6718",
+        "clair": "277:7476"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 235:3315, clair 237:8402."
     },
     {
       "name": "Bilan — test au chrono, en place",
       "route": "/seance/:slug/go",
       "capture": "lecteur-test-chrono-place",
       "figma": {
-        "sombre": "235:3362",
-        "clair": "237:8440"
+        "sombre": "275:6756",
+        "clair": "277:7494"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant). Panneau du chrono en mode sombre dans les deux thèmes."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 235:3362, clair 237:8440."
     },
     {
       "name": "Bilan — test au chrono, en cours",
       "route": "/seance/:slug/go",
       "capture": "lecteur-test-chrono",
       "figma": {
-        "sombre": "235:3410",
-        "clair": "237:8460"
+        "sombre": "275:6830",
+        "clair": "277:7510"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant). Panneau du chrono en mode sombre dans les deux thèmes."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 235:3410, clair 237:8460."
     },
     {
       "name": "Bilan de départ — accueil",
       "route": "/",
       "capture": "accueil-depart",
       "figma": {
-        "sombre": "235:3454",
-        "clair": "237:8480"
+        "sombre": "275:7049",
+        "clair": "277:7526"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 235:3454, clair 237:8480."
     },
     {
       "name": "Bilan de départ — échelle de versions",
       "route": "/suivi/depart",
       "capture": "depart-echelle",
       "figma": {
-        "sombre": "235:3524",
-        "clair": "237:8506"
+        "sombre": "275:7140",
+        "clair": "277:7537"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 235:3524, clair 237:8506."
     },
     {
       "name": "Bilan de départ — essais",
       "route": "/suivi/depart",
       "capture": "depart-essais",
       "figma": {
-        "sombre": "237:3606",
-        "clair": "237:8522"
+        "sombre": "275:7167",
+        "clair": "277:7563"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 237:3606, clair 237:8522."
     },
     {
       "name": "Bilan de départ — fini",
       "route": "/suivi/depart",
       "capture": "depart-fini",
       "figma": {
-        "sombre": "237:3659",
-        "clair": "237:8530"
+        "sombre": "275:7194",
+        "clair": "277:7575"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 237:3659, clair 237:8530."
     },
     {
       "name": "Saisie de test — par côté",
       "route": "/suivi/tests/:slug",
       "capture": "test-saisie-cotes",
       "figma": {
-        "sombre": "237:3710",
-        "clair": "237:8536"
+        "sombre": "271:6735",
+        "clair": "277:7351"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant)."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 237:3710, clair 237:8536."
     },
     {
       "name": "Saisie de test — niveaux",
       "route": "/suivi/tests/:slug",
       "capture": "test-saisie-4-images",
       "figma": {
-        "sombre": "237:3829",
-        "clair": "237:8548"
+        "sombre": "271:6810",
+        "clair": "277:7361"
       },
       "status": "livré",
-      "note": "Section « Bilan, bilan de départ, saisie de test » (jamais dessinés avant). « Enregistrer » désactivé tant qu'aucun niveau n'est choisi."
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration. Ancien cadre gardé : sombre 237:3829, clair 237:8548."
+    },
+    {
+      "name": "Activité — durée et distance",
+      "route": "/",
+      "capture": "activite-feuille",
+      "figma": {
+        "sombre": "247:5019",
+        "clair": "257:10715"
+      },
+      "status": "livré",
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration."
+    },
+    {
+      "name": "Lecteur — guide de l'exercice",
+      "route": "/seance/:slug/go",
+      "capture": "lecteur-fiche",
+      "figma": {
+        "sombre": "252:5380",
+        "clair": "257:10819"
+      },
+      "status": "livré",
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration."
+    },
+    {
+      "name": "Notes",
+      "route": "/suivi/notes",
+      "capture": "notes",
+      "figma": {
+        "sombre": "252:5720",
+        "clair": "257:11021"
+      },
+      "status": "livré",
+      "note": "Lot 28 : cadre 360×640 redessiné en calques d'après le code (section lot 28), données de démonstration."
     }
   ],
   "components": [
@@ -1088,6 +1121,292 @@
       "vue": "app/web/components/ChronoMeasure.vue",
       "status": "livré",
       "note": "Lot 20 : variantes En place / En cours."
+    },
+    {
+      "figma": {
+        "name": "Bouton rond",
+        "node": "244:746",
+        "page": "composants"
+      },
+      "vue": null,
+      "status": "livré",
+      "note": "Lot 28 : bouton rond de 48 px (Calendrier, Fermer, crayon, carnet), écrit en classes dans chaque écran."
+    },
+    {
+      "figma": {
+        "name": "Bouton (lot 28)",
+        "node": "244:797",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ui/button/Button.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Pastille d'état",
+        "node": "244:816",
+        "page": "composants"
+      },
+      "vue": "app/web/components/StatusPill.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Réglage",
+        "node": "244:829",
+        "page": "composants"
+      },
+      "vue": "app/web/components/SwitchRow.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Navigation du bas (lot 28)",
+        "node": "244:934",
+        "page": "composants"
+      },
+      "vue": "app/web/components/BottomNav.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Tuile de la bande",
+        "node": "244:1127",
+        "page": "composants"
+      },
+      "vue": "app/web/components/WeekStrip.vue",
+      "status": "livré",
+      "note": "Lot 28 : un jour de la bande."
+    },
+    {
+      "figma": {
+        "name": "Bande de la semaine",
+        "node": "244:1240",
+        "page": "composants"
+      },
+      "vue": "app/web/components/WeekStrip.vue",
+      "status": "livré",
+      "note": "Lot 28 : la bande entière."
+    },
+    {
+      "figma": {
+        "name": "Rangée du jour (lot 28)",
+        "node": "244:1275",
+        "page": "composants"
+      },
+      "vue": "app/web/components/DayRow.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Repli « En plus »",
+        "node": "244:1280",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ExtraFold.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Tête du jour",
+        "node": "244:1298",
+        "page": "composants"
+      },
+      "vue": "app/web/components/DayHead.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Carte du jour (lot 28)",
+        "node": "245:1304",
+        "page": "composants"
+      },
+      "vue": "app/web/components/DayCard.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Étape (lot 28)",
+        "node": "245:1337",
+        "page": "composants"
+      },
+      "vue": "app/web/components/StepCard.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Panneau du lecteur",
+        "node": "245:1431",
+        "page": "composants"
+      },
+      "vue": "app/web/components/PlayerNav.vue",
+      "status": "livré",
+      "note": "Lot 28 : panneau sombre du lecteur, avec SetTrack et TimerBar."
+    },
+    {
+      "figma": {
+        "name": "Échelle de douleur",
+        "node": "245:1487",
+        "page": "composants"
+      },
+      "vue": "app/web/components/PainScale.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Tuile de séance (lot 28)",
+        "node": "245:1504",
+        "page": "composants"
+      },
+      "vue": "app/web/components/SeanceTile.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Rangée de choix",
+        "node": "245:1523",
+        "page": "composants"
+      },
+      "vue": null,
+      "status": "livré",
+      "note": "Lot 28 : rangée de la page « Autre séance ou activité », écrite dans la vue."
+    },
+    {
+      "figma": {
+        "name": "Bouton large",
+        "node": "248:1333",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ui/button/Button.vue",
+      "status": "livré",
+      "note": "Lot 28 : pleine largeur."
+    },
+    {
+      "figma": {
+        "name": "Choix de feuille",
+        "node": "248:1336",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ModifySheet.vue",
+      "status": "livré",
+      "note": "Lot 28 : une ligne de la feuille."
+    },
+    {
+      "figma": {
+        "name": "Ligne de menu",
+        "node": "248:1342",
+        "page": "composants"
+      },
+      "vue": "app/web/components/PlayerMenu.vue",
+      "status": "livré",
+      "note": "Lot 28 : une ligne du menu."
+    },
+    {
+      "figma": {
+        "name": "Encadré de guide",
+        "node": "248:1349",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ExerciseGuide.vue",
+      "status": "livré",
+      "note": "Lot 28 : un encadré."
+    },
+    {
+      "figma": {
+        "name": "Tête du lecteur",
+        "node": "248:1392",
+        "page": "composants"
+      },
+      "vue": null,
+      "status": "livré",
+      "note": "Lot 28 : frise, phase, menu et ⓘ : écrits dans la vue du lecteur."
+    },
+    {
+      "figma": {
+        "name": "Puce de filtre",
+        "node": "250:1128",
+        "page": "composants"
+      },
+      "vue": "app/web/components/FilterChip.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Fait de séance (lot 28)",
+        "node": "256:6022",
+        "page": "composants"
+      },
+      "vue": "app/web/components/FactTiles.vue",
+      "status": "livré",
+      "note": "Lot 28 : une tuile."
+    },
+    {
+      "figma": {
+        "name": "Tuile de test clé (lot 28)",
+        "node": "260:6077",
+        "page": "composants"
+      },
+      "vue": "app/web/components/KeyTestTile.vue",
+      "status": "livré",
+      "note": "Lot 28 : variantes Avec courbe / Pas encore noté."
+    },
+    {
+      "figma": {
+        "name": "Ligne du test de la semaine (lot 28)",
+        "node": "260:6078",
+        "page": "composants"
+      },
+      "vue": "app/web/components/WeekTestRow.vue",
+      "status": "livré",
+      "note": "Lot 28."
+    },
+    {
+      "figma": {
+        "name": "Compteur −/+",
+        "node": "265:12410",
+        "page": "composants"
+      },
+      "vue": "app/web/components/Stepper.vue",
+      "status": "livré"
+    },
+    {
+      "figma": {
+        "name": "Champ de mesure −/+",
+        "node": "265:12417",
+        "page": "composants"
+      },
+      "vue": "app/web/components/BilanStep.vue",
+      "status": "livré"
+    },
+    {
+      "figma": {
+        "name": "Ligne de palier",
+        "node": "271:6503",
+        "page": "composants"
+      },
+      "vue": "app/web/components/LevelRow.vue",
+      "status": "livré"
+    },
+    {
+      "figma": {
+        "name": "Ligne de date",
+        "node": "271:6519",
+        "page": "composants"
+      },
+      "vue": "app/web/components/ReleveWhen.vue",
+      "status": "livré"
     }
   ]
 }

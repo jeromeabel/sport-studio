@@ -221,3 +221,7 @@ dans `CLAUDE.md` § Design.
 - **Aujourd'hui dans la bande, icône de l'appli (2026-12-31)** : aujourd'hui affiché = tuile pleine à l'accent, sinon contour à
   l'accent (l'accent contre la tuile inversée ne se voyait pas). Icônes de la PWA renommées `icone-citron-*` : l'image avait
   changé sans changer de nom, Chrome peut alors garder l'ancienne sur le téléphone.
+- **Figma remis au niveau du code (2027-01-01)** : les 42 écrans redessinés en calques dans les deux thèmes et 29 composants
+  (section « lot 28 »), à côté des anciens cadres, jamais supprimés ; quatre styles de texte (lecteur, repos, nom, fête) et la
+  couleur `plate/guide` ajoutés ; `figma:diff` à 0. Champ durée de la feuille
+  d'activité à 112 px comme dans l'appli.

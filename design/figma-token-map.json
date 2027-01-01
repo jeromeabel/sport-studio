@@ -200,6 +200,54 @@
     {
       "figma": "Couleur/primary/foreground",
       "css": "--primary-foreground"
+    },
+    {
+      "figma": "Couleur/sorte/force",
+      "css": "--sorte-force"
+    },
+    {
+      "figma": "Couleur/sorte/souffle",
+      "css": "--sorte-souffle"
+    },
+    {
+      "figma": "Couleur/sorte/souplesse",
+      "css": "--sorte-souplesse"
+    },
+    {
+      "figma": "Couleur/plate/paper",
+      "css": "--plate-paper"
+    },
+    {
+      "figma": "Couleur/plate/card-off",
+      "css": "--card-off"
+    },
+    {
+      "figma": "Couleur/plate/status-success",
+      "css": "--plate-status-success"
+    },
+    {
+      "figma": "Couleur/plate/status-warning",
+      "css": "--plate-status-warning"
+    },
+    {
+      "figma": "Couleur/plate/status-info",
+      "css": "--plate-status-info"
+    },
+    {
+      "figma": "Couleur/dot/default",
+      "css": "--dot"
+    },
+    {
+      "figma": "Couleur/dot/select",
+      "css": "--select-dot"
+    },
+    {
+      "figma": "Couleur/plate/dot",
+      "css": "--plate-dot"
+    },
+    {
+      "figma": "Couleur/plate/done",
+      "css": "--plate-done"
     }
   ],
   "textStyles": [
@@ -251,24 +299,48 @@
       },
       "weight": 400,
       "note": "text-xs de Tailwind, hors @theme"
+    },
+    {
+      "figma": "Timer/Lecteur",
+      "value": {
+        "fontSize": 60.8,
+        "lineHeight": 61
+      },
+      "weight": 700,
+      "note": "chiffre du lecteur, taille à 360×640, hors @theme"
+    },
+    {
+      "figma": "Timer/Repos",
+      "value": {
+        "fontSize": 136.8,
+        "lineHeight": 137
+      },
+      "weight": 700,
+      "note": "chiffre du repos, taille à 360×640, hors @theme"
+    },
+    {
+      "figma": "Lecteur/Nom",
+      "value": {
+        "fontSize": 24,
+        "lineHeight": 30
+      },
+      "weight": 700,
+      "note": "nom de l'exercice dans le lecteur, taille à 360×640, hors @theme"
+    },
+    {
+      "figma": "Fête",
+      "value": {
+        "fontSize": 36,
+        "lineHeight": 45
+      },
+      "weight": 700,
+      "note": "« Bravo » de fin de séance, taille à 360×640, hors @theme"
     }
   ],
   "ignore": {
     "code": {
       "--duration-state": "mouvement, pas de variable Figma",
-      "--ease-state": "mouvement, pas de variable Figma",
-      "--sorte-force": "page Plan (lot 25) : pas encore en variable Figma",
-      "--sorte-souffle": "page Plan (lot 25) : pas encore en variable Figma",
-      "--sorte-souplesse": "page Plan (lot 25) : pas encore en variable Figma",
-      "--plate-paper": "carte du jour (2026-12-21) : pas encore en variable Figma",
-      "--card-off": "carte du jour (2026-12-21) : pas encore en variable Figma",
-      "--plate-status-success": "carte du jour (2026-12-21) : pas encore en variable Figma",
-      "--plate-status-warning": "carte du jour (2026-12-21) : pas encore en variable Figma",
-      "--plate-status-info": "carte du jour (2026-12-21) : pas encore en variable Figma",
-      "--dot": "puce commune (2026-12-31) : pas encore en variable Figma",
-      "--select-dot": "puce commune (2026-12-31) : pas encore en variable Figma",
-      "--plate-dot": "puce commune (2026-12-31) : pas encore en variable Figma",
-      "--plate-done": "halo de « Fait » (2026-12-31) : pas encore en variable Figma"
+      "--ease-state": "mouvement, pas de variable Figma"
     },
     "figma": {
       "Dimension/radius/full": "rounded-full de Tailwind, pas un jeton du code",
@@ -279,7 +351,8 @@
       "Primitives/archive/repos-clair": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
       "Primitives/archive/rouille-500": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
       "Primitives/archive/orange-500": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
-      "Primitives/archive/papier-pause": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression"
+      "Primitives/archive/papier-pause": "archivé (lot 21, palette citron) : plus visé par aucune variable, gardé sans suppression",
+      "Couleur/plate/guide": "fond de .guide-box, valeur en dur dans style.css, sans propriété CSS"
     }
   }
 }
