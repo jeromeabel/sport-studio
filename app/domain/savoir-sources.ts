@@ -12,6 +12,18 @@ export const SAVOIR_WHITELIST: readonly WhitelistEntry[] = [
   { domain: "inserm.fr", name: "Inserm", kind: "sante-publique" },
   { domain: "ameli.fr", name: "Assurance maladie (ameli)", kind: "sante-publique" },
   { domain: "santepubliquefrance.fr", name: "Santé publique France", kind: "sante-publique" },
+  {
+    domain: "mangerbouger.fr",
+    name: "Manger Bouger (Santé publique France)",
+    kind: "sante-publique",
+  },
+  { domain: "anses.fr", name: "Anses", kind: "sante-publique" },
+  {
+    domain: "efsa.europa.eu",
+    name: "Autorité européenne de sécurité des aliments (EFSA)",
+    kind: "sante-publique",
+  },
+  { domain: "sante.fr", name: "Santé.fr", kind: "sante-publique" },
   { domain: "who.int", name: "Organisation mondiale de la santé (OMS)", kind: "sante-publique" },
   { domain: "nhs.uk", name: "National Health Service (NHS)", kind: "sante-publique" },
   {

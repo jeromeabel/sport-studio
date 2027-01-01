@@ -14,6 +14,13 @@ describe("isWhitelistedUrl", () => {
     ["pas une url", false],
     ["", false],
     ["https://example.org/a", false],
+    ["https://www.mangerbouger.fr/x", true],
+    ["https://www.efsa.europa.eu/en/topics/topic/caffeine", true],
+    ["https://www.sante.fr/x", true],
+    ["https://www.anses.fr/fr/x", true],
+    ["https://europa.eu/x", false],
+    ["https://ec.europa.eu/x", false],
+    ["https://masante.fr/x", false],
   ])("%s → %s", (url, expected) => expect(isWhitelistedUrl(url)).toBe(expected));
 });
 
@@ -27,6 +34,7 @@ describe("whitelistKindOf", () => {
     ["https://www.reddit.com/r/bodyweightfitnessfake/x", null],
     ["https://www.has-sante.fr/x", "sante-publique"],
     ["http://gmb.io/x", null],
+    ["https://www.efsa.europa.eu/x", "sante-publique"],
   ])("%s → %s", (url, kind) => expect(whitelistKindOf(url)).toBe(kind));
 });
 
@@ -39,7 +47,7 @@ describe("SAVOIR_WHITELIST", () => {
       expect(d).not.toMatch(/^www\.|:\/\/|\//);
     }
   });
-  it("ensemble exact des 17 entrées", () => {
+  it("ensemble exact des 21 entrées", () => {
     expect([...domains].sort()).toEqual(
       [
         "has-sante.fr",
@@ -59,6 +67,10 @@ describe("SAVOIR_WHITELIST", () => {
         "pubmed.ncbi.nlm.nih.gov",
         "gmb.io",
         "reddit.com",
+        "mangerbouger.fr",
+        "anses.fr",
+        "efsa.europa.eu",
+        "sante.fr",
       ].sort(),
     );
   });
