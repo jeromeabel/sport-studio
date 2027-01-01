@@ -225,3 +225,8 @@ dans `CLAUDE.md` § Design.
   (section « lot 28 »), à côté des anciens cadres, jamais supprimés ; quatre styles de texte (lecteur, repos, nom, fête) et la
   couleur `plate/guide` ajoutés ; `figma:diff` à 0. Champ durée de la feuille
   d'activité à 112 px comme dans l'appli.
+- **Lot N1, nutrition : savoir et coach (2027-01-01)** : aucun écran, aucun suivi de repas. Liste blanche du savoir étendue à
+  quatre organismes publics (`mangerbouger.fr`, `anses.fr`, `efsa.europa.eu`, `sante.fr`) ; dossier `data/savoir/nutrition/`
+  (`SAVOIR_PARTS`), lu aussi par le studio ; `coach:check` contrôle les résumés PubMed (« résumé seulement », jamais
+  `confiance: haute` à eux seuls, jamais seuls pour une règle médicale). Skill `coach` : garde-fou « Alimentation » (ni jeûne, ni
+  cure, ni complément, ni menu, ni cause) et un paragraphe de 3 lignes au plus à la revue. Bundle, journal et téléphone inchangés.

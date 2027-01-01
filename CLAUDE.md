@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **État : lots 1 à 28 livrés.** Restes et essais à faire : `.specs/01_active/pwa/suivi-*.md`.
+> **État : lots 1 à 28 livrés, plus le lot N1 (nutrition : savoir et coach, aucun écran).** Restes et essais à faire : `.specs/01_active/pwa/suivi-*.md`.
 > Détail lot par lot : `docs/historique-lots.md` (à lire seulement si l'histoire d'un choix compte ;
 > y ajouter chaque nouveau lot, pas ici). Les sections ci-dessous décrivent le comportement actuel ;
 > celles marquées « prévue » viennent du design.
@@ -85,7 +85,7 @@ sport-studio/                      dépôt public + coffre Obsidian + projet Cla
   data/                            GITIGNORÉ — dépôt git local sans remote
     HUB.md                         tableau de bord
     catalogue/                     exercices `private: true` (+ PNG)
-    seances/  programmes/  profil/  savoir/{sport,medical}/
+    seances/  programmes/  profil/  savoir/{sport,medical,nutrition}/
     conseils/  propositions/  journal/  reponses/
     parcours/                      parcours de footing (`footing.md` + cartes)
     sources/                       sources brutes, fiches, INDEX.md (`pnpm source:add`)
@@ -133,7 +133,7 @@ Trois lieux de données, jamais mélangés :
 - **Repère** (`data/reperes/`, lot 15) : `label`, `how[]`, `kind` (`nombre | temps | distance | poids | palier`),
   `paliers`, `every`, `status?: paused`, `lignes?` (lignes repères tracées sur la courbe, jamais le profil, lot 21c), `decides?` (ce que le résultat change), `movements?`, `objectifs?` (ids du profil, pour le coach seulement), `depart?` (bilan de départ, lot 18), `sides?: true` (`palier` noté par côté, lot 20 : le relevé garde G et D, le niveau retenu est le moins haut), `amount?` (`fois` | `secondes`, avec une version) et `debut?` (version proposée d'abord) pour `palier` ; relevé au journal (`kind: releve`, `mode?` : `declare` | `inconnu` | `passe` au départ, un déclaré n'est jamais un palier atteint), un test proposé par
   semaine, un palier atteint le reste, jamais de retard ni de série. **Renumérotation** (lot 19f) : réordonner les paliers d'un test `palier` passe par `renumbers: [{id, avant: [anciens libellés]}]` (permutation des paliers actuels, ids uniques, vérifiée à la compilation, passée dans `reperes.json`) ; à l'import, le téléphone remappe une seule fois par révision les relevés dont le `text` colle à l'ancien libellé (`app/domain/renumber.ts`, table Dexie `renumbered`), jamais de renumérotation silencieuse ni devinée.
-- **Savoir** (`data/savoir/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
+- **Savoir** (`data/savoir/{sport,medical,nutrition}/`) : une note par sujet, `origine` (`soignant` > `vault` > `web`),
   `source` obligatoire, `date`, `confiance`, `concerne[]`. Recherche web : liste blanche, requêtes
   génériques, jamais le profil.
 - **Conseil** (`data/conseils/`) : `text`, `source` (`moi` | `soignant` | `coach`), `anchor`
@@ -165,7 +165,7 @@ Trois lieux de données, jamais mélangés :
 - **Sauvegarde** : `data/` = dépôt git local sans remote ; `pnpm backup` vers un disque local.
 - **Garde anti-fuite** (lot 1, `pnpm leak-guard`, hook pre-commit) : refuse tout commit touchant
   `data/` et toute note de `catalogue/` portant un champ perso.
-- Hors v1 : alimentation, IA dans l'appli, APK, synchro auto, serveur, comptes, édition sur le
+- Hors v1 : suivi des repas (calories, photos, scan ; le savoir sur l'alimentation existe, lu par le coach), IA dans l'appli, APK, synchro auto, serveur, comptes, édition sur le
   téléphone.
 
 ## Stack et conventions
@@ -187,9 +187,9 @@ export), composants minces. UI en français.
 
 | Skill | Rôle |
 | ----- | ---- |
-| `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, séance légère, progression, conseils, bilan et tests du programme) ; réponses aux notes (lot 17b) ; revue semaine / mois ; programme (objectifs → séances + programme complet ou bloc suivant) |
+| `coach` (existe) | journal + profil + savoir → propositions sourcées (séance, séance légère, progression, conseils, bilan et tests du programme) ; réponses aux notes (lot 17b) ; revue semaine / mois, où il parle aussi d'alimentation ; programme (objectifs → séances + programme complet ou bloc suivant) |
 | `catalogue` (existe) | PNG → note d'exercice ; porte le prompt Gemini de style |
-| `savoir` (existe) | recherche web sur liste blanche (`app/domain/savoir-sources.ts`) → notes sourcées |
+| `savoir` (existe) | recherche web sur liste blanche (`app/domain/savoir-sources.ts`) → notes sourcées (sport, médical, nutrition) |
 | `sources` (existe) | sources brutes (`data/sources/`) → fiches d'exercices → tri contre le catalogue ; passe la main à `catalogue` |
 | `import-vault` (existe) | copie les notes utiles de `secondbrain`, garde le lien |
 | `retours` (existe) | choix à faire juger par l'utilisateur → document de vote en lot (contexte, images, options, note), réponses en JSON |
